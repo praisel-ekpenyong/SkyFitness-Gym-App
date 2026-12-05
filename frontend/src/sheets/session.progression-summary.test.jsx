@@ -52,6 +52,23 @@ afterEach(async () => {
 })
 
 describe('FinishSummary Progression Summary', () => {
+  it('lists an exercise trained twice as two rows without clashing row keys', async () => {
+    const errors = vi.spyOn(console, 'error')
+    const slot = (reps, weight) => ({
+      id: '0025',
+      target: { sets: 1, reps, weight, prog: 'linear' },
+      sets: [{ w: weight, r: reps, done: true }],
+    })
+    const w = { id: 'w-twice', d: '2026-10-30', start: 1000, end: 2000, routineId: 'routine-push', entries: [slot(5, 100), slot(10, 60)] }
+
+    await act(async () => {
+      root.render(<FinishSummary w={w} prs={[]} close={vi.fn()} />)
+    })
+
+    expect(container.querySelectorAll('[aria-label="Progression summary"] [role="listitem"]')).toHaveLength(2)
+    expect(errors.mock.calls.flat().join(' ')).not.toContain('same key')
+  })
+
   it('renders dedicated Progression section between Records and BodyMap when trained exercises exist', async () => {
     const w = {
       id: 'w-1',
