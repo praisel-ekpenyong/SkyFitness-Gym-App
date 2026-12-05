@@ -185,6 +185,32 @@
   },
   "overrides": [
     {
+      // The offline harness drives Chromium from Node: it clears localStorage to test the IndexedDB restore, reads the mirror, reads navigator.serviceWorker in the page, and prints results. Every other banned name stays banned here.
+      "files": ["scripts/review/offline-check.mjs"],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "checkGlobalObject": true,
+            "globals": [
+              { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
+              { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
+              { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
+              { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+            ]
+          }
+        ],
+        "eslint/no-restricted-properties": [
+          "error",
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+        ]
+      }
+    },
+    {
       // storage.js owns localStorage and indexedDB. Notification and serviceWorker stay allowed because platform/ owns them. Every other name stays banned.
       "files": ["src/platform/storage.js"],
       "rules": {
