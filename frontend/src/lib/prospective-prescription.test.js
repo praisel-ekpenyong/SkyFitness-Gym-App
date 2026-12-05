@@ -45,7 +45,6 @@ describe('readProspectivePrescription', () => {
     const result = readProspectivePrescription(active, profileOf())
 
     expect(Object.isFrozen(result)).toBe(true)
-    expect(Object.isFrozen(result.entries)).toBe(true)
     expect(Object.isFrozen(result.items)).toBe(true)
 
     expect(result.workout.id).toBe('a-1')
@@ -59,15 +58,14 @@ describe('readProspectivePrescription', () => {
     expect(result.workout.entries[0].plan).toEqual({ kind: 'first' })
   })
 
-  it('uses one Progression judgement for both cue lookup and the summary grouping', () => {
+  it('reads the Progression judgement, its step and the record for an Entry', () => {
     const result = readProspectivePrescription(activeOf([bench(hits(3))]), profileOf())
-    const reading = result.entries['barbell-bench-press']
+    const reading = result.items[0]
 
     expect(reading.prescription.kind).toBe('up')
     expect(reading.prescription.weight).toBe(62.5)
     expect(reading.plan).toEqual({ kind: 'up', weight: 62.5 })
     expect(reading.step).toBe(2.5)
-    expect(result.items[0]).toBe(reading)
   })
 
   it('reads the logged Workout instead of appending a stand-in when the Active id is in the Training log', () => {
@@ -80,19 +78,19 @@ describe('readProspectivePrescription', () => {
     const result = readProspectivePrescription(activeOf([activeEntry]), profileOf({ workouts: [logged] }))
 
     expect(result.workout).toBe(logged)
-    expect(result.entries['barbell-bench-press'].entry).toBe(loggedEntry)
-    expect(result.entries['barbell-bench-press'].prescription.kind).toBe('up')
-    expect(result.entries['barbell-bench-press'].prescription.weight).toBe(62.5)
+    expect(result.items[0].entry).toBe(loggedEntry)
+    expect(result.items[0].prescription.kind).toBe('up')
+    expect(result.items[0].prescription.weight).toBe(62.5)
   })
 
   it('judges every Entry against the same canonical Workout', () => {
     const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, w: 14, done: true }] }
     const result = readProspectivePrescription(activeOf([bench(hits(2)), curl]), profileOf())
 
-    expect(Object.keys(result.entries)).toEqual(['barbell-bench-press', 'dumbbell-curl'])
+    expect(result.items.map(i => i.id)).toEqual(['barbell-bench-press', 'dumbbell-curl'])
     expect(result.items).toHaveLength(2)
-    expect(result.entries['barbell-bench-press'].entry).toBe(result.workout.entries[0])
-    expect(result.entries['dumbbell-curl'].entry).toBe(result.workout.entries[1])
+    expect(result.items[0].entry).toBe(result.workout.entries[0])
+    expect(result.items[1].entry).toBe(result.workout.entries[1])
   })
 
   it('reads the Active unit consistently when it differs from the Profile unit', () => {
@@ -100,7 +98,7 @@ describe('readProspectivePrescription', () => {
       target: { mode: 'reps', reps: 5, weight: 135, prog: 'linear', sets: 1, inc: 5 }
     })
     const result = readProspectivePrescription(activeOf([entry], { unit: 'lb' }), profileOf({ unit: 'kg' }))
-    const reading = result.entries['barbell-bench-press']
+    const reading = result.items[0]
 
     expect(result.workout.unit).toBe('lb')
     expect(reading.unit).toBe('lb')
@@ -130,8 +128,8 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     const workout = finishActive(S)
 
-    expect(reading.entries['barbell-bench-press'].plan).toEqual({ kind: 'up', weight: 62.5 })
-    expect(workout.entries[0].plan).toEqual(reading.entries['barbell-bench-press'].plan)
+    expect(reading.items[0].plan).toEqual({ kind: 'up', weight: 62.5 })
+    expect(workout.entries[0].plan).toEqual(reading.items[0].plan)
   })
 
   it('records a Deload consistently with the reading', () => {
@@ -146,8 +144,8 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     const workout = finishActive(S)
 
-    expect(reading.entries['barbell-bench-press'].plan.kind).toBe('deload')
-    expect(workout.entries[0].plan).toEqual(reading.entries['barbell-bench-press'].plan)
+    expect(reading.items[0].plan.kind).toBe('deload')
+    expect(workout.entries[0].plan).toEqual(reading.items[0].plan)
   })
 
   it('reads the finished Workout by id and the Active unit for the summary', () => {
@@ -204,9 +202,9 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
     const after = readProspectivePrescription(logged, S)
 
     expect(after.workout).toBe(logged)
-    expect(after.entries['barbell-bench-press'].prescription)
-      .toEqual(before.entries['barbell-bench-press'].prescription)
-    expect(before.entries['barbell-bench-press'].prescription)
+    expect(after.items[0].prescription)
+      .toEqual(before.items[0].prescription)
+    expect(before.items[0].prescription)
       .toMatchObject({ kind: 'up', weight: 62.5 })
     expect(sessionProgressionItems(logged, S, after)[0].text)
       .toBe('60 kg → 62.5 kg (+2.5 kg)')
@@ -232,11 +230,49 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
       const reading = readProspectivePrescription(active, S)
       const summary = sessionProgressionItems(reading.workout, S, reading)[0]
 
-      expect(reading.entries['barbell-bench-press'].prescription.kind).toBe(kind)
+      expect(reading.items[0].prescription.kind).toBe(kind)
       expect(summary.kind).toBe(kind)
       const workout = finishActive(S)
       expect(workout.entries[0].plan.kind).toBe(kind)
       expect(summary.text).toBe(text)
     }
+  })
+})
+
+describe('the same exercise twice in one workout (#273)', () => {
+  const heavy = () => bench([{ r: 4, w: 100, done: true }, { r: 4, w: 100, done: true }, { r: 4, w: 100, done: true }], {
+    target: { mode: 'reps', reps: 5, weight: 100, prog: 'linear', sets: 3 },
+  })
+  const volume = () => bench([{ r: 10, w: 60, done: true }, { r: 10, w: 60, done: true }, { r: 10, w: 60, done: true }], {
+    target: { mode: 'reps', reps: 10, weight: 60, prog: 'linear', sets: 3 },
+  })
+  /** Only the heavy slot has history, so the two Entries are owed different Prescriptions. */
+  const profileWithBoth = () => {
+    const history = {
+      id: 'w-0', d: '2026-06-08', start: 0, end: 1, routineId: 'r-1', name: 'Push day',
+      bw: null, unit: 'kg', entries: [heavy()],
+    }
+    return { ...profileOf({ workouts: [history] }), active: activeOf([heavy(), volume()]) }
+  }
+
+  it('saves each finished Entry with its own Prescription record', () => {
+    const workout = finishActive(profileWithBoth())
+
+    expect(workout.entries.map(e => e.plan)).toEqual([
+      { kind: 'hold', weight: 100 },
+      { kind: 'first' },
+    ])
+  })
+  it('summarises each Entry from its own Prescription', () => {
+    const S = profileWithBoth()
+    const logged = finishActive(S)
+
+    // As the Finish summary reads it: from the logged Workout.
+    const items = sessionProgressionItems(logged, S, readProspectivePrescription(logged, S))
+
+    expect(items.map(i => i.text)).toEqual([
+      'Hold at 100 kg to solidify volume',
+      'First session baseline',
+    ])
   })
 })

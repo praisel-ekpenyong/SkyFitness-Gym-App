@@ -25,10 +25,10 @@ import { readProspectivePrescription } from './prospective-prescription.js'
  */
 export function buildCompletedWorkout(active, { end, unit, snapshotFor, prospective }) {
   assertClock(end, 'end')
-  if (!prospective?.entries) {
+  if (!prospective?.items) {
     throw new TypeError('buildCompletedWorkout needs a Prospective Prescription reading')
   }
-  const entries = (active?.entries || []).map(entry => {
+  const entries = (active?.entries || []).map((entry, i) => {
     /** @type {Entry} */
     const completed = {
       id: entry.id,
@@ -40,7 +40,7 @@ export function buildCompletedWorkout(active, { end, unit, snapshotFor, prospect
       completed.notes = note.slice(0, 500)
     }
     // ADR 0037: the reading guarantees the record; this boundary writes it.
-    const plan = prospective.entries[entry.id]?.plan || null
+    const plan = prospective.items[i]?.plan || null
     if (plan) completed.plan = plan
     const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
     if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length) {

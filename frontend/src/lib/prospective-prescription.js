@@ -2,8 +2,8 @@
  * Prospective Prescription: one pure reading behind one entry point (ADR 0037).
  *
  * It takes the Active workout and the Profile — never the store, a clock, a cache or a registry —
- * and returns one immutable value: the canonical as-if-finished Workout, per-entry readings keyed
- * for Milestone cue lookup, and the same readings grouped for the Progression summary.
+ * and returns one immutable value: the canonical as-if-finished Workout and one reading per Entry, in
+ * Entry order.
  */
 import { judgeNextPrescription, readSession } from './progression.js'
 import { defaultConfig } from './workout-model.js'
@@ -22,7 +22,7 @@ import { sanitizeUnit } from './units.js'
 
 /**
  * @typedef {Object} ProspectiveReading
- * @property {string} id - Exercise id, the cue lookup key.
+ * @property {string} id - Exercise id. Not an Entry key: a Workout can hold an exercise twice.
  * @property {Entry} entry - The Entry in the canonical Workout.
  * @property {string} d - The canonical Workout's day key.
  * @property {string | null} routineId - The canonical Workout's Routine id, the cue's policy source.
@@ -38,8 +38,8 @@ import { sanitizeUnit } from './units.js'
 /**
  * @typedef {Object} ProspectivePrescription
  * @property {Workout} workout - Canonical as-if-finished Workout (duration still unknown).
- * @property {Readonly<Record<string, ProspectiveReading>>} entries - Readings keyed for cue lookup.
- * @property {readonly ProspectiveReading[]} items - The same readings grouped for the summary.
+ * @property {readonly ProspectiveReading[]} items - One reading per Entry: `items[i]` reads
+ *   `workout.entries[i]`. An Entry has no identity of its own (ADR 0032), so position is the key.
  */
 
 /** Duration stays unknown mid-session: no placeholder clock and no fixed future date. */
@@ -148,21 +148,11 @@ export function readProspectivePrescription(active, profile) {
   const workout = logged || standInWorkout(A, S)
   const { finished, unit, routine } = judgingContext(S, workout, !!logged)
 
-  /** @type {Record<string, ProspectiveReading>} */
-  const byEntry = {}
-  /** @type {ProspectiveReading[]} */
-  const items = []
-  for (const entry of workout.entries) {
-    const reading = readingFor(entry, finished, workout, routine, unit)
-    byEntry[entry.id] = reading
-    items.push(reading)
-  }
-
-  for (const item of items) Object.freeze(item)
+  const items = workout.entries.map(entry => Object.freeze(readingFor(entry, finished, workout, routine, unit)))
   if (!logged) {
     Object.freeze(workout.entries)
     for (const entry of workout.entries) Object.freeze(entry)
     Object.freeze(workout)
   }
-  return Object.freeze({ workout, entries: Object.freeze(byEntry), items: Object.freeze(items) })
+  return Object.freeze({ workout, items: Object.freeze(items) })
 }

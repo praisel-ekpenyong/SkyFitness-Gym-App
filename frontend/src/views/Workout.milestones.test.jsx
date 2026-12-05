@@ -37,6 +37,19 @@ afterEach(() => {
 })
 
 describe('Workout milestone badges', () => {
+  it('cues each Entry from its own Prescription when an exercise is in the workout twice', () => {
+    const slot = (reps, w) => ({
+      id: 'barbell-bench-press',
+      target: { mode: 'reps', reps, weight: w, prog: 'linear', sets: 1 },
+      sets: [{ r: reps, w, done: false }]
+    })
+    view = renderWorkout([slot(5, 100), slot(10, 60)])
+
+    toggleSet(0)
+
+    expect(labelOf(0)).toBe('All sets hit! +2.5 kg unlocked next session')
+  })
+
   it('displays an inline milestone badge when checking off a work set meeting target reps under linear progression', () => {
     const entry = {
       id: 'barbell-bench-press',
