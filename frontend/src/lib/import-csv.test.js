@@ -353,3 +353,29 @@ describe('CSV import rejects a calendar date that does not exist', () => {
     expect(parsed.skipped).toBe(1)
   })
 })
+
+
+describe('CSV import effort ratings', () => {
+  const imported = (column, value) => parseWorkoutCSV(
+    `Date,Exercise,Weight,Reps,${column}\n2026-08-08,Bench Press,80,5,${value}`,
+  ).workouts[0].entries[0].sets[0]
+
+  it('keeps an RPE below what Sky lets the lifter enter', () => {
+    expect(imported('RPE', 5).rpe).toBe(5)
+  })
+
+  it.each([['RPE', 'rpe'], ['RIR', 'rir']])('caps %s at the top of its scale', (column, field) => {
+    expect(imported(column, 12)[field]).toBe(10)
+  })
+
+  it('reads an RIR of 0 as a rating and an RPE of 0 as none', () => {
+    expect(imported('RIR', 0).rir).toBe(0)
+    expect(imported('RPE', 0)).not.toHaveProperty('rpe')
+  })
+
+  it.each([['RPE', -1], ['RIR', -1], ['RPE', 'hard'], ['RIR', 'hard']])('stores no rating for %s %s', (column, value) => {
+    const set = imported(column, value)
+    expect(set).not.toHaveProperty('rpe')
+    expect(set).not.toHaveProperty('rir')
+  })
+})
