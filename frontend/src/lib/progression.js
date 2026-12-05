@@ -74,6 +74,19 @@ const judgement = (prescription, facts = {}) => ({ prescription, step: facts.ste
  * }} ProgressionDescriptor
  */
 
+/**
+ * One slot among a session's or a Routine's Targets, each carrying its exercise id, in order. An
+ * exercise can hold several slots, and an Entry has no identity of its own (ADR 0032).
+ * @typedef {{ targets: Array<Partial<Target>>, index: number }} Slot
+ */
+
+/**
+ * A Workout's Entries as the Targets of its slots.
+ * @param {Entry[]} entries
+ * @returns {Array<Partial<Target>>}
+ */
+export const slotTargets = entries => entries.map(e => ({ ...(e.target || {}), id: e.id }))
+
 /** @type {ProgressionPolicy[]} */
 export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'time']
 
@@ -188,7 +201,7 @@ function deloadIfStalled(cur, step, noProgress, deloadAt) {
 const positive = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
 /**
- * @param {SessionReading} session
+ * @param {Pick<SessionReading, 'mode' | 'target'>} session
  * @param {Partial<Target>} cfg
  * @param {LoggingMode} mode
  * @returns {boolean}
@@ -399,18 +412,69 @@ function planIn(plan, from, to) {
 }
 
 /**
+ * Pick one slot's Entry among a Workout's Entries of the same stream. Slots take the Entry at
+ * their own Target weight first; the rest take, in order, the Entries no slot's weight claims.
+ * @param {Array<{ entry: Entry, weight: number }>} logged
+ * @param {number[]} wanted - Each slot's Target weight, in slot order.
+ * @param {number} mine - The position of the slot being read in `wanted`.
+ * @returns {Entry | undefined}
+ */
+function pickForSlot(logged, wanted, mine) {
+  const taken = new Set()
+  const matched = wanted.map(weight => {
+    const hit = logged.find(c => !taken.has(c) && c.weight === weight)
+    if (hit) taken.add(hit)
+    return hit
+  })
+  const own = matched[mine]
+  if (own) return own.entry
+  const spare = logged.filter(c => !wanted.includes(c.weight))
+  const waiting = matched.slice(0, mine).filter(hit => !hit).length
+  return spare[waiting]?.entry
+}
+
+/**
+ * The Entry of a Workout that one slot reads (ADR 0011). A Workout with no Entry in the slot's
+ * stream yields its first Entry of the exercise, which the stream filter then drops.
+ * @param {Workout} workout
+ * @param {string} exId
+ * @param {Partial<Target> | null | undefined} cfg
+ * @param {Slot | undefined} slot
+ * @param {Unit} unit
+ * @returns {Entry | undefined}
+ */
+function entryForSlot(workout, exId, cfg, slot, unit) {
+  const entries = (workout.entries || []).filter(e => e.id === exId)
+  if (!cfg) return entries[0]
+  const mode = modeOf({ ...cfg, id: exId })
+  const logged = entries.flatMap(entry => {
+    const target = targetIn(entry.target || null, entryUnit(entry, workout, unit), unit)
+    const session = { mode: modeOf({ ...(entry.target || cfg), id: exId }), target }
+    return inStream(session, cfg, mode) ? [{ entry, weight: target?.weight ?? 0 }] : []
+  })
+  if (!logged.length) return entries[0]
+  const targets = slot ? slot.targets : [cfg]
+  const own = slot ? slot.index : 0
+  const peers = targets
+    .map((target, index) => ({ target, index }))
+    .filter(({ target, index }) => index === own || (target.id === exId && inStream({ mode: modeOf(target), target }, cfg, mode)))
+  return pickForSlot(logged, peers.map(p => p.target.weight ?? 0), peers.findIndex(p => p.index === own))
+}
+
+/**
  * Read every logged session of `exId` from the Profile's Training log in the Profile's unit.
  * @param {Partial<Profile> | null | undefined} S
  * @param {string} exId
  * @param {Partial<Target> | null | undefined} fallback
+ * @param {Slot} [slot] - Which of the exercise's slots is read; without it, the only one.
  * @returns {SessionReading[]}
  */
-export function sessionsFor(S, exId, fallback) {
+export function sessionsFor(S, exId, fallback, slot) {
   /** @type {SessionReading[]} */
   const out = []
   const targetUnit = S?.unit || 'kg'
   ;(S?.workouts || []).forEach(w => {
-    const entry = (w.entries || []).find(e => e.id === exId)
+    const entry = entryForSlot(w, exId, fallback, slot, targetUnit)
     if (entry && workSets(entry).length) {
       const from = entryUnit(entry, w, targetUnit)
       out.push({
@@ -622,20 +686,22 @@ function greyskullPrescription({ policy, inc, unit, cfg, sessions, last, deloadA
  * @param {Partial<Profile>} S
  * @param {Target} cfg
  * @param {Routine | null | undefined} [routine]
+ * @param {Slot} [slot]
  * @returns {Judgement}
  */
-export function judgeNextPrescription(S, cfg, routine) {
+export function judgeNextPrescription(S, cfg, routine, slot) {
   const mode = modeOf(cfg)
   const policy = policyFor(cfg, routine, mode)
   const unit = S.unit || 'kg'
   const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit))
   if (policy === 'off') return judgement({ policy, kind: 'off' })
 
-  const logged = cfg.id ? sessionsFor(S, cfg.id, cfg) : []
+  const logged = cfg.id ? sessionsFor(S, cfg.id, cfg, slot) : []
   const sessions = logged.filter(s => inStream(s, cfg, mode))
   const last = sessions[sessions.length - 1]
   if (!last) {
-    const why = logged.length ? 'New target. This session sets the baseline.' : 'Nothing logged yet — this session sets the baseline.'
+    const everLogged = (S.workouts || []).some(w => (w.entries || []).some(e => e.id === cfg.id && workSets(e).length))
+    const why = everLogged ? 'New target. This session sets the baseline.' : 'Nothing logged yet — this session sets the baseline.'
     return judgement({ policy, kind: 'first', why: [why] })
   }
 
@@ -654,10 +720,11 @@ export function judgeNextPrescription(S, cfg, routine) {
  * @param {Partial<Profile>} S
  * @param {Target} cfg
  * @param {Routine | null | undefined} [routine]
+ * @param {Slot} [slot]
  * @returns {Prescription}
  */
-export function nextPrescription(S, cfg, routine) {
-  return judgeNextPrescription(S, cfg, routine).prescription
+export function nextPrescription(S, cfg, routine, slot) {
+  return judgeNextPrescription(S, cfg, routine, slot).prescription
 }
 
 /**

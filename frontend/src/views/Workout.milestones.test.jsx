@@ -39,14 +39,14 @@ afterEach(() => {
 describe('Workout milestone badges', () => {
   it.each([
     [0, 'All sets hit! +2.5 kg unlocked next session'],
-    [1, '10/10 reps'],
+    [1, 'All sets hit! +5 kg unlocked next session'],
   ])('cues Entry %i from its own Prescription when an exercise is in the workout twice', (cur, label) => {
-    const slot = (reps, w) => ({
+    const slot = (reps, w, inc) => ({
       id: 'barbell-bench-press',
-      target: { mode: 'reps', reps, weight: w, prog: 'linear', sets: 1 },
+      target: { mode: 'reps', reps, weight: w, prog: 'linear', sets: 1, inc },
       sets: [{ r: reps, w, done: false }]
     })
-    view = renderWorkout([slot(5, 100), slot(10, 60)], { cur })
+    view = renderWorkout([slot(5, 100, 2.5), slot(10, 60, 5)], { cur })
 
     toggleSet(0)
 
