@@ -133,7 +133,7 @@
  * @property {number} [speed] - Speed in km/h.
  * @property {Unit} [unit] - Per-set unit stamp.
  * @property {number} [rir] - Reps in reserve (0-10, step 0.5).
- * @property {number} [rpe] - Rate of perceived exertion (6-10, step 0.5).
+ * @property {number} [rpe] - Rate of perceived exertion. Sky enters 6-10 in steps of 0.5; imported values can be below 6.
  * @property {LoggingMode} [mode]
  */
 

@@ -7,6 +7,7 @@
 
 import { EXDB, EXIDX } from './exercises.js'
 import { uid } from './format.js'
+import { EFFORT } from './effort.js'
 import { isoOf, parseDay } from './dates.js'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.js'
 import { normalizeWeight, round1 } from './units.js'
@@ -251,13 +252,13 @@ const CATEGORY_BP = {
 
 /** @param {unknown} v @returns {number} */
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
-/** @param {unknown} raw @param {boolean} zeroMeansRated @returns {number | null} */
-const effortNum = (raw, zeroMeansRated) => {
+/** @param {unknown} raw @param {'rir' | 'rpe'} kind @returns {number | null} */
+const effortNum = (raw, kind) => {
   const s = String(raw ?? '').trim()
   if (!s) return null
   const n = parseFloat(s.replace(',', '.'))
-  if (!isFinite(n) || n < 0 || (n === 0 && !zeroMeansRated)) return null
-  return Math.min(10, Math.round(n * 100) / 100)
+  if (!isFinite(n) || n < 0 || (n === 0 && kind === 'rpe')) return null
+  return Math.min(EFFORT[kind].max, Math.round(n * 100) / 100)
 }
 /**
  * A day key for a calendar date, or null when the date does not exist (31 February).
@@ -390,8 +391,8 @@ export function parseWorkoutCSV(text, { unit = 'kg' } = {}) {
       ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
       : { w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
     if (!isCardio) {
-      const rir = effortNum(cell(r, 'rir'), true)
-      const rpe = rir == null ? effortNum(cell(r, 'rpe'), false) : null
+      const rir = effortNum(cell(r, 'rir'), 'rir')
+      const rpe = rir == null ? effortNum(cell(r, 'rpe'), 'rpe') : null
       if (rir != null) { set.rir = rir; rirSets++ }
       else if (rpe != null) { set.rpe = rpe; rpeSets++ }
     }
