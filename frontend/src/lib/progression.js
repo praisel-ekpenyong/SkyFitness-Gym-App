@@ -1053,19 +1053,20 @@ export function evaluateSessionProgression(entry, state, reading) {
  *
  * @param {Workout | null | undefined} workout Completed workout.
  * @param {Partial<Profile> | null | undefined} state Store state S.
- * @param {{ entries: Record<string, ProspectiveReadingLike> }} prospective - The shared reading's per-entry records.
- * @returns {ProgressionDescriptor[]} List of progression descriptors for trained exercises.
+ * @param {{ items: readonly ProspectiveReadingLike[] }} prospective - The shared reading of this `workout`: `items[i]` reads `entries[i]`.
+ * @returns {Array<ProgressionDescriptor & { entryIdx: number }>} One descriptor per trained Entry, with its position in `workout.entries`.
  */
 export function sessionProgressionItems(workout, state, prospective) {
   if (!workout?.entries) return []
-  if (!prospective?.entries) throw new TypeError('sessionProgressionItems requires a Prospective Prescription reading')
+  if (!prospective?.items) throw new TypeError('sessionProgressionItems requires a Prospective Prescription reading')
 
-  /** @type {ProgressionDescriptor[]} */
-  const items = []
-  for (const entry of workout.entries) {
-    if (doneWorkSets(entry).length <= 0) continue
-    const item = evaluateSessionProgression(entry, state, prospective.entries[entry.id])
-    if (item) items.push(item)
-  }
-  return items
+  /** @type {Array<ProgressionDescriptor & { entryIdx: number }>} */
+  const summary = []
+  workout.entries.forEach((entry, i) => {
+    if (doneWorkSets(entry).length <= 0) return
+    const item = evaluateSessionProgression(entry, state, prospective.items[i])
+    // The exercise id can repeat, so the position is what tells two rows apart.
+    if (item) summary.push({ ...item, entryIdx: i })
+  })
+  return summary
 }

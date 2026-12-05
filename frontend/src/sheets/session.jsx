@@ -197,7 +197,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
       >
         {progressionItems.map(item => (
           <div
-            key={item.id}
+            key={item.entryIdx}
             className="progression-item"
             role="listitem"
             aria-label={item.ariaLabel}
