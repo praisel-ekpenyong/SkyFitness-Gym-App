@@ -31,7 +31,7 @@ const cue = (entry, setIdx, context = {}) => {
     unit: sanitizeUnit(state.active?.unit ?? state.unit),
     cur: 0, entries: [entry]
   }
-  const reading = readProspectivePrescription(active, state).entries[entry.id]
+  const reading = readProspectivePrescription(active, state).items[0]
   return evaluateSetMilestone(entry, setIdx, { ...context, reading })
 }
 
@@ -50,7 +50,7 @@ const summary = (entry, state = { unit: 'kg', workouts: [] }) => {
     cur: 0, entries: [entry]
   }
   const reading = readProspectivePrescription(active, state)
-  return evaluateSessionProgression(entry, state, reading.entries[entry.id])
+  return evaluateSessionProgression(entry, state, reading.items[0])
 }
 
 describe('evaluateSetMilestone', () => {
@@ -877,7 +877,7 @@ describe('evaluateSetMilestone', () => {
         unit: 'kg', cur: 0, entries: [entry]
       },
       { unit: 'kg', workouts: [] }
-    ).entries[entry.id].prescription
+    ).items[0].prescription
 
     it.each(['linear', 'double', 'greyskull'])('shows no %s hit below the prescribed reps when they exceed the frozen Target', policy => {
       const entry = climb(/** @type {'linear' | 'double' | 'greyskull'} */ (policy), 9)
@@ -906,7 +906,7 @@ describe('evaluateSetMilestone', () => {
         id: 'a-1', d: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
         unit: 'lb', cur: 0, entries: [entry]
       }
-      const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).entries[entry.id]
+      const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).items[0]
 
       const milestone = cue(entry, 1, { state: { unit: 'kg' }, reading })
       expect(milestone.label).toBe('All sets hit! +5 lb unlocked next session')
@@ -931,7 +931,7 @@ describe('evaluateSetMilestone', () => {
         id: 'a-1', d: '2026-06-15', start: 0, routineId: null, name: '', bw: null,
         unit: 'kg', cur: 0, entries: [entry]
       }
-      const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [prior] }).entries[entry.id]
+      const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [prior] }).items[0]
       const bare = { unit: 'kg', workouts: [] }
 
       // Without the seam there is no prior session to progress against.
@@ -953,7 +953,7 @@ describe('evaluateSetMilestone', () => {
         id: 'a-1', d: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
         unit: 'lb', cur: 0, entries: [entry]
       }
-      const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).entries[entry.id]
+      const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).items[0]
 
       const milestone = cue(entry, 2, { state: { unit: 'kg' }, reading })
       expect(milestone.label).toBe('AMRAP +6 · +10 lb unlocked next session')
@@ -978,7 +978,7 @@ describe('evaluateSetMilestone', () => {
         routines: [{ id: 'r-greyskull', prog: 'greyskull' }, { id: 'r-linear', prog: 'linear' }],
         active: { id: 'a-1', routineId: 'r-linear' }
       }
-      const reading = readProspectivePrescription(state.active, state).entries[entry.id]
+      const reading = readProspectivePrescription(state.active, state).items[0]
 
       const milestone = cue(entry, 2, { state, reading })
       expect(milestone.label).toBe('AMRAP +3 · +2.5 kg unlocked next session')
@@ -998,7 +998,7 @@ describe('evaluateSetMilestone', () => {
         id: 'a-1', d: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
         unit: 'lb', cur: 0, entries: [entry]
       }
-      const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).entries[entry.id]
+      const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).items[0]
       const context = { state: { unit: 'kg' }, reading }
 
       expect(cue(entry, 0, context)).toBeNull()
