@@ -5,7 +5,7 @@
  * and returns one immutable value: the canonical as-if-finished Workout and one reading per Entry, in
  * Entry order.
  */
-import { judgeNextPrescription, readSession } from './progression.js'
+import { judgeNextPrescription, readSession, slotTargets } from './progression.js'
 import { defaultConfig } from './workout-model.js'
 import { freezePrescriptionRecord } from './prescription-record.js'
 import { sanitizeUnit } from './units.js'
@@ -111,11 +111,12 @@ function judgingContext(S, workout, logged) {
  * @param {Workout} workout
  * @param {Routine | null} routine
  * @param {Unit} unit - The Workout's unit, else the Profile's.
+ * @param {import('./progression.js').Slot} slot - This Entry among the Workout's Entries.
  * @returns {ProspectiveReading}
  */
-function readingFor(entry, finished, workout, routine, unit) {
+function readingFor(entry, finished, workout, routine, unit, slot) {
   const cfg = { ...defaultConfig(entry.id), ...(entry.target || {}), id: entry.id }
-  const { prescription, step, progress } = judgeNextPrescription(finished, cfg, routine)
+  const { prescription, step, progress } = judgeNextPrescription(finished, cfg, routine, slot)
   return {
     id: entry.id,
     entry,
@@ -148,7 +149,9 @@ export function readProspectivePrescription(active, profile) {
   const workout = logged || standInWorkout(A, S)
   const { finished, unit, routine } = judgingContext(S, workout, !!logged)
 
-  const items = workout.entries.map(entry => Object.freeze(readingFor(entry, finished, workout, routine, unit)))
+  const targets = slotTargets(workout.entries)
+  const items = workout.entries.map((entry, index) =>
+    Object.freeze(readingFor(entry, finished, workout, routine, unit, { targets, index })))
   if (!logged) {
     Object.freeze(workout.entries)
     for (const entry of workout.entries) Object.freeze(entry)

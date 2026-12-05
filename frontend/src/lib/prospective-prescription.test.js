@@ -260,7 +260,7 @@ describe('the same exercise twice in one workout (#273)', () => {
 
     expect(workout.entries.map(e => e.plan)).toEqual([
       { kind: 'hold', weight: 100 },
-      { kind: 'first' },
+      { kind: 'up', weight: 62.5 },
     ])
   })
   it('summarises each Entry from its own Prescription', () => {
@@ -272,7 +272,7 @@ describe('the same exercise twice in one workout (#273)', () => {
 
     expect(items.map(i => i.text)).toEqual([
       'Hold at 100 kg to solidify volume',
-      'First session baseline',
+      '60 kg → 62.5 kg (+2.5 kg)',
     ])
   })
   it('keeps each reading on its own Entry when the first slot was never trained', () => {
@@ -281,7 +281,89 @@ describe('the same exercise twice in one workout (#273)', () => {
     // Read before finishing, so the list still holds both Entries.
     const reading = readProspectivePrescription(S.active, S)
 
-    expect(sessionProgressionItems(reading.workout, S, reading).map(i => i.text)).toEqual(['First session baseline'])
-    expect(finishActive(S).entries.map(e => e.plan)).toEqual([{ kind: 'first' }])
+    expect(sessionProgressionItems(reading.workout, S, reading).map(i => i.text)).toEqual(['60 kg → 62.5 kg (+2.5 kg)'])
+    expect(finishActive(S).entries.map(e => e.plan)).toEqual([{ kind: 'up', weight: 62.5 }])
+  })
+})
+
+describe('each duplicate Entry follows its own logged sets (#282)', () => {
+  /** A catalogue id, which adding an exercise mid-session needs. */
+  const ID = '0025'
+  const target = (weight, reps = 5) => ({ mode: 'reps', reps, weight, prog: 'linear', sets: 1 })
+  /** One slot's Entry: `done` reps at the Target weight, or at `w`. */
+  const slot = (weight, { reps = 5, done = reps, w = weight } = {}) =>
+    bench([{ r: done, w, done: true }], { id: ID, target: target(weight, reps) })
+  const workoutOf = (entries, i = 0) => ({
+    id: 'w-' + i, d: '2026-06-0' + (i + 1), start: 0, end: 1, routineId: 'r-1', name: 'Push day',
+    bw: null, unit: 'kg', entries,
+  })
+  /** A Profile whose Routine holds one bench slot per Target, with `log` as its Training log. */
+  const routineOf = (targets, ...log) => profileOf({
+    workouts: log.map(workoutOf),
+    routines: [{ id: 'r-1', name: 'Push', prog: 'linear', ex: targets.map(x => ({ id: ID, ...x })) }],
+  })
+  /** The working weight each slot is prescribed when the Routine's session starts. */
+  const started = S => {
+    act(S, { type: 'begin', routineId: 'r-1' })
+    return S.active.entries.map(e => [e.plan.kind, e.plan.weight])
+  }
+  const finished = (log, entries) => finishActive({ ...profileOf({ workouts: log.map(workoutOf) }), active: activeOf(entries) })
+    .entries.map(e => [e.plan.kind, e.plan.weight])
+
+  it('separates slots of different shapes', () => {
+    const session = () => [slot(100, { reps: 1 }), slot(60, { reps: 10 })]
+    expect(finished([session()], session())).toEqual([['up', 102.5], ['up', 62.5]])
+  })
+
+  it('separates slots of one shape by their Target weight', () => {
+    expect(finished([[slot(100), slot(60)]], [slot(100), slot(60, { done: 3 })]))
+      .toEqual([['up', 102.5], ['hold', 60]])
+  })
+
+  it('never hands a slot the Entry of a slot that was skipped', () => {
+    const S = routineOf([target(100), target(60)], [slot(100), slot(60)], [slot(60)])
+    expect(started(S)).toEqual([['up', 102.5], ['up', 62.5]])
+  })
+
+  it('keeps each history with its weight when the slots are reordered', () => {
+    const S = routineOf([target(60), target(100)], [slot(100), slot(60, { done: 3 })])
+    expect(started(S)).toEqual([['hold', 60], ['up', 102.5]])
+  })
+
+  it('follows order when a slot weight was edited, leaving the other slot its Entry', () => {
+    const S = routineOf([target(60), target(105)], [slot(100), slot(60)])
+    expect(started(S)).toEqual([['up', 62.5], ['up', 102.5]])
+  })
+
+  it('tells identical slots apart by order', () => {
+    const S = routineOf([target(60), target(60)], [slot(60), slot(60, { done: 3 })])
+    expect(started(S)).toEqual([['up', 62.5], ['hold', 60]])
+  })
+
+  it('starts a newly added slot of the same shape at a baseline', () => {
+    const S = routineOf([target(100), target(60)], [slot(100)])
+    expect(started(S)).toEqual([['up', 102.5], ['first', undefined]])
+  })
+
+  it('gives a single slot the Entry at its weight when a Workout held two', () => {
+    expect(started(routineOf([target(60)], [slot(100), slot(60, { done: 3 })]))).toEqual([['hold', 60]])
+  })
+
+  it('gives a single slot the one Entry whatever its weight', () => {
+    expect(started(routineOf([target(60)], [slot(100)]))).toEqual([['up', 102.5]])
+  })
+
+  it('reads an exercise added mid-session as the next slot', () => {
+    const S = routineOf([target(100)], [slot(100), slot(60, { done: 3 })])
+    act(S, { type: 'begin', routineId: 'r-1' })
+    const added = act(S, { type: 'addExercise', exId: ID, target: target(60) }).result
+    expect(added.plan).toMatchObject({ kind: 'hold', weight: 60 })
+  })
+
+  it('keeps the slot when an Entry is replaced', () => {
+    const S = routineOf([target(100), target(100)], [slot(100), slot(100, { done: 3 })])
+    act(S, { type: 'begin', routineId: 'r-1' })
+    act(S, { type: 'replaceExercise', entry: 0, exId: ID, target: target(100) })
+    expect(S.active.entries[0].plan).toMatchObject({ kind: 'up', weight: 102.5 })
   })
 })
