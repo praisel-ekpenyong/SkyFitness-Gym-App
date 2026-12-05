@@ -434,6 +434,83 @@ function pickForSlot(logged, wanted, mine) {
 }
 
 /**
+ * A Workout's Entry as a candidate for the slot with Target `cfg`: its Target weight, and whether it
+ * is in that slot's stream (ADR 0011).
+ * @param {Entry} entry
+ * @param {Workout} workout
+ * @param {Partial<Target>} cfg - Carrying its exercise id.
+ * @param {Unit} unit
+ * @returns {{ entry: Entry, weight: number, own: boolean }}
+ */
+function candidateOf(entry, workout, cfg, unit) {
+  const target = targetIn(entry.target || null, entryUnit(entry, workout, unit), unit)
+  const session = { mode: modeOf({ ...(entry.target || cfg), id: entry.id }), target }
+  return { entry, weight: target?.weight ?? 0, own: inStream(session, cfg, modeOf(cfg)) }
+}
+
+/**
+ * The positions of the exercise's slots, the one being read included.
+ * @param {string} exId
+ * @param {Slot} slot
+ * @returns {number[]}
+ */
+const slotsOf = (exId, { targets, index }) => targets.flatMap((target, i) => (i === index || target.id === exId ? [i] : []))
+
+/**
+ * Pick the read slot's Entry among those it competes for with the `rivals` slots.
+ * @param {Array<{ entry: Entry, weight: number }>} logged
+ * @param {Slot} slot
+ * @param {number[]} rivals - Slot positions, `slot.index` among them.
+ * @returns {Entry | undefined}
+ */
+const pickAmong = (logged, { targets, index }, rivals) =>
+  pickForSlot(logged, rivals.map(i => targets[i].weight ?? 0), rivals.indexOf(index))
+
+/**
+ * The slots sharing the read slot's stream, itself included.
+ * @param {string} exId
+ * @param {Partial<Target>} cfg
+ * @param {Slot} slot
+ * @returns {number[]}
+ */
+function streamPeers(exId, cfg, slot) {
+  const mode = modeOf(cfg)
+  return slotsOf(exId, slot).filter(i => {
+    const target = slot.targets[i]
+    return i === slot.index || inStream({ mode: modeOf(target), target }, cfg, mode)
+  })
+}
+
+/**
+ * The Entries of a Workout that pre-fill one slot's rows (ADR 0011). A slot with an Entry in its own
+ * stream reads it as progression does. A lone slot with none reads every Entry of the exercise. A
+ * duplicate slot with none reads, by the same matching, an Entry that is in no other slot's stream.
+ * @param {Workout} workout
+ * @param {Partial<Target> & { id: string }} cfg
+ * @param {Slot} slot
+ * @param {Unit} unit
+ * @returns {Entry[]}
+ */
+export function prefillEntries(workout, cfg, slot, unit) {
+  const entries = (workout.entries || []).filter(e => e?.id === cfg.id)
+  const logged = entries.map(e => candidateOf(e, workout, cfg, unit))
+  const own = logged.filter(c => c.own)
+  let picked
+  if (own.length) picked = pickAmong(own, slot, streamPeers(cfg.id, cfg, slot))
+  else {
+    const slots = slotsOf(cfg.id, slot)
+    if (slots.length === 1) return entries
+    /** @param {Entry} entry @param {number} i */
+    const inSlot = (entry, i) => candidateOf(entry, workout, { ...slot.targets[i], id: cfg.id }, unit).own
+    const others = slots.filter(i => i !== slot.index)
+    const spare = logged.filter(c => !others.some(i => inSlot(c.entry, i)))
+    const rivals = slots.filter(i => i === slot.index || !entries.some(e => inSlot(e, i)))
+    picked = pickAmong(spare, slot, rivals)
+  }
+  return picked ? [picked] : []
+}
+
+/**
  * The Entry of a Workout that one slot reads (ADR 0011). A Workout with no Entry in the slot's
  * stream yields its first Entry of the exercise, which the stream filter then drops.
  * @param {Workout} workout
@@ -446,19 +523,11 @@ function pickForSlot(logged, wanted, mine) {
 function entryForSlot(workout, exId, cfg, slot, unit) {
   const entries = (workout.entries || []).filter(e => e.id === exId)
   if (!cfg) return entries[0]
-  const mode = modeOf({ ...cfg, id: exId })
-  const logged = entries.flatMap(entry => {
-    const target = targetIn(entry.target || null, entryUnit(entry, workout, unit), unit)
-    const session = { mode: modeOf({ ...(entry.target || cfg), id: exId }), target }
-    return inStream(session, cfg, mode) ? [{ entry, weight: target?.weight ?? 0 }] : []
-  })
+  const own = { ...cfg, id: exId }
+  const logged = entries.map(e => candidateOf(e, workout, own, unit)).filter(c => c.own)
   if (!logged.length) return entries[0]
-  const targets = slot ? slot.targets : [cfg]
-  const own = slot ? slot.index : 0
-  const peers = targets
-    .map((target, index) => ({ target, index }))
-    .filter(({ target, index }) => index === own || (target.id === exId && inStream({ mode: modeOf(target), target }, cfg, mode)))
-  return pickForSlot(logged, peers.map(p => p.target.weight ?? 0), peers.findIndex(p => p.index === own))
+  const at = slot ?? { targets: [own], index: 0 }
+  return pickAmong(logged, at, streamPeers(exId, own, at))
 }
 
 /**
