@@ -25,6 +25,7 @@
     "review:shots": "node scripts/review/shots.mjs",
     "review:audit": "node scripts/review/audit.mjs",
     "review:offline": "node scripts/review/offline.mjs",
+    "review:offline-check": "node scripts/review/offline-check.mjs",
     "review:open": "node scripts/review/open.mjs",
     "review:compare": "python3 scripts/review/compare.py"
   },
