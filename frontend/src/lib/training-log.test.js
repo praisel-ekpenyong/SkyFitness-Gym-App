@@ -50,6 +50,12 @@ describe('Training log: Best', () => {
     expect(best({ unit: 'kg', workouts: [day('2026-10-01', [lift([work(80)], { topW: 70 })])] }, 'bench')).toBe(80)
   })
 
+  it('reads the same legacy top weight in either unit when it is above the performed Sets', () => {
+    const workouts = [day('2026-10-01', [lift([work(95)], { topW: 100 })], 'kg')]
+    expect(best({ unit: 'kg', workouts }, 'bench')).toBe(100)
+    expect(best({ unit: 'lb', workouts }, 'bench')).toBe(220.5)
+  })
+
   it('keeps the Best of a deleted custom exercise from the Workouts that used it', () => {
     const S = { unit: 'kg', customEx: [], workouts: [day('2026-11-01', [{ id: 'c_gone', sets: [work(60)] }])] }
     expect(best(S, 'c_gone')).toBe(60)
