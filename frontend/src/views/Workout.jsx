@@ -177,7 +177,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
         const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])
         const isFirstWarmup = warm && !warmBefore
         const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
-        const reading = prospective?.entries?.[entry.id]
+        const reading = prospective.items[entryIdx]
         const milestone = evaluateSetMilestone(entry, i, { state: S, reading })
         const open = i === openRow
         const rowName = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0} of {1}', phaseNum, workTotal)

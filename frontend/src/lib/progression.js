@@ -1053,19 +1053,19 @@ export function evaluateSessionProgression(entry, state, reading) {
  *
  * @param {Workout | null | undefined} workout Completed workout.
  * @param {Partial<Profile> | null | undefined} state Store state S.
- * @param {{ entries: Record<string, ProspectiveReadingLike> }} prospective - The shared reading's per-entry records.
+ * @param {{ items: readonly ProspectiveReadingLike[] }} prospective - The shared reading of this `workout`: `items[i]` reads `entries[i]`.
  * @returns {ProgressionDescriptor[]} List of progression descriptors for trained exercises.
  */
 export function sessionProgressionItems(workout, state, prospective) {
   if (!workout?.entries) return []
-  if (!prospective?.entries) throw new TypeError('sessionProgressionItems requires a Prospective Prescription reading')
+  if (!prospective?.items) throw new TypeError('sessionProgressionItems requires a Prospective Prescription reading')
 
   /** @type {ProgressionDescriptor[]} */
   const items = []
-  for (const entry of workout.entries) {
-    if (doneWorkSets(entry).length <= 0) continue
-    const item = evaluateSessionProgression(entry, state, prospective.entries[entry.id])
+  workout.entries.forEach((entry, i) => {
+    if (doneWorkSets(entry).length <= 0) return
+    const item = evaluateSessionProgression(entry, state, prospective.items[i])
     if (item) items.push(item)
-  }
+  })
   return items
 }
