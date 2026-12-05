@@ -275,4 +275,13 @@ describe('the same exercise twice in one workout (#273)', () => {
       'First session baseline',
     ])
   })
+  it('keeps each reading on its own Entry when the first slot was never trained', () => {
+    const untrained = () => ({ ...heavy(), sets: heavy().sets.map(set => ({ ...set, done: false })) })
+    const S = { ...profileWithBoth(), active: activeOf([untrained(), volume()]) }
+    // Read before finishing, so the list still holds both Entries.
+    const reading = readProspectivePrescription(S.active, S)
+
+    expect(sessionProgressionItems(reading.workout, S, reading).map(i => i.text)).toEqual(['First session baseline'])
+    expect(finishActive(S).entries.map(e => e.plan)).toEqual([{ kind: 'first' }])
+  })
 })
