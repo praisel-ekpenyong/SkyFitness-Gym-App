@@ -7,6 +7,11 @@
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').Target} Target */
 
+/**
+ * Logged weights keep the unit they were logged in and are converted when read (ADR 0031).
+ * Convert before you compare: two weights are comparable only once both are in the same unit.
+ */
+
 export const LB_TO_KG = 0.45359237
 
 /**
@@ -51,10 +56,11 @@ export function normalizeWeight(val, fromUnit, toUnit) {
  * The unit an Entry is logged in: its own stamp, else the Workout's, else `fallback`.
  * A Target and a Prescription have no Set stamp, so this is their unit. A Set's own stamp still wins, in `resolveSetWeight`.
  *
+ * @template {Unit | null} F
  * @param {Entry | null | undefined} entry - The Entry.
  * @param {Workout | ActiveWorkout | null | undefined} workout - The Workout.
- * @param {Unit} fallback - Used when neither is stamped.
- * @returns {Unit} The unit to read the Entry's Target and Prescription in.
+ * @param {F} fallback - Used when neither is stamped.
+ * @returns {Unit | F} The unit to read the Entry's logged numbers in.
  */
 export function entryUnit(entry, workout, fallback) {
   return entry?.unit ?? workout?.unit ?? fallback

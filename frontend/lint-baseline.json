@@ -155,7 +155,7 @@
     "unicorn/no-array-sort": 1
   },
   "src/lib/training-log.js": {
-    "eslint/complexity": 3
+    "eslint/complexity": 1
   },
   "src/lib/units.js": {
     "eslint/complexity": 1
