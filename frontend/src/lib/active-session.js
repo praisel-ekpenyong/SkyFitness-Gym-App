@@ -1,5 +1,5 @@
 import { buildSets, defaultConfig, cleanNote, isEntryIndex } from './workout-model.js'
-import { nextPrescription, slotTargets, applyPrescription } from './progression.js'
+import { nextPrescription, slotTargets, prefillEntries, applyPrescription } from './progression.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
 import { todayISO } from './dates.js'
@@ -7,6 +7,7 @@ import { t } from './i18n.js'
 import { cleanupSg } from './supersetFlow.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
+/** @typedef {import('./types.js').Workout} Workout */
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Target} Target */
@@ -14,16 +15,27 @@ import { cleanupSg } from './supersetFlow.js'
 /** @typedef {import('./types.js').Prescription} Prescription */
 
 /**
+ * How one slot picks the past Entries that pre-fill its rows.
+ * @param {Profile} S
+ * @param {Target} cfg
+ * @param {import('./progression.js').Slot} slot
+ * @returns {(workout: Workout) => Entry[]}
+ */
+const slotHistory = (S, cfg, slot) => workout => prefillEntries(workout, { ...cfg, id: cfg.id ?? '' }, slot, S.unit)
+
+/**
  * @param {Profile} S
  * @param {Target} cfg
  * @param {string | null | undefined} routineId
  * @param {Prescription} plan
+ * @param {import('./progression.js').Slot} slot
  * @returns {SetRow[]}
  */
-function seedSets(S, cfg, routineId, plan) {
+function seedSets(S, cfg, routineId, plan, slot) {
   return buildSets(S, cfg, {
     routineId,
     seedWeightOnly: plan.kind === 'first',
+    pick: slotHistory(S, cfg, slot),
   })
 }
 
@@ -38,8 +50,9 @@ export function createActiveSession(S, routineId, bw) {
   const routine = routineId ? (S.routines || []).find(r => r.id === routineId) : null
   const targets = routine ? routine.ex : []
   const entries = targets.map((cfg, index) => {
-    const plan = nextPrescription(S, cfg, routine, { targets, index })
-    const sets = applyPrescription(seedSets(S, cfg, routine?.id, plan), plan).map(withSetId)
+    const slot = { targets, index }
+    const plan = nextPrescription(S, cfg, routine, slot)
+    const sets = applyPrescription(seedSets(S, cfg, routine?.id, plan, slot), plan).map(withSetId)
     /** @type {Target} */
     const target = { ...cfg }
     /** @type {Entry} */
@@ -114,10 +127,11 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   const routine = S?.active?.routineId ? (S.routines || []).find(r => r.id === S.active?.routineId) : null
   const freestyle = !S?.active?.routineId
   const full = { ...defaultConfig(exId), ...targetCfg, id: exId }
-  const plan = freestyle ? null : nextPrescription(S, full, routine, activeSlot(S, { ...targetCfg, id: exId }, index))
-  const baseSets = freestyle
-    ? buildSets(S, full, { preferLast: true })
-    : (plan ? seedSets(S, full, S?.active?.routineId, plan) : buildSets(S, full))
+  const slot = activeSlot(S, { ...targetCfg, id: exId }, index)
+  const plan = freestyle ? null : nextPrescription(S, full, routine, slot)
+  const baseSets = plan
+    ? seedSets(S, full, S?.active?.routineId, plan, slot)
+    : buildSets(S, full, { preferLast: true, pick: slotHistory(S, full, slot) })
   const sets = (freestyle ? baseSets : applyPrescription(baseSets, plan)).map(withSetId)
   /** @type {Partial<Target>} */
   const target = { ...targetCfg }

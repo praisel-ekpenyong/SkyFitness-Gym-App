@@ -131,6 +131,108 @@ describe('adding an Exercise', () => {
   })
 })
 
+describe('each duplicate slot is pre-filled from its own past sets (#283)', () => {
+  const ID = '0025'
+  const target = (weight, reps, more) => ({ id: ID, sets: 1, reps, weight, prog: 'off', ...more })
+  /** One logged slot: a single performed set at its Target. */
+  const logged = (weight, reps, more) => ({ id: ID, target: target(weight, reps, more), sets: [{ w: weight, r: reps, done: true }] })
+  const workoutOf = (entries, i = 0) => ({
+    id: 'w' + i, d: '2026-06-0' + (i + 1), start: 0, end: 1, routineId: 'r1', name: 'Push', bw: null, unit: 'kg', entries,
+  })
+  const routineOf = (targets, ...log) => ({
+    ...blankProfile(),
+    routines: [{ id: 'r1', name: 'Push', ex: targets }],
+    workouts: log.map(workoutOf),
+  })
+  /** Each slot's rows as [weight, reps]. */
+  const rows = entries => entries.map(e => e.sets.map(s => [s.w, s.r]))
+  const begun = S => {
+    act(S, { type: 'begin', routineId: 'r1' })
+    return rows(S.active.entries)
+  }
+
+  it('pre-fills slots of different shapes from their own Entries', () => {
+    const S = routineOf([target(100, 5), target(60, 10)], [logged(100, 5), logged(60, 10)])
+    expect(begun(S)).toEqual([[[100, 5]], [[60, 10]]])
+  })
+
+  it('carries a slot\'s own weight onto its new stream\'s baseline', () => {
+    const S = routineOf(
+      [target(100, 5, { prog: 'linear' }), target(55, 12, { prog: 'linear' })],
+      [logged(100, 5), logged(60, 10)],
+    )
+    expect(begun(S)).toEqual([[[102.5, 5]], [[60, 12]]])
+    expect(S.active.entries[1].plan.kind).toBe('first')
+  })
+
+  it('tells slots of one shape apart by Target weight, whatever their order', () => {
+    const S = routineOf([target(60, 5), target(100, 5)], [logged(100, 5), logged(60, 5)])
+    expect(begun(S)).toEqual([[[60, 5]], [[100, 5]]])
+  })
+
+  it('starts a never-trained slot from its plan, not from the other slot', () => {
+    expect(begun(routineOf([target(100, 5), target(60, 5)], [logged(100, 5)])))
+      .toEqual([[[100, 5]], [[60, 5]]])
+    expect(begun(routineOf([target(100, 5), target(60, 10)], [logged(100, 5)])))
+      .toEqual([[[100, 5]], [[60, 10]]])
+  })
+
+  it('passes over a Workout that skipped the slot', () => {
+    const S = routineOf([target(100, 5), target(60, 10)], [logged(100, 5), logged(65, 10)], [logged(105, 5)])
+    expect(begun(S)).toEqual([[[105, 5]], [[65, 10]]])
+  })
+
+  it('keeps each slot its own Entry when one slot\'s shape was edited', () => {
+    const S = routineOf([target(90, 3), target(55, 10)], [logged(100, 5), logged(60, 10)])
+    expect(begun(S)).toEqual([[[100, 5]], [[60, 10]]])
+  })
+
+  it('keeps each slot its own Entry when both shapes were edited', () => {
+    const S = routineOf([target(100, 3), target(60, 12)], [logged(100, 5), logged(60, 10)])
+    expect(begun(S)).toEqual([[[100, 5]], [[60, 10]]])
+  })
+
+  it('lets a lone slot with no Entry of its shape carry every set of the exercise', () => {
+    const S = routineOf([target(60, 8, { sets: 2 })], [logged(100, 5), logged(60, 10)])
+    expect(begun(S)).toEqual([[[100, 5], [60, 10]]])
+  })
+
+  it('gives a lone slot the Entry progression reads for it', () => {
+    expect(begun(routineOf([target(60, 10)], [logged(100, 5), logged(65, 10)]))).toEqual([[[65, 10]]])
+  })
+
+  it('pre-fills an exercise added mid-session as the next slot', () => {
+    const S = routineOf([target(100, 5)], [logged(100, 5), logged(60, 10)])
+    begun(S)
+    const added = act(S, { type: 'addExercise', exId: ID, target: target(50, 10) }).result
+    expect(rows([added])).toEqual([[[60, 10]]])
+  })
+
+  it('pre-fills a replaced Entry from the slot it takes', () => {
+    const missed = { ...logged(100, 5), sets: [{ w: 100, r: 4, done: true }] }
+    const S = routineOf([target(100, 5), target(100, 5)], [logged(100, 5), missed])
+    begun(S)
+    act(S, { type: 'replaceExercise', entry: 1, exId: ID, target: target(100, 5) })
+    expect(rows(S.active.entries)[1]).toEqual([[100, 4]])
+  })
+
+  it('pre-fills each Freestyle slot from its own Entry', () => {
+    const S = routineOf([], [logged(100, 5), logged(60, 10)])
+    act(S, { type: 'begin', routineId: null })
+    act(S, { type: 'addExercise', exId: ID, target: target(100, 5) })
+    act(S, { type: 'addExercise', exId: ID, target: target(60, 10) })
+    expect(rows(S.active.entries)).toEqual([[[100, 5]], [[60, 10]]])
+  })
+
+  it('gives a never-trained Freestyle slot its own Target, not the exercise\'s Best', () => {
+    const S = routineOf([], [logged(100, 5)])
+    act(S, { type: 'begin', routineId: null })
+    act(S, { type: 'addExercise', exId: ID, target: target(100, 5) })
+    act(S, { type: 'addExercise', exId: ID, target: target(40, 10) })
+    expect(rows(S.active.entries)).toEqual([[[100, 5]], [[40, 10]]])
+  })
+})
+
 describe('editing sets', () => {
   it('cascades a weight change forward, never back', () => {
     const S = withActive([{ id: 'ex1', sets: [{ w: 50, r: 8, done: true }, { w: 50, r: 8, done: false }, { w: 50, r: 8, done: false }] }])

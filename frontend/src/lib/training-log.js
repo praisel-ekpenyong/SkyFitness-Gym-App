@@ -174,30 +174,51 @@ const isLater = (a, b) => {
   return startOf(a) >= startOf(b)
 }
 
+/**
+ * The session a Workout holds in these Entries of one exercise: their performed Work sets, under the
+ * first such Entry's Target and unit. Null when none was performed.
+ * @param {Workout} workout
+ * @param {Entry[]} entries
+ * @returns {RawSessionSlot | null}
+ */
+function sessionOf(workout, entries) {
+  /** @type {RawSessionSlot | null} */
+  let session = null
+  for (const entry of entries) {
+    const sets = Array.isArray(entry?.sets) ? entry.sets.filter(isPerformedWork) : []
+    if (!sets.length) continue
+    if (session) session.sets.push(...sets)
+    else session = { workout, sets, target: entry.target || null, unit: entryUnit(entry, workout, null) }
+  }
+  return session
+}
+
+/** @param {RawSessionSlot | null | undefined} slot @param {RawSessionSlot} session @returns {RawSessionSlot} */
+const keepLater = (slot, session) => (isLater(session.workout, slot?.workout) ? session : (slot ?? session))
+
 /** @param {Workout[]} workouts @returns {Map<string, ExSessionSlots>} */
 function sessionIndexFor(workouts) {
   let index = sessionIndexes.get(workouts)
   if (!index) {
     index = new Map()
     sessionIndexes.set(workouts, index)
-    /** @param {RawSessionSlot | null | undefined} slot @param {RawSessionSlot} session */
-    const keep = (slot, session) => (isLater(session.workout, slot?.workout) ? session : (slot ?? session))
     for (const workout of workouts) {
-      /** @type {Map<string, RawSessionSlot>} */
+      /** @type {Map<string, Entry[]>} */
       const byEx = new Map()
       for (const entry of workout?.entries || []) {
-        const sets = Array.isArray(entry?.sets) ? entry.sets.filter(isPerformedWork) : []
-        if (!sets.length) continue
+        if (!entry) continue
         const cur = byEx.get(entry.id)
-        if (cur) cur.sets.push(...sets)
-        else byEx.set(entry.id, { workout, sets, target: entry.target || null, unit: entryUnit(entry, workout, null) })
+        if (cur) cur.push(entry)
+        else byEx.set(entry.id, [entry])
       }
-      for (const [exId, session] of byEx) {
+      for (const [exId, entries] of byEx) {
+        const session = sessionOf(workout, entries)
+        if (!session) continue
         let slots = index.get(exId)
         if (!slots) index.set(exId, slots = { any: null, byRoutine: new Map(), latest: null })
         if (isLater(workout, slots.latest)) slots.latest = workout
-        slots.any = keep(slots.any, session)
-        if (workout.routineId != null) slots.byRoutine.set(workout.routineId, keep(slots.byRoutine.get(workout.routineId), session))
+        slots.any = keepLater(slots.any, session)
+        if (workout.routineId != null) slots.byRoutine.set(workout.routineId, keepLater(slots.byRoutine.get(workout.routineId), session))
       }
     }
   }
@@ -235,17 +256,41 @@ export function lastSession(S, exId) {
 }
 
 /**
+ * The latest session among the Entries `pick` chooses from each Workout, in one Routine when given.
+ * @param {Workout[]} workouts
+ * @param {string | null | undefined} routineId
+ * @param {(workout: Workout) => Entry[]} pick
+ * @returns {RawSessionSlot | null}
+ */
+function pickedSession(workouts, routineId, pick) {
+  /** @type {RawSessionSlot | null} */
+  let found = null
+  for (const workout of workouts) {
+    if (routineId && workout?.routineId !== routineId) continue
+    const session = sessionOf(workout, pick(workout))
+    if (session) found = keepLater(found, session)
+  }
+  return found
+}
+
+/**
  * Last session within one Routine. Strict: null when that Routine never held the exercise; without a routineId it is lastSession.
+ * With `pick`, only the Entries it chooses from each Workout count, which reads one duplicate slot's
+ * own history; a Workout it chooses nothing performed from is passed over.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @param {string | null | undefined} routineId
+ * @param {(workout: Workout) => Entry[]} [pick] - Entries of `exId` to read from a Workout.
  * @returns {PublicSession | null}
  */
-export function lastSessionInRoutine(S, exId, routineId) {
-  if (!routineId) return lastSession(S, exId)
+export function lastSessionInRoutine(S, exId, routineId, pick) {
+  if (!pick && !routineId) return lastSession(S, exId)
   const workouts = logOf(S)
   if (!workouts || !exId) return null
-  return publicSession(sessionIndexFor(workouts).get(exId)?.byRoutine.get(routineId), S?.unit || 'kg')
+  const session = pick
+    ? pickedSession(workouts, routineId, pick)
+    : sessionIndexFor(workouts).get(exId)?.byRoutine.get(/** @type {string} */ (routineId))
+  return publicSession(session, S?.unit || 'kg')
 }
 
 /**
