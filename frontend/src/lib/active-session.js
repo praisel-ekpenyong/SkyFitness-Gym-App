@@ -1,5 +1,5 @@
 import { buildSets, defaultConfig, cleanNote, isEntryIndex } from './workout-model.js'
-import { nextPrescription, applyPrescription } from './progression.js'
+import { nextPrescription, slotTargets, applyPrescription } from './progression.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
 import { todayISO } from './dates.js'
@@ -36,8 +36,9 @@ function seedSets(S, cfg, routineId, plan) {
  */
 export function createActiveSession(S, routineId, bw) {
   const routine = routineId ? (S.routines || []).find(r => r.id === routineId) : null
-  const entries = (routine ? routine.ex : []).map(cfg => {
-    const plan = nextPrescription(S, cfg, routine)
+  const targets = routine ? routine.ex : []
+  const entries = targets.map((cfg, index) => {
+    const plan = nextPrescription(S, cfg, routine, { targets, index })
     const sets = applyPrescription(seedSets(S, cfg, routine?.id, plan), plan).map(withSetId)
     /** @type {Target} */
     const target = { ...cfg }
@@ -88,17 +89,32 @@ export function discardActiveSession(S) {
 }
 
 /**
+ * The slot a new Entry takes in the Active workout: at `index`, else at the end.
+ * @param {Profile} S
+ * @param {Partial<Target>} target
+ * @param {number} [index]
+ * @returns {import('./progression.js').Slot}
+ */
+function activeSlot(S, target, index) {
+  const targets = slotTargets(S?.active?.entries || [])
+  const at = index ?? targets.length
+  targets[at] = target
+  return { targets, index: at }
+}
+
+/**
  * Build a fresh ActiveWorkout Entry for `exId`.
  * @param {Profile} S
  * @param {string} exId
  * @param {Partial<Target>} [targetCfg={}]
+ * @param {number} [index] - The position the Entry takes; at the end by default.
  * @returns {Entry}
  */
-export function buildActiveEntry(S, exId, targetCfg = {}) {
+export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   const routine = S?.active?.routineId ? (S.routines || []).find(r => r.id === S.active?.routineId) : null
   const freestyle = !S?.active?.routineId
   const full = { ...defaultConfig(exId), ...targetCfg, id: exId }
-  const plan = freestyle ? null : nextPrescription(S, full, routine)
+  const plan = freestyle ? null : nextPrescription(S, full, routine, activeSlot(S, { ...targetCfg, id: exId }, index))
   const baseSets = freestyle
     ? buildSets(S, full, { preferLast: true })
     : (plan ? seedSets(S, full, S?.active?.routineId, plan) : buildSets(S, full))
@@ -174,7 +190,7 @@ export function replaceActiveExercise(S, idx, newExId, targetCfg = {}) {
   } else {
     delete cleanTarget.notes
   }
-  const entry = buildActiveEntry(S, newExId, cleanTarget)
+  const entry = buildActiveEntry(S, newExId, cleanTarget, idx)
   if (note) {
     entry.notes = note
     if (entry.target) entry.target.notes = note
