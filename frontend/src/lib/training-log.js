@@ -1,5 +1,5 @@
 import { isWarmupRow } from './warmup.js'
-import { resolveSetWeight, normalizeWeight, round1, setIn, targetIn } from './units.js'
+import { resolveSetWeight, normalizeWeight, entryUnit, round1, setIn, targetIn } from './units.js'
 import { estimate1RM } from './onerm.js'
 import { workoutTimestamp } from './dates.js'
 import { doneWorkSets, metricModeForEntry, metricRowsForEntry, modeForSet, workSets } from './workout-sets.js'
@@ -30,6 +30,18 @@ const indexes = new WeakMap()
  * @param {Entry} entry
  * @param {Workout | ActiveWorkout} workout
  * @param {Unit} unit
+ * @returns {number | null}
+ */
+const legacyTop = (entry, workout, unit) => {
+  const raw = Number(entry?.topW)
+  if (!Number.isFinite(raw)) return null
+  return normalizeWeight(raw, entryUnit(entry, workout, unit), unit)
+}
+
+/**
+ * @param {Entry} entry
+ * @param {Workout | ActiveWorkout} workout
+ * @param {Unit} unit
  * @returns {number}
  */
 function bestOfEntry(entry, workout, unit) {
@@ -40,11 +52,9 @@ function bestOfEntry(entry, workout, unit) {
     const w = resolveSetWeight(set, entry, workout, unit)
     if (w > top) top = w
   }
-  const legacy = Number(entry?.topW)
+  const legacy = legacyTop(entry, workout, unit)
   const mode = entry?.target?.mode
-  if (Number.isFinite(legacy) && legacy > top && (!mode || mode === 'reps') && !sets.some(isWarmupRow)) {
-    top = Math.max(top, normalizeWeight(legacy, entry?.unit ?? workout?.unit ?? unit, unit))
-  }
+  if (legacy != null && legacy > top && (!mode || mode === 'reps') && !sets.some(isWarmupRow)) top = legacy
   return top
 }
 
@@ -116,18 +126,6 @@ const isPlainRepsEntry = entry => {
 }
 
 /**
- * @param {Entry} entry
- * @param {Workout | ActiveWorkout} workout
- * @param {Unit} unit
- * @returns {number | null}
- */
-const legacyTop = (entry, workout, unit) => {
-  const raw = Number(entry?.topW)
-  if (!Number.isFinite(raw)) return null
-  return normalizeWeight(raw, entry?.unit ?? workout?.unit ?? unit, unit)
-}
-
-/**
  * Chart metric: one Entry's result in its own Mode. A reps Entry is its heaviest performed reps
  * Work set, in the Profile's unit rounded to 0.1. A legacy top weight raises that score only when
  * the Entry is plain reps — no warm-up, no non-reps Work set — and the top weight is heavier.
@@ -192,7 +190,7 @@ function sessionIndexFor(workouts) {
         if (!sets.length) continue
         const cur = byEx.get(entry.id)
         if (cur) cur.sets.push(...sets)
-        else byEx.set(entry.id, { workout, sets, target: entry.target || null, unit: entry.unit ?? workout.unit ?? null })
+        else byEx.set(entry.id, { workout, sets, target: entry.target || null, unit: entryUnit(entry, workout, null) })
       }
       for (const [exId, session] of byEx) {
         let slots = index.get(exId)
