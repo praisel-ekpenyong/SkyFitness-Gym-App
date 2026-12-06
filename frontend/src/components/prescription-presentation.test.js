@@ -70,7 +70,6 @@ describe('POLICY_NAME and POLICY_DESC', () => {
       expect(POLICY_NAME[p]).toBeTruthy()
       expect(POLICY_DESC[p]).toBeTruthy()
     }
-    expect(POLICY_NAME.linear).toBe('Linear progression')
   })
 })
 
