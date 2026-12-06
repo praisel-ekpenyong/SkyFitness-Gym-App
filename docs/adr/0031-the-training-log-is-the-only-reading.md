@@ -26,6 +26,7 @@ Every function takes the Profile first (`(S, exId)` or `(S, workout)`) and answe
   - When both kinds would count, it is the load Record.
   - The first session with a load or an estimate is a baseline, not a Record.
 - **The chart metric** is one Entry's result in its own Mode: the heaviest performed reps Work set, the longest hold in seconds, or the greatest cardio speed in km/h. It is 0 when nothing in that Mode was performed. Best and the chart metric stay two readings: a mixed-mode Entry may be 90 on Best and 40 on the chart.
+- **The exercise chart** (amended 2026-12-06) has one point per Workout across all its Entries of the exercise: the greatest chart metric among those logged in the chart's Mode, which is the Mode of the last logged Entry that has one. The point's Sets come from those Entries, and the exercise picker shows the latest point.
 - **The Estimated 1RM series** has one point per Workout: the estimate that Workout's Record uses, across every Entry of the exercise. The standing best estimate is the greatest point; a tie keeps the earlier one.
 - **Tonnage** is load × reps of performed Work sets.
 - **Last session** is the latest Workout with a performed Work set of the exercise. Its Sets span every Entry of the exercise, and its Sets and Target are in `S.unit`.
