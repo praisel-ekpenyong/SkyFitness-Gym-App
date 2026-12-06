@@ -475,7 +475,7 @@ export default function Stats() {
                 <div className="exercise-session-sets">
                   {p.sets.map((s, si) => (
                     <span key={si} className={si === p.record ? 'set-pill record' : 'set-pill'}>
-                      {setLabel(curEx, s, p.target)}
+                      {setLabel(curEx, s, p.targets[si])}
                     </span>
                   ))}
                 </div>
