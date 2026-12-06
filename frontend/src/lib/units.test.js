@@ -11,6 +11,7 @@ import {
   entryUnit,
   switchUnit,
   convertIncrement,
+  profileUnit,
 } from './units.js'
 
 describe('units module', () => {
@@ -171,6 +172,14 @@ describe('setIn: one logged row in another unit', () => {
     const kg = { w: 60, r: 5 }
     expect(setIn(cardio, 'kg', 'lb')).toBe(cardio)
     expect(setIn(kg, 'kg', 'kg')).toBe(kg)
+  })
+})
+
+describe('profileUnit: the Profile unit, kg when it has none', () => {
+  it('reads the Profile unit, else kg for a partial or missing Profile', () => {
+    expect(profileUnit({ unit: 'lb' })).toBe('lb')
+    expect(profileUnit({})).toBe('kg')
+    expect(profileUnit(null)).toBe('kg')
   })
 })
 

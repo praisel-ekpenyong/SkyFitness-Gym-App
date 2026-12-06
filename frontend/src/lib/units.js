@@ -53,6 +53,19 @@ export function normalizeWeight(val, fromUnit, toUnit) {
 }
 
 /**
+ * The Profile unit, or kg when the Profile has none.
+ *
+ * @param {Partial<Profile> | null | undefined} S - The Profile, possibly partial.
+ * @returns {Unit} The unit to read logged numbers in.
+ */
+export function profileUnit(S) {
+  return S?.unit || 'kg'
+}
+
+/** The step a hand-entered weight moves by, 2.5 in either unit. */
+export const WEIGHT_NUDGE = 2.5
+
+/**
  * The unit an Entry is logged in: its own stamp, else the Workout's, else `fallback`.
  * A Target and a Prescription have no Set stamp, so this is their unit. A Set's own stamp still wins, in `resolveSetWeight`.
  *

@@ -6,6 +6,7 @@ import { exerciseMuscleSnapshot } from './muscles.js'
 import { diffRoutineWithSession } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
+import { profileUnit } from './units.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -86,7 +87,7 @@ export function completeActiveSession(S) {
 
   const w = buildCompletedWorkout(A, {
     end: Date.now(),
-    unit: A.unit || S?.unit || 'kg',
+    unit: A.unit || profileUnit(S),
     snapshotFor: en => (EXIDX[en.id]?.custom ? exerciseMuscleSnapshot(EXIDX[en.id]) : null),
     profile: S,
   })
