@@ -1,5 +1,6 @@
 import { weekKey, mondayOf, workoutTimestamp, assertClock, DAY_MS, parseDay } from './dates.js'
 import { doneWorkSets } from './set-row.js'
+import { EFFORT } from './effort-scales.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -7,10 +8,6 @@ import { doneWorkSets } from './set-row.js'
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').EffortScale} EffortScale */
 
-export const EFFORT = {
-  rir: { f: 'rir', hd: 'RIR', step: 0.5, min: 0, max: 10 },
-  rpe: { f: 'rpe', hd: 'RPE', step: 0.5, min: 6, max: 10 }
-}
 
 /**
  * @param {'rir' | 'rpe'} kind

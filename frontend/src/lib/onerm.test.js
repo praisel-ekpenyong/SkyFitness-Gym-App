@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { estimate1RM, epleyReps, REP_CAP, FORMULAS } from './onerm.js'
+import { estimate1RM, epleyReps, cappedEpley1RM, REP_CAP, FORMULAS } from './onerm.js'
 
 describe('estimate1RM', () => {
   it('returns the load unchanged for a single rep', () => {
@@ -82,5 +82,21 @@ describe('epleyReps', () => {
     expect(epleyReps(0, 50)).toBeNull()
     expect(epleyReps(NaN, 50)).toBeNull()
     expect(epleyReps(100, Infinity)).toBeNull()
+  })
+})
+
+describe('cappedEpley1RM', () => {
+  it('returns the load itself for a single rep', () => {
+    expect(cappedEpley1RM(100, 1)).toBe(100)
+  })
+
+  it('matches Epley below the cap', () => {
+    expect(cappedEpley1RM(60, 10)).toBeCloseTo(80, 10)
+  })
+
+  it('clamps reps at REP_CAP instead of refusing them like estimate1RM', () => {
+    expect(estimate1RM(50, 15)).toBeNull()
+    expect(cappedEpley1RM(50, 15)).toBeCloseTo(70, 10)
+    expect(cappedEpley1RM(50, 50)).toBe(cappedEpley1RM(50, REP_CAP))
   })
 })

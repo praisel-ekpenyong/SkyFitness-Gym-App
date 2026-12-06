@@ -1,5 +1,5 @@
 import { dateLocale, t } from './i18n-core.js'
-import { isBw, isPerSide, sideReps } from './workout-model.js'
+import { isBw, isPerSide, sideReps } from './set-row.js'
 import { plannedMode, ROW_DEFAULTS } from './set-row.js'
 
 /** @typedef {import('./types.js').Target} Target */
