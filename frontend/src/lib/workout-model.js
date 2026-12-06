@@ -183,17 +183,19 @@ export function freestyleConfig(S, cfg) {
  * Build initial SetRows for an Entry based on history and Target config.
  * @param {Profile} S
  * @param {Target} cfg
- * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean }} [options]
+ * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, pick?: (workout: Workout) => Entry[] }} [options] -
+ *   `pick` chooses the past Entries that seed the rows (see `prefillPick`); without it, all of the exercise's.
  * @returns {SetRow[]}
  */
 export function buildSets(S, cfg, options = {}) {
   const routineId = options.routineId || null
-  const last = lastSessionInRoutine(S, cfg.id, routineId)
+  const last = lastSessionInRoutine(S, cfg.id, routineId, options.pick)
   const n = Math.max(1, cfg.sets || 1)
   const mode = modeOf(cfg)
   const preferLast = !!options.preferLast
   const seedWeightOnly = !!options.seedWeightOnly
-  const useExWeights = !routineId
+  // Best spans every slot, so it seeds nothing for a slot with no history of its own.
+  const useExWeights = !routineId && (!!last || !lastSession(S, cfg.id))
   /** @type {SetRow[]} */
   const sets = []
   /** @param {number} i @returns {SetRow | null} */
