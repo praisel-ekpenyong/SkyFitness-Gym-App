@@ -9,16 +9,6 @@
       "Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7.": 1
     }
   },
-  "src/lib/active-finish.js": {
-    "no-restricted-syntax": {
-      "No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit).": 1
-    }
-  },
-  "src/lib/active-session.js": {
-    "no-restricted-syntax": {
-      "No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit).": 1
-    }
-  },
   "src/lib/clock-args.test.js": {
     "no-restricted-syntax": {
       "Import act and sessionView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md).": 1
@@ -49,20 +39,9 @@
       "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
     }
   },
-  "src/lib/plan-share.js": {
-    "no-restricted-syntax": {
-      "No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit).": 1
-    }
-  },
   "src/lib/progression.js": {
     "no-restricted-syntax": {
-      "No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit).": 2,
       "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
-    }
-  },
-  "src/lib/stats-selectors.js": {
-    "no-restricted-syntax": {
-      "No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit).": 2
     }
   },
   "src/lib/strength-exercises.test.js": {
@@ -71,16 +50,6 @@
     }
   },
   "src/lib/strength-level.js": {
-    "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
-    }
-  },
-  "src/lib/training-log.js": {
-    "no-restricted-syntax": {
-      "No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit).": 7
-    }
-  },
-  "src/sheets/bodyweight.jsx": {
     "no-restricted-syntax": {
       "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
     }

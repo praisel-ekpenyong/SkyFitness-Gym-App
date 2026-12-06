@@ -10,7 +10,7 @@ import { toTitleCase } from '../lib/routine-sync.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { workSets } from '../lib/workout-sets.js'
 import { workoutSummary } from '../lib/workout-summary.js'
-import { sessionProgressionItems, prescriptionStyle } from '../lib/progression.js'
+import { prescriptionStyle } from '../lib/progression.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { t } from '../lib/i18n.js'
 import { nav } from '../platform/nav.js'
@@ -101,7 +101,6 @@ function WorkoutComplete({ close }) {
   </div>
 }
 export const workoutCompleteSheet = () => ui().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
-export const getProgressionItems = sessionProgressionItems
 
 
 /**
@@ -152,8 +151,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const [syncChecked, setSyncChecked] = useState(false)
   const [selectedMuscle, setSelectedMuscle] = useState(null)
   // ADR 0037: the logged Workout is read by id, so no second stand-in is appended.
-  const prospective = readProspectivePrescription(w, st)
-  const progressionItems = sessionProgressionItems(w, st, prospective)
+  const progressionItems = readProspectivePrescription(w, st).progressionItems()
   const catalogue = catalogueOf(st.customEx)
   const load = loadOfWorkouts([w], catalogue)
   const sum = workoutSummary(st, w)
