@@ -1,0 +1,76 @@
+import { EXDB, EXIDX, isCardio, isBodyweightEq } from './exercises.js'
+import { t } from './i18n-core.js'
+
+/** @typedef {import('./types.js').CustomExercise} CustomExercise */
+/** @typedef {import('./types.js').Entry} Entry */
+/** @typedef {import('./types.js').Target} Target */
+
+/**
+ * The built-in exercises as they stand before any custom exercise is registered, so a Catalogue
+ * never depends on whether the store has called `registerCustom`.
+ * @type {CustomExercise[]}
+ */
+const BUILT_IN = EXDB.map(e => EXIDX[e.id])
+
+/**
+ * @typedef {Object} Catalogue
+ * @property {(id: unknown) => CustomExercise | undefined} get - The exercise with this id; a custom one shadows a built-in of the same id.
+ * @property {(id: unknown) => boolean} has - True when `get(id)` finds an exercise.
+ * @property {(entry: string | Partial<Entry> | Partial<Target> | null | undefined) => string} name - Display name. A bare id (or nothing) that is missing reads "Unknown exercise"; an object that is missing reads its own id.
+ * @property {(idOrExercise: string | CustomExercise | Partial<Entry> | Target | null | undefined) => boolean} isCardio
+ * @property {(idOrExercise: string | CustomExercise | null | undefined) => boolean} isBodyweight
+ * @property {() => CustomExercise[]} all - Custom exercises first, then the built-in ones.
+ */
+
+/** @param {any} own @returns {CustomExercise | undefined} */
+const embeddedOf = own => (own.exercise && typeof own.exercise === 'object' ? own.exercise : undefined)
+
+/** The name an entry or routine target carries itself: frozen, then its own, then its target's. @param {any} own @returns {string} */
+const statedName = own => own.muscleSnapshot?.n || own.n || own.name || own.target?.name || own.target?.n || ''
+
+/** @param {CustomExercise[]} customEx @returns {Catalogue} */
+function build(customEx) {
+  /** @type {Map<string, CustomExercise>} */
+  const index = new Map(BUILT_IN.map(e => [e.id, e]))
+  customEx.forEach(e => index.set(e.id, e))
+
+  /** @type {Catalogue['get']} */
+  const get = id => (typeof id === 'string' ? index.get(id) : undefined)
+  /** @type {Catalogue['has']} */
+  const has = id => get(id) !== undefined
+  const resolve = (/** @type {any} */ idOrEx) => (typeof idOrEx === 'string' ? get(idOrEx) : idOrEx)
+
+  /** @type {Catalogue['name']} */
+  const name = entry => {
+    if (typeof entry === 'string' || entry == null) return get(entry)?.n ?? t('Unknown exercise')
+    const own = /** @type {any} */ (entry)
+    const live = (get(own.id) || embeddedOf(own))?.n
+    return statedName(own) || live || (typeof own.id === 'string' ? own.id : '')
+  }
+
+  return {
+    get,
+    has,
+    name,
+    isCardio: idOrEx => isCardio(resolve(idOrEx)),
+    isBodyweight: idOrEx => isBodyweightEq(resolve(idOrEx)),
+    all: () => [...customEx, ...BUILT_IN.map(e => index.get(e.id) ?? e)],
+  }
+}
+
+const NO_CUSTOM = build([])
+/** @type {WeakMap<CustomExercise[], Catalogue>} */
+const memo = new WeakMap()
+
+/**
+ * The exercises Sky knows for one set of custom exercises. Memoized on the `customEx` reference, so
+ * it is cheap to call on every render.
+ * @param {CustomExercise[] | null | undefined} customEx - The profile's custom exercises; nullish means none.
+ * @returns {Catalogue}
+ */
+export function catalogueOf(customEx) {
+  if (!customEx) return NO_CUSTOM
+  let c = memo.get(customEx)
+  if (!c) memo.set(customEx, c = build(customEx))
+  return c
+}

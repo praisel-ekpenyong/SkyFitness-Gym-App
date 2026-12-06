@@ -1,13 +1,14 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { EXIDX, exOr } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { latestWeighIn } from '../lib/bodyweight.js'
 import { sessionView } from '../lib/active-workout.js'
 import { seedForReplacement } from '../lib/workout-model.js'
-import { exerciseDisplayName } from '../lib/routine-sync.js'
+import { toTitleCase } from '../lib/routine-sync.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { workSets } from '../lib/workout-sets.js'
 import { workoutSummary } from '../lib/workout-summary.js'
 import { sessionProgressionItems, prescriptionStyle } from '../lib/progression.js'
@@ -161,7 +162,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   /** @type {Routine | undefined} */
   const syncRoutine = st.routines?.find((/** @type {Routine} */ r) => r.id === routineSync?.routineId)
   /** @param {string} id @returns {string} */
-  const syncName = id => exerciseDisplayName(id, w.entries.find((/** @type {Entry} */ e) => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id))
+  const syncName = id => toTitleCase(catalogueOf(st.customEx).name(w.entries.find((/** @type {Entry} */ e) => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
 
   const onDismiss = () => {
     if (syncChecked && routineSync?.routineId && routineSync?.syncedEx) {
@@ -330,7 +331,7 @@ export function replaceActiveExerciseFlow(idx, send) {
 
   if (sessionView(A).hasPerformed[idx]) {
     confirmSheet({
-      title: t('Replace {0}?', exOr(entry.id).n),
+      title: t('Replace {0}?', catalogueOf(curS.customEx).name(entry.id)),
       message: t('The sets you logged for this exercise in this session will be lost.'),
       confirmText: t('Replace'),
       danger: true,

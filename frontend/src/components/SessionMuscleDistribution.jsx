@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { sessionMuscleDistribution } from '../lib/muscles.js'
+import { catalogueOf } from '../lib/catalogue.js'
+import { useStore } from '../store/useStore.js'
 import { fmtNum } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
 
 export default function SessionMuscleDistribution({ workout, selectedMuscle, onSelectMuscle }) {
   const [expanded, setExpanded] = useState(false)
-  const distribution = sessionMuscleDistribution(workout)
+  const customEx = useStore(s => s.S.customEx)
+  const distribution = sessionMuscleDistribution(workout, catalogueOf(customEx))
 
   if (distribution.length === 0) {
     return <div className="muted small">{t('No performed work sets in this session')}</div>
