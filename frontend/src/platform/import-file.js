@@ -1,0 +1,91 @@
+import { createAppleHealthBodyweightParser, parseImport } from '../lib/import-csv.js'
+
+const READ_CHUNK_SIZE = 64 * 1024
+
+const abortError = () => new DOMException('The operation was aborted', 'AbortError')
+/** @param {AbortSignal | undefined} signal */
+const throwIfAborted = signal => {
+  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : abortError()
+}
+
+/**
+ * Read a selected file incrementally and return its complete parsed-import result.
+ * Apple Health XML is parsed as it arrives; CSV text keeps its existing parser path.
+ * @param {File} file
+ * @param {import('../lib/catalogue.js').Catalogue} catalogue
+ * @param {{ unit?: import('../lib/types.js').Unit, signal?: AbortSignal, onProgress?: (progress: { loaded: number, total: number }) => void }} [options]
+ */
+export async function importFile(file, catalogue, { unit = 'kg', signal, onProgress = () => {} } = {}) {
+  const total = Number.isFinite(file.size) ? file.size : 0
+  const decoder = new TextDecoder()
+  let loaded = 0
+  let mode = ''
+  let undecided = ''
+  let csv = ''
+  const xmlParser = /** @type {{ current: ReturnType<typeof createAppleHealthBodyweightParser> | null }} */ ({ current: null })
+
+  /** @param {string} chunk */
+  const acceptText = chunk => {
+    if (!mode) {
+      undecided += chunk
+      const first = undecided.search(/\S/)
+      if (first < 0) return
+      mode = undecided[first] === '<' ? 'xml' : 'csv'
+      if (mode === 'xml') {
+        xmlParser.current = createAppleHealthBodyweightParser({ unit })
+        xmlParser.current.write(undecided)
+      } else csv = undecided
+      undecided = ''
+    } else if (mode === 'xml') xmlParser.current?.write(chunk)
+    else csv += chunk
+  }
+
+  /** @param {Uint8Array} bytes */
+  const consume = bytes => {
+    loaded += bytes.byteLength
+    acceptText(decoder.decode(bytes, { stream: true }))
+    onProgress({ loaded, total })
+  }
+
+  onProgress({ loaded, total })
+  throwIfAborted(signal)
+
+  if (typeof file.stream === 'function') {
+    const reader = file.stream().getReader()
+    const cancelRead = () => { reader.cancel().catch(() => {}) }
+    signal?.addEventListener('abort', cancelRead, { once: true })
+    try {
+      while (true) {
+        throwIfAborted(signal)
+        const { value, done } = await reader.read()
+        if (done) break
+        throwIfAborted(signal)
+        consume(value)
+      }
+    } catch (error) {
+      await reader.cancel(error).catch(() => {})
+      throw error
+    } finally {
+      signal?.removeEventListener('abort', cancelRead)
+      reader.releaseLock()
+    }
+  } else {
+    for (let offset = 0; offset < total; offset += READ_CHUNK_SIZE) {
+      throwIfAborted(signal)
+      const end = Math.min(offset + READ_CHUNK_SIZE, total)
+      consume(new Uint8Array(await file.slice(offset, end).arrayBuffer()))
+    }
+  }
+
+  throwIfAborted(signal)
+  acceptText(decoder.decode())
+  if (!mode) {
+    mode = 'csv'
+    csv = undecided
+  }
+  if (mode === 'xml') {
+    if (!xmlParser.current) throw new SyntaxError('Malformed Apple Health XML')
+    return xmlParser.current.finish()
+  }
+  return parseImport(csv, catalogue, { unit })
+}

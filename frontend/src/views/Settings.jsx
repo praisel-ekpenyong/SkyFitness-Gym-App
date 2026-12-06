@@ -167,7 +167,7 @@ export default function Settings() {
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={doImport} />
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" hidden
-      onChange={ev => { const f = ev.target.files[0]; if (f) importFromApp(f); ev.target.value = '' }} />
+      onChange={ev => { const f = ev.target.files[0]; if (f) void importFromApp(f); ev.target.value = '' }} />
 
     {!MOBILE && <Section title={t('Tip')}>
       <Row icon="lightbulb"
