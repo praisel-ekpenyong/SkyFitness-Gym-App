@@ -1,5 +1,5 @@
 import { catalogueOf } from './catalogue.js'
-import { repStep, isBw } from './workout-model.js'
+import { repStep, isBw } from './set-row.js'
 import {
   plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
   workSets, doneWorkSets, hasWorkSet,

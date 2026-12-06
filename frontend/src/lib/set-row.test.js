@@ -5,6 +5,7 @@ import {
   metricRowsForEntry,
   makeRow,
   hasWorkSet,
+  columnsFor,
 } from './set-row.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
@@ -118,5 +119,71 @@ describe('makeRow and hasWorkSet', () => {
     const doneWork = { w: 80, r: 5, done: true }
     expect(hasWorkSet({ sets: [warm, undoneWork] })).toBe(false)
     expect(hasWorkSet({ sets: [warm, doneWork] })).toBe(true)
+  })
+})
+
+describe('columnsFor', () => {
+  const BW = EXDB.find(e => e.eq === 'body weight' && e.bp !== 'cardio').id
+  const entry = (id, target = {}, sets = [{ done: false }]) => ({ id, target, sets })
+  const cols = (e, opts = {}) => columnsFor(e, builtIns, { unit: 'kg', effort: 'none', ...opts })
+
+  it('reps Entry shows weight then reps', () => {
+    const { col1, col2, col3 } = cols(entry(LIFT, { mode: 'reps' }))
+    expect(col1).toMatchObject({ f: 'w', hd: 'Weight (kg)', unit: 'kg', step: 2.5 })
+    expect(col2).toMatchObject({ f: 'r', hd: 'Reps' })
+    expect(col3).toBeNull()
+  })
+
+  it('names the Profile unit in the weight heading', () => {
+    expect(cols(entry(LIFT), { unit: 'lb' }).col1).toMatchObject({ hd: 'Weight (lb)', unit: 'lb' })
+  })
+
+  it('per-side Entry steps reps by 2 and others by 1', () => {
+    expect(cols(entry(LIFT, { side: true })).col2.step).toBe(2)
+    expect(cols(entry(LIFT)).col2.step).toBe(1)
+  })
+
+  it('time Entry shows seconds then weight', () => {
+    const { col1, col2 } = cols(entry(LIFT, { mode: 'time' }))
+    expect(col1).toMatchObject({ f: 'sec', hd: 'Seconds', step: 5 })
+    expect(col2).toMatchObject({ f: 'w', hd: 'Weight (kg)' })
+  })
+
+  it('cardio Entry shows duration then speed and never an effort column', () => {
+    const { col1, col2, col3 } = cols(entry(CARDIO), { effort: 'rir' })
+    expect(col1).toMatchObject({ f: 'min', hd: 'Duration (min)', step: 1 })
+    expect(col2).toMatchObject({ f: 'speed', hd: 'Speed (km/h)', step: 0.5 })
+    expect(col3).toBeNull()
+  })
+
+  it('bodyweight Entry with no added load shows reps only', () => {
+    const { col1, col2 } = cols(entry(BW))
+    expect(col1).toMatchObject({ f: 'r', hd: 'Reps' })
+    expect(col2).toBeNull()
+  })
+
+  it('bodyweight Entry with added load shows Added weight then reps', () => {
+    const { col1, col2 } = cols(entry(BW, {}, [{ done: false, w: 10 }]))
+    expect(col1).toMatchObject({ f: 'w', hd: 'Added (kg)' })
+    expect(col2).toMatchObject({ f: 'r' })
+  })
+
+  it('timed bodyweight shows seconds only, then seconds and added weight once load is added', () => {
+    expect(cols(entry(BW, { mode: 'time' })).col2).toBeNull()
+    const loaded = cols(entry(BW, { mode: 'time' }, [{ done: false, w: 5 }]))
+    expect(loaded.col1.f).toBe('sec')
+    expect(loaded.col2).toMatchObject({ f: 'w', hd: 'Added (kg)' })
+  })
+
+  it('an explicit bodyweight flag overrides the catalogue', () => {
+    expect(cols(entry(LIFT, { bodyweight: true })).col2).toBeNull()
+    expect(cols(entry(BW, { bodyweight: false })).col1).toMatchObject({ f: 'w', hd: 'Weight (kg)' })
+  })
+
+  it('adds the optional effort column to reps Entries only', () => {
+    expect(cols(entry(LIFT), { effort: 'rir' }).col3).toMatchObject({ f: 'rir', hd: 'RIR', eff: 'rir', opt: true })
+    expect(cols(entry(LIFT), { effort: 'rpe' }).col3).toMatchObject({ f: 'rpe', hd: 'RPE', eff: 'rpe' })
+    expect(cols(entry(LIFT, { mode: 'time' }), { effort: 'rir' }).col3).toBeNull()
+    expect(cols(entry(LIFT), { effort: 'none' }).col3).toBeNull()
   })
 })
