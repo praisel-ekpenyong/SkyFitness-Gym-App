@@ -1,31 +1,39 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from './useStore.js'
-import { DEF } from '../lib/profile/index.js'
-import { __setSinksForTests, __setLocalWriteForTests, flush } from '../platform/storage.js'
+import { freshProfile } from '../lib/profile/index.js'
+import {
+  __setSinksForTests,
+  __setLocalWriteForTests,
+  __resetStorageBlockedForTests,
+  __resetMirrorFailuresForTests,
+  flush,
+} from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
-const cloneDef = () => JSON.parse(JSON.stringify(DEF))
+function resetState(sinks) {
+  flush()
+  localStorage.clear()
+  __setSinksForTests(sinks)
+  __setLocalWriteForTests()
+  __resetStorageBlockedForTests()
+  __resetMirrorFailuresForTests()
+  useStore.setState({ S: freshProfile(), ready: false, storageBlocked: false, newerProfile: false })
+}
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  localStorage.clear()
-  __setSinksForTests([{ id: 'fake', read: async () => null, write: () => {} }])
-  __setLocalWriteForTests()
-  useStore.getState().replaceState(cloneDef())
-  useStore.setState({ storageBlocked: false })
-  flush()
+  resetState([{ id: 'fake', read: async () => null, write: () => {} }])
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  __setSinksForTests()
-  __setLocalWriteForTests()
-  flush()
+  resetState()
 })
 
 function blockWrites(name) {
@@ -89,10 +97,9 @@ describe('blocked storage shows a visible notice', () => {
     document.body.appendChild(container)
     root = createRoot(container)
     await act(async () => { root.render(React.createElement(App)) })
-    await act(async () => { await new Promise(r => setTimeout(r, 50)) })
-    expect(document.querySelector('#tabbar')).toBeTruthy()
-    const alert = document.querySelector('[role="alert"]')
-    expect(alert).toBeTruthy()
-    expect(alert.textContent).toMatch(/persist/i)
+    await waitFor(() => {
+      expect(document.querySelector('#tabbar')).toBeTruthy()
+      expect(within(container).getByRole('alert').textContent).toMatch(/persist/i)
+    }, { timeout: 5000 })
   })
 })
