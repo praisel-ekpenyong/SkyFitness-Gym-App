@@ -13,22 +13,20 @@ import { readProspectivePrescription } from './prospective-prescription.js'
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./types.js').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {import('./prospective-prescription.js').ProspectivePrescription} ProspectivePrescription */
 /** @typedef {ReturnType<typeof diffRoutineWithSession> & { routineId: string, routineName: string }} RoutineSync */
 
 /**
  * Freeze an ActiveWorkout into a finished Workout record. The Prescription records come from the
- * one Prospective Prescription reading, which the Session boundary writes to the Training log.
+ * one Prospective Prescription reading of `active` against `profile`, which the Session boundary
+ * writes to the Training log.
  * @param {ActiveWorkout} active
- * @param {{ end: number, unit: Unit, snapshotFor?: (entry: Entry) => MuscleSnapshot | null, planFor: ProspectivePrescription['plan'] }} options - `end` is the clock: epoch milliseconds. `planFor` is the reading's own `plan` answer.
+ * @param {{ end: number, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }} options - `end` is the clock: epoch milliseconds.
  * @returns {Workout}
- * @throws {TypeError} When `end` is not a finite number or no `planFor` is supplied.
+ * @throws {TypeError} When `end` is not a finite number.
  */
-export function buildCompletedWorkout(active, { end, unit, snapshotFor, planFor }) {
+export function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
   assertClock(end, 'end')
-  if (typeof planFor !== 'function') {
-    throw new TypeError('buildCompletedWorkout needs the Prospective Prescription plan')
-  }
+  const prospective = readProspectivePrescription(active, profile)
   const entries = (active?.entries || []).map((entry, i) => {
     /** @type {Entry} */
     const completed = {
@@ -41,7 +39,7 @@ export function buildCompletedWorkout(active, { end, unit, snapshotFor, planFor 
       completed.notes = note.slice(0, 500)
     }
     // ADR 0037: the reading guarantees the record; this boundary writes it.
-    const plan = planFor(i)
+    const plan = prospective.plan(i)
     if (plan) completed.plan = plan
     const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
     if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length) {
@@ -90,7 +88,7 @@ export function completeActiveSession(S) {
     end: Date.now(),
     unit: A.unit || S?.unit || 'kg',
     snapshotFor: en => (EXIDX[en.id]?.custom ? exerciseMuscleSnapshot(EXIDX[en.id]) : null),
-    planFor: readProspectivePrescription(A, S).plan,
+    profile: S,
   })
 
   const prs = loadRecords(S, w).map(r => r.id)
