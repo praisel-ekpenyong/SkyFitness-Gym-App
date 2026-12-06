@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { act } from './active-workout.js'
-import { sessionProgressionItems } from './progression.js'
 
 /** @param {Array<any>} entries @param {Record<string, any>} [overrides] */
 const activeOf = (entries, overrides = {}) => ({
@@ -128,8 +127,8 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     const workout = finishActive(S)
 
-    expect(reading.items[0].plan).toEqual({ kind: 'up', weight: 62.5 })
-    expect(workout.entries[0].plan).toEqual(reading.items[0].plan)
+    expect(reading.plan(0)).toEqual({ kind: 'up', weight: 62.5 })
+    expect(workout.entries[0].plan).toEqual(reading.plan(0))
   })
 
   it('records a Deload consistently with the reading', () => {
@@ -144,8 +143,8 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     const workout = finishActive(S)
 
-    expect(reading.items[0].plan.kind).toBe('deload')
-    expect(workout.entries[0].plan).toEqual(reading.items[0].plan)
+    expect(reading.plan(0).kind).toBe('deload')
+    expect(workout.entries[0].plan).toEqual(reading.plan(0))
   })
 
   it('reads the finished Workout by id and the Active unit for the summary', () => {
@@ -163,7 +162,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     // The existing summary seams through the reading instead of building its own stand-in in
     // the Profile unit, so a mid-session unit change agrees with the cue and the record.
-    const items = sessionProgressionItems(logged, S, reading)
+    const items = reading.progressionItems()
     expect(items).toHaveLength(1)
     expect(items[0].text).toBe('135 lb → 140 lb (+5 lb)')
 
@@ -176,7 +175,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
     const active = activeOf([bench(hits(3)), curl])
     const S = { ...profileOf(), active }
     const reading = readProspectivePrescription(active, S)
-    const summary = sessionProgressionItems(reading.workout, S, reading)
+    const summary = reading.progressionItems()
 
     expect(summary.map(i => i.id)).toEqual(['barbell-bench-press', 'dumbbell-curl'])
     // Concrete next targets, independent of the reading: a wrong summary cannot pass these.
@@ -190,6 +189,17 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
       { kind: 'up', weight: 62.5 },
       { kind: 'up', weight: 16.5 },
     ])
+  })
+
+  it('answers the Milestone cue for each Set of each Entry', () => {
+    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, w: 14, done: true }, { r: 10, w: 14, done: true }] }
+    const active = activeOf([bench([...hits(2), { r: 5, w: 60, done: false }]), curl])
+    const reading = readProspectivePrescription(active, { ...profileOf(), active })
+
+    // The last planned Set of the curl unlocks its next load.
+    expect(reading.milestone(1, 1)).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
+    // A Set not yet performed has no cue.
+    expect(reading.milestone(0, 2)).toBeNull()
   })
 
   it('does not count the finished Workout twice in the Training log reading', () => {
@@ -206,7 +216,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
       .toEqual(before.items[0].prescription)
     expect(before.items[0].prescription)
       .toMatchObject({ kind: 'up', weight: 62.5 })
-    expect(sessionProgressionItems(logged, S, after)[0].text)
+    expect(after.progressionItems()[0].text)
       .toBe('60 kg → 62.5 kg (+2.5 kg)')
   })
 
@@ -228,7 +238,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
       const active = activeOf([entry])
       const S = { ...profileOf({ workouts: history }), active }
       const reading = readProspectivePrescription(active, S)
-      const summary = sessionProgressionItems(reading.workout, S, reading)[0]
+      const summary = reading.progressionItems()[0]
 
       expect(reading.items[0].prescription.kind).toBe(kind)
       expect(summary.kind).toBe(kind)
@@ -268,7 +278,7 @@ describe('the same exercise twice in one workout (#273)', () => {
     const logged = finishActive(S)
 
     // As the Finish summary reads it: from the logged Workout.
-    const items = sessionProgressionItems(logged, S, readProspectivePrescription(logged, S))
+    const items = readProspectivePrescription(logged, S).progressionItems()
 
     expect(items.map(i => i.text)).toEqual([
       'Hold at 100 kg to solidify volume',
@@ -281,7 +291,7 @@ describe('the same exercise twice in one workout (#273)', () => {
     // Read before finishing, so the list still holds both Entries.
     const reading = readProspectivePrescription(S.active, S)
 
-    expect(sessionProgressionItems(reading.workout, S, reading).map(i => i.text)).toEqual(['60 kg → 62.5 kg (+2.5 kg)'])
+    expect(reading.progressionItems().map(i => i.text)).toEqual(['60 kg → 62.5 kg (+2.5 kg)'])
     expect(finishActive(S).entries.map(e => e.plan)).toEqual([{ kind: 'up', weight: 62.5 }])
   })
 })
