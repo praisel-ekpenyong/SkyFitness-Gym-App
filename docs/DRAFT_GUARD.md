@@ -17,7 +17,8 @@ Completed workouts in `S.workouts` are an append-only historical log
   Estimated 1RM, best records, tonnage, and progression history are derived by
   reading the log forward, not by mutating past records
   ([ADR 0020](./adr/0020-working-weight-is-read-from-the-log.md), as amended;
-  ADR 0031 replaced ADR 0021).
+  ADR 0031 replaced ADR 0021). The one rewrite at admission is an exercise id
+  that clashes with a built-in (section 3).
 - **Unit switches never convert history in place.** When a lifter switches
   units (`kg` ↔ `lb`), past workouts retain their logged unit and are read in
   that unit ([ADR 0031](./adr/0031-the-training-log-is-the-only-reading.md), which
@@ -69,6 +70,10 @@ corrupt `gym_state_v1` still yields a fresh Profile.
   immediately without writing or partial corruption.
 - **Sorts workouts into canonical log order.** Date first, then `start` time,
   then original order.
+- **Renames a clashing custom exercise.** A custom exercise using a built-in id
+  gets a new id, and every reference follows it, finished Workouts included.
+  Only the exercise id changes
+  ([ADR 0027 amendment 2026-12-06](./adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).
 
 Never bypass `admit` by writing raw parsed JSON directly into `useStore` or
 `localStorage`. A CSV import is different: `mergeImport` adds parsed Workouts
@@ -100,6 +105,8 @@ State persistence is guarded by `platform/storage.js`
   through.
 - `lib/profile/normalize.test.js` — a missing or corrupt saved blob yields a
   fresh Profile, not a crash.
+- `lib/profile/custom-ids.test.js` — a clashing custom exercise gets a new id,
+  its references follow, and nothing else changes.
 - `lib/profile/upgrades.test.js` — a newer Profile throws `NewerProfileError`.
 - `lib/profile/workouts.test.js` — `sortWorkouts` is date, then `start`, then
   original position. `admit` calls it.

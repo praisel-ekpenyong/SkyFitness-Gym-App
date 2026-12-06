@@ -1,7 +1,8 @@
 # admit is the single way a Profile comes in
 
 Status: Accepted, 2026-11-18. Implemented 2026-11-18 in PR #40 (`.scratch/architecture-review-2026-11/issues/05`).
-Amended 2026-11-18 with a schema version and nested defaults (below). Extends the 2026-11-15 reshape decision that
+Amended 2026-11-18 with a schema version and nested defaults (below), and 2026-12-06 for clashing custom
+exercise ids (below). Extends the 2026-11-15 reshape decision that
 picked `admit` as the base.
 
 ## Context
@@ -21,6 +22,7 @@ Old data shapes (a `warmup: true` flag, a missing `phase`) are handled by reader
 3. `admit` upgrades old **shapes** only, for example `warmup: true` to `phase: 'warmup'`. It never rewrites
    **values**: units stay converted at read time (ADR 0031), and `topW` and `asked` stay as stored (ADR 0020).
    _(The unit half of this line is superseded by the 2026-11-25 amendment below.)_
+   _(Exercise ids that clash with a built-in are the other exception: the 2026-12-06 amendment below.)_
    Reader branches made dead by an upgrade are removed.
 
 ## Consequences
@@ -92,3 +94,19 @@ every reader to repair it. `admit` now runs the stored `unit` through `sanitizeU
 after defaults, so `lbs`, ` LB ` and unknown values become `lb` or `kg` at the entrance. This supersedes the
 "never rewrites values: units stay converted at read time" half of Decision 3 for the unit field only. Shape
 upgrades, `topW`, `asked` and read-time conversion of logged workout weights are unchanged.
+
+### Amendment 2026-12-06: `admit` gives a clashing custom exercise a new id
+
+Issue #291. A custom exercise whose id is a built-in exercise's id replaced the built-in in the shared index, and
+the next registration deleted it. Sky never creates such an id; it takes an edited or foreign file.
+
+1. `admit` gives that custom exercise a new id and rewrites every reference to the old id in the same Profile:
+   favourites, the legacy `exWeights` keys, Routine exercises, the Entries (with their `target` and legacy
+   embedded `exercise`) of the Active workout and of finished Workouts, and a finished Workout's legacy `prs`
+   (`lib/profile/custom-ids.js`). A numeric id and its string form are the same id. Every such
+   reference showed the custom exercise, so the lifter sees what they saw and the built-in comes back.
+2. This is the one case where `admit` rewrites ids, finished Workouts included, on every admission path: only the
+   exercise id changes, and only for a clash. It is an exception to "values are never rewritten" and to "completed
+   workouts are immutable" (`CODING_STANDARDS.md`).
+3. It is not an upgrade step: a clash can arrive in a Profile at any schema version, so it runs on every admission
+   and `SCHEMA_VERSION` stays. A Profile with no clash is left as it was, and a second admission finds none.
