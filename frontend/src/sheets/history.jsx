@@ -230,6 +230,7 @@ export const calendarSheet = start => ui().openSheet(close => <Calendar start={s
 
 export function RecapSheet({ start, close }) {
   const st = useStore(s => s.S)
+  const catalogue = catalogueOf(st.customEx)
   const [cur, setCur] = useState(() => {
     const d = start ? new Date(monthKey(start) + '-01T12:00:00') : new Date()
     d.setDate(1)
@@ -292,7 +293,7 @@ export function RecapSheet({ start, close }) {
               <h4 className="sec"><Icon name="trophy" />{t('Records')}</h4>
               <div className="sect-b">
                 {rec.prs.map(id => {
-                  const name = catalogueOf(st.customEx).get(id)?.n || id
+                  const name = catalogue.name({ id })
                   return <div key={id} className="lrow"><div className="lrow-m"><div className="lrow-t capitalize">{name}</div></div></div>
                 })}
               </div>
@@ -303,7 +304,7 @@ export function RecapSheet({ start, close }) {
               <h4 className="sec"><Icon name="chartLine" />{t('Estimated 1RM records')}</h4>
               <div className="sect-b">
                 {rec.e1prs.map((p, i) => {
-                  const name = catalogueOf(st.customEx).get(p.id)?.n || p.id
+                  const name = catalogue.name({ id: p.id })
                   return (
                     <div key={p.id + '-' + i} className="lrow">
                       <div className="lrow-m"><div className="lrow-t capitalize">{name}</div><div className="lrow-s nocap">{fmtVol(p.est, st.unit)} · {fmtNum(p.w)} × {p.r}</div></div>
