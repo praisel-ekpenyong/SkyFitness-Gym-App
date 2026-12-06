@@ -5,7 +5,7 @@
  * and returns one immutable value: the canonical as-if-finished Workout and one reading per Entry, in
  * Entry order.
  */
-import { judgeNextPrescription, readSession, slotTargets } from './progression.js'
+import { evaluateSetMilestone, judgeNextPrescription, readSession, sessionProgressionItems, slotTargets } from './progression.js'
 import { defaultConfig } from './workout-model.js'
 import { freezePrescriptionRecord } from './prescription-record.js'
 import { sanitizeUnit } from './units.js'
@@ -40,6 +40,12 @@ import { sanitizeUnit } from './units.js'
  * @property {Workout} workout - Canonical as-if-finished Workout (duration still unknown).
  * @property {readonly ProspectiveReading[]} items - One reading per Entry: `items[i]` reads
  *   `workout.entries[i]`. An Entry has no identity of its own (ADR 0032), so position is the key.
+ * @property {(entryIdx: number, setIdx: number) => ReturnType<typeof evaluateSetMilestone>} milestone -
+ *   The Milestone cue for one Set of the Entry at `entryIdx`, or null.
+ * @property {() => ReturnType<typeof sessionProgressionItems>} progressionItems - The Progression
+ *   summary: one descriptor per trained Entry.
+ * @property {(entryIdx: number) => PrescriptionRecord | null} plan - The Prescription record the
+ *   Session boundary writes on the Entry at `entryIdx`.
  */
 
 /** Duration stays unknown mid-session: no placeholder clock and no fixed future date. */
@@ -150,12 +156,23 @@ export function readProspectivePrescription(active, profile) {
   const { finished, unit, routine } = judgingContext(S, workout, !!logged)
 
   const targets = slotTargets(workout.entries)
-  const items = workout.entries.map((entry, index) =>
-    Object.freeze(readingFor(entry, finished, workout, routine, unit, { targets, index })))
+  const items = Object.freeze(workout.entries.map((entry, index) =>
+    Object.freeze(readingFor(entry, finished, workout, routine, unit, { targets, index }))))
   if (!logged) {
     Object.freeze(workout.entries)
     for (const entry of workout.entries) Object.freeze(entry)
     Object.freeze(workout)
   }
-  return Object.freeze({ workout, items: Object.freeze(items) })
+  // The cue reads the Sets on the caller's own Entry, also once the boundary has logged a Workout.
+  const source = A.entries
+  return Object.freeze({
+    workout,
+    items,
+    milestone: (entryIdx, setIdx) => {
+      const reading = items[entryIdx]
+      return reading ? evaluateSetMilestone(source[entryIdx], setIdx, { reading }) : null
+    },
+    progressionItems: () => sessionProgressionItems(workout, S, { items }),
+    plan: entryIdx => items[entryIdx]?.plan || null
+  })
 }

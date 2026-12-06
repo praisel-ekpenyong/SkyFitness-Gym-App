@@ -19,7 +19,7 @@ describe('clock arguments fail loudly', () => {
     effortHistogram: now => effortHistogram(S, 7, now),
     buildCompletedWorkout: end => buildCompletedWorkout(
       { entries: [] },
-      { end, unit: 'kg', prospective: readProspectivePrescription({ entries: [] }, {}) },
+      { end, unit: 'kg', planFor: readProspectivePrescription({ entries: [] }, {}).plan },
     ),
   }
   for (const [name, call] of Object.entries(cases)) {
