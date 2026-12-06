@@ -1135,7 +1135,7 @@ export function evaluateSessionProgression(entry, state, reading) {
   const routineId = reading.routineId
   const routine = (routineId ? state?.routines?.find(r => r.id === routineId) : null) || null
   const catalogue = catalogueOf(state?.customEx)
-  const exName = catalogue.get(entry.id)?.n || entry.id
+  const exName = catalogue.name({ id: entry.id })
   const policy = p.policy || policyFor(cfg, routine, modeOf(cfg, catalogue))
   const policyName = POLICY_NAME[policy] || policy
 
