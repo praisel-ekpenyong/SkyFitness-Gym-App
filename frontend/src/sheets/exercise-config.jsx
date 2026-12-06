@@ -10,7 +10,8 @@ import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
 import { Button, Switch, Segmented, SelectRow, Row, TextArea, Stepper } from '../components/ui.jsx'
 import { primaryMuscleName } from '../lib/muscles.js'
-import { policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS } from '../lib/progression.js'
+import { policyFor, defaultIncrement, defaultBottomReps, POLICIES_FOR, MAX_BW_SETS } from '../lib/progression.js'
+import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.js'
 import { confirmSheet } from './confirm.jsx'
 import { customExSheet } from './custom-exercise.jsx'
 import { ui } from './store-helpers.js'
@@ -37,7 +38,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
     {active !== 'off' && <div className="row cfgrow cfg-note">
       <Stepper label={mode === 'time' ? t('Step (seconds)') : t('Step ({0})', unit)} value={inc}
         step={mode === 'time' ? 5 : PLATE_STEP[sanitizeUnit(unit)]} decimal={mode !== 'time'} onChange={v => setC(x => ({ ...x, inc: v }))} />
-      {active === 'double' && <Stepper label={t('Reps from')} value={c.repsMin || Math.max(1, (c.reps || ROW_DEFAULTS.reps.reps) - 2)}
+      {active === 'double' && <Stepper label={t('Reps from')} value={c.repsMin || Math.max(1, defaultBottomReps(c.reps || ROW_DEFAULTS.reps.reps))}
         step={1} decimal={false} onChange={v => setC(x => ({ ...x, repsMin: v }))} />}
     </div>}
   </>
@@ -100,7 +101,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
       bodyweight: !cardio && bw !== catalogue.isBodyweight(ex.id) ? bw : undefined,
       prog: c.prog || undefined,
       inc: c.inc > 0 ? c.inc : undefined,
-      repsMin: double ? Math.min(reps, Math.max(1, Math.round(c.repsMin) || Math.max(1, reps - 2))) : undefined,
+      repsMin: double ? Math.min(reps, Math.max(1, Math.round(c.repsMin) || Math.max(1, defaultBottomReps(reps)))) : undefined,
       repsMax: bw && !(weight > 0) && c.repsMax > 0 ? Math.max(reps, Math.round(c.repsMax)) : undefined,
       rest: ownRest(c),
       notes: trimmedNotes || undefined,
