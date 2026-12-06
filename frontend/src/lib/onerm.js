@@ -28,6 +28,16 @@ export function epleyReps(e1rm, w) {
 }
 
 /**
+ * Epley estimate that clamps reps at REP_CAP instead of refusing them (unlike `estimate1RM`),
+ * so recovery keeps high-rep sets intensity-weighted. The cap is intentional (docs/architecture.md, Recovery).
+ * Unrounded; a single rep returns the load itself.
+ * @param {number} load
+ * @param {number} reps
+ * @returns {number}
+ */
+export const cappedEpley1RM = (load, reps) => (reps === 1 ? load : FORMULAS.epley(load, Math.min(reps, REP_CAP)))
+
+/**
  * Estimate 1RM from a submaximal set weight and rep count.
  * @param {number | string | null | undefined} w
  * @param {number | string | null | undefined} r

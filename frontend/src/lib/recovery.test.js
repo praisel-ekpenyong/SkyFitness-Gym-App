@@ -125,6 +125,23 @@ describe('fatigueOf and strengthOf', () => {
     )
   })
 
+  it('counts a timed set (sec, no reps) as minutes of cardio-equivalent tonnage', () => {
+    const timed = [workoutAt(SINGLE.id, NOW, [{ done: true, sec: 90 }])]
+    expect(fatigueOf(timed, NOW, builtIns)[SINGLE_SLUG]).toBeCloseTo(
+      1 - Math.exp(-75 / FATIGUE_REF_VOLUME),
+      10,
+    )
+  })
+
+  it('treats a set carrying both sec and reps as a weighted rep set, not a timed one', () => {
+    const both = [workoutAt(SINGLE.id, NOW, [{ done: true, sec: 90, w: 50, r: 5 }])]
+    const weighted = 250 * (50 / (50 * (1 + 5 / 30))) ** 1.5
+    expect(fatigueOf(both, NOW, builtIns)[SINGLE_SLUG]).toBeCloseTo(
+      1 - Math.exp(-weighted / FATIGUE_REF_VOLUME),
+      10,
+    )
+  })
+
   it('raises starting fatigue with volume, never pins, and fades without a cliff', () => {
     const at0 = count => fatigueOf([doneWorkoutAt(SINGLE.id, NOW, count)], NOW, builtIns)[SINGLE_SLUG]
     expect(at0(1)).toBeCloseTo(1 - Math.exp(-V / FATIGUE_REF_VOLUME), 10)

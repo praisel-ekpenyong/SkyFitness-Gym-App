@@ -1,3 +1,6 @@
+import { WEIGHT_NUDGE } from './units.js'
+import { EFFORT } from './effort-scales.js'
+
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./types.js').SetPhase} SetPhase */
 /** @typedef {import('./types.js').SetRow} SetRow */
@@ -89,6 +92,37 @@ function unpackEntry(entry) {
   const sets = Array.isArray(source.sets) ? source.sets : []
   return { source, target, sets }
 }
+
+/**
+ * Report whether an exercise is logged as bodyweight work.
+ *
+ * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional bodyweight flag and id.
+ * @param {Catalogue} catalogue - The exercises the id is looked up in.
+ * @returns {boolean} Explicit bodyweight flag when present, else the catalogue bodyweight default.
+ */
+export const isBw = (cfg, catalogue) =>
+  (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : catalogue.isBodyweight(cfg && cfg.id))
+/**
+ * Report whether an exercise is logged per side.
+ *
+ * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional side flag; nullish yields false.
+ * @returns {boolean} True only when cfg.side is truthy.
+ */
+export const isPerSide = cfg => !!(cfg && cfg.side)
+/**
+ * Convert a logged total into per-side reps for unilateral work.
+ *
+ * @param {number | null | undefined} reps - Logged total reps across both sides; nullish counts as 0.
+ * @returns {number} Half the total, preserving .5 for odd totals.
+ */
+export const sideReps = reps => (reps || 0) / 2
+/**
+ * Return the rep stepper increment that keeps unilateral totals splittable.
+ *
+ * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional side flag.
+ * @returns {number} 2 for per-side exercises, else 1.
+ */
+export const repStep = cfg => (isPerSide(cfg) ? 2 : 1)
 
 /**
  * Resolve the logging mode planned for a Target, Entry, or exercise record.
@@ -316,4 +350,49 @@ export function removeRowAt(rows, i) {
   const next = rows.slice()
   next.splice(i, 1)
   return next
+}
+
+/**
+ * One input column of a Set row. `hd` and, when `unitKey` is true, `unit` are translation keys;
+ * `hdArg` fills the `{0}` in `hd`.
+ * @typedef {{ f: string, step: number, dec: boolean, hd: string, hdArg?: string, unit: string, unitKey?: boolean, min?: number, max?: number, eff?: string, opt?: boolean }} RowColumn
+ */
+
+/**
+ * Decide which input columns an Entry's Set rows show, and each column's step.
+ * @param {Entry} entry
+ * @param {Catalogue} catalogue
+ * @param {{ unit: string, effort: 'none' | 'rir' | 'rpe' }} options - Weight unit and the effort scale the Profile logs.
+ * @returns {{ col1: RowColumn, col2: RowColumn | null, col3: RowColumn | null }}
+ */
+export function columnsFor(entry, catalogue, { unit, effort }) {
+  const mode = plannedMode(entry, catalogue)
+  const cfg = { ...(entry.target || {}), id: entry.id }
+  const bw = mode !== 'cardio' && isBw(cfg, catalogue)
+  const added = bw && entry.sets.some(s => (s.w ?? 0) > 0)
+  /** @type {RowColumn} */
+  const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bw ? 'Added ({0})' : 'Weight ({0})', hdArg: unit, unit }
+  /** @type {RowColumn} */
+  const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: 'Reps', unit: 'reps', unitKey: true }
+  const loadless = bw && !added
+  if (mode === 'cardio') {
+    return {
+      col1: { f: 'min', step: 1, dec: false, hd: 'Duration (min)', unit: 'min', unitKey: true },
+      col2: { f: 'speed', step: 0.5, dec: true, hd: 'Speed (km/h)', unit: 'km/h', unitKey: true },
+      col3: null,
+    }
+  }
+  if (mode === 'time') {
+    return {
+      col1: { f: 'sec', step: 5, dec: false, hd: 'Seconds', unit: 'sec', unitKey: true },
+      col2: loadless ? null : loadCol,
+      col3: null,
+    }
+  }
+  const scale = effort === 'none' ? null : EFFORT[effort]
+  return {
+    col1: loadless ? repCol : loadCol,
+    col2: loadless ? null : repCol,
+    col3: scale ? { ...scale, eff: effort, dec: true, opt: true, unit: scale.hd, unitKey: true } : null,
+  }
 }
