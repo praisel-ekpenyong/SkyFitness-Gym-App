@@ -129,7 +129,7 @@ describe('columnsFor', () => {
 
   it('reps Entry shows weight then reps', () => {
     const { col1, col2, col3 } = cols(entry(LIFT, { mode: 'reps' }))
-    expect(col1).toMatchObject({ f: 'w', hd: 'Weight (kg)', unit: 'kg' })
+    expect(col1).toMatchObject({ f: 'w', hd: 'Weight (kg)', unit: 'kg', step: 2.5 })
     expect(col2).toMatchObject({ f: 'r', hd: 'Reps' })
     expect(col3).toBeNull()
   })
@@ -145,14 +145,14 @@ describe('columnsFor', () => {
 
   it('time Entry shows seconds then weight', () => {
     const { col1, col2 } = cols(entry(LIFT, { mode: 'time' }))
-    expect(col1).toMatchObject({ f: 'sec', hd: 'Seconds' })
+    expect(col1).toMatchObject({ f: 'sec', hd: 'Seconds', step: 5 })
     expect(col2).toMatchObject({ f: 'w', hd: 'Weight (kg)' })
   })
 
   it('cardio Entry shows duration then speed and never an effort column', () => {
     const { col1, col2, col3 } = cols(entry(CARDIO), { effort: 'rir' })
-    expect(col1).toMatchObject({ f: 'min', hd: 'Duration (min)' })
-    expect(col2).toMatchObject({ f: 'speed', hd: 'Speed (km/h)' })
+    expect(col1).toMatchObject({ f: 'min', hd: 'Duration (min)', step: 1 })
+    expect(col2).toMatchObject({ f: 'speed', hd: 'Speed (km/h)', step: 0.5 })
     expect(col3).toBeNull()
   })
 
