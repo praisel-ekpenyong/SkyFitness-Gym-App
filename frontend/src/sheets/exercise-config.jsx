@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { isCardio, isBodyweightEq } from '../lib/exercises.js'
 import { fmtNum } from '../lib/format.js'
+import { PLATE_STEP, sanitizeUnit } from '../lib/units.js'
 import { defaultConfig, modeOf, isBw, isPerSide, sideReps, ownRest, REST_CHOICES, ROW_DEFAULTS, pickTargetFields } from '../lib/workout-model.js'
 import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
@@ -32,7 +33,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
     <div className={'small dim ' + (active === 'off' ? 'cfg-note' : 'cfg-note-sm')}>{t(POLICY_DESC[active])}</div>
     {active !== 'off' && <div className="row cfgrow cfg-note">
       <Stepper label={mode === 'time' ? t('Step (seconds)') : t('Step ({0})', unit)} value={inc}
-        step={mode === 'time' ? 5 : 1.25} decimal={mode !== 'time'} onChange={v => setC(x => ({ ...x, inc: v }))} />
+        step={mode === 'time' ? 5 : PLATE_STEP[sanitizeUnit(unit)]} decimal={mode !== 'time'} onChange={v => setC(x => ({ ...x, inc: v }))} />
       {active === 'double' && <Stepper label={t('Reps from')} value={c.repsMin || Math.max(1, (c.reps || ROW_DEFAULTS.reps.reps) - 2)}
         step={1} decimal={false} onChange={v => setC(x => ({ ...x, repsMin: v }))} />}
     </div>}
