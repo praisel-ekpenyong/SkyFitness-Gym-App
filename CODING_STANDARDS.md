@@ -322,7 +322,10 @@ e1RM, and progression history are derived by reading the log, not by updating pa
 records ([ADR 0020](./docs/adr/0020-working-weight-is-read-from-the-log.md)).
 When switching units (`kg` <-> `lb`), past workouts retain their logged unit and
 are never converted in place (ADR 0031 replaced ADR 0028's rule; the log reads
-in the Profile's unit). Exception: deleting a workout, and a Restore.
+in the Profile's unit). Exception: deleting a workout, a Restore, and `admit`
+giving a custom exercise that clashes with a built-in id a new one. There only
+the exercise id changes, and only for a clash
+([ADR 0027 amendment 2026-12-06](./docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).
 
 ### Active workout targets are frozen at inception
 
@@ -343,6 +346,7 @@ or JSON backup restore — must pass through `admit` in
 - Runs ordered schema upgrade migrations (`UPGRADES`).
 - Refuses newer schema versions by throwing `NewerProfileError`.
 - Sorts workouts into canonical training-log order.
+- Gives a custom exercise that clashes with a built-in id a new id, and moves every reference with it.
 - Sanitizes the stored `unit` to `kg` or `lb` at the boundary, so no reader sees an invalid unit.
 - Throws on a non-record payload instead of returning it as a Profile.
 
@@ -353,7 +357,7 @@ Profile the store already admitted and orders them with `sortWorkouts`
 boundary there, so there is nothing to default, upgrade or refuse.
 
 **Runs:** `admit-defaults.test.js`, `upgrades.test.js`, `workouts.test.js`,
-`restore-keys.test.js` and `profile-keys.test.js` under
+`restore-keys.test.js`, `profile-keys.test.js` and `custom-ids.test.js` under
 `frontend/src/lib/profile/`. `profile-keys.test.js` walks `Object.keys(DEF)` and
 fails a Profile field that is in none of `PROFILE_CLEAN`, a structural list, or
 a pass-through list with a reason, so a new field forces a decision about
