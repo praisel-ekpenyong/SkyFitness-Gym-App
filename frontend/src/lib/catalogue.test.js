@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueOf, exerciseFor, missingExercise } from './catalogue.js'
+import { catalogueOf, exerciseFor } from './catalogue.js'
 import { EXDB, EXIDX } from './exercises.js'
 
 const BUILT_IN = EXDB[0].id
@@ -71,10 +71,10 @@ describe('catalogueOf', () => {
     expect(cat.isBodyweight('run')).toBe(false)
   })
 
-  it('stands in a missing exercise for an id it cannot find', () => {
-    const cat = catalogueOf([])
-    expect((cat.get('0001') ?? missingExercise('0001')).n).toBe('3/4 sit-up')
-    const unknown = cat.get('unknown-999') ?? missingExercise('unknown-999')
+  it('stands in an Unknown exercise for an id it cannot find', () => {
+    const builtIns = catalogueOf([])
+    expect(builtIns.getOrUnknown('0001').n).toBe('3/4 sit-up')
+    const unknown = builtIns.getOrUnknown('unknown-999')
     expect(unknown.id).toBe('unknown-999')
     expect(unknown.missing).toBe(true)
     expect(unknown.n).toBe('Unknown exercise')

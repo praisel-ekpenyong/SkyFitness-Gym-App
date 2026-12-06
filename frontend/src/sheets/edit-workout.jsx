@@ -1,6 +1,6 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf, missingExercise } from '../lib/catalogue.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { sessionView } from '../lib/active-workout.js'
 import { t } from '../lib/i18n.js'
 import { Thumb } from '../components/Media.jsx'
@@ -54,7 +54,7 @@ export function ReorderExercisesSheet({ close, send }) {
     <div className="sheet-sub">{t('Move exercises up or down, or tap to jump.')}</div>
     <div className="list">
       {entries.map((entry, idx) => {
-        const ex = catalogue.get(entry.id) ?? missingExercise(entry.id)
+        const ex = catalogue.getOrUnknown(entry.id)
         const { done, total } = view.entryProgress[idx]
         return <div key={keys[idx]}>
           {supersetFirst.has(idx) && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
