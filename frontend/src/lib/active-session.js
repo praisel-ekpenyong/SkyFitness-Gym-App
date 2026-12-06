@@ -1,5 +1,5 @@
 import { buildSets, defaultConfig, cleanNote, isEntryIndex } from './workout-model.js'
-import { nextPrescription, slotTargets, prefillEntries, applyPrescription } from './progression.js'
+import { nextPrescription, slotTargets, prefillPick, applyPrescription } from './progression.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
 import { todayISO } from './dates.js'
@@ -7,21 +7,11 @@ import { t } from './i18n.js'
 import { cleanupSg } from './supersetFlow.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').Prescription} Prescription */
-
-/**
- * How one slot picks the past Entries that pre-fill its rows.
- * @param {Profile} S
- * @param {Target} cfg
- * @param {import('./progression.js').Slot} slot
- * @returns {(workout: Workout) => Entry[]}
- */
-const slotHistory = (S, cfg, slot) => workout => prefillEntries(workout, { ...cfg, id: cfg.id ?? '' }, slot, S.unit)
 
 /**
  * @param {Profile} S
@@ -35,7 +25,7 @@ function seedSets(S, cfg, routineId, plan, slot) {
   return buildSets(S, cfg, {
     routineId,
     seedWeightOnly: plan.kind === 'first',
-    pick: slotHistory(S, cfg, slot),
+    pick: prefillPick(S, cfg, routineId, slot),
   })
 }
 
@@ -131,7 +121,7 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   const plan = freestyle ? null : nextPrescription(S, full, routine, slot)
   const baseSets = plan
     ? seedSets(S, full, S?.active?.routineId, plan, slot)
-    : buildSets(S, full, { preferLast: true, pick: slotHistory(S, full, slot) })
+    : buildSets(S, full, { preferLast: true, pick: prefillPick(S, full, null, slot) })
   const sets = (freestyle ? baseSets : applyPrescription(baseSets, plan)).map(withSetId)
   /** @type {Partial<Target>} */
   const target = { ...targetCfg }
