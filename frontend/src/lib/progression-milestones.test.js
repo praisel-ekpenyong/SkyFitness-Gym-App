@@ -1400,7 +1400,7 @@ describe('evaluateSessionProgression and sessionProgressionItems', () => {
       cur: 0, entries: workout.entries
     }
     const reading = readProspectivePrescription(active, baseState)
-    const items = sessionProgressionItems(workout, baseState, reading)
+    const items = sessionProgressionItems(workout, baseState, reading.items)
     expect(items.length).toBe(2)
     expect(items[0].id).toBe('0025')
     expect(items[0].label).toBe('60 kg → 62.5 kg (+2.5 kg)')
