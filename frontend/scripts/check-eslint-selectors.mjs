@@ -69,10 +69,11 @@ function compare(actual, recorded) {
 }
 
 function lower(actual, recorded) {
+  // Keep the file's own order so a write changes only the entries whose counts changed.
   const next = {}
-  for (const path of Object.keys(recorded).toSorted()) {
-    for (const rule of Object.keys(recorded[path]).toSorted()) {
-      for (const message of Object.keys(recorded[path][rule]).toSorted()) {
+  for (const path of Object.keys(recorded)) {
+    for (const rule of Object.keys(recorded[path])) {
+      for (const message of Object.keys(recorded[path][rule])) {
         const count = Math.min(recorded[path][rule][message], actual[path]?.[rule]?.[message] ?? 0)
         if (count > 0) ((next[path] ??= {})[rule] ??= {})[message] = count
       }

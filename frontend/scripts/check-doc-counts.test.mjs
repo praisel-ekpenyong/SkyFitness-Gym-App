@@ -138,4 +138,19 @@ describe('doc count ratchet', () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
+
+  it('drops a ratchet that reached 0 from the manifest with --write and names its marker', () => {
+    const root = fixture({ line: claim('5 hits in 2 files'), data: {} })
+    try {
+      const r = run(root, '--write')
+      expect(r.status).toBe(1)
+      expect(r.stderr).toContain('CODING_STANDARDS.md:1')
+      expect(r.stderr).toContain('reached 0')
+      expect(JSON.parse(doc(root, join('frontend', 'doc-counts.json')))).toEqual({ 'CODING_STANDARDS.md': {} })
+      writeFileSync(join(root, 'CODING_STANDARDS.md'), 'No markers here.\n')
+      expect(run(root).status).toBe(0)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })

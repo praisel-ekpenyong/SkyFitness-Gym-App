@@ -83,11 +83,13 @@ function sourceData(source) {
 }
 
 const nextManifest = {}
+const retired = {}
 for (const doc of DOCS) {
   const path = join(root, doc)
   if (!existsSync(path)) continue
   const lines = readFileSync(path, 'utf8').split('\n')
   const seen = {}
+  const recorded = manifest[doc] ?? {}
   for (let i = 0; i < lines.length; i++) {
     for (const m of lines[i].matchAll(MARKER)) {
       const [whole, source, rawKey, rawClaim] = m
@@ -102,7 +104,12 @@ for (const doc of DOCS) {
       }
       const expected = expectedOf(source, key, data)
       if (expected === null) {
-        problems.push(`${doc}:${i + 1}: ${key} has no recorded count in ${source}`)
+        if (Object.hasOwn(recorded, id)) {
+          // Recorded before, gone now: the ratchet reached 0. A marker sits inside prose, so it is the
+          // one thing --write cannot remove for you; it drops the manifest entry and names the marker.
+          if (write) (retired[doc] ??= new Set()).add(id)
+          problems.push(`${doc}:${i + 1}: ${key} reached 0 in ${source}; delete this marker and reword the sentence${write ? ' (its entry in doc-counts.json is removed)' : ''}`)
+        } else problems.push(`${doc}:${i + 1}: ${key} has no recorded count in ${source}`)
         continue
       }
       const cm = claim.match(CLAIM)
@@ -124,9 +131,10 @@ for (const doc of DOCS) {
       }
     }
   }
+  for (const id of retired[doc] ?? []) delete seen[id]
   nextManifest[doc] = seen
-  const recorded = manifest[doc] ?? {}
   for (const [id, count] of Object.entries(recorded)) {
+    if (retired[doc]?.has(id)) continue
     if ((seen[id] ?? 0) !== count) problems.push(`${doc}: marker ${id} expected ${count} time(s), found ${seen[id] ?? 0}`)
   }
   if (!write) {
@@ -139,7 +147,11 @@ for (const doc of DOCS) {
 
 if (write) {
   const merged = { ...manifest }
-  for (const [doc, ids] of Object.entries(nextManifest)) merged[doc] = { ...(manifest[doc] ?? {}), ...ids }
+  for (const [doc, ids] of Object.entries(nextManifest)) {
+    const kept = { ...(manifest[doc] ?? {}), ...ids }
+    for (const id of retired[doc] ?? []) delete kept[id]
+    merged[doc] = kept
+  }
   writeFileSync(manifestPath, JSON.stringify(merged, null, 2) + '\n')
 }
 
