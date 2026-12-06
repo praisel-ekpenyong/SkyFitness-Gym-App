@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseWorkoutCSV, parseBodyweight, mergeImport, importPreview } from './import-csv.js'
+import { parseWorkoutCSV, parseBodyweight, createAppleHealthBodyweightParser, mergeImport, importPreview } from './import-csv.js'
 import { best, e1rmSeries, tonnage } from './training-log.js'
 import { act } from './active-workout.js'
 import { admit } from './profile/index.js'
@@ -414,6 +414,24 @@ describe('lb weigh-in import converts like normalizeWeight', () => {
     const set = res.workouts[0].entries[0].sets[0]
     expect(set.w).toBe(normalizeWeight(176.4, 'lb', 'kg'))
     expect(set.w).toBe(80)
+  })
+})
+
+describe('streamed Apple Health bodyweight parsing', () => {
+  it('parses records split across chunks without needing the full XML document', () => {
+    const parser = createAppleHealthBodyweightParser({ unit: 'kg' })
+    parser.write('<HealthData><Record type="HKQuantityTypeIdentifierBodyMass" unit="lb" startDate="2026-01-05 08:00:')
+    parser.write('00 +0000" value="176.4"/><Record type="HKQuantityTypeIdentifierBodyMass" unit="lb" startDate="2026-01-06 08:00:00 +0000" value="180"/></HealthData>')
+
+    expect(parser.finish()).toMatchObject({
+      kind: 'bodyweight',
+      bodyweight: [
+        { d: '2026-01-05', w: 80 },
+        { d: '2026-01-06', w: 81.6 },
+      ],
+      from: '2026-01-05',
+      to: '2026-01-06',
+    })
   })
 })
 
