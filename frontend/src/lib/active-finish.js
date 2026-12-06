@@ -18,17 +18,16 @@ import { profileUnit } from './units.js'
 
 /**
  * Freeze an ActiveWorkout into a finished Workout record. The Prescription records come from the
- * one Prospective Prescription reading, which the Session boundary writes to the Training log.
+ * one Prospective Prescription reading of `active` against `profile`, which the Session boundary
+ * writes to the Training log.
  * @param {ActiveWorkout} active
- * @param {{ end: number, unit: Unit, snapshotFor?: (entry: Entry) => MuscleSnapshot | null, prospective: ReturnType<typeof readProspectivePrescription> }} options - `end` is the clock: epoch milliseconds.
+ * @param {{ end: number, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }} options - `end` is the clock: epoch milliseconds.
  * @returns {Workout}
- * @throws {TypeError} When `end` is not a finite number or no reading is supplied.
+ * @throws {TypeError} When `end` is not a finite number.
  */
-export function buildCompletedWorkout(active, { end, unit, snapshotFor, prospective }) {
+export function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
   assertClock(end, 'end')
-  if (!prospective?.items) {
-    throw new TypeError('buildCompletedWorkout needs a Prospective Prescription reading')
-  }
+  const prospective = readProspectivePrescription(active, profile)
   const entries = (active?.entries || []).map((entry, i) => {
     /** @type {Entry} */
     const completed = {
@@ -41,7 +40,7 @@ export function buildCompletedWorkout(active, { end, unit, snapshotFor, prospect
       completed.notes = note.slice(0, 500)
     }
     // ADR 0037: the reading guarantees the record; this boundary writes it.
-    const plan = prospective.items[i]?.plan || null
+    const plan = prospective.plan(i)
     if (plan) completed.plan = plan
     const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
     if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length) {
@@ -86,12 +85,11 @@ export function completeActiveSession(S) {
     }
   }
 
-  const prospective = readProspectivePrescription(A, S)
   const w = buildCompletedWorkout(A, {
     end: Date.now(),
     unit: A.unit || profileUnit(S),
     snapshotFor: en => (EXIDX[en.id]?.custom ? exerciseMuscleSnapshot(EXIDX[en.id]) : null),
-    prospective,
+    profile: S,
   })
 
   const prs = loadRecords(S, w).map(r => r.id)

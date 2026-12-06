@@ -3,7 +3,6 @@ import { normalizeState } from './profile/index.js'
 import { streakOf } from './streak.js'
 import { trainedWeeks } from './history.js'
 import { buildCompletedWorkout } from './active-finish.js'
-import { readProspectivePrescription } from './prospective-prescription.js'
 import { effortSummary, effortWeeks, effortHistogram } from './effort.js'
 import { assertClock, mondayIndexOf } from './dates.js'
 
@@ -19,7 +18,7 @@ describe('clock arguments fail loudly', () => {
     effortHistogram: now => effortHistogram(S, 7, now),
     buildCompletedWorkout: end => buildCompletedWorkout(
       { entries: [] },
-      { end, unit: 'kg', prospective: readProspectivePrescription({ entries: [] }, {}) },
+      { end, unit: 'kg', profile: { workouts: [] } },
     ),
   }
   for (const [name, call] of Object.entries(cases)) {
