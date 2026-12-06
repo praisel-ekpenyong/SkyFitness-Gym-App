@@ -278,23 +278,23 @@ const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, se
 /** @param {string} s @returns {{ d: string, t: number | null } | null} */
 export function parseWhen(s) {
   const v = String(s || '').trim()
-  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/)
-  if (m) return dayAndTime(dayKey(m[1], m[2], m[3]), hm(m[4], m[5]))
-  m = v.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/)
-  if (m && MON[m[2].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[2].toLowerCase()], m[1]), hm(m[4], m[5]))
-  m = v.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/)
-  if (m && MON[m[1].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[1].toLowerCase()], m[2]), hm(m[4], m[5]))
-  m = v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2}))?/)
+  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m) return dayAndTime(dayKey(m[1], m[2], m[3]), hm(m[4], m[5], m[6]))
+  m = v.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m && MON[m[2].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[2].toLowerCase()], m[1]), hm(m[4], m[5], m[6]))
+  m = v.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m && MON[m[1].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[1].toLowerCase()], m[2]), hm(m[4], m[5], m[6]))
+  m = v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
   if (m) {
     const [, a, b, y] = m
     const day = +a > 12 ? a : +b > 12 ? b : a
     const mon = day === a ? b : a
-    return dayAndTime(dayKey(y, mon, day), hm(m[4], m[5]))
+    return dayAndTime(dayKey(y, mon, day), hm(m[4], m[5], m[6]))
   }
   return null
 }
-/** @param {string | undefined} h @param {string | undefined} mi @returns {number | null} */
-const hm = (h, mi) => (h === undefined ? null : (parseInt(h, 10) || 0) * 3600000 + (parseInt(mi ?? '', 10) || 0) * 60000)
+/** @param {string | undefined} h @param {string | undefined} mi @param {string | undefined} sec @returns {number | null} */
+const hm = (h, mi, sec) => (h === undefined ? null : (parseInt(h, 10) || 0) * 3600000 + (parseInt(mi ?? '', 10) || 0) * 60000 + (parseInt(sec ?? '', 10) || 0) * 1000)
 
 /** @param {unknown} v @returns {number} */
 function toMinutes(v) {
@@ -332,8 +332,8 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
 
   /** @type {Map<string, string | null>} */
   const resolved = new Map()
-  /** @type {Map<string, { ex: Map<string, Array<SetRow & { u?: string }>>, exNotes: Map<string, string>, name: string, start: number | null, end: number | null }>} */
-  const byDate = new Map()
+  /** @type {Map<string, { d: string, ex: Map<string, Array<SetRow & { u?: string }>>, exNotes: Map<string, string>, name: string, start: number | null, end: number | null }>} */
+  const byWorkout = new Map()
   /** @type {Map<string, CustomExercise>} */
   const created = new Map()
   /** @type {Set<string>} */
@@ -347,7 +347,13 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
     const name = cell(r, 'exercise')
-    const when = parseWhen(cell(r, dateCol))
+    let when = parseWhen(cell(r, dateCol))
+    if (map.date !== undefined && map.startTime !== undefined) {
+      const startValue = cell(r, 'startTime')
+      const explicitStart = parseWhen(startValue)
+      if (explicitStart?.t != null) when = explicitStart
+      else if (startValue) when = parseWhen(`${cell(r, 'date')} ${startValue}`) || when
+    }
     if (!name || !when) { skipped++; continue }
 
     let w = 0, rowUnit = ''
@@ -400,21 +406,26 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       else if (rpe != null) { set.rpe = rpe; rpeSets++ }
     }
 
-    let day = byDate.get(when.d)
-    if (!day) {
-      day = { ex: new Map(), exNotes: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null }
-      byDate.set(when.d, day)
+    const workoutName = cell(r, 'workoutName')
+    const groupKey = when.t != null
+      ? `${when.d}\u0000time:${when.t}`
+      : workoutName
+        ? `${when.d}\u0000name:${workoutName.trim().toLowerCase().replace(/\s+/g, ' ')}`
+        : `${when.d}\u0000date`
+    let workout = byWorkout.get(groupKey)
+    if (!workout) {
+      workout = { d: when.d, ex: new Map(), exNotes: new Map(), name: workoutName, start: when.t, end: null }
+      byWorkout.set(groupKey, workout)
     }
     const rawNote = cell(r, 'note')
     if (rawNote) {
-      day.exNotes = day.exNotes || new Map()
       const trimmed = rawNote.trim().slice(0, 500)
-      if (trimmed) day.exNotes.set(id, trimmed)
+      if (trimmed) workout.exNotes.set(id, trimmed)
     }
-    if (!day.name) day.name = cell(r, 'workoutName') || ''
-    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime')); if (e && e.t != null) day.end = e.t }
-    let exSets = day.ex.get(id)
-    if (!exSets) day.ex.set(id, exSets = [])
+    if (!workout.name) workout.name = workoutName
+    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime')); if (e && e.t != null) workout.end = e.t }
+    let exSets = workout.ex.get(id)
+    if (!exSets) workout.ex.set(id, exSets = [])
     exSets.push(set)
     sets++
   }
@@ -435,9 +446,9 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   }
   const converted = (!!fileUnit && fileUnit !== unit) || mixedUnits
 
-  const dates = [...byDate.keys()].sort()
-  const workouts = dates.map(d => {
-    const day = byDate.get(d)
+  const dates = [...new Set([...byWorkout.values()].map(workout => workout.d))].sort()
+  const workouts = [...byWorkout.values()].map(day => {
+    const d = day.d
     /** @type {Entry[]} */
     const entries = [...(day?.ex.entries() ?? [])].map(([id, ss]) => {
       const conv2 = ss.map(({ u, ...s }) => (s.w !== undefined ? { ...s, w: convRow({ ...s, u }) } : s))
@@ -453,7 +464,7 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       routineId: null, name: day?.name || 'Imported', bw: null, entries,
     }
     return w
-  })
+  }).toSorted((a, b) => a.d.localeCompare(b.d) || a.start - b.start)
 
   return {
     kind: 'workouts', source, workouts, customEx: [...created.values()],
@@ -549,13 +560,37 @@ export function parseImport(text, catalogue, opts) {
 
 
 /**
+ * @param {unknown} value
+ * @param {boolean} [workout]
+ * @returns {unknown}
+ */
+const normalizedImportValue = (value, workout = false) => {
+  if (Array.isArray(value)) return value.map(item => normalizedImportValue(item))
+  if (!value || typeof value !== 'object') return value
+  const record = /** @type {Record<string, unknown>} */ (value)
+  return Object.fromEntries(Object.keys(record).toSorted()
+    .filter(key => !(workout && key === 'id'))
+    .map(key => [key, normalizedImportValue(record[key])]))
+}
+
+/** @param {Workout} workout @returns {string} */
+const workoutImportKey = workout => JSON.stringify(normalizedImportValue(workout, true))
+
+/**
  * @param {Profile} state
  * @param {ParsedWorkoutsImport} parsed
  * @returns {Workout[]}
  */
 const freshWorkouts = (state, parsed) => {
-  const have = new Set((state.workouts || []).map(w => w.d))
-  return parsed.workouts.filter(w => !have.has(w.d))
+  const have = new Set((state.workouts || []).map(workoutImportKey))
+  const fresh = []
+  for (const workout of parsed.workouts) {
+    const key = workoutImportKey(workout)
+    if (have.has(key)) continue
+    have.add(key)
+    fresh.push(workout)
+  }
+  return fresh
 }
 
 /**
