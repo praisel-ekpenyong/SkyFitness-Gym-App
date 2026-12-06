@@ -229,6 +229,37 @@ describe('RoutineEdit exercise replacement', () => {
     expect(routine().ex[0].id).toBe('0028')
     expect(routine().ex[0]).not.toHaveProperty('notes')
   })
+
+  it('seeds from the replaced slot\'s own past Target when a Routine holds the exercise twice', async () => {
+    const current = useStore.getState().S
+    useStore.getState().replaceState({
+      ...current,
+      routines: [{
+        ...current.routines[0],
+        ex: [
+          { id: '0025', sets: 3, reps: 5, weight: 100, mode: 'reps' },
+          { id: '0025', sets: 3, reps: 10, weight: 60, mode: 'reps' },
+        ],
+      }],
+      workouts: [{
+        id: 'w-dup',
+        d: '2026-10-01',
+        routineId: 'r-test-1',
+        entries: [
+          { id: '0025', target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+          { id: '0025', target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+        ],
+      }],
+    })
+    await renderEditor()
+
+    fireEvent.click(screen.getAllByText('barbell bench press')[1])
+    tapInSheet('Replace exercise')
+    pickExercise('barbell bench press')
+
+    expect(sheetField('Reps').value).toBe('10')
+    expect(sheetField('Weight (kg)').value).toBe('60')
+  })
 })
 
 describe('RoutineEdit exercise notes display and replacement', () => {

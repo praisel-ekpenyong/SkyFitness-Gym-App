@@ -80,7 +80,7 @@ export default function RoutineEdit() {
             routine: r,
             onReplace: () => {
               const picker = exercisePicker(newEx => {
-                const initial = seedForReplacement(S, newEx.id, id, item.sets)
+                const initial = seedForReplacement(S, newEx.id, id, item.sets, i)
                 exConfigSheet(newEx, {
                   onSave: cfg => {
                     picker.close()

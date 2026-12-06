@@ -85,3 +85,10 @@ mass-deload on upgrade.
 "Last time" and Last session still span every Entry (ADR 0031).
 
 One limit is accepted: the config sheet's suggestion when an exercise is added in Freestyle still reads Last session, so after a Workout holding the exercise twice it suggests the first Entry's Target with the set count of both. Accepting it makes a shape no past Entry has, and a lone slot then opens with both Entries' sets merged. The suggestion when an exercise is replaced reads Last session's Target too.
+
+2026-12-06 amendment (#319): replacing an exercise now seeds its Target from the replaced slot's own history instead of merging every Entry of the exercise:
+
+- When the Routine or Active workout already holds the chosen exercise in the replaced slot, seeding picks that slot's Entry with the #283 pre-fill rules.
+- When replacing a different exercise into a slot while another slot already holds the chosen exercise, seeding takes an unclaimed Entry outside the other slots' streams (or the default config when none exists, without borrowing another slot's history).
+- In Freestyle (`routineId` null), replacement is likewise slot-aware against the Active workout's Entries, and `Best` overrides weight only for a lone slot so a duplicate slot keeps its own weight or starts from the default config.
+- Adding an exercise in Freestyle still reads Last session's Target as noted above.
