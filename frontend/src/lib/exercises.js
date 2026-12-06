@@ -131,12 +131,12 @@ export const mediaSrc = (ex, { playing = false, fallback = false } = {}) => {
   return fallback ? cdnImgSrc(ex) : imgSrc(ex)
 }
 
-/** @param {string | CustomExercise | null | undefined} idOrEx @returns {boolean} */
+/** @param {string | CustomExercise | Partial<Entry> | Target | null | undefined} idOrEx @returns {boolean} */
 export const isCardio = idOrEx => {
   const ex = typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx
   if (!ex) return false
-  if (ex.bp === 'cardio') return true
-  const tg = String(ex.tg || '').toLowerCase().trim()
+  if ('bp' in ex && ex.bp === 'cardio') return true
+  const tg = String('tg' in ex ? ex.tg || '' : '').toLowerCase().trim()
   return tg === 'cardio' || tg === 'cardiovascular system'
 }
 

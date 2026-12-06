@@ -225,7 +225,7 @@ function session1RMs(workout, opts = {}) {
  * @returns {number}
  */
 function setTonnage(ex, entry, set, workout, oneRm, opts = {}) {
-  if (isCardio(/** @type {CustomExercise | null} */ (ex))) {
+  if (isCardio(ex)) {
     return Math.max(set.min || 0, (set.sec || 0) / 60) * CARDIO_TONNAGE_PER_MIN
   }
   if (set.sec != null && set.r == null) {
