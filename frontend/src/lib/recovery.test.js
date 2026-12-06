@@ -564,3 +564,22 @@ describe('canonical loads and configured bodyweight', () => {
     }
   })
 })
+
+describe('cardio detection', () => {
+  it('prices a cardio-target exercise on another body part by minutes, like the shared isCardio', () => {
+    const cardioTarget = { id: 'c-cardio-target', tg: 'cardio', bp: 'chest' }
+    const lifting = { id: 'c-chest-lift', tg: 'pectorals', bp: 'chest' }
+    registerCustom([cardioTarget, lifting])
+    try {
+      const sets = [{ done: true, min: 30 }]
+      const workouts = id => [{ id: 'w1', d: '2026-08-01', start: NOW - HOUR, unit: 'kg', entries: [{ id, sets }] }]
+      const cardio = fatigueOf(workouts(cardioTarget.id), NOW)
+      const lift = fatigueOf(workouts(lifting.id), NOW)
+      const slug = MUSCLES.find(s => lift[s] > 0)
+      expect(slug).toBeDefined()
+      expect(cardio[slug]).toBeGreaterThan(lift[slug])
+    } finally {
+      registerCustom([])
+    }
+  })
+})
