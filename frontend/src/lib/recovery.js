@@ -1,4 +1,4 @@
-import { exerciseFor } from './exercises.js'
+import { exerciseFor, isCardio } from './exercises.js'
 import { MUSCLES, muscleWeightsOf, lastTrainedByMuscle } from './muscles.js'
 import { isWorkSet, isPerformed } from './workout-sets.js'
 import { workoutTimestamp, DAY_MS } from './dates.js'
@@ -215,9 +215,6 @@ function session1RMs(workout, opts = {}) {
   return best
 }
 
-/** @param {ReturnType<typeof exerciseFor>} ex @returns {boolean} */
-const isCardioEx = ex => !!ex && 'bp' in ex && ex.bp === 'cardio'
-
 /**
  * @param {ReturnType<typeof exerciseFor>} ex
  * @param {Entry} entry
@@ -228,7 +225,7 @@ const isCardioEx = ex => !!ex && 'bp' in ex && ex.bp === 'cardio'
  * @returns {number}
  */
 function setTonnage(ex, entry, set, workout, oneRm, opts = {}) {
-  if (isCardioEx(ex)) {
+  if (isCardio(ex)) {
     return Math.max(set.min || 0, (set.sec || 0) / 60) * CARDIO_TONNAGE_PER_MIN
   }
   if (set.sec != null && set.r == null) {
