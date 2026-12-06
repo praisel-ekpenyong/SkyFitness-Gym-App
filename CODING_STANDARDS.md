@@ -671,7 +671,7 @@ inline. A second copy drifts. Exception: none; a copy is deleted, not allowliste
 | Value | Owner |
 |---|---|
 | Day key, month key, today, Monday-first week, the length of a day | `lib/dates.js` (`todayISO`, `isoOf`, `monthKey`, `mondayOf`, `DAY_MS`) |
-| kg and lb conversion, one-decimal rounding, the unit cascade | `lib/units.js` (`normalizeWeight`, `round1`, `resolveSetWeight`) |
+| kg and lb conversion, one-decimal rounding, the unit cascade, the Profile unit | `lib/units.js` (`normalizeWeight`, `round1`, `resolveSetWeight`, `profileUnit`) |
 | Best, Records, Tonnage, last session, Estimated 1RM series | `lib/training-log.js` |
 | Estimated 1RM formula and `REP_CAP` | `lib/onerm.js` |
 | A Workout's timestamp | `workoutTimestamp` in `lib/dates.js` |
@@ -688,18 +688,17 @@ different rep cap.
 each failing outside its owner with a message naming the owner:
 `Identifier[name='LB_TO_KG']` and the literals `2.2046` and `0.4535` (0 hits; the
 copies in `lib/import-csv.js` and `lib/bodyweight.js` are fixed);
-`LogicalExpression[right.value='kg']` (<!-- ratchet: eslint-selector-suppressions.json#No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit). -->14 hits in 6 files<!-- /ratchet -->, exempt in `lib/units.js`); the inline
+`LogicalExpression[right.value='kg']` (0 hits; the `lib/` copies now call `profileUnit`, exempt in `lib/units.js`); the inline
 `Math.round(x * 10) / 10`, selector
 `BinaryExpression[operator='/'][right.value=10][left.callee.object.name='Math'][left.callee.property.name='round'][left.arguments.0.operator='*'][left.arguments.0.right.value=10]`
-(<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10. -->15 hits in 10 files<!-- /ratchet --> outside `lib/units.js`);
+(<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10. -->14 hits in 9 files<!-- /ratchet --> outside `lib/units.js`);
 `(getDay() + 6) % 7`, selector
 `BinaryExpression[operator='%'][right.value=7][left.type='BinaryExpression'][left.operator='+'][left.right.value=6][left.left.callee.property.name='getDay']`
 (<!-- ratchet: eslint-selector-suppressions.json#Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7. -->3 hits in 3 files<!-- /ratchet --> outside `lib/dates.js`: `components/Heatmap.jsx`, `sheets/history.jsx`
 and `views/Home.jsx`). The `% 7` selector does not hit `padded.length % 7`
 (`sheets/history.jsx`). Every hit is baselined in
 `frontend/eslint-suppressions.json`; `frontend/scripts/owner-selectors.test.mjs`
-pins each selector and its owner. The `|| 'kg'` count falls as callers read the
-cleaned `S.unit`. Epley and the timestamp copies are judgement calls, no tooth;
+pins each selector and its owner. Epley and the timestamp copies are judgement calls, no tooth;
 a duplicate-code tool would be noise.
 
 ### Local dates, never UTC
