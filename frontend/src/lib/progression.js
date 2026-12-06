@@ -64,7 +64,6 @@ const judgement = (prescription, facts = {}) => ({ prescription, step: facts.ste
  *   d: string | null,
  *   exName: string,
  *   policy: ProgressionPolicy,
- *   policyName: string,
  *   kind: PrescriptionKind,
  *   weight: number | undefined,
  *   reps: number | undefined,
@@ -73,8 +72,6 @@ const judgement = (prescription, facts = {}) => ({ prescription, step: facts.ste
  *   why: Array<string | number> | undefined,
  *   label: string,
  *   text: string,
- *   iconName: string,
- *   ariaLabel: string,
  * }} ProgressionDescriptor
  */
 
@@ -91,32 +88,12 @@ const judgement = (prescription, facts = {}) => ({ prescription, step: facts.ste
  */
 export const slotTargets = entries => entries.map(e => ({ ...(e.target || {}), id: e.id }))
 
-/** @type {ProgressionPolicy[]} */
-export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'time']
-
 /** @type {Record<LoggingMode, ProgressionPolicy[]>} */
 export const POLICIES_FOR = {
   reps: ['off', 'linear', 'greyskull', 'double'],
   time: ['off', 'time'],
   cardio: ['off']
 }
-/** @type {Record<ProgressionPolicy, string>} */
-export const POLICY_NAME = {
-  off: 'No automatic progression',
-  linear: 'Linear progression',
-  greyskull: 'Greyskull LP',
-  double: 'Double progression',
-  time: 'Add time'
-}
-/** @type {Record<ProgressionPolicy, string>} */
-export const POLICY_DESC = {
-  off: 'Targets stay where you set them.',
-  linear: 'Hit every rep in every set and the weight goes up. Repeated misses trigger a deload.',
-  greyskull: 'Two straight sets plus a final set taken to failure. Beat the target on that set and the weight goes up — double if you double the reps. One failure resets 10 %.',
-  double: 'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom. Fall below the bottom on your first set and it drops.',
-  time: 'Hold every set for the full duration and the target goes up.'
-}
-
 /** @type {Partial<Record<ProgressionPolicy, number>>} */
 export const DELOAD_AFTER = { linear: 3, greyskull: 1, double: 4, time: 3 }
 const DELOAD_FACTOR = 0.9
@@ -135,7 +112,7 @@ export function defaultIncrement(exId, unit, catalogue) {
   if (unit === 'lb') return heavy ? 10 : 5
   return heavy ? 5 : 2.5
 }
-export const DEFAULT_SEC_INCREMENT = 5
+const DEFAULT_SEC_INCREMENT = 5
 
 export const MIN_TIME_SEC = 5
 /** @param {number} v @returns {number} */
@@ -313,7 +290,7 @@ function prescribedSeconds(entry) {
  * @param {Partial<Target>} cfg
  * @returns {number}
  */
-export function prescribedReps(entry, cfg) {
+function prescribedReps(entry, cfg) {
   const goal = entry && 'goal' in entry ? entry.goal : undefined
   return positive(entry?.plan?.reps) ?? positive(goal) ?? positive(entry?.target?.reps) ?? positive(cfg.reps) ?? 0
 }
@@ -613,6 +590,14 @@ function workingLoad(last, cfg) {
 }
 
 /**
+ * The bottom of a double-progression rep range when none is set: two reps under the top. Each site
+ * keeps its own rounding and clamping.
+ * @param {number} top
+ * @returns {number}
+ */
+export const defaultBottomReps = top => top - 2
+
+/**
  * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, sessions: SessionReading[], last: SessionReading, deloadAt: number }} args
  * @returns {Judgement}
  */
@@ -694,7 +679,7 @@ function bouncedBack(sessions, start, load, bottom) {
 function doublePrescription({ policy, cfg, inc, unit, sessions, last, deloadAt, w }) {
   const top = Math.max(1, positive(cfg.reps) ?? (last.goal || 10))
   const cfgMin = positive(cfg.repsMin)
-  const bottom = cfgMin != null ? Math.min(cfgMin, top) : Math.max(1, top - 2)
+  const bottom = cfgMin != null ? Math.min(cfgMin, top) : Math.max(1, defaultBottomReps(top))
   const step = repStep(cfg)
   const range = { top, bottom, step }
   /** @param {SessionReading} s */
@@ -1087,37 +1072,6 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
   return null
 }
 
-/**
- * Maps a Prescription kind (up, down, deload, hold, first, off) to an icon name.
- *
- * @param {PrescriptionKind | Prescription | PrescriptionRecord | string} kindOrPlan Prescription kind string or prescription object.
- * @param {{ policy?: ProgressionPolicy, reps?: number, workoutView?: boolean }} [options] Optional { policy, reps, workoutView }.
- * @returns {string} Icon identifier.
- */
-export function prescriptionIcon(kindOrPlan, options = {}) {
-  const plan = typeof kindOrPlan === 'object' && kindOrPlan ? /** @type {Partial<Prescription>} */ (kindOrPlan) : null
-  const kind = plan ? plan.kind : kindOrPlan
-  if (kind === 'up') return 'arrowUp'
-  if (kind === 'deload') return 'info'
-  if (kind === 'down') return 'arrowDown'
-  if (options.workoutView) return 'lightbulb'
-  const policy = options.policy ?? plan?.policy
-  const reps = options.reps ?? plan?.reps
-  if (kind === 'first' || (kind === 'hold' && policy === 'double' && reps != null)) return 'target'
-  return 'check'
-}
-
-/**
- * Maps a Prescription kind or object to its CSS presentation class ('up' or empty string).
- *
- * @param {PrescriptionKind | Prescription | PrescriptionRecord | string | null | undefined} kindOrPlan Prescription kind string or prescription object.
- * @returns {string} Presentation class ('up' or '').
- */
-export function prescriptionStyle(kindOrPlan) {
-  const kind = typeof kindOrPlan === 'object' && kindOrPlan !== null ? kindOrPlan.kind : kindOrPlan
-  return kind === 'up' ? 'up' : ''
-}
-
 /** @typedef {import('./types.js').ProspectiveReadingLike & { judged: ReturnType<typeof readSession> }} ProspectiveReadingLike */
 
 /**
@@ -1140,7 +1094,6 @@ export function evaluateSessionProgression(entry, state, reading) {
   const catalogue = catalogueOf(state?.customEx)
   const exName = catalogue.name({ id: entry.id })
   const policy = p.policy || policyFor(cfg, routine, plannedMode(cfg, catalogue))
-  const policyName = POLICY_NAME[policy] || policy
 
   const oldWeight = judged.weight ?? entry.target?.weight ?? 0
   const isLoadless = (p.weight === 0) || (oldWeight <= 0 && isBw(cfg, catalogue)) || (p.weight == null && isBw(cfg, catalogue))
@@ -1200,16 +1153,13 @@ export function evaluateSessionProgression(entry, state, reading) {
     text = t('Targets stay where you set them')
   }
 
-  const iconName = prescriptionIcon(p.kind, { policy, reps: p.reps })
   const label = text
-  const ariaLabel = `${exName}: ${policyName}, ${text}`
 
   return {
     id: entry.id,
     d: reading.d ?? null,
     exName,
     policy,
-    policyName,
     kind: p.kind,
     weight: p.weight,
     reps: p.reps,
@@ -1218,8 +1168,6 @@ export function evaluateSessionProgression(entry, state, reading) {
     why: p.why,
     label,
     text,
-    iconName,
-    ariaLabel,
   }
 }
 
