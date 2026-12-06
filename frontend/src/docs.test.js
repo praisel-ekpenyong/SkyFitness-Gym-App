@@ -29,6 +29,8 @@ const HISTORICAL = new Set([
   'docs/adr/0004-dual-write-storage.md: lib/storage.js',
   'docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md: lib/storage.js',
   'docs/adr/0006-active-workout-lifecycle.md: lib/finish-workout.js',
+  'docs/adr/0007-row-construction-single-home.md: lib/warmup.js',
+  'docs/adr/0007-row-construction-single-home.md: lib/workout-sets.js',
   'docs/adr/0019-read-time-unit-normalization-across-history.md: lib/progression.js::sessionsFor',
   'docs/adr/0019-read-time-unit-normalization-across-history.md: lib/stats-selectors.js::selectExerciseStats',
   'docs/adr/0030-routine-domain-behind-act-routine.md: sheets/catalogue.jsx',

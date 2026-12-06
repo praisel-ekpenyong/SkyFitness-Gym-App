@@ -161,7 +161,7 @@
     "eslint/complexity": 1
   },
   "src/lib/workout-model.js": {
-    "eslint/complexity": 2
+    "eslint/complexity": 1
   },
   "src/main.jsx": {
     "typescript/no-misused-promises": 1

@@ -1,6 +1,9 @@
 import { catalogueOf } from './catalogue.js'
-import { isWarmupRow, modeOf, repStep, makeRow, isBw, hasWorkSet } from './workout-model.js'
-import { isWorkSet, isPerformed, workSets, doneWorkSets, modeForSet } from './workout-sets.js'
+import { repStep, isBw } from './workout-model.js'
+import {
+  plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
+  workSets, doneWorkSets, hasWorkSet,
+} from './set-row.js'
 import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1, profileUnit } from './units.js'
 import { fmtNum, fmtSigned } from './format.js'
 import { t } from './i18n.js'
@@ -364,7 +367,7 @@ function plannedSetCount(entry, target, fallbackCount) {
  */
 export function readSession(entry, fallback, workout, targetUnit, catalogue) {
   const target = (entry && entry.target) || fallback || {}
-  const mode = modeOf({ ...target, id: entry?.id }, catalogue)
+  const mode = plannedMode({ ...target, id: entry?.id }, catalogue)
   /** @type {Workout | ActiveWorkout | null} */
   const workoutContext = typeof workout === 'string' ? { id: '', d: '', start: 0, end: 0, routineId: null, name: '', bw: null, entries: [], unit: workout } : workout
   const sets = workSets(entry)
@@ -448,8 +451,8 @@ function pickForSlot(logged, wanted, mine) {
  */
 function candidateOf(entry, workout, cfg, unit, catalogue) {
   const target = targetIn(entry.target || null, entryUnit(entry, workout, unit), unit)
-  const session = { mode: modeOf({ ...(entry.target || cfg), id: entry.id }, catalogue), target }
-  return { entry, weight: target?.weight ?? 0, matches: inStream(session, cfg, modeOf(cfg, catalogue), catalogue) }
+  const session = { mode: plannedMode({ ...(entry.target || cfg), id: entry.id }, catalogue), target }
+  return { entry, weight: target?.weight ?? 0, matches: inStream(session, cfg, plannedMode(cfg, catalogue), catalogue) }
 }
 
 /** @param {Workout} workout @param {string | undefined} exId @returns {Entry[]} */
@@ -487,10 +490,10 @@ function readStream(workout, cfg, slot, unit, catalogue) {
   const logged = entriesOf(workout, cfg.id).map(e => candidateOf(e, workout, cfg, unit, catalogue)).filter(c => c.matches)
   if (!logged.length) return { found: false, entry: undefined }
   const at = slot ?? { targets: [cfg], index: 0 }
-  const mode = modeOf(cfg, catalogue)
+  const mode = plannedMode(cfg, catalogue)
   const peers = slotsOf(cfg.id, at).filter(i => {
     const target = at.targets[i]
-    return i === at.index || inStream({ mode: modeOf(target, catalogue), target }, cfg, mode, catalogue)
+    return i === at.index || inStream({ mode: plannedMode(target, catalogue), target }, cfg, mode, catalogue)
   })
   return { found: true, entry: pickAmong(logged, at, peers) }
 }
@@ -797,7 +800,7 @@ function greyskullPrescription({ policy, inc, unit, cfg, sessions, last, deloadA
  */
 export function judgeNextPrescription(S, cfg, routine, slot) {
   const catalogue = catalogueOf(S.customEx)
-  const mode = modeOf(cfg, catalogue)
+  const mode = plannedMode(cfg, catalogue)
   const policy = policyFor(cfg, routine, mode)
   const unit = profileUnit(S)
   const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit, catalogue))
@@ -854,7 +857,7 @@ export function applyPrescription(sets, p) {
   if (p.sets != null && p.sets > workRows.length) {
     if (!workRows.length) return out
     const seed = workRows[workRows.length - 1]
-    const seedMode = modeForSet(seed, {})
+    const seedMode = loggedMode(seed)
     while (out.filter(isWorkSet).length < p.sets) out.push(makeRow(seedMode, {}, { prev: seed }))
   }
   return out
@@ -1136,7 +1139,7 @@ export function evaluateSessionProgression(entry, state, reading) {
   const routine = (routineId ? state?.routines?.find(r => r.id === routineId) : null) || null
   const catalogue = catalogueOf(state?.customEx)
   const exName = catalogue.name({ id: entry.id })
-  const policy = p.policy || policyFor(cfg, routine, modeOf(cfg, catalogue))
+  const policy = p.policy || policyFor(cfg, routine, plannedMode(cfg, catalogue))
   const policyName = POLICY_NAME[policy] || policy
 
   const oldWeight = judged.weight ?? entry.target?.weight ?? 0

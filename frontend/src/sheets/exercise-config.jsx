@@ -3,7 +3,8 @@ import { useStore } from '../store/useStore.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { fmtNum } from '../lib/format.js'
 import { PLATE_STEP, WEIGHT_NUDGE, sanitizeUnit } from '../lib/units.js'
-import { defaultConfig, modeOf, isBw, isPerSide, sideReps, ownRest, REST_CHOICES, ROW_DEFAULTS, pickTargetFields } from '../lib/workout-model.js'
+import { defaultConfig, isBw, isPerSide, sideReps, ownRest, REST_CHOICES, pickTargetFields } from '../lib/workout-model.js'
+import { plannedMode, ROW_DEFAULTS } from '../lib/set-row.js'
 import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
 import { Button, Switch, Segmented, SelectRow, Row, TextArea, Stepper } from '../components/ui.jsx'
@@ -74,7 +75,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
       notes: existing?.notes || initial?.notes || '',
     }
   })
-  const mode = cardio ? 'cardio' : modeOf({ ...c, id: ex.id }, catalogue)
+  const mode = cardio ? 'cardio' : plannedMode({ ...c, id: ex.id }, catalogue)
   const bw = !cardio && isBw({ ...c, id: ex.id }, catalogue)
   const perSide = isPerSide(c)
   const setMode = m => setC(x => ({ ...defaultConfig(ex.id, catalogue, m), ...x, mode: m }))

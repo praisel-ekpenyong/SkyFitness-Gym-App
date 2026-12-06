@@ -1,5 +1,5 @@
 import { assertClock } from './dates.js'
-import { isPerformed } from './workout-sets.js'
+import { isPerformed } from './set-row.js'
 import { loadRecords, e1rmRecords } from './training-log.js'
 import { catalogueOf } from './catalogue.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
