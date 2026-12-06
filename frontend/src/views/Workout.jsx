@@ -11,6 +11,7 @@ import { setLabel } from '../lib/set-label.js'
 import { EFFORT, effortOf, stepEffort, capEffort, floorEffort } from '../lib/effort.js'
 import { sessionView } from '../lib/active-workout.js'
 import { best as bestOf, lastSession } from '../lib/training-log.js'
+import { WEIGHT_NUDGE } from '../lib/units.js'
 import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.js'
 import { fmtDate, todayISO, DAYN } from '../lib/dates.js'
 import { t } from '../lib/i18n.js'
@@ -81,7 +82,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const cfg = { ...(entry.target || {}), id: entry.id }
   const bw = !cardio && isBw(cfg)
   const added = bw && entry.sets.some(s => s.w > 0)
-  const loadCol = { f: 'w', step: 2.5, dec: true, hd: bw ? t('Added ({0})', S.unit) : t('Weight ({0})', S.unit), unit: S.unit }
+  const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bw ? t('Added ({0})', S.unit) : t('Weight ({0})', S.unit), unit: S.unit }
   const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps'), unit: t('reps') }
   const col1 = cardio ? { f: 'min', step: 1, dec: false, hd: t('Duration (min)'), unit: t('min') }
     : timed ? { f: 'sec', step: 5, dec: false, hd: t('Seconds'), unit: t('sec') }
