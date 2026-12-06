@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
 import { freestyleConfig, defaultConfig, modeOf, isBw, isPerSide, sideReps, repStep } from '../lib/workout-model.js'
 import { setLabel } from '../lib/set-label.js'
@@ -235,6 +236,7 @@ function NextLabel({ name }) {
 function ActiveWorkout() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const catalogue = catalogueOf(S.customEx)
   const startRest = useUI(s => s.startRest)
   const resting = useUI(s => !!s.timer)
   const holding = useUI(s => !!s.work)
@@ -275,7 +277,7 @@ function ActiveWorkout() {
     const e = A.entries[idx]
     if (!e) return
     confirmSheet({
-      title: t('Remove {0}?', exOr(e.id).n),
+      title: t('Remove {0}?', catalogue.name(e.id)),
       message: view.hasPerformed[idx]
         ? t('The sets you logged for this exercise in this session will be lost.')
         : t('This removes the exercise from your current session.'),
@@ -290,7 +292,7 @@ function ActiveWorkout() {
           <div className="sheet-sub">{t('Which exercise in this superset do you want to remove?')}</div>
           <div className="list">
             {step.map(idx => <div key={idx} className="item" onClick={() => { close(); confirmRemoveExercise(idx) }}>
-              <div className="grow"><div className="tt">{exOr(A.entries[idx]?.id).n}</div></div>
+              <div className="grow"><div className="tt">{catalogue.name(A.entries[idx]?.id)}</div></div>
               <Icon name="chevronRight" />
             </div>)}
           </div>
@@ -307,7 +309,7 @@ function ActiveWorkout() {
           <div className="sheet-sub">{t('Which exercise in this superset do you want to replace?')}</div>
           <div className="list">
             {step.map(idx => <div key={idx} className="item" onClick={() => { close(); replaceActiveExerciseFlow(idx, send) }}>
-              <div className="grow"><div className="tt">{exOr(A.entries[idx]?.id).n}</div></div>
+              <div className="grow"><div className="tt">{catalogue.name(A.entries[idx]?.id)}</div></div>
               <Icon name="chevronRight" />
             </div>)}
           </div>
@@ -321,7 +323,7 @@ function ActiveWorkout() {
   }
 
   const editWorkoutSheet = () => {
-    const name = step.map(i => exOr(A.entries[i].id).n).join(' + ')
+    const name = step.map(i => catalogue.name(A.entries[i].id)).join(' + ')
     useUI.getState().openSheet(close => <EditWorkoutSheet close={close} name={name} count={A.entries.length}
       onReorder={reorderExerciseSheet} onReplace={replaceExerciseSheet} onPairPrev={onPairPrev} onPairNext={onPairNext}
       onRemove={removeExerciseSheet} />)
@@ -345,7 +347,7 @@ function ActiveWorkout() {
       {steps.length > 0 && <div className="lad" role="group" aria-label={t('Exercises in this workout')}>
         {steps.map(({ entries: stepEntries, done, total }, k) => {
           return <button key={stepEntries[0]} className={'lad-s' + (k === stepIdx ? ' on' : '')} aria-current={k === stepIdx ? 'step' : undefined}
-            aria-label={t('Go to {0}', stepEntries.map(i => exOr(A.entries[i].id).n).join(' + '))}
+            aria-label={t('Go to {0}', stepEntries.map(i => catalogue.name(A.entries[i].id)).join(' + '))}
             onClick={() => goTo(stepEntries[0])}>
             <span className="lad-b"><i style={{ transform: `scaleX(${total ? done / total : 0})` }} /></span>
           </button>
@@ -372,7 +374,7 @@ function ActiveWorkout() {
           onReplace={idx => replaceActiveExerciseFlow(idx, send)} />
       )}
       {nextIdx != null && <button className="btn primary wk-next" onClick={() => goTo(nextIdx)}>
-        <NextLabel name={exOr(A.entries[nextIdx].id).n} /><Icon name="chevronRight" />
+        <NextLabel name={catalogue.name(A.entries[nextIdx].id)} /><Icon name="chevronRight" />
       </button>}
     </> : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout — add your first exercise.')}</div>}
 

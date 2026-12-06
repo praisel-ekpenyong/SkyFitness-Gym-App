@@ -2,7 +2,6 @@
 import { cleanNote } from './workout-model.js'
 import { doneWorkSets } from './workout-sets.js'
 import { cleanupSg, supersetUnits } from './supersetFlow.js'
-import { EXIDX, exOr } from './exercises.js'
 import { uid } from './format.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -24,33 +23,12 @@ import { uid } from './format.js'
  */
 
 /** @param {string | undefined} str @returns {string} */
-function toTitleCase(str) {
+export function toTitleCase(str) {
   if (!str) return ''
   return String(str)
     .split(' ')
     .map(word => (word ? word[0].toUpperCase() + word.slice(1) : ''))
     .join(' ')
-}
-
-/**
- * Resolve a title-cased display name for an exercise ID or Target/Entry item.
- * @param {string} id
- * @param {Entry | Target | Partial<Entry> | Partial<Target> | null} [item={}]
- * @returns {string}
- */
-export function exerciseDisplayName(id, item = {}) {
-  if (item && 'name' in item && item.name) return toTitleCase(item.name)
-  if (item && 'n' in item && item.n) return toTitleCase(item.n)
-  if (item && 'target' in item && item.target?.name) return toTitleCase(item.target.name)
-  if (item && 'target' in item && item.target?.n) return toTitleCase(item.target.n)
-  const ex = EXIDX[id]
-  if (ex?.n) return toTitleCase(ex.n)
-  if (ex?.name) return toTitleCase(ex.name)
-  if (id && typeof id === 'string' && isNaN(Number(id))) {
-    return toTitleCase(id)
-  }
-  const fallback = exOr(id)
-  return fallback?.n ? toTitleCase(fallback.n) : id
 }
 
 /**

@@ -2,6 +2,7 @@
 import { hasWorkSet } from './workout-model.js'
 import { doneWorkSets } from './workout-sets.js'
 import { EXIDX, smOf, mgOf, isCardio, exerciseFor } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import { workoutTimestamp } from './dates.js'
 import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
 
@@ -494,22 +495,11 @@ export function rankOf(load) {
 }
 
 /**
- * The name a finished Entry was trained under: the frozen name, then the Entry's own,
- * then the Catalogue's (a built-in freezes none), then the id.
- * @param {Entry} entry
- * @returns {string}
- */
-export function entryName(entry) {
-  const ex = exerciseFor(entry)
-  const live = ex && 'n' in ex ? ex.n : ''
-  return entry.muscleSnapshot?.n || entry.n || live || (typeof entry.id === 'string' ? entry.id : '')
-}
-
-/**
  * @param {Workout | ActiveWorkout | null | undefined} workout
+ * @param {import('./catalogue.js').Catalogue} [catalogue] - Names the exercises; built-ins only when omitted.
  * @returns {Array<{ slug: string, name: string, effectiveSets: number, primarySets: number, secondarySets: number, assistSets: number, compoundSets: number, exercises: string[] }>}
  */
-export function sessionMuscleDistribution(workout) {
+export function sessionMuscleDistribution(workout, catalogue = catalogueOf(null)) {
   if (!workout || !Array.isArray(workout.entries)) return []
 
   /** @type {Record<string, { slug: string, primarySets: number, secondarySets: number, compoundSets: number, exercises: string[] }>} */
@@ -523,7 +513,7 @@ export function sessionMuscleDistribution(workout) {
     if (count === 0) continue
     totalWorkSets += count
 
-    const exName = entryName(entry)
+    const exName = catalogue.name(entry)
 
     /** @param {string} slug */
     const getAcc = slug => {
