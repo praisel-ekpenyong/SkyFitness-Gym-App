@@ -79,8 +79,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const best = cardio ? 0 : bestOf(S, entry.id)
   const plan = entry.plan
   const cfg = { ...(entry.target || {}), id: entry.id }
-  const cols = columnsFor(entry, catalogue, { unit: S.unit, effort: effortOf(S) })
-  const { col1, col2, col3 } = cols
+  const { col1, col2, col3 } = columnsFor(entry, catalogue, { unit: S.unit, effort: effortOf(S) })
 
   const firstOpen = entry.sets.findIndex(s => !s.done)
   const place = entry.id + ':' + firstOpen
