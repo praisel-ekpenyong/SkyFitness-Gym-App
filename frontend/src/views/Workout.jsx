@@ -26,7 +26,7 @@ import Barbell, { loadsOnBar } from '../components/Barbell.jsx'
 import { Button, Check, NumberField, dotted } from '../components/ui.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import { isWarmupRow } from '../lib/workout-model.js'
-import { evaluateSetMilestone, prescriptionIcon, prescriptionStyle } from '../lib/progression.js'
+import { prescriptionIcon, prescriptionStyle } from '../lib/progression.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { primaryMuscleName } from '../lib/muscles.js'
 
@@ -178,8 +178,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
         const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])
         const isFirstWarmup = warm && !warmBefore
         const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
-        const reading = prospective.items[entryIdx]
-        const milestone = evaluateSetMilestone(entry, i, { state: S, reading })
+        const milestone = prospective.milestone(entryIdx, i)
         const open = i === openRow
         const rowName = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0} of {1}', phaseNum, workTotal)
         return <div key={s.id}>
