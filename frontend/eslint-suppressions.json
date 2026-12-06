@@ -49,16 +49,6 @@
       "count": 1
     }
   },
-  "src/lib/active-finish.js": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/lib/active-session.js": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/lib/clock-args.test.js": {
     "no-restricted-syntax": {
       "count": 1
@@ -89,19 +79,9 @@
       "count": 1
     }
   },
-  "src/lib/plan-share.js": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/lib/progression.js": {
     "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "src/lib/stats-selectors.js": {
-    "no-restricted-syntax": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/strength-exercises.test.js": {
@@ -114,19 +94,9 @@
       "count": 1
     }
   },
-  "src/lib/training-log.js": {
-    "no-restricted-syntax": {
-      "count": 7
-    }
-  },
   "src/sheets.calendar.test.jsx": {
     "no-restricted-syntax": {
       "count": 3
-    }
-  },
-  "src/sheets/bodyweight.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "src/sheets/exercise-detail.jsx": {

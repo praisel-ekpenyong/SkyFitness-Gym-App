@@ -4,7 +4,7 @@ import { modeOf, cleanNote, ownRest, pickTargetFields } from './workout-model.js
 import { uid, exCount, exLine } from './format.js'
 import { todayISO, DAYN } from './dates.js'
 import { t } from './i18n-core.js'
-import { sanitizeUnit, targetIn } from './units.js'
+import { sanitizeUnit, targetIn, profileUnit } from './units.js'
 import { actRoutine } from './routines.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -216,7 +216,7 @@ function weekHTML(S) {
  * @returns {string} Complete standalone HTML page with inline styles.
  */
 export function planPrintHTML(S, owner) {
-  const unit = S.unit || 'kg'
+  const unit = profileUnit(S)
   const catalogue = catalogueOf(S.customEx)
   const routines = (S.routines || []).filter(r => r.ex && r.ex.length)
   const body = routines.length

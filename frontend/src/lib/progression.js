@@ -1,7 +1,7 @@
 import { catalogueOf } from './catalogue.js'
 import { isWarmupRow, modeOf, repStep, makeRow, isBw, hasWorkSet } from './workout-model.js'
 import { isWorkSet, isPerformed, workSets, doneWorkSets, modeForSet } from './workout-sets.js'
-import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1 } from './units.js'
+import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1, profileUnit } from './units.js'
 import { fmtNum, fmtSigned } from './format.js'
 import { t } from './i18n.js'
 
@@ -577,7 +577,7 @@ function entryForSlot(workout, exId, cfg, slot, unit, catalogue) {
 export function sessionsFor(S, exId, fallback, slot) {
   /** @type {SessionReading[]} */
   const out = []
-  const targetUnit = S.unit || 'kg'
+  const targetUnit = profileUnit(S)
   const catalogue = catalogueOf(S.customEx)
   ;(S.workouts || []).forEach(w => {
     const entry = entryForSlot(w, exId, fallback, slot, targetUnit, catalogue)
@@ -799,7 +799,7 @@ export function judgeNextPrescription(S, cfg, routine, slot) {
   const catalogue = catalogueOf(S.customEx)
   const mode = modeOf(cfg, catalogue)
   const policy = policyFor(cfg, routine, mode)
-  const unit = S.unit || 'kg'
+  const unit = profileUnit(S)
   const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit, catalogue))
   if (policy === 'off') return judgement({ policy, kind: 'off' })
 
@@ -1227,18 +1227,18 @@ export function evaluateSessionProgression(entry, state, reading) {
  *
  * @param {Workout | null | undefined} workout Completed workout.
  * @param {Partial<Profile> | null | undefined} state Store state S.
- * @param {{ items: readonly ProspectiveReadingLike[] }} prospective - The shared reading of this `workout`: `items[i]` reads `entries[i]`.
+ * @param {readonly ProspectiveReadingLike[]} items - The shared reading's per-Entry readings of this `workout`: `items[i]` reads `entries[i]`.
  * @returns {Array<ProgressionDescriptor & { entryIdx: number }>} One descriptor per trained Entry, with its position in `workout.entries`.
  */
-export function sessionProgressionItems(workout, state, prospective) {
+export function sessionProgressionItems(workout, state, items) {
   if (!workout?.entries) return []
-  if (!prospective?.items) throw new TypeError('sessionProgressionItems requires a Prospective Prescription reading')
+  if (!items) throw new TypeError('sessionProgressionItems requires a Prospective Prescription reading')
 
   /** @type {Array<ProgressionDescriptor & { entryIdx: number }>} */
   const summary = []
   workout.entries.forEach((entry, i) => {
     if (doneWorkSets(entry).length <= 0) return
-    const item = evaluateSessionProgression(entry, state, prospective.items[i])
+    const item = evaluateSessionProgression(entry, state, items[i])
     // The exercise id can repeat, so the position is what tells two rows apart.
     if (item) summary.push({ ...item, entryIdx: i })
   })
