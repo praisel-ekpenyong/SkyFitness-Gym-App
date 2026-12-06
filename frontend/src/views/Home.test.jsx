@@ -11,6 +11,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 
 let container
 let root
+let visibilityStateDescriptor
 
 function routineWithEx(count, extra = {}) {
   const ex = Array.from({ length: count }, (_, i) => ({
@@ -31,6 +32,7 @@ function weekdayFromISO(iso) {
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
+  visibilityStateDescriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState')
   useStore.getState().replaceState(JSON.parse(JSON.stringify(DEF)))
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -40,8 +42,11 @@ beforeEach(() => {
 afterEach(async () => {
   if (root) await act(async () => { root.unmount() })
   if (container) container.remove()
+  if (visibilityStateDescriptor) Object.defineProperty(document, 'visibilityState', visibilityStateDescriptor)
+  else delete document.visibilityState
   root = null
   container = null
+  visibilityStateDescriptor = null
   vi.restoreAllMocks()
 })
 
@@ -182,6 +187,25 @@ describe('Home hero routine exercise count binding (05)', () => {
 })
 
 describe('Home recovery map', () => {
+  function setRecoveryProfile(start) {
+    useStore.getState().update(s => {
+      s.routines = []
+      s.week = {}
+      s.dayPlan = {}
+      s.active = null
+      s.bodyweight = []
+      s.workouts = [{
+        id: 'w-bench',
+        d: todayISO(),
+        start,
+        entries: [{
+          id: '0025',
+          sets: Array.from({ length: 6 }, () => ({ done: true, w: 100, r: 5 })),
+        }],
+      }]
+    })
+  }
+
   it('renders the muscle recovery state from completed Workouts', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
@@ -206,6 +230,55 @@ describe('Home recovery map', () => {
       await act(async () => { root.render(<Home />) })
 
       expect(container.textContent).toMatch(/Still recovering: .*Chest/)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('refreshes the fatigue reading at the one-minute mark without changing the Profile', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      vi.setSystemTime(new Date(2026, 6, 1, 12))
+      setRecoveryProfile(Date.now() - 73 * 60 * 60 * 1000 - 45 * 60 * 1000)
+      const profile = useStore.getState().S
+      const storedProfile = localStorage.getItem('gym_state_v1')
+
+      await act(async () => { root.render(<Home />) })
+      expect(container.textContent).toContain('Still recovering: Chest')
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(59_999) })
+      expect(container.textContent).toContain('Still recovering: Chest')
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+      expect(container.textContent).toContain('Every muscle is recovered.')
+      expect(useStore.getState().S).toBe(profile)
+      expect(localStorage.getItem('gym_state_v1')).toBe(storedProfile)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('refreshes fatigue immediately when Home becomes visible again', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      vi.setSystemTime(new Date(2026, 6, 1, 12))
+      setRecoveryProfile(Date.now() - 73 * 60 * 60 * 1000 - 45 * 60 * 1000)
+      const profile = useStore.getState().S
+      const storedProfile = localStorage.getItem('gym_state_v1')
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+
+      await act(async () => { root.render(<Home />) })
+      expect(container.textContent).toContain('Still recovering: Chest')
+
+      vi.setSystemTime(Date.now() + 5 * 60 * 1000)
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(container.textContent).toContain('Still recovering: Chest')
+
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(container.textContent).toContain('Every muscle is recovered.')
+      expect(useStore.getState().S).toBe(profile)
+      expect(localStorage.getItem('gym_state_v1')).toBe(storedProfile)
     } finally {
       vi.useRealTimers()
     }
