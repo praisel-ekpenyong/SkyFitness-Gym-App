@@ -23,5 +23,5 @@ The store no longer has an exercise step: load, save, Restore and cross-tab sync
 
 - A `lib/` lookup gives the same answer whether or not the store has run.
 - Cross-tab sync and Restore show the incoming Profile's Custom exercises without any extra step (`store/custom-exercise-sync.test.jsx`).
-- A guard test fails if the built-in index becomes writable again (`lib/exercises.test.js`).
+- Two guard tests fail if a mutable shared exercise index returns: one if the built-in index becomes writable again (`lib/exercises.test.js`), one if a `lib/` reading of a Profile changes after the store loads another Profile with different Custom exercises (`store/custom-exercise-sync.test.jsx`).
 - Code that needs an exercise by id must have the Profile's `customEx` or a catalogue passed in.
