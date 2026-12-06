@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { FATIGUE_STATES, fatigueOf, strengthOf, fatigueStateOf } from './recovery.js'
 import { FATIGUE_LEVELS } from './recovery-view.js'
 import { levelsOf } from './muscles.js'
+import { catalogueOf } from './catalogue.js'
+
+const cat = catalogueOf()
 
 const STRENGTH_BANDS = [
   { at: 0.5, level: 0 },
@@ -62,8 +65,8 @@ describe('production recovery view selectors', () => {
   it('keeps selectors tied to the same render-time clock', () => {
     const now = Date.UTC(2026, 0, 22)
     const workout = { start: now - 15 * 86400000, d: '2026-01-07', entries: [] }
-    expect(strengthOf([workout], now).chest).toBe(0.5)
-    expect(fatigueOf([workout], now).chest).toBe(0)
-    expect(strengthOf([workout], now + 7 * 86400000).chest).toBe(0.5)
+    expect(strengthOf([workout], now, cat).chest).toBe(0.5)
+    expect(fatigueOf([workout], now, cat).chest).toBe(0)
+    expect(strengthOf([workout], now + 7 * 86400000, cat).chest).toBe(0.5)
   })
 })

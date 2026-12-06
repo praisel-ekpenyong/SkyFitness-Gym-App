@@ -7,6 +7,9 @@ import { __setSinksForTests, __setLocalWriteForTests, flush, LOCAL_KEY } from '.
 import { selectStatsOverview } from '../lib/stats-selectors.js'
 import { switchTrainingStyle, setVolumeRange } from '../lib/volume-ranges.js'
 import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
+import { catalogueOf } from '../lib/catalogue.js'
+
+const cat = catalogueOf()
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -77,7 +80,7 @@ describe('volume settings travel with the Profile', () => {
     expect(JSON.stringify(bundle)).not.toMatch(/trainingStyle|volumeRanges/)
 
     const foreign = { ...bundle, trainingStyle: 'low', volumeRanges: { chest: [1, 2] } }
-    useStore.getState().update(s => { mergePlan(s, parsePlan(JSON.stringify(foreign))) })
+    useStore.getState().update(s => { mergePlan(s, parsePlan(JSON.stringify(foreign), cat)) })
     expect(useStore.getState().S.trainingStyle).toBe('high')
     expect(ranges().chest).toEqual({ range: [6, 12], edited: true })
   })

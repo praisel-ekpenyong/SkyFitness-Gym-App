@@ -5,12 +5,13 @@ import { uid } from './format.js'
 import { DEFAULT_GLYPH } from './glyphs.js'
 import { t } from './i18n.js'
 import { syncRoutineFromSession } from './routine-sync.js'
-import { isKnownExercise } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Routine} Routine */
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').ProgressionPolicy} ProgressionPolicy */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /**
  * @typedef {{
  *   type: string,
@@ -66,7 +67,8 @@ function create(S, command) {
 function importRoutine(S, command) {
   if (!S || !Array.isArray(S.routines)) return refused()
   const src = command.routine || {}
-  const ex = (Array.isArray(src.ex) ? src.ex : []).map(e => routineRow(e.id ?? '', e))
+  const catalogue = catalogueOf(S.customEx)
+  const ex = (Array.isArray(src.ex) ? src.ex : []).map(e => routineRow(e.id ?? '', catalogue, e))
   cleanupSg(ex)
   /** @type {Routine} */
   const routine = {
@@ -129,13 +131,14 @@ function extractTarget(target = {}) {
  * Builds one Routine row: the exercise's Mode defaults under the given target,
  * a clean note and a fresh rowId.
  * @param {string} exId
+ * @param {Catalogue} catalogue - The exercises the id is looked up in.
  * @param {Partial<Target>} [rawTarget]
  * @returns {Target}
  */
-function routineRow(exId, rawTarget) {
+function routineRow(exId, catalogue, rawTarget) {
   const { target, note } = extractTarget(rawTarget)
   /** @type {Target} */
-  const entry = { ...defaultConfig(exId, target.mode), ...target, id: exId, rowId: uid() }
+  const entry = { ...defaultConfig(exId, catalogue, target.mode), ...target, id: exId, rowId: uid() }
   if (note) entry.notes = note
   return entry
 }
@@ -144,8 +147,9 @@ function routineRow(exId, rawTarget) {
 function addExercise(S, command) {
   const r = findRoutine(S, command.routineId)
   const exId = command.exId || ''
-  if (!r || !isKnownExercise(exId)) return refused()
-  const entry = routineRow(exId, command.target)
+  const catalogue = catalogueOf(S.customEx)
+  if (!r || !catalogue.has(exId)) return refused()
+  const entry = routineRow(exId, catalogue, command.target)
   r.ex ??= []
   r.ex.push(entry)
   return applied(entry)
@@ -190,11 +194,12 @@ function moveExercise(S, command) {
  * keeps the current entry's id, including when that exercise left the index.
  * @param {string | undefined} requested
  * @param {string | undefined} current
+ * @param {Catalogue} catalogue
  * @returns {string | null} The id to write, or null when the request is invalid.
  */
-function replaceableExId(requested, current) {
+function replaceableExId(requested, current, catalogue) {
   if (!requested) return current ?? null
-  return isKnownExercise(requested) ? requested : null
+  return catalogue.has(requested) ? requested : null
 }
 
 /**
@@ -215,13 +220,14 @@ function replaceExercise(S, command) {
   const idx = command.index
   if (typeof idx !== 'number' || idx < 0 || idx >= r.ex.length) return refused()
 
-  const exId = replaceableExId(command.exId, r.ex[idx]?.id)
+  const catalogue = catalogueOf(S.customEx)
+  const exId = replaceableExId(command.exId, r.ex[idx]?.id, catalogue)
   if (!exId) return refused()
 
   const oldEntry = r.ex[idx]
   const { target, note } = extractTarget(command.target)
   delete target.id
-  const defaults = defaultConfig(exId, target.mode)
+  const defaults = defaultConfig(exId, catalogue, target.mode)
   /** @type {Target} */
   const next = { id: exId, ...defaults, ...target }
   if (note) next.notes = note

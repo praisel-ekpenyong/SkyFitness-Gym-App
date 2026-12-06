@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { exOr } from '../lib/exercises.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
@@ -67,8 +67,8 @@ describe('inter-exercise auto-rest for solo exercises', () => {
     expect(next).toBeTruthy()
     expect(next.textContent).toMatch(/^Next: /)
     const name = next.querySelector('.capitalize')
-    expect(name?.textContent).toBe(exOr('1002').n)
-    expect(next.textContent).toBe(`Next: ${exOr('1002').n}`)
+    expect(name?.textContent).toBe(catalogueOf().get('1002').n)
+    expect(next.textContent).toBe(`Next: ${catalogueOf().get('1002').n}`)
     expect(position()).toBe('1 / 2')
 
     click(next)

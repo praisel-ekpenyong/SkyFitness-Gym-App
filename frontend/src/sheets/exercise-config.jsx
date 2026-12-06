@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { isCardio, isBodyweightEq } from '../lib/exercises.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { fmtNum } from '../lib/format.js'
 import { PLATE_STEP, sanitizeUnit } from '../lib/units.js'
 import { defaultConfig, modeOf, isBw, isPerSide, sideReps, ownRest, REST_CHOICES, ROW_DEFAULTS, pickTargetFields } from '../lib/workout-model.js'
@@ -18,11 +18,12 @@ import { ui } from './store-helpers.js'
 /** @typedef {import('../lib/types.js').Routine} Routine */
 
 function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
+  const catalogue = catalogueOf(useStore(s => s.S.customEx))
   const options = POLICIES_FOR[mode] || ['off']
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode)
   const active = policyFor({ ...c, id: ex.id }, routine, mode)
-  const inc = c.inc > 0 ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit))
+  const inc = c.inc > 0 ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit, catalogue))
   return <>
     <h4 className="sec">{t('Progression')}</h4>
     <div className="sect-b cfg-note-sm">
@@ -64,18 +65,19 @@ const countOr = (v, fallback) => { const n = typedNumber(v); return n === null ?
 
 export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial, onReplace, actionLabel }) {
   const st = useStore(s => s.S)
-  const cardio = isCardio(ex.id)
+  const catalogue = catalogueOf(st.customEx)
+  const cardio = catalogue.isCardio(ex.id)
   const [c, setC] = useState(() => {
-    const base = existing || (initial ? { ...defaultConfig(ex.id), ...initial } : defaultConfig(ex.id))
+    const base = existing || (initial ? { ...defaultConfig(ex.id, catalogue), ...initial } : defaultConfig(ex.id, catalogue))
     return {
       ...base,
       notes: existing?.notes || initial?.notes || '',
     }
   })
-  const mode = cardio ? 'cardio' : modeOf({ ...c, id: ex.id })
-  const bw = !cardio && isBw({ ...c, id: ex.id })
+  const mode = cardio ? 'cardio' : modeOf({ ...c, id: ex.id }, catalogue)
+  const bw = !cardio && isBw({ ...c, id: ex.id }, catalogue)
   const perSide = isPerSide(c)
-  const setMode = m => setC(x => ({ ...defaultConfig(ex.id, m), ...x, mode: m }))
+  const setMode = m => setC(x => ({ ...defaultConfig(ex.id, catalogue, m), ...x, mode: m }))
   const save = () => {
     close()
     const sets = countOr(c.sets, cardio ? 1 : 3)
@@ -93,7 +95,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
       reps,
       weight,
       side: perSide || undefined,
-      bodyweight: !cardio && bw !== isBodyweightEq(ex.id) ? bw : undefined,
+      bodyweight: !cardio && bw !== catalogue.isBodyweight(ex.id) ? bw : undefined,
       prog: c.prog || undefined,
       inc: c.inc > 0 ? c.inc : undefined,
       repsMin: double ? Math.min(reps, Math.max(1, Math.round(c.repsMin) || Math.max(1, reps - 2))) : undefined,

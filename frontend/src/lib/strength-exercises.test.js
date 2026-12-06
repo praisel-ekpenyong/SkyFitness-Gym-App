@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { strengthExerciseRowsForMuscle, primaryMuscleOf } from './strength-exercises.js'
 import { loadOfWorkouts } from './muscles.js'
-import { registerCustom } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import { isoOf } from './dates.js'
 
 const DAY = 86400000
@@ -16,8 +16,7 @@ const CUSTOMS = [
   { id: 'stretch', n: 'Chest Stretch', tg: 'chest' },
 ]
 
-beforeEach(() => registerCustom(CUSTOMS))
-afterEach(() => registerCustom([]))
+const cat = catalogueOf(CUSTOMS)
 
 function workout(dayAgo, entries) {
   const d = new Date(NOW - dayAgo * DAY)
@@ -51,7 +50,7 @@ const noLoad = { id: 'stretch', n: 'Chest Stretch', muscleWeights: { chest: 0.4 
   { phase: 'work', w: 0, r: 10, done: true },
 ] }
 
-const unitState = (workouts) => ({ unit: 'kg', workouts })
+const unitState = (workouts) => ({ unit: 'kg', workouts, customEx: CUSTOMS })
 
 describe('strengthExerciseRowsForMuscle', () => {
   it('lists primary and secondary exercises for the tapped muscle, with that muscle decay', () => {
@@ -109,18 +108,18 @@ describe('strengthExerciseRowsForMuscle: decay and units', () => {
 
   it('reads the estimated 1RM in the Profile unit', () => {
     const entryLb = { id: 'bench', sets: [{ phase: 'work', w: 220.462, r: 1, done: true, unit: 'lb' }] }
-    const [row] = strengthExerciseRowsForMuscle({ unit: 'kg', workouts: [workout(3, [entryLb])] }, NOW, 'chest')
+    const [row] = strengthExerciseRowsForMuscle({ unit: 'kg', workouts: [workout(3, [entryLb])], customEx: CUSTOMS }, NOW, 'chest')
     expect(row.est).toBe(100)
   })
 })
 
 describe('primaryMuscleOf', () => {
   it('prefers the catalogue, then the logged snapshot, and handles missing metadata', () => {
-    expect(primaryMuscleOf({ id: 'bench', muscleWeights: {} }).slug).toBe('chest')
-    expect(primaryMuscleOf({ muscleWeights: { chest: 1, triceps: 0.4 } }).slug).toBe('chest')
-    expect(primaryMuscleOf({ tg: 'back', mg: 'biceps' }).slug).toBe('upper-back')
-    expect(primaryMuscleOf({})).toBeNull()
-    expect(primaryMuscleOf(null)).toBeNull()
+    expect(primaryMuscleOf({ id: 'bench', muscleWeights: {} }, cat).slug).toBe('chest')
+    expect(primaryMuscleOf({ muscleWeights: { chest: 1, triceps: 0.4 } }, cat).slug).toBe('chest')
+    expect(primaryMuscleOf({ tg: 'back', mg: 'biceps' }, cat).slug).toBe('upper-back')
+    expect(primaryMuscleOf({}, cat)).toBeNull()
+    expect(primaryMuscleOf(null, cat)).toBeNull()
   })
 
   it('reads the same entry weights the body map reads', () => {
@@ -129,7 +128,7 @@ describe('primaryMuscleOf', () => {
       muscleSnapshot: { muscleWeights: { chest: 1, hands: 3 } },
       sets: [{ done: true, w: 60, r: 8 }],
     }
-    expect(primaryMuscleOf(entry).slug).toBe('chest')
-    expect(loadOfWorkouts([{ entries: [entry] }]).chest).toBe(1)
+    expect(primaryMuscleOf(entry, cat).slug).toBe('chest')
+    expect(loadOfWorkouts([{ entries: [entry] }], cat).chest).toBe(1)
   })
 })

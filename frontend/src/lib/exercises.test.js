@@ -18,7 +18,6 @@ import {
   allExercises,
   isCardio,
   isBodyweightEq,
-  exOr,
   CATALOGUE_CURATIONS,
 } from './exercises.js'
 
@@ -159,16 +158,6 @@ describe('exercise dataset integrity and helpers', () => {
     expect(isCardio({ id: 'c-cardio', tg: 'cardio' })).toBe(true)
     expect(isCardio({ id: 'c-cv', tg: 'cardiovascular system' })).toBe(true)
     expect(isCardio({ id: 'c-bench', tg: 'pectorals', bp: 'chest' })).toBe(false)
-  })
-
-  it('provides safe fallback for unknown exercise IDs via exOr', () => {
-    const known = exOr('0001')
-    expect(known.n).toBe('3/4 sit-up')
-
-    const unknown = exOr('unknown-999')
-    expect(unknown.id).toBe('unknown-999')
-    expect(unknown.missing).toBe(true)
-    expect(unknown.n).toBe('Unknown exercise')
   })
 
   it('sorts and deduplicates equipment with equipmentOf', () => {

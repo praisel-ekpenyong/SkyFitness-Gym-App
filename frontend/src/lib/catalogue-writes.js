@@ -52,8 +52,7 @@ export function upsertCustomEx(S, draft) {
     }
     return draft.id
   }
-  S.customEx = S.customEx || []
   const id = 'c' + uid()
-  S.customEx.push({ id, n: draft.n, bp, tg: draft.tg, sm: draft.sm, desc: draft.desc, eq: 'custom', custom: true })
+  S.customEx = [...(S.customEx || []), { id, n: draft.n, bp, tg: draft.tg, sm: draft.sm, desc: draft.desc, eq: 'custom', custom: true }]
   return id
 }

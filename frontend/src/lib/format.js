@@ -3,6 +3,7 @@ import { modeOf, isBw, isPerSide, sideReps, ROW_DEFAULTS } from './workout-model
 
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 /**
  * @param {number} ms
@@ -88,12 +89,13 @@ export function fmtElapsed(sec) {
  * An exercise's planned target as one line, e.g. `3 × 10 · 60 kg`.
  * @param {Target} cfg
  * @param {Unit | string} unit
+ * @param {Catalogue} catalogue - The exercises cfg.id is looked up in.
  * @returns {string}
  */
-export function exLine(cfg, unit) {
-  const mode = modeOf(cfg)
+export function exLine(cfg, unit, catalogue) {
+  const mode = modeOf(cfg, catalogue)
   const n = cfg.sets || 1
-  const load = cfg.weight ? ' · ' + (isBw(cfg) ? fmtSigned(cfg.weight) : fmtNum(cfg.weight)) + ' ' + unit : ''
+  const load = cfg.weight ? ' · ' + (isBw(cfg, catalogue) ? fmtSigned(cfg.weight) : fmtNum(cfg.weight)) + ' ' + unit : ''
   if (mode === 'cardio') {
     const body = `${cfg.min || ROW_DEFAULTS.cardio.min} min @ ${fmtNum(cfg.speed ?? ROW_DEFAULTS.cardio.speed)} km/h`
     return n > 1 ? `${n} × ${body}` : body

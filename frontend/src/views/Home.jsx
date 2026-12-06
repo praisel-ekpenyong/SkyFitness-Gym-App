@@ -11,7 +11,7 @@ import { fmtNum, fmtSigned, fmtVol, NBSP, durPart, exCount } from '../lib/format
 import { fmtDate, todayISO, isoOf, weekKey, DAYS, workoutTimestamp } from '../lib/dates.js'
 import { exLine } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
-import { exOr } from '../lib/exercises.js'
+import { catalogueOf, missingExercise } from '../lib/catalogue.js'
 import { loadOfRoutine, loadOfActive, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
 import { selectFatigue } from '../lib/stats-selectors.js'
 import { streakOf } from '../lib/streak.js'
@@ -90,7 +90,8 @@ export default function Home() {
   const heroStatus = S.active ? 'active' : (routine ? (doneToday ? 'done' : 'scheduled') : 'rest')
   const heroName = S.active ? S.active.name : (routine ? routine.name : t('Rest day'))
   const heroFit = fitName(heroName, NAME_LAYOUTS.hero)
-  const heroLoad = S.active ? loadOfActive(S.active) : routine ? loadOfRoutine(routine) : null
+  const catalogue = catalogueOf(S.customEx)
+  const heroLoad = S.active ? loadOfActive(S.active, catalogue) : routine ? loadOfRoutine(routine, catalogue) : null
   const heroMuscles = heroLoad ? muscleNames(heroLoad) : ''
 
   const todays = doneToday ? S.workouts.filter(w => w.d === todayISO()) : []
@@ -173,12 +174,12 @@ export default function Home() {
           <h2 className="sec">{t("Today's exercises")}</h2>
           <div className="list">
             {planEx.slice(0, 4).map((e, i) => {
-              const ex = exOr(e.id)
+              const ex = catalogue.get(e.id) ?? missingExercise(e.id)
               return <div key={i} className="item" role="button" tabIndex={0} aria-label={ex.n}
                 onClick={() => exerciseDetailSheet(ex)}
                 onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); exerciseDetailSheet(ex) } }}>
                 <Thumb ex={ex} />
-                <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss">{exLine(e, S.unit)}</div></div>
+                <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss">{exLine(e, S.unit, catalogue)}</div></div>
               </div>
             })}
           </div>
