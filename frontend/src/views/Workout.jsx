@@ -5,12 +5,11 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
-import { freestyleConfig, defaultConfig, isBw, isPerSide, sideReps, repStep } from '../lib/workout-model.js'
+import { freestyleConfig, defaultConfig, isPerSide, sideReps } from '../lib/workout-model.js'
 import { setLabel } from '../lib/set-label.js'
-import { EFFORT, effortOf, stepEffort, capEffort, floorEffort } from '../lib/effort.js'
+import { effortOf, stepEffort, capEffort, floorEffort } from '../lib/effort.js'
 import { sessionView } from '../lib/active-workout.js'
 import { best as bestOf, lastSession } from '../lib/training-log.js'
-import { WEIGHT_NUDGE } from '../lib/units.js'
 import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.js'
 import { fmtDate, todayISO, DAYN } from '../lib/dates.js'
 import { t } from '../lib/i18n.js'
@@ -25,7 +24,7 @@ import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.jsx'
 import { Button, Check, NumberField, dotted } from '../components/ui.jsx'
 import { glyphOf } from '../lib/glyphs.js'
-import { plannedMode, isWarmupRow } from '../lib/set-row.js'
+import { plannedMode, isWarmupRow, columnsFor } from '../lib/set-row.js'
 import { prescriptionIcon, prescriptionStyle } from '../lib/progression.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { primaryMuscleName } from '../lib/muscles.js'
@@ -80,19 +79,11 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const best = cardio ? 0 : bestOf(S, entry.id)
   const plan = entry.plan
   const cfg = { ...(entry.target || {}), id: entry.id }
-  const bw = !cardio && isBw(cfg, catalogue)
-  const added = bw && entry.sets.some(s => s.w > 0)
-  const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bw ? t('Added ({0})', S.unit) : t('Weight ({0})', S.unit), unit: S.unit }
-  const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps'), unit: t('reps') }
-  const col1 = cardio ? { f: 'min', step: 1, dec: false, hd: t('Duration (min)'), unit: t('min') }
-    : timed ? { f: 'sec', step: 5, dec: false, hd: t('Seconds'), unit: t('sec') }
-      : (bw && !added) ? repCol : loadCol
-  const col2 = cardio ? { f: 'speed', step: 0.5, dec: true, hd: t('Speed (km/h)'), unit: t('km/h') }
-    : timed ? ((bw && !added) ? null : loadCol)
-      : (bw && !added) ? null : repCol
-  const kind = effortOf(S)
-  const eff = EFFORT[kind]
-  const col3 = mode === 'reps' && eff ? { ...eff, eff: kind, dec: true, opt: true, hd: t(eff.hd), unit: t(eff.hd) } : null
+  const localize = c => c && { ...c, hd: t(c.hd, c.hdArg), unit: c.unitKey ? t(c.unit) : c.unit }
+  const cols = columnsFor(entry, catalogue, { unit: S.unit, effort: effortOf(S) })
+  const col1 = localize(cols.col1)
+  const col2 = localize(cols.col2)
+  const col3 = localize(cols.col3)
 
   const firstOpen = entry.sets.findIndex(s => !s.done)
   const place = entry.id + ':' + firstOpen

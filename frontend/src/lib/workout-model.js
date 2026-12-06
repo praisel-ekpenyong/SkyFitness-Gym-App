@@ -9,6 +9,7 @@ import {
   isPerformed,
   workSets,
   doneWorkSets,
+  isBw,
 } from './set-row.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -20,36 +21,7 @@ import {
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
-/**
- * Report whether an exercise is logged as bodyweight work.
- *
- * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional bodyweight flag and id.
- * @param {Catalogue} catalogue - The exercises the id is looked up in.
- * @returns {boolean} Explicit bodyweight flag when present, else the catalogue bodyweight default.
- */
-export const isBw = (cfg, catalogue) =>
-  (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : catalogue.isBodyweight(cfg && cfg.id))
-/**
- * Report whether an exercise is logged per side.
- *
- * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional side flag; nullish yields false.
- * @returns {boolean} True only when cfg.side is truthy.
- */
-export const isPerSide = cfg => !!(cfg && cfg.side)
-/**
- * Convert a logged total into per-side reps for unilateral work.
- *
- * @param {number | null | undefined} reps - Logged total reps across both sides; nullish counts as 0.
- * @returns {number} Half the total, preserving .5 for odd totals.
- */
-export const sideReps = reps => (reps || 0) / 2
-/**
- * Return the rep stepper increment that keeps unilateral totals splittable.
- *
- * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional side flag.
- * @returns {number} 2 for per-side exercises, else 1.
- */
-export const repStep = cfg => (isPerSide(cfg) ? 2 : 1)
+export { isBw, isPerSide, sideReps, repStep } from './set-row.js'
 
 /** @type {readonly LoggingMode[]} */
 const EVERY_MODE = ['reps', 'time', 'cardio']

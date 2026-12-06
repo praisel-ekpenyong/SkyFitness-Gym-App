@@ -4,7 +4,7 @@ import { MUSCLES, muscleWeightsOf, lastTrainedByMuscle } from './muscles.js'
 import { isWorkSet, isPerformed } from './set-row.js'
 import { workoutTimestamp, DAY_MS } from './dates.js'
 import { normalizeWeight } from './units.js'
-import { FORMULAS, REP_CAP } from './onerm.js'
+import { cappedEpley1RM } from './onerm.js'
 
 /** @typedef {import('./types.js').Workout} Workout */
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
@@ -72,15 +72,6 @@ export function halfLifeDecay(ageMs, halfLifeMs) {
 function emptyMuscleMap(value) {
   return Object.fromEntries(MUSCLES.map(slug => [slug, value]))
 }
-
-/**
- * Recovery clamps reps at REP_CAP instead of refusing reps above REP_CAP (unlike estimate1RM),
- * so high-rep sets stay smoothly intensity-weighted rather than falling back to 1.0 raw tonnage.
- * @param {number} load
- * @param {number} reps
- * @returns {number}
- */
-const epley1RM = (load, reps) => (reps === 1 ? load : FORMULAS.epley(load, Math.min(reps, REP_CAP)))
 
 /** @param {unknown} value @returns {number | null} */
 function numeric(value) {
@@ -160,13 +151,14 @@ function hasNumericField(obj, key) {
 
 /**
  * @param {ReturnType<typeof exerciseFor>} ex
+ * @param {Catalogue} catalogue
  * @param {Entry} entry
  * @param {SetRow} set
  * @param {Workout | ActiveWorkout | null | undefined} workout
  * @param {RecoveryOpts} [opts={}]
  * @returns {boolean}
  */
-function bodyweightConfigured(ex, entry, set, workout, opts = {}) {
+function bodyweightConfigured(ex, catalogue, entry, set, workout, opts = {}) {
   const configured = bodyweightTarget(entry)
   if (configured !== null) return configured
   const added = kgOf(set?.w, unitOf(set, entry?.target, entry, workout, opts))
@@ -175,22 +167,23 @@ function bodyweightConfigured(ex, entry, set, workout, opts = {}) {
     || numeric(opts.bodyweightKg) !== null
     || numeric(opts.bodyweight) !== null
     || hasUnitStamp(set, entry?.target, entry, workout)
-  return (ex && 'eq' in ex ? ex.eq : undefined) === 'body weight' && (added === 0 || hasBodyweightContext)
+  return catalogue.isBodyweight(/** @type {CustomExercise | null} */ (ex)) && (added === 0 || hasBodyweightContext)
 }
 
 /**
  * @param {ReturnType<typeof exerciseFor>} ex
+ * @param {Catalogue} catalogue
  * @param {Entry} entry
  * @param {SetRow} set
  * @param {Workout | ActiveWorkout | null | undefined} workout
  * @param {RecoveryOpts} [opts={}]
  * @returns {number}
  */
-function loadKgFor(ex, entry, set, workout, opts = {}) {
+function loadKgFor(ex, catalogue, entry, set, workout, opts = {}) {
   const setUnit = unitOf(set, entry?.target, entry, workout, opts)
   const addedKg = kgOf(set?.w, setUnit)
   const loadUnit = hasUnitStamp(set, entry?.target, entry) ? setUnit : undefined
-  return bodyweightConfigured(ex, entry, set, workout, opts)
+  return bodyweightConfigured(ex, catalogue, entry, set, workout, opts)
     ? bodyweightKgFor(workout, opts, loadUnit) + addedKg
     : addedKg
 }
@@ -207,10 +200,10 @@ function session1RMs(workout, catalogue, opts = {}) {
   for (const entry of workout?.entries || []) {
     const ex = exerciseFor(entry, catalogue)
     for (const set of entry.sets || []) {
-      const load = loadKgFor(ex, entry, set, workout, opts)
+      const load = loadKgFor(ex, catalogue, entry, set, workout, opts)
       const reps = set.r ?? 0
       if (!isPerformed(set) || !isWorkSet(set) || !(load > 0) || !(reps > 0)) continue
-      const est = epley1RM(load, reps)
+      const est = cappedEpley1RM(load, reps)
       const prev = best.get(entry.id)
       if (prev === undefined || est > prev) best.set(entry.id, est)
     }
@@ -220,6 +213,7 @@ function session1RMs(workout, catalogue, opts = {}) {
 
 /**
  * @param {ReturnType<typeof exerciseFor>} ex
+ * @param {Catalogue} catalogue
  * @param {Entry} entry
  * @param {SetRow} set
  * @param {Workout} workout
@@ -227,17 +221,18 @@ function session1RMs(workout, catalogue, opts = {}) {
  * @param {RecoveryOpts} [opts={}]
  * @returns {number}
  */
-function setTonnage(ex, entry, set, workout, oneRm, opts = {}) {
+function setTonnage(ex, catalogue, entry, set, workout, oneRm, opts = {}) {
   if (isCardio(ex)) {
     return Math.max(set.min || 0, (set.sec || 0) / 60) * CARDIO_TONNAGE_PER_MIN
   }
+  // Not set-row's loggedMode: that reads a Set with both `sec` and `r` as timed, but recovery has always scored it as reps.
   if (set.sec != null && set.r == null) {
     return (set.sec / 60) * CARDIO_TONNAGE_PER_MIN
   }
   const reps = set.r || 1
-  const load = loadKgFor(ex, entry, set, workout, opts)
+  const load = loadKgFor(ex, catalogue, entry, set, workout, opts)
   const raw = load * reps
-  if (bodyweightConfigured(ex, entry, set, workout, opts)) return raw
+  if (bodyweightConfigured(ex, catalogue, entry, set, workout, opts)) return raw
   if (!oneRm || !(oneRm > 0) || !(load > 0)) return raw
   return raw * Math.min(1, load / oneRm) ** 1.5
 }
@@ -256,7 +251,7 @@ function sessionTonnages(workout, catalogue, opts = {}) {
     const weights = muscleWeightsOf(entry, catalogue)
     for (const set of entry.sets || []) {
       if (!isPerformed(set) || !isWorkSet(set)) continue
-      const measured = setTonnage(ex, entry, set, workout, oneRms.get(entry.id), opts)
+      const measured = setTonnage(ex, catalogue, entry, set, workout, oneRms.get(entry.id), opts)
       const tonnage = Number.isFinite(measured) && measured > 0 ? measured : ZERO_LOAD_SET_STIMULUS
       for (const [slug, weight] of Object.entries(weights)) {
         sums[slug] += tonnage * weight
