@@ -612,6 +612,27 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
     })
   })
 
+  describe('Progression step: moves by the unit\'s smallest plate step', () => {
+    it.each([['kg', 1.25], ['lb', 2.5]])('steps by the %s plate step, %s', async (unit, step) => {
+      useStore.getState().update(s => { s.unit = unit })
+      await openEntry(bench, { sets: 3, reps: 8, weight: 60, inc: 10 })
+      await stepUp(`Step (${unit})`)
+      expect(stepperValue(`Step (${unit})`)).toBe(String(10 + step))
+      await stepDown(`Step (${unit})`)
+      await stepDown(`Step (${unit})`)
+      await save()
+      expect(entry().inc).toBe(10 - step)
+    })
+
+    it('leaves a stored lb step that is off the plate grid as it is', async () => {
+      useStore.getState().update(s => { s.unit = 'lb' })
+      await openEntry(bench, { sets: 3, reps: 8, weight: 135, inc: 6.25 })
+      expect(stepperValue('Step (lb)')).toBe('6.25')
+      await save()
+      expect(entry().inc).toBe(6.25)
+    })
+  })
+
   describe('Progression step in seconds: a timed hold steps by 5 s until stepped', () => {
     const hold = { sets: 3, sec: 45, weight: 0, mode: 'time', prog: 'time' }
 
