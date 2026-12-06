@@ -21,7 +21,6 @@ import {
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
-export { isBw, isPerSide, sideReps, repStep } from './set-row.js'
 
 /** @type {readonly LoggingMode[]} */
 const EVERY_MODE = ['reps', 'time', 'cardio']

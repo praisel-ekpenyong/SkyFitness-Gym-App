@@ -8,7 +8,7 @@
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 import { uid } from './format.js'
-import { EFFORT } from './effort.js'
+import { EFFORT } from './effort-scales.js'
 import { isoOf, parseDay } from './dates.js'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.js'
 import { normalizeWeight, round1 } from './units.js'

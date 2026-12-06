@@ -8,7 +8,6 @@ import { EFFORT } from './effort-scales.js'
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').EffortScale} EffortScale */
 
-export { EFFORT }
 
 /**
  * @param {'rir' | 'rpe'} kind

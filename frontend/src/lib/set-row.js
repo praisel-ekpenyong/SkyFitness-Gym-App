@@ -1,5 +1,6 @@
 import { WEIGHT_NUDGE } from './units.js'
 import { EFFORT } from './effort-scales.js'
+import { t } from './i18n-core.js'
 
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./types.js').SetPhase} SetPhase */
@@ -353,9 +354,8 @@ export function removeRowAt(rows, i) {
 }
 
 /**
- * One input column of a Set row. `hd` and, when `unitKey` is true, `unit` are translation keys;
- * `hdArg` fills the `{0}` in `hd`.
- * @typedef {{ f: string, step: number, dec: boolean, hd: string, hdArg?: string, unit: string, unitKey?: boolean, min?: number, max?: number, eff?: string, opt?: boolean }} RowColumn
+ * One input column of a Set row, headed and labelled for display.
+ * @typedef {{ f: string, step: number, dec: boolean, hd: string, unit: string, min?: number, max?: number, eff?: string, opt?: boolean }} RowColumn
  */
 
 /**
@@ -371,20 +371,20 @@ export function columnsFor(entry, catalogue, { unit, effort }) {
   const bw = mode !== 'cardio' && isBw(cfg, catalogue)
   const added = bw && entry.sets.some(s => (s.w ?? 0) > 0)
   /** @type {RowColumn} */
-  const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bw ? 'Added ({0})' : 'Weight ({0})', hdArg: unit, unit }
+  const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bw ? t('Added ({0})', unit) : t('Weight ({0})', unit), unit }
   /** @type {RowColumn} */
-  const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: 'Reps', unit: 'reps', unitKey: true }
+  const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps'), unit: t('reps') }
   const loadless = bw && !added
   if (mode === 'cardio') {
     return {
-      col1: { f: 'min', step: 1, dec: false, hd: 'Duration (min)', unit: 'min', unitKey: true },
-      col2: { f: 'speed', step: 0.5, dec: true, hd: 'Speed (km/h)', unit: 'km/h', unitKey: true },
+      col1: { f: 'min', step: 1, dec: false, hd: t('Duration (min)'), unit: t('min') },
+      col2: { f: 'speed', step: 0.5, dec: true, hd: t('Speed (km/h)'), unit: t('km/h') },
       col3: null,
     }
   }
   if (mode === 'time') {
     return {
-      col1: { f: 'sec', step: 5, dec: false, hd: 'Seconds', unit: 'sec', unitKey: true },
+      col1: { f: 'sec', step: 5, dec: false, hd: t('Seconds'), unit: t('sec') },
       col2: loadless ? null : loadCol,
       col3: null,
     }
@@ -393,6 +393,6 @@ export function columnsFor(entry, catalogue, { unit, effort }) {
   return {
     col1: loadless ? repCol : loadCol,
     col2: loadless ? null : repCol,
-    col3: scale ? { ...scale, eff: effort, dec: true, opt: true, unit: scale.hd, unitKey: true } : null,
+    col3: scale ? { ...scale, eff: effort, dec: true, opt: true, hd: t(scale.hd), unit: t(scale.hd) } : null,
   }
 }
