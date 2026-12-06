@@ -437,7 +437,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex[0]).toEqual({
         id: '0025',
-        ...defaultConfig('0025', catalogueOf()),
+        ...defaultConfig('0025', catalogueOf([])),
         sets: 4,
         weight: 65,
         sg: 'sg-a',

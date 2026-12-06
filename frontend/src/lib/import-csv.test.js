@@ -6,7 +6,7 @@ import { admit } from './profile/index.js'
 import { normalizeWeight } from './units.js'
 import { catalogueOf } from './catalogue.js'
 
-const cat = catalogueOf()
+const builtIns = catalogueOf([])
 
 const CSV = [
   'Date,Exercise,Weight,Reps,Set Type',
@@ -16,7 +16,7 @@ const CSV = [
 
 describe('CSV warm-up provenance', () => {
   it('retains the imported warm-up phase and keeps it out of Tonnage', () => {
-    const parsed = parseWorkoutCSV(CSV, cat, { unit: 'kg' })
+    const parsed = parseWorkoutCSV(CSV, builtIns, { unit: 'kg' })
     const entry = parsed.workouts[0].entries[0]
 
     expect(parsed.warmups).toBe(1)
@@ -45,7 +45,7 @@ describe('an imported Workout reads like the same Workout logged in Sky', () => 
 
   it('gives the same Best and remembers no top weight beside its Sets (ADR 0020)', () => {
     const imported = { unit: 'kg', workouts: [], customEx: [] }
-    mergeImport(imported, parseWorkoutCSV(csv, cat, { unit: 'kg' }))
+    mergeImport(imported, parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
     const logged = loggedInSky()
 
     expect(best(imported, '0025')).toBe(100)
@@ -58,7 +58,7 @@ describe('an imported Workout reads like the same Workout logged in Sky', () => 
   it('leaves the top weight of a Workout imported earlier as it was stored', () => {
     const earlier = { id: 'iw-old', d: '2026-08-01', start: 1, entries: [{ id: '0025', topW: 100, sets: [{ w: 100, r: 5, done: true }] }] }
     const S = { unit: 'kg', workouts: [earlier], customEx: [] }
-    mergeImport(S, parseWorkoutCSV(csv, cat, { unit: 'kg' }))
+    mergeImport(S, parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
     expect(S.workouts.find(w => w.id === 'iw-old').entries[0].topW).toBe(100)
   })
 })
@@ -71,7 +71,7 @@ describe('CSV import enters through admit and the one Workout order', () => {
       '2026-08-08,Bench Press,100,5,Warm-up,',
       '2026-08-08,Bench Press,80,5,Working,8',
       '2026-08-09,Squat (Barbell),120,3,Working,',
-    ].join('\n'), cat, { unit: 'kg' })
+    ].join('\n'), builtIns, { unit: 'kg' })
     expect(admit({ workouts: parsed.workouts }).workouts).toEqual(parsed.workouts)
   })
 
@@ -127,7 +127,7 @@ describe('mergeImport writes no heaviest-weight cache or Records list', () => {
     const fresh = {}
     mergeImport(fresh, parsed)
     expect('exWeights' in fresh).toBe(false)
-    const csv = parseWorkoutCSV('Date,Exercise,Weight,Reps\n2026-08-08,Bench Press,80,5', cat, { unit: 'kg' })
+    const csv = parseWorkoutCSV('Date,Exercise,Weight,Reps\n2026-08-08,Bench Press,80,5', builtIns, { unit: 'kg' })
     expect('prs' in csv.workouts[0]).toBe(false)
   })
 })
@@ -143,7 +143,7 @@ describe('import custom-exercise body-part fallback', () => {
       '2026-08-08,Zzx Qqq Beta Lift,SHOULDERS,40,8',
       '2026-08-08,Zzx Qqq Gamma Lift,Biceps,30,10',
     ].join('\n')
-    const customs = byName(parseWorkoutCSV(csv, cat, { unit: 'kg' }))
+    const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
     expect(customs['zzx qqq alpha lift'].bp).toBe('chest')
     expect(customs['zzx qqq beta lift'].bp).toBe('shoulders')
     expect(customs['zzx qqq gamma lift'].bp).toBe('upper arms')
@@ -154,7 +154,7 @@ describe('import custom-exercise body-part fallback', () => {
       'Date,Exercise,Category,Weight,Reps',
       '2026-08-08,Zzx Qqq Mystery Lift,Mystery,80,5',
     ].join('\n')
-    const customs = byName(parseWorkoutCSV(csv, cat, { unit: 'kg' }))
+    const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
     const rec = customs['zzx qqq mystery lift']
     expect(rec.bp).toBe('upper legs')
     expect(rec.n).toBe('zzx qqq mystery lift')
@@ -167,7 +167,7 @@ describe('import custom-exercise body-part fallback', () => {
       'Date,Exercise,Category,Distance',
       '2026-08-08,Zzx Qqq Cardio Thing,Mystery,5',
     ].join('\n')
-    const customs = byName(parseWorkoutCSV(csv, cat, { unit: 'kg' }))
+    const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
     expect(customs['zzx qqq cardio thing'].bp).toBe('cardio')
   })
 
@@ -176,7 +176,7 @@ describe('import custom-exercise body-part fallback', () => {
       'Date,Exercise,Category,Time',
       '2026-08-08,Zzx Qqq Row Thing,Mystery,30:00',
     ].join('\n')
-    const customs = byName(parseWorkoutCSV(csv, cat, { unit: 'kg' }))
+    const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
     expect(customs['zzx qqq row thing'].bp).toBe('cardio')
   })
 })
@@ -206,7 +206,7 @@ describe('mergeImport bodyweight skip rule', () => {
 
 
 describe('importPreview — the totalling dry-run', () => {
-  const workoutParsed = () => parseWorkoutCSV(CSV, cat, { unit: 'kg' })
+  const workoutParsed = () => parseWorkoutCSV(CSV, builtIns, { unit: 'kg' })
 
   it('reports exactly what mergeImport will return, without writing (workouts)', () => {
     const S0 = { workouts: [], customEx: [] }
@@ -245,7 +245,7 @@ describe('exercise notes CSV import mapping', () => {
       `"Leg Day","2026-09-01 10:00:00","2026-09-01 11:00:00","","Deadlift (Barbell)","","   ",0,"normal",120,5,,,`,
     ].join('\n')
 
-    const res = parseWorkoutCSV(csv, cat, { unit: 'kg' })
+    const res = parseWorkoutCSV(csv, builtIns, { unit: 'kg' })
     expect(res.workouts).toHaveLength(1)
     const entries = res.workouts[0].entries
     expect(entries).toHaveLength(3)
@@ -263,7 +263,7 @@ describe('exercise notes CSV import mapping', () => {
       '2026-09-02,Bench Press,80,5,"Right shoulder tight"',
     ].join('\n')
 
-    const res = parseWorkoutCSV(csv, cat, { unit: 'kg' })
+    const res = parseWorkoutCSV(csv, builtIns, { unit: 'kg' })
     expect(res.workouts[0].entries[0].notes).toBe('Right shoulder tight')
   })
 })
@@ -280,7 +280,7 @@ describe('date-only Apple Health weigh-in and CSV workout alignment', () => {
     ].join('\n')
 
     const parsedBw = parseBodyweight(ahCsv, { unit: 'kg' })
-    const parsedWorkouts = parseWorkoutCSV(workoutCsv, cat, { unit: 'kg' })
+    const parsedWorkouts = parseWorkoutCSV(workoutCsv, builtIns, { unit: 'kg' })
 
     const weighIn = parsedBw.bodyweight[0]
     const workout = parsedWorkouts.workouts[0]
@@ -301,7 +301,7 @@ describe('date-only Apple Health weigh-in and CSV workout alignment', () => {
       'Date,Exercise,Weight,Reps',
       '2026-03-10 10:00,Bench Press,100,5',
     ].join('\n')
-    const parsed = parseWorkoutCSV(workoutCsv, cat, { unit: 'kg' })
+    const parsed = parseWorkoutCSV(workoutCsv, builtIns, { unit: 'kg' })
     const workout = parsed.workouts[0]
     const workoutDate = new Date(workout.start)
     expect(workoutDate.getFullYear()).toBe(2026)
@@ -336,7 +336,7 @@ describe('lb weigh-in import converts like normalizeWeight', () => {
 
   it('imports a lb workout CSV into kg through the same path', () => {
     const csv = 'Date,Exercise,Weight,Weight Unit,Reps\n2026-08-08,Bench Press,176.4,lb,5'
-    const res = parseWorkoutCSV(csv, cat, { unit: 'kg' })
+    const res = parseWorkoutCSV(csv, builtIns, { unit: 'kg' })
     const set = res.workouts[0].entries[0].sets[0]
     expect(set.w).toBe(normalizeWeight(176.4, 'lb', 'kg'))
     expect(set.w).toBe(80)
@@ -350,7 +350,7 @@ describe('CSV import rejects a calendar date that does not exist', () => {
       '2026-02-31,Bench Press,80,5',
       '2026-03-02,Bench Press,80,5',
     ].join('\n')
-    const parsed = parseWorkoutCSV(csv, cat)
+    const parsed = parseWorkoutCSV(csv, builtIns)
     const days = (parsed.workouts || []).map(w => w.d)
     expect(days).toEqual(['2026-03-02'])
     expect(parsed.skipped).toBe(1)
@@ -360,7 +360,7 @@ describe('CSV import rejects a calendar date that does not exist', () => {
 
 describe('CSV import effort ratings', () => {
   const imported = (column, value) => parseWorkoutCSV(
-    `Date,Exercise,Weight,Reps,${column}\n2026-08-08,Bench Press,80,5,${value}`, cat).workouts[0].entries[0].sets[0]
+    `Date,Exercise,Weight,Reps,${column}\n2026-08-08,Bench Press,80,5,${value}`, builtIns).workouts[0].entries[0].sets[0]
 
   it('keeps an RPE below what Sky lets the lifter enter', () => {
     expect(imported('RPE', 5).rpe).toBe(5)

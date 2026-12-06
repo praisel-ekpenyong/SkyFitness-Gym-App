@@ -3,38 +3,38 @@ import { queryCatalogue } from './catalogue-query.js'
 import { PICKABLE_MUSCLES, isSecondaryMuscleMatch, matchesMuscleFilter, musclesOf, primaryMuscleOf, secondaryMusclesOf, sessionMuscleDistribution } from './muscles.js'
 import { catalogueOf } from './catalogue.js'
 
-const cat = catalogueOf()
+const builtIns = catalogueOf([])
 
 describe('shoulder heads at the muscle lookup', () => {
   it('credits an overhead press to front delts', () => {
-    expect(musclesOf(cat.get('0426'))).toMatchObject({ 'front-delts': 1 })
+    expect(musclesOf(builtIns.get('0426'))).toMatchObject({ 'front-delts': 1 })
   })
 
   it('credits a lateral raise to side delts', () => {
-    expect(musclesOf(cat.get('0334'))).toEqual({ 'side-delts': 1, trapezius: 0.4 })
+    expect(musclesOf(builtIns.get('0334'))).toEqual({ 'side-delts': 1, trapezius: 0.4 })
   })
 
   it('credits an upright row to side delts', () => {
-    expect(musclesOf(cat.get('0120'))).toEqual({ 'side-delts': 1, trapezius: 0.4, biceps: 0.4 })
+    expect(musclesOf(builtIns.get('0120'))).toEqual({ 'side-delts': 1, trapezius: 0.4, biceps: 0.4 })
   })
 
   it('credits a rear-delt raise to rear delts', () => {
-    expect(musclesOf(cat.get('2292'))).toEqual({ 'rear-delts': 1, trapezius: 0.4, 'upper-back': 0.4 })
+    expect(musclesOf(builtIns.get('2292'))).toEqual({ 'rear-delts': 1, trapezius: 0.4, 'upper-back': 0.4 })
   })
 
   it('credits reverse flyes and rear-delt rows to rear delts', () => {
-    expect(musclesOf(cat.get('0993'))).toEqual({ 'rear-delts': 1, 'upper-back': 0.4, trapezius: 0.4 })
-    expect(musclesOf(cat.get('0203'))).toMatchObject({ 'rear-delts': 1 })
+    expect(musclesOf(builtIns.get('0993'))).toEqual({ 'rear-delts': 1, 'upper-back': 0.4, trapezius: 0.4 })
+    expect(musclesOf(builtIns.get('0203'))).toMatchObject({ 'rear-delts': 1 })
   })
 
   it('gives bench pressing front-delt helper credit', () => {
-    expect(musclesOf(cat.get('0025'))).toEqual({ chest: 1, triceps: 0.4, 'front-delts': 0.4 })
-    expect(musclesOf(cat.get('0314'))).toEqual({ chest: 1, 'front-delts': 0.4, triceps: 0.4 })
+    expect(musclesOf(builtIns.get('0025'))).toEqual({ chest: 1, triceps: 0.4, 'front-delts': 0.4 })
+    expect(musclesOf(builtIns.get('0314'))).toEqual({ chest: 1, 'front-delts': 0.4, triceps: 0.4 })
   })
 
   it('gives rows rear-delt helper credit', () => {
-    expect(musclesOf(cat.get('0027'))).toMatchObject({ 'upper-back': 1, 'rear-delts': 0.4 })
-    expect(musclesOf(cat.get('0234'))).toMatchObject({ 'rear-delts': 0.4 })
+    expect(musclesOf(builtIns.get('0027'))).toMatchObject({ 'upper-back': 1, 'rear-delts': 0.4 })
+    expect(musclesOf(builtIns.get('0234'))).toMatchObject({ 'rear-delts': 0.4 })
   })
 
   it('reads a legacy custom "Shoulders" primary as front 1, side 0.4, rear 0.4', () => {
@@ -65,7 +65,7 @@ describe('shoulder heads at the muscle lookup', () => {
 
   it('lists the heads in the session muscle distribution', () => {
     const done = { done: true, w: 10, r: 10 }
-    const dist = sessionMuscleDistribution({ entries: [{ id: '0334', sets: [done, done, done] }] })
+    const dist = sessionMuscleDistribution({ entries: [{ id: '0334', sets: [done, done, done] }] }, builtIns)
     expect(dist.map(m => [m.name, m.effectiveSets])).toEqual([['Side delts', 3], ['Traps', 1.2]])
   })
 })
@@ -79,20 +79,20 @@ describe('shoulder heads in the muscle filter', () => {
   })
 
   it('matches each head on its own chip', () => {
-    expect(matchesMuscleFilter(cat.get('0334'), 'side-delts')).toBe(true)
-    expect(matchesMuscleFilter(cat.get('0334'), 'front-delts')).toBe(false)
-    expect(matchesMuscleFilter(cat.get('0025'), 'front-delts')).toBe(true)
-    expect(isSecondaryMuscleMatch(cat.get('0025'), 'front-delts')).toBe(true)
+    expect(matchesMuscleFilter(builtIns.get('0334'), 'side-delts')).toBe(true)
+    expect(matchesMuscleFilter(builtIns.get('0334'), 'front-delts')).toBe(false)
+    expect(matchesMuscleFilter(builtIns.get('0025'), 'front-delts')).toBe(true)
+    expect(isSecondaryMuscleMatch(builtIns.get('0025'), 'front-delts')).toBe(true)
   })
 
   it('matches all three heads on the Shoulders chip', () => {
-    expect(matchesMuscleFilter(cat.get('0426'), 'shoulders')).toBe(true)
-    expect(matchesMuscleFilter(cat.get('0334'), 'shoulders')).toBe(true)
-    expect(matchesMuscleFilter(cat.get('2292'), 'shoulders')).toBe(true)
-    expect(matchesMuscleFilter(cat.get('0025'), 'shoulders')).toBe(true)
-    expect(matchesMuscleFilter(cat.get('0043'), 'shoulders')).toBe(false)
-    expect(isSecondaryMuscleMatch(cat.get('0334'), 'shoulders')).toBe(false)
-    expect(isSecondaryMuscleMatch(cat.get('0025'), 'shoulders')).toBe(true)
+    expect(matchesMuscleFilter(builtIns.get('0426'), 'shoulders')).toBe(true)
+    expect(matchesMuscleFilter(builtIns.get('0334'), 'shoulders')).toBe(true)
+    expect(matchesMuscleFilter(builtIns.get('2292'), 'shoulders')).toBe(true)
+    expect(matchesMuscleFilter(builtIns.get('0025'), 'shoulders')).toBe(true)
+    expect(matchesMuscleFilter(builtIns.get('0043'), 'shoulders')).toBe(false)
+    expect(isSecondaryMuscleMatch(builtIns.get('0334'), 'shoulders')).toBe(false)
+    expect(isSecondaryMuscleMatch(builtIns.get('0025'), 'shoulders')).toBe(true)
   })
 
   it('lists every head on the Library Shoulders chip', () => {

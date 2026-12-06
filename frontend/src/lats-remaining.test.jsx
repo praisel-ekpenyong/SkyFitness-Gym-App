@@ -16,7 +16,7 @@ import { buildPlanBundle, parsePlan, mergePlan } from './lib/plan-share.js'
 import { act as actOn } from './lib/active-workout.js'
 import { catalogueOf } from './lib/catalogue.js'
 
-const cat = catalogueOf()
+const builtIns = catalogueOf([])
 /** The exercise the store's live catalogue holds under `id`. */
 const liveEx = id => catalogueOf(useStore.getState().S.customEx).get(id)
 
@@ -134,7 +134,7 @@ describe('Ticket 03 — Library and Picker filters plus Exercise Detail presenta
   })
 
   it('ExerciseDetail shows Primary: Lats with secondaries for vertical pull and Primary: Upper back for row', async () => {
-    const latEx = cat.get('0007')
+    const latEx = builtIns.get('0007')
     await act(async () => { root.render(<ExerciseDetail ex={latEx} close={vi.fn()} />) })
     expect(within(container).getByText('Primary: Lats')).toBeTruthy()
     expect(within(container).getByText('Secondary: Biceps')).toBeTruthy()
@@ -143,7 +143,7 @@ describe('Ticket 03 — Library and Picker filters plus Exercise Detail presenta
     await act(async () => { root.unmount() })
     container.innerHTML = ''
     root = createRoot(container)
-    const rowEx = cat.get('0027')
+    const rowEx = builtIns.get('0027')
     await act(async () => { root.render(<ExerciseDetail ex={rowEx} close={vi.fn()} />) })
     expect(within(container).getByText('Primary: Upper back')).toBeTruthy()
     expect(within(container).getByText('Secondary: Biceps')).toBeTruthy()
@@ -234,7 +234,7 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
     expect(bundle.customEx.find(c => c.id === 'c-lats-1').tg).toBe('lats')
     expect(bundle.customEx.find(c => c.id === 'c-lats-1').sm).toEqual(['upper-back'])
     const json = JSON.stringify(bundle)
-    const parsed = parsePlan(json, cat)
+    const parsed = parsePlan(json, builtIns)
     expect(parsed.customEx[0].tg).toBe('lats')
     const target = { routines: [], customEx: [], week: {} }
     mergePlan(target, parsed)
@@ -259,10 +259,10 @@ describe('Ticket 05 — Stats Muscle Balance integration', () => {
       id: 'w-row', d: '2026-08-21', start: Date.now() - 3600000, routineId: null, name: 'Row Day', bw: 80,
       entries: [{ id: '0027', sets: [{ done: true, w: 60, r: 10 }, { done: true, w: 60, r: 10 }] }]
     })
-    const latLoad = loadOfWorkouts([latW], cat, null)
+    const latLoad = loadOfWorkouts([latW], builtIns, null)
     expect(latLoad.lats).toBeCloseTo(2, 5)
     expect(latLoad['upper-back']).toBeCloseTo(0.8, 5)
-    const rowLoad = loadOfWorkouts([rowW], cat, null)
+    const rowLoad = loadOfWorkouts([rowW], builtIns, null)
     expect(rowLoad['upper-back']).toBeCloseTo(2, 5)
     expect(rowLoad.lats).toBeCloseTo(0.8, 5)
     const latLevels = levelsOf(latLoad)

@@ -8,7 +8,7 @@ import { pairAdjacent, unpairSuperset, supersetUnits } from './supersetFlow.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 
-const cat = catalogueOf()
+const builtIns = catalogueOf([])
 
 const CARDIO = EXDB.find(e => e.bp === 'cardio').id
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight').id
@@ -16,23 +16,23 @@ const BW = EXDB.find(e => e.eq === 'body weight').id
 
 describe('modeOf', () => {
   it('falls back to the body part when a plan has no mode — every existing plan keeps working', () => {
-    expect(modeOf({ id: CARDIO }, cat)).toBe('cardio')
-    expect(modeOf({ id: LIFT }, cat)).toBe('reps')
-    expect(modeOf({ id: 'no-such-exercise' }, cat)).toBe('reps')
-    expect(modeOf({}, cat)).toBe('reps')
-    expect(modeOf(null, cat)).toBe('reps')
-    expect(modeOf(undefined, cat)).toBe('reps')
+    expect(modeOf({ id: CARDIO }, builtIns)).toBe('cardio')
+    expect(modeOf({ id: LIFT }, builtIns)).toBe('reps')
+    expect(modeOf({ id: 'no-such-exercise' }, builtIns)).toBe('reps')
+    expect(modeOf({}, builtIns)).toBe('reps')
+    expect(modeOf(null, builtIns)).toBe('reps')
+    expect(modeOf(undefined, builtIns)).toBe('reps')
   })
 
   it('lets an explicit mode win over the body part', () => {
-    expect(modeOf({ id: LIFT, mode: 'time' }, cat)).toBe('time')
-    expect(modeOf({ id: CARDIO, mode: 'reps' }, cat)).toBe('reps')
-    expect(modeOf({ id: CARDIO, mode: 'time' }, cat)).toBe('time')
+    expect(modeOf({ id: LIFT, mode: 'time' }, builtIns)).toBe('time')
+    expect(modeOf({ id: CARDIO, mode: 'reps' }, builtIns)).toBe('reps')
+    expect(modeOf({ id: CARDIO, mode: 'time' }, builtIns)).toBe('time')
   })
 
   it('ignores a mode it does not know rather than trusting a bad file', () => {
-    expect(modeOf({ id: LIFT, mode: 'nonsense' }, cat)).toBe('reps')
-    expect(modeOf({ id: CARDIO, mode: '' }, cat)).toBe('cardio')
+    expect(modeOf({ id: LIFT, mode: 'nonsense' }, builtIns)).toBe('reps')
+    expect(modeOf({ id: CARDIO, mode: '' }, builtIns)).toBe('cardio')
   })
 })
 
@@ -56,37 +56,37 @@ describe('fmtSec', () => {
 
 describe('setLabel', () => {
   it('describes each mode in its own terms', () => {
-    expect(setLabel(LIFT, { w: 60, r: 10 }, cat)).toBe('60×10')
-    expect(setLabel(CARDIO, { min: 20, speed: 9 }, cat)).toBe('20 min @ 9 km/h')
-    expect(setLabel(LIFT, { sec: 45, w: 0 }, cat, { mode: 'time' })).toBe('0:45')
-    expect(setLabel(LIFT, { sec: 90, w: 20 }, cat, { mode: 'time' })).toBe('1:30 · 20')
+    expect(setLabel(LIFT, { w: 60, r: 10 }, builtIns)).toBe('60×10')
+    expect(setLabel(CARDIO, { min: 20, speed: 9 }, builtIns)).toBe('20 min @ 9 km/h')
+    expect(setLabel(LIFT, { sec: 45, w: 0 }, builtIns, { mode: 'time' })).toBe('0:45')
+    expect(setLabel(LIFT, { sec: 90, w: 20 }, builtIns, { mode: 'time' })).toBe('1:30 · 20')
   })
 
   it('reads a legacy set with no config exactly as before', () => {
-    expect(setLabel(LIFT, { w: 0, r: 0 }, cat)).toBe('0×0')
-    expect(setLabel(CARDIO, {}, cat)).toBe('0 min @ 0 km/h')
+    expect(setLabel(LIFT, { w: 0, r: 0 }, builtIns)).toBe('0×0')
+    expect(setLabel(CARDIO, {}, builtIns)).toBe('0 min @ 0 km/h')
   })
 
   it('appends RIR when present, including a valid 0', () => {
-    expect(setLabel(LIFT, { w: 60, r: 10, rir: 2 }, cat)).toBe('60×10 (RIR 2)')
-    expect(setLabel(LIFT, { w: 60, r: 10, rir: 1.5 }, cat)).toBe('60×10 (RIR 1.5)')
-    expect(setLabel(LIFT, { w: 60, r: 10, rir: 0 }, cat)).toBe('60×10 (RIR 0)')
+    expect(setLabel(LIFT, { w: 60, r: 10, rir: 2 }, builtIns)).toBe('60×10 (RIR 2)')
+    expect(setLabel(LIFT, { w: 60, r: 10, rir: 1.5 }, builtIns)).toBe('60×10 (RIR 1.5)')
+    expect(setLabel(LIFT, { w: 60, r: 10, rir: 0 }, builtIns)).toBe('60×10 (RIR 0)')
   })
 
   it('says nothing about RIR on a set that never logged one', () => {
-    expect(setLabel(LIFT, { w: 60, r: 10 }, cat)).toBe('60×10')
-    expect(setLabel(LIFT, { w: 60, r: 10, rir: null }, cat)).toBe('60×10')
+    expect(setLabel(LIFT, { w: 60, r: 10 }, builtIns)).toBe('60×10')
+    expect(setLabel(LIFT, { w: 60, r: 10, rir: null }, builtIns)).toBe('60×10')
   })
 
   it('appends RPE for a set logged on that scale', () => {
-    expect(setLabel(LIFT, { w: 60, r: 10, rpe: 8 }, cat)).toBe('60×10 (RPE 8)')
-    expect(setLabel(LIFT, { w: 60, r: 10, rpe: 9.5 }, cat)).toBe('60×10 (RPE 9.5)')
-    expect(setLabel(LIFT, { w: 60, r: 10, rpe: null }, cat)).toBe('60×10')
+    expect(setLabel(LIFT, { w: 60, r: 10, rpe: 8 }, builtIns)).toBe('60×10 (RPE 8)')
+    expect(setLabel(LIFT, { w: 60, r: 10, rpe: 9.5 }, builtIns)).toBe('60×10 (RPE 9.5)')
+    expect(setLabel(LIFT, { w: 60, r: 10, rpe: null }, builtIns)).toBe('60×10')
   })
 
   it('keeps each set on the scale it was logged with', () => {
-    expect(setLabel(LIFT, { w: 60, r: 10, rir: 2 }, cat)).toBe('60×10 (RIR 2)')
-    expect(setLabel(LIFT, { w: 60, r: 10, rir: 2, rpe: 8 }, cat)).toBe('60×10 (RIR 2)')
+    expect(setLabel(LIFT, { w: 60, r: 10, rir: 2 }, builtIns)).toBe('60×10 (RIR 2)')
+    expect(setLabel(LIFT, { w: 60, r: 10, rir: 2, rpe: 8 }, builtIns)).toBe('60×10 (RIR 2)')
   })
 })
 
@@ -199,57 +199,57 @@ describe('logging effort across a session', () => {
   it('logs a working set on the chosen scale', () => {
     let v = null
     for (let i = 0; i < 4; i++) v = stepEffort('rpe', v, 1)
-    expect(setLabel(LIFT, { w: 80, r: 5, rpe: v }, cat)).toBe('80×5 (RPE 7.5)')
+    expect(setLabel(LIFT, { w: 80, r: 5, rpe: v }, builtIns)).toBe('80×5 (RPE 7.5)')
   })
 
   it('a set taken to failure is logged, not left blank', () => {
     const v = stepEffort('rir', null, 1)
     expect(v).toBe(0)
-    expect(setLabel(LIFT, { w: 100, r: 3, rir: v }, cat)).toBe('100×3 (RIR 0)')
+    expect(setLabel(LIFT, { w: 100, r: 3, rir: v }, builtIns)).toBe('100×3 (RIR 0)')
   })
 
   it('switching the setting mid-history rewrites nothing', () => {
     const old = { w: 60, r: 10, rir: 2 }
     const fresh = { w: 60, r: 10, rpe: 8 }
     expect(effortOf({ effort: 'rpe' })).toBe('rpe')
-    expect(setLabel(LIFT, old, cat)).toBe('60×10 (RIR 2)')
-    expect(setLabel(LIFT, fresh, cat)).toBe('60×10 (RPE 8)')
+    expect(setLabel(LIFT, old, builtIns)).toBe('60×10 (RIR 2)')
+    expect(setLabel(LIFT, fresh, builtIns)).toBe('60×10 (RPE 8)')
     expect(effortOf({ effort: 'none' })).toBe('none')
-    expect(setLabel(LIFT, old, cat)).toBe('60×10 (RIR 2)')
+    expect(setLabel(LIFT, old, builtIns)).toBe('60×10 (RIR 2)')
   })
 
   it('never attaches effort to a mode that has no place for it', () => {
-    expect(setLabel(CARDIO, { min: 20, speed: 9, rpe: 8 }, cat)).toBe('20 min @ 9 km/h')
-    expect(setLabel(LIFT, { sec: 45, rir: 2 }, cat, { id: LIFT, mode: 'time' })).toBe('0:45')
+    expect(setLabel(CARDIO, { min: 20, speed: 9, rpe: 8 }, builtIns)).toBe('20 min @ 9 km/h')
+    expect(setLabel(LIFT, { sec: 45, rir: 2 }, builtIns, { id: LIFT, mode: 'time' })).toBe('0:45')
   })
 })
 
 describe('defaultConfig', () => {
   it('gives each mode a sensible starting point', () => {
-    expect(defaultConfig(LIFT, cat)).toEqual({ sets: 3, reps: 10, weight: 0, mode: 'reps' })
-    expect(defaultConfig(CARDIO, cat)).toEqual({ sets: 1, min: 20, speed: 8 })
-    expect(defaultConfig(LIFT, cat, 'time')).toEqual({ sets: 3, sec: 45, weight: 0, mode: 'time' })
+    expect(defaultConfig(LIFT, builtIns)).toEqual({ sets: 3, reps: 10, weight: 0, mode: 'reps' })
+    expect(defaultConfig(CARDIO, builtIns)).toEqual({ sets: 1, min: 20, speed: 8 })
+    expect(defaultConfig(LIFT, builtIns, 'time')).toEqual({ sets: 3, sec: 45, weight: 0, mode: 'time' })
   })
   it('stores no bodyweight flag that only repeats the catalogue (Default decides)', () => {
-    expect(defaultConfig(BW, cat)).toEqual({ sets: 3, reps: 10, weight: 0, mode: 'reps' })
-    expect(defaultConfig(BW, cat, 'time')).toEqual({ sets: 3, sec: 45, weight: 0, mode: 'time' })
-    expect('bodyweight' in defaultConfig(LIFT, cat)).toBe(false)
+    expect(defaultConfig(BW, builtIns)).toEqual({ sets: 3, reps: 10, weight: 0, mode: 'reps' })
+    expect(defaultConfig(BW, builtIns, 'time')).toEqual({ sets: 3, sec: 45, weight: 0, mode: 'time' })
+    expect('bodyweight' in defaultConfig(LIFT, builtIns)).toBe(false)
   })
   it('still reads a body-weight exercise as body weight through the catalogue', () => {
-    expect(isBw({ id: BW, ...defaultConfig(BW, cat) }, cat)).toBe(true)
-    expect(isBw({ id: LIFT, ...defaultConfig(LIFT, cat) }, cat)).toBe(false)
+    expect(isBw({ id: BW, ...defaultConfig(BW, builtIns) }, builtIns)).toBe(true)
+    expect(isBw({ id: LIFT, ...defaultConfig(LIFT, builtIns) }, builtIns)).toBe(false)
   })
 })
 
 
 describe('isBw', () => {
   it('defaults from the catalogue so an existing plan needs no flag', () => {
-    expect(isBw({ id: BW }, cat)).toBe(true)
-    expect(isBw({ id: LIFT }, cat)).toBe(false)
+    expect(isBw({ id: BW }, builtIns)).toBe(true)
+    expect(isBw({ id: LIFT }, builtIns)).toBe(false)
   })
   it('lets the config win in both directions — a belt on a dip, a flag on a machine', () => {
-    expect(isBw({ id: BW, bodyweight: false }, cat)).toBe(false)
-    expect(isBw({ id: LIFT, bodyweight: true }, cat)).toBe(true)
+    expect(isBw({ id: BW, bodyweight: false }, builtIns)).toBe(false)
+    expect(isBw({ id: LIFT, bodyweight: true }, builtIns)).toBe(true)
   })
 })
 
@@ -265,7 +265,7 @@ describe('sideReps', () => {
 
 describe('exLine — per side never reaches a timed hold', () => {
   it('ignores a stale side flag on a hold, which has no reps to split', () => {
-    expect(exLine({ id: LIFT, sets: 3, sec: 45, mode: 'time', side: true }, 'kg', cat)).toBe('3 × 0:45')
+    expect(exLine({ id: LIFT, sets: 3, sec: 45, mode: 'time', side: true }, 'kg', builtIns)).toBe('3 × 0:45')
   })
 })
 
@@ -279,38 +279,38 @@ describe('repStep', () => {
 
 describe('setLabel — bodyweight', () => {
   it('reads as reps alone, because "0×12" describes nothing', () => {
-    expect(setLabel(BW, { w: 0, r: 12 }, cat, { id: BW })).toBe('12')
+    expect(setLabel(BW, { w: 0, r: 12 }, builtIns, { id: BW })).toBe('12')
   })
   it('spells out a belt as an addition', () => {
-    expect(setLabel(BW, { w: 10, r: 8 }, cat, { id: BW })).toBe('+10 × 8')
+    expect(setLabel(BW, { w: 10, r: 8 }, builtIns, { id: BW })).toBe('+10 × 8')
   })
   it('logs a per-side set as the plain total, like every other set in the app', () => {
-    expect(setLabel(BW, { w: 0, r: 16 }, cat, { id: BW, side: true })).toBe('16')
-    expect(setLabel(LIFT, { w: 20, r: 16 }, cat, { id: LIFT, side: true })).toBe('20×16')
+    expect(setLabel(BW, { w: 0, r: 16 }, builtIns, { id: BW, side: true })).toBe('16')
+    expect(setLabel(LIFT, { w: 20, r: 16 }, builtIns, { id: LIFT, side: true })).toBe('20×16')
   })
   it('keeps the effort tail', () => {
-    expect(setLabel(BW, { w: 0, r: 12, rir: 2 }, cat, { id: BW })).toBe('12 (RIR 2)')
+    expect(setLabel(BW, { w: 0, r: 12, rir: 2 }, builtIns, { id: BW })).toBe('12 (RIR 2)')
   })
 })
 
 describe('exLine', () => {
   it('shows the split where there is room for it, next to the total you log', () => {
-    expect(exLine({ id: LIFT, sets: 3, reps: 16, side: true }, 'kg', cat)).toBe('3 × 16 · 8/side')
+    expect(exLine({ id: LIFT, sets: 3, reps: 16, side: true }, 'kg', builtIns)).toBe('3 × 16 · 8/side')
   })
   it('marks added weight as added', () => {
-    expect(exLine({ id: BW, sets: 3, reps: 8, weight: 10 }, 'kg', cat)).toBe('3 × 8 · +10 kg')
+    expect(exLine({ id: BW, sets: 3, reps: 8, weight: 10 }, 'kg', builtIns)).toBe('3 × 8 · +10 kg')
   })
   it('summarises a planned exercise per mode', () => {
-    expect(exLine({ id: LIFT, sets: 3, reps: 10 }, 'kg', cat)).toBe('3 × 10')
-    expect(exLine({ id: LIFT, sets: 3, reps: 10, weight: 60 }, 'kg', cat)).toBe('3 × 10 · 60 kg')
-    expect(exLine({ id: LIFT, sets: 3, sec: 45, mode: 'time' }, 'kg', cat)).toBe('3 × 0:45')
-    expect(exLine({ id: LIFT, sets: 2, sec: 90, weight: 20, mode: 'time' }, 'kg', cat)).toBe('2 × 1:30 · 20 kg')
-    expect(exLine({ id: CARDIO, sets: 1, min: 20, speed: 8 }, 'kg', cat)).toBe('20 min @ 8 km/h')
-    expect(exLine({ id: CARDIO, sets: 3, min: 5, speed: 12 }, 'kg', cat)).toBe('3 × 5 min @ 12 km/h')
+    expect(exLine({ id: LIFT, sets: 3, reps: 10 }, 'kg', builtIns)).toBe('3 × 10')
+    expect(exLine({ id: LIFT, sets: 3, reps: 10, weight: 60 }, 'kg', builtIns)).toBe('3 × 10 · 60 kg')
+    expect(exLine({ id: LIFT, sets: 3, sec: 45, mode: 'time' }, 'kg', builtIns)).toBe('3 × 0:45')
+    expect(exLine({ id: LIFT, sets: 2, sec: 90, weight: 20, mode: 'time' }, 'kg', builtIns)).toBe('2 × 1:30 · 20 kg')
+    expect(exLine({ id: CARDIO, sets: 1, min: 20, speed: 8 }, 'kg', builtIns)).toBe('20 min @ 8 km/h')
+    expect(exLine({ id: CARDIO, sets: 3, min: 5, speed: 12 }, 'kg', builtIns)).toBe('3 × 5 min @ 12 km/h')
   })
   it('reads a missing rep count as the default, split included', () => {
-    expect(exLine({ id: LIFT, sets: 3 }, 'kg', cat)).toBe('3 × 10')
-    expect(exLine({ id: LIFT, sets: 3, side: true }, 'kg', cat)).toBe('3 × 10 · 5/side')
+    expect(exLine({ id: LIFT, sets: 3 }, 'kg', builtIns)).toBe('3 × 10')
+    expect(exLine({ id: LIFT, sets: 3, side: true }, 'kg', builtIns)).toBe('3 × 10 · 5/side')
   })
 })
 
@@ -749,14 +749,14 @@ describe('seedForReplacement', () => {
     const S = { workouts: [], exWeights: {} }
     const res = seedForReplacement(S, LIFT, null, 4)
     expect(res).toEqual({
-      ...defaultConfig(LIFT, cat),
+      ...defaultConfig(LIFT, builtIns),
       sets: 4,
     })
   })
 
   it('falls back to base.sets if setsCount is nullish', () => {
     const S = { workouts: [], exWeights: {} }
-    const base = defaultConfig(LIFT, cat)
+    const base = defaultConfig(LIFT, builtIns)
     expect(seedForReplacement(S, LIFT, null, null).sets).toBe(base.sets)
     expect(seedForReplacement(S, LIFT, null, undefined).sets).toBe(base.sets)
   })
@@ -819,7 +819,7 @@ describe('seedForReplacement', () => {
       exWeights: {},
     }
     const res = seedForReplacement(S, LIFT, 'routine-a', 3)
-    expect(res).toEqual({ ...defaultConfig(LIFT, cat), sets: 3 })
+    expect(res).toEqual({ ...defaultConfig(LIFT, builtIns), sets: 3 })
   })
 
   it('overrides weight with Best when Best > 0 and not bodyweight', () => {
@@ -855,7 +855,7 @@ describe('seedForReplacement', () => {
     }
     const res = seedForReplacement(S, BW, null, 3)
     expect(res).not.toHaveProperty('bodyweight')
-    expect(isBw({ ...res, id: BW }, cat)).toBe(true)
+    expect(isBw({ ...res, id: BW }, builtIns)).toBe(true)
     expect(res.weight).toBe(0)
   })
 
