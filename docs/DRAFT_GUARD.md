@@ -13,13 +13,12 @@ boundary**.
 Completed workouts in `S.workouts` are an append-only historical log
 ([ADR 0031](./adr/0031-the-training-log-is-the-only-reading.md)).
 
-- **Never rewrite a completed workout.** Finished sessions are immutable. The
-  one rewrite at admission is an exercise id that clashes with a built-in
-  (section 3).
+- **Never rewrite a completed workout.** Finished sessions are immutable.
   Estimated 1RM, best records, tonnage, and progression history are derived by
   reading the log forward, not by mutating past records
   ([ADR 0020](./adr/0020-working-weight-is-read-from-the-log.md), as amended;
-  ADR 0031 replaced ADR 0021).
+  ADR 0031 replaced ADR 0021). The one rewrite at admission is an exercise id
+  that clashes with a built-in (section 3).
 - **Unit switches never convert history in place.** When a lifter switches
   units (`kg` ↔ `lb`), past workouts retain their logged unit and are read in
   that unit ([ADR 0031](./adr/0031-the-training-log-is-the-only-reading.md), which

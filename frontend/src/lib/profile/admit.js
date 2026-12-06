@@ -52,7 +52,7 @@ function stampRows(rows, key) {
 
 /**
  * Stamps a missing id on each Active set row and a missing rowId on each Routine row.
- * Finished Workouts in the log stay as stored (ADR 0027). Mutates `S`.
+ * Leaves finished Workouts in the log alone (ADR 0027). Mutates `S`.
  * @param {Record<string, unknown>} S - A Profile the caller owns.
  * @returns {Record<string, unknown>} `S`.
  */
@@ -80,8 +80,9 @@ function stampProfileRows(S) {
 /**
  * The one way a Profile comes in (boot, another tab, a Restore). Runs the upgrade
  * steps from the stored schema version (absent is version 0), fills absent fields from `DEF` at
- * any depth, gives a custom exercise that clashes with a built-in id a new one, stamps a missing id on each Active set row and a missing rowId on each Routine row,
- * stamps the current version and puts Workouts in Training-log order.
+ * any depth, gives a custom exercise that clashes with a built-in id a new one, stamps a missing id
+ * on each Active set row and a missing rowId on each Routine row, stamps the current version and
+ * puts Workouts in Training-log order.
  * Values are never rewritten except the stored unit, which is sanitized to a valid unit at the
  * boundary so every reader sees one, and the exercise ids of a clash; `topW` and `asked` stay as
  * stored (ADR 0031, ADR 0020). Finished Workouts in the log stay as stored, apart from those ids.

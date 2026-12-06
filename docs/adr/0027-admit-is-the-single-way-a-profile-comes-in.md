@@ -22,6 +22,7 @@ Old data shapes (a `warmup: true` flag, a missing `phase`) are handled by reader
 3. `admit` upgrades old **shapes** only, for example `warmup: true` to `phase: 'warmup'`. It never rewrites
    **values**: units stay converted at read time (ADR 0031), and `topW` and `asked` stay as stored (ADR 0020).
    _(The unit half of this line is superseded by the 2026-11-25 amendment below.)_
+   _(Exercise ids that clash with a built-in are the other exception: the 2026-12-06 amendment below.)_
    Reader branches made dead by an upgrade are removed.
 
 ## Consequences
@@ -100,8 +101,9 @@ Issue #291. A custom exercise whose id is a built-in exercise's id replaced the 
 the next registration deleted it. Sky never creates such an id; it takes an edited or foreign file.
 
 1. `admit` gives that custom exercise a new id and rewrites every reference to the old id in the same Profile:
-   favourites, the legacy `exWeights` keys, Routine exercises, and the Entries (with their `target` and legacy
-   embedded `exercise`) of the Active workout and of finished Workouts (`lib/profile/custom-ids.js`). Every such
+   favourites, the legacy `exWeights` keys, Routine exercises, the Entries (with their `target` and legacy
+   embedded `exercise`) of the Active workout and of finished Workouts, and a finished Workout's legacy `prs`
+   (`lib/profile/custom-ids.js`). A numeric id and its string form are the same id. Every such
    reference showed the custom exercise, so the lifter sees what they saw and the built-in comes back.
 2. This is the one case where `admit` rewrites ids, finished Workouts included, on every admission path: only the
    exercise id changes, and only for a clash. It is an exception to "values are never rewritten" and to "completed
