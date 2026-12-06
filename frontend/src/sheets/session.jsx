@@ -317,7 +317,8 @@ export function replaceActiveExerciseFlow(idx, send) {
       const act = s?.active
       const routine = s?.routines?.find(r => r.id === act?.routineId)
       const plannedCount = workSets(entry).length || (entry.sets || []).length
-      const seed = seedForReplacement(s, newEx.id, act?.routineId, plannedCount)
+      const slot = act?.entries ? { entries: act.entries, index: idx } : idx
+      const seed = seedForReplacement(s, newEx.id, act?.routineId, plannedCount, slot)
       exConfigSheet(newEx, {
         onSave: cfg => {
           picker.close()

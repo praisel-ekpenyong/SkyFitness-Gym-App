@@ -529,6 +529,30 @@ export function prefillPick(S, cfg, routineId, slot) {
 }
 
 /**
+ * How a replaced slot picks past Entries to seed its new Target (ADR 0011). When the slot
+ * already holds `exId`, it uses `prefillPick`; when replacing a different exercise while another
+ * slot holds `exId`, it picks an unclaimed Entry outside the other slots' streams.
+ * @param {Profile} S
+ * @param {string} exId
+ * @param {string | null | undefined} routineId
+ * @param {Slot} slot
+ * @returns {(workout: Workout) => Entry[]}
+ */
+export function replacementPick(S, exId, routineId, slot) {
+  const current = slot.targets[slot.index]
+  if (current?.id === exId) return prefillPick(S, { ...current, id: exId }, routineId, slot)
+  if (slotsOf(exId, slot).length === 1) return workout => entriesOf(workout, exId)
+  const unit = profileUnit(S)
+  const catalogue = catalogueOf(S.customEx)
+  const nextTargets = slot.targets.map((target, i) => (i === slot.index ? { id: exId } : target))
+  const nextSlot = { targets: nextTargets, index: slot.index }
+  return workout => {
+    const entry = unclaimedEntry(workout, exId, nextSlot, unit, catalogue)
+    return entry ? [entry] : []
+  }
+}
+
+/**
  * The Entry of a Workout that one slot reads (ADR 0011). A Workout with no Entry in the slot's
  * stream yields its first Entry of the exercise, which the stream filter then drops.
  * @param {Workout} workout

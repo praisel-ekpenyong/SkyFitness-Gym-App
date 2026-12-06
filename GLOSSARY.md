@@ -109,7 +109,7 @@ The placeholder for an id that resolves to nothing — a deleted custom, a forei
 _Avoid_: missing exercise
 
 **Exercise replacement**:
-Swapping an Entry in a Routine or Active workout for a different catalogue exercise. The replacement inherits the original position and superset pairing, seeds targets from its own history, and in an Active workout is session-local during training (leaving the underlying Routine unchanged unless the lifter opts into Routine sync on the workout complete sheet, and prompting confirmation before discarding any performed sets).
+Swapping an Entry in a Routine or Active workout for another catalogue exercise. The replacement inherits the original position and superset pairing, seeds targets from its own history (scoped to that slot when the Routine or Active workout holds the exercise more than once), and in an Active workout is session-local during training (leaving the underlying Routine unchanged unless the lifter opts into Routine sync on the workout complete sheet, and prompting confirmation before discarding any performed sets).
 _Avoid_: exercise substitution, exercise swap
 
 **Exercise reordering**:
