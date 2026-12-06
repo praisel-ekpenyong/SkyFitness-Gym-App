@@ -748,7 +748,7 @@ describe('sessionProgress', () => {
 describe('seedForReplacement', () => {
   it('pre-populates defaultConfig when no history exists and preserves setsCount', () => {
     const S = { workouts: [], exWeights: {} }
-    const res = seedForReplacement(S, LIFT, null, 4)
+    const res = seedForReplacement(S, LIFT, null, 4, null)
     expect(res).toEqual({
       ...defaultConfig(LIFT, builtIns),
       sets: 4,
@@ -758,8 +758,8 @@ describe('seedForReplacement', () => {
   it('falls back to base.sets if setsCount is nullish', () => {
     const S = { workouts: [], exWeights: {} }
     const base = defaultConfig(LIFT, builtIns)
-    expect(seedForReplacement(S, LIFT, null, null).sets).toBe(base.sets)
-    expect(seedForReplacement(S, LIFT, null, undefined).sets).toBe(base.sets)
+    expect(seedForReplacement(S, LIFT, null, null, null).sets).toBe(base.sets)
+    expect(seedForReplacement(S, LIFT, null, undefined, null).sets).toBe(base.sets)
   })
 
   it('uses lastEntryFor when no routineId provided', () => {
@@ -774,7 +774,7 @@ describe('seedForReplacement', () => {
       ],
       exWeights: {},
     }
-    const res = seedForReplacement(S, LIFT, null, 3)
+    const res = seedForReplacement(S, LIFT, null, 3, null)
     expect(res.reps).toBe(8)
     expect(res.weight).toBe(60)
     expect(res.sets).toBe(3)
@@ -800,7 +800,7 @@ describe('seedForReplacement', () => {
       ],
       exWeights: {},
     }
-    const res = seedForReplacement(S, LIFT, 'routine-a', 3)
+    const res = seedForReplacement(S, LIFT, 'routine-a', 3, null)
     expect(res.reps).toBe(8)
     expect(res.weight).toBe(60)
     expect(res.sets).toBe(3)
@@ -819,7 +819,7 @@ describe('seedForReplacement', () => {
       ],
       exWeights: {},
     }
-    const res = seedForReplacement(S, LIFT, 'routine-a', 3)
+    const res = seedForReplacement(S, LIFT, 'routine-a', 3, null)
     expect(res).toEqual({ ...defaultConfig(LIFT, builtIns), sets: 3 })
   })
 
@@ -835,7 +835,7 @@ describe('seedForReplacement', () => {
         { d: '2026-10-05', entries: [{ id: LIFT, sets: [{ w: 85, r: 3, done: true }] }] },
       ],
     }
-    const res = seedForReplacement(S, LIFT, null, 3)
+    const res = seedForReplacement(S, LIFT, null, 3, null)
     expect(res.reps).toBe(10)
     expect(res.weight).toBe(85)
   })
@@ -854,7 +854,7 @@ describe('seedForReplacement', () => {
         [BW]: { w: 20, d: '2026-10-05' },
       },
     }
-    const res = seedForReplacement(S, BW, null, 3)
+    const res = seedForReplacement(S, BW, null, 3, null)
     expect(res).not.toHaveProperty('bodyweight')
     expect(isBw({ ...res, id: BW }, builtIns)).toBe(true)
     expect(res.weight).toBe(0)
@@ -872,7 +872,7 @@ describe('seedForReplacement', () => {
       ],
       exWeights: {},
     }
-    const res = seedForReplacement(S, LIFT, null, 3)
+    const res = seedForReplacement(S, LIFT, null, 3, null)
     expect(res.notes).toBeUndefined()
   })
 
