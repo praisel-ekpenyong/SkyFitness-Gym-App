@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { isCardio, isBodyweightEq } from '../lib/exercises.js'
 import { fmtNum } from '../lib/format.js'
-import { PLATE_STEP, sanitizeUnit } from '../lib/units.js'
+import { PLATE_STEP, WEIGHT_NUDGE, sanitizeUnit } from '../lib/units.js'
 import { defaultConfig, modeOf, isBw, isPerSide, sideReps, ownRest, REST_CHOICES, ROW_DEFAULTS, pickTargetFields } from '../lib/workout-model.js'
 import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
@@ -122,11 +122,11 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
       </> : mode === 'time' ? <>
         <Stepper label={t('Sets')} value={c.sets} step={1} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
         <Stepper label={t('Seconds')} value={c.sec} step={5} decimal={false} onChange={v => setC(x => ({ ...x, sec: v }))} />
-        <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} step={2.5} onChange={v => setC(x => ({ ...x, weight: v }))} />
+        <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} step={WEIGHT_NUDGE} onChange={v => setC(x => ({ ...x, weight: v }))} />
       </> : <>
         <Stepper label={t('Sets')} value={c.sets} step={1} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
         <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />
-        {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} step={2.5} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} step={WEIGHT_NUDGE} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
     {mode === 'time' && !bw && <div className="small dim cfg-note">
@@ -145,7 +145,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     </div>
     {bw && <>
       <div className="row cfgrow cfg-note-sm">
-        <Stepper label={t('Added ({0})', st.unit)} value={c.weight || 0} step={2.5}
+        <Stepper label={t('Added ({0})', st.unit)} value={c.weight || 0} step={WEIGHT_NUDGE}
           onChange={v => setC(x => ({ ...x, weight: v }))} />
       </div>
       <div className="small dim cfg-note">

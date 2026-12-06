@@ -1,5 +1,5 @@
 import { isWarmupRow } from './warmup.js'
-import { resolveSetWeight, normalizeWeight, entryUnit, round1, setIn, targetIn } from './units.js'
+import { resolveSetWeight, normalizeWeight, entryUnit, round1, setIn, targetIn, profileUnit } from './units.js'
 import { estimate1RM } from './onerm.js'
 import { workoutTimestamp } from './dates.js'
 import { doneWorkSets, metricModeForEntry, metricRowsForEntry, modeForSet, workSets } from './workout-sets.js'
@@ -92,7 +92,7 @@ const logOf = S => (Array.isArray(S?.workouts) ? S.workouts : null)
 export function best(S, exId) {
   const workouts = logOf(S)
   if (!workouts || !exId) return 0
-  return round1(indexFor(workouts, S?.unit || 'kg').get(exId) || 0)
+  return round1(indexFor(workouts, profileUnit(S)).get(exId) || 0)
 }
 
 /** @param {number} value @returns {number} */
@@ -141,7 +141,7 @@ export function metric(S, workout, entry) {
   if (mode === 'time') return peakOf(entry, 'time', 'sec')
   if (mode === 'cardio') return peakOf(entry, 'cardio', 'speed')
   if (mode !== 'reps') return 0
-  const unit = S?.unit || 'kg'
+  const unit = profileUnit(S)
   const rows = metricRowsForEntry(entry, 'reps')
   let top = 0
   for (const set of rows) {
@@ -252,7 +252,7 @@ function publicSession(session, unit) {
 export function lastSession(S, exId) {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
-  return publicSession(sessionIndexFor(workouts).get(exId)?.any, S?.unit || 'kg')
+  return publicSession(sessionIndexFor(workouts).get(exId)?.any, profileUnit(S))
 }
 
 /**
@@ -287,7 +287,7 @@ function pickedSession(workouts, routineId, pick) {
 export function lastSessionInRoutine(S, exId, routineId, pick) {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
-  const unit = S?.unit || 'kg'
+  const unit = profileUnit(S)
   if (pick) return publicSession(pickedSession(workouts, routineId, pick), unit)
   if (!routineId) return lastSession(S, exId)
   return publicSession(sessionIndexFor(workouts).get(exId)?.byRoutine.get(routineId), unit)
@@ -435,7 +435,7 @@ function timelineFor(workouts, unit) {
 export function records(S, workout) {
   const workouts = logOf(S)
   if (!workouts || !workout) return []
-  const unit = S?.unit || 'kg'
+  const unit = profileUnit(S)
   const { byEx, ids } = timelineFor(workouts, unit)
   const found = workouts.indexOf(workout)
   const at = found >= 0 ? found : ids.get(workout.id) ?? Infinity
@@ -476,7 +476,7 @@ export function records(S, workout) {
 export function e1rmByWorkout(S, exId) {
   const workouts = logOf(S)
   if (!workouts || !exId) return []
-  const sums = summariesFor(workouts, S?.unit || 'kg')
+  const sums = summariesFor(workouts, profileUnit(S))
   /** @type {Array<{workout: Workout, t: number, d: string, y: number, w: number, r: number}>} */
   const points = []
   workouts.forEach((workout, i) => {
@@ -560,7 +560,7 @@ function workoutEntryOf(workout, id, set) {
  * @returns {number}
  */
 export function tonnage(S, workout) {
-  const unit = S?.unit || 'kg'
+  const unit = profileUnit(S)
   let total = 0
   for (const entry of workout?.entries || []) {
     for (const set of Array.isArray(entry?.sets) ? entry.sets : []) {
