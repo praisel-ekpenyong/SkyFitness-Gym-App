@@ -1,5 +1,5 @@
 import { weekKey, isoOf, mondayOf, assertClock, parseDay } from './dates.js'
-import { hasWorkSet } from './workout-model.js'
+import { hasWorkSet } from './set-row.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {{ state: 'counted' | 'broke' | 'missed' | 'open', run: number }} WeekStreakEntry */

@@ -1,8 +1,7 @@
-import { isWarmupRow } from './warmup.js'
+import { isWarmupRow, doneWorkSets, loggedMode, metricRowsForEntry } from './set-row.js'
 import { resolveSetWeight, normalizeWeight, entryUnit, round1, setIn, targetIn, profileUnit } from './units.js'
 import { estimate1RM } from './onerm.js'
 import { workoutTimestamp } from './dates.js'
-import { doneWorkSets, metricModeForEntry, metricRowsForEntry, modeForSet, workSets } from './workout-sets.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -119,10 +118,8 @@ const peakOf = (entry, mode, field) => {
  * @returns {boolean}
  */
 const isPlainRepsEntry = entry => {
-  const target = entry?.target || entry
-  if (modeForSet({}, target) !== 'reps') return false
   if (Array.isArray(entry?.sets) && entry.sets.some(isWarmupRow)) return false
-  return !workSets(entry).some(set => modeForSet(set, target) !== 'reps')
+  return loggedMode(entry) === 'reps'
 }
 
 /**
@@ -137,7 +134,7 @@ const isPlainRepsEntry = entry => {
  * @returns {number}
  */
 export function metric(S, workout, entry) {
-  const mode = metricModeForEntry(entry)
+  const mode = loggedMode(entry, { metric: true })
   if (mode === 'time') return peakOf(entry, 'time', 'sec')
   if (mode === 'cardio') return peakOf(entry, 'cardio', 'speed')
   if (mode !== 'reps') return 0

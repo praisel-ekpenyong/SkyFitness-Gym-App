@@ -1,5 +1,5 @@
 import { weekKey, mondayOf, workoutTimestamp, assertClock, DAY_MS, parseDay } from './dates.js'
-import { doneWorkSets } from './workout-sets.js'
+import { doneWorkSets } from './set-row.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */

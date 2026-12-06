@@ -1,5 +1,5 @@
-import { modeOf, isExerciseDone, ownRest } from './workout-model.js'
-import { isWorkSet, doneWorkSets } from './workout-sets.js'
+import { isExerciseDone, ownRest } from './workout-model.js'
+import { plannedMode, isWorkSet, doneWorkSets } from './set-row.js'
 import { setProgressHighWater, supersetFlowStep } from './supersetFlow.js'
 import { stepOf } from './session-view.js'
 import { catalogueOf } from './catalogue.js'
@@ -40,7 +40,7 @@ export function toggleActiveSet(S, entryIdx, setIdx) {
   set.done = !set.done
   const checked = set.done
 
-  const mode = modeOf({ ...(entry.target || {}), id: entry.id }, catalogueOf(S.customEx))
+  const mode = plannedMode(entry, catalogueOf(S.customEx))
   const cardioEntry = mode === 'cardio'
   const timedEntry = mode === 'time'
 

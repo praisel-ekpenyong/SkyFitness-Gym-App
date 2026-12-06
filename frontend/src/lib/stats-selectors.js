@@ -8,8 +8,7 @@ import {
   displayScale, scaleName, toScale, avgRir,
   effortSummary, effortWeeks, effortHistogram, isHardSet, rirOf, hasEffort, effortOf, HARD_RIR,
 } from './effort.js'
-import { modeOf } from './workout-model.js'
-import { isPerformed, isWorkSet, metricRowsForEntry, metricModeForEntry } from './workout-sets.js'
+import { plannedMode, loggedMode, isPerformed, isWorkSet, metricRowsForEntry } from './set-row.js'
 import { workoutTimestamp, isoOf, weekKey, monthKey, DAY_MS, parseDay } from './dates.js'
 import { trainedWeeks, effectiveRoutine } from './history.js'
 import { streakOf } from './streak.js'
@@ -398,10 +397,10 @@ function entriesByExercise(S) {
  */
 function resolveMode(pairs, catalogueRecord, catalogue) {
   for (let i = pairs.length - 1; i >= 0; i--) {
-    const mode = metricModeForEntry(pairs[i].entry)
+    const mode = loggedMode(pairs[i].entry, { metric: true })
     if (mode) return mode
   }
-  return modeOf(catalogueRecord, catalogue)
+  return plannedMode(catalogueRecord, catalogue)
 }
 
 /**
@@ -422,7 +421,7 @@ function chartPointsOf(S, pairs, mode) {
   /** @type {Map<Workout, Entry[]>} */
   const byWorkout = new Map()
   for (const { workout, entry } of pairs) {
-    if (metricModeForEntry(entry) !== mode) continue
+    if (loggedMode(entry, { metric: true }) !== mode) continue
     byWorkout.set(workout, [...byWorkout.get(workout) || [], entry])
   }
   return [...byWorkout]
