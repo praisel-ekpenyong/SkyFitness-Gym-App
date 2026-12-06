@@ -25,7 +25,7 @@ export const POLICY_DESC = {
   time: 'Hold every set for the full duration and the target goes up.'
 }
 
-/** @type {Record<string, string>} */
+/** @type {Partial<Record<PrescriptionKind, string>>} */
 const ARROW_ICON = { up: 'arrowUp', deload: 'info', down: 'arrowDown' }
 
 /**
@@ -38,7 +38,7 @@ const ARROW_ICON = { up: 'arrowUp', deload: 'info', down: 'arrowDown' }
 export function prescriptionIcon(kindOrPlan, options = {}) {
   const plan = typeof kindOrPlan === 'object' && kindOrPlan ? /** @type {Partial<Prescription>} */ (kindOrPlan) : null
   const kind = plan ? plan.kind : kindOrPlan
-  const arrow = ARROW_ICON[/** @type {string} */ (kind)]
+  const arrow = ARROW_ICON[/** @type {PrescriptionKind} */ (kind)]
   if (arrow) return arrow
   if (options.workoutView) return 'lightbulb'
   const policy = options.policy ?? plan?.policy

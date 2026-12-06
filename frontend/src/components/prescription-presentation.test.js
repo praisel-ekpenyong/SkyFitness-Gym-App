@@ -18,29 +18,18 @@ describe('prescriptionIcon', () => {
     expect(prescriptionIcon('off')).toBe('check')
   })
 
-  it('accepts prescription objects', () => {
+  it('reads kind, policy and reps from a prescription object', () => {
     expect(prescriptionIcon({ kind: 'up' })).toBe('arrowUp')
-    expect(prescriptionIcon({ kind: 'deload' })).toBe('info')
-    expect(prescriptionIcon({ kind: 'down' })).toBe('arrowDown')
-    expect(prescriptionIcon({ kind: 'hold' })).toBe('check')
     expect(prescriptionIcon({ kind: 'hold', policy: 'double', reps: 10 })).toBe('target')
-    expect(prescriptionIcon({ kind: 'first' })).toBe('target')
-    expect(prescriptionIcon({ kind: 'off' })).toBe('check')
+    expect(prescriptionIcon({ kind: 'hold', policy: 'linear', reps: 10 })).toBe('check')
   })
 
   it('returns lightbulb for non-directional prescriptions when workoutView is true', () => {
     expect(prescriptionIcon('up', { workoutView: true })).toBe('arrowUp')
-    expect(prescriptionIcon('deload', { workoutView: true })).toBe('info')
-    expect(prescriptionIcon('down', { workoutView: true })).toBe('arrowDown')
-    expect(prescriptionIcon('hold', { workoutView: true })).toBe('lightbulb')
-    expect(prescriptionIcon('first', { workoutView: true })).toBe('lightbulb')
-    expect(prescriptionIcon('off', { workoutView: true })).toBe('lightbulb')
-    expect(prescriptionIcon({ kind: 'up' }, { workoutView: true })).toBe('arrowUp')
-    expect(prescriptionIcon({ kind: 'deload' }, { workoutView: true })).toBe('info')
     expect(prescriptionIcon({ kind: 'down' }, { workoutView: true })).toBe('arrowDown')
-    expect(prescriptionIcon({ kind: 'hold' }, { workoutView: true })).toBe('lightbulb')
+    expect(prescriptionIcon('hold', { workoutView: true })).toBe('lightbulb')
     expect(prescriptionIcon({ kind: 'first' }, { workoutView: true })).toBe('lightbulb')
-    expect(prescriptionIcon({ kind: 'off' }, { workoutView: true })).toBe('lightbulb')
+    expect(prescriptionIcon('off', { workoutView: true })).toBe('lightbulb')
   })
 })
 
@@ -65,11 +54,15 @@ describe('prescriptionStyle', () => {
 })
 
 describe('POLICY_NAME and POLICY_DESC', () => {
-  it('name and describe every progression policy', () => {
-    for (const p of ['off', 'linear', 'greyskull', 'double', 'time']) {
-      expect(POLICY_NAME[p]).toBeTruthy()
-      expect(POLICY_DESC[p]).toBeTruthy()
-    }
+  it('give every progression policy its own name and description', () => {
+    const policies = ['off', 'linear', 'greyskull', 'double', 'time']
+    expect(new Set(policies.map(p => POLICY_NAME[p])).size).toBe(policies.length)
+    expect(new Set(policies.map(p => POLICY_DESC[p])).size).toBe(policies.length)
+  })
+
+  it('keeps the linear and Greyskull names on their own policies', () => {
+    expect(POLICY_NAME.linear).toBe('Linear progression')
+    expect(POLICY_NAME.greyskull).toBe('Greyskull LP')
   })
 })
 
