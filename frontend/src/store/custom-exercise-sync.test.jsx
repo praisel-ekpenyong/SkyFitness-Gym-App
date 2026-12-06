@@ -5,6 +5,8 @@ import { DEF } from '../lib/profile/index.js'
 import { useUI } from './useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { EXIDX } from '../lib/exercises.js'
+import { selectExerciseStats } from '../lib/stats-selectors.js'
+import { sessionMuscleDistribution } from '../lib/muscles.js'
 import { __setSinksForTests, __setLocalWriteForTests, flush, LOCAL_KEY } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
@@ -55,5 +57,28 @@ describe('custom exercises after the Profile is replaced', () => {
     expect(EXIDX['c-old']).toBeUndefined()
     expect(EXIDX['c-new']).toBeUndefined()
     expect(catalogueOf(null).has('c-new')).toBe(false)
+  })
+
+  it('gives a lib/ reading of one Profile the same answer whether or not the store has loaded another', () => {
+    const NOW = Date.UTC(2026, 6, 1, 12)
+    const done = { done: true, w: 20, r: 10 }
+    const workout = { d: '2026-07-01', start: NOW, entries: [{ id: 'c-mine', sets: [done] }, { id: 'c-theirs', sets: [done] }] }
+    const lifter = { ...cloneDef(), customEx: [custom('c-mine', 'Mine Fly')], workouts: [workout] }
+    const read = () => ({
+      mine: selectExerciseStats(lifter, 'c-mine', { now: NOW })?.name,
+      theirs: selectExerciseStats(lifter, 'c-theirs', { now: NOW }),
+      muscles: sessionMuscleDistribution(workout, catalogueOf(lifter.customEx)).map(m => m.slug),
+    })
+    const before = read()
+
+    otherTabWrites({
+      ...cloneDef(),
+      customEx: [{ ...custom('c-mine', 'Their Curl'), tg: 'biceps' }, { ...custom('c-theirs', 'Their Row'), tg: 'lats' }],
+      _ts: Date.now() + 60_000,
+    })
+
+    expect(shownCatalogue().name('c-theirs')).toBe('Their Row')
+    expect(before).toEqual({ mine: 'Mine Fly', theirs: null, muscles: ['chest'] })
+    expect(read()).toEqual(before)
   })
 })
