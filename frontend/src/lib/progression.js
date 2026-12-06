@@ -1,5 +1,5 @@
 import { EXIDX } from './exercises.js'
-import { isWarmupRow, modeOf, repStep, makeRow, isBw } from './workout-model.js'
+import { isWarmupRow, modeOf, repStep, makeRow, isBw, hasWorkSet } from './workout-model.js'
 import { isWorkSet, isPerformed, workSets, doneWorkSets, modeForSet } from './workout-sets.js'
 import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1 } from './units.js'
 import { fmtNum, fmtSigned } from './format.js'
@@ -440,17 +440,20 @@ function pickForSlot(logged, wanted, mine) {
  * @param {Workout} workout
  * @param {Partial<Target>} cfg - Carrying its exercise id.
  * @param {Unit} unit
- * @returns {{ entry: Entry, weight: number, own: boolean }}
+ * @returns {{ entry: Entry, weight: number, matches: boolean }}
  */
 function candidateOf(entry, workout, cfg, unit) {
   const target = targetIn(entry.target || null, entryUnit(entry, workout, unit), unit)
   const session = { mode: modeOf({ ...(entry.target || cfg), id: entry.id }), target }
-  return { entry, weight: target?.weight ?? 0, own: inStream(session, cfg, modeOf(cfg)) }
+  return { entry, weight: target?.weight ?? 0, matches: inStream(session, cfg, modeOf(cfg)) }
 }
+
+/** @param {Workout} workout @param {string | undefined} exId @returns {Entry[]} */
+const entriesOf = (workout, exId) => (workout.entries || []).filter(e => e?.id === exId)
 
 /**
  * The positions of the exercise's slots, the one being read included.
- * @param {string} exId
+ * @param {string | undefined} exId
  * @param {Slot} slot
  * @returns {number[]}
  */
@@ -467,47 +470,75 @@ const pickAmong = (logged, { targets, index }, rivals) =>
   pickForSlot(logged, rivals.map(i => targets[i].weight ?? 0), rivals.indexOf(index))
 
 /**
- * The slots sharing the read slot's stream, itself included.
- * @param {string} exId
- * @param {Partial<Target>} cfg
- * @param {Slot} slot
- * @returns {number[]}
+ * A Workout read against one slot's stream. Progression and row pre-filling both pick through this.
+ * @param {Workout} workout
+ * @param {Partial<Target>} cfg - The slot's Target, carrying its exercise id.
+ * @param {Slot | undefined} slot - Without it, the only one.
+ * @param {Unit} unit
+ * @returns {{ found: boolean, entry: Entry | undefined }} Whether any Entry is in the stream, and
+ *   the one this slot takes, if one is left for it.
  */
-function streamPeers(exId, cfg, slot) {
+function readStream(workout, cfg, slot, unit) {
+  const logged = entriesOf(workout, cfg.id).map(e => candidateOf(e, workout, cfg, unit)).filter(c => c.matches)
+  if (!logged.length) return { found: false, entry: undefined }
+  const at = slot ?? { targets: [cfg], index: 0 }
   const mode = modeOf(cfg)
-  return slotsOf(exId, slot).filter(i => {
-    const target = slot.targets[i]
-    return i === slot.index || inStream({ mode: modeOf(target), target }, cfg, mode)
+  const peers = slotsOf(cfg.id, at).filter(i => {
+    const target = at.targets[i]
+    return i === at.index || inStream({ mode: modeOf(target), target }, cfg, mode)
   })
+  return { found: true, entry: pickAmong(logged, at, peers) }
 }
 
 /**
- * The Entries of a Workout that pre-fill one slot's rows (ADR 0011). A slot with an Entry in its own
- * stream reads it as progression does. A lone slot with none reads every Entry of the exercise. A
- * duplicate slot with none reads, by the same matching, an Entry that is in no other slot's stream.
+ * The Entry a duplicate slot takes from a Workout when its stream was never trained: one in no other
+ * slot's stream, by Target weight and then order among the slots that have none there either.
  * @param {Workout} workout
- * @param {Partial<Target> & { id: string }} cfg
+ * @param {string | undefined} exId
  * @param {Slot} slot
  * @param {Unit} unit
- * @returns {Entry[]}
+ * @returns {Entry | undefined}
  */
-export function prefillEntries(workout, cfg, slot, unit) {
-  const entries = (workout.entries || []).filter(e => e?.id === cfg.id)
-  const logged = entries.map(e => candidateOf(e, workout, cfg, unit))
-  const own = logged.filter(c => c.own)
-  let picked
-  if (own.length) picked = pickAmong(own, slot, streamPeers(cfg.id, cfg, slot))
-  else {
-    const slots = slotsOf(cfg.id, slot)
-    if (slots.length === 1) return entries
-    /** @param {Entry} entry @param {number} i */
-    const inSlot = (entry, i) => candidateOf(entry, workout, { ...slot.targets[i], id: cfg.id }, unit).own
-    const others = slots.filter(i => i !== slot.index)
-    const spare = logged.filter(c => !others.some(i => inSlot(c.entry, i)))
-    const rivals = slots.filter(i => i === slot.index || !entries.some(e => inSlot(e, i)))
-    picked = pickAmong(spare, slot, rivals)
+function unclaimedEntry(workout, exId, slot, unit) {
+  const entries = entriesOf(workout, exId)
+  /** @param {Entry} entry @param {number} i */
+  const inSlot = (entry, i) => candidateOf(entry, workout, slot.targets[i], unit).matches
+  const slots = slotsOf(exId, slot)
+  const others = slots.filter(i => i !== slot.index)
+  const spare = entries.filter(e => !others.some(i => inSlot(e, i))).map(e => candidateOf(e, workout, slot.targets[slot.index], unit))
+  const rivals = slots.filter(i => i === slot.index || !entries.some(e => inSlot(e, i)))
+  return pickAmong(spare, slot, rivals)
+}
+
+/**
+ * How one slot picks the past Entries that pre-fill its rows (ADR 0011). A lone slot reads its
+ * stream's Entry of a Workout when that holds a performed Work set, else every Entry of the exercise.
+ * A duplicate slot reads only its stream's Entries; when none in the Training log (in `routineId`,
+ * if given) has a performed Work set, it reads Entries in no other slot's stream instead.
+ * @param {Profile} S
+ * @param {Partial<Target>} cfg - The slot's Target, carrying its exercise id.
+ * @param {string | null | undefined} routineId
+ * @param {Slot} slot
+ * @returns {(workout: Workout) => Entry[]}
+ */
+export function prefillPick(S, cfg, routineId, slot) {
+  const unit = S.unit
+  /** @param {Entry | undefined} entry */
+  const only = entry => (entry ? [entry] : [])
+  /** @param {Workout} workout */
+  const streamEntry = workout => readStream(workout, cfg, slot, unit).entry
+
+  if (slotsOf(cfg.id, slot).length === 1) {
+    return workout => {
+      const entry = streamEntry(workout)
+      return entry && hasWorkSet(entry) ? [entry] : entriesOf(workout, cfg.id)
+    }
   }
-  return picked ? [picked] : []
+  const trained = (S.workouts || []).some(w => (!routineId || w?.routineId === routineId)
+    && (w?.entries || []).some(e => e?.id === cfg.id && hasWorkSet(e) && candidateOf(e, w, cfg, unit).matches))
+  return trained
+    ? workout => only(streamEntry(workout))
+    : workout => only(unclaimedEntry(workout, cfg.id, slot, unit))
 }
 
 /**
@@ -521,13 +552,10 @@ export function prefillEntries(workout, cfg, slot, unit) {
  * @returns {Entry | undefined}
  */
 function entryForSlot(workout, exId, cfg, slot, unit) {
-  const entries = (workout.entries || []).filter(e => e.id === exId)
-  if (!cfg) return entries[0]
-  const own = { ...cfg, id: exId }
-  const logged = entries.map(e => candidateOf(e, workout, own, unit)).filter(c => c.own)
-  if (!logged.length) return entries[0]
-  const at = slot ?? { targets: [own], index: 0 }
-  return pickAmong(logged, at, streamPeers(exId, own, at))
+  const first = entriesOf(workout, exId)[0]
+  if (!cfg) return first
+  const { found, entry } = readStream(workout, { ...cfg, id: exId }, slot, unit)
+  return found ? entry : first
 }
 
 /**

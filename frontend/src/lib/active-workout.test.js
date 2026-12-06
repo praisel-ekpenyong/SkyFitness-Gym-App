@@ -182,6 +182,21 @@ describe('each duplicate slot is pre-filled from its own past sets (#283)', () =
     expect(begun(S)).toEqual([[[105, 5]], [[65, 10]]])
   })
 
+  it('prefers the slot\'s own older Entry to a newer one of no slot\'s shape', () => {
+    const S = routineOf(
+      [target(100, 5), target(60, 10)],
+      [logged(100, 5), logged(60, 10)],
+      [logged(100, 5), logged(140, 3)],
+    )
+    expect(begun(S)).toEqual([[[100, 5]], [[60, 10]]])
+  })
+
+  it('looks for the slot\'s own Entry within its Routine only', () => {
+    const S = routineOf([target(100, 5), target(60, 12)], [logged(100, 5), logged(60, 10)])
+    S.workouts.unshift({ ...workoutOf([logged(40, 12)]), id: 'other', routineId: 'r2' })
+    expect(begun(S)).toEqual([[[100, 5]], [[60, 10]]])
+  })
+
   it('keeps each slot its own Entry when one slot\'s shape was edited', () => {
     const S = routineOf([target(90, 3), target(55, 10)], [logged(100, 5), logged(60, 10)])
     expect(begun(S)).toEqual([[[100, 5]], [[60, 10]]])
@@ -195,6 +210,15 @@ describe('each duplicate slot is pre-filled from its own past sets (#283)', () =
   it('lets a lone slot with no Entry of its shape carry every set of the exercise', () => {
     const S = routineOf([target(60, 8, { sets: 2 })], [logged(100, 5), logged(60, 10)])
     expect(begun(S)).toEqual([[[100, 5], [60, 10]]])
+  })
+
+  it('lets a lone slot carry the other Work sets when its own Entry holds only warm-ups', () => {
+    const warmedUp = { ...logged(60, 10), sets: [{ w: 20, r: 10, done: true, phase: 'warmup' }] }
+    expect(begun(routineOf([target(60, 10)], [warmedUp, logged(100, 5)]))).toEqual([[[100, 5]]])
+  })
+
+  it('lets a lone slot follow the latest Workout, whatever its shape', () => {
+    expect(begun(routineOf([target(60, 10)], [logged(60, 10)], [logged(80, 8)]))).toEqual([[[80, 8]]])
   })
 
   it('gives a lone slot the Entry progression reads for it', () => {

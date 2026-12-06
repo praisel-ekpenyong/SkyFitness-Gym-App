@@ -184,7 +184,7 @@ export function freestyleConfig(S, cfg) {
  * @param {Profile} S
  * @param {Target} cfg
  * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, pick?: (workout: Workout) => Entry[] }} [options] -
- *   `pick` chooses the past Entries that seed the rows (see `prefillEntries`); without it, all of the exercise's.
+ *   `pick` chooses the past Entries that seed the rows (see `prefillPick`); without it, all of the exercise's.
  * @returns {SetRow[]}
  */
 export function buildSets(S, cfg, options = {}) {

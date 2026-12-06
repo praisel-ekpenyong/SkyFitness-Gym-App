@@ -193,8 +193,8 @@ function sessionOf(workout, entries) {
   return session
 }
 
-/** @param {RawSessionSlot | null | undefined} slot @param {RawSessionSlot} session @returns {RawSessionSlot} */
-const keepLater = (slot, session) => (isLater(session.workout, slot?.workout) ? session : (slot ?? session))
+/** @param {RawSessionSlot | null | undefined} current @param {RawSessionSlot} session @returns {RawSessionSlot} */
+const keepLater = (current, session) => (isLater(session.workout, current?.workout) ? session : (current ?? session))
 
 /** @param {Workout[]} workouts @returns {Map<string, ExSessionSlots>} */
 function sessionIndexFor(workouts) {
@@ -266,7 +266,7 @@ function pickedSession(workouts, routineId, pick) {
   /** @type {RawSessionSlot | null} */
   let found = null
   for (const workout of workouts) {
-    if (routineId && workout?.routineId !== routineId) continue
+    if (!workout || (routineId && workout.routineId !== routineId)) continue
     const session = sessionOf(workout, pick(workout))
     if (session) found = keepLater(found, session)
   }
@@ -274,9 +274,10 @@ function pickedSession(workouts, routineId, pick) {
 }
 
 /**
- * Last session within one Routine. Strict: null when that Routine never held the exercise; without a routineId it is lastSession.
- * With `pick`, only the Entries it chooses from each Workout count, which reads one duplicate slot's
- * own history; a Workout it chooses nothing performed from is passed over.
+ * Last session within one Routine. Strict: null when that Routine never held the exercise.
+ * Without `pick`, no routineId means lastSession. With `pick`, only the Entries it chooses from each
+ * Workout count, in every Workout when there is no routineId; a Workout it chooses nothing performed
+ * from is passed over.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @param {string | null | undefined} routineId
@@ -284,13 +285,12 @@ function pickedSession(workouts, routineId, pick) {
  * @returns {PublicSession | null}
  */
 export function lastSessionInRoutine(S, exId, routineId, pick) {
-  if (!pick && !routineId) return lastSession(S, exId)
   const workouts = logOf(S)
   if (!workouts || !exId) return null
-  const session = pick
-    ? pickedSession(workouts, routineId, pick)
-    : sessionIndexFor(workouts).get(exId)?.byRoutine.get(/** @type {string} */ (routineId))
-  return publicSession(session, S?.unit || 'kg')
+  const unit = S?.unit || 'kg'
+  if (pick) return publicSession(pickedSession(workouts, routineId, pick), unit)
+  if (!routineId) return lastSession(S, exId)
+  return publicSession(sessionIndexFor(workouts).get(exId)?.byRoutine.get(routineId), unit)
 }
 
 /**
