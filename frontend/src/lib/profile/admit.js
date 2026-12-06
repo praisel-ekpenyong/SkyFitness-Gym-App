@@ -3,6 +3,7 @@ import { sanitizeUnit } from '../units.js'
 import { DEF } from './def.js'
 import { isRecord, cloneProfile } from './plain.js'
 import { sortWorkouts } from './workouts.js'
+import { renameClashingCustomIds } from './custom-ids.js'
 import { NewerProfileError, SCHEMA_VERSION, schemaVersionOf, upgrade } from './upgrades.js'
 
 /** @typedef {import('../types.js').Profile} Profile */
@@ -79,11 +80,11 @@ function stampProfileRows(S) {
 /**
  * The one way a Profile comes in (boot, another tab, a Restore). Runs the upgrade
  * steps from the stored schema version (absent is version 0), fills absent fields from `DEF` at
- * any depth, stamps a missing id on each Active set row and a missing rowId on each Routine row,
+ * any depth, gives a custom exercise that clashes with a built-in id a new one, stamps a missing id on each Active set row and a missing rowId on each Routine row,
  * stamps the current version and puts Workouts in Training-log order.
  * Values are never rewritten except the stored unit, which is sanitized to a valid unit at the
- * boundary so every reader sees one; `topW` and `asked` stay as stored (ADR 0031, ADR 0020).
- * Finished Workouts in the log stay as stored.
+ * boundary so every reader sees one, and the exercise ids of a clash; `topW` and `asked` stay as
+ * stored (ADR 0031, ADR 0020). Finished Workouts in the log stay as stored, apart from those ids.
  * A CSV import adds parsed Workouts to the Profile the store already admitted; no raw Profile
  * crosses this boundary there.
  * @overload
@@ -101,7 +102,7 @@ export function admit(raw) {
   const from = schemaVersionOf(raw)
   if (from > SCHEMA_VERSION) throw new NewerProfileError(raw.schemaVersion)
   /** @type {Record<string, unknown>} */
-  const S = { ...fillDefaults(upgrade(raw, from), DEF), schemaVersion: SCHEMA_VERSION }
+  const S = { ...renameClashingCustomIds(fillDefaults(upgrade(raw, from), DEF)), schemaVersion: SCHEMA_VERSION }
   S.unit = sanitizeUnit(S.unit)
   if (Array.isArray(S.workouts)) S.workouts = sortWorkouts(S.workouts)
   if (isRecord(S.active)) S.active = structuredClone(S.active)
