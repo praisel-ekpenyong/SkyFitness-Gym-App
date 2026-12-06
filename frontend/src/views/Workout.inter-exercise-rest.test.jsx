@@ -67,8 +67,8 @@ describe('inter-exercise auto-rest for solo exercises', () => {
     expect(next).toBeTruthy()
     expect(next.textContent).toMatch(/^Next: /)
     const name = next.querySelector('.capitalize')
-    expect(name?.textContent).toBe(catalogueOf().get('1002').n)
-    expect(next.textContent).toBe(`Next: ${catalogueOf().get('1002').n}`)
+    expect(name?.textContent).toBe(catalogueOf([]).get('1002').n)
+    expect(next.textContent).toBe(`Next: ${catalogueOf([]).get('1002').n}`)
     expect(position()).toBe('1 / 2')
 
     click(next)

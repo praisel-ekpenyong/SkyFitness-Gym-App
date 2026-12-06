@@ -11,7 +11,7 @@ const fresh = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
 
 describe('5-day hypertrophy bundle', () => {
   it('is a valid Plan file that drops no exercise', () => {
-    const parsed = parsePlan(hypertrophyPlanBundle(), catalogueOf())
+    const parsed = parsePlan(hypertrophyPlanBundle(), catalogueOf([]))
     expect(parsed.dropped).toBe(0)
     expect(parsed.routineCount).toBe(5)
     expect(parsed.scheduledDays).toBe(5)

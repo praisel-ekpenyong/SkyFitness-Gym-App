@@ -16,7 +16,7 @@ const CUSTOMS = [
   { id: 'stretch', n: 'Chest Stretch', tg: 'chest' },
 ]
 
-const cat = catalogueOf(CUSTOMS)
+const withCustoms = catalogueOf(CUSTOMS)
 
 function workout(dayAgo, entries) {
   const d = new Date(NOW - dayAgo * DAY)
@@ -115,11 +115,11 @@ describe('strengthExerciseRowsForMuscle: decay and units', () => {
 
 describe('primaryMuscleOf', () => {
   it('prefers the catalogue, then the logged snapshot, and handles missing metadata', () => {
-    expect(primaryMuscleOf({ id: 'bench', muscleWeights: {} }, cat).slug).toBe('chest')
-    expect(primaryMuscleOf({ muscleWeights: { chest: 1, triceps: 0.4 } }, cat).slug).toBe('chest')
-    expect(primaryMuscleOf({ tg: 'back', mg: 'biceps' }, cat).slug).toBe('upper-back')
-    expect(primaryMuscleOf({}, cat)).toBeNull()
-    expect(primaryMuscleOf(null, cat)).toBeNull()
+    expect(primaryMuscleOf({ id: 'bench', muscleWeights: {} }, withCustoms).slug).toBe('chest')
+    expect(primaryMuscleOf({ muscleWeights: { chest: 1, triceps: 0.4 } }, withCustoms).slug).toBe('chest')
+    expect(primaryMuscleOf({ tg: 'back', mg: 'biceps' }, withCustoms).slug).toBe('upper-back')
+    expect(primaryMuscleOf({}, withCustoms)).toBeNull()
+    expect(primaryMuscleOf(null, withCustoms)).toBeNull()
   })
 
   it('reads the same entry weights the body map reads', () => {
@@ -128,7 +128,7 @@ describe('primaryMuscleOf', () => {
       muscleSnapshot: { muscleWeights: { chest: 1, hands: 3 } },
       sets: [{ done: true, w: 60, r: 8 }],
     }
-    expect(primaryMuscleOf(entry, cat).slug).toBe('chest')
-    expect(loadOfWorkouts([{ entries: [entry] }], cat).chest).toBe(1)
+    expect(primaryMuscleOf(entry, withCustoms).slug).toBe('chest')
+    expect(loadOfWorkouts([{ entries: [entry] }], withCustoms).chest).toBe(1)
   })
 })

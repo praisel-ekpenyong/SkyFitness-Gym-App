@@ -29,7 +29,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ex = () => catalogueOf().get('0025')
+const ex = () => catalogueOf([]).get('0025')
 const workout = { id: 'w1', d: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, entries: [] }
 
 const activeWorkout = () => useStore.getState().update(s => {

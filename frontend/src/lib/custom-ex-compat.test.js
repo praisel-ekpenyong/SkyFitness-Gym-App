@@ -4,7 +4,7 @@ import { mergePlan } from './plan-share.js'
 import { primaryMuscleOf, secondaryMusclesOf, musclesOf } from './muscles.js'
 import { catalogueOf } from './catalogue.js'
 
-const cat = catalogueOf()
+const builtIns = catalogueOf([])
 
 
 describe('custom-exercise reader compatibility', () => {
@@ -13,7 +13,7 @@ describe('custom-exercise reader compatibility', () => {
       'Date,Exercise,Category,Weight,Reps',
       '2026-08-08,Zzx Qqq Mystery Lift,Mystery,80,5',
     ].join('\n')
-    const [rec] = parseWorkoutCSV(csv, cat, { unit: 'kg' }).customEx
+    const [rec] = parseWorkoutCSV(csv, builtIns, { unit: 'kg' }).customEx
 
     expect(primaryMuscleOf(rec)).toBe('quadriceps')
     expect(musclesOf(rec)).toEqual({ quadriceps: 0.4, hamstring: 0.35, gluteal: 0.25 })

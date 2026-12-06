@@ -2,7 +2,7 @@
 import { hasWorkSet } from './workout-model.js'
 import { doneWorkSets } from './workout-sets.js'
 import { smOf, mgOf, isCardio } from './exercises.js'
-import { catalogueOf, exerciseFor } from './catalogue.js'
+import { exerciseFor } from './catalogue.js'
 import { workoutTimestamp } from './dates.js'
 import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
 
@@ -158,12 +158,12 @@ export function muscleWeightsOf(entry, catalogue) {
 
 /**
  * What an Entry's muscles are read from: the Entry when it carries its own, else its exercise
- * (see `exerciseFor`). Resolve an Entry through this before asking for its muscles.
+ * (see `exerciseFor`).
  * @param {MuscleSource | null | undefined} entry
  * @param {Catalogue} catalogue
  * @returns {MuscleSource | null}
  */
-export function muscleSourceOf(entry, catalogue) {
+function muscleSourceOf(entry, catalogue) {
   const source = entry && typeof entry === 'object' ? entry : null
   if (!source) return null
   return hasOwnMuscleMeta(source) ? source : exerciseFor(source, catalogue)
@@ -228,7 +228,7 @@ function resolveMuscleSource(exercise) {
   return source && typeof source === 'object' ? /** @type {CustomExercise} */ (source) : null
 }
 
-/** @param {MuscleSource | null | undefined} exercise - An exercise, or an Entry resolved through `muscleSourceOf`. @returns {string | null} */
+/** @param {MuscleSource | null | undefined} exercise - An exercise or muscle snapshot; an Entry's muscles are read with `muscleWeightsOf`. @returns {string | null} */
 export function primaryMuscleOf(exercise) {
   const s = resolveMuscleSource(exercise)
   if (!s) return null
@@ -254,7 +254,7 @@ export function primaryMuscleName(exercise) {
   return (c && (c.tg || c.bp)) || ''
 }
 
-/** @param {MuscleSource | null | undefined} exercise - An exercise, or an Entry resolved through `muscleSourceOf`. @returns {string[]} */
+/** @param {MuscleSource | null | undefined} exercise - An exercise or muscle snapshot; an Entry's muscles are read with `muscleWeightsOf`. @returns {string[]} */
 export function secondaryMusclesOf(exercise) {
   const s = resolveMuscleSource(exercise)
   if (!s || isCardio(s)) return []
@@ -371,7 +371,7 @@ function readMuscleSnapshot(ex) {
   return isStaleBackSnapshot ? null : snapshot
 }
 
-/** @param {MuscleSource | null | undefined} ex - An exercise, or an Entry resolved through `muscleSourceOf`. @returns {Record<string, number>} */
+/** @param {MuscleSource | null | undefined} ex - An exercise or muscle snapshot; an Entry's muscles are read with `muscleWeightsOf`. @returns {Record<string, number>} */
 export function musclesOf(ex) {
   if (!ex) return {}
   const sourceEx = hasOwnMuscleMeta(ex) ? ex : metadataOf(ex)
@@ -502,10 +502,10 @@ export function rankOf(load) {
 
 /**
  * @param {Workout | ActiveWorkout | null | undefined} workout
- * @param {import('./catalogue.js').Catalogue} [catalogue] - Names the exercises; built-ins only when omitted.
+ * @param {import('./catalogue.js').Catalogue} catalogue - Names the exercises.
  * @returns {Array<{ slug: string, name: string, effectiveSets: number, primarySets: number, secondarySets: number, assistSets: number, compoundSets: number, exercises: string[] }>}
  */
-export function sessionMuscleDistribution(workout, catalogue = catalogueOf(null)) {
+export function sessionMuscleDistribution(workout, catalogue) {
   if (!workout || !Array.isArray(workout.entries)) return []
 
   /** @type {Record<string, { slug: string, primarySets: number, secondarySets: number, compoundSets: number, exercises: string[] }>} */

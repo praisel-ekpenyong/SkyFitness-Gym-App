@@ -568,7 +568,7 @@ function entryForSlot(workout, exId, cfg, slot, unit, catalogue) {
 
 /**
  * Read every logged session of `exId` from the Profile's Training log in the Profile's unit.
- * @param {Partial<Profile> | null | undefined} S
+ * @param {Partial<Profile>} S
  * @param {string} exId
  * @param {Partial<Target> | null | undefined} fallback
  * @param {Slot} [slot] - Which of the exercise's slots is read; without it, the only one.
@@ -577,9 +577,9 @@ function entryForSlot(workout, exId, cfg, slot, unit, catalogue) {
 export function sessionsFor(S, exId, fallback, slot) {
   /** @type {SessionReading[]} */
   const out = []
-  const targetUnit = S?.unit || 'kg'
-  const catalogue = catalogueOf(S?.customEx)
-  ;(S?.workouts || []).forEach(w => {
+  const targetUnit = S.unit || 'kg'
+  const catalogue = catalogueOf(S.customEx)
+  ;(S.workouts || []).forEach(w => {
     const entry = entryForSlot(w, exId, fallback, slot, targetUnit, catalogue)
     if (entry && workSets(entry).length) {
       const from = entryUnit(entry, w, targetUnit)

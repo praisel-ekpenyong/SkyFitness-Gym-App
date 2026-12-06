@@ -29,12 +29,12 @@ const sheet = () => document.querySelector('[role="dialog"]')
 
 /** The reorder sheet's control that jumps to an exercise: the button named for it. */
 function jumpButton(exId) {
-  return buttonNamed(sheet(), catalogueOf().get(exId).n)
+  return buttonNamed(sheet(), catalogueOf([]).get(exId).n)
 }
 
 /** The reorder sheet's move button for an exercise, `dir` 'up' or 'down'. */
 function moveButton(exId, dir) {
-  return buttonNamed(sheet(), `Move ${catalogueOf().get(exId).n} ${dir}`)
+  return buttonNamed(sheet(), `Move ${catalogueOf([]).get(exId).n} ${dir}`)
 }
 
 /**
