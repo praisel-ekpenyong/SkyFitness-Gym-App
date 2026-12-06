@@ -1,5 +1,6 @@
+import { useSyncExternalStore } from 'react'
 import { useStore } from '../store/useStore.js'
-import { parseImport, mergeImport, importPreview } from '../lib/import-csv.js'
+import { mergeImport, importPreview } from '../lib/import-csv.js'
 import { effortOf } from '../lib/effort.js'
 import { fmtNum } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
@@ -7,6 +8,7 @@ import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
 import { S, update, ui, toast } from './store-helpers.js'
 import { catalogueOf } from '../lib/catalogue.js'
+import { importFile } from '../platform/import-file.js'
 
 export function ImportSummary({ parsed, close }) {
   const st = useStore(s => s.S)
@@ -91,21 +93,67 @@ export function ImportSummary({ parsed, close }) {
   )
 }
 
-/** Read a CSV/XML export, then show what it would do. */
-export function importFromApp(file, onDone) {
-  const rd = new FileReader()
-  rd.onload = () => {
-    let parsed
-    try { parsed = parseImport(String(rd.result), catalogueOf(S().customEx), { unit: S().unit }) }
-    catch (e) { toast(t('Could not read that file')); return }
-    if (parsed.error === 'empty') { toast(t('That file is empty')); return }
-    if (parsed.error) { toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
-    if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
-      toast(t('Nothing to import from that file')); return
-    }
-    ui().openSheet(close => <ImportSummary parsed={parsed} close={close} />)
-    if (onDone) onDone()
+/** @param {{ progress: ReturnType<typeof createProgress>, cancel: () => void }} props */
+function ImportProgress({ progress, cancel }) {
+  const { loaded, total } = useSyncExternalStore(progress.subscribe, progress.getSnapshot)
+  return (
+    <>
+      <h3>{t('Reading import')}</h3>
+      <progress className="import-progress" aria-label={t('File read progress')}
+        value={Math.min(loaded, total)} max={Math.max(total, 1)} />
+      <p className="small" aria-live="polite">
+        {t('{0} of {1} bytes read', fmtNum(loaded), fmtNum(total))}
+      </p>
+      <button type="button" className="btn ghost dim" onClick={cancel}><span>{t('Cancel import')}</span></button>
+    </>
+  )
+}
+
+/** @param {number} total */
+function createProgress(total) {
+  let snapshot = { loaded: 0, total }
+  /** @type {Set<() => void>} */
+  const listeners = new Set()
+  return {
+    getSnapshot: () => snapshot,
+    /** @param {() => void} listener */
+    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
+    /** @param {{ loaded: number, total: number }} value */
+    update(value) { snapshot = value; listeners.forEach(listener => listener()) },
   }
-  rd.onerror = () => toast(t('Could not read that file'))
-  rd.readAsText(file)
+}
+
+/** Read a CSV/XML export, then show what it would do. */
+/** @param {File} file @param {() => void} [onDone] */
+export async function importFromApp(file, onDone) {
+  const controller = new AbortController()
+  const progress = createProgress(file.size || 0)
+  const reading = ui().openSheet(() => (
+    <ImportProgress progress={progress} cancel={() => controller.abort()} />
+  ), { label: t('Reading import'), locked: true })
+
+  let parsed
+  try {
+    parsed = await importFile(file, catalogueOf(S().customEx), {
+      unit: S().unit,
+      signal: controller.signal,
+      onProgress: progress.update,
+    })
+  } catch (error) {
+    reading.close()
+    toast(controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')
+      ? t('Import cancelled')
+      : t('Could not read that file'))
+    return
+  }
+  reading.close()
+  if (parsed.error === 'empty') { toast(t('That file is empty')); return }
+  if (parsed.error) { toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
+  if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
+    toast(t('Nothing to import from that file')); return
+  }
+  /** @param {() => void} close */
+  const renderSummary = close => <ImportSummary parsed={parsed} close={close} />
+  ui().openSheet(renderSummary, { label: t('Import preview') })
+  if (onDone) onDone()
 }
