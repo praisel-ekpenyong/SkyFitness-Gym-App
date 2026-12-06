@@ -209,7 +209,7 @@ describe('attribute text a lifter reads or hears goes through t()', () => {
 //   favourite toggle. A bare "Clear" empties a field.
 const ELLIPSIS = /(…|\.\.\.)$/
 const DESTRUCTIVE = /^(Delete|Discard|Reset|Erase|Wipe)\b|^Clear (all|everything)\b|^Remove\b(?! set\b| from favorites\b)/
-const HARMLESS_CALL = /^(close|toast|t|fmtDate|fmtNum|fmtVol|fmtSigned|exOr)$/
+const HARMLESS_CALL = /^(close|toast|t|fmtDate|fmtNum|fmtVol|fmtSigned)$/
 
 /** The label text under `node`: t() first arguments, JSX text and string literals, never attributes. */
 function labelTexts(node) {

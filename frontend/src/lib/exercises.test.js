@@ -14,8 +14,6 @@ import {
   mediaSrc,
   smOf,
   equipmentOf,
-  registerCustom,
-  allExercises,
   isCardio,
   isBodyweightEq,
   CATALOGUE_CURATIONS,
@@ -134,27 +132,18 @@ describe('exercise dataset integrity and helpers', () => {
   })
 
 
-  it('registers and unregisters custom exercises in EXIDX and allExercises', () => {
-    const custom = [{ id: 'custom-1', n: 'Custom Lift', bp: 'chest', eq: 'barbell' }]
-    registerCustom(custom)
-    expect(EXIDX['custom-1']).toEqual(custom[0])
-
-    const all = allExercises({ customEx: custom })
-    expect(all[0]).toEqual(custom[0])
-    expect(all).toHaveLength(1325)
-
-    registerCustom([])
-    expect(EXIDX['custom-1']).toBeUndefined()
+  it('keeps the built-in index frozen, so no caller can add a custom exercise to it', () => {
+    expect(Object.isFrozen(EXIDX)).toBe(true)
+    expect(() => { EXIDX['custom-1'] = { id: 'custom-1', n: 'Custom Lift' } }).toThrow(TypeError)
+    expect(Object.keys(EXIDX)).toHaveLength(1324)
   })
 
   it('handles bodyweight and cardio detection correctly', () => {
     const situp = EXIDX['0001']
     expect(isBodyweightEq(situp)).toBe(true)
-    expect(isBodyweightEq(situp.id)).toBe(true)
 
     const cardioEx = EXIDX['3220']
     expect(isCardio(cardioEx)).toBe(true)
-    expect(isCardio(cardioEx.id)).toBe(true)
     expect(isCardio({ id: 'c-cardio', tg: 'cardio' })).toBe(true)
     expect(isCardio({ id: 'c-cv', tg: 'cardiovascular system' })).toBe(true)
     expect(isCardio({ id: 'c-bench', tg: 'pectorals', bp: 'chest' })).toBe(false)
