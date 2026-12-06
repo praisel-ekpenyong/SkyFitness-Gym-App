@@ -1,6 +1,7 @@
 
 import { catalogueOf } from './catalogue.js'
 import { best, lastSession, lastSessionInRoutine } from './training-log.js'
+import { replacementPick, slotTargets } from './progression.js'
 import {
   plannedMode,
   makeRow,
@@ -20,6 +21,7 @@ import {
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./progression.js').Slot} Slot */
 
 
 /** @type {readonly LoggingMode[]} */
@@ -71,7 +73,7 @@ export const ownRest = cfg => (cfg?.rest != null && Number.isFinite(cfg.rest) &&
 
 /**
  * Says whether an index points at one of a workout's or Routine's Entries.
- * @param {Array<Entry | Target> | null | undefined} entries - The Entries; anything but an array has none.
+ * @param {readonly unknown[] | null | undefined} entries - The Entries; anything but an array has none.
  * @param {unknown} idx - Candidate index; only a whole number within 0..length-1 counts.
  * @returns {boolean} True when `entries[idx]` is an Entry slot.
  */
@@ -206,6 +208,26 @@ export function sessionProgress(A) {
 }
 
 /**
+ * Resolve the replaced slot from a slot descriptor or an index into the Routine or Active workout.
+ * @param {Profile} S
+ * @param {string | null | undefined} routineId
+ * @param {number | Slot | null | undefined} slot
+ * @returns {Slot | undefined}
+ */
+function replacementSlot(S, routineId, slot) {
+  if (slot && typeof slot === 'object') {
+    return isEntryIndex(slot.targets, slot.index) ? slot : undefined
+  }
+  if (typeof slot !== 'number') return undefined
+  const targets = routineId
+    ? (S.routines || []).find(r => r?.id === routineId)?.ex
+    : (S.active?.entries ? slotTargets(S.active.entries) : undefined)
+  return isEntryIndex(targets, slot)
+    ? { targets: /** @type {Array<Partial<Target>>} */ (targets), index: slot }
+    : undefined
+}
+
+/**
  * Build a Target seed when replacing an exercise in a Routine or ActiveWorkout.
  * With a Routine, only that Routine's history seeds, else the default config (ADR 0011);
  * without one, the last session seeds, with Best over the weight for loaded exercises.
@@ -213,13 +235,17 @@ export function sessionProgress(A) {
  * @param {string} exId
  * @param {string | null | undefined} routineId
  * @param {number | null | undefined} [setsCount]
+ * @param {number | Slot | null | undefined} [slot]
  * @returns {Target}
  */
-export function seedForReplacement(S, exId, routineId, setsCount) {
+export function seedForReplacement(S, exId, routineId, setsCount, slot) {
   const catalogue = catalogueOf(S.customEx)
   const base = defaultConfig(exId, catalogue)
-  const last = routineId ? lastSessionInRoutine(S, exId, routineId) : lastSession(S, exId)
-  const bestWeight = routineId ? 0 : best(S, exId)
+  const at = replacementSlot(S, routineId, slot)
+  const pick = at ? replacementPick(S, exId, routineId, at) : undefined
+  const last = pick || routineId ? lastSessionInRoutine(S, exId, routineId, pick) : lastSession(S, exId)
+  const duplicate = !!at && at.targets.some((target, i) => i !== at.index && target?.id === exId)
+  const bestWeight = routineId || duplicate ? 0 : best(S, exId)
   const seed = {
     ...base,
     ...(last?.target || {}),

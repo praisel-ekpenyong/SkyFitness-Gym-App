@@ -875,6 +875,151 @@ describe('seedForReplacement', () => {
     const res = seedForReplacement(S, LIFT, null, 3)
     expect(res.notes).toBeUndefined()
   })
+
+  it('seeds each duplicate slot in a Routine from its own past Target, not the first slot\'s', () => {
+    const S = {
+      routines: [
+        {
+          id: 'r1',
+          name: 'Push',
+          ex: [
+            { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' },
+            { id: LIFT, sets: 3, reps: 10, weight: 60, mode: 'reps' },
+          ],
+        },
+      ],
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'r1',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+          ],
+        },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 0)).toEqual({ sets: 3, reps: 5, weight: 100, mode: 'reps' })
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+  })
+
+  it('tells duplicate slots of one shape apart by Target weight', () => {
+    const S = {
+      routines: [
+        {
+          id: 'r1',
+          name: 'Push',
+          ex: [
+            { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' },
+            { id: LIFT, sets: 3, reps: 5, weight: 60, mode: 'reps' },
+          ],
+        },
+      ],
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'r1',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 5, done: true }] },
+          ],
+        },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 0).weight).toBe(100)
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 1).weight).toBe(60)
+  })
+
+  it('seeds from an unclaimed Entry when replacing another exercise into a second slot, else defaultConfig', () => {
+    const OTHER = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id
+    const base = defaultConfig(LIFT, builtIns)
+    const S = {
+      routines: [
+        {
+          id: 'r1',
+          name: 'Push',
+          ex: [
+            { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' },
+            { id: OTHER, sets: 3, reps: 8, weight: 40, mode: 'reps' },
+          ],
+        },
+      ],
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'r1',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+          ],
+        },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+
+    S.workouts[0].entries.pop()
+    expect(seedForReplacement(S, LIFT, 'r1', 4, 1)).toEqual({ ...base, sets: 4 })
+  })
+
+  it('keeps lone-slot Routine behaviour unchanged when replacing at an index', () => {
+    const S = {
+      routines: [
+        { id: 'r1', name: 'Push', ex: [{ id: LIFT, sets: 3, reps: 8, weight: 60, mode: 'reps' }] },
+      ],
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'r1',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 8, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 8, done: true }] },
+          ],
+        },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 0)).toEqual({ sets: 3, reps: 8, weight: 60, mode: 'reps' })
+  })
+
+  it('is slot-aware in Freestyle and skips Best for duplicate slots', () => {
+    const base = defaultConfig(LIFT, builtIns)
+    const S = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+          ],
+        },
+      ],
+      active: {
+        routineId: null,
+        entries: [
+          { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [] },
+          { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [] },
+        ],
+      },
+    }
+    expect(seedForReplacement(S, LIFT, null, 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+
+    const noOwnHistory = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+          ],
+        },
+      ],
+      active: {
+        routineId: null,
+        entries: [
+          { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [] },
+          { id: LIFT, target: { sets: 3, reps: 12, weight: 40, mode: 'reps' }, sets: [] },
+        ],
+      },
+    }
+    expect(seedForReplacement(noOwnHistory, LIFT, null, 3, 1)).toEqual({ ...base, sets: 3 })
+  })
 })
 
 describe('cleanNote', () => {

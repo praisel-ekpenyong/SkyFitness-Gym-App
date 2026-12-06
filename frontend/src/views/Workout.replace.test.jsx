@@ -176,6 +176,43 @@ describe('Workout unperformed entry replacement', () => {
 
     expect(activeEntries()[0].id).toBe('1003')
   })
+
+  it('seeds from the replaced slot\'s own past Target when the Routine holds the exercise twice', () => {
+    const routineId = 'routine-dup'
+    view = renderWorkoutApp([
+      { id: '1003', target: { sets: 3, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: false }] },
+      { id: '1003', target: { sets: 3, reps: 10, weight: 60 }, sets: [{ w: 60, r: 10, done: false }] },
+    ])
+    act(() => {
+      useStore.getState().update(s => {
+        s.routines = [{
+          id: routineId,
+          name: 'Upper',
+          ex: [
+            { id: '1003', sets: 3, reps: 5, weight: 100 },
+            { id: '1003', sets: 3, reps: 10, weight: 60 },
+          ],
+        }]
+        s.workouts = [
+          {
+            d: '2026-10-01',
+            routineId,
+            entries: [
+              { id: '1003', target: { sets: 3, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] },
+              { id: '1003', target: { sets: 3, reps: 10, weight: 60 }, sets: [{ w: 60, r: 10, done: true }] },
+            ],
+          },
+        ]
+        s.active.routineId = routineId
+      })
+    })
+
+    act(() => { replaceActiveExerciseFlow(1, command => useStore.getState().act(command)) })
+    pickExercise('band squat row')
+
+    expect(sheetField('Reps').value).toBe('10')
+    expect(sheetField('Weight (kg)').value).toBe('60')
+  })
 })
 
 describe('Workout performed entry replacement', () => {
