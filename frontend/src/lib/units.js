@@ -81,7 +81,8 @@ export function resolveSetWeight(set, entry, workout, targetUnit) {
   return normalizeWeight(w, rawUnit, targetUnit)
 }
 
-const PLATE_STEP = { kg: 1.25, lb: 2.5 }
+/** The smallest plate step in each unit (ADR 0028). */
+export const PLATE_STEP = { kg: 1.25, lb: 2.5 }
 
 /**
  * An Increment in another unit (ADR 0028, amended 2026-11-19). An Increment is a plate step, not a measured load:
