@@ -153,4 +153,23 @@ describe('doc count ratchet', () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
+
+  it('checks array-valued test-only-exports-baseline.json counts', () => {
+    const id = 'test-only-exports-baseline.json#*'
+    const root = fixture({
+      line: marker('test-only-exports-baseline.json', '*', '3 hits in 2 files'),
+      recorded: { 'CODING_STANDARDS.md': { [id]: 1 } },
+    })
+    writeFileSync(join(root, 'frontend', 'test-only-exports-baseline.json'), JSON.stringify({
+      'src/lib/a.js': ['one', 'two'],
+      'src/lib/b.js': ['three'],
+    }))
+    try {
+      expect(run(root).status).toBe(0)
+      writeFileSync(join(root, 'CODING_STANDARDS.md'), `${marker('test-only-exports-baseline.json', '*', '2 hits in 2 files')}\n`)
+      expect(run(root).status).toBe(1)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })
