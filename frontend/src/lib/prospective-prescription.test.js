@@ -198,7 +198,8 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     // The last planned Set of the curl unlocks its next load.
     expect(reading.milestone(1, 1)).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
-    // A Set not yet performed has no cue.
+    // A performed Set of the bench cues its reps; the one not yet performed has no cue.
+    expect(reading.milestone(0, 0)).toMatchObject({ kind: 'hit', label: '5/5 reps' })
     expect(reading.milestone(0, 2)).toBeNull()
   })
 

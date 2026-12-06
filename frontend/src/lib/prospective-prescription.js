@@ -172,7 +172,7 @@ export function readProspectivePrescription(active, profile) {
       const reading = items[entryIdx]
       return reading ? evaluateSetMilestone(source[entryIdx], setIdx, { reading }) : null
     },
-    progressionItems: () => sessionProgressionItems(workout, S, { items }),
+    progressionItems: () => sessionProgressionItems(workout, S, items),
     plan: entryIdx => items[entryIdx]?.plan || null
   })
 }
