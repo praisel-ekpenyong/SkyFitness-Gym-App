@@ -157,6 +157,18 @@ describe('check-test-only-exports', () => {
     expect(r.out).not.toContain("'prod'")
   })
 
+  it('flags test-only exports even when a non-test caller uses import * as', () => {
+    project({
+      'src/lib/writes.js': 'export function save() {}\nexport function testOnly() {}\n',
+      'src/sheets/Form.jsx': "import * as writes from '../lib/writes.js'\nexport const run = () => writes.save()\n",
+      'src/lib/writes.test.js': "import { save, testOnly } from './writes.js'\nsave(); testOnly()\n",
+    })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain("'testOnly'")
+    expect(r.out).not.toContain("'save'")
+  })
+
   it('passes the real tree', () => {
     const r = check()
     expect(r.out).toBe('')

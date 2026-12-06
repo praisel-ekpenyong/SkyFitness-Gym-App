@@ -4,8 +4,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const SOURCE_EXT = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
+const SOURCE_EXT = /\.(?:[cm]?js|jsx)$/
+const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?js|jsx)$/
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'android', 'ios', 'public', 'coverage', 'fixtures'])
 const AST_META_KEYS = new Set(['loc', 'start', 'end', 'extra'])
 
@@ -37,10 +37,27 @@ function resolveImport(fromFile, spec) {
   if (!spec.startsWith('.')) return null
   const base = resolve(dirname(fromFile), spec)
   const candidates = [
-    base, `${base}.js`, `${base}.jsx`, `${base}.mjs`, `${base}.ts`, `${base}.tsx`,
+    base, `${base}.js`, `${base}.jsx`, `${base}.mjs`,
     join(base, 'index.js'), join(base, 'index.jsx'),
   ]
   return candidates.find(cand => existsSync(cand) && statSync(cand).isFile()) ?? null
+}
+
+function walkAst(root, visit) {
+  function step(node, parent, grandparent) {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const item of node) step(item, parent, grandparent)
+      return
+    }
+    if (visit(node, parent, grandparent) === false) return
+    for (const [key, value] of Object.entries(node)) {
+      if (!AST_META_KEYS.has(key) && value && typeof value === 'object') {
+        step(value, node, parent)
+      }
+    }
+  }
+  step(root, null, null)
 }
 
 function collectPatternNames(pattern, out) {
@@ -97,38 +114,48 @@ function dynamicImportUsage(node, parent, grandparent) {
   return names ? { spec: arg.value, names, star: false } : { spec: arg.value, names: [], star: true }
 }
 
-function collectDynamicImports(node, found, parent = null, grandparent = null) {
-  if (!node || typeof node !== 'object') return
-  if (Array.isArray(node)) {
-    for (const item of node) collectDynamicImports(item, found, parent, grandparent)
-    return
-  }
-  const usage = dynamicImportUsage(node, parent, grandparent)
-  if (usage) found.push(usage)
-  for (const [key, value] of Object.entries(node)) {
-    if (!AST_META_KEYS.has(key) && value && typeof value === 'object') {
-      collectDynamicImports(value, found, node, parent)
+function collectDynamicImports(program) {
+  const found = []
+  walkAst(program, (node, parent, grandparent) => {
+    const usage = dynamicImportUsage(node, parent, grandparent)
+    if (usage) found.push(usage)
+  })
+  return found
+}
+
+function isNonReferenceIdentifier(node, parent) {
+  if (parent?.type === 'ImportNamespaceSpecifier') return true
+  if (parent?.type === 'MemberExpression' && !parent.computed && parent.property === node) return true
+  return parent?.type === 'ObjectProperty' && !parent.computed && !parent.shorthand && parent.key === node
+}
+
+function namespaceUsage(program, localName) {
+  const names = []
+  let star = false
+  walkAst(program, (node, parent) => {
+    if (node.type !== 'Identifier' || node.name !== localName) return true
+    if (isNonReferenceIdentifier(node, parent)) return true
+    if (parent?.type === 'MemberExpression' && !parent.computed && parent.object === node && parent.property.type === 'Identifier') {
+      names.push(parent.property.name)
+      return true
     }
-  }
+    star = true
+    return false
+  })
+  return { names: star ? [] : names, star }
 }
 
-function namedImportUsage(node) {
+function specifierUsage(program, node, isNamespace, readName) {
   const names = []
   let star = false
   for (const s of node.specifiers) {
-    if (s.type === 'ImportNamespaceSpecifier') star = true
-    else if (s.type === 'ImportDefaultSpecifier') names.push('default')
-    else if (s.type === 'ImportSpecifier') names.push(s.imported.name ?? s.imported.value)
-  }
-  return { spec: node.source.value, names, star }
-}
-
-function namedReexportUsage(node) {
-  const names = []
-  let star = false
-  for (const s of node.specifiers) {
-    if (s.type === 'ExportNamespaceSpecifier') star = true
-    else names.push(s.local.name ?? s.local.value)
+    if (isNamespace(s)) {
+      const ns = s.type === 'ImportNamespaceSpecifier' ? namespaceUsage(program, s.local.name) : { names: [], star: true }
+      star ||= ns.star
+      names.push(...ns.names)
+    } else {
+      names.push(readName(s))
+    }
   }
   return { spec: node.source.value, names, star }
 }
@@ -136,12 +163,22 @@ function namedReexportUsage(node) {
 function staticImportsOf(program) {
   const usages = []
   for (const node of program.body) {
-    if (node.type === 'ImportDeclaration' && node.importKind !== 'type') {
-      usages.push(namedImportUsage(node))
+    if (node.type === 'ImportDeclaration') {
+      usages.push(specifierUsage(
+        program,
+        node,
+        s => s.type === 'ImportNamespaceSpecifier',
+        s => (s.type === 'ImportDefaultSpecifier' ? 'default' : (s.imported.name ?? s.imported.value)),
+      ))
     } else if (node.type === 'ExportAllDeclaration' && node.source) {
       usages.push({ spec: node.source.value, names: [], star: true })
     } else if (node.type === 'ExportNamedDeclaration' && node.source) {
-      usages.push(namedReexportUsage(node))
+      usages.push(specifierUsage(
+        program,
+        node,
+        s => s.type === 'ExportNamespaceSpecifier',
+        s => s.local.name ?? s.local.value,
+      ))
     }
   }
   return usages
@@ -197,8 +234,7 @@ function analyze(root) {
 
     if (file.startsWith(libDir) && !isTest) exportsByFile.set(rel, collectExports(program))
 
-    const usages = staticImportsOf(program)
-    collectDynamicImports(program, usages)
+    const usages = [...staticImportsOf(program), ...collectDynamicImports(program)]
     for (const { spec, names, star } of usages) {
       const target = resolveImport(file, spec)
       if (target?.startsWith(libDir)) {
