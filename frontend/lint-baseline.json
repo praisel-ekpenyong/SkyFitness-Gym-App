@@ -141,9 +141,9 @@
     "eslint/complexity": 2
   },
   "src/lib/stats-selectors.js": {
-    "eslint/complexity": 4,
+    "eslint/complexity": 3,
     "unicorn/no-array-reverse": 2,
-    "unicorn/no-array-sort": 2
+    "unicorn/no-array-sort": 1
   },
   "src/lib/streak.js": {
     "unicorn/no-array-sort": 1
