@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'r
 import { useStore } from './store/useStore.js'
 import { ACCENTS } from './lib/format.js'
 import { todayISO } from './lib/dates.js'
+import { catalogueOf } from './lib/catalogue.js'
 import { t } from './lib/i18n.js'
 import { setLang, useLang } from './platform/i18n.js'
 import { setNav } from './platform/nav.js'
@@ -38,7 +39,10 @@ function applyPrefs(theme, accent) {
 
 // Kept out of Shell: the React Compiler cannot compile a dynamic import().
 const warmExerciseArt = () => import('./platform/media-warm.js')
-  .then(m => m.warmArt(m.exercisesToWarm(useStore.getState().S, todayISO())))
+  .then(m => {
+    const { S } = useStore.getState()
+    return m.warmArt(m.exercisesToWarm(S, todayISO()), catalogueOf(S.customEx))
+  })
   .catch(() => {})
 
 function Shell() {

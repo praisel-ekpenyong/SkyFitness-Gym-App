@@ -6,7 +6,7 @@ import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
-import { exOr } from '../lib/exercises.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { bwSheet, goalSheet } from './bodyweight.jsx'
 import { dayOverrideSheet, dayAssignSheet } from './schedule.jsx'
 import { glyphPicker } from './routine.jsx'
@@ -29,7 +29,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ex = () => exOr('0025')
+const ex = () => catalogueOf([]).get('0025')
 const workout = { id: 'w1', d: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, entries: [] }
 
 const activeWorkout = () => useStore.getState().update(s => {

@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
-import { exOr } from '../lib/exercises.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { exLine } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { routineView } from '../lib/routines.js'
@@ -31,6 +31,7 @@ export default function RoutineEdit() {
   const toggleLink = i => actRoutine({ type: 'toggleSuperset', routineId: id, index: i - 1 })
 
   const view = routineView(r)
+  const catalogue = catalogueOf(S.customEx)
 
   return <div className="narrow routine-edit">
     <h1 className="sr-only">{r.name}</h1>
@@ -44,7 +45,7 @@ export default function RoutineEdit() {
     </div>
 
     {view.entries.length > 0 && (() => {
-      const load = loadOfRoutine(r)
+      const load = loadOfRoutine(r, catalogue)
       const { worked } = rankOf(load)
       return <section className="card rt-cover">
         <div className="rt-cover-text">
@@ -67,7 +68,7 @@ export default function RoutineEdit() {
     </div>
 
     {view.entries.length ? <div className="list">{view.entries.map((item, i) => {
-      const ex = exOr(item.id)
+      const ex = catalogue.getOrUnknown(item.id)
       return <div key={item.rowId}>
         {item.isFirstInSuperset && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
         <div className={'item rt-ex' + (item.inSuperset ? ' in-ss' : '')} onClick={() => {
@@ -94,7 +95,7 @@ export default function RoutineEdit() {
           <Thumb ex={ex} />
           <div className="grow">
             <div className="tt capitalize">{ex.n}</div>
-            <div className="ss">{exLine(item, S.unit)}</div>
+            <div className="ss">{exLine(item, S.unit, catalogue)}</div>
             {item.hasNote && <div className="small dim rt-note"><Icon name="clipboard" size={13} /><span>{item.notes}</span></div>}
           </div>
           <div className="rt-tools">

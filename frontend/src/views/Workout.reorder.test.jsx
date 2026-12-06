@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { exOr } from '../lib/exercises.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { ReorderExercisesSheet } from '../sheets/edit-workout.jsx'
 import { buttonNamed } from '../test/sheet-host.jsx'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
@@ -29,12 +29,12 @@ const sheet = () => document.querySelector('[role="dialog"]')
 
 /** The reorder sheet's control that jumps to an exercise: the button named for it. */
 function jumpButton(exId) {
-  return buttonNamed(sheet(), exOr(exId).n)
+  return buttonNamed(sheet(), catalogueOf([]).get(exId).n)
 }
 
 /** The reorder sheet's move button for an exercise, `dir` 'up' or 'down'. */
 function moveButton(exId, dir) {
-  return buttonNamed(sheet(), `Move ${exOr(exId).n} ${dir}`)
+  return buttonNamed(sheet(), `Move ${catalogueOf([]).get(exId).n} ${dir}`)
 }
 
 /**

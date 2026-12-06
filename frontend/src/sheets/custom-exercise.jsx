@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EXIDX, allExercises } from '../lib/exercises.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { sentenceCase } from '../lib/format.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
 import { t } from '../lib/i18n.js'
@@ -38,7 +38,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
     const trimmedName = name.trim()
     if (!trimmedName) { toast(t('Give it a name')); return }
     if (!primary) { toast(t('Pick a primary muscle')); return }
-    const dup = allExercises(S()).find(e => e.n.toLowerCase() === trimmedName.toLowerCase() && e.id !== (existing || {}).id)
+    const dup = catalogueOf(S().customEx).all().find(e => e.n.toLowerCase() === trimmedName.toLowerCase() && e.id !== (existing || {}).id)
     if (dup) { toast(t('“{0}” already exists', dup.n)); return }
     const trimmedDesc = desc.trim().slice(0, 1000)
     const finalSm = primary === 'cardio' ? [] : secondaries
@@ -52,7 +52,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
     })
     close()
     toast(existing ? t('Saved') : t('“{0}” created', trimmedName))
-    if (onDone) onDone(EXIDX[id])
+    if (onDone) onDone(catalogueOf(S().customEx).get(id))
   }
 
   return <>

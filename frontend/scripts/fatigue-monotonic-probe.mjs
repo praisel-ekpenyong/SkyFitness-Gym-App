@@ -1,4 +1,7 @@
 import { FATIGUE_SCAN_MS, fatigueOf } from '../src/lib/recovery.js'
+import { catalogueOf } from '../src/lib/catalogue.js'
+
+const builtIns = catalogueOf([])
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -32,9 +35,9 @@ for (let historyIndex = 0; historyIndex < 100; historyIndex += 1) {
     return workout(BASE - ageHours * HOUR, weight, count)
   })
 
-  let previous = fatigueOf(history, BASE).chest
+  let previous = fatigueOf(history, BASE, builtIns).chest
   for (let hour = 1; hour <= 1080; hour += 1) {
-    const current = fatigueOf(history, BASE + hour * HOUR).chest
+    const current = fatigueOf(history, BASE + hour * HOUR, builtIns).chest
     const increase = current - previous
     largestIncrease = Math.max(largestIncrease, increase)
     if (increase > 1e-12) {
@@ -46,9 +49,9 @@ for (let historyIndex = 0; historyIndex < 100; historyIndex += 1) {
     comparisons += 1
   }
 
-  const beforeDeletion = fatigueOf(history, BASE)
+  const beforeDeletion = fatigueOf(history, BASE, builtIns)
   for (let deleted = 0; deleted < history.length; deleted += 1) {
-    const afterDeletion = fatigueOf(history.filter((_, index) => index !== deleted), BASE)
+    const afterDeletion = fatigueOf(history.filter((_, index) => index !== deleted), BASE, builtIns)
     for (const [slug, before] of Object.entries(beforeDeletion)) {
       if (afterDeletion[slug] > before + Number.EPSILON) {
         throw new Error(
@@ -64,9 +67,9 @@ for (let historyIndex = 0; historyIndex < 100; historyIndex += 1) {
 if (comparisons !== 108000) throw new Error(`expected 108000 comparisons, got ${comparisons}`)
 
 const today = workout(BASE, 100, 5)
-const baseline = fatigueOf([today], BASE).chest
+const baseline = fatigueOf([today], BASE, builtIns).chest
 for (const oldImport of [workout(BASE - 90 * DAY, 140, 10), workout(BASE - 90 * DAY, 100, 20)]) {
-  if (fatigueOf([oldImport, today], BASE).chest !== baseline) {
+  if (fatigueOf([oldImport, today], BASE, builtIns).chest !== baseline) {
     throw new Error('an import older than the scan changed current fatigue')
   }
 }
@@ -78,11 +81,12 @@ const deletionHistory = [
   workout(BASE - DAY, 60, 4),
   workout(BASE, 120, 10),
 ]
-const beforePinnedDeletion = fatigueOf(deletionHistory, BASE)
+const beforePinnedDeletion = fatigueOf(deletionHistory, BASE, builtIns)
 for (let deleted = 0; deleted < deletionHistory.length; deleted += 1) {
   const afterDeletion = fatigueOf(
     deletionHistory.filter((_, index) => index !== deleted),
     BASE,
+    builtIns,
   )
   for (const [slug, before] of Object.entries(beforePinnedDeletion)) {
     if (afterDeletion[slug] > before + Number.EPSILON) {

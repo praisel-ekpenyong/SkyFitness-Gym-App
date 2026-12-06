@@ -1,4 +1,5 @@
-import { exerciseFor, isCardio } from './exercises.js'
+import { isCardio } from './exercises.js'
+import { exerciseFor } from './catalogue.js'
 import { MUSCLES, muscleWeightsOf, lastTrainedByMuscle } from './muscles.js'
 import { isWorkSet, isPerformed } from './workout-sets.js'
 import { workoutTimestamp, DAY_MS } from './dates.js'
@@ -12,6 +13,7 @@ import { FORMULAS, REP_CAP } from './onerm.js'
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
 /** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /**
  * @typedef {{
  *   bodyweightKg?: number | null,
@@ -195,14 +197,15 @@ function loadKgFor(ex, entry, set, workout, opts = {}) {
 
 /**
  * @param {Workout} workout
+ * @param {Catalogue} catalogue
  * @param {RecoveryOpts} [opts={}]
  * @returns {Map<string, number>}
  */
-function session1RMs(workout, opts = {}) {
+function session1RMs(workout, catalogue, opts = {}) {
   /** @type {Map<string, number>} */
   const best = new Map()
   for (const entry of workout?.entries || []) {
-    const ex = exerciseFor(entry)
+    const ex = exerciseFor(entry, catalogue)
     for (const set of entry.sets || []) {
       const load = loadKgFor(ex, entry, set, workout, opts)
       const reps = set.r ?? 0
@@ -241,15 +244,16 @@ function setTonnage(ex, entry, set, workout, oneRm, opts = {}) {
 
 /**
  * @param {Workout} workout
+ * @param {Catalogue} catalogue
  * @param {RecoveryOpts} [opts={}]
  * @returns {Record<string, number>}
  */
-function sessionTonnages(workout, opts = {}) {
+function sessionTonnages(workout, catalogue, opts = {}) {
   const sums = emptyMuscleMap(0)
-  const oneRms = session1RMs(workout, opts)
+  const oneRms = session1RMs(workout, catalogue, opts)
   for (const entry of workout?.entries || []) {
-    const ex = exerciseFor(entry)
-    const weights = muscleWeightsOf(entry)
+    const ex = exerciseFor(entry, catalogue)
+    const weights = muscleWeightsOf(entry, catalogue)
     for (const set of entry.sets || []) {
       if (!isPerformed(set) || !isWorkSet(set)) continue
       const measured = setTonnage(ex, entry, set, workout, oneRms.get(entry.id), opts)
@@ -265,10 +269,11 @@ function sessionTonnages(workout, opts = {}) {
 /**
  * @param {Workout[]} workouts
  * @param {number} current
+ * @param {Catalogue} catalogue
  * @param {RecoveryOpts} [opts={}]
  * @returns {Record<string, FatigueEvent[]>}
  */
-function fatigueStimuli(workouts, current, opts = {}) {
+function fatigueStimuli(workouts, current, catalogue, opts = {}) {
   const cutoff = current - FATIGUE_SCAN_MS
   const ordered = (workouts || [])
     .map((workout, index) => ({ workout, index, timestamp: workoutTimestamp(workout) }))
@@ -279,7 +284,7 @@ function fatigueStimuli(workouts, current, opts = {}) {
   const byMuscle = Object.fromEntries(MUSCLES.map(slug => [slug, []]))
 
   for (const { workout, timestamp } of ordered) {
-    const sums = sessionTonnages(workout, opts)
+    const sums = sessionTonnages(workout, catalogue, opts)
     for (const slug of MUSCLES) {
       const stimulus = sums[slug]
       if (!(stimulus > 0)) continue
@@ -316,14 +321,15 @@ function fatigueValue(events, now) {
  * Per-muscle accumulated fatigue score in `[0, 1)`.
  * @param {Workout[]} workouts
  * @param {number} now
+ * @param {Catalogue} catalogue
  * @param {RecoveryOpts} [opts={}]
  * @returns {Record<string, number>}
  */
-export function fatigueOf(workouts, now, opts = {}) {
+export function fatigueOf(workouts, now, catalogue, opts = {}) {
   const current = Number(now)
   const result = emptyMuscleMap(0)
   if (!Number.isFinite(current)) return result
-  const byMuscle = fatigueStimuli(workouts, current, opts)
+  const byMuscle = fatigueStimuli(workouts, current, catalogue, opts)
   for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug], current)
   return result
 }
@@ -332,12 +338,13 @@ export function fatigueOf(workouts, now, opts = {}) {
  * Per-muscle retained strength fraction in `[0.5, 1]`.
  * @param {Workout[]} workouts
  * @param {number} now
+ * @param {Catalogue} catalogue
  * @param {RecoveryOpts} [opts={}]
  * @returns {Record<string, number>}
  */
-export function strengthOf(workouts, now, opts = {}) {
+export function strengthOf(workouts, now, catalogue, opts = {}) {
   const current = Number(now)
-  const latest = lastTrainedByMuscle(workouts)
+  const latest = lastTrainedByMuscle(workouts, catalogue)
 
   const result = emptyMuscleMap(STRENGTH_FLOOR)
   if (!Number.isFinite(current)) return result
@@ -360,11 +367,12 @@ export function strengthOf(workouts, now, opts = {}) {
 /**
  * @param {Workout[]} workouts
  * @param {number} now
+ * @param {Catalogue} catalogue
  * @param {RecoveryOpts} [opts={}]
  * @returns {string[]}
  */
-export function fatiguedMuscles(workouts, now, opts = {}) {
-  return Object.entries(fatigueOf(workouts, now, opts))
+export function fatiguedMuscles(workouts, now, catalogue, opts = {}) {
+  return Object.entries(fatigueOf(workouts, now, catalogue, opts))
     .filter(([, value]) => value > FATIGUE_THRESHOLD_FATIGUED)
     .map(([slug]) => slug)
 }
@@ -372,11 +380,12 @@ export function fatiguedMuscles(workouts, now, opts = {}) {
 /**
  * @param {Workout[]} workouts
  * @param {number} now
+ * @param {Catalogue} catalogue
  * @param {RecoveryOpts} [opts={}]
  * @returns {string[]}
  */
-export function detrainedMuscles(workouts, now, opts = {}) {
-  return Object.entries(strengthOf(workouts, now, opts))
+export function detrainedMuscles(workouts, now, catalogue, opts = {}) {
+  return Object.entries(strengthOf(workouts, now, catalogue, opts))
     .filter(([, value]) => value < 1)
     .map(([slug]) => slug)
 }

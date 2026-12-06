@@ -1,26 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { EXIDX } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
+
+const builtIns = catalogueOf([])
 
 describe('exercise search', () => {
   it('matches keyword search across name, target, canonical muscles, secondary muscles, and equipment', async () => {
     const { matchesExerciseSearch } = await import('./exercise-search.js')
-    const bench = EXIDX['0025']
+    const bench = builtIns.get('0025')
 
     expect(matchesExerciseSearch(bench, '')).toBe(true)
     expect(matchesExerciseSearch(bench, 'bench')).toBe(true)
     expect(matchesExerciseSearch(bench, 'barbell')).toBe(true)
     expect(matchesExerciseSearch(bench, 'chest')).toBe(true)
     expect(matchesExerciseSearch(bench, 'triceps')).toBe(true)
-    expect(matchesExerciseSearch('0025', 'deltoids')).toBe(true)
+    expect(matchesExerciseSearch(builtIns.get('0025'), 'deltoids')).toBe(true)
     expect(matchesExerciseSearch(bench, 'squat')).toBe(false)
   })
 
   it('extracts matching secondary muscle slug for search queries', async () => {
     const { secondaryMatchForQuery } = await import('./exercise-search.js')
-    const bench = EXIDX['0025']
+    const bench = builtIns.get('0025')
 
     expect(secondaryMatchForQuery(bench, 'triceps')).toBe('triceps')
-    expect(secondaryMatchForQuery('0025', 'triceps')).toBe('triceps')
+    expect(secondaryMatchForQuery(builtIns.get('0025'), 'triceps')).toBe('triceps')
     expect(secondaryMatchForQuery(bench, 'delts')).toBe('front-delts')
     expect(secondaryMatchForQuery(bench, 'bench')).toBeNull()
     expect(secondaryMatchForQuery(bench, 'chest')).toBeNull()
@@ -62,7 +64,7 @@ describe('tokenized catalogue search & normalization', () => {
 
   it('matches exercises out of order, across attributes, and with hyphen normalization', async () => {
     const { matchesExerciseSearch } = await import('./exercise-search.js')
-    const bench = EXIDX['0025']
+    const bench = builtIns.get('0025')
 
     expect(matchesExerciseSearch(bench, 'bench barbell')).toBe(true)
     expect(matchesExerciseSearch(bench, 'press barbell bench')).toBe(true)
@@ -96,7 +98,7 @@ describe('tokenized catalogue search & normalization', () => {
 
   it('attributes secondary muscles on tokenized queries while suppressing title and primary hits', async () => {
     const { secondaryMatchForQuery } = await import('./exercise-search.js')
-    const bench = EXIDX['0025']
+    const bench = builtIns.get('0025')
 
     expect(secondaryMatchForQuery(bench, 'bench triceps')).toBe('triceps')
     expect(secondaryMatchForQuery(bench, 'triceps bench')).toBe('triceps')

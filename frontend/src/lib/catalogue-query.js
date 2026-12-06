@@ -1,4 +1,5 @@
-import { allExercises, equipmentOf } from './exercises.js'
+import { equipmentOf } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import {
   isSecondaryMuscleMatch,
   matchesMuscleFilter,
@@ -71,7 +72,7 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
   const usage = usageMap(safeProfile)
   const kind = scope?.kind || 'all'
   const muscle = scope?.kind === 'muscle' ? resolveMuscleSlug(scope.muscle) : null
-  const catalogue = allExercises({ customEx: Array.isArray(safeProfile.customEx) ? safeProfile.customEx : [] })
+  const catalogue = catalogueOf(Array.isArray(safeProfile.customEx) ? safeProfile.customEx : null).all()
   const catalogueOrder = new Map(catalogue.map((ex, idx) => [ex.id, idx]))
   const searchTokens = tokenizeSearchQuery(search)
 

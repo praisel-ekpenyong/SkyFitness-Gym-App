@@ -2,7 +2,6 @@
 import { create } from 'zustand'
 import { produce, setAutoFreeze } from 'immer'
 import { localTZ } from '../lib/dates.js'
-import { registerCustom } from '../lib/exercises.js'
 import { MOBILE, syncReminder } from '../platform/mobile.js'
 import { SEED_PLAN } from '../lib/env.js'
 import { seedPlanInto } from '../lib/plans/seed.js'
@@ -35,11 +34,9 @@ export function sanitizeDisplayName(v) {
 
 export const useStore = create((set, get) => {
   const initial = loadState()
-  registerCustom(initial.S.customEx)
 
   const persist = S => {
     if (get().newerProfile) return
-    registerCustom(S.customEx)
     let blocked = false
     try {
       blocked = save(S) === false
@@ -56,9 +53,7 @@ export const useStore = create((set, get) => {
     const incomingTs = Number(incoming?._ts) || 0
     const currentTs = Number(current?._ts) || 0
     if (incomingTs > currentTs) {
-      const normalized = normalizeAtEdge(incoming)
-      registerCustom(normalized.customEx)
-      set({ S: normalized })
+      set({ S: normalizeAtEdge(incoming) })
     }
   })
 

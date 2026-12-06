@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOf, exerciseFor } from './catalogue.js'
 import { EXDB, EXIDX } from './exercises.js'
 
 const BUILT_IN = EXDB[0].id
@@ -13,7 +13,7 @@ describe('catalogueOf', () => {
     expect(catalogueOf(null)).toBe(catalogueOf(undefined))
   })
 
-  it('finds built-ins and customs, and does not need registerCustom', () => {
+  it('finds built-ins and customs from the custom list alone', () => {
     const cat = catalogueOf([custom('c1')])
     expect(cat.get(BUILT_IN)).toBe(EXIDX[BUILT_IN])
     expect(cat.get('c1')?.n).toBe('Mine c1')
@@ -69,5 +69,29 @@ describe('catalogueOf', () => {
     expect(cat.isBodyweight('dip')).toBe(true)
     expect(cat.isBodyweight(custom('x', { eq: 'body weight' }))).toBe(true)
     expect(cat.isBodyweight('run')).toBe(false)
+  })
+
+  it('stands in an Unknown exercise for an id it cannot find', () => {
+    const builtIns = catalogueOf([])
+    expect(builtIns.getOrUnknown('0001').n).toBe('3/4 sit-up')
+    const unknown = builtIns.getOrUnknown('unknown-999')
+    expect(unknown.id).toBe('unknown-999')
+    expect(unknown.missing).toBe(true)
+    expect(unknown.n).toBe('Unknown exercise')
+  })
+
+  describe('exerciseFor', () => {
+    const cat = catalogueOf([custom('c1')])
+    it("resolves an entry's id, a custom one included", () => {
+      expect(exerciseFor({ id: BUILT_IN, sets: [] }, cat)).toBe(EXIDX[BUILT_IN])
+      expect(exerciseFor({ id: 'c1' }, cat)?.n).toBe('Mine c1')
+    })
+    it("falls back to the entry's embedded exercise, then the entry itself", () => {
+      const embedded = { id: 'gone', n: 'Embedded' }
+      expect(exerciseFor({ id: 'gone', exercise: embedded }, cat)).toBe(embedded)
+      const bare = { id: 'gone', tg: 'pectorals' }
+      expect(exerciseFor(bare, cat)).toBe(bare)
+      expect(exerciseFor(null, cat)).toBeNull()
+    })
   })
 })

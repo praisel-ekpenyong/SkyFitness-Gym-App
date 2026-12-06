@@ -1,7 +1,7 @@
 import { assertClock } from './dates.js'
 import { isPerformed } from './workout-sets.js'
 import { loadRecords, e1rmRecords } from './training-log.js'
-import { EXIDX } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
 import { diffRoutineWithSession } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
@@ -85,10 +85,14 @@ export function completeActiveSession(S) {
     }
   }
 
+  const catalogue = catalogueOf(S.customEx)
   const w = buildCompletedWorkout(A, {
     end: Date.now(),
     unit: A.unit || profileUnit(S),
-    snapshotFor: en => (EXIDX[en.id]?.custom ? exerciseMuscleSnapshot(EXIDX[en.id]) : null),
+    snapshotFor: en => {
+      const ex = catalogue.get(en.id)
+      return ex?.custom ? exerciseMuscleSnapshot(ex) : null
+    },
     profile: S,
   })
 

@@ -6,6 +6,7 @@ import { fmtDate } from '../lib/dates.js'
 import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
 import { S, update, ui, toast } from './store-helpers.js'
+import { catalogueOf } from '../lib/catalogue.js'
 
 export function ImportSummary({ parsed, close }) {
   const st = useStore(s => s.S)
@@ -95,7 +96,7 @@ export function importFromApp(file, onDone) {
   const rd = new FileReader()
   rd.onload = () => {
     let parsed
-    try { parsed = parseImport(String(rd.result), { unit: S().unit }) }
+    try { parsed = parseImport(String(rd.result), catalogueOf(S().customEx), { unit: S().unit }) }
     catch (e) { toast(t('Could not read that file')); return }
     if (parsed.error === 'empty') { toast(t('That file is empty')); return }
     if (parsed.error) { toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
