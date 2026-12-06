@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
-import { catalogueOf, missingExercise } from '../lib/catalogue.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { exLine } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { routineView } from '../lib/routines.js'
@@ -68,7 +68,7 @@ export default function RoutineEdit() {
     </div>
 
     {view.entries.length ? <div className="list">{view.entries.map((item, i) => {
-      const ex = catalogue.get(item.id) ?? missingExercise(item.id)
+      const ex = catalogue.getOrUnknown(item.id)
       return <div key={item.rowId}>
         {item.isFirstInSuperset && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
         <div className={'item rt-ex' + (item.inSuperset ? ' in-ss' : '')} onClick={() => {

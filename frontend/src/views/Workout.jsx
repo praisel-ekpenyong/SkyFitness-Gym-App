@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf, missingExercise } from '../lib/catalogue.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
 import { freestyleConfig, defaultConfig, modeOf, isBw, isPerSide, sideReps, repStep } from '../lib/workout-model.js'
 import { setLabel } from '../lib/set-label.js'
@@ -71,7 +71,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const entry = S.active.entries[entryIdx]
   const prospective = readProspectivePrescription(S.active, S)
   const catalogue = catalogueOf(S.customEx)
-  const ex = catalogue.get(entry.id) ?? missingExercise(entry.id)
+  const ex = catalogue.getOrUnknown(entry.id)
   const mode = modeOf({ ...(entry.target || {}), id: entry.id }, catalogue)
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
