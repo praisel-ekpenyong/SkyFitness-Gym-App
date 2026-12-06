@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
-import { freestyleConfig, defaultConfig, modeOf, isBw, isPerSide, sideReps, repStep } from '../lib/workout-model.js'
+import { freestyleConfig, defaultConfig, isBw, isPerSide, sideReps, repStep } from '../lib/workout-model.js'
 import { setLabel } from '../lib/set-label.js'
 import { EFFORT, effortOf, stepEffort, capEffort, floorEffort } from '../lib/effort.js'
 import { sessionView } from '../lib/active-workout.js'
@@ -25,7 +25,7 @@ import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.jsx'
 import { Button, Check, NumberField, dotted } from '../components/ui.jsx'
 import { glyphOf } from '../lib/glyphs.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { plannedMode, isWarmupRow } from '../lib/set-row.js'
 import { prescriptionIcon, prescriptionStyle } from '../lib/progression.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { primaryMuscleName } from '../lib/muscles.js'
@@ -73,7 +73,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const prospective = readProspectivePrescription(S.active, S)
   const catalogue = catalogueOf(S.customEx)
   const ex = catalogue.getOrUnknown(entry.id)
-  const mode = modeOf({ ...(entry.target || {}), id: entry.id }, catalogue)
+  const mode = plannedMode(entry, catalogue)
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
   const last = lastSession(S, entry.id)

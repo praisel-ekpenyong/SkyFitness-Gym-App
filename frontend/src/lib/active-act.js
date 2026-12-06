@@ -10,7 +10,8 @@ import {
 import { toggleActiveSet } from './active-toggle.js'
 import { completeActiveSession } from './active-finish.js'
 import { sessionView } from './session-view.js'
-import { setsDone, ROW_DEFAULTS } from './workout-model.js'
+import { setsDone } from './workout-model.js'
+import { ROW_DEFAULTS } from './set-row.js'
 import { catalogueOf } from './catalogue.js'
 
 /** @typedef {import('./types.js').Profile} Profile */

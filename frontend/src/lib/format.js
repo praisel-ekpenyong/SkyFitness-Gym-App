@@ -1,5 +1,6 @@
 import { dateLocale, t } from './i18n-core.js'
-import { modeOf, isBw, isPerSide, sideReps, ROW_DEFAULTS } from './workout-model.js'
+import { isBw, isPerSide, sideReps } from './workout-model.js'
+import { plannedMode, ROW_DEFAULTS } from './set-row.js'
 
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').Unit} Unit */
@@ -93,7 +94,7 @@ export function fmtElapsed(sec) {
  * @returns {string}
  */
 export function exLine(cfg, unit, catalogue) {
-  const mode = modeOf(cfg, catalogue)
+  const mode = plannedMode(cfg, catalogue)
   const n = cfg.sets || 1
   const load = cfg.weight ? ' · ' + (isBw(cfg, catalogue) ? fmtSigned(cfg.weight) : fmtNum(cfg.weight)) + ' ' + unit : ''
   if (mode === 'cardio') {

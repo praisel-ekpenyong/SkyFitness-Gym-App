@@ -1,7 +1,7 @@
 import { isCardio } from './exercises.js'
 import { exerciseFor } from './catalogue.js'
 import { MUSCLES, muscleWeightsOf, lastTrainedByMuscle } from './muscles.js'
-import { isWorkSet, isPerformed } from './workout-sets.js'
+import { isWorkSet, isPerformed } from './set-row.js'
 import { workoutTimestamp, DAY_MS } from './dates.js'
 import { normalizeWeight } from './units.js'
 import { FORMULAS, REP_CAP } from './onerm.js'

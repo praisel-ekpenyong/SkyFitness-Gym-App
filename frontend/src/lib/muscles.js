@@ -1,6 +1,5 @@
 
-import { hasWorkSet } from './workout-model.js'
-import { doneWorkSets } from './workout-sets.js'
+import { hasWorkSet, doneWorkSets } from './set-row.js'
 import { smOf, mgOf, isCardio } from './exercises.js'
 import { exerciseFor } from './catalogue.js'
 import { workoutTimestamp } from './dates.js'

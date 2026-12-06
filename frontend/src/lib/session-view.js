@@ -1,6 +1,6 @@
 import { supersetUnits } from './supersetFlow.js'
-import { sessionProgress, isWarmupRow } from './workout-model.js'
-import { workSets, doneWorkSets, isPerformed } from './workout-sets.js'
+import { sessionProgress } from './workout-model.js'
+import { isWarmupRow, workSets, doneWorkSets, isPerformed } from './set-row.js'
 
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
 /** @typedef {import('./types.js').Entry} Entry */

@@ -72,12 +72,12 @@ Entry: `{ id, target: ExCfg, sets: [Set], plan?, topW?, asked?, n?, muscleSnapsh
 - `topW` — legacy confirmed working weight. Neither a finished Workout (ADR 0020) nor a CSV import writes it; Workouts saved or imported earlier keep theirs, and Best still reads it when present.
 - `n` — frozen name for deleted custom exercises; `muscleSnapshot` — frozen muscle map of a custom exercise, so history survives its edit or deletion. Built-in exercises have none: catalogue corrections re-attribute past sessions on purpose (ADR 0025).
 
-Set shape varies by logged mode (`modeForSet` in `lib/workout-sets.js` resolves explicit `phase`/`mode` → unit token → field presence):
+Set shape varies by logged mode (`loggedMode` in `lib/set-row.js` resolves explicit `phase`/`mode` → unit token → field presence):
 - reps: `{ w, r, done, rir?/rpe? }`
 - time: `{ sec, w, done }`
 - cardio: `{ min, speed, done }`
 
-Warm-up rows carry `phase: 'warmup'`; rows written before ADR 0027 may carry `warmup: true`, and `admit` upgrades them on the way into the Profile. `isWarmupRow` reads the phase only. Optional effort/weight fields are key-**deleted** when cleared, not set to null — cleared ≠ zero, and backups stay minimal. Row shape and fallback defaults (`20 min` / `8 km/h` / `45 sec` / `3×10`) live once in `lib/workout-model.js` as `ROW_DEFAULTS`/`SETS_DEFAULTS` behind `makeRow(mode,target,{prev,warmup})` — see [ADR 0007](adr/0007-row-construction-single-home.md); `buildSets`, `insertWarmupRow`, `Workout addSet` and the `applyPrescription` growth path all delegate there, and the superset `hasWork`/`setProgressHighWater` path counts work sets only (`!isWarmupRow`).
+Warm-up rows carry `phase: 'warmup'`; rows written before ADR 0027 may carry `warmup: true`, and `admit` upgrades them on the way into the Profile. `isWarmupRow` reads the phase only. Optional effort/weight fields are key-**deleted** when cleared, not set to null — cleared ≠ zero, and backups stay minimal. Row shape and fallback defaults (`20 min` / `8 km/h` / `45 sec` / `3×10`) live once in `lib/set-row.js` as `ROW_DEFAULTS`/`SETS_DEFAULTS` behind `makeRow(mode,target,{prev,warmup})` — see [ADR 0007](adr/0007-row-construction-single-home.md); `buildSets` (in `lib/workout-model.js`), `insertWarmupRow`, `Workout addSet` and the `applyPrescription` growth path all delegate there, and the superset `hasWork`/`setProgressHighWater` path counts work sets only (`!isWarmupRow`).
 
 ## Persistence protocol
 
