@@ -1,0 +1,177 @@
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, describe, expect, it } from 'vitest'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const script = join(here, 'check-test-only-exports.mjs')
+
+let root
+afterEach(() => { if (root) rmSync(root, { recursive: true, force: true }); root = undefined })
+
+function project(files, baseline = {}) {
+  root = mkdtempSync(join(tmpdir(), 'test-only-exports-'))
+  for (const [rel, content] of Object.entries(files)) {
+    const full = join(root, rel)
+    mkdirSync(dirname(full), { recursive: true })
+    writeFileSync(full, content)
+  }
+  if (baseline !== undefined) {
+    writeFileSync(join(root, 'test-only-exports-baseline.json'), JSON.stringify(baseline, null, 2) + '\n')
+  }
+  return root
+}
+
+function check(...args) {
+  const target = root ? ['--root', root] : []
+  const r = spawnSync(process.execPath, [script, ...target, ...args], { encoding: 'utf8' })
+  return { code: r.status, out: r.stdout + r.stderr }
+}
+
+const baseline = () => JSON.parse(readFileSync(join(root, 'test-only-exports-baseline.json'), 'utf8'))
+
+describe('check-test-only-exports', () => {
+  it('fails when a lib/ export is imported only from a test file', () => {
+    project({
+      'src/lib/math.js': 'export function add(a, b) { return a + b }\nexport function helper(x) { return x * 2 }\n',
+      'src/views/App.jsx': "import { add } from '../lib/math.js'\nexport default () => add(1, 2)\n",
+      'src/lib/math.test.js': "import { add, helper } from './math.js'\nadd(1, helper(2))\n",
+    })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain('src/lib/math.js')
+    expect(r.out).toContain('helper')
+    expect(r.out).not.toContain('add')
+  })
+
+  it('passes when the baseline records the test-only exports', () => {
+    project({
+      'src/lib/math.js': 'export function add(a, b) { return a + b }\nexport function helper(x) { return x * 2 }\n',
+      'src/views/App.jsx': "import { add } from '../lib/math.js'\nexport default () => add(1, 2)\n",
+      'src/lib/math.test.js': "import { add, helper } from './math.js'\nadd(1, helper(2))\n",
+    }, { 'src/lib/math.js': ['helper'] })
+    const r = check()
+    expect(r.code).toBe(0)
+    expect(r.out).toBe('')
+  })
+
+  it('fails a new test-only export even when another in the same file is baselined', () => {
+    project({
+      'src/lib/math.js': 'export const a = 1\nexport const b = 2\n',
+      'src/lib/math.test.js': "import { a, b } from './math.js'\nvoid [a, b]\n",
+    }, { 'src/lib/math.js': ['a'] })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain('src/lib/math.js')
+    expect(r.out).toContain("'b'")
+    expect(r.out).not.toContain("'a'")
+  })
+
+  it('fails a stale baseline entry when an export gains a non-test caller or disappears', () => {
+    project({
+      'src/lib/math.js': 'export const a = 1\n',
+      'src/views/App.jsx': "import { a } from '../lib/math.js'\nvoid a\n",
+      'src/lib/math.test.js': "import { a } from './math.js'\nvoid a\n",
+    }, { 'src/lib/math.js': ['a'], 'src/lib/gone.js': ['old'] })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain('stale')
+    expect(r.out).toContain('src/lib/math.js')
+    expect(r.out).toContain('src/lib/gone.js')
+  })
+
+  describe('--write', () => {
+    it('lowers stale entries and drops files with no remaining test-only exports', () => {
+      project({
+        'src/lib/math.js': 'export const a = 1\nexport const b = 2\n',
+        'src/views/App.jsx': "import { a } from '../lib/math.js'\nvoid a\n",
+        'src/lib/math.test.js': "import { a, b } from './math.js'\nvoid [a, b]\n",
+      }, { 'src/lib/math.js': ['a', 'b'], 'src/lib/gone.js': ['old'] })
+      const r = check('--write')
+      expect(r.code).toBe(0)
+      expect(baseline()).toEqual({ 'src/lib/math.js': ['b'] })
+      expect(check().code).toBe(0)
+    })
+
+    it('never adds new test-only exports to the baseline', () => {
+      project({
+        'src/lib/math.js': 'export const a = 1\nexport const b = 2\n',
+        'src/lib/math.test.js': "import { a, b } from './math.js'\nvoid [a, b]\n",
+      }, { 'src/lib/math.js': ['a'] })
+      const r = check('--write')
+      expect(r.code).toBe(1)
+      expect(baseline()).toEqual({ 'src/lib/math.js': ['a'] })
+    })
+  })
+
+  it('recognizes dynamic import(), namespace import, vite.config.js, and scripts/ as non-test callers', () => {
+    project({
+      'src/lib/paths.js': 'export default { a: 1 }\n',
+      'src/lib/writes.js': 'export function save() {}\nexport function remove() {}\n',
+      'src/lib/cdn.js': 'export const CDN = "https://example.com"\n',
+      'src/lib/probe.js': 'export function scan() {}\n',
+      'src/components/Map.jsx': "const load = () => import('../lib/paths.js').then(m => m.default)\nexport default load\n",
+      'src/sheets/Form.jsx': "import * as writes from '../lib/writes.js'\nexport const run = () => { writes.save(); writes.remove() }\n",
+      'vite.config.js': "import { CDN } from './src/lib/cdn.js'\nexport default { cdn: CDN }\n",
+      'scripts/probe.mjs': "import { scan } from '../src/lib/probe.js'\nscan()\n",
+      'src/lib/all.test.js': [
+        "import paths from './paths.js'",
+        "import { save, remove } from './writes.js'",
+        "import { CDN } from './cdn.js'",
+        "import { scan } from './probe.js'",
+        'void [paths, save, remove, CDN, scan]',
+      ].join('\n'),
+    })
+    const r = check()
+    expect(r.out).toBe('')
+    expect(r.code).toBe(0)
+  })
+
+  it('flags re-exported and destructured test-only exports and treats src/test/ as test-only', () => {
+    project({
+      'src/lib/inner.js': 'export const secret = 1\nexport const shared = 2\n',
+      'src/lib/outer.js': "export { secret as leaked, shared } from './inner.js'\nexport const { destructured } = { destructured: 3 }\n",
+      'src/views/App.jsx': "import { shared } from '../lib/outer.js'\nvoid shared\n",
+      'src/test/helpers.js': "import { leaked, destructured } from '../lib/outer.js'\nvoid [leaked, destructured]\n",
+    })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain('src/lib/outer.js')
+    expect(r.out).toContain("'leaked'")
+    expect(r.out).toContain("'destructured'")
+    expect(r.out).not.toContain("'shared'")
+  })
+
+  it('tracks destructured names from await import() without treating all exports as test-only', () => {
+    project({
+      'src/lib/mod.js': 'export const prod = 1\nexport const testOnly = 2\nexport const unreferenced = 3\n',
+      'src/views/App.jsx': "import { prod } from '../lib/mod.js'\nvoid prod\n",
+      'src/lib/mod.test.js': "async function run() { const { testOnly } = await import('./mod.js'); void testOnly }\nvoid run\n",
+    })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain("'testOnly'")
+    expect(r.out).not.toContain("'unreferenced'")
+    expect(r.out).not.toContain("'prod'")
+  })
+
+  it('flags test-only exports even when a non-test caller uses import * as', () => {
+    project({
+      'src/lib/writes.js': 'export function save() {}\nexport function testOnly() {}\n',
+      'src/sheets/Form.jsx': "import * as writes from '../lib/writes.js'\nexport const run = () => writes.save()\n",
+      'src/lib/writes.test.js': "import { save, testOnly } from './writes.js'\nsave(); testOnly()\n",
+    })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain("'testOnly'")
+    expect(r.out).not.toContain("'save'")
+  })
+
+  it('passes the real tree', () => {
+    const r = check()
+    expect(r.out).toBe('')
+    expect(r.code).toBe(0)
+  })
+})

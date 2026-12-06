@@ -16,7 +16,8 @@
     "eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1,
     "eslint-selector-suppressions.json#Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7.": 1,
     "lint-baseline.json#eslint/no-restricted-globals": 1,
-    "lint-baseline.json#eslint/no-restricted-properties": 1
+    "lint-baseline.json#eslint/no-restricted-properties": 1,
+    "test-only-exports-baseline.json#*": 2
   },
   "docs/TESTING_STANDARDS.md": {
     "eslint-selector-suppressions.json#Do not vi.mock our own modules; mock only the boundary (platform/, localStorage, Capacitor).": 1,

@@ -6,7 +6,7 @@ const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const MANIFEST = 'doc-counts.json'
 const SOURCES = new Set([
   'eslint-selector-suppressions.json', 'eslint-suppressions.json', 'lint-baseline.json',
-  'frontend-state-allowlist.json', 'react-doctor-floor.json',
+  'frontend-state-allowlist.json', 'react-doctor-floor.json', 'test-only-exports-baseline.json',
 ])
 const DOCS = ['CODING_STANDARDS.md', 'docs/TESTING_STANDARDS.md']
 const MARKER = /<!--\s*ratchet:\s*([^\s#]+)#([^>]+?)\s*-->([^<]*?)<!--\s*\/\s*ratchet\s*-->/g
@@ -44,6 +44,11 @@ function expectedOf(source, key, data) {
   if (source === 'frontend-state-allowlist.json') {
     if (typeof data[key]?.count !== 'number') return null
     return { hits: data[key].count, files: 1, scalar: false }
+  }
+  if (source === 'test-only-exports-baseline.json') {
+    const entries = Object.values(data).filter(Array.isArray)
+    if (!entries.length) return null
+    return { hits: entries.reduce((n, list) => n + list.length, 0), files: entries.length, scalar: false }
   }
   const all = entriesOf(data)
   let matched
