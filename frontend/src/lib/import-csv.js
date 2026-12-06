@@ -478,52 +478,12 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
 
 
 /**
- * Parse Apple Health XML or CSV body-weight records.
- * @param {string} text
- * @param {{ unit?: Unit }} [options]
- * @returns {ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
+ * @param {Map<string, { w: number, t: number | null }>} out
+ * @param {Unit | ''} fileUnit
+ * @param {Unit} unit
+ * @returns {ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined }}
  */
-export function parseBodyweight(text, { unit = 'kg' } = {}) {
-  const s = String(text)
-  /** @type {Map<string, { w: number, t: number | null }>} */
-  const out = new Map()
-  /** @type {Unit | ''} */
-  let fileUnit = ''
-
-  if (s.includes('HKQuantityTypeIdentifierBodyMass')) {
-    const re = /<Record[^>]*type="HKQuantityTypeIdentifierBodyMass"[^>]*>/g
-    let m
-    while ((m = re.exec(s))) {
-      const tag = m[0]
-      const val = /value="([\d.]+)"/.exec(tag)
-      const dt = /startDate="([^"]+)"/.exec(tag) || /creationDate="([^"]+)"/.exec(tag)
-      const u = /unit="([^"]+)"/.exec(tag)
-      if (!val || !dt) continue
-      const when = parseWhen(dt[1])
-      if (!when) continue
-      if (u) fileUnit = /lb/i.test(u[1]) ? 'lb' : 'kg'
-      out.set(when.d, { w: parseFloat(val[1]), t: new Date(dt[1]).getTime() || null })
-    }
-  } else {
-    const rows = parseCSV(s)
-    if (rows.length < 2) return { error: 'empty' }
-    const map = mapHeader(rows[0])
-    const wCol = map.weightKg ?? map.weightLb ?? map.weight
-    const dCol = map.date ?? map.startTime
-    if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
-    if (map.weightKg !== undefined) fileUnit = 'kg'
-    else if (map.weightLb !== undefined) fileUnit = 'lb'
-    for (let i = 1; i < rows.length; i++) {
-      const when = parseWhen(String(rows[i][dCol] ?? ''))
-      const w = num(rows[i][wCol])
-      if (!when || !w) continue
-      const t = when.t != null
-        ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
-        : parseDay(when.d).getTime()
-      out.set(when.d, { w, t })
-    }
-  }
-
+function finishBodyweight(out, fileUnit, unit) {
   if (!out.size) return { error: 'unrecognised' }
   const converted = !!fileUnit && fileUnit !== unit
   /** @type {(x: number) => number} */
@@ -539,6 +499,150 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
     }),
     fileUnit, converted, from: dates[0], to: dates[dates.length - 1],
   }
+}
+
+/**
+ * Incrementally parse Apple Health body-mass records without retaining the XML document.
+ * The parser keeps only an unfinished tag and the resulting per-day measurements.
+ * @param {{ unit?: Unit }} [options]
+ * @returns {{ write: (chunk: string) => void, finish: () => ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined } }}
+ */
+export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
+  /** @type {Map<string, { w: number, t: number | null }>} */
+  const out = new Map()
+  /** @type {Unit | ''} */
+  let fileUnit = ''
+  /** @type {string | null} */
+  let tag = null
+  let quote = ''
+  let skipMarker = ''
+  let skipTail = ''
+  /** @type {string[]} */
+  const elements = []
+  let finished = false
+
+  /** @param {string} value */
+  const inspectTag = value => {
+    if (value.startsWith('<?') || value.startsWith('<!')) return null
+    const closing = value.match(/^<\/([A-Za-z_][\w:.-]*)\s*>$/)
+    if (closing) {
+      if (elements.pop() !== closing[1]) throw new SyntaxError('Malformed Apple Health XML')
+      return null
+    }
+    const opening = value.match(/^<([A-Za-z_][\w:.-]*)(?:\s+[\s\S]*?)?\s*\/?>$/)
+    if (!opening) throw new SyntaxError('Malformed Apple Health XML')
+    const name = opening[1]
+    const selfClosing = /\/\s*>$/.test(value)
+    if (!selfClosing) elements.push(name)
+    return { name, selfClosing }
+  }
+
+  /** @param {string} value @returns {Record<string, string>} */
+  const attributesOf = value => {
+    /** @type {Record<string, string>} */
+    const attrs = {}
+    const attrPattern = /(?:^|\s)([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+    let match
+    while ((match = attrPattern.exec(value))) attrs[match[1]] = match[2] ?? match[3]
+    return attrs
+  }
+
+  /** @param {Record<string, string>} attrs */
+  const bodyMassOf = attrs => {
+    if (attrs.type !== 'HKQuantityTypeIdentifierBodyMass' || !/^[\d.]+$/.test(attrs.value || '')) return null
+    const date = attrs.startDate || attrs.creationDate
+    if (!date) return null
+    const when = parseWhen(date)
+    if (!when) return null
+    return {
+      d: when.d,
+      w: parseFloat(attrs.value),
+      t: new Date(date).getTime() || null,
+      unit: attrs.unit,
+    }
+  }
+
+  /** @param {string} value */
+  const consumeTag = value => {
+    const info = inspectTag(value)
+    if (!info || info.name !== 'Record') return
+    const record = bodyMassOf(attributesOf(value))
+    if (!record) return
+    if (record.unit) fileUnit = /lb/i.test(record.unit) ? 'lb' : 'kg'
+    out.set(record.d, { w: record.w, t: record.t })
+  }
+
+  return {
+    /** @param {string} chunk */
+    write(chunk) {
+      if (finished) throw new Error('Apple Health parser is already finished')
+      for (const char of String(chunk)) {
+        if (skipMarker) {
+          skipTail = (skipTail + char).slice(-skipMarker.length)
+          if (skipTail === skipMarker) { skipMarker = ''; skipTail = '' }
+          continue
+        }
+        if (tag === null) {
+          if (char === '<') tag = '<'
+          continue
+        }
+        tag += char
+        if (tag === '<!--') { tag = null; skipMarker = '-->'; continue }
+        if (tag === '<![CDATA[') { tag = null; skipMarker = ']]>'; continue }
+        if (quote) {
+          if (char === quote) quote = ''
+        } else if (char === '"' || char === "'") quote = char
+        else if (char === '>') {
+          consumeTag(tag)
+          tag = null
+        }
+      }
+    },
+    finish() {
+      if (finished) throw new Error('Apple Health parser is already finished')
+      finished = true
+      if (tag !== null || skipMarker || elements.length) throw new SyntaxError('Malformed Apple Health XML')
+      return finishBodyweight(out, fileUnit, unit)
+    },
+  }
+}
+
+/**
+ * Parse Apple Health XML or CSV body-weight records.
+ * @param {string} text
+ * @param {{ unit?: Unit }} [options]
+ * @returns {ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
+ */
+export function parseBodyweight(text, { unit = 'kg' } = {}) {
+  const s = String(text)
+  if (s.includes('HKQuantityTypeIdentifierBodyMass')) {
+    const parser = createAppleHealthBodyweightParser({ unit })
+    parser.write(s)
+    return parser.finish()
+  }
+
+  /** @type {Map<string, { w: number, t: number | null }>} */
+  const out = new Map()
+  /** @type {Unit | ''} */
+  let fileUnit = ''
+  const rows = parseCSV(s)
+  if (rows.length < 2) return { error: 'empty' }
+  const map = mapHeader(rows[0])
+  const wCol = map.weightKg ?? map.weightLb ?? map.weight
+  const dCol = map.date ?? map.startTime
+  if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
+  if (map.weightKg !== undefined) fileUnit = 'kg'
+  else if (map.weightLb !== undefined) fileUnit = 'lb'
+  for (let i = 1; i < rows.length; i++) {
+    const when = parseWhen(String(rows[i][dCol] ?? ''))
+    const w = num(rows[i][wCol])
+    if (!when || !w) continue
+    const t = when.t != null
+      ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
+      : parseDay(when.d).getTime()
+    out.set(when.d, { w, t })
+  }
+  return finishBodyweight(out, fileUnit, unit)
 }
 
 /**
