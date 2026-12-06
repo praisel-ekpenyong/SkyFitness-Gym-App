@@ -25,7 +25,7 @@ import Barbell, { loadsOnBar } from '../components/Barbell.jsx'
 import { Button, Check, NumberField, dotted } from '../components/ui.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import { plannedMode, isWarmupRow, columnsFor, isPerSide, sideReps } from '../lib/set-row.js'
-import { prescriptionIcon, prescriptionStyle } from '../lib/progression.js'
+import { prescriptionIcon, prescriptionStyle } from '../components/prescription-presentation.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { primaryMuscleName } from '../lib/muscles.js'
 
