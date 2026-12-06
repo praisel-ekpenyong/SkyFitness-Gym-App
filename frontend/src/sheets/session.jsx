@@ -10,7 +10,7 @@ import { toTitleCase } from '../lib/routine-sync.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { workSets } from '../lib/set-row.js'
 import { workoutSummary } from '../lib/workout-summary.js'
-import { prescriptionStyle } from '../lib/progression.js'
+import { prescriptionStyle, progressionPresentation } from '../components/prescription-presentation.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { t } from '../lib/i18n.js'
 import { nav } from '../platform/nav.js'
@@ -194,25 +194,28 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
         role="list"
         aria-label={t('Progression summary')}
       >
-        {progressionItems.map(item => (
-          <div
-            key={item.entryIdx}
-            className="progression-item"
-            role="listitem"
-            aria-label={item.ariaLabel}
-          >
-            <div className="row between pi-head">
-              <span className="capitalize pi-n">{item.exName}</span>
-              <span className="tag nocap" aria-label={t('Progression policy: {0}', item.policyName)}>
-                {item.policyName}
-              </span>
+        {progressionItems.map(item => {
+          const { policyName, iconName, ariaLabel } = progressionPresentation(item)
+          return (
+            <div
+              key={item.entryIdx}
+              className="progression-item"
+              role="listitem"
+              aria-label={ariaLabel}
+            >
+              <div className="row between pi-head">
+                <span className="capitalize pi-n">{item.exName}</span>
+                <span className="tag nocap" aria-label={t('Progression policy: {0}', policyName)}>
+                  {policyName}
+                </span>
+              </div>
+              <div className={'row pi-body' + (prescriptionStyle(item) ? ' ' + prescriptionStyle(item) : '')}>
+                <Icon name={iconName} />
+                <span>{item.text}</span>
+              </div>
             </div>
-            <div className={'row pi-body' + (prescriptionStyle(item) ? ' ' + prescriptionStyle(item) : '')}>
-              <Icon name={item.iconName} />
-              <span>{item.text}</span>
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </>}
     <h4 className="sec">{t('What you just trained')}</h4>
