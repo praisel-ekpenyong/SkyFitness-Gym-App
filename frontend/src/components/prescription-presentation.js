@@ -62,7 +62,7 @@ export function prescriptionStyle(kindOrPlan) {
  * The icon, policy name and aria label a session-summary progression row shows for a descriptor
  * from `evaluateSessionProgression`.
  *
- * @param {{ exName: string, policy: ProgressionPolicy, kind: PrescriptionKind, reps?: number, text: string }} item
+ * @param {Pick<import('../lib/progression.js').ProgressionDescriptor, 'exName' | 'policy' | 'kind' | 'reps' | 'text'>} item
  * @returns {{ policyName: string, iconName: string, ariaLabel: string }}
  */
 export function progressionPresentation(item) {

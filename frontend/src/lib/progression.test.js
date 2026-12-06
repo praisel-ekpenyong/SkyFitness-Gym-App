@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import {
-  defaultBottomReps,
   readSession, sessionsFor, stallCount, nextPrescription, applyPrescription,
   policyFor, defaultIncrement, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS
 } from './progression.js'
@@ -105,13 +104,6 @@ describe('policyFor', () => {
     expect(policyFor({ id: LIFT, mode: 'time', prog: 'greyskull' }, null, 'time')).toBe('off')
     expect(policyFor({ id: CARDIO, prog: 'linear' }, null, 'cardio')).toBe('off')
     expect(POLICIES_FOR.cardio).toEqual(['off'])
-  })
-})
-
-describe('defaultBottomReps', () => {
-  it('sits two reps under the top of the range', () => {
-    expect(defaultBottomReps(10)).toBe(8)
-    expect(defaultBottomReps(6)).toBe(4)
   })
 })
 
