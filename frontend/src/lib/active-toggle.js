@@ -2,6 +2,7 @@ import { modeOf, isExerciseDone, ownRest } from './workout-model.js'
 import { isWorkSet, doneWorkSets } from './workout-sets.js'
 import { setProgressHighWater, supersetFlowStep } from './supersetFlow.js'
 import { stepOf } from './session-view.js'
+import { catalogueOf } from './catalogue.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Entry} Entry */
@@ -39,7 +40,7 @@ export function toggleActiveSet(S, entryIdx, setIdx) {
   set.done = !set.done
   const checked = set.done
 
-  const mode = modeOf({ ...(entry.target || {}), id: entry.id })
+  const mode = modeOf({ ...(entry.target || {}), id: entry.id }, catalogueOf(S.customEx))
   const cardioEntry = mode === 'cardio'
   const timedEntry = mode === 'time'
 

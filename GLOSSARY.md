@@ -76,7 +76,7 @@ _Avoid_: calling the file itself "the Plan"
 ### Exercises
 
 **Catalogue**:
-The built-in exercise dataset — each entry has a name, body part, equipment, target muscle and secondary muscles.
+Every exercise Sky knows for one profile: the built-in exercises plus the profile's custom exercises (a custom one shadows a built-in of the same id). Each has a name, body part, equipment, target muscle and secondary muscles.
 _Avoid_: library (that's the browsing screen), exercise DB
 
 **Custom exercise**:

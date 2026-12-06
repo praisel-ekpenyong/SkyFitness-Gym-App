@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { exOr } from '../lib/exercises.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
 import { freestyleConfig, defaultConfig, modeOf, isBw, isPerSide, sideReps, repStep } from '../lib/workout-model.js'
@@ -72,15 +71,16 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const holding = useUI(s => !!s.work)
   const entry = S.active.entries[entryIdx]
   const prospective = readProspectivePrescription(S.active, S)
-  const ex = exOr(entry.id)
-  const mode = modeOf({ ...(entry.target || {}), id: entry.id })
+  const catalogue = catalogueOf(S.customEx)
+  const ex = catalogue.getOrUnknown(entry.id)
+  const mode = modeOf({ ...(entry.target || {}), id: entry.id }, catalogue)
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
   const last = lastSession(S, entry.id)
   const best = cardio ? 0 : bestOf(S, entry.id)
   const plan = entry.plan
   const cfg = { ...(entry.target || {}), id: entry.id }
-  const bw = !cardio && isBw(cfg)
+  const bw = !cardio && isBw(cfg, catalogue)
   const added = bw && entry.sets.some(s => s.w > 0)
   const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bw ? t('Added ({0})', S.unit) : t('Weight ({0})', S.unit), unit: S.unit }
   const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps'), unit: t('reps') }
@@ -161,7 +161,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
         {restKey}
       </div>
     </div>
-    {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.d)} · {last.sets.map(s => setLabel(entry.id, s, last.target)).join(', ')}</div>}
+    {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.d)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
     {plan && plan.why && plan.kind !== 'off' && <div className={'progline' + (prescriptionStyle(plan) ? ' ' + prescriptionStyle(plan) : '')}>
       <Icon name={prescriptionIcon(plan, { workoutView: true })} />
       <span>{t(...plan.why)}</span>
@@ -386,7 +386,7 @@ function ActiveWorkout() {
       <Button onClick={() => exercisePicker(ex => {
         const routine = S.routines.find(r => r.id === A.routineId)
         const freestyle = !A.routineId
-        const seed = freestyle ? freestyleConfig(S, { id: ex.id, ...defaultConfig(ex.id) }) : null
+        const seed = freestyle ? freestyleConfig(S, { id: ex.id, ...defaultConfig(ex.id, catalogue) }) : null
         exConfigSheet(ex, {
           onSave: cfg => send({ type: 'addExercise', exId: ex.id, target: cfg }),
           routine,

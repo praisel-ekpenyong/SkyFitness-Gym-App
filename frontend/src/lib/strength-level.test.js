@@ -3,13 +3,14 @@ import { selectStatsOverview, selectExerciseStats } from './stats-selectors.js'
 import { best1RM } from './training-log.js'
 import { switchUnit } from './units.js'
 import { isoOf } from './dates.js'
+import { catalogueOf } from './catalogue.js'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 6, 1, 12)
 
 const SQUAT = { id: '0043', n: 'barbell full squat', bp: 'upper legs', eq: 'barbell', tg: 'glutes', mg: 'quadriceps', sm: [] }
 const BENCH_NOT_GRADED = { id: 'lift', n: 'Cable fly', bp: 'chest', tg: 'pectorals', sm: [], eq: 'cable' }
-const catalogue = { lookup: id => (id === SQUAT.id ? SQUAT : id === BENCH_NOT_GRADED.id ? BENCH_NOT_GRADED : null) }
+const catalogue = catalogueOf([SQUAT, BENCH_NOT_GRADED])
 
 const isoAgo = ageDays => isoOf(new Date(NOW - ageDays * DAY))
 const session = (id, ageDays, sets, extra = {}) => ({
@@ -232,7 +233,7 @@ describe('strength levels: exercise stats', () => {
 
   it('shows the squat level on any squat catalogue id', () => {
     const HIGH_BAR = { ...SQUAT, id: '1461', n: 'barbell high bar squat' }
-    const squatCatalogue = { lookup: id => (id === HIGH_BAR.id ? HIGH_BAR : catalogue.lookup(id)) }
+    const squatCatalogue = catalogueOf([HIGH_BAR, SQUAT, BENCH_NOT_GRADED])
     const S = profile({ workouts: [session(HIGH_BAR.id, 10, [single(120)], { bw: 80 })] })
     const stats = selectExerciseStats(S, HIGH_BAR.id, { now: NOW, catalogue: squatCatalogue })
     expect(stats.strength.current).toEqual({ level: 'Intermediate', ratio: 1.5 })

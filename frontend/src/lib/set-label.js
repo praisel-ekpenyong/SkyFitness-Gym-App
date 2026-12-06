@@ -4,6 +4,7 @@ import { fmtNum, fmtSigned, fmtSec } from './format.js'
 
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').Target} Target */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 /** @param {SetRow | null | undefined} s */
 const effortTail = s => {
@@ -16,17 +17,18 @@ const effortTail = s => {
 /**
  * @param {string} id
  * @param {SetRow} s
+ * @param {Catalogue} catalogue - The exercises the id is looked up in.
  * @param {Partial<Target> & { id?: string, perSide?: boolean }} [cfg]
  * @returns {string}
  */
-export function setLabel(id, s, cfg) {
+export function setLabel(id, s, catalogue, cfg) {
   const c = cfg || { id }
-  const mode = modeOf(c)
+  const mode = modeOf(c, catalogue)
   const w = Number(s.w)
   if (mode === 'cardio') return `${s.min || 0} min @ ${fmtNum(s.speed || 0)} km/h`
   if (mode === 'time') return fmtSec(Number(s.sec) || 0) + (w > 0 ? ` · ${fmtNum(w)}` : '')
   const reps = s.r || 0
-  if (isBw({ ...c, id: c.id ?? id })) {
+  if (isBw({ ...c, id: c.id ?? id }, catalogue)) {
     const load = w > 0 ? `${fmtSigned(w)} × ` : ''
     return `${load}${reps}` + effortTail(s)
   }

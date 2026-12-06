@@ -1,5 +1,5 @@
 
-import { EXIDX, isBodyweightEq } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import { modeOf, cleanNote, ownRest, pickTargetFields } from './workout-model.js'
 import { uid, exCount, exLine } from './format.js'
 import { todayISO, DAYN } from './dates.js'
@@ -12,6 +12,7 @@ import { actRoutine } from './routines.js'
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
 /** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 const PLAN_FMT = 1
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
@@ -22,16 +23,16 @@ function normalizeSm(sm) {
   return Array.isArray(sm) ? sm : [sm]
 }
 
-/** @param {Target} e @returns {Target} */
-function cleanEx(e) {
-  const mode = modeOf(e)
+/** @param {Target} e @param {Catalogue} catalogue @returns {Target} */
+function cleanEx(e, catalogue) {
+  const mode = modeOf(e, catalogue)
   const o = pickTargetFields(e, mode)
   o.id = e.id
   o.sets = e.sets
   if (mode === 'time') o.mode = mode
   else delete o.mode
   if (!o.weight) delete o.weight
-  if (o.bodyweight === isBodyweightEq(e.id)) delete o.bodyweight
+  if (o.bodyweight === catalogue.isBodyweight(e.id)) delete o.bodyweight
   if (o.side) o.side = true
   else delete o.side
   if (!o.prog) delete o.prog
@@ -52,8 +53,9 @@ function cleanEx(e) {
  * @param {string} [name]
  */
 export function buildPlanBundle(S, name) {
+  const catalogue = catalogueOf(S.customEx)
   const routines = (S.routines || []).map(r => ({
-    id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(cleanEx)
+    id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(e => cleanEx(e, catalogue))
   }))
   const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
   const customEx = (S.customEx || [])
@@ -80,9 +82,10 @@ export function buildPlanBundle(S, name) {
 /**
  * Parse and validate a shareable Plan file payload.
  * @param {unknown} raw
+ * @param {Catalogue} catalogue - The exercises the user already has; a plan exercise found neither here nor in the file is dropped.
  * @returns {{ name: string, unit: Unit | null, routines: Routine[], week: Record<string, string>, customEx: CustomExercise[], dropped: number, routineCount: number, exerciseCount: number, scheduledDays: number }}
  */
-export function parsePlan(raw) {
+export function parsePlan(raw, catalogue) {
   const data = typeof raw === 'string' ? JSON.parse(raw) : raw
   if (!data || typeof data !== 'object' || !data.sky_plan || !Array.isArray(data.routines)) {
     throw new Error(t('this isn’t a Sky plan file'))
@@ -95,7 +98,7 @@ export function parsePlan(raw) {
   const routines = data.routines.filter((/** @type {Routine} */ r) => r && Array.isArray(r.ex)).map((/** @type {Routine} */ r) => ({
     ...r,
     ex: r.ex.filter(e => {
-      const ok = !!e && !!e.id && (known.has(e.id) || !!EXIDX[e.id])
+      const ok = !!e && !!e.id && (known.has(e.id) || catalogue.has(e.id))
       if (!ok) dropped++
       return ok
     })
@@ -132,7 +135,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     const nid = uid()
     exIdMap[c.id] = nid
     const sm = normalizeSm(c.sm)
-    s.customEx.push({
+    s.customEx = [...s.customEx, {
       id: nid,
       n: c.n,
       bp: c.bp,
@@ -141,7 +144,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
       ...(c.desc ? { desc: c.desc } : {}),
       eq: c.eq || 'custom',
       custom: true,
-    })
+    }]
   })
   /** @type {Record<string, string>} */
   const ridMap = {}
@@ -176,14 +179,14 @@ function units(ex) {
   return out
 }
 
-/** @param {Routine} r @param {Unit} unit @returns {string} */
-function routineHTML(r, unit) {
+/** @param {Routine} r @param {Unit} unit @param {Catalogue} catalogue @returns {string} */
+function routineHTML(r, unit, catalogue) {
   const rows = units(r.ex).map(u => {
     const items = u.map(e => {
-      const ex = e.id ? EXIDX[e.id] : undefined
+      const ex = catalogue.get(e.id)
       const name = ex ? ex.n : t('Unknown exercise')
       const part = ex && ex.bp && ex.bp !== 'cardio' ? `<span class="part">${esc(ex.bp)}</span>` : ''
-      return `<div class="ex"><div class="ex-n">${esc(name)}${part}</div><div class="ex-s">${esc(exLine(e, unit))}</div></div>`
+      return `<div class="ex"><div class="ex-n">${esc(name)}${part}</div><div class="ex-s">${esc(exLine(e, unit, catalogue))}</div></div>`
     }).join('')
     return u.length > 1
       ? `<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div><div class="ss-items">${items}</div></div>`
@@ -214,9 +217,10 @@ function weekHTML(S) {
  */
 export function planPrintHTML(S, owner) {
   const unit = profileUnit(S)
+  const catalogue = catalogueOf(S.customEx)
   const routines = (S.routines || []).filter(r => r.ex && r.ex.length)
   const body = routines.length
-    ? routines.map(r => routineHTML(r, unit)).join('')
+    ? routines.map(r => routineHTML(r, unit, catalogue)).join('')
     : `<p class="none">${esc(t('No routines yet.'))}</p>`
   const sub = [owner, todayISO()].filter(Boolean).map(esc).join(' · ')
   return `<!doctype html><html><head><meta charset="utf-8">

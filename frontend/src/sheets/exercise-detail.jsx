@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { isCardio, isBodyweightEq } from '../lib/exercises.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { fmtVol, sentenceCase } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
 import { WEIGHT_NUDGE } from '../lib/units.js'
@@ -27,7 +27,7 @@ function OneRM({ ex }) {
   const [w, setW] = useState(best ? best.w : bestOf(st, ex.id) || 20)
   const [r, setR] = useState(best ? best.r : 5)
   const est = estimate1RM(w, r)
-  if (isBodyweightEq(ex) && !best) return null
+  if (catalogueOf(st.customEx).isBodyweight(ex) && !best) return null
   return <>
     <h4 className="sec">{t('Estimated 1RM')}</h4>
     {best && <div className="onerm-now">
@@ -61,7 +61,8 @@ export function ExerciseDetail({ ex, close }) {
   const strength = strengthLevelOf(st, ex.id, Date.now())
   const favs = st.favorites || []
   const isFav = favs.includes(ex.id)
-  const isCardioEx = isCardio(ex)
+  const catalogue = catalogueOf(st.customEx)
+  const isCardioEx = catalogue.isCardio(ex)
   const primary = primaryMuscleOf(ex)
   const primaryName = primary ? (MUSCLE_NAME[primary] || primary) : null
   const secondaries = secondaryMusclesOf(ex)
@@ -89,7 +90,7 @@ export function ExerciseDetail({ ex, close }) {
       {!isCardioEx && secondaries.map((s, i) => <span key={i} className="tag nocap">{t('Secondary: {0}', sentenceCase(MUSCLE_NAME[s] || s))}</span>)}
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
-    {best > 0 && <div className="small row best-line"><Icon name="trophy" /><span>{t('Best')} <b>{fmtVol(best, st.unit)}</b>{last ? ` · ${t('last {0} · {1}', fmtDate(last.d), last.sets.map(s => setLabel(ex.id, s, last.target)).join(', '))}` : ''}</span></div>}
+    {best > 0 && <div className="small row best-line"><Icon name="trophy" /><span>{t('Best')} <b>{fmtVol(best, st.unit)}</b>{last ? ` · ${t('last {0} · {1}', fmtDate(last.d), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}` : ''}</span></div>}
     {strength && <ExerciseStrengthLine reading={strength} unit={st.unit} />}
     <div className="gap8" />
     <Button variant="primary" icon="plus" onClick={() => addToRoutineSheet(ex)}>{t('Add to a routine')}</Button>

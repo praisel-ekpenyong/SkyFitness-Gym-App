@@ -3,6 +3,9 @@ import { fmtDur, durPart, fmtNum, fmtVol, fmtSigned, fmtDurParts, sentenceCase, 
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.js'
 import { setLabel } from './set-label.js'
 import { EXDB } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
+
+const builtIns = catalogueOf([])
 
 const BARBELL_BENCH = EXDB.find(e => e.bp === 'chest' && e.eq === 'barbell')?.id || '0025'
 const CARDIO = EXDB.find(e => e.bp === 'cardio')?.id || '2330'
@@ -196,25 +199,25 @@ describe('format utility module', () => {
 
   describe('setLabel and exLine', () => {
     it('setLabel formats reps, bodyweight, timed, and cardio sets', () => {
-      expect(setLabel(BARBELL_BENCH, { w: 80, r: 10 })).toBe('80×10')
-      expect(setLabel(BW, { w: 0, r: 15 }, { bodyweight: true })).toBe('15')
-      expect(setLabel(BW, { w: 10, r: 12 }, { bodyweight: true })).toBe('+10 × 12')
-      expect(setLabel(BARBELL_BENCH, { sec: 45, w: 0 }, { mode: 'time' })).toBe('0:45')
-      expect(setLabel(CARDIO, { min: 20, speed: 10 })).toBe('20 min @ 10 km/h')
+      expect(setLabel(BARBELL_BENCH, { w: 80, r: 10 }, builtIns)).toBe('80×10')
+      expect(setLabel(BW, { w: 0, r: 15 }, builtIns, { bodyweight: true })).toBe('15')
+      expect(setLabel(BW, { w: 10, r: 12 }, builtIns, { bodyweight: true })).toBe('+10 × 12')
+      expect(setLabel(BARBELL_BENCH, { sec: 45, w: 0 }, builtIns, { mode: 'time' })).toBe('0:45')
+      expect(setLabel(CARDIO, { min: 20, speed: 10 }, builtIns)).toBe('20 min @ 10 km/h')
     })
 
     it('setLabel appends RIR or RPE effort tags', () => {
-      expect(setLabel(BARBELL_BENCH, { w: 100, r: 5, rir: 2 })).toBe('100×5 (RIR 2)')
-      expect(setLabel(BARBELL_BENCH, { w: 100, r: 5, rpe: 8.5 })).toBe('100×5 (RPE 8.5)')
+      expect(setLabel(BARBELL_BENCH, { w: 100, r: 5, rir: 2 }, builtIns)).toBe('100×5 (RIR 2)')
+      expect(setLabel(BARBELL_BENCH, { w: 100, r: 5, rpe: 8.5 }, builtIns)).toBe('100×5 (RPE 8.5)')
     })
 
     it('exLine formats planned routine exercise lines', () => {
-      expect(exLine({ sets: 3, reps: 10, weight: 60 }, 'kg')).toBe('3 × 10 · 60 kg')
-      expect(exLine({ sets: 3, sec: 45, mode: 'time' }, 'kg')).toBe('3 × 0:45')
-      expect(exLine({ sets: 1, min: 20, speed: 9, mode: 'cardio' }, 'kg')).toBe('20 min @ 9 km/h')
-      expect(exLine({ sets: 1, min: 20, speed: 0, mode: 'cardio' }, 'kg')).toBe('20 min @ 0 km/h')
-      expect(exLine({ sets: 1, min: 20, mode: 'cardio' }, 'kg')).toBe('20 min @ 8 km/h')
-      expect(exLine({ sets: 3, reps: 16, weight: 0, side: true }, 'kg')).toBe('3 × 16 · 8/side')
+      expect(exLine({ sets: 3, reps: 10, weight: 60 }, 'kg', builtIns)).toBe('3 × 10 · 60 kg')
+      expect(exLine({ sets: 3, sec: 45, mode: 'time' }, 'kg', builtIns)).toBe('3 × 0:45')
+      expect(exLine({ sets: 1, min: 20, speed: 9, mode: 'cardio' }, 'kg', builtIns)).toBe('20 min @ 9 km/h')
+      expect(exLine({ sets: 1, min: 20, speed: 0, mode: 'cardio' }, 'kg', builtIns)).toBe('20 min @ 0 km/h')
+      expect(exLine({ sets: 1, min: 20, mode: 'cardio' }, 'kg', builtIns)).toBe('20 min @ 8 km/h')
+      expect(exLine({ sets: 3, reps: 16, weight: 0, side: true }, 'kg', builtIns)).toBe('3 × 16 · 8/side')
     })
   })
 })

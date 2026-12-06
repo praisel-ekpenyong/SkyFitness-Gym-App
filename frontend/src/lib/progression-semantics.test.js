@@ -5,6 +5,9 @@ import {
 import { tonnage } from './training-log.js'
 import { fatigueOf } from './recovery.js'
 import { EXDB } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
+
+const builtIns = catalogueOf([])
 
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp)).id
 
@@ -89,7 +92,7 @@ describe('unticked Warm-up sets never count as a Miss', () => {
     const s = readSession({
       id: LIFT, target: TARGET_3X5,
       sets: [warmupUnticked(20, 8), work(60, 5), work(60, 5), work(60, 5)]
-    }, null, null, 'kg')
+    }, null, null, 'kg', builtIns)
     expect(s.ok).toBe(true)
   })
 })
@@ -100,7 +103,7 @@ describe('bonus Work sets never flip a Hit to a Miss', () => {
   ])
 
   it('judges only the first N planned Work sets, so the Hit stands', () => {
-    expect(readSession(cleanPlusBonus.workouts[0].entries[0], null, null, 'kg').ok).toBe(true)
+    expect(readSession(cleanPlusBonus.workouts[0].entries[0], null, null, 'kg', builtIns).ok).toBe(true)
   })
 
   it('advances the Prescription from the planned work with a visible Hit outcome', () => {
@@ -118,8 +121,8 @@ describe('bonus Work sets never flip a Hit to a Miss', () => {
     ])
     const now = Date.parse('2026-04-01T12:00:00Z')
     const peak = f => Math.max(...Object.values(f))
-    expect(peak(fatigueOf(cleanPlusBonus.workouts, now)))
-      .toBeGreaterThan(peak(fatigueOf(plain.workouts, now)))
+    expect(peak(fatigueOf(cleanPlusBonus.workouts, now, builtIns)))
+      .toBeGreaterThan(peak(fatigueOf(plain.workouts, now, builtIns)))
   })
 })
 

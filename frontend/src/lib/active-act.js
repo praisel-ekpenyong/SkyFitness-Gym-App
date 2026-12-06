@@ -11,7 +11,6 @@ import { toggleActiveSet } from './active-toggle.js'
 import { completeActiveSession } from './active-finish.js'
 import { sessionView } from './session-view.js'
 import { setsDone, ROW_DEFAULTS } from './workout-model.js'
-import { isKnownExercise } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -114,7 +113,7 @@ function completeHold(S, { ref, elapsed = 0 }) {
 
 /** @param {Profile} S @param {ActiveCommand} payload */
 function addExercise(S, { exId = '', target }) {
-  if (!isKnownExercise(exId)) return refused()
+  if (!catalogueOf(S.customEx).has(exId)) return refused()
   const entry = addActiveExercise(S, exId, target)
   return entry ? { ok: true, effects: [], result: entry } : refused()
 }

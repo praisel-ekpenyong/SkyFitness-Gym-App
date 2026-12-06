@@ -9,6 +9,7 @@ import { evaluateSetMilestone, judgeNextPrescription, readSession, sessionProgre
 import { defaultConfig } from './workout-model.js'
 import { freezePrescriptionRecord } from './prescription-record.js'
 import { sanitizeUnit } from './units.js'
+import { catalogueOf } from './catalogue.js'
 
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -121,7 +122,8 @@ function judgingContext(S, workout, logged) {
  * @returns {ProspectiveReading}
  */
 function readingFor(entry, finished, workout, routine, unit, slot) {
-  const cfg = { ...defaultConfig(entry.id), ...(entry.target || {}), id: entry.id }
+  const catalogue = catalogueOf(finished.customEx)
+  const cfg = { ...defaultConfig(entry.id, catalogue), ...(entry.target || {}), id: entry.id }
   const { prescription, step, progress } = judgeNextPrescription(finished, cfg, routine, slot)
   return {
     id: entry.id,
@@ -133,7 +135,7 @@ function readingFor(entry, finished, workout, routine, unit, slot) {
     progress,
     unit,
     cfg,
-    judged: readSession(entry, cfg, workout, unit),
+    judged: readSession(entry, cfg, workout, unit, catalogue),
     plan: freezePrescriptionRecord(prescription)
   }
 }

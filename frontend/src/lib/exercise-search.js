@@ -1,5 +1,5 @@
 
-import { EXIDX, smOf } from './exercises.js'
+import { smOf } from './exercises.js'
 import { MUSCLE_NAME, canonicalMuscle, primaryMuscleOf, secondaryMusclesOf } from './muscles.js'
 
 /**
@@ -94,14 +94,13 @@ export function tokenMatchesExercise(token, ex, ctx) {
 }
 
 /**
- * @param {string | SearchableExercise} idOrEx
+ * @param {SearchableExercise | null | undefined} ex
  * @param {string} query
  * @returns {string | null}
  */
-export function secondaryMatchForQuery(idOrEx, query) {
+export function secondaryMatchForQuery(ex, query) {
   const tokens = tokenizeSearchQuery(query)
   if (tokens.length === 0) return null
-  const ex = typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx
   if (!ex) return null
   const ctx = exerciseContext(ex)
   if (!ctx) return null
@@ -143,14 +142,13 @@ export function secondaryMatchForQuery(idOrEx, query) {
 }
 
 /**
- * @param {string | SearchableExercise} idOrEx
+ * @param {SearchableExercise | null | undefined} ex
  * @param {string} query
  * @returns {boolean}
  */
-export function matchesExerciseSearch(idOrEx, query) {
+export function matchesExerciseSearch(ex, query) {
   const tokens = tokenizeSearchQuery(query)
   if (tokens.length === 0) return true
-  const ex = typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx
   if (!ex) return false
   const ctx = exerciseContext(ex)
   return tokens.some(token => tokenMatchesExercise(token, ex, ctx))

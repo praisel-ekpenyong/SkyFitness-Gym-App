@@ -5,22 +5,27 @@ import { t } from './i18n-core.js'
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Target} Target */
 
-/**
- * The built-in exercises as they stand before any custom exercise is registered, so a Catalogue
- * never depends on whether the store has called `registerCustom`.
- * @type {CustomExercise[]}
- */
+/** The built-in exercises in catalogue order. @type {CustomExercise[]} */
 const BUILT_IN = EXDB.map(e => EXIDX[e.id])
 
 /**
  * @typedef {Object} Catalogue
  * @property {(id: unknown) => CustomExercise | undefined} get - The exercise with this id; a custom one shadows a built-in of the same id.
+ * @property {(id: string) => CustomExercise} getOrUnknown - `get(id)`, else an Unknown exercise carrying this id (`missing: true`).
  * @property {(id: unknown) => boolean} has - True when `get(id)` finds an exercise.
  * @property {(entry: string | Partial<Entry> | Partial<Target> | null | undefined) => string} name - Display name. A bare id (or nothing) that is missing reads "Unknown exercise"; an object that is missing reads its own id.
  * @property {(idOrExercise: string | CustomExercise | Partial<Entry> | Target | null | undefined) => boolean} isCardio
  * @property {(idOrExercise: string | CustomExercise | null | undefined) => boolean} isBodyweight
  * @property {() => CustomExercise[]} all - Custom exercises first, then the built-in ones.
  */
+
+/**
+ * The Unknown exercise a screen shows for an id the catalogue cannot find.
+ * @param {string} id
+ * @returns {CustomExercise}
+ */
+const unknownExercise = id =>
+  ({ id, n: t('Unknown exercise'), bp: '', tg: '', eq: '', sm: [], st: [], missing: true })
 
 /** @param {any} own @returns {CustomExercise | undefined} */
 const embeddedOf = own => (own.exercise && typeof own.exercise === 'object' ? own.exercise : undefined)
@@ -50,6 +55,7 @@ function build(customEx) {
 
   return {
     get,
+    getOrUnknown: id => get(id) ?? unknownExercise(id),
     has,
     name,
     isCardio: idOrEx => isCardio(resolve(idOrEx)),
@@ -73,4 +79,18 @@ export function catalogueOf(customEx) {
   let c = memo.get(customEx)
   if (!c) memo.set(customEx, c = build(customEx))
   return c
+}
+
+/**
+ * The exercise an Entry (or exercise-like object) stands for: the catalogue's, else the Entry's
+ * embedded exercise, else the Entry itself.
+ * @param {Entry | Partial<Entry> | CustomExercise | Target | null | undefined} entry
+ * @param {Catalogue} catalogue
+ * @returns {CustomExercise | Partial<Entry> | Target | null}
+ */
+export const exerciseFor = (entry, catalogue) => {
+  const source = entry && typeof entry === 'object' ? entry : null
+  if (!source) return null
+  const embedded = 'exercise' in source ? source.exercise : undefined
+  return catalogue.get(source.id) || (embedded && typeof embedded === 'object' ? embedded : source)
 }

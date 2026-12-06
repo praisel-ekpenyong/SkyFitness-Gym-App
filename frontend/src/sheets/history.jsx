@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { EXIDX } from '../lib/exercises.js'
 import { fmtNum, fmtSigned, fmtVol, fmtDur, durPart } from '../lib/format.js'
 import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
@@ -39,7 +38,8 @@ import { update, ui, toast } from './store-helpers.js'
 export function WorkoutDetail({ w, close }) {
   const st = useStore(s => s.S)
   const [selectedMuscle, setSelectedMuscle] = useState(null)
-  const workoutLoad = loadOfWorkouts([w])
+  const catalogue = catalogueOf(st.customEx)
+  const workoutLoad = loadOfWorkouts([w], catalogue)
   const recordIds = loadRecords(st, w).map(r => r.id)
   const sum = workoutSummary(st, w)
   const bwThen = sessionBodyweight(st, w)
@@ -50,17 +50,17 @@ export function WorkoutDetail({ w, close }) {
         {[fmtDate(w.d, true), ...durPart(sum.durationMs), fmtVol(sum.tonnage, st.unit), ...(bwThen ? [fmtVol(bwThen, st.unit)] : [])].join(' · ')}
       </div>
       {w.entries.map((e, i) => {
-        const ex = EXIDX[e.id]
+        const ex = catalogue.get(e.id)
         const doneSets = (e.sets || []).filter(s => s.done)
         const warmups = doneSets.filter(isWarmupRow)
         const workSets = doneSets.filter(isWorkSet)
-        const formatSets = sets => sets.map(s => setLabel(e.id, readSet(s, e, w, st.unit), e.target)).join('  ·  ')
+        const formatSets = sets => sets.map(s => setLabel(e.id, readSet(s, e, w, st.unit), catalogue, e.target)).join('  ·  ')
         return (
           <div key={i} className="row ex-entry">
             {ex && <Thumb ex={ex} />}
             <div className="grow">
               <div className="tt capitalize">
-                {catalogueOf(st.customEx).name(e)} {recordIds.includes(e.id) && <span className="pr"><Icon name="trophy" />{t('Record')}</span>}
+                {catalogue.name(e)} {recordIds.includes(e.id) && <span className="pr"><Icon name="trophy" />{t('Record')}</span>}
               </div>
               {warmups.length > 0 && (
                 <div className="ss-warm">
@@ -230,6 +230,7 @@ export const calendarSheet = start => ui().openSheet(close => <Calendar start={s
 
 export function RecapSheet({ start, close }) {
   const st = useStore(s => s.S)
+  const catalogue = catalogueOf(st.customEx)
   const [cur, setCur] = useState(() => {
     const d = start ? new Date(monthKey(start) + '-01T12:00:00') : new Date()
     d.setDate(1)
@@ -292,7 +293,7 @@ export function RecapSheet({ start, close }) {
               <h4 className="sec"><Icon name="trophy" />{t('Records')}</h4>
               <div className="sect-b">
                 {rec.prs.map(id => {
-                  const name = EXIDX[id]?.n || id
+                  const name = catalogue.name({ id })
                   return <div key={id} className="lrow"><div className="lrow-m"><div className="lrow-t capitalize">{name}</div></div></div>
                 })}
               </div>
@@ -303,7 +304,7 @@ export function RecapSheet({ start, close }) {
               <h4 className="sec"><Icon name="chartLine" />{t('Estimated 1RM records')}</h4>
               <div className="sect-b">
                 {rec.e1prs.map((p, i) => {
-                  const name = EXIDX[p.id]?.n || p.id
+                  const name = catalogue.name({ id: p.id })
                   return (
                     <div key={p.id + '-' + i} className="lrow">
                       <div className="lrow-m"><div className="lrow-t capitalize">{name}</div><div className="lrow-s nocap">{fmtVol(p.est, st.unit)} · {fmtNum(p.w)} × {p.r}</div></div>

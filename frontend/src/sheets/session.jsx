@@ -1,7 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { EXIDX } from '../lib/exercises.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { latestWeighIn } from '../lib/bodyweight.js'
@@ -56,7 +55,7 @@ export function ExerciseNoteSheet({ entryIdx, close }) {
   const st = useStore(s => s.S)
   const A = st.active
   const entry = A?.entries?.[entryIdx]
-  const ex = entry && (EXIDX[entry.id] || { n: entry.id })
+  const ex = entry && (catalogueOf(st.customEx).get(entry.id) || { n: entry.id })
   const [val, setVal] = useState(entry?.notes || '')
   useEffect(() => { if (!entry) close() }, [!entry, close])
 
@@ -153,14 +152,15 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const [selectedMuscle, setSelectedMuscle] = useState(null)
   // ADR 0037: the logged Workout is read by id, so no second stand-in is appended.
   const progressionItems = readProspectivePrescription(w, st).progressionItems()
-  const load = loadOfWorkouts([w])
+  const catalogue = catalogueOf(st.customEx)
+  const load = loadOfWorkouts([w], catalogue)
   const sum = workoutSummary(st, w)
   const warmUps = sum.warmups
   const [measureFigure, tight] = useFigureFit()
   /** @type {Routine | undefined} */
   const syncRoutine = st.routines?.find((/** @type {Routine} */ r) => r.id === routineSync?.routineId)
   /** @param {string} id @returns {string} */
-  const syncName = id => toTitleCase(catalogueOf(st.customEx).name(w.entries.find((/** @type {Entry} */ e) => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
+  const syncName = id => toTitleCase(catalogue.name(w.entries.find((/** @type {Entry} */ e) => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
 
   const onDismiss = () => {
     if (syncChecked && routineSync?.routineId && routineSync?.syncedEx) {
@@ -184,8 +184,8 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
       <div className="tile"><div className="l">{t('Records')}</div><div className="v">{fmtNum(prs.length)}</div></div>
     </div>
     {(prs.length > 0 || e1prs.length > 0) && <div className="finish-records">
-      {prs.map(id => <div key={id} className="record capitalize row"><Icon name="trophy" />{t('New record:')} {(EXIDX[id] || {}).n || id}</div>)}
-      {e1prs.map(p => <div key={p.id} className="record capitalize row"><Icon name="chartLine" />{t('Best estimated 1RM:')} {(EXIDX[p.id] || {}).n || p.id} · {fmtVol(p.est, st.unit)}</div>)}
+      {prs.map(id => <div key={id} className="record capitalize row"><Icon name="trophy" />{t('New record:')} {catalogue.name({ id })}</div>)}
+      {e1prs.map(p => <div key={p.id} className="record capitalize row"><Icon name="chartLine" />{t('Best estimated 1RM:')} {catalogue.name({ id: p.id })} · {fmtVol(p.est, st.unit)}</div>)}
     </div>}
     {progressionItems.length > 0 && <>
       <h4 className="sec">{t('Progression')}</h4>

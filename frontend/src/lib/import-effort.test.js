@@ -3,12 +3,15 @@ import { parseWorkoutCSV } from './import-csv.js'
 import { setLabel } from './set-label.js'
 import { effortOf } from './effort.js'
 import { admit } from './profile/index.js'
+import { catalogueOf } from './catalogue.js'
+
+const builtIns = catalogueOf([])
 
 const HEVY = 'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps,rpe'
 const STRONG = 'Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Seconds,RPE'
 const FITNOTES = 'Date,Exercise,Category,Weight,Reps,Distance,Distance Unit,Time'
 
-const rows = (head, ...lines) => parseWorkoutCSV([head, ...lines].join('\n'), { unit: 'kg' })
+const rows = (head, ...lines) => parseWorkoutCSV([head, ...lines].join('\n'), builtIns, { unit: 'kg' })
 const setsOf = p => p.workouts.flatMap(w => w.entries.flatMap(e => e.sets))
 
 describe('importing effort from another app', () => {
@@ -74,7 +77,7 @@ describe('importing effort from another app', () => {
     const s = setsOf(p)[0]
     expect(s.rir).toBe(2)
     expect('rpe' in s).toBe(false)
-    expect(setLabel('0025', s)).toBe('60×10 (RIR 2)')
+    expect(setLabel('0025', s, builtIns)).toBe('60×10 (RIR 2)')
   })
 
   it('puts no effort on a cardio row', () => {
@@ -97,7 +100,7 @@ describe('importing effort from another app', () => {
     const p = parseWorkoutCSV([
       'Date,Exercise,Weight,Weight Unit,Reps,RPE',
       '2026-01-12,Bench Press,135,lbs,10,8',
-    ].join('\n'), { unit: 'kg' })
+    ].join('\n'), builtIns, { unit: 'kg' })
     const s = setsOf(p)[0]
     expect(s.w).toBe(61.2)
     expect(s.rpe).toBe(8)
@@ -126,9 +129,9 @@ describe('effort in a backup', () => {
     expect(a.rpe).toBe(8)
     expect(b.rir).toBe(1)
     expect('rpe' in c || 'rir' in c).toBe(false)
-    expect(setLabel('0025', a)).toBe('60×10 (RPE 8)')
-    expect(setLabel('0025', b)).toBe('60×8 (RIR 1)')
-    expect(setLabel('0025', c)).toBe('60×12')
+    expect(setLabel('0025', a, builtIns)).toBe('60×10 (RPE 8)')
+    expect(setLabel('0025', b, builtIns)).toBe('60×8 (RIR 1)')
+    expect(setLabel('0025', c, builtIns)).toBe('60×12')
   })
 
   it('restores a backup written before the setting existed', () => {
