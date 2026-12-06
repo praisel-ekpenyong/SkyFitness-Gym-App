@@ -96,7 +96,7 @@ describe('cappedEpley1RM', () => {
 
   it('clamps reps at REP_CAP instead of refusing them like estimate1RM', () => {
     expect(estimate1RM(50, 15)).toBeNull()
-    expect(cappedEpley1RM(50, 15)).toBeCloseTo(50 * (1 + 12 / 30), 10)
+    expect(cappedEpley1RM(50, 15)).toBeCloseTo(70, 10)
     expect(cappedEpley1RM(50, 50)).toBe(cappedEpley1RM(50, REP_CAP))
   })
 })

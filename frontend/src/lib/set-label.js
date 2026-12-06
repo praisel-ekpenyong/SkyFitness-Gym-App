@@ -1,6 +1,6 @@
-import { isBw } from './workout-model.js'
+import { isBw } from './set-row.js'
 import { plannedMode } from './set-row.js'
-import { EFFORT } from './effort.js'
+import { EFFORT } from './effort-scales.js'
 import { fmtNum, fmtSigned, fmtSec } from './format.js'
 
 /** @typedef {import('./types.js').SetRow} SetRow */

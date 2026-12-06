@@ -133,13 +133,11 @@ describe('fatigueOf and strengthOf', () => {
     )
   })
 
-  it('treats a set carrying both sec and reps as a weighted rep set, not a timed one', () => {
-    const both = [workoutAt(SINGLE.id, NOW, [{ done: true, sec: 90, w: 50, r: 5 }])]
-    const weighted = 250 * (50 / (50 * (1 + 5 / 30))) ** 1.5
-    expect(fatigueOf(both, NOW, builtIns)[SINGLE_SLUG]).toBeCloseTo(
-      1 - Math.exp(-weighted / FATIGUE_REF_VOLUME),
-      10,
-    )
+  it('treats a set carrying both sec and reps as a rep set, not a timed one', () => {
+    const fatigue = sets => fatigueOf([workoutAt(SINGLE.id, NOW, sets)], NOW, builtIns)[SINGLE_SLUG]
+    const both = fatigue([{ done: true, sec: 90, w: 50, r: 5 }])
+    expect(both).toBe(fatigue([{ done: true, w: 50, r: 5 }]))
+    expect(both).not.toBe(fatigue([{ done: true, sec: 90 }]))
   })
 
   it('raises starting fatigue with volume, never pins, and fades without a cliff', () => {

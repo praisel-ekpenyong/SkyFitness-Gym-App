@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { defaultConfig, buildSets, freestyleConfig, isBw, sideReps, repStep, workSetsDone, hasWork, isExerciseDone, sessionProgress, seedForReplacement, cleanNote } from './workout-model.js'
+import { defaultConfig, buildSets, freestyleConfig, workSetsDone, hasWork, isExerciseDone, sessionProgress, seedForReplacement, cleanNote } from './workout-model.js'
+import { isBw, sideReps, repStep } from './set-row.js'
 import { plannedMode, cascadeWeight, insertWarmupRow, removeRowAt, isWorkSet, isPerformed, workSets, doneWorkSets } from './set-row.js'
 import { fmtSec, exLine } from './format.js'
 import { setLabel } from './set-label.js'

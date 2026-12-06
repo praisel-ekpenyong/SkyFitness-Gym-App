@@ -1,7 +1,7 @@
 import { applyHypertrophyPlan } from './hypertrophy-5day.js'
 import { act } from '../active-workout.js'
 import { recordWeighIn } from '../bodyweight.js'
-import { isPerSide } from '../workout-model.js'
+import { isPerSide } from '../set-row.js'
 import { isWorkSet } from '../set-row.js'
 import { epleyReps } from '../onerm.js'
 import { freshProfile } from '../profile/index.js'
