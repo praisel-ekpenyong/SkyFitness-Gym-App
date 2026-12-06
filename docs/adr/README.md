@@ -47,3 +47,4 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0035](0035-typescript-starts-as-checkjs-with-an-error-baseline.md) | TypeScript starts as a strict checkJs pass with a per-file error baseline | Accepted |
 | [0036](0036-sheet-history-back-behind-one-attach-seam.md) | Sheet-history Back decisions behind one attach seam | Accepted |
 | [0037](0037-prospective-prescription-is-one-canonical-reading.md) | Prospective Prescription is one canonical reading | Accepted |
+| [0038](0038-custom-exercises-live-only-in-the-profiles-catalogue.md) | Custom exercises live only in the Profile's catalogue | Accepted |

@@ -13,7 +13,7 @@ describe('catalogueOf', () => {
     expect(catalogueOf(null)).toBe(catalogueOf(undefined))
   })
 
-  it('finds built-ins and customs, and does not need registerCustom', () => {
+  it('finds built-ins and customs from the custom list alone', () => {
     const cat = catalogueOf([custom('c1')])
     expect(cat.get(BUILT_IN)).toBe(EXIDX[BUILT_IN])
     expect(cat.get('c1')?.n).toBe('Mine c1')

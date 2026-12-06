@@ -5,11 +5,7 @@ import { t } from './i18n-core.js'
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Target} Target */
 
-/**
- * The built-in exercises as they stand before any custom exercise is registered, so a Catalogue
- * never depends on whether the store has called `registerCustom`.
- * @type {CustomExercise[]}
- */
+/** The built-in exercises in catalogue order. @type {CustomExercise[]} */
 const BUILT_IN = EXDB.map(e => EXIDX[e.id])
 
 /**
