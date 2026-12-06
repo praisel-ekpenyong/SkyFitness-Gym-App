@@ -28,11 +28,8 @@ import { strengthLevelsOf, strengthLevelOf } from './strength-level.js'
 /** @typedef {import('./types.js').WeighIn} WeighIn */
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
-/** @typedef {{ lookup: (id: string) => CustomExercise | null }} StatsCatalogue */
-
-const builtIn = catalogueOf(null)
-/** @type {StatsCatalogue} */
-export const defaultCatalogue = { lookup: id => builtIn.get(id) ?? null }
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {(id: string) => CustomExercise | null} RecordLookup - The exercise a stats row reads for an id. */
 
 /** @param {string} fn @param {unknown} now @returns {number} */
 function requireNow(fn, now) {
@@ -42,13 +39,13 @@ function requireNow(fn, now) {
 }
 
 /**
+ * The catalogue's exercise, else the one a logged Entry of that id carried, so a deleted
+ * exercise keeps its stats.
  * @param {Profile | null | undefined} S
- * @param {StatsCatalogue | null | undefined} catalogue
- * @returns {StatsCatalogue}
+ * @param {Catalogue} catalogue
+ * @returns {RecordLookup}
  */
-function resolveCatalogue(S, catalogue) {
-  if (catalogue) return catalogue
-  const custom = new Map((S?.customEx || []).map(ex => [ex.id, ex]))
+function recordLookupOf(S, catalogue) {
   /** @type {Map<string, CustomExercise>} */
   const historical = new Map()
   for (const workout of S?.workouts || []) {
@@ -59,15 +56,15 @@ function resolveCatalogue(S, catalogue) {
       if (name) historical.set(entry.id, /** @type {CustomExercise} */ ({ bp: '', ...entry, ...snapshot, n: name }))
     }
   }
-  return { lookup: id => custom.get(id) || defaultCatalogue.lookup(id) || historical.get(id) || null }
+  return id => catalogue.get(id) || historical.get(id) || null
 }
 
 /**
  * @param {Profile | null | undefined} S
- * @param {StatsCatalogue} catalogue
- * @returns {StatsCatalogue}
+ * @param {RecordLookup} lookup
+ * @returns {RecordLookup}
  */
-function muscleCatalogueOf(S, catalogue) {
+function muscleLookupOf(S, lookup) {
   /** @type {Map<string, CustomExercise>} */
   const logged = new Map()
   for (const workout of S?.workouts || []) {
@@ -83,32 +80,32 @@ function muscleCatalogueOf(S, catalogue) {
       }
     }
   }
-  return { lookup: id => logged.get(id) || catalogue.lookup(id) || null }
+  return id => logged.get(id) || lookup(id) || null
 }
 
 /**
  * An entry with its catalogue exercise merged underneath, so muscle attribution reads the catalogue.
  * @template {Entry | Target} T
  * @param {T} entry
- * @param {StatsCatalogue} catalogue
+ * @param {RecordLookup} lookup
  * @returns {T}
  */
-function withCatalogueEntry(entry, catalogue) {
-  const resolved = entry?.id ? catalogue?.lookup(entry.id) : null
+function withCatalogueEntry(entry, lookup) {
+  const resolved = entry?.id ? lookup(entry.id) : null
   return resolved && typeof resolved === 'object' ? { ...resolved, ...entry } : entry
 }
 
 /**
  * @param {Array<Workout | ActiveWorkout>} workouts
- * @param {StatsCatalogue} catalogue
+ * @param {RecordLookup} lookup
  * @returns {Workout[]}
  */
-function projectWorkouts(workouts, catalogue) {
+function projectWorkouts(workouts, lookup) {
   return (workouts || []).map(workout => /** @type {Workout} */ ({
     ...workout,
     entries: (workout.entries || [])
       .filter(entry => entry && typeof entry === 'object')
-      .map(entry => withCatalogueEntry(entry, catalogue)),
+      .map(entry => withCatalogueEntry(entry, lookup)),
   }))
 }
 
@@ -144,10 +141,11 @@ function resolveBodyweightKg(S, override) {
  * @param {number} now
  * @param {Workout[]} attributed
  * @param {number | null} bodyweightKg
+ * @param {Catalogue} catalogue
  * @returns {{ values: Record<string, number>, states: Record<string, string> }}
  */
-function fatigueReading(S, now, attributed, bodyweightKg) {
-  const values = fatigueOf(attributed, now, catalogueOf(S?.customEx), { bodyweightKg, unit: S?.unit })
+function fatigueReading(S, now, attributed, bodyweightKg, catalogue) {
+  const values = fatigueOf(attributed, now, catalogue, { bodyweightKg, unit: S?.unit })
   const states = Object.fromEntries(
     MUSCLES.map(slug => [slug, fatigueStateOf(values[slug])]),
   )
@@ -185,10 +183,11 @@ function activeDayOf(active) {
  * naming at least one existing routine.
  * @param {Profile | null | undefined} S
  * @param {string} today
- * @param {StatsCatalogue} muscleCatalogue
+ * @param {RecordLookup} muscleLookup
+ * @param {Catalogue} catalogue
  * @returns {Record<string, number> | null}
  */
-function plannedLoadOf(S, today, muscleCatalogue) {
+function plannedLoadOf(S, today, muscleLookup, catalogue) {
   const routineIds = new Set((S?.routines || []).map(r => r?.id))
   if (!Object.values(S?.week || {}).some(id => id && id !== REST && routineIds.has(id))) return null
   const week = weekKey(today)
@@ -200,8 +199,8 @@ function plannedLoadOf(S, today, muscleCatalogue) {
   for (let iso = isoOf(day); weekKey(iso) === week; day.setDate(day.getDate() + 1), iso = isoOf(day)) {
     const routine = effectiveRoutine(S, iso)
     if (!routine) continue
-    const ex = (routine.ex || []).map(c => withCatalogueEntry(c, muscleCatalogue))
-    const load = loadOfRoutine({ ...routine, ex }, catalogueOf(S?.customEx))
+    const ex = (routine.ex || []).map(c => withCatalogueEntry(c, muscleLookup))
+    const load = loadOfRoutine({ ...routine, ex }, catalogue)
     for (const slug in load) planned[slug] = (planned[slug] || 0) + load[slug]
   }
   return planned
@@ -212,15 +211,16 @@ function plannedLoadOf(S, today, muscleCatalogue) {
  * per muscle, against its volume range.
  * @param {Profile | null | undefined} S
  * @param {string} today
- * @param {StatsCatalogue} muscleCatalogue
+ * @param {RecordLookup} muscleLookup
+ * @param {Catalogue} catalogue
  */
-function weeklyVolumeOf(S, today, muscleCatalogue) {
+function weeklyVolumeOf(S, today, muscleLookup, catalogue) {
   const week = weekKey(today)
   const thisWeek = (S?.workouts || []).filter(w => weekKey(w.d) === week)
   const activeDay = activeDayOf(S?.active)
   const sources = S?.active && activeDay && weekKey(activeDay) === week ? [...thisWeek, S.active] : thisWeek
-  const raw = loadOfWorkouts(projectWorkouts(sources, muscleCatalogue), catalogueOf(S?.customEx))
-  const planned = plannedLoadOf(S, today, muscleCatalogue)
+  const raw = loadOfWorkouts(projectWorkouts(sources, muscleLookup), catalogue)
+  const planned = plannedLoadOf(S, today, muscleLookup, catalogue)
   const muscles = Object.fromEntries(MUSCLES.map(slug => {
     const done = round1(raw[slug] || 0)
     const projected = planned ? round1((raw[slug] || 0) + (planned[slug] || 0)) : null
@@ -238,32 +238,32 @@ function weeklyVolumeOf(S, today, muscleCatalogue) {
  */
 export function selectFatigue(S, now) {
   const current = requireNow('selectFatigue', now)
-  const catalogue = resolveCatalogue(S, undefined)
-  const muscleCatalogue = muscleCatalogueOf(S, catalogue)
-  const attributed = projectWorkouts(S?.workouts || [], muscleCatalogue)
-  return fatigueReading(S, current, attributed, resolveBodyweightKg(S, undefined))
+  const catalogue = catalogueOf(S?.customEx)
+  const muscleLookup = muscleLookupOf(S, recordLookupOf(S, catalogue))
+  const attributed = projectWorkouts(S?.workouts || [], muscleLookup)
+  return fatigueReading(S, current, attributed, resolveBodyweightKg(S, undefined), catalogue)
 }
 
 /**
  * Compute overview stats for the Stats view.
  * @param {Profile | null | undefined} S
- * @param {{ now?: number, catalogue?: StatsCatalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }} [opts={}]
+ * @param {{ now?: number, catalogue?: Catalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }} [opts={}]
  */
 export function selectStatsOverview(S, opts = {}) {
   const now = requireNow('selectStatsOverview', opts?.now)
-  const catalogue = resolveCatalogue(S, opts?.catalogue)
-  const muscleCatalogue = muscleCatalogueOf(S, catalogue)
+  const catalogue = opts?.catalogue ?? catalogueOf(S?.customEx)
+  const lookup = recordLookupOf(S, catalogue)
+  const muscleLookup = muscleLookupOf(S, lookup)
   const muscleDays = opts?.muscleDays ?? 30
   const effortDays = opts?.effortDays ?? 90
   const hardRequested = !!opts?.hardOnly
   const bodyweightKg = resolveBodyweightKg(S, opts?.bodyweightKg)
   const workouts = S?.workouts || []
-  const attributed = projectWorkouts(workouts, muscleCatalogue)
+  const attributed = projectWorkouts(workouts, muscleLookup)
 
-  const fatigue = fatigueReading(S, now, attributed, bodyweightKg)
-  const exercises = catalogueOf(S?.customEx)
-  const strengthValues = strengthOf(attributed, now, exercises, { bodyweightKg, unit: S?.unit })
-  const trainedAt = lastTrainedByMuscle(attributed, exercises)
+  const fatigue = fatigueReading(S, now, attributed, bodyweightKg, catalogue)
+  const strengthValues = strengthOf(attributed, now, catalogue, { bodyweightKg, unit: S?.unit })
+  const trainedAt = lastTrainedByMuscle(attributed, catalogue)
   /** @type {Record<string, number | null>} */
   const latest = Object.fromEntries(MUSCLES.map(slug =>
     [slug, Number.isFinite(trainedAt[slug]) ? trainedAt[slug] : null]))
@@ -281,7 +281,7 @@ export function selectStatsOverview(S, opts = {}) {
   const windowSets = workSetsOf(muscleWin)
   const rated = windowSets.some(s => rirOf(s) != null)
   const hardActive = hardRequested && windowSets.some(isHardSet)
-  const rawLoad = loadOfWorkouts(projectWorkouts(muscleWin, muscleCatalogue), exercises, hardActive ? isHardSet : undefined)
+  const rawLoad = loadOfWorkouts(projectWorkouts(muscleWin, muscleLookup), catalogue, hardActive ? isHardSet : undefined)
   /** @type {Record<string, number>} */
   const load = Object.fromEntries(MUSCLES.map(slug => [slug, round1(rawLoad[slug] || 0)]))
   const { worked, missed } = rankOf(load)
@@ -313,9 +313,9 @@ export function selectStatsOverview(S, opts = {}) {
   /** @type {Array<{ id: string, name: string, current: number, mode: LoggingMode, unit: string }>} */
   const index = []
   for (const [id, pairs] of entriesByExercise(S)) {
-    const record = catalogue.lookup(id)
+    const record = lookup(id)
     if (!record) continue
-    const mode = resolveMode(pairs, record, S)
+    const mode = resolveMode(pairs, record, catalogue)
     const current = chartPointsOf(S, pairs, mode).at(-1)?.y ?? 0
     index.push({ id, name: record.n || id, current, mode, unit: unitFor(mode, S) })
   }
@@ -345,7 +345,7 @@ export function selectStatsOverview(S, opts = {}) {
       top: worked.slice(0, 5),
     },
     fatigue,
-    weeklyVolume: weeklyVolumeOf(S, today, muscleCatalogue),
+    weeklyVolume: weeklyVolumeOf(S, today, muscleLookup, catalogue),
     strengthLevels: strengthLevelsOf(S, now),
     strength: {
       values: strengthValues,
@@ -393,15 +393,15 @@ function entriesByExercise(S) {
 /**
  * @param {Array<{ workout: Workout, entry: Entry }>} pairs
  * @param {CustomExercise} catalogueRecord
- * @param {Profile | null | undefined} S
+ * @param {Catalogue} catalogue
  * @returns {LoggingMode}
  */
-function resolveMode(pairs, catalogueRecord, S) {
+function resolveMode(pairs, catalogueRecord, catalogue) {
   for (let i = pairs.length - 1; i >= 0; i--) {
     const mode = metricModeForEntry(pairs[i].entry)
     if (mode) return mode
   }
-  return modeOf(catalogueRecord, catalogueOf(S?.customEx))
+  return modeOf(catalogueRecord, catalogue)
 }
 
 /**
@@ -449,16 +449,16 @@ function recordIndexOf(S, workout, exId, rows, mode) {
  * Compute per-exercise chart series and stats for the Stats view.
  * @param {Profile | null | undefined} S
  * @param {string} exId
- * @param {{ now?: number, catalogue?: StatsCatalogue }} [opts={}]
+ * @param {{ now?: number, catalogue?: Catalogue }} [opts={}]
  */
 export function selectExerciseStats(S, exId, opts = {}) {
   const now = requireNow('selectExerciseStats', opts?.now)
-  const catalogue = resolveCatalogue(S, opts?.catalogue)
-  const catalogueRecord = catalogue.lookup(exId) ?? null
+  const catalogue = opts?.catalogue ?? catalogueOf(S?.customEx)
+  const catalogueRecord = recordLookupOf(S, catalogue)(exId)
   if (catalogueRecord == null) return null
 
   const pairs = entriesByExercise(S).get(exId) || []
-  const mode = resolveMode(pairs, catalogueRecord, S)
+  const mode = resolveMode(pairs, catalogueRecord, catalogue)
   const unit = unitFor(mode, S)
   const scale = displayScale(S)
 
