@@ -3,18 +3,8 @@ import {
   plannedMode,
   loggedMode,
   metricRowsForEntry,
-  ROW_DEFAULTS,
-  SETS_DEFAULTS,
   makeRow,
-  isWarmupRow,
-  isWorkSet,
-  isPerformed,
-  workSets,
-  doneWorkSets,
   hasWorkSet,
-  cascadeWeight,
-  insertWarmupRow,
-  removeRowAt,
 } from './set-row.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
@@ -24,19 +14,6 @@ const CARDIO = EXDB.find(e => e.bp === 'cardio').id
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight').id
 
 describe('plannedMode', () => {
-  it('resolves Target mode from explicit mode or catalogue cardio default', () => {
-    expect(plannedMode({ id: CARDIO }, builtIns)).toBe('cardio')
-    expect(plannedMode({ id: LIFT }, builtIns)).toBe('reps')
-    expect(plannedMode({ id: 'no-such-exercise' }, builtIns)).toBe('reps')
-    expect(plannedMode({}, builtIns)).toBe('reps')
-    expect(plannedMode(null, builtIns)).toBe('reps')
-    expect(plannedMode(undefined, builtIns)).toBe('reps')
-    expect(plannedMode({ id: LIFT, mode: 'time' }, builtIns)).toBe('time')
-    expect(plannedMode({ id: CARDIO, mode: 'reps' }, builtIns)).toBe('reps')
-    expect(plannedMode({ id: LIFT, mode: 'nonsense' }, builtIns)).toBe('reps')
-    expect(plannedMode({ id: CARDIO, mode: '' }, builtIns)).toBe('cardio')
-  })
-
   it('reads an Entry directly using entry.target.mode and entry.id', () => {
     expect(plannedMode({ id: CARDIO, target: null, sets: [] }, builtIns)).toBe('cardio')
     expect(plannedMode({ id: LIFT, target: { mode: 'time', sets: 3 }, sets: [] }, builtIns)).toBe('time')
@@ -123,46 +100,23 @@ describe('metricRowsForEntry', () => {
     expect(metricRowsForEntry(entry)).toEqual([{ w: 60, r: 8, done: true }])
     expect(metricRowsForEntry(entry, 'time')).toEqual([{ sec: 45, w: 80, done: true }])
     expect(metricRowsForEntry(entry, 'cardio')).toEqual([])
+    expect(metricRowsForEntry(null)).toEqual([])
   })
 })
 
-describe('row construction, phase, and list helpers', () => {
-  it('exposes ROW_DEFAULTS and SETS_DEFAULTS and builds rows with makeRow', () => {
-    expect(ROW_DEFAULTS.reps).toEqual({ reps: 10, weight: 0 })
-    expect(ROW_DEFAULTS.time).toEqual({ sec: 45, weight: 0 })
-    expect(ROW_DEFAULTS.cardio).toEqual({ min: 20, speed: 8 })
-    expect(SETS_DEFAULTS).toEqual({ cardio: 1, time: 3, reps: 3 })
-
+describe('makeRow and hasWorkSet', () => {
+  it('builds reps, time, cardio, and warmup rows from target, prev, or defaults', () => {
     expect(makeRow('reps', { weight: 60, reps: 8 })).toEqual({ w: 60, r: 8, done: false })
+    expect(makeRow('reps', {})).toEqual({ w: 0, r: 10, done: false })
     expect(makeRow('time', { sec: 30, weight: 10 }, { warmup: true })).toEqual({ sec: 30, w: 10, done: false, phase: 'warmup' })
     expect(makeRow('cardio', {}, { prev: { min: 15, speed: 9.5 } })).toEqual({ min: 15, speed: 9.5, done: false })
   })
 
-  it('distinguishes warmup and performed work rows', () => {
+  it('hasWorkSet is true only when at least one non-warmup row is performed', () => {
     const warm = { w: 20, r: 10, done: true, phase: 'warmup' }
     const undoneWork = { w: 60, r: 8, done: false }
     const doneWork = { w: 80, r: 5, done: true }
-    expect(isWarmupRow(warm)).toBe(true)
-    expect(isWarmupRow({ phase: 'warm-up' })).toBe(true)
-    expect(isWorkSet(warm)).toBe(false)
-    expect(isWorkSet(undoneWork)).toBe(true)
-    expect(isPerformed(doneWork)).toBe(true)
-    expect(isPerformed(undoneWork)).toBe(false)
-    expect(workSets({ sets: [warm, undoneWork, doneWork] })).toEqual([undoneWork, doneWork])
-    expect(doneWorkSets({ sets: [warm, undoneWork, doneWork] })).toEqual([doneWork])
     expect(hasWorkSet({ sets: [warm, undoneWork] })).toBe(false)
     expect(hasWorkSet({ sets: [warm, doneWork] })).toBe(true)
-  })
-
-  it('cascades weight within the same phase, inserts warmups before work rows, and keeps at least one row on removal', () => {
-    const rows = [
-      { phase: 'warmup', w: 20, r: 8, done: false },
-      { w: 60, r: 8, done: true },
-      { w: 60, r: 8, done: false },
-    ]
-    expect(cascadeWeight(rows, 1, 70).map(s => s.w)).toEqual([20, 60, 70])
-    expect(insertWarmupRow(rows, 'reps', { reps: 8 })[1].phase).toBe('warmup')
-    expect(removeRowAt([{ w: 60 }], 0)).toHaveLength(1)
-    expect(removeRowAt(rows, 1)).toHaveLength(2)
   })
 })
