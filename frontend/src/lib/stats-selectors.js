@@ -310,21 +310,16 @@ export function selectStatsOverview(S, opts = {}) {
     goal: S?.targetW != null && Number.isFinite(S.targetW) && S.targetW > 0 ? S.targetW : null,
   }
 
-  /** @type {Map<string, { id: string, name: string, current: number, mode: LoggingMode, unit: string }>} */
-  const index = new Map()
-  for (const workout of workouts) {
-    for (const entry of workout.entries || []) {
-      if (!entry || typeof entry !== 'object') continue
-      const record = catalogue.lookup(entry.id)
-      if (!record) continue
-      const mode = metricModeForEntry(entry) || resolveMode([], record)
-      const current = metric(S, workout, entry)
-      if (current > 0 || !index.has(entry.id)) {
-        index.set(entry.id, { id: entry.id, name: record.n || entry.id, current, mode, unit: unitFor(mode, S) })
-      }
-    }
+  /** @type {Array<{ id: string, name: string, current: number, mode: LoggingMode, unit: string }>} */
+  const index = []
+  for (const [id, pairs] of entriesByExercise(S)) {
+    const record = catalogue.lookup(id)
+    if (!record) continue
+    const mode = resolveMode(pairs, record)
+    const current = chartPointsOf(S, pairs, mode).at(-1)?.y ?? 0
+    index.push({ id, name: record.n || id, current, mode, unit: unitFor(mode, S) })
   }
-  const exerciseIndex = [...index.values()].sort((a, b) => b.current - a.current || a.name.localeCompare(b.name))
+  const exerciseIndex = index.toSorted((a, b) => b.current - a.current || a.name.localeCompare(b.name))
 
   const streak = streakOf(S, now)
 
@@ -377,15 +372,20 @@ export function selectStatsOverview(S, opts = {}) {
 }
 
 /**
+ * Every Entry of each exercise with its Workout, in log order.
  * @param {Profile | null | undefined} S
- * @param {string} exId
- * @returns {Array<{ workout: Workout, entry: Entry }>}
+ * @returns {Map<string, Array<{ workout: Workout, entry: Entry }>>}
  */
-function entriesFor(S, exId) {
-  const out = []
-  for (const w of S?.workouts || []) {
-    const entry = (w?.entries || []).find(e => e?.id === exId)
-    if (entry) out.push({ workout: w, entry })
+function entriesByExercise(S) {
+  /** @type {Map<string, Array<{ workout: Workout, entry: Entry }>>} */
+  const out = new Map()
+  for (const workout of S?.workouts || []) {
+    for (const entry of workout?.entries || []) {
+      if (!entry || typeof entry !== 'object') continue
+      const pairs = out.get(entry.id) || []
+      pairs.push({ workout, entry })
+      out.set(entry.id, pairs)
+    }
   }
   return out
 }
@@ -409,6 +409,25 @@ function resolveMode(pairs, catalogueRecord) {
  * @returns {string}
  */
 const unitFor = (mode, S) => mode === 'cardio' ? 'km/h' : mode === 'time' ? 's' : (S?.unit ?? 'kg')
+
+/**
+ * The exercise chart's points: one per Workout, across its Entries logged in the Mode.
+ * @param {Profile | null | undefined} S
+ * @param {Array<{ workout: Workout, entry: Entry }>} pairs
+ * @param {LoggingMode} mode
+ * @returns {Array<{ workout: Workout, entries: Entry[], y: number }>}
+ */
+function chartPointsOf(S, pairs, mode) {
+  /** @type {Map<Workout, Entry[]>} */
+  const byWorkout = new Map()
+  for (const { workout, entry } of pairs) {
+    if (metricModeForEntry(entry) !== mode) continue
+    byWorkout.set(workout, [...byWorkout.get(workout) || [], entry])
+  }
+  return [...byWorkout]
+    .map(([workout, entries]) => ({ workout, entries, y: round1(Math.max(...entries.map(entry => metric(S, workout, entry)))) }))
+    .filter(point => point.y > 0)
+}
 
 /**
  * @param {Profile | null | undefined} S
@@ -437,26 +456,22 @@ export function selectExerciseStats(S, exId, opts = {}) {
   const catalogueRecord = catalogue.lookup(exId) ?? null
   if (catalogueRecord == null) return null
 
-  const pairs = entriesFor(S, exId)
+  const pairs = entriesByExercise(S).get(exId) || []
   const mode = resolveMode(pairs, catalogueRecord)
   const unit = unitFor(mode, S)
   const scale = displayScale(S)
 
-  const points = []
-  for (const { workout, entry } of pairs) {
-    if (metricModeForEntry(entry) !== mode) continue
-    const rows = metricRowsForEntry(entry, mode)
-    const mx = metric(S, workout, entry)
-    if (!(mx > 0)) continue
-    points.push({
+  const points = chartPointsOf(S, pairs, mode).map(({ workout, entries, y }) => {
+    const logged = entries.flatMap(entry => metricRowsForEntry(entry, mode).map(row => ({ entry, row })))
+    return {
       t: workoutTimestamp(workout),
       d: workout?.d,
-      y: round1(mx),
-      sets: rows.map(set => readSet(set, entry, workout, S?.unit || 'kg')),
-      target: entry?.target || null,
-      record: recordIndexOf(S, workout, exId, rows, mode),
-    })
-  }
+      y,
+      sets: logged.map(({ entry, row }) => readSet(row, entry, workout, S?.unit || 'kg')),
+      targets: logged.map(({ entry }) => entry.target || null),
+      record: recordIndexOf(S, workout, exId, logged.map(({ row }) => row), mode),
+    }
+  })
   const best = points.reduce((m, p) => Math.max(m, p.y), 0)
 
   const rirs = points.map(p => avgRir(p.sets))
