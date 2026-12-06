@@ -153,9 +153,6 @@
   "src/views/Home.jsx": {
     "no-restricted-syntax": {
       "count": 1
-    },
-    "react-hooks/purity": {
-      "count": 1
     }
   },
   "src/views/Home.test.jsx": {
