@@ -1,6 +1,6 @@
 # Workout imports preserve distinct same-day sessions
 
-Status: Proposed, 2026-12-07.
+Status: Accepted, 2026-12-07.
 
 ## Context
 
