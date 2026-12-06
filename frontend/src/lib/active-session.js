@@ -1,5 +1,5 @@
 import { buildSets, defaultConfig, cleanNote, isEntryIndex } from './workout-model.js'
-import { nextPrescription, slotTargets, applyPrescription } from './progression.js'
+import { nextPrescription, slotTargets, prefillPick, applyPrescription } from './progression.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
 import { todayISO } from './dates.js'
@@ -18,12 +18,14 @@ import { cleanupSg } from './supersetFlow.js'
  * @param {Target} cfg
  * @param {string | null | undefined} routineId
  * @param {Prescription} plan
+ * @param {import('./progression.js').Slot} slot
  * @returns {SetRow[]}
  */
-function seedSets(S, cfg, routineId, plan) {
+function seedSets(S, cfg, routineId, plan, slot) {
   return buildSets(S, cfg, {
     routineId,
     seedWeightOnly: plan.kind === 'first',
+    pick: prefillPick(S, cfg, routineId, slot),
   })
 }
 
@@ -38,8 +40,9 @@ export function createActiveSession(S, routineId, bw) {
   const routine = routineId ? (S.routines || []).find(r => r.id === routineId) : null
   const targets = routine ? routine.ex : []
   const entries = targets.map((cfg, index) => {
-    const plan = nextPrescription(S, cfg, routine, { targets, index })
-    const sets = applyPrescription(seedSets(S, cfg, routine?.id, plan), plan).map(withSetId)
+    const slot = { targets, index }
+    const plan = nextPrescription(S, cfg, routine, slot)
+    const sets = applyPrescription(seedSets(S, cfg, routine?.id, plan, slot), plan).map(withSetId)
     /** @type {Target} */
     const target = { ...cfg }
     /** @type {Entry} */
@@ -114,10 +117,11 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   const routine = S?.active?.routineId ? (S.routines || []).find(r => r.id === S.active?.routineId) : null
   const freestyle = !S?.active?.routineId
   const full = { ...defaultConfig(exId), ...targetCfg, id: exId }
-  const plan = freestyle ? null : nextPrescription(S, full, routine, activeSlot(S, { ...targetCfg, id: exId }, index))
-  const baseSets = freestyle
-    ? buildSets(S, full, { preferLast: true })
-    : (plan ? seedSets(S, full, S?.active?.routineId, plan) : buildSets(S, full))
+  const slot = activeSlot(S, { ...targetCfg, id: exId }, index)
+  const plan = freestyle ? null : nextPrescription(S, full, routine, slot)
+  const baseSets = plan
+    ? seedSets(S, full, S?.active?.routineId, plan, slot)
+    : buildSets(S, full, { preferLast: true, pick: prefillPick(S, full, null, slot) })
   const sets = (freestyle ? baseSets : applyPrescription(baseSets, plan)).map(withSetId)
   /** @type {Partial<Target>} */
   const target = { ...targetCfg }
