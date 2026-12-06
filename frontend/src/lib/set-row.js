@@ -29,13 +29,18 @@ function ensurePlainObject(value) {
 }
 
 /**
- * Normalize a mode-like value to a canonical logging mode.
+ * Parse a candidate value as a canonical logging mode, or null when unrecognized.
  * @param {unknown} value
- * @returns {LoggingMode}
+ * @returns {LoggingMode | null}
  */
-function normalizeMode(value) {
+function asMode(value) {
   const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  return token === 'reps' || token === 'time' || token === 'cardio' ? token : 'reps'
+  return token === 'reps' || token === 'time' || token === 'cardio' ? token : null
+}
+
+/** @param {unknown} value @returns {LoggingMode} */
+function normalizeMode(value) {
+  return asMode(value) ?? 'reps'
 }
 
 /** @param {unknown} value @returns {LoggingMode | null} */
@@ -49,9 +54,7 @@ function modeFromUnit(value) {
 
 /** @param {Record<string, unknown>} obj @returns {LoggingMode | null} */
 function explicitMode(obj) {
-  const token = typeof obj.mode === 'string' ? obj.mode.trim().toLowerCase() : ''
-  if (token === 'reps' || token === 'time' || token === 'cardio') return token
-  return modeFromUnit(obj.unit)
+  return asMode(obj.mode) || modeFromUnit(obj.unit)
 }
 
 /** @param {unknown} value @returns {LoggingMode | null} */
@@ -71,7 +74,20 @@ function inferredMode(value) {
  * @returns {value is Entry}
  */
 function isEntryLike(value) {
-  return !!value && typeof value === 'object' && !Array.isArray(value) && ('target' in value || Array.isArray(/** @type {Entry} */ (value).sets))
+  return !!value && typeof value === 'object' && !Array.isArray(value) && ('target' in value || ('sets' in value && Array.isArray(value.sets)))
+}
+
+/**
+ * Unpack an Entry into its normalized source, target, and set rows.
+ * @param {Entry | Partial<Entry> | Record<string, unknown> | null | undefined} entry
+ * @returns {{ source: Record<string, unknown>, target: Record<string, unknown>, sets: SetRow[] }}
+ */
+function unpackEntry(entry) {
+  const source = ensurePlainObject(entry)
+  const target = ensurePlainObject(source.target || source)
+  /** @type {SetRow[]} */
+  const sets = Array.isArray(source.sets) ? source.sets : []
+  return { source, target, sets }
 }
 
 /**
@@ -85,8 +101,8 @@ export function plannedMode(source, catalogue) {
   const cfg = isEntryLike(source)
     ? { ...ensurePlainObject(obj.target), id: obj.id ?? ensurePlainObject(obj.target).id }
     : obj
-  const mode = cfg.mode
-  if (mode === 'reps' || mode === 'time' || mode === 'cardio') return mode
+  const mode = asMode(cfg.mode)
+  if (mode) return mode
   return catalogue.isCardio(typeof cfg.id === 'string' ? cfg.id : undefined) ? 'cardio' : 'reps'
 }
 
@@ -104,10 +120,7 @@ function modeForSet(set, target = {}) {
  * @returns {LoggingMode | null}
  */
 function strictEntryMode(entry) {
-  const source = ensurePlainObject(entry)
-  const target = ensurePlainObject(source.target || source)
-  /** @type {SetRow[]} */
-  const sets = Array.isArray(source.sets) ? source.sets : []
+  const { source, target, sets } = unpackEntry(entry)
   const work = sets.filter(isWorkSet)
   const observed = work.length ? work : sets
   const modes = [...new Set(observed.map(set => modeForSet(set, target)))]
@@ -139,7 +152,7 @@ export function loggedMode(source, options = {}) {
   if (!isEntryLike(source)) return modeForSet(source, options?.target)
   if (options?.metric) {
     for (const mode of MODES) {
-      if (completedRowsForMode(source, mode).length) return mode
+      if (performedRowsForMode(source, mode).length) return mode
     }
   }
   return strictEntryMode(source)
@@ -185,12 +198,9 @@ export const hasWorkSet = entry => doneWorkSets(entry).length > 0
  * @param {LoggingMode} mode
  * @returns {SetRow[]}
  */
-function completedRowsForMode(entry, mode) {
-  const source = ensurePlainObject(entry)
-  const target = ensurePlainObject(source.target || source)
+function performedRowsForMode(entry, mode) {
+  const { target, sets } = unpackEntry(entry)
   const expectedMode = normalizeMode(mode)
-  /** @type {SetRow[]} */
-  const sets = Array.isArray(source.sets) ? source.sets : []
   return sets.filter(set => isWorkSet(set) && isPerformed(set) && modeForSet(set, target) === expectedMode)
 }
 
@@ -201,11 +211,9 @@ function completedRowsForMode(entry, mode) {
  * @returns {SetRow[]}
  */
 export function metricRowsForEntry(entry, mode) {
-  const requested = typeof mode === 'string' ? mode.trim().toLowerCase() : ''
-  const resolved = requested === 'reps' || requested === 'time' || requested === 'cardio'
-    ? requested
-    : loggedMode(/** @type {Entry} */ (entry), { metric: true })
-  return resolved ? completedRowsForMode(entry, resolved) : []
+  if (!entry) return []
+  const resolved = asMode(mode) ?? loggedMode(entry, { metric: true })
+  return resolved ? performedRowsForMode(entry, resolved) : []
 }
 
 /**
