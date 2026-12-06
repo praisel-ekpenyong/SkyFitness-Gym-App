@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { fmtNum, fmtSigned, fmtVol } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { recordWeighIn, deleteWeighIn, latestWeighIn, weighIns } from '../lib/bodyweight.js'
+import { round1 } from '../lib/units.js'
 import { t } from '../lib/i18n.js'
 import { nav } from '../platform/nav.js'
 import Icon from '../components/Icon.jsx'
@@ -14,10 +15,8 @@ const W_LO = 1
 const W_STEP = 0.1
 /** Ceiling of a weigh-in or target weight, for the given unit. */
 const wHi = unit => (unit === 'lb' ? 660 : 300)
-/** A weight to the tenth it is stored at. */
-const tenth = x => Math.round((x || 0) * 10) / 10
 /** A weight to the tenth, held inside the range for the unit. */
-const clampW = (x, unit) => Math.max(W_LO, Math.min(wHi(unit), tenth(x)))
+const clampW = (x, unit) => Math.max(W_LO, Math.min(wHi(unit), round1(x || 0)))
 
 /**
  * A typeable weight with a step key either side. A typed figure is held to the range when the
@@ -47,7 +46,7 @@ function BwSheet({ required, onDone, close }) {
   const bw = latestWeighIn(st)
   const [v, setV] = useState(bw ? bw.w : 70)
   const save = () => {
-    if (!tenth(v)) { toast(t('Enter a valid weight')); return }
+    if (!round1(v || 0)) { toast(t('Enter a valid weight')); return }
     const n = clampW(v, unit)
     update(s => { recordWeighIn(s, { d: todayISO(), w: n, t: Date.now() }) })
     close()
@@ -129,7 +128,7 @@ function GoalSheet({ close }) {
       <WeightInput value={v} setValue={setV} unit={st.unit} label={t('Goal weight')} />
       <div className="gap16" />
       <Button variant="primary" onClick={() => {
-        if (!tenth(v)) { toast(t('Enter a valid weight')); return }
+        if (!round1(v || 0)) { toast(t('Enter a valid weight')); return }
         const n = clampW(v, st.unit)
         update(s => { s.targetW = n })
         close()

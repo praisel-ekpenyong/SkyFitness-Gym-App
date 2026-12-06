@@ -13,7 +13,6 @@
     "lint-baseline.json#jsx-a11y/*": 1,
     "lint-baseline.json#unicorn/no-array-sort": 1,
     "lint-baseline.json#unicorn/no-array-reverse": 1,
-    "eslint-selector-suppressions.json#No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit).": 1,
     "eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1,
     "eslint-selector-suppressions.json#Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7.": 1,
     "lint-baseline.json#eslint/no-restricted-globals": 1,

@@ -2,7 +2,7 @@ import { EXDB, EXIDX } from './exercises.js'
 import { fatigueOf, strengthOf, fatigueStateOf } from './recovery.js'
 import { MUSCLES, loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscles.js'
 import { currentBodyweightKg, weighIns } from './bodyweight.js'
-import { readSet, round1 } from './units.js'
+import { readSet, round1, profileUnit } from './units.js'
 import { best1RM, e1rmSeries, loadRecords, metric } from './training-log.js'
 import {
   displayScale, scaleName, toScale, avgRir,
@@ -408,7 +408,7 @@ function resolveMode(pairs, catalogueRecord) {
  * @param {Profile | null | undefined} S
  * @returns {string}
  */
-const unitFor = (mode, S) => mode === 'cardio' ? 'km/h' : mode === 'time' ? 's' : (S?.unit ?? 'kg')
+const unitFor = (mode, S) => mode === 'cardio' ? 'km/h' : mode === 'time' ? 's' : profileUnit(S)
 
 /**
  * The exercise chart's points: one per Workout, across its Entries logged in the Mode.
@@ -467,7 +467,7 @@ export function selectExerciseStats(S, exId, opts = {}) {
       t: workoutTimestamp(workout),
       d: workout?.d,
       y,
-      sets: logged.map(({ entry, row }) => readSet(row, entry, workout, S?.unit || 'kg')),
+      sets: logged.map(({ entry, row }) => readSet(row, entry, workout, profileUnit(S))),
       targets: logged.map(({ entry }) => entry.target || null),
       record: recordIndexOf(S, workout, exId, logged.map(({ row }) => row), mode),
     }
