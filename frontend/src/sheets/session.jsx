@@ -6,7 +6,6 @@ import { fmtDate, todayISO } from '../lib/dates.js'
 import { latestWeighIn } from '../lib/bodyweight.js'
 import { sessionView } from '../lib/active-workout.js'
 import { seedForReplacement } from '../lib/workout-model.js'
-import { slotTargets } from '../lib/progression.js'
 import { toTitleCase } from '../lib/routine-sync.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { workSets } from '../lib/set-row.js'
@@ -318,7 +317,7 @@ export function replaceActiveExerciseFlow(idx, send) {
       const act = s?.active
       const routine = s?.routines?.find(r => r.id === act?.routineId)
       const plannedCount = workSets(entry).length || (entry.sets || []).length
-      const slot = act?.entries ? { targets: slotTargets(act.entries), index: idx } : idx
+      const slot = act?.entries ? { entries: act.entries, index: idx } : idx
       const seed = seedForReplacement(s, newEx.id, act?.routineId, plannedCount, slot)
       exConfigSheet(newEx, {
         onSave: cfg => {

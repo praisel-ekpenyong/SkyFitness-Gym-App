@@ -208,15 +208,16 @@ export function sessionProgress(A) {
 }
 
 /**
- * Resolve the replaced slot from a slot descriptor or an index into the Routine or Active workout.
+ * Resolve the replaced slot from an active-session entry list, a `Slot`, or an index into the Routine or Active workout.
  * @param {Profile} S
  * @param {string | null | undefined} routineId
- * @param {number | Slot | null | undefined} slot
+ * @param {number | Slot | { entries: Entry[], index: number } | null} slot
  * @returns {Slot | undefined}
  */
 function replacementSlot(S, routineId, slot) {
   if (slot && typeof slot === 'object') {
-    return isEntryIndex(slot.targets, slot.index) ? slot : undefined
+    const targets = 'entries' in slot ? slotTargets(slot.entries) : slot.targets
+    return isEntryIndex(targets, slot.index) ? { targets, index: slot.index } : undefined
   }
   if (typeof slot !== 'number') return undefined
   const targets = routineId
@@ -234,8 +235,8 @@ function replacementSlot(S, routineId, slot) {
  * @param {Profile} S
  * @param {string} exId
  * @param {string | null | undefined} routineId
- * @param {number | null | undefined} [setsCount]
- * @param {number | Slot | null | undefined} [slot]
+ * @param {number | null | undefined} setsCount
+ * @param {number | Slot | { entries: Entry[], index: number } | null} slot
  * @returns {Target}
  */
 export function seedForReplacement(S, exId, routineId, setsCount, slot) {
