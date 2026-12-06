@@ -1,5 +1,4 @@
 import { EXDB } from './exercises-data.js'
-import { t } from './i18n-core.js'
 import { IMG_BASE, GIF_BASE } from './env.js'
 import { withShoulderHeads } from './shoulder-heads.js'
 import { muscleKey } from './muscle-spelling.js'
@@ -8,6 +7,7 @@ import { LOWER_BODY_CORRECTIONS, UPPER_BODY_CORRECTIONS, curationsByIdOf } from 
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Entry} Entry */
+/** @typedef {import('./types.js').Target} Target */
 
 export { EXDB }
 
@@ -143,32 +143,3 @@ export const isCardio = idOrEx => {
 /** @param {string | CustomExercise | null | undefined} idOrEx @returns {boolean} */
 export const isBodyweightEq = idOrEx =>
   (typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx)?.eq === 'body weight'
-
-/**
- * Says whether an id names an exercise the index can resolve: a catalogue one or a registered custom.
- * @param {unknown} id - Exercise id; anything else, or an id the index only inherits, is unknown.
- * @returns {boolean} True exactly when `exOr(id)` returns a real exercise rather than the missing stand-in.
- */
-export const isKnownExercise = id => typeof id === 'string' && Object.hasOwn(EXIDX, id)
-
-/**
- * Look up an exercise by id, returning the Unknown exercise placeholder when missing.
- * @param {string} id
- * @returns {CustomExercise}
- */
-export const exOr = id => (isKnownExercise(id) && EXIDX[id]) ||
-  { id, n: t('Unknown exercise'), bp: '', tg: '', eq: '', sm: [], st: [], missing: true }
-
-/** @typedef {import('./types.js').Target} Target */
-
-/**
- * Resolve the exercise descriptor for an Entry or exercise-like object.
- * @param {Entry | Partial<Entry> | CustomExercise | Target | null | undefined} entry
- * @returns {CustomExercise | Partial<Entry> | Target | null}
- */
-export const exerciseFor = entry => {
-  const source = entry && typeof entry === 'object' ? entry : null
-  if (!source) return null
-  const embedded = 'exercise' in source ? source.exercise : undefined
-  return (source.id ? EXIDX[source.id] : undefined) || (embedded && typeof embedded === 'object' ? embedded : source)
-}

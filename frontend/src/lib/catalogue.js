@@ -74,3 +74,25 @@ export function catalogueOf(customEx) {
   if (!c) memo.set(customEx, c = build(customEx))
   return c
 }
+
+/**
+ * The stand-in a screen shows for an id the catalogue cannot find.
+ * @param {string} id
+ * @returns {CustomExercise}
+ */
+export const missingExercise = id =>
+  ({ id, n: t('Unknown exercise'), bp: '', tg: '', eq: '', sm: [], st: [], missing: true })
+
+/**
+ * The exercise an Entry (or exercise-like object) stands for: the catalogue's, else the Entry's
+ * embedded exercise, else the Entry itself.
+ * @param {Entry | Partial<Entry> | CustomExercise | Target | null | undefined} entry
+ * @param {Catalogue} catalogue
+ * @returns {CustomExercise | Partial<Entry> | Target | null}
+ */
+export const exerciseFor = (entry, catalogue) => {
+  const source = entry && typeof entry === 'object' ? entry : null
+  if (!source) return null
+  const embedded = 'exercise' in source ? source.exercise : undefined
+  return catalogue.get(source.id) || (embedded && typeof embedded === 'object' ? embedded : source)
+}

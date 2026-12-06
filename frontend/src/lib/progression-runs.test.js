@@ -4,6 +4,9 @@ import {
 } from './progression.js'
 import { act } from './active-workout.js'
 import { EXDB } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
+
+const cat = catalogueOf()
 
 
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp)).id
@@ -207,7 +210,7 @@ describe('double progression runs', () => {
   })
 
   it('keeps readSession.ok as "reached the Target top"', () => {
-    const s = readSession(session({ rows: rowsOf(40, 11) }).entries[0], null, null, 'kg')
+    const s = readSession(session({ rows: rowsOf(40, 11) }).entries[0], null, null, 'kg', cat)
     expect(s.ok).toBe(false)
     expect(s.low).toBe(11)
     expect(stallCount([s])).toBe(1)

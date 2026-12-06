@@ -1,4 +1,4 @@
-import { EXIDX } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import { isWarmupRow, modeOf, repStep, makeRow, isBw, hasWorkSet } from './workout-model.js'
 import { isWorkSet, isPerformed, workSets, doneWorkSets, modeForSet } from './workout-sets.js'
 import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1 } from './units.js'
@@ -18,6 +18,7 @@ import { t } from './i18n.js'
 /** @typedef {import('./types.js').PrescriptionKind} PrescriptionKind */
 /** @typedef {import('./types.js').Prescription} Prescription */
 /** @typedef {import('./types.js').PrescriptionRecord} PrescriptionRecord */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 /**
  * @typedef {{
@@ -122,10 +123,11 @@ const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
 /**
  * @param {string} exId
  * @param {Unit | string} unit
+ * @param {Catalogue} catalogue - The exercises the id is looked up in.
  * @returns {number}
  */
-export function defaultIncrement(exId, unit) {
-  const ex = EXIDX[exId]
+export function defaultIncrement(exId, unit, catalogue) {
+  const ex = catalogue.get(exId)
   const heavy = ex && HEAVY_BP.includes(ex.bp)
   if (unit === 'lb') return heavy ? 10 : 5
   return heavy ? 5 : 2.5
@@ -139,14 +141,13 @@ const clampTimeSec = v => (v > 0 ? v : MIN_TIME_SEC)
 export const MAX_BW_SETS = 6
 /**
  * @param {Partial<Target> | null | undefined} cfg
- * @param {Routine | null | undefined} [routine]
- * @param {LoggingMode | null} [mode]
+ * @param {Routine | null | undefined} routine
+ * @param {LoggingMode} mode
  * @returns {ProgressionPolicy}
  */
 export function policyFor(cfg, routine, mode) {
-  const m = mode || modeOf(cfg || {})
-  const allowed = POLICIES_FOR[m] || ['off']
-  const pick = (cfg && cfg.prog) || (routine && routine.prog) || (m === 'reps' ? 'linear' : 'off')
+  const allowed = POLICIES_FOR[mode] || ['off']
+  const pick = (cfg && cfg.prog) || (routine && routine.prog) || (mode === 'reps' ? 'linear' : 'off')
   return allowed.includes(pick) ? pick : 'off'
 }
 
@@ -204,12 +205,13 @@ const positive = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v 
  * @param {Pick<SessionReading, 'mode' | 'target'>} session
  * @param {Partial<Target>} cfg
  * @param {LoggingMode} mode
+ * @param {Catalogue} catalogue
  * @returns {boolean}
  */
-function inStream(session, cfg, mode) {
+function inStream(session, cfg, mode, catalogue) {
   if (session.mode !== mode) return false
   const target = session.target || {}
-  const bodyweight = mode === 'reps' && isBw(cfg) && (cfg.weight === 0 || cfg.weight == null)
+  const bodyweight = mode === 'reps' && isBw(cfg, catalogue) && (cfg.weight === 0 || cfg.weight == null)
   if (!bodyweight) {
     const wantTop = positive(mode === 'time' ? cfg.sec : cfg.reps)
     const haveTop = positive(mode === 'time' ? target.sec : target.reps)
@@ -357,11 +359,12 @@ function plannedSetCount(entry, target, fallbackCount) {
  * @param {Partial<Target> | null | undefined} fallback
  * @param {Workout | ActiveWorkout | Unit | null} workout
  * @param {Unit} targetUnit
+ * @param {Catalogue} catalogue - The exercises the Entry's id is looked up in.
  * @returns {SessionReading}
  */
-export function readSession(entry, fallback, workout, targetUnit) {
+export function readSession(entry, fallback, workout, targetUnit, catalogue) {
   const target = (entry && entry.target) || fallback || {}
-  const mode = modeOf({ ...target, id: entry?.id })
+  const mode = modeOf({ ...target, id: entry?.id }, catalogue)
   /** @type {Workout | ActiveWorkout | null} */
   const workoutContext = typeof workout === 'string' ? { id: '', d: '', start: 0, end: 0, routineId: null, name: '', bw: null, entries: [], unit: workout } : workout
   const sets = workSets(entry)
@@ -440,12 +443,13 @@ function pickForSlot(logged, wanted, mine) {
  * @param {Workout} workout
  * @param {Partial<Target>} cfg - Carrying its exercise id.
  * @param {Unit} unit
+ * @param {Catalogue} catalogue
  * @returns {{ entry: Entry, weight: number, matches: boolean }}
  */
-function candidateOf(entry, workout, cfg, unit) {
+function candidateOf(entry, workout, cfg, unit, catalogue) {
   const target = targetIn(entry.target || null, entryUnit(entry, workout, unit), unit)
-  const session = { mode: modeOf({ ...(entry.target || cfg), id: entry.id }), target }
-  return { entry, weight: target?.weight ?? 0, matches: inStream(session, cfg, modeOf(cfg)) }
+  const session = { mode: modeOf({ ...(entry.target || cfg), id: entry.id }, catalogue), target }
+  return { entry, weight: target?.weight ?? 0, matches: inStream(session, cfg, modeOf(cfg, catalogue), catalogue) }
 }
 
 /** @param {Workout} workout @param {string | undefined} exId @returns {Entry[]} */
@@ -475,17 +479,18 @@ const pickAmong = (logged, { targets, index }, rivals) =>
  * @param {Partial<Target>} cfg - The slot's Target, carrying its exercise id.
  * @param {Slot | undefined} slot - Without it, the only one.
  * @param {Unit} unit
+ * @param {Catalogue} catalogue
  * @returns {{ found: boolean, entry: Entry | undefined }} Whether any Entry is in the stream, and
  *   the one this slot takes, if one is left for it.
  */
-function readStream(workout, cfg, slot, unit) {
-  const logged = entriesOf(workout, cfg.id).map(e => candidateOf(e, workout, cfg, unit)).filter(c => c.matches)
+function readStream(workout, cfg, slot, unit, catalogue) {
+  const logged = entriesOf(workout, cfg.id).map(e => candidateOf(e, workout, cfg, unit, catalogue)).filter(c => c.matches)
   if (!logged.length) return { found: false, entry: undefined }
   const at = slot ?? { targets: [cfg], index: 0 }
-  const mode = modeOf(cfg)
+  const mode = modeOf(cfg, catalogue)
   const peers = slotsOf(cfg.id, at).filter(i => {
     const target = at.targets[i]
-    return i === at.index || inStream({ mode: modeOf(target), target }, cfg, mode)
+    return i === at.index || inStream({ mode: modeOf(target, catalogue), target }, cfg, mode, catalogue)
   })
   return { found: true, entry: pickAmong(logged, at, peers) }
 }
@@ -497,15 +502,16 @@ function readStream(workout, cfg, slot, unit) {
  * @param {string | undefined} exId
  * @param {Slot} slot
  * @param {Unit} unit
+ * @param {Catalogue} catalogue
  * @returns {Entry | undefined}
  */
-function unclaimedEntry(workout, exId, slot, unit) {
+function unclaimedEntry(workout, exId, slot, unit, catalogue) {
   const entries = entriesOf(workout, exId)
   /** @param {Entry} entry @param {number} i */
-  const inSlot = (entry, i) => candidateOf(entry, workout, slot.targets[i], unit).matches
+  const inSlot = (entry, i) => candidateOf(entry, workout, slot.targets[i], unit, catalogue).matches
   const slots = slotsOf(exId, slot)
   const others = slots.filter(i => i !== slot.index)
-  const spare = entries.filter(e => !others.some(i => inSlot(e, i))).map(e => candidateOf(e, workout, slot.targets[slot.index], unit))
+  const spare = entries.filter(e => !others.some(i => inSlot(e, i))).map(e => candidateOf(e, workout, slot.targets[slot.index], unit, catalogue))
   const rivals = slots.filter(i => i === slot.index || !entries.some(e => inSlot(e, i)))
   return pickAmong(spare, slot, rivals)
 }
@@ -523,10 +529,11 @@ function unclaimedEntry(workout, exId, slot, unit) {
  */
 export function prefillPick(S, cfg, routineId, slot) {
   const unit = S.unit
+  const catalogue = catalogueOf(S.customEx)
   /** @param {Entry | undefined} entry */
   const only = entry => (entry ? [entry] : [])
   /** @param {Workout} workout */
-  const streamEntry = workout => readStream(workout, cfg, slot, unit).entry
+  const streamEntry = workout => readStream(workout, cfg, slot, unit, catalogue).entry
 
   if (slotsOf(cfg.id, slot).length === 1) {
     return workout => {
@@ -535,10 +542,10 @@ export function prefillPick(S, cfg, routineId, slot) {
     }
   }
   const trained = (S.workouts || []).some(w => (!routineId || w?.routineId === routineId)
-    && (w?.entries || []).some(e => e?.id === cfg.id && hasWorkSet(e) && candidateOf(e, w, cfg, unit).matches))
+    && (w?.entries || []).some(e => e?.id === cfg.id && hasWorkSet(e) && candidateOf(e, w, cfg, unit, catalogue).matches))
   return trained
     ? workout => only(streamEntry(workout))
-    : workout => only(unclaimedEntry(workout, cfg.id, slot, unit))
+    : workout => only(unclaimedEntry(workout, cfg.id, slot, unit, catalogue))
 }
 
 /**
@@ -549,12 +556,13 @@ export function prefillPick(S, cfg, routineId, slot) {
  * @param {Partial<Target> | null | undefined} cfg
  * @param {Slot | undefined} slot
  * @param {Unit} unit
+ * @param {Catalogue} catalogue
  * @returns {Entry | undefined}
  */
-function entryForSlot(workout, exId, cfg, slot, unit) {
+function entryForSlot(workout, exId, cfg, slot, unit, catalogue) {
   const first = entriesOf(workout, exId)[0]
   if (!cfg) return first
-  const { found, entry } = readStream(workout, { ...cfg, id: exId }, slot, unit)
+  const { found, entry } = readStream(workout, { ...cfg, id: exId }, slot, unit, catalogue)
   return found ? entry : first
 }
 
@@ -570,13 +578,14 @@ export function sessionsFor(S, exId, fallback, slot) {
   /** @type {SessionReading[]} */
   const out = []
   const targetUnit = S?.unit || 'kg'
+  const catalogue = catalogueOf(S?.customEx)
   ;(S?.workouts || []).forEach(w => {
-    const entry = entryForSlot(w, exId, fallback, slot, targetUnit)
+    const entry = entryForSlot(w, exId, fallback, slot, targetUnit, catalogue)
     if (entry && workSets(entry).length) {
       const from = entryUnit(entry, w, targetUnit)
       out.push({
         d: w.d,
-        ...readSession(entry, fallback, w, targetUnit),
+        ...readSession(entry, fallback, w, targetUnit, catalogue),
         target: targetIn(entry.target || null, from, targetUnit),
         plan: planIn(entry.plan || null, from, targetUnit),
       })
@@ -787,14 +796,15 @@ function greyskullPrescription({ policy, inc, unit, cfg, sessions, last, deloadA
  * @returns {Judgement}
  */
 export function judgeNextPrescription(S, cfg, routine, slot) {
-  const mode = modeOf(cfg)
+  const catalogue = catalogueOf(S.customEx)
+  const mode = modeOf(cfg, catalogue)
   const policy = policyFor(cfg, routine, mode)
   const unit = S.unit || 'kg'
-  const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit))
+  const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit, catalogue))
   if (policy === 'off') return judgement({ policy, kind: 'off' })
 
   const logged = cfg.id ? sessionsFor(S, cfg.id, cfg, slot) : []
-  const sessions = logged.filter(s => inStream(s, cfg, mode))
+  const sessions = logged.filter(s => inStream(s, cfg, mode, catalogue))
   const last = sessions[sessions.length - 1]
   if (!last) {
     const everLogged = (S.workouts || []).some(w => (w.entries || []).some(e => e.id === cfg.id && workSets(e).length))
@@ -1124,13 +1134,13 @@ export function evaluateSessionProgression(entry, state, reading) {
   const { prescription: p, cfg, unit, judged } = reading
   const routineId = reading.routineId
   const routine = (routineId ? state?.routines?.find(r => r.id === routineId) : null) || null
-  const ex = EXIDX[entry.id] || { n: entry.id }
-  const exName = ex.n || entry.id
-  const policy = p.policy || policyFor(cfg, routine)
+  const catalogue = catalogueOf(state?.customEx)
+  const exName = catalogue.get(entry.id)?.n || entry.id
+  const policy = p.policy || policyFor(cfg, routine, modeOf(cfg, catalogue))
   const policyName = POLICY_NAME[policy] || policy
 
   const oldWeight = judged.weight ?? entry.target?.weight ?? 0
-  const isLoadless = (p.weight === 0) || (oldWeight <= 0 && isBw(cfg)) || (p.weight == null && isBw(cfg))
+  const isLoadless = (p.weight === 0) || (oldWeight <= 0 && isBw(cfg, catalogue)) || (p.weight == null && isBw(cfg, catalogue))
 
   let text = ''
 

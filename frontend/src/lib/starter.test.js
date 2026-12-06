@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { starterRoutines, applyStarterPlan } from './starter.js'
-import { EXIDX } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
+
+const cat = catalogueOf()
 
 describe('starter routines factory', () => {
   it('generates the standard 3-day Push/Pull/Legs starter routines', () => {
@@ -27,7 +29,7 @@ describe('starter routines factory', () => {
     const routines = starterRoutines()
     routines.forEach(routine => {
       routine.ex.forEach(e => {
-        const item = EXIDX[e.id]
+        const item = cat.get(e.id)
         expect(item, `Starter exercise ID ${e.id} in "${routine.name}" must exist in EXIDX`).toBeDefined()
         expect(typeof item.n).toBe('string')
         expect(item.n.length).toBeGreaterThan(0)

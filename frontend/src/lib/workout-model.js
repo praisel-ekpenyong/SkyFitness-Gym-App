@@ -1,5 +1,5 @@
 
-import { isCardio, isBodyweightEq } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import { isWarmupRow } from './warmup.js'
 import { best, lastSession, lastSessionInRoutine } from './training-log.js'
 import {
@@ -17,6 +17,7 @@ import {
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 export { phaseForSet, isWarmupRow, ensurePlainObject } from './warmup.js'
 
@@ -24,20 +25,23 @@ export { phaseForSet, isWarmupRow, ensurePlainObject } from './warmup.js'
  * Resolve the logging mode for an exercise config.
  *
  * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional mode and id; nullish reads as reps unless catalogued otherwise.
+ * @param {Catalogue} catalogue - The exercises the id is looked up in.
  * @returns {LoggingMode} Explicit mode when valid, else 'cardio' for cardio exercises, else 'reps'.
  */
-export function modeOf(cfg) {
+export function modeOf(cfg, catalogue) {
   const m = cfg && cfg.mode
   if (m === 'reps' || m === 'time' || m === 'cardio') return m
-  return isCardio(cfg && cfg.id) ? 'cardio' : 'reps'
+  return catalogue.isCardio(cfg && cfg.id) ? 'cardio' : 'reps'
 }
 /**
  * Report whether an exercise is logged as bodyweight work.
  *
  * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional bodyweight flag and id.
+ * @param {Catalogue} catalogue - The exercises the id is looked up in.
  * @returns {boolean} Explicit bodyweight flag when present, else the catalogue bodyweight default.
  */
-export const isBw = cfg => (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : isBodyweightEq(cfg && cfg.id))
+export const isBw = (cfg, catalogue) =>
+  (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : catalogue.isBodyweight(cfg && cfg.id))
 /**
  * Report whether an exercise is logged per side.
  *
@@ -151,11 +155,12 @@ export const isEntryIndex = (entries, idx) =>
 /**
  * Default Target configuration for an exercise id and optional mode.
  * @param {string} id
+ * @param {Catalogue} catalogue - The exercises the id is looked up in when no mode is given.
  * @param {LoggingMode} [mode]
  * @returns {Target}
  */
-export function defaultConfig(id, mode) {
-  const m = mode || modeOf({ id })
+export function defaultConfig(id, catalogue, mode) {
+  const m = mode || modeOf({ id }, catalogue)
   if (m === 'cardio') return { sets: SETS_DEFAULTS.cardio, min: ROW_DEFAULTS.cardio.min, speed: ROW_DEFAULTS.cardio.speed }
   if (m === 'time') return { sets: SETS_DEFAULTS.time, sec: ROW_DEFAULTS.time.sec, weight: ROW_DEFAULTS.time.weight, mode: 'time' }
   return { sets: SETS_DEFAULTS.reps, reps: ROW_DEFAULTS.reps.reps, weight: ROW_DEFAULTS.reps.weight, mode: 'reps' }
@@ -191,7 +196,7 @@ export function buildSets(S, cfg, options = {}) {
   const routineId = options.routineId || null
   const last = lastSessionInRoutine(S, cfg.id, routineId, options.pick)
   const n = Math.max(1, cfg.sets || 1)
-  const mode = modeOf(cfg)
+  const mode = modeOf(cfg, catalogueOf(S.customEx))
   const preferLast = !!options.preferLast
   const seedWeightOnly = !!options.seedWeightOnly
   // Best spans every slot, so it seeds nothing for a slot with no history of its own.
@@ -338,13 +343,14 @@ export function sessionProgress(A) {
  * @returns {Target}
  */
 export function seedForReplacement(S, exId, routineId, setsCount) {
-  const base = defaultConfig(exId)
+  const catalogue = catalogueOf(S.customEx)
+  const base = defaultConfig(exId, catalogue)
   const last = routineId ? lastSessionInRoutine(S, exId, routineId) : lastSession(S, exId)
   const bestWeight = routineId ? 0 : best(S, exId)
   const seed = {
     ...base,
     ...(last?.target || {}),
-    ...(bestWeight > 0 && !isBw({ id: exId }) ? { weight: bestWeight } : {}),
+    ...(bestWeight > 0 && !isBw({ id: exId }, catalogue) ? { weight: bestWeight } : {}),
     sets: setsCount ?? base.sets,
   }
   delete seed.notes

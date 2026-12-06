@@ -1,8 +1,8 @@
 
 import { hasWorkSet } from './workout-model.js'
 import { doneWorkSets } from './workout-sets.js'
-import { EXIDX, smOf, mgOf, isCardio, exerciseFor } from './exercises.js'
-import { catalogueOf } from './catalogue.js'
+import { smOf, mgOf, isCardio } from './exercises.js'
+import { catalogueOf, exerciseFor } from './catalogue.js'
 import { workoutTimestamp } from './dates.js'
 import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
 
@@ -15,6 +15,7 @@ import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
 /** @typedef {import('./types.js').Routine} Routine */
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {CustomExercise | Entry | MuscleSnapshot | Target} MuscleSource */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 export { DELT_HEADS, isPlainShoulders }
 
@@ -148,12 +149,24 @@ const hasOwnMuscleMeta = ex =>
 /**
  * Muscle weights for an Entry, exercise, or muscle snapshot.
  * @param {MuscleSource | null | undefined} entry
+ * @param {Catalogue} catalogue - Where an Entry without its own muscles finds its exercise.
  * @returns {Record<string, number>}
  */
-export function muscleWeightsOf(entry) {
+export function muscleWeightsOf(entry, catalogue) {
+  return musclesOf(muscleSourceOf(entry, catalogue))
+}
+
+/**
+ * What an Entry's muscles are read from: the Entry when it carries its own, else its exercise
+ * (see `exerciseFor`). Resolve an Entry through this before asking for its muscles.
+ * @param {MuscleSource | null | undefined} entry
+ * @param {Catalogue} catalogue
+ * @returns {MuscleSource | null}
+ */
+export function muscleSourceOf(entry, catalogue) {
   const source = entry && typeof entry === 'object' ? entry : null
-  if (!source) return {}
-  return hasOwnMuscleMeta(source) ? musclesOf(source) : musclesOf(exerciseFor(source))
+  if (!source) return null
+  return hasOwnMuscleMeta(source) ? source : exerciseFor(source, catalogue)
 }
 
 /** @param {unknown} ex @returns {string[] | null} */
@@ -208,19 +221,14 @@ export function bodypartForMuscle(muscle) {
   return (slug && MUSCLE_TO_BODYPART[slug]) || (slug && BY_BODYPART[slug] ? slug : 'chest')
 }
 
-/** @param {string | MuscleSource | null | undefined} exercise @returns {MuscleSource | null | undefined} */
-const asExercise = exercise => typeof exercise === 'string' ? EXIDX[exercise] : exercise
-
-/** @param {string | MuscleSource | null | undefined} exercise @returns {CustomExercise | null} */
+/** @param {MuscleSource | null | undefined} exercise @returns {CustomExercise | null} */
 function resolveMuscleSource(exercise) {
-  const raw = asExercise(exercise)
-  const ex = hasOwnMuscleMeta(raw) ? raw : (exerciseFor(raw) || raw)
-  if (!ex || typeof ex !== 'object') return null
-  const source = metadataOf(ex)
+  if (!exercise || typeof exercise !== 'object') return null
+  const source = metadataOf(exercise)
   return source && typeof source === 'object' ? /** @type {CustomExercise} */ (source) : null
 }
 
-/** @param {string | MuscleSource | null | undefined} exercise @returns {string | null} */
+/** @param {MuscleSource | null | undefined} exercise - An exercise, or an Entry resolved through `muscleSourceOf`. @returns {string | null} */
 export function primaryMuscleOf(exercise) {
   const s = resolveMuscleSource(exercise)
   if (!s) return null
@@ -238,16 +246,15 @@ export function primaryMuscleOf(exercise) {
   return bpMuscles[0] || null
 }
 
-/** @param {string | MuscleSource | null | undefined} exercise @returns {string} */
+/** @param {MuscleSource | null | undefined} exercise @returns {string} */
 export function primaryMuscleName(exercise) {
   const primary = primaryMuscleOf(exercise)
   if (primary && MUSCLE_NAME[primary]) return MUSCLE_NAME[primary]
-  const ex = asExercise(exercise)
-  const c = ex && typeof ex === 'object' ? /** @type {CustomExercise} */ (ex) : null
+  const c = exercise && typeof exercise === 'object' ? /** @type {CustomExercise} */ (exercise) : null
   return (c && (c.tg || c.bp)) || ''
 }
 
-/** @param {string | MuscleSource | null | undefined} exercise @returns {string[]} */
+/** @param {MuscleSource | null | undefined} exercise - An exercise, or an Entry resolved through `muscleSourceOf`. @returns {string[]} */
 export function secondaryMusclesOf(exercise) {
   const s = resolveMuscleSource(exercise)
   if (!s || isCardio(s)) return []
@@ -283,14 +290,13 @@ export function secondaryMusclesOf(exercise) {
   return out
 }
 
-/** @param {string | CustomExercise | null | undefined} idOrEx @param {string | null | undefined} filter @returns {boolean} */
-export function matchesMuscleFilter(idOrEx, filter) {
+/** @param {CustomExercise | null | undefined} ex @param {string | null | undefined} filter @returns {boolean} */
+export function matchesMuscleFilter(ex, filter) {
   if (!filter) return true
   const heads = shoulderHeadsOf(filter)
-  if (heads) return heads.some(head => matchesMuscleFilter(idOrEx, head))
+  if (heads) return heads.some(head => matchesMuscleFilter(ex, head))
   const target = resolveMuscleSlug(filter)
   if (!target) return true
-  const ex = typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx
   if (!ex) return false
   if (target === 'cardio') {
     return ex.bp === 'cardio' || primaryMuscleOf(ex) === 'cardio'
@@ -302,19 +308,19 @@ export function matchesMuscleFilter(idOrEx, filter) {
   return false
 }
 
-/** @param {string | CustomExercise | null | undefined} idOrEx @param {string | null | undefined} filter @returns {boolean} */
-export function isSecondaryMuscleMatch(idOrEx, filter) {
+/** @param {CustomExercise | null | undefined} ex @param {string | null | undefined} filter @returns {boolean} */
+export function isSecondaryMuscleMatch(ex, filter) {
   if (!filter || filter === 'cardio' || filter === 'favorites') return false
   const heads = shoulderHeadsOf(filter)
   if (heads) {
-    const p = primaryMuscleOf(idOrEx)
-    return !(p && heads.includes(p)) && heads.some(head => isSecondaryMuscleMatch(idOrEx, head))
+    const p = primaryMuscleOf(ex)
+    return !(p && heads.includes(p)) && heads.some(head => isSecondaryMuscleMatch(ex, head))
   }
   const target = resolveMuscleSlug(filter)
   if (!target || target === 'cardio') return false
-  const primary = primaryMuscleOf(idOrEx)
+  const primary = primaryMuscleOf(ex)
   if (primary === target) return false
-  return secondaryMusclesOf(idOrEx).includes(target)
+  return secondaryMusclesOf(ex).includes(target)
 }
 
 /** @param {MuscleSource | null | undefined} ex @returns {string[]} */
@@ -365,9 +371,8 @@ function readMuscleSnapshot(ex) {
   return isStaleBackSnapshot ? null : snapshot
 }
 
-/** @param {string | MuscleSource | null | undefined} idOrEx @returns {Record<string, number>} */
-export function musclesOf(idOrEx) {
-  const ex = typeof idOrEx === 'string' ? EXIDX[idOrEx] : idOrEx
+/** @param {MuscleSource | null | undefined} ex - An exercise, or an Entry resolved through `muscleSourceOf`. @returns {Record<string, number>} */
+export function musclesOf(ex) {
   if (!ex) return {}
   const sourceEx = hasOwnMuscleMeta(ex) ? ex : metadataOf(ex)
   if (sourceEx && sourceEx !== ex) return musclesOf(sourceEx)
@@ -409,14 +414,14 @@ export function exerciseMuscleSnapshot(ex) {
   return out
 }
 
-/** @param {Array<{ id?: string, ex?: MuscleSource, sets?: number }>} items @returns {Record<string, number>} */
-export function loadOf(items) {
+/** @param {Array<{ id?: string, ex?: MuscleSource, sets?: number }>} items @param {Catalogue} catalogue @returns {Record<string, number>} */
+export function loadOf(items, catalogue) {
   /** @type {Record<string, number>} */
   const load = {}
   items.forEach(item => {
     const { sets } = item || {}
     if (!sets) return
-    const m = muscleWeightsOf(item.ex || /** @type {MuscleSource} */ (item))
+    const m = muscleWeightsOf(item.ex || /** @type {MuscleSource} */ (item), catalogue)
     for (const slug in m) load[slug] = (load[slug] || 0) + m[slug] * sets
   })
   return load
@@ -424,23 +429,24 @@ export function loadOf(items) {
 
 /**
  * @param {Workout[] | null | undefined} workouts
+ * @param {Catalogue} catalogue
  * @param {(set: SetRow) => boolean} [pick]
  * @returns {Record<string, number>}
  */
-export const loadOfWorkouts = (workouts, pick) =>
+export const loadOfWorkouts = (workouts, catalogue, pick) =>
   loadOf((workouts || []).flatMap(w =>
-    (w.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).filter(s => !pick || pick(s)).length }))))
+    (w.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).filter(s => !pick || pick(s)).length }))), catalogue)
 
-/** @param {Routine | null | undefined} routine @returns {Record<string, number>} */
-export const loadOfRoutine = routine =>
-  loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: c, sets: c.sets || 1 })))
+/** @param {Routine | null | undefined} routine @param {Catalogue} catalogue @returns {Record<string, number>} */
+export const loadOfRoutine = (routine, catalogue) =>
+  loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: c, sets: c.sets || 1 })), catalogue)
 
-/** @param {ActiveWorkout | null | undefined} active @returns {Record<string, number>} */
-export const loadOfActive = active =>
-  loadOf((active?.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).length })))
+/** @param {ActiveWorkout | null | undefined} active @param {Catalogue} catalogue @returns {Record<string, number>} */
+export const loadOfActive = (active, catalogue) =>
+  loadOf((active?.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).length })), catalogue)
 
-/** @param {Workout[] | null | undefined} workouts @returns {Record<string, number>} */
-export function lastTrainedByMuscle(workouts) {
+/** @param {Workout[] | null | undefined} workouts @param {Catalogue} catalogue @returns {Record<string, number>} */
+export function lastTrainedByMuscle(workouts, catalogue) {
   /** @type {Record<string, number>} */
   const latest = {}
   for (const workout of workouts || []) {
@@ -448,7 +454,7 @@ export function lastTrainedByMuscle(workouts) {
     if (!Number.isFinite(timestamp)) continue
     for (const entry of workout.entries || []) {
       if (!hasWorkSet(entry)) continue
-      for (const slug of Object.keys(muscleWeightsOf(entry))) {
+      for (const slug of Object.keys(muscleWeightsOf(entry, catalogue))) {
         if (latest[slug] == null || timestamp > latest[slug]) latest[slug] = timestamp
       }
     }
@@ -545,8 +551,9 @@ export function sessionMuscleDistribution(workout, catalogue = catalogueOf(null)
       }
     }
 
-    const primary = primaryMuscleOf(entry)
-    const secondaries = secondaryMusclesOf(entry)
+    const source = muscleSourceOf(entry, catalogue)
+    const primary = primaryMuscleOf(source)
+    const secondaries = secondaryMusclesOf(source)
 
     if (primary && primary !== 'cardio') {
       addMuscleSets(primary, count)
@@ -556,7 +563,7 @@ export function sessionMuscleDistribution(workout, catalogue = catalogueOf(null)
         }
       }
     } else {
-      const weights = muscleWeightsOf(entry)
+      const weights = musclesOf(source)
       const weightEntries = Object.entries(weights).filter(([slug, w]) => w > 0 && slug !== 'cardio')
       if (weightEntries.length > 0) {
         const hasPrimaryWeight = weightEntries.some(([, w]) => w >= 1)

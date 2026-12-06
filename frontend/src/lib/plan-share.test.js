@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { buildPlanBundle, parsePlan, mergePlan, planPrintHTML } from './plan-share.js'
 import { EXDB } from './exercises.js'
 import { actRoutine } from './routines.js'
+import { catalogueOf } from './catalogue.js'
+
+const cat = catalogueOf()
 
 const BARBELL_BENCH = EXDB.find(e => e.bp === 'chest' && e.eq === 'barbell')?.id || '0025'
 const PUSH_UP = EXDB.find(e => e.eq === 'body weight')?.id || '0047'
@@ -163,16 +166,16 @@ describe('plan-share engine', () => {
       expect(bundle.routines[0].ex[1]).not.toHaveProperty('rest')
 
       const into = { routines: [], week: {}, customEx: [] }
-      mergePlan(into, parsePlan(JSON.stringify(bundle)))
+      mergePlan(into, parsePlan(JSON.stringify(bundle), cat))
       expect(into.routines[0].ex.map(e => e.rest)).toEqual([180, undefined, undefined])
     })
   })
 
   describe('parsePlan', () => {
     it('throws error when importing malformed data or wrong format', () => {
-      expect(() => parsePlan(null)).toThrow(/Sky plan file/)
-      expect(() => parsePlan('{"foo": 123}')).toThrow(/Sky plan file/)
-      expect(() => parsePlan({ sky_plan: 1, routines: 'not-an-array' })).toThrow(/Sky plan file/)
+      expect(() => parsePlan(null, cat)).toThrow(/Sky plan file/)
+      expect(() => parsePlan('{"foo": 123}', cat)).toThrow(/Sky plan file/)
+      expect(() => parsePlan({ sky_plan: 1, routines: 'not-an-array' }, cat)).toThrow(/Sky plan file/)
     })
 
     it('filters out unresolvable exercise IDs and records dropped count', () => {
@@ -196,7 +199,7 @@ describe('plan-share engine', () => {
         week: { 1: 'r-foreign' },
       })
 
-      const parsed = parsePlan(raw)
+      const parsed = parsePlan(raw, cat)
       expect(parsed.name).toBe('Shared Routine')
       expect(parsed.dropped).toBe(1)
       expect(parsed.routineCount).toBe(1)
@@ -346,7 +349,7 @@ describe('plan-share engine', () => {
       }
 
       const bundle = buildPlanBundle(original, 'Shared Plan')
-      const parsed = parsePlan(JSON.stringify(bundle))
+      const parsed = parsePlan(JSON.stringify(bundle), cat)
       const targetState = { routines: [], customEx: [], week: {} }
       mergePlan(targetState, parsed)
 
@@ -372,8 +375,8 @@ describe('plan-share engine', () => {
     })
 
     it('reads the unit back, and none from an older file', () => {
-      expect(parsePlan({ sky_plan: 1, unit: 'lb', routines: [] }).unit).toBe('lb')
-      expect(parsePlan({ sky_plan: 1, routines: [] }).unit).toBe(null)
+      expect(parsePlan({ sky_plan: 1, unit: 'lb', routines: [] }, cat).unit).toBe('lb')
+      expect(parsePlan({ sky_plan: 1, routines: [] }, cat).unit).toBe(null)
     })
 
     it('converts the loads into the importing Profile unit; a time step stays seconds', () => {

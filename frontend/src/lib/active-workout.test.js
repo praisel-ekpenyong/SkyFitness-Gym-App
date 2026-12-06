@@ -1,7 +1,7 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { tonnage } from './training-log.js'
 import { isWarmupRow } from './warmup.js'
-import { registerCustom, EXDB } from './exercises.js'
+import { EXDB } from './exercises.js'
 import { sessionView, act } from './active-workout.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -72,11 +72,8 @@ describe('beginning a workout', () => {
 })
 
 describe('adding an Exercise', () => {
-  afterEach(() => registerCustom([]))
-
   it('adds a catalogue exercise and a custom exercise from the Profile', () => {
     const customEx = [{ id: 'c-custom', n: 'Custom lift', custom: true }]
-    registerCustom(customEx)
     const S = { ...withActive([]), customEx }
     expect(act(S, { type: 'addExercise', exId: '0025' }).ok).toBe(true)
     expect(act(S, { type: 'addExercise', exId: 'c-custom' }).ok).toBe(true)
@@ -754,8 +751,6 @@ describe('exercise notes', () => {
 })
 
 describe('finishing a workout', () => {
-  afterEach(() => registerCustom([]))
-
   it('logs the Workout, finds Records (a first session is none), writes no Records list or weight cache, and ends the Active workout', () => {
     const S = withActive([
       { id: 'ex1', sets: [{ w: 90, r: 5, done: true }], target: { sets: 1, reps: 5 }, topW: 90 },
@@ -811,11 +806,10 @@ describe('finishing a workout', () => {
   })
 
   it('keeps a muscle snapshot of a custom exercise, and none of a catalogue one', () => {
-    registerCustom([{ id: 'c-custom', n: 'Custom lift', custom: true }])
-    const w = finished(withActive([
+    const w = finished({ ...withActive([
       { id: '0025', sets: [{ done: true, w: 60, r: 8 }] },
       { id: 'c-custom', sets: [{ done: true, w: 20, r: 8 }] },
-    ]))
+    ]), customEx: [{ id: 'c-custom', n: 'Custom lift', custom: true }] })
     expect(w.entries[0]).not.toHaveProperty('muscleSnapshot')
     expect(w.entries[1].muscleSnapshot).toMatchObject({ n: 'Custom lift' })
   })

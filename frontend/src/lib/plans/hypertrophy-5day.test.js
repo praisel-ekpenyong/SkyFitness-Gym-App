@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { hypertrophyPlanBundle, applyHypertrophyPlan, REST_COMPOUND } from './hypertrophy-5day.js'
 import { parsePlan } from '../plan-share.js'
-import { EXIDX, registerCustom } from '../exercises.js'
+import { catalogueOf } from '../catalogue.js'
 import { primaryMuscleOf, secondaryMusclesOf } from '../muscles.js'
 import { policyFor, nextPrescription } from '../progression.js'
 import { isBw } from '../workout-model.js'
@@ -11,7 +11,7 @@ const fresh = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
 
 describe('5-day hypertrophy bundle', () => {
   it('is a valid Plan file that drops no exercise', () => {
-    const parsed = parsePlan(hypertrophyPlanBundle())
+    const parsed = parsePlan(hypertrophyPlanBundle(), catalogueOf())
     expect(parsed.dropped).toBe(0)
     expect(parsed.routineCount).toBe(5)
     expect(parsed.scheduledDays).toBe(5)
@@ -41,8 +41,7 @@ describe('5-day hypertrophy bundle', () => {
   it('keeps every loaded exercise out of the bodyweight carve-out, so a different top starts a new stream', () => {
     const S = fresh()
     applyHypertrophyPlan(S)
-    registerCustom(S.customEx)
-    const loaded = S.routines.flatMap(r => r.ex.filter(e => !isBw(e)).map(cfg => ({ r, cfg })))
+    const loaded = S.routines.flatMap(r => r.ex.filter(e => !isBw(e, catalogueOf(S.customEx))).map(cfg => ({ r, cfg })))
     expect(loaded.length).toBeGreaterThan(30)
     loaded.forEach(({ r, cfg }) => {
       const other = { ...cfg, reps: cfg.reps + 1 }
@@ -50,7 +49,6 @@ describe('5-day hypertrophy bundle', () => {
       const logged = { ...S, workouts: [{ id: 'w1', d: '2026-11-02', routineId: r.id, entries: [entry] }] }
       expect(nextPrescription(logged, cfg, r).kind, `${r.name} ${cfg.id}`).toBe('first')
     })
-    registerCustom([])
   })
 
   it('keeps every note inside the 500-character cap', () => {
@@ -84,12 +82,10 @@ describe('applyHypertrophyPlan', () => {
     const S = fresh()
     applyHypertrophyPlan(S)
     expect(S.customEx).toHaveLength(5)
-    registerCustom(S.customEx)
     const byName = n => S.customEx.find(c => c.n === n)
     expect(primaryMuscleOf(byName('Deep dumbbell sumo squat'))).toBe('adductors')
     expect(secondaryMusclesOf(byName('Twin D-handle lat pulldown'))).toEqual(['biceps', 'upper-back'])
-    S.routines.flatMap(r => r.ex).forEach(e => expect(EXIDX[e.id], e.id).toBeDefined())
-    registerCustom([])
+    S.routines.flatMap(r => r.ex).forEach(e => expect(catalogueOf(S.customEx).get(e.id), e.id).toBeDefined())
   })
 
   it('leaves Wednesday, Sunday and day overrides as they were', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { admit, sanitizeRestorePayload, normalizeState } from './index.js'
-import { EXDB, exOr, registerCustom } from '../exercises.js'
+import { EXDB } from '../exercises.js'
+import { catalogueOf } from '../catalogue.js'
 
 const BUILT_IN = EXDB[0].id
 const OTHER = EXDB[1].id
@@ -54,14 +55,10 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
 
   it('lets the built-in id resolve as the built-in again', () => {
     const S = admit(clashing())
-    registerCustom(S.customEx)
-    try {
-      expect(exOr(BUILT_IN).n).toBe(EXDB[0].n)
-      expect(exOr(S.customEx[0].id).n).toBe('My press')
-    } finally {
-      registerCustom([])
-    }
-    expect(exOr(BUILT_IN).n).toBe(EXDB[0].n)
+    const cat = catalogueOf(S.customEx)
+    expect(cat.get(BUILT_IN).n).toBe(EXDB[0].n)
+    expect(cat.get(S.customEx[0].id).n).toBe('My press')
+    expect(catalogueOf([]).get(BUILT_IN).n).toBe(EXDB[0].n)
   })
 
   it('changes nothing on a second admission', () => {

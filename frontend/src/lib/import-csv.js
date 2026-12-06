@@ -5,7 +5,8 @@
 //   Hevy               title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe
 // Apple Health is an XML dump, often hundreds of MB, and only its body-weight records are read here. parseBodyweight() scans for those without building a DOM.
 
-import { EXDB, EXIDX } from './exercises.js'
+import { EXDB } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import { uid } from './format.js'
 import { EFFORT } from './effort.js'
 import { isoOf, parseDay } from './dates.js'
@@ -20,6 +21,7 @@ import { sortWorkouts } from './profile/index.js'
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
 /** @typedef {import('./types.js').WeighIn} WeighIn */
 /** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /**
  * @typedef {{
  *   kind: 'workouts',
@@ -215,14 +217,14 @@ const aliasIndex = () => {
   return ALIAS_IDX
 }
 
-/** @param {string} name @returns {string | null} */
-export function matchExercise(name) {
+/** @param {string} name @param {Catalogue} catalogue - Where an alias's exercise must exist. @returns {string | null} */
+export function matchExercise(name, catalogue) {
   const idx = buildIndex()
   const w = wordsOf(name)
   if (!w.length) return null
   const sorted = w.slice().sort().join(' ')
   const aliased = aliasIndex().get(sorted)
-  if (aliased && EXIDX[aliased]) return aliased
+  if (aliased && catalogue.has(aliased)) return aliased
   const exact = idx.exact.get(sorted)
   if (exact) return exact
   const q = new Set(w)
@@ -316,10 +318,11 @@ const toKm = (v, unit) => num(v) * (KM[String(unit || 'km').toLowerCase().trim()
 /**
  * Parse a FitNotes, Strong, or Hevy workout CSV export.
  * @param {string} text
+ * @param {Catalogue} catalogue - The exercises names are matched against.
  * @param {{ unit?: Unit }} [options]
  * @returns {ParsedWorkoutsImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
  */
-export function parseWorkoutCSV(text, { unit = 'kg' } = {}) {
+export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   const rows = parseCSV(text)
   if (rows.length < 2) return { error: 'empty' }
   const map = mapHeader(rows[0])
@@ -370,7 +373,7 @@ export function parseWorkoutCSV(text, { unit = 'kg' } = {}) {
 
     const key = keyOf(name)
     let id = resolved.get(key)
-    if (id === undefined) { id = matchExercise(name); resolved.set(key, id) }
+    if (id === undefined) { id = matchExercise(name, catalogue); resolved.set(key, id) }
     if (id) matched++
     else {
       let c = created.get(key)
@@ -530,13 +533,14 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
 /**
  * Detect and parse either workout CSV or Apple Health / CSV body-weight data.
  * @param {string} text
+ * @param {Catalogue} catalogue - The exercises workout names are matched against.
  * @param {{ unit?: Unit }} [opts]
  * @returns {ParsedWorkoutsImport | ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
  */
-export function parseImport(text, opts) {
+export function parseImport(text, catalogue, opts) {
   const s = String(text)
   if (s.includes('HKQuantityTypeIdentifier') || /^\s*</.test(s)) return parseBodyweight(s, opts)
-  const asWorkouts = parseWorkoutCSV(s, opts)
+  const asWorkouts = parseWorkoutCSV(s, catalogue, opts)
   if (!asWorkouts.error) return asWorkouts
   const asWeights = parseBodyweight(s, opts)
   return asWeights.error ? asWorkouts : asWeights
@@ -576,7 +580,8 @@ export function mergeImport(S, parsed) {
   if (parsed.kind === 'bodyweight') return mergeWeighIns(S, parsed.bodyweight)
   const fresh = sortWorkouts(freshWorkouts(S, parsed))
   const used = new Set(fresh.flatMap(w => (w.entries || []).map(e => e.id)))
-  const customs = parsed.customEx.filter(c => used.has(c.id) && !EXIDX[c.id])
+  const catalogue = catalogueOf(S.customEx)
+  const customs = parsed.customEx.filter(c => used.has(c.id) && !catalogue.has(c.id))
   S.customEx = [...(S.customEx || []), ...customs]
   S.workouts = sortWorkouts([...(S.workouts || []), ...fresh])
   return { added: fresh.length, skipped: parsed.workouts.length - fresh.length }

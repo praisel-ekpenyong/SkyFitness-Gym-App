@@ -4,6 +4,7 @@ import { exCount } from '../lib/format.js'
 import { DAYN } from '../lib/dates.js'
 import { t } from '../lib/i18n.js'
 import { loadOfRoutine } from '../lib/muscles.js'
+import { catalogueOf } from '../lib/catalogue.js'
 import { dayAssignSheet } from '../sheets/schedule.jsx'
 import { planToolsSheet } from '../sheets/plan-tools.jsx'
 import BodyMap from '../components/BodyMap.jsx'
@@ -59,7 +60,7 @@ export default function Plan() {
               <span className="rt-name d">{r.name}</span>
               <span className="rt-meta">{exCount(r.ex.length)}</span>
             </span>
-            <span className="rt-map"><BodyMap load={loadOfRoutine(r)} body={S.body} /></span>
+            <span className="rt-map"><BodyMap load={loadOfRoutine(r, catalogueOf(S.customEx))} body={S.body} /></span>
           </button>
         ))}</div>
       </section>

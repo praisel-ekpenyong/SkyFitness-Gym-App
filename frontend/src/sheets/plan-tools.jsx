@@ -10,7 +10,8 @@ import { todayISO } from '../lib/dates.js'
 import { nav } from '../platform/nav.js'
 import { Button, Switch } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
-import { update, ui, toast } from './store-helpers.js'
+import { S, update, ui, toast } from './store-helpers.js'
+import { catalogueOf } from '../lib/catalogue.js'
 
 /**
  * Load the built-in Push/Pull/Legs starter plan into the store.
@@ -48,7 +49,7 @@ function PlanTools({ close }) {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
     const rd = new FileReader()
     rd.onload = () => {
-      try { const bundle = parsePlan(rd.result); close(); planImportSheet(bundle) }
+      try { const bundle = parsePlan(rd.result, catalogueOf(S().customEx)); close(); planImportSheet(bundle) }
       catch (e) { toast(t('Import failed: {0}', e.message)) }
     }
     rd.readAsText(f)

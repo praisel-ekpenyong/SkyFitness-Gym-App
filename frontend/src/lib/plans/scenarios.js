@@ -3,7 +3,6 @@ import { act } from '../active-workout.js'
 import { recordWeighIn } from '../bodyweight.js'
 import { isPerSide } from '../workout-model.js'
 import { isWorkSet } from '../workout-sets.js'
-import { registerCustom } from '../exercises.js'
 import { epleyReps } from '../onerm.js'
 import { freshProfile } from '../profile/index.js'
 import { round1 } from '../units.js'
@@ -104,7 +103,6 @@ function mustAct(S, command, d) {
 export function generateHistory({ start = '2026-09-07', weeks = 8, day = () => ({}), lifter = {} } = {}) {
   const S = freshProfile()
   applyHypertrophyPlan(S)
-  registerCustom(S.customEx)
   /** @param {string} id @returns {string | undefined} */
   const nameOf = id => S.customEx.find(c => c.id === id)?.n
   /**

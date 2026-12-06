@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { actRoutine, routineView } from './routines.js'
-import { registerCustom } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
 import { act } from './active-workout.js'
 import { DEFAULT_GLYPH } from './glyphs.js'
 import { t } from './i18n.js'
@@ -30,7 +30,6 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       dayPlan: { '2026-11-20': 'r-push' },
     }
   })
-  afterEach(() => registerCustom([]))
 
   describe('actRoutine: create', () => {
     it('creates a routine with unique ID, default localized name, default emoji, empty ex array and appends to S.routines', () => {
@@ -176,7 +175,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     })
 
     it('adds a registered custom exercise', () => {
-      registerCustom([customLift])
+      S.customEx = [customLift]
       const res = actRoutine(S, { type: 'addExercise', routineId: 'r-push', exId: 'c-custom' })
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex[3].id).toBe('c-custom')
@@ -438,7 +437,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex[0]).toEqual({
         id: '0025',
-        ...defaultConfig('0025'),
+        ...defaultConfig('0025', catalogueOf()),
         sets: 4,
         weight: 65,
         sg: 'sg-a',
@@ -479,7 +478,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     })
 
     it('replaces with a registered custom exercise', () => {
-      registerCustom([customLift])
+      S.customEx = [customLift]
       const res = actRoutine(S, { type: 'replaceExercise', routineId: 'r-push', index: 0, exId: 'c-custom' })
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex[0].id).toBe('c-custom')
