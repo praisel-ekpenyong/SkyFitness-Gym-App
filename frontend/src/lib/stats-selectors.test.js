@@ -413,7 +413,7 @@ describe('exercise index and sessions', () => {
     ])
     const st = selectExerciseStats(S, 'lift', { now: NOW })
     expect(st.best).toBe(100)
-    expect(st.recent[0]).toMatchObject({ y: 60, sets: [doneSet(60, 5, { rir: 2 })], target })
+    expect(st.recent[0]).toMatchObject({ y: 60, sets: [doneSet(60, 5, { rir: 2 })], targets: [target] })
     expect(st.points[1]).toMatchObject({ effort: 2, m: 0.5 })
   })
 
@@ -775,5 +775,59 @@ describe('a Set stamped in another unit from its Entry', () => {
     S.workouts[0].entries[0].unit = 'kg'
     const [point] = selectExerciseStats(S, LIFT.id, { now: NOW, catalogue }).points
     expect(point.sets[0].w).toBe(45.4)
+  })
+})
+
+describe('an exercise with two Entries in one Workout', () => {
+  const entryOf = (sets, mode = 'reps') => ({ id: LIFT.id, target: { mode, sets: sets.length }, sets })
+  const logOf = (...entries) => ({ unit: 'kg', workouts: [{ id: 'w', d: isoOfTs(NOW - DAY), start: NOW - DAY, entries }] })
+  const statsOf = S => selectExerciseStats(S, LIFT.id, { now: NOW, catalogue })
+  const pickerOf = S => selectStatsOverview(S, { now: NOW, catalogue }).exerciseIndex[0]
+  const heavy = () => entryOf([doneSet(100, 5, { rir: 1 })])
+  const light = () => entryOf([doneSet(60, 10, { rir: 3 })])
+
+  it.each([
+    ['heavy first', [heavy(), light()], [100, 60]],
+    ['light first', [light(), heavy()], [60, 100]],
+  ])('reads one point across both, %s', (_, entries, loads) => {
+    const S = logOf(...entries)
+    const st = statsOf(S)
+    expect(st.points.map(p => p.y)).toEqual([100])
+    expect(st.best).toBe(100)
+    expect(pickerOf(S).current).toBe(100)
+    expect(st.recent.map(p => p.sets.map(s => s.w))).toEqual([loads])
+    expect(st.effort.avg).toBe(2)
+    expect(st.effort.ratedCount).toBe(1)
+  })
+
+  it('marks a Record made by a Set of the second Entry', () => {
+    const S = logOf(light(), heavy())
+    S.workouts.unshift(workoutAt(LIFT.id, 5, [doneSet(80, 5)]))
+    expect(statsOf(S).recent[0].record).toBe(1)
+  })
+
+  it('keeps each Set with its own Entry\'s Target', () => {
+    const first = heavy()
+    const second = light()
+    expect(statsOf(logOf(first, second)).recent[0].targets).toEqual([first.target, second.target])
+  })
+
+  it.each([
+    ['time', 'sec', 's'],
+    ['cardio', 'speed', 'km/h'],
+  ])('takes the greatest %s result across both', (mode, field, unit) => {
+    const of = n => entryOf([{ done: true, [field]: n }], mode)
+    const S = logOf(of(12), of(9))
+    expect(statsOf(S).points.map(p => p.y)).toEqual([12])
+    expect(pickerOf(S)).toMatchObject({ current: 12, mode, unit })
+  })
+
+  it('leaves an Entry of another Mode off the chart and the picker, the last Entry setting the Mode', () => {
+    const S = logOf(heavy(), entryOf([{ done: true, sec: 45 }], 'time'))
+    const st = statsOf(S)
+    expect(st.mode).toBe('time')
+    expect(st.points.map(p => p.y)).toEqual([45])
+    expect(st.recent[0].sets).toEqual([{ done: true, sec: 45 }])
+    expect(pickerOf(S)).toMatchObject({ current: 45, mode: 'time' })
   })
 })
