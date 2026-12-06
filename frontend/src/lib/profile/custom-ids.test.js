@@ -18,6 +18,7 @@ const clashing = () => ({
   },
   workouts: [{
     id: 'w1', d: '2026-01-02', start: 2,
+    prs: [BUILT_IN, OTHER],
     entries: [
       { id: BUILT_IN, target: { id: BUILT_IN, sets: 1 }, exercise: { id: BUILT_IN, n: 'My press' }, sets: [{ w: 60, r: 5, done: true }] },
       { id: OTHER, target: null, sets: [] },
@@ -39,6 +40,7 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
     expect(S.routines[0].ex.map(e => e.id)).toEqual([id, OTHER])
     expect(S.active.entries[0].id).toBe(id)
     expect(S.active.entries[0].target.id).toBe(id)
+    expect(S.workouts[0].prs).toEqual([id, OTHER])
     const [entry, untouched] = S.workouts[0].entries
     expect(entry).toEqual({ ...raw.workouts[0].entries[0], id, target: { id, sets: 1 }, exercise: { id, n: 'My press' } })
     expect(untouched).toEqual(raw.workouts[0].entries[1])
@@ -82,6 +84,19 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
     expect(id).not.toBe(BUILT_IN)
     expect(S.workouts[0].entries[0].id).toBe(id)
     expect(S.exWeights[id]).toEqual({ w: 100 })
+  })
+
+  it('treats a numeric id as the clash it is, whichever type each reference uses', () => {
+    const numeric = EXDB.map(ex => ex.id).find(id => String(Number(id)) === id)
+    const S = admit({
+      customEx: [{ id: Number(numeric), n: 'Mine' }],
+      favorites: [Number(numeric), numeric],
+      workouts: [{ id: 'w', entries: [{ id: numeric, sets: [] }] }],
+    })
+    const { id } = S.customEx[0]
+    expect(String(id)).not.toBe(numeric)
+    expect(S.favorites).toEqual([id, id])
+    expect(S.workouts[0].entries[0].id).toBe(id)
   })
 
   it('tolerates malformed collections and rows', () => {
