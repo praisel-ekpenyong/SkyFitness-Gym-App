@@ -1,6 +1,6 @@
 
 import { cleanNote } from './workout-model.js'
-import { doneWorkSets } from './workout-sets.js'
+import { doneWorkSets } from './set-row.js'
 import { cleanupSg, supersetUnits } from './supersetFlow.js'
 import { uid } from './format.js'
 

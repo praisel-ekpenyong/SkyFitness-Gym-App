@@ -1,6 +1,7 @@
 
 import { catalogueOf } from './catalogue.js'
-import { modeOf, cleanNote, ownRest, pickTargetFields } from './workout-model.js'
+import { cleanNote, ownRest, pickTargetFields } from './workout-model.js'
+import { plannedMode } from './set-row.js'
 import { uid, exCount, exLine } from './format.js'
 import { todayISO, DAYN } from './dates.js'
 import { t } from './i18n-core.js'
@@ -25,7 +26,7 @@ function normalizeSm(sm) {
 
 /** @param {Target} e @param {Catalogue} catalogue @returns {Target} */
 function cleanEx(e, catalogue) {
-  const mode = modeOf(e, catalogue)
+  const mode = plannedMode(e, catalogue)
   const o = pickTargetFields(e, mode)
   o.id = e.id
   o.sets = e.sets

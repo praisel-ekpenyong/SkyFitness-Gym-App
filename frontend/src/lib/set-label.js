@@ -1,4 +1,5 @@
-import { modeOf, isBw } from './workout-model.js'
+import { isBw } from './workout-model.js'
+import { plannedMode } from './set-row.js'
 import { EFFORT } from './effort.js'
 import { fmtNum, fmtSigned, fmtSec } from './format.js'
 
@@ -23,7 +24,7 @@ const effortTail = s => {
  */
 export function setLabel(id, s, catalogue, cfg) {
   const c = cfg || { id }
-  const mode = modeOf(c, catalogue)
+  const mode = plannedMode(c, catalogue)
   const w = Number(s.w)
   if (mode === 'cardio') return `${s.min || 0} min @ ${fmtNum(s.speed || 0)} km/h`
   if (mode === 'time') return fmtSec(Number(s.sec) || 0) + (w > 0 ? ` · ${fmtNum(w)}` : '')

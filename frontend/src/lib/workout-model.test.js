@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { modeOf, defaultConfig, buildSets, freestyleConfig, isBw, sideReps, repStep, cascadeWeight, insertWarmupRow, removeRowAt, workSetsDone, hasWork, isExerciseDone, sessionProgress, seedForReplacement, cleanNote } from './workout-model.js'
-import { isWorkSet, isPerformed, workSets, doneWorkSets } from './workout-sets.js'
+import { defaultConfig, buildSets, freestyleConfig, isBw, sideReps, repStep, workSetsDone, hasWork, isExerciseDone, sessionProgress, seedForReplacement, cleanNote } from './workout-model.js'
+import { plannedMode, cascadeWeight, insertWarmupRow, removeRowAt, isWorkSet, isPerformed, workSets, doneWorkSets } from './set-row.js'
 import { fmtSec, exLine } from './format.js'
 import { setLabel } from './set-label.js'
 import { effortOf, stepEffort, capEffort, floorEffort } from './effort.js'
@@ -14,25 +14,25 @@ const CARDIO = EXDB.find(e => e.bp === 'cardio').id
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight').id
 const BW = EXDB.find(e => e.eq === 'body weight').id
 
-describe('modeOf', () => {
+describe('plannedMode', () => {
   it('falls back to the body part when a plan has no mode — every existing plan keeps working', () => {
-    expect(modeOf({ id: CARDIO }, builtIns)).toBe('cardio')
-    expect(modeOf({ id: LIFT }, builtIns)).toBe('reps')
-    expect(modeOf({ id: 'no-such-exercise' }, builtIns)).toBe('reps')
-    expect(modeOf({}, builtIns)).toBe('reps')
-    expect(modeOf(null, builtIns)).toBe('reps')
-    expect(modeOf(undefined, builtIns)).toBe('reps')
+    expect(plannedMode({ id: CARDIO }, builtIns)).toBe('cardio')
+    expect(plannedMode({ id: LIFT }, builtIns)).toBe('reps')
+    expect(plannedMode({ id: 'no-such-exercise' }, builtIns)).toBe('reps')
+    expect(plannedMode({}, builtIns)).toBe('reps')
+    expect(plannedMode(null, builtIns)).toBe('reps')
+    expect(plannedMode(undefined, builtIns)).toBe('reps')
   })
 
   it('lets an explicit mode win over the body part', () => {
-    expect(modeOf({ id: LIFT, mode: 'time' }, builtIns)).toBe('time')
-    expect(modeOf({ id: CARDIO, mode: 'reps' }, builtIns)).toBe('reps')
-    expect(modeOf({ id: CARDIO, mode: 'time' }, builtIns)).toBe('time')
+    expect(plannedMode({ id: LIFT, mode: 'time' }, builtIns)).toBe('time')
+    expect(plannedMode({ id: CARDIO, mode: 'reps' }, builtIns)).toBe('reps')
+    expect(plannedMode({ id: CARDIO, mode: 'time' }, builtIns)).toBe('time')
   })
 
   it('ignores a mode it does not know rather than trusting a bad file', () => {
-    expect(modeOf({ id: LIFT, mode: 'nonsense' }, builtIns)).toBe('reps')
-    expect(modeOf({ id: CARDIO, mode: '' }, builtIns)).toBe('cardio')
+    expect(plannedMode({ id: LIFT, mode: 'nonsense' }, builtIns)).toBe('reps')
+    expect(plannedMode({ id: CARDIO, mode: '' }, builtIns)).toBe('cardio')
   })
 })
 

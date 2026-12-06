@@ -1,5 +1,5 @@
 import { hasWork, isEntryIndex } from './workout-model.js'
-import { doneWorkSets } from './workout-sets.js'
+import { doneWorkSets } from './set-row.js'
 
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Target} Target */
