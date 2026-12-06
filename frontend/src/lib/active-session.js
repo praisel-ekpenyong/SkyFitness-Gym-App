@@ -5,6 +5,7 @@ import { uid } from './format.js'
 import { todayISO } from './dates.js'
 import { t } from './i18n.js'
 import { cleanupSg } from './supersetFlow.js'
+import { profileUnit } from './units.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
@@ -64,7 +65,7 @@ export function createActiveSession(S, routineId, bw) {
     routineId: routine ? routine.id : null,
     name: routine ? routine.name : t('Freestyle'),
     bw: bw || null,
-    unit: S?.unit || 'kg',
+    unit: profileUnit(S),
     cur: 0,
     entries,
   }

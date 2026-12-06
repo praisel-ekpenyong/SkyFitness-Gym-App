@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { isCardio, isBodyweightEq } from '../lib/exercises.js'
 import { fmtVol, sentenceCase } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
+import { WEIGHT_NUDGE } from '../lib/units.js'
 import { setLabel } from '../lib/set-label.js'
 import { best as bestOf, best1RM, lastSession } from '../lib/training-log.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
@@ -34,7 +35,7 @@ function OneRM({ ex }) {
       <span className="dim"> · {t('{0} × {1} on {2}', fmtVol(best.w, st.unit), best.r, fmtDate(best.d, true))}</span>
     </div>}
     <div className="row cfgrow onerm-in">
-      <Stepper label={t('Weight ({0})', st.unit)} value={w} step={2.5} onChange={setW} />
+      <Stepper label={t('Weight ({0})', st.unit)} value={w} step={WEIGHT_NUDGE} onChange={setW} />
       <Stepper label={t('Reps')} value={r} step={1} decimal={false} onChange={setR} />
     </div>
     <div className="row between onerm-out">

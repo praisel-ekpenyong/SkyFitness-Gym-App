@@ -1,7 +1,7 @@
 import { EXIDX } from './exercises.js'
 import { isWarmupRow, modeOf, repStep, makeRow, isBw, hasWorkSet } from './workout-model.js'
 import { isWorkSet, isPerformed, workSets, doneWorkSets, modeForSet } from './workout-sets.js'
-import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1 } from './units.js'
+import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1, profileUnit } from './units.js'
 import { fmtNum, fmtSigned } from './format.js'
 import { t } from './i18n.js'
 
@@ -569,7 +569,7 @@ function entryForSlot(workout, exId, cfg, slot, unit) {
 export function sessionsFor(S, exId, fallback, slot) {
   /** @type {SessionReading[]} */
   const out = []
-  const targetUnit = S?.unit || 'kg'
+  const targetUnit = profileUnit(S)
   ;(S?.workouts || []).forEach(w => {
     const entry = entryForSlot(w, exId, fallback, slot, targetUnit)
     if (entry && workSets(entry).length) {
@@ -789,7 +789,7 @@ function greyskullPrescription({ policy, inc, unit, cfg, sessions, last, deloadA
 export function judgeNextPrescription(S, cfg, routine, slot) {
   const mode = modeOf(cfg)
   const policy = policyFor(cfg, routine, mode)
-  const unit = S.unit || 'kg'
+  const unit = profileUnit(S)
   const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit))
   if (policy === 'off') return judgement({ policy, kind: 'off' })
 
