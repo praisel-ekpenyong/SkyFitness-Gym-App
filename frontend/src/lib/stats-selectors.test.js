@@ -3,6 +3,7 @@ import { selectStatsOverview, selectExerciseStats, selectFatigue } from './stats
 import { STRENGTH_FLOOR } from './recovery.js'
 import { toScale } from './effort.js'
 import { isoOf } from './dates.js'
+import { catalogueOf } from './catalogue.js'
 import { switchTrainingStyle, setVolumeRange, clearVolumeRanges } from './volume-ranges.js'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -21,7 +22,7 @@ const CARDIO = { id: 'run', n: 'Run', bp: 'cardio', tg: 'cardio', sm: [], mode: 
 const KNOWN = { id: 'hold', n: 'Hold', bp: 'waist', tg: 'abs', sm: [], mode: 'time' }
 const LIFT_SLUG = 'chest'
 const records = [LIFT, CARDIO, KNOWN]
-const catalogue = { lookup: id => records.find(e => e.id === id) ?? null }
+const catalogue = catalogueOf(records)
 
 const isoOfTs = ts => isoOf(new Date(ts))
 const workoutAt = (id, ageDays, sets, extra = {}) => ({
@@ -257,13 +258,13 @@ describe('bodyweight and catalogue', () => {
     expect(b.bodyweightKg).toBe(90)
   })
 
-  it('accepts a custom catalogue adapter', () => {
+  it('accepts a catalogue', () => {
     const custom = { id: 'custom-lift', n: 'Custom lift', bp: 'chest', tg: 'chest', sm: [] }
     const S = {
       unit: 'kg', workouts: [workoutAt(custom.id, 2, [doneSet(50, 8)])],
     }
     expect(selectExerciseStats(S, custom.id, { now: NOW })).toBe(null)
-    const catalogue = { lookup: id => (id === custom.id ? custom : null) }
+    const catalogue = catalogueOf([custom])
     const st = selectExerciseStats(S, custom.id, { now: NOW, catalogue })
     expect(st).not.toBe(null)
     expect(st.name).toBe('Custom lift')
@@ -563,9 +564,9 @@ describe('weekly volume', () => {
 
   it('reads above when the sets pass the top of the range, and secondary work counts 0.4', () => {
     const PRESS = { id: 'press', n: 'Press', muscleWeights: { 'front-delts': 1, triceps: 0.4 } }
-    const cat = { lookup: id => [LIFT, PRESS].find(e => e.id === id) ?? null }
+    const withPress = catalogueOf([LIFT, PRESS])
     const S = { workouts: [workoutAt(PRESS.id, 0, Array.from({ length: 13 }, () => doneSet(40, 8)))] }
-    const { muscles } = selectStatsOverview(S, { now: NOW, catalogue: cat }).weeklyVolume
+    const { muscles } = selectStatsOverview(S, { now: NOW, catalogue: withPress }).weeklyVolume
     expect(muscles['front-delts']).toMatchObject({ done: 13, range: [0, 12], verdict: 'above' })
     expect(muscles.triceps).toMatchObject({ done: 5.2, verdict: 'below' })
   })
@@ -587,9 +588,9 @@ describe('weekly volume', () => {
 
   it('gives a count-only muscle its count and no verdict', () => {
     const SHRUG = { id: 'shrug', n: 'Shrug', muscleWeights: { trapezius: 1 } }
-    const cat = { lookup: id => (id === SHRUG.id ? SHRUG : null) }
+    const withShrug = catalogueOf([SHRUG])
     const S = { workouts: [workoutAt(SHRUG.id, 0, [doneSet(80, 10), doneSet(80, 10)])] }
-    const { trapezius } = selectStatsOverview(S, { now: NOW, catalogue: cat }).weeklyVolume.muscles
+    const { trapezius } = selectStatsOverview(S, { now: NOW, catalogue: withShrug }).weeklyVolume.muscles
     expect(trapezius).toEqual({ done: 2, projected: null, range: null, verdict: null, edited: false })
   })
 })
@@ -599,9 +600,9 @@ describe('projected volume', () => {
   const push = { id: 'push', name: 'Push', ex: [{ id: LIFT.id, sets: 4 }] }
   const legs = { id: 'legs', name: 'Legs', ex: [{ id: 'squat', sets: 5 }] }
   const SQUAT = { id: 'squat', n: 'Squat', muscleWeights: { quadriceps: 1, gluteal: 0.4 } }
-  const cat = { lookup: id => [LIFT, SQUAT].find(e => e.id === id) ?? null }
+  const withSquat = catalogueOf([LIFT, SQUAT])
   const monWedFri = () => ({ routines: [push, legs], week: [null, 'push', null, 'push', null, 'push', null], workouts: [] })
-  const volume = (S, now = NOW) => selectStatsOverview(S, { now, catalogue: cat }).weeklyVolume.muscles
+  const volume = (S, now = NOW) => selectStatsOverview(S, { now, catalogue: withSquat }).weeklyVolume.muscles
 
   it('reads a Monday with a full week schedule and nothing trained as on track', () => {
     const { chest } = volume(monWedFri(), MONDAY)
