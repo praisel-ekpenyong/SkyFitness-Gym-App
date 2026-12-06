@@ -28,7 +28,7 @@ const noCommonJsShim = {
 
 const noKgFallback = {
   selector: "LogicalExpression[right.value='kg']",
-  message: "No `|| 'kg'` fallback: S.unit is cleaned by PROFILE_CLEAN; other units go through lib/units.js (sanitizeUnit, entryUnit).",
+  message: "No `|| 'kg'` fallback: read the Profile unit with profileUnit; other units go through lib/units.js (sanitizeUnit, entryUnit).",
 }
 
 const kgLb = 'lib/units.js (normalizeWeight)'

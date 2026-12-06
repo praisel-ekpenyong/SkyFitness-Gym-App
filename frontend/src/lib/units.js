@@ -62,7 +62,7 @@ export function profileUnit(S) {
   return S?.unit || 'kg'
 }
 
-/** The weight Stepper's nudge, 2.5 in either unit. */
+/** The step a hand-entered weight moves by, 2.5 in either unit. */
 export const WEIGHT_NUDGE = 2.5
 
 /**
