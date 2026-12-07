@@ -1,4 +1,4 @@
-import { dateLocale } from './i18n-core.js'
+import { dateLocale } from './i18n.js'
 
 /** @typedef {import('./types.js').Workout} Workout */
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */

@@ -4,7 +4,7 @@ import { cleanNote, ownRest, pickTargetFields } from './workout-model.js'
 import { plannedMode } from './set-row.js'
 import { uid, exCount, exLine } from './format.js'
 import { todayISO, DAYN } from './dates.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n.js'
 import { sanitizeUnit, targetIn, profileUnit } from './units.js'
 import { actRoutine } from './routines.js'
 

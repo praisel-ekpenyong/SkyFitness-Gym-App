@@ -1,4 +1,4 @@
-import { t } from '../lib/i18n-core.js'
+import { t } from '../lib/i18n.js'
 import { MOBILE as ENV_MOBILE } from '../lib/env.js'
 import { reminderDays } from '../lib/reminder-days.js'
 
