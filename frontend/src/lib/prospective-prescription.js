@@ -8,7 +8,7 @@
 import { evaluateSetMilestone, judgeNextPrescription, readWorkout, workoutProgressionItems, slotTargets } from './progression.js'
 import { defaultConfig } from './target-config.js'
 import { sanitizeUnit } from './units.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -135,7 +135,7 @@ function judgingContext(S, workout, logged) {
  * @returns {ProspectiveReading}
  */
 function readingFor(entry, finished, workout, routine, unit, slot) {
-  const catalogue = catalogueOf(finished.customEx)
+  const catalogue = catalogueOfProfile(finished)
   const cfg = { ...defaultConfig(entry.id, catalogue), ...(entry.target || {}), id: entry.id }
   const { prescription, step, progress } = judgeNextPrescription(finished, cfg, routine, slot)
   return {

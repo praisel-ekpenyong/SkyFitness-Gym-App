@@ -1,4 +1,4 @@
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { fatigueOf, strengthOf, fatigueStateOf } from './recovery.js'
 import { MUSCLES } from './muscles.js'
 import { loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscle-load.js'
@@ -238,7 +238,7 @@ function weeklyVolumeOf(S, today, muscleLookup, catalogue) {
  */
 export function selectFatigue(S, now) {
   const current = requireNow('selectFatigue', now)
-  const catalogue = catalogueOf(S?.customEx)
+  const catalogue = catalogueOfProfile(S)
   const muscleLookup = muscleLookupOf(S, recordLookupOf(S, catalogue))
   const attributed = projectWorkouts(S?.workouts || [], muscleLookup)
   return fatigueReading(S, current, attributed, resolveBodyweightKg(S, undefined), catalogue)
@@ -251,7 +251,7 @@ export function selectFatigue(S, now) {
  */
 export function selectStatsOverview(S, opts) {
   const now = requireNow('selectStatsOverview', opts.now)
-  const catalogue = opts.catalogue ?? catalogueOf(S?.customEx)
+  const catalogue = opts.catalogue ?? catalogueOfProfile(S)
   const lookup = recordLookupOf(S, catalogue)
   const muscleLookup = muscleLookupOf(S, lookup)
   const muscleDays = opts.muscleDays ?? 30
@@ -453,7 +453,7 @@ function recordIndexOf(S, workout, exId, rows, mode) {
  */
 export function selectExerciseStats(S, exId, opts = {}) {
   const now = requireNow('selectExerciseStats', opts?.now)
-  const catalogue = opts?.catalogue ?? catalogueOf(S?.customEx)
+  const catalogue = opts?.catalogue ?? catalogueOfProfile(S)
   const catalogueRecord = recordLookupOf(S, catalogue)(exId)
   if (catalogueRecord == null) return null
 

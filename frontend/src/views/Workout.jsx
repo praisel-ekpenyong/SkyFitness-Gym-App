@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { nav } from '../platform/nav.js'
 import { useStore, actActive } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
 import { setLabel } from '../lib/set-label.js'
@@ -66,7 +66,7 @@ function Elapsed({ start }) {
  * @param {object} props
  * @param {number} props.entryIdx
  * @param {ReturnType<typeof activeEntriesView>[number]} props.entryView
- * @param {ReturnType<typeof catalogueOf>} props.catalogue
+ * @param {import('../lib/catalogue.js').Catalogue} props.catalogue
  * @param {boolean} [props.compact]
  * @param {boolean} [props.isCurrent]
  * @param {boolean} [props.arrived]
@@ -233,7 +233,7 @@ function NextLabel({ name }) {
 
 function ActiveWorkout() {
   const S = useStore(s => s.S)
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = useCatalogue()
   const startRest = useUI(s => s.startRest)
   const resting = useUI(s => !!s.timer)
   const holding = useUI(s => !!s.work)
