@@ -2,11 +2,10 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, createStore } from './useStore.js'
-import { fakeStorage } from '../test/fake-storage.js'
+import { useStore, createStore, appStorage } from './useStore.js'
+import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { useUI } from './useUI.js'
 import { DEF, SCHEMA_VERSION } from '../lib/profile/index.js'
-import { LOCAL_KEY, flush } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -30,12 +29,12 @@ beforeEach(() => {
   useStore.getState().replaceState(cloneDef())
   useStore.setState({ ready: false })
   useUI.setState({ toastMsg: '' })
-  flush()
+  appStorage.flush()
 })
 
 afterEach(() => {
   useStore.setState({ newerProfile: false })
-  flush()
+  appStorage.flush()
 })
 
 describe('boot', () => {

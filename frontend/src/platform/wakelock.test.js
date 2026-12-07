@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
+// The hook is the module's interface; this runs its effect by hand so no DOM is needed.
+vi.mock('react', () => ({ useEffect: effect => { pendingEffect = effect } }))
+let pendingEffect
+
 let requests, released, live, listeners, reject
 
 const setNavigator = value =>
@@ -31,12 +35,24 @@ const settle = () => new Promise(r => setTimeout(r, 0))
 const background = async () => { globalThis.document.visibilityState = 'hidden'; if (live) await live.release(); fire(); await settle() }
 const foreground = async () => { globalThis.document.visibilityState = 'visible'; fire(); await settle() }
 
-let requestWakeLock, releaseWakeLock, wakeLockSupported
+let useWakeLock, wakeLockSupported
+let cleanups
+
+// Mounts a component that wants the screen on; the returned function unmounts it.
+const mount = (enabled = true) => {
+  pendingEffect = null
+  useWakeLock(enabled)
+  const cleanup = pendingEffect()
+  if (cleanup) cleanups.push(cleanup)
+}
+const requestWakeLock = () => mount()
+const releaseWakeLock = () => { cleanups.splice(0).forEach(fn => fn()) }
 
 beforeEach(async () => {
   fakeBrowser()
+  cleanups = []
   vi.resetModules()
-  ;({ requestWakeLock, releaseWakeLock, wakeLockSupported } = await import('./wakelock.js'))
+  ;({ useWakeLock, wakeLockSupported } = await import('./wakelock.js'))
 })
 afterEach(() => { delete globalThis.document; delete globalThis.navigator })
 
@@ -50,7 +66,7 @@ describe('wakeLockSupported', () => {
   })
 })
 
-describe('requestWakeLock', () => {
+describe('useWakeLock mounting', () => {
   it('takes a lock', async () => {
     requestWakeLock(); await settle()
     expect(requests).toBe(1)
@@ -61,6 +77,11 @@ describe('requestWakeLock', () => {
     requestWakeLock(); await settle()
     requestWakeLock(); await settle()
     expect(requests).toBe(1)
+  })
+
+  it('takes no lock while disabled', async () => {
+    mount(false); await settle()
+    expect(requests).toBe(0)
   })
 
   it('does not request one on a hidden document', async () => {
@@ -88,7 +109,7 @@ describe('requestWakeLock', () => {
   })
 })
 
-describe('releaseWakeLock', () => {
+describe('useWakeLock unmounting', () => {
   it('releases the held lock and stops re-acquiring', async () => {
     requestWakeLock(); await settle()
     releaseWakeLock(); await settle()

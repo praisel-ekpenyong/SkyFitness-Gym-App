@@ -45,12 +45,10 @@ const profile = (reminder, week = { 1: 'r1', 4: 'r1' }) => ({
 let storage
 let syncReminder
 let nativeSink
-let nativeSave
 
 beforeEach(async () => {
   vi.resetModules()
   const mobile = await import('./mobile.js')
-  nativeSave = mobile.nativeSave
   nativeSink = mobile.nativeSink
   syncReminder = mobile.syncReminder
   localStorage.clear()
@@ -114,17 +112,12 @@ describe('syncReminder', () => {
   })
 })
 
-describe('nativeSave / nativeSink', () => {
+describe('nativeSink', () => {
   async function drainNative(state, expectedFailing) {
     storage.save(state)
     storage.flush()
     await vi.waitFor(() => expect(storage.isMirrorFailing()).toBe(expectedFailing), { timeout: 200 })
   }
-
-  it('nativeSave rejects when writing the native file fails', async () => {
-    fs.writeError = new Error('disk full')
-    await expect(nativeSave(profile({ on: false }))).rejects.toThrow('disk full')
-  })
 
   it('reports a failing mirror when the native file write fails, and clears on a later success', async () => {
     fs.writeError = new Error('disk full')

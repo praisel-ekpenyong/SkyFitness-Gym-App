@@ -31,7 +31,7 @@ const onVisible = () => { if (document.visibilityState === 'visible') acquire() 
  * Declares the workout wants the screen on and takes the lock now.
  * @returns {void} Nothing; repeat calls while wanted are ignored and the lock re-acquires on every return to visible.
  */
-export function requestWakeLock() {
+function requestWakeLock() {
   if (wanted) return
   wanted = true
   document.addEventListener('visibilitychange', onVisible)
@@ -42,7 +42,7 @@ export function requestWakeLock() {
  * Declares the workout no longer needs the screen on and drops any held lock.
  * @returns {void} Nothing; stops re-acquiring and detaches the visibility listener.
  */
-export function releaseWakeLock() {
+function releaseWakeLock() {
   wanted = false
   document.removeEventListener('visibilitychange', onVisible)
   const s = sentinel
@@ -50,6 +50,11 @@ export function releaseWakeLock() {
   if (s) s.release().catch(() => {})
 }
 
+/**
+ * Keeps the screen on while `enabled` is true, and lets go when it turns false or the component unmounts.
+ * @param {boolean} enabled - Whether the workout wants the screen on.
+ * @returns {void}
+ */
 export function useWakeLock(enabled) {
   useEffect(() => {
     if (!enabled) return
