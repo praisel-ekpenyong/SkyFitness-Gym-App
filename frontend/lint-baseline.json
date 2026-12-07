@@ -173,7 +173,7 @@
     "unicorn/no-array-reverse": 1
   },
   "src/sheets/exercise-config.jsx": {
-    "eslint/complexity": 2,
+    "eslint/complexity": 1,
     "unicorn/no-array-sort": 1
   },
   "src/sheets/exercise-detail.jsx": {

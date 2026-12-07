@@ -1,6 +1,6 @@
 import { catalogueOf } from './catalogue.js'
 import { best, lastExerciseWorkout, lastExerciseWorkoutInRoutine } from './training-log.js'
-import { replacementPick, slotTargets } from './progression.js'
+import { replacementPick, slotTargets, policyFor, defaultBottomReps } from './progression.js'
 import { isEntryIndex } from './session-progress.js'
 import {
   plannedMode,
@@ -8,6 +8,7 @@ import {
   ROW_DEFAULTS,
   SETS_DEFAULTS,
   isBodyweight,
+  isPerSide,
 } from './set-row.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -58,6 +59,75 @@ const FIELD_MODES = {
 export const pickTargetFields = (target, mode) => /** @type {Target} */ (Object.fromEntries(
   Object.entries(target).filter(([key, value]) => value != null && FIELD_MODES[/** @type {keyof Target} */ (key)]?.includes(mode))
 ))
+
+/**
+ * The number in a field, or null when the field holds none.
+ * @param {unknown} v
+ * @returns {number | null}
+ */
+const typedNumber = v => v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v)
+/**
+ * A count: a 0 becomes 1, the nearest valid value; only a missing one takes `fallback`.
+ * @param {unknown} v
+ * @param {number} fallback
+ * @returns {number}
+ */
+const countOr = (v, fallback) => { const n = typedNumber(v); return n === null ? fallback : Math.max(1, Math.round(n)) }
+
+/** @param {unknown} v @returns {number | undefined} */
+const positiveOrUndefined = v => (Number(v) > 0 ? Number(v) : undefined)
+/**
+ * The bottom of a rep range, clamped to [1, reps]; a missing one takes the default bottom.
+ * @param {unknown} repsMin
+ * @param {number} reps
+ * @returns {number}
+ */
+const bottomRepsWithin = (repsMin, reps) => Math.min(reps, Math.max(1, Math.round(Number(repsMin)) || Math.max(1, defaultBottomReps(reps))))
+/**
+ * The top of a rep range, raised to at least `reps`; undefined when none is set.
+ * @param {unknown} repsMax
+ * @param {number} reps
+ * @returns {number | undefined}
+ */
+const topRepsAtLeast = (repsMax, reps) => (Number(repsMax) > 0 ? Math.max(reps, Math.round(Number(repsMax))) : undefined)
+
+/**
+ * The valid Target for a typed or imported one: the value rules the exercise-config sheet and Plan-file import share.
+ * Per-side reps round up to even; `repsMin` is clamped to [1, reps] under double progression only; `repsMax` stays
+ * only for unloaded bodyweight and is raised to at least `reps`; weight and speed are not negative; the note is clean.
+ * Carries only the fields of `mode`, and never `id`.
+ * @param {Partial<Target> & { id: string }} cfg - The Target to clean; `id` finds the exercise in `catalogue`.
+ * @param {LoggingMode} mode
+ * @param {Catalogue} catalogue
+ * @param {import('./types.js').Routine | null} [routine] - The Routine whose progression the Target follows when it sets none.
+ * @returns {Target}
+ */
+export function cleanTarget(cfg, mode, catalogue, routine) {
+  const cardio = mode === 'cardio'
+  const bodyweight = !cardio && isBodyweight(cfg, catalogue)
+  const typed = countOr(cfg.reps, ROW_DEFAULTS.reps.reps)
+  const perSide = isPerSide(cfg)
+  const reps = perSide ? Math.ceil(typed / 2) * 2 : typed
+  const weight = Math.max(0, Number(cfg.weight) || 0)
+  const double = mode === 'reps' && policyFor(cfg, routine, 'reps') === 'double'
+  return pickTargetFields({
+    sets: countOr(cfg.sets, cardio ? SETS_DEFAULTS.cardio : SETS_DEFAULTS.reps),
+    mode: cardio ? undefined : mode,
+    min: countOr(cfg.min, ROW_DEFAULTS.cardio.min),
+    speed: Math.max(0, typedNumber(cfg.speed) ?? ROW_DEFAULTS.cardio.speed),
+    sec: countOr(cfg.sec, ROW_DEFAULTS.time.sec),
+    reps,
+    weight,
+    side: perSide || undefined,
+    bodyweight: !cardio && bodyweight !== catalogue.isBodyweight(cfg.id) ? bodyweight : undefined,
+    prog: cfg.prog || undefined,
+    inc: positiveOrUndefined(cfg.inc),
+    repsMin: double ? bottomRepsWithin(cfg.repsMin, reps) : undefined,
+    repsMax: bodyweight && !(weight > 0) ? topRepsAtLeast(cfg.repsMax, reps) : undefined,
+    rest: ownRest(cfg),
+    notes: cleanNote(cfg.notes),
+  }, mode)
+}
 
 /** The Rest durations, in seconds, that Settings and an exercise's config offer. */
 export const REST_CHOICES = Object.freeze([60, 90, 120, 150, 180])

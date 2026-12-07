@@ -5,7 +5,8 @@ import { applyStarterPlan } from '../lib/starter.js'
 import { applyHypertrophyPlan } from '../lib/plans/hypertrophy-5day.js'
 import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
 import { printPlan } from '../platform/print-plan.js'
-import { shareExport, MOBILE } from '../platform/mobile.js'
+import { MOBILE } from '../platform/mobile.js'
+import { saveJsonFile, readTextFile } from '../platform/json-file.js'
 import { exCount } from '../lib/format.js'
 import { todayISO } from '../lib/dates.js'
 import { nav } from '../platform/nav.js'
@@ -40,19 +41,14 @@ function PlanTools({ close }) {
     const bundle = buildPlanBundle(st, '')
     const json = JSON.stringify(bundle, null, 2)
     const name = 'sky-plan-' + todayISO() + '.json'
-    if (MOBILE) { try { await shareExport(json, name) } catch (e) {} close(); return }
-    const blob = new Blob([json], { type: 'application/json' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
-    close(); useUI.getState().toast(t('Plan file saved — send it to a friend'))
+    const saved = await saveJsonFile(name, json)
+    close()
+    if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved — send it to a friend'))
   }
   const pickFile = ev => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
-    const rd = new FileReader()
-    rd.onload = () => {
-      try { const bundle = parsePlan(rd.result, catalogueOf(useStore.getState().S.customEx)); close(); planImportSheet(bundle) }
-      catch (e) { useUI.getState().toast(t('Import failed: {0}', e.message)) }
-    }
-    rd.readAsText(f)
+    readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOf(useStore.getState().S.customEx)); close(); planImportSheet(bundle) })
+      .catch(e => { useUI.getState().toast(t('Import failed: {0}', e.message)) })
   }
 
   return (

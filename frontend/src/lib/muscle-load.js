@@ -4,7 +4,7 @@ import { workoutTimestamp } from './dates.js'
 import { round1 } from './units.js'
 import {
   MUSCLES,
-  MUSCLE_NAME,
+  muscleName,
   canonicalMuscle,
   muscleWeightsOf,
   musclesOf,
@@ -209,7 +209,7 @@ export function sessionMuscleDistribution(workout, catalogue) {
 
     result.push({
       slug,
-      name: MUSCLE_NAME[slug] || slug,
+      name: muscleName(slug),
       effectiveSets,
       primarySets,
       secondarySets,

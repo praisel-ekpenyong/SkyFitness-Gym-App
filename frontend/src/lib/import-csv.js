@@ -14,6 +14,7 @@ import { isoOf, parseDay } from './dates.js'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.js'
 import { normalizeWeight, round1 } from './units.js'
 import { sortWorkouts } from './profile/index.js'
+import { cleanNote } from './target-config.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -426,11 +427,8 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       workout = { d: when.d, ex: new Map(), exNotes: new Map(), name: workoutName, start: when.t, end: null }
       byWorkout.set(groupKey, workout)
     }
-    const rawNote = cell(r, 'note')
-    if (rawNote) {
-      const trimmed = rawNote.trim().slice(0, 500)
-      if (trimmed) workout.exNotes.set(id, trimmed)
-    }
+    const note = cleanNote(cell(r, 'note'))
+    if (note) workout.exNotes.set(id, note)
     if (!workout.name) workout.name = workoutName
     if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime')); if (e && e.t != null) workout.end = e.t }
     let exSets = workout.ex.get(id)

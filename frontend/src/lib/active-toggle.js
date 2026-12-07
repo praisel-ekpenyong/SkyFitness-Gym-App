@@ -1,4 +1,4 @@
-import { isExerciseDone } from './session-progress.js'
+import { isExerciseDone, liveActive } from './session-progress.js'
 import { ownRest } from './target-config.js'
 import { plannedMode, isWorkSet, doneWorkSets } from './set-row.js'
 import { setProgressHighWater, supersetFlowStep } from './supersetFlow.js'
@@ -26,14 +26,14 @@ function stepRest(S, entries, stepEntries) {
 
 /**
  * Toggle a Set's `done` flag and compute navigation, rest timer, and completion notice.
+ * `act` has checked the Entry and Set index.
  * @param {Profile} S
  * @param {number} entryIdx
  * @param {number} setIdx
  */
 export function toggleActiveSet(S, entryIdx, setIdx) {
-  const A = S?.active
-  const entry = A?.entries?.[entryIdx]
-  if (!A || !entry || !entry.sets?.[setIdx]) return null
+  const A = liveActive(S)
+  const entry = A.entries[entryIdx]
 
   const set = entry.sets[setIdx]
   const preFlipDone = doneWorkSets(entry).length

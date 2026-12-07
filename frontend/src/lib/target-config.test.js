@@ -5,6 +5,7 @@ import {
   ownRest,
   defaultConfig,
   cleanNote,
+  cleanTarget,
   freestyleConfig,
   seedForReplacement,
   buildSets,
@@ -630,5 +631,42 @@ describe('cleanNote', () => {
     expect(cleanNote(123)).toBeUndefined()
     expect(cleanNote({})).toBeUndefined()
     expect(cleanNote([])).toBeUndefined()
+  })
+})
+
+describe('cleanTarget', () => {
+  const BENCH = EXDB.find(e => /barbell bench press/i.test(e.n)).id
+  const PUSH_UP = EXDB.find(e => e.n === 'push-up').id
+  const clean = (cfg, mode = 'reps', routine = null) => cleanTarget({ id: BENCH, ...cfg }, mode, builtIns, routine)
+
+  it('rounds per-side reps up to even', () => {
+    expect(clean({ sets: 3, reps: 9, side: true })).toMatchObject({ reps: 10, side: true })
+  })
+
+  it('clamps repsMin to [1, reps] only under double progression', () => {
+    expect(clean({ reps: 8, prog: 'double', repsMin: 20 }).repsMin).toBe(8)
+    expect(clean({ reps: 8, prog: 'double', repsMin: -3 }).repsMin).toBe(1)
+    expect(clean({ reps: 8, prog: 'linear', repsMin: 5 }).repsMin).toBeUndefined()
+    expect(clean({ reps: 8, repsMin: 5 }, 'reps', { prog: 'double' }).repsMin).toBe(5)
+  })
+
+  it('keeps repsMax only for unloaded bodyweight, raised to at least reps', () => {
+    expect(cleanTarget({ id: PUSH_UP, reps: 12, repsMax: 5 }, 'reps', builtIns).repsMax).toBe(12)
+    expect(cleanTarget({ id: PUSH_UP, reps: 12, repsMax: 20 }, 'reps', builtIns).repsMax).toBe(20)
+    expect(cleanTarget({ id: PUSH_UP, reps: 12, weight: 10, repsMax: 20 }, 'reps', builtIns).repsMax).toBeUndefined()
+    expect(clean({ reps: 12, repsMax: 20 }).repsMax).toBeUndefined()
+  })
+
+  it('keeps weight and speed non-negative and cleans the note', () => {
+    expect(clean({ weight: -5 }).weight).toBe(0)
+    expect(clean({ speed: -2 }, 'cardio').speed).toBe(0)
+    expect(clean({ notes: '  hi  ' }).notes).toBe('hi')
+    expect(clean({ notes: '   ' })).not.toHaveProperty('notes')
+  })
+
+  it('carries only the fields of the Mode and never the id', () => {
+    const out = clean({ reps: 8, sec: 30 })
+    expect(out).not.toHaveProperty('sec')
+    expect(out).not.toHaveProperty('id')
   })
 })

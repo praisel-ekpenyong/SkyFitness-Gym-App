@@ -1,6 +1,6 @@
 
 import { smOf } from './exercises.js'
-import { MUSCLE_NAME, canonicalMuscle, primaryMuscleOf, secondaryMusclesOf } from './muscles.js'
+import { muscleName, canonicalMuscle, primaryMuscleOf, secondaryMusclesOf } from './muscles.js'
 
 /**
  * @typedef {{
@@ -53,7 +53,7 @@ export function exerciseContext(ex) {
   if (!ex || typeof ex !== 'object') return null
   const primary = primaryMuscleOf(ex)
   const secondaries = secondaryMusclesOf(ex)
-  const primaryName = (primary && MUSCLE_NAME[primary]) || ''
+  const primaryName = (primary && muscleName(primary)) || ''
   const rawSm = smOf(ex)
   return { primary, secondaries, primaryName, rawSm }
 }
@@ -85,7 +85,7 @@ export function tokenMatchesExercise(token, ex, ctx) {
   if (stringIncludesToken(ex.tg, t)) return true
   if (p && stringIncludesToken(p, t)) return true
   if (pName && stringIncludesToken(pName, t)) return true
-  if (s && s.some(m => stringIncludesToken(m, t) || stringIncludesToken(MUSCLE_NAME[m], t))) return true
+  if (s && s.some(m => stringIncludesToken(m, t) || stringIncludesToken(muscleName(m), t))) return true
   if (sm && sm.some(raw => stringIncludesToken(raw, t))) return true
   if (stringIncludesToken(ex.eq, t)) return true
   if (stringIncludesToken(ex.bp, t)) return true
@@ -127,7 +127,7 @@ export function secondaryMatchForQuery(ex, query) {
       return tokenSlug
     }
     const matchedSlug = secondaries.find(m =>
-      stringIncludesToken(m, t) || stringIncludesToken(MUSCLE_NAME[m] || '', t)
+      stringIncludesToken(m, t) || stringIncludesToken(muscleName(m), t)
     )
     if (matchedSlug) return matchedSlug
 

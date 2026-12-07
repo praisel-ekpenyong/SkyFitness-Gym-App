@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MUSCLES, INERT, MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLES, INERT, muscleName } from '../lib/muscles.js'
 import { levelsOf } from '../lib/muscle-load.js'
 import { t } from '../lib/i18n.js'
 
@@ -30,7 +30,7 @@ function View({ view, viewKey, levels, onMuscle, selected, primaryOf, getA11yLab
       {MUSCLES.map(slug => (view.p[slug] || []).map((d, i) => {
         const isPrimary = !!onMuscle && i === 0 && primaryOf(slug) === viewKey
         const label = isPrimary
-          ? (getA11yLabel ? getA11yLabel(slug, levels[slug]) : t(MUSCLE_NAME[slug]))
+          ? (getA11yLabel ? getA11yLabel(slug, levels[slug]) : muscleName(slug))
           : undefined
         return (
           <path

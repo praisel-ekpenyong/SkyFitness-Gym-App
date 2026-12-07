@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtSigned, fmtVol, fmtDur, durPart } from '../lib/format.js'
-import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay } from '../lib/dates.js'
+import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
 import { readSet } from '../lib/units.js'
 import { sessionBodyweight } from '../lib/bodyweight.js'
@@ -14,7 +14,7 @@ import { dayReading } from '../lib/schedule.js'
 import { monthRecap } from '../lib/recap.js'
 import { streakOf } from '../lib/streak.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { muscleName } from '../lib/muscles.js'
 import { loadOfWorkouts } from '../lib/muscle-load.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { glyphOf } from '../lib/glyphs.js'
@@ -91,7 +91,7 @@ export function WorkoutDetail({ w, close }) {
           onMuscle={m => setSelectedMuscle(s => s === m ? null : m)}
           getA11yLabel={slug => {
             const val = workoutLoad[slug]
-            const name = t(MUSCLE_NAME[slug] || slug)
+            const name = muscleName(slug)
             if (!val) return t('{0}, {1}', name, t('not trained'))
             const setsText = t('{0} effective sets', Number.isInteger(val) ? `${val}.0` : fmtNum(val))
             return t('{0}, {1}', name, setsText)
@@ -134,7 +134,7 @@ export function Calendar({ start, close }) {
   const y = cur.getFullYear(), mo = cur.getMonth()
   const byDay = {}
   st.workouts.forEach(w => (byDay[w.d] = byDay[w.d] || []).push(w))
-  const startOffset = (new Date(y, mo, 1).getDay() + 6) % 7
+  const startOffset = mondayIndexOf(new Date(y, mo, 1))
   const daysIn = new Date(y, mo + 1, 0).getDate()
   const monthWs = st.workouts.filter(w => w.d.startsWith(monthKey(isoOf(cur))))
   const month = summarizeWorkouts(st, monthWs)
@@ -211,7 +211,7 @@ export function Calendar({ start, close }) {
           : t('No workouts this month')}
       </div>
       <div className="cal-grid">
-        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(l => <div key={l} className="cal-h">{t(l)}</div>)}
+        {DAYS_MONDAY_FIRST.map(l => <div key={l} className="cal-h">{t(l)}</div>)}
         <div className="cal-h" aria-hidden="true" />
         {rows}
       </div>

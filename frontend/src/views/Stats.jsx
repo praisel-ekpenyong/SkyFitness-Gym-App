@@ -17,7 +17,7 @@ import { ExerciseStrengthLine, strengthWordsOf } from '../components/StrengthLin
 import Heatmap from '../components/Heatmap.jsx'
 import Icon from '../components/Icon.jsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { muscleName } from '../lib/muscles.js'
 import { FATIGUE_LEVELS, STRENGTH_FLOOR, STRENGTH_LEVELS } from '../lib/recovery.js'
 import { trainingStyleOf, trainingStyleName } from '../lib/volume-ranges.js'
 import { LEVELS, STRENGTH_REASON, levelStepOf } from '../lib/strength-level.js'
@@ -82,7 +82,7 @@ function WeeklyVolume({ S, volume, sel, setSel, toggleSel }) {
   const pct = value => Math.round(Math.min(1, value / scale) * 100) + '%'
   const row = slug => <div key={slug} className="mrow">
     <div className="grow">
-      <div className="nm">{t(MUSCLE_NAME[slug])}{muscles[slug].edited && <> <span className="tag">{t('edited')}</span></>}</div>
+      <div className="nm">{muscleName(slug)}{muscles[slug].edited && <> <span className="tag">{t('edited')}</span></>}</div>
       <div className="smd-sub muted small">{readingText(slug)}</div>
     </div>
     <span className="bar split"><i style={{ width: pct(muscles[slug].done) }} /><i className="quiet" style={{ width: pct(plannedOf(slug)) }} /></span>
@@ -93,12 +93,12 @@ function WeeklyVolume({ S, volume, sel, setSel, toggleSel }) {
       <Button size="sm" icon="pencil" onClick={volumeRangesSheet}>{t('Edit ranges')}</Button>
     </div>
     <BodyMap className="tappable" load={levels} thresholds={VOLUME_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel}
-      getA11yLabel={slug => t('{0}, {1}', t(MUSCLE_NAME[slug]), t('{0}, {1}', setsText(slug), volumeVerdictLabel(muscles[slug].verdict)))} />
+      getA11yLabel={slug => t('{0}, {1}', muscleName(slug), t('{0}, {1}', setsText(slug), volumeVerdictLabel(muscles[slug].verdict)))} />
     <VolumeLegend />
     <div className="muted small note">{t('Effective sets this week against each muscle\'s volume range.')}</div>
     {sel && <div className="muscle-inspector" role="status" aria-live="polite">
       <div className="muscle-inspector-info">
-        <div className="muscle-inspector-name"><b>{t(MUSCLE_NAME[sel])}</b></div>
+        <div className="muscle-inspector-name"><b>{muscleName(sel)}</b></div>
         <div className="muscle-inspector-val">{t('{0} · {1}', readingText(sel), volumeVerdictLabel(muscles[sel].verdict))}</div>
       </div>
       <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
@@ -144,20 +144,20 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
           onMuscle={m => setSel(s => (s === m ? null : m))}
           getA11yLabel={slug => {
             const val = load[slug]
-            if (!val) return t('{0}, {1}', t(MUSCLE_NAME[slug]), on ? t('no hard sets') : t('not trained'))
+            if (!val) return t('{0}, {1}', muscleName(slug), on ? t('no hard sets') : t('not trained'))
             const setsText = t('{0} effective sets', Number.isInteger(val) ? `${val}.0` : fmtNum(val))
-            return t('{0}, {1}', t(MUSCLE_NAME[slug]), setsText)
+            return t('{0}, {1}', muscleName(slug), setsText)
           }} />
         <BodyMapLegend />
         {sel && <div className="muscle-inspector" role="status" aria-live="polite">
           <div className="muscle-inspector-info">
-            <div className="muscle-inspector-name"><b>{t(MUSCLE_NAME[sel])}</b></div>
+            <div className="muscle-inspector-name"><b>{muscleName(sel)}</b></div>
             <div className="muscle-inspector-val">{load[sel] ? t('{0} sets', fmtNum(load[sel])) : on ? t('no hard sets') : t('not trained')}</div>
           </div>
           <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
         </div>}
         {!sel && top.map(m => <div key={m} className="mrow">
-          <span className="nm">{t(MUSCLE_NAME[m])}</span>
+          <span className="nm">{muscleName(m)}</span>
           <span className="bar"><i style={{ width: Math.round(load[m] / max * 100) + '%' }} /></span>
           <span className="v">{t('{0} sets', fmtNum(load[m]))}</span>
         </div>)}
@@ -184,7 +184,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
                 }
               }}
             >
-              {t(MUSCLE_NAME[m])}
+              {muscleName(m)}
             </span>
           ))}</div>
         </div>}
@@ -196,24 +196,24 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
     </> : view === 'volume' ? <WeeklyVolume S={S} volume={overview.weeklyVolume} sel={sel} setSel={setSel} toggleSel={toggleSel} />
     : view === 'fatigue' ? <>
       <BodyMap className="tappable hm-fatigue" load={fatigue} thresholds={FATIGUE_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel}
-        getA11yLabel={slug => t('{0}, {1}', t(MUSCLE_NAME[slug]), fatigueLabel(overview.fatigue.states[slug]))} />
+        getA11yLabel={slug => t('{0}, {1}', muscleName(slug), fatigueLabel(overview.fatigue.states[slug]))} />
       <FatigueLegend />
       <div className="muted small note">{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
       {sel && <div className="muscle-inspector fatigue" role="status" aria-live="polite">
         <div className="muscle-inspector-info">
-          <div className="muscle-inspector-name"><b>{t(MUSCLE_NAME[sel])}</b></div>
+          <div className="muscle-inspector-name"><b>{muscleName(sel)}</b></div>
           <div className="muscle-inspector-val">{fatigueLabel(overview.fatigue.states[sel])}</div>
         </div>
         <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
       </div>}
     </> : <>
       <BodyMap className="tappable hm-strength" load={strength} thresholds={STRENGTH_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel}
-        getA11yLabel={slug => t('{0}, {1}', t(MUSCLE_NAME[slug]), `${Math.round((strength[slug] ?? 1) * 100)}%`)} />
+        getA11yLabel={slug => t('{0}, {1}', muscleName(slug), `${Math.round((strength[slug] ?? 1) * 100)}%`)} />
       <StrengthLegend />
       <div className="muted small note">{t('Strength shows retained muscle strength. Train again to reset it.')}</div>
       {sel && <>
         <div className="sec-row">
-          <h4 className="sec">{t('Exercises')} · {t(MUSCLE_NAME[sel])}</h4>
+          <h4 className="sec">{t('Exercises')} · {muscleName(sel)}</h4>
           <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
         </div>
         <div className="small dim strength-hint">{strengthHint(sel)}</div>
@@ -237,7 +237,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
       {detrained.map(slug => {
         const retained = Math.round(strength[slug] * 100) + '%'
         return <div key={slug} className="mrow">
-          <span className="nm">{t(MUSCLE_NAME[slug])}</span>
+          <span className="nm">{muscleName(slug)}</span>
           <span className="bar"><i style={{ width: retained }} /></span>
           <span className="v">{retained}</span>
         </div>
