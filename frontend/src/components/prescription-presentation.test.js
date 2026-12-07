@@ -4,6 +4,7 @@ import {
   POLICY_NAME,
   prescriptionIcon,
   prescriptionStyle,
+  progressClass,
   progressionPresentation
 } from './prescription-presentation.js'
 
@@ -82,5 +83,13 @@ describe('progressionPresentation', () => {
   it('shows a deload as info and a drop as a down arrow', () => {
     expect(progressionPresentation({ exName: 'a', policy: 'linear', kind: 'deload', text: 'x' }).iconName).toBe('info')
     expect(progressionPresentation({ exName: 'a', policy: 'double', kind: 'down', text: 'x' }).iconName).toBe('arrowDown')
+  })
+})
+
+describe('progressClass', () => {
+  it('is the up class for a progress Prescription and empty otherwise', () => {
+    expect(progressClass({ kind: 'up' })).toBe(' up')
+    expect(progressClass('hold')).toBe('')
+    expect(progressClass(null)).toBe('')
   })
 })
