@@ -85,6 +85,7 @@ describe('removing an exercise from the screen', () => {
     const chooser = topSheet()
     expect(chooser.textContent).toContain('Which exercise in this superset do you want to remove?')
     expect(within(chooser).getByRole('button', { name: 'band single leg split squat' })).toBeTruthy()
+    expect(within(chooser).getByRole('button', { name: 'band lying straight leg raise' })).toBeTruthy()
 
     act(() => { within(chooser).getByRole('button', { name: 'band single leg split squat' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 

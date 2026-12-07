@@ -4,10 +4,6 @@ import { isRecord } from './plain.js'
  * The five persisted short keys and the in-memory names readers use. `admit` applies the forward map;
  * `toStoredProfile` reverses it at every write boundary. Neither touches `bw`, `topW` or a Target's
  * own `weight`, which was already spelled that way on disk (ADR 0027).
- *
- * @typedef {Object} KeyPair
- * @property {string} disk
- * @property {string} memory
  */
 
 /**

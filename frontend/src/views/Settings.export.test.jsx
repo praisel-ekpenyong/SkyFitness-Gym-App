@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -36,13 +37,17 @@ describe('Backup export', () => {
       bodyweight: [{ date: '2026-11-01', weight: 80 }],
     })
     await act(async () => { root.render(<Settings />) })
-    const button = [...container.querySelectorAll('*')].find(b => b.textContent === 'Export backup (JSON)')
+    const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
     await act(async () => { button.click() })
     expect(saveJsonFile).toHaveBeenCalledOnce()
     const file = JSON.parse(saveJsonFile.mock.calls[0][1])
     expect(file.workouts[0].d).toBe('2026-11-01')
     expect(file.workouts[0].entries[0].sets[0].w).toBe(50)
     expect(file.bodyweight[0]).toMatchObject({ d: '2026-11-01', w: 80 })
+    expect(file.workouts[0]).not.toHaveProperty('date')
+    expect(file.workouts[0].entries[0].sets[0]).not.toHaveProperty('weight')
+    expect(file.bodyweight[0]).not.toHaveProperty('date')
+    expect(file.bodyweight[0]).not.toHaveProperty('weight')
     expect(normalizeState(file, Date.now()).workouts[0].date).toBe('2026-11-01')
   })
 })

@@ -53,13 +53,31 @@ describe('admit gives the five short stored keys their in-memory names', () => {
     expect(normalizeState(once, NOW)).toEqual(once)
   })
 
-  it('lets a stored n replace a stored name on the same record', () => {
+  it('keeps the stored n when a disk record holds both n and name (ADR 0027), and drops the old name', () => {
     const S = normalizeState({ customEx: [{ id: 'c1', n: 'New', name: 'Old', bp: 'chest' }] }, NOW)
     expect(S.customEx[0].name).toBe('New')
+    expect(S.customEx[0]).not.toHaveProperty('n')
   })
 })
 
 describe('toStoredProfile writes the disk form', () => {
+  it('writes n to disk for a legacy Routine Target and Workout Entry that held only name', () => {
+    const legacy = {
+      routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', rowId: 'a', sets: 3, name: 'Bench' }] }],
+      workouts: [{ id: 'w1', d: '2026-01-02', start: 2, end: 3, name: 'Push', entries: [{ id: '0025', name: 'Bench', sets: [] }] }],
+    }
+    const S = normalizeState(legacy, NOW)
+    expect(S.routines[0].ex[0].name).toBe('Bench')
+    expect(S.workouts[0].entries[0].name).toBe('Bench')
+    const out = toStoredProfile(S)
+    expect(out.routines[0].ex[0]).toMatchObject({ n: 'Bench' })
+    expect(out.routines[0].ex[0]).not.toHaveProperty('name')
+    expect(out.workouts[0].entries[0]).toMatchObject({ n: 'Bench' })
+    expect(out.workouts[0].entries[0]).not.toHaveProperty('name')
+    expect(out.workouts[0]).toMatchObject({ name: 'Push' })
+    expect(normalizeState(out, NOW)).toEqual(S)
+  })
+
   it('reverses the map so an older build reads what this one writes', () => {
     const S = normalizeState(stored(), NOW)
     const out = toStoredProfile(S)

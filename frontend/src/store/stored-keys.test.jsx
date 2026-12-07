@@ -36,6 +36,7 @@ describe('the store writes the stored key names', () => {
     const { storage } = fakeStorage()
     const first = createStore(storage)
     first.getState().update(s => { s.workouts = [done] })
+    storage.flush()
     const second = createStore(fakeStorage().storage)
     await second.getState().boot()
     expect(second.getState().S.workouts[0].entries[0].sets[0].weight).toBe(50)
