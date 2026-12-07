@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   FATIGUE_HALF_LIFE_MS,
   FATIGUE_MIN_REF_FLOOR,
-  FATIGUE_MIN_SESSIONS,
+  FATIGUE_MIN_WORKOUTS,
   FATIGUE_REF_VOLUME,
   FATIGUE_STATES,
   STRENGTH_FLOOR,
@@ -59,7 +59,7 @@ const referenceAfter = (reference, stimulus) => Math.max(
   FATIGUE_MIN_REF_FLOOR,
   Math.min(
     reference,
-    reference + (stimulus - reference) / FATIGUE_MIN_SESSIONS,
+    reference + (stimulus - reference) / FATIGUE_MIN_WORKOUTS,
   ),
 )
 

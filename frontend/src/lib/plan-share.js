@@ -8,6 +8,7 @@ import { t } from './i18n.js'
 import { sanitizeUnit, targetIn, profileUnit } from './units.js'
 import { actRoutine } from './routines.js'
 import { customExRecord } from './custom-ex-record.js'
+import { supersetGroups } from './supersetFlow.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Routine} Routine */
@@ -137,21 +138,9 @@ export function mergePlan(s, bundle, { schedule } = {}) {
 }
 
 
-/** @param {Target[]} ex @returns {Target[][]} */
-function units(ex) {
-  /** @type {Target[][]} */
-  const out = []
-  ex.forEach((e, i) => {
-    const prev = ex[i - 1]
-    if (i > 0 && e.sg && prev?.sg === e.sg) out[out.length - 1].push(e)
-    else out.push([e])
-  })
-  return out
-}
-
 /**
  * @typedef {{ name: string, part: string, line: string }} PrintedExercise
- * @typedef {{ name: string, count: string, units: PrintedExercise[][] }} PrintedRoutine
+ * @typedef {{ name: string, count: string, groups: PrintedExercise[][] }} PrintedRoutine
  * @typedef {{ day: string, routine: string | null }} PrintedDay
  * @typedef {{ owner: string, date: string, week: PrintedDay[], routines: PrintedRoutine[] }} PlanPrintData
  */
@@ -161,7 +150,7 @@ function units(ex) {
  * @param {Profile} S - Profile state with `routines`, `week`, and `unit`; routines without exercises are omitted.
  * @param {string} [owner] - Owner name for the byline; falsy omits it.
  * @returns {PlanPrintData} Week schedule rows Monday first (`routine` null on a rest day), and each
- *   Routine's exercises grouped into units: a Superset is one unit of several exercises.
+ *   Routine's exercises grouped into superset groups: a Superset is one group of several exercises.
  */
 export function planPrintData(S, owner) {
   const unit = profileUnit(S)
@@ -173,7 +162,8 @@ export function planPrintData(S, owner) {
   const routines = (S.routines || []).filter(r => r.ex && r.ex.length).map(r => ({
     name: r.name,
     count: exCount(r.ex.length),
-    units: units(r.ex).map(u => u.map(e => {
+    groups: supersetGroups(r.ex).map(group => group.map(i => {
+      const e = r.ex[i]
       const ex = catalogue.get(e.id)
       return {
         name: ex ? ex.n : t('Unknown exercise'),

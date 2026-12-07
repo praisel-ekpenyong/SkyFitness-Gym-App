@@ -8,7 +8,7 @@ import { DEF } from '../lib/profile/index.js'
 import { todayISO, isoOf } from '../lib/dates.js'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../sheets/bodyweight.jsx', () => ({ bwSheet: () => {}, goalSheet: () => {} }))
+vi.mock('../sheets/bodyweight.jsx', () => ({ weighInSheet: () => {}, goalSheet: () => {} }))
 vi.mock('../sheets/history.jsx', () => ({
   calendarSheet: () => {}, recapSheet: () => {}, workoutDetailSheet: () => {}, WorkoutRow: () => null,
 }))

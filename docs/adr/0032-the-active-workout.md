@@ -1,12 +1,12 @@
-# The Active workout is one module behind `act` and `sessionView`
+# The Active workout is one module behind `act` and `activeWorkoutView`
 
 Status: Accepted, 2026-11-19. Supersedes 0006 and 0023.
 
 ## Decision
 
-`lib/active-workout.js` is the Active workout's interface. It exports two things: `act` changes the Active workout, and `sessionView` reads it.
+`lib/active-workout.js` is the Active workout's interface. It exports two things: `act` changes the Active workout, and `activeWorkoutView` reads it.
 
-The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.js`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetUnits` stay public in `lib/supersetFlow.js`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.js` (ADR 0014).
+The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.js`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetGroups` stay public in `lib/supersetFlow.js`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.js` (ADR 0014).
 
 ### `act(S, command)`
 
@@ -29,9 +29,9 @@ Behind `act` the module owns:
 
 The Active workout carries the Profile's unit as `active.unit` (ADR 0031).
 
-### `sessionView(active)`
+### `activeWorkoutView(active)`
 
-`sessionView` is the one read model. It returns:
+`activeWorkoutView` is the one read model. It returns:
 
 - the Steps, the current Entry and Step, and `nextStep`. `nextStep` is set only once the current Step is done, and it is where the "Next" key leads (ADR 0020);
 - done and total per Step and per Entry;
@@ -40,7 +40,7 @@ The Active workout carries the Profile's unit as `active.unit` (ADR 0031).
 - `hasPerformed` for each Entry;
 - `finishGate`: `empty`, `warmups-only`, `early` or `complete`.
 
-A sheet decides whether to warn "your logged sets will be lost" from `hasPerformed`, and chooses the finish wording from `finishGate`. Views render from `sessionView` and send commands. They hold no session rules.
+A sheet decides whether to warn "your logged sets will be lost" from `hasPerformed`, and chooses the finish wording from `finishGate`. Views render from `activeWorkoutView` and send commands. They hold no session rules.
 
 ### Effects
 
@@ -62,7 +62,7 @@ The module stays pure over the Profile. Timers, sound, notices and the finish sh
 The code wins; these are the facts on `main`.
 
 - **The store's method is `act(command, send)`.** ADR 0023 wrote `act(command)`. The `send` argument is where a hold's `completeHold` goes, so its `open-finish` reaches the view.
-- **The "Next" key reads `sessionView`.** ADR 0020 names `nextUnitTarget` in `lib/active-toggle.js` as the domain answer for that key. That function is gone; the key reads `nextStep`.
+- **The "Next" key reads `activeWorkoutView`.** ADR 0020 names `nextUnitTarget` in `lib/active-toggle.js` as the domain answer for that key. That function is gone; the key reads `nextStep`.
 - **`finishGate` is a word, not counts.** ADR 0023 said it comes with the remaining counts. The counts are in Session progress (`progress.remaining`).
 - **Finishing reads Records; it does not detect or remember them.** ADR 0006's `bestKnownWeight`, `mergeExWeight` and Record detection are gone (ADR 0031).
 
@@ -75,11 +75,11 @@ The code wins; these are the facts on `main`.
 
 ## Consequences
 
-- Cursor, Session progress, finish-gate, rest and hold rules are tested through `act` and `sessionView`, without React.
+- Cursor, Session progress, finish-gate, rest and hold rules are tested through `act` and `activeWorkoutView`, without React.
 - Render tests keep only labels, aria, disabled state, and which command a click sends.
 - A new Step-level rule touches one module.
 
 ## History
 
 - **0006** (2026-08): the lifecycle as one seam in `lib/active-workout.js`, behind named store actions such as `beginSession` and `finishSession`. Its 2026-08 amendment moved every in-session mutation into the seam. ADR 0020 later removed working-weight confirmation from it, and ADR 0021 its Best and Record merge.
-- **0023** (2026-11-16): one `act(command)` in place of 17 store methods, `sessionView` as the one read model, and effects in place of timer calls. Amended on 2026-11-16 (a hold is cancelled when Entries shift) and on 2026-11-18 by ADR 0029 (a `rest:start` may carry `sec`).
+- **0023** (2026-11-16): one `act(command)` in place of 17 store methods, `activeWorkoutView` as the one read model, and effects in place of timer calls. Amended on 2026-11-16 (a hold is cancelled when Entries shift) and on 2026-11-18 by ADR 0029 (a `rest:start` may carry `sec`).

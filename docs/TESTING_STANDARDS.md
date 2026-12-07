@@ -44,7 +44,7 @@ view, the store, and the lib function.
 | Behaviour | Test it through |
 |---|---|
 | Training rules, prescriptions, history | The pure function in `lib/`, Profile in, value out |
-| Changing the Active workout | `act(S, command)` and `sessionView` |
+| Changing the Active workout | `act(S, command)` and `activeWorkoutView` |
 | Changing a Routine | `actRoutine(S, command)` and `routineView` in `lib/routines.js` |
 | What a command asks the UI to do | The `effects` array on `act`'s result |
 | A Profile entering the app | `admit` |
@@ -102,7 +102,7 @@ it('freezes a copy of each Routine exercise as the Entry target', () => {
 - The caller cares: editing the Routine later must not rewrite the workout
   already in progress.
 - Only `act` and the Profile are used.
-- The internals of `createActiveSession` can change and this test stays green.
+- The internals of `createActiveWorkout` can change and this test stays green.
 - One situation, one outcome.
 
 A second one, for an effect. `own` is a Profile whose active Entry target has
@@ -208,12 +208,12 @@ The judgement rules ("name the bug", "one seam") are how a review rejects a
 test. Several of them are mechanical.
 
 **Runs:** the seams this doc names are where the existing suite already
-asserts. `lib/active-workout.test.js` imports `act` and `sessionView` from
+asserts. `lib/active-workout.test.js` imports `act` and `activeWorkoutView` from
 `active-workout.js`, not the files under `lib/active-*`. ESLint
 `no-restricted-syntax` (`noActiveInternalImports` in `frontend/eslint.config.js`,
 fixture in `frontend/scripts/eslint-test-rules.test.mjs`) fails any test import
 from `lib/active-*` (`active-act.js`, `active-finish.js`, `active-session.js`,
-`active-sets.js`, `active-toggle.js`); the <!-- ratchet: eslint-selector-suppressions.json#Import act and sessionView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md). -->1 hit in 1 file<!-- /ratchet -->
+`active-sets.js`, `active-toggle.js`); the <!-- ratchet: eslint-selector-suppressions.json#Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md). -->1 hit in 1 file<!-- /ratchet -->
 (`lib/clock-args.test.js`) is baselined in `frontend/eslint-selector-suppressions.json`
 until `act` accepts `now`.
 

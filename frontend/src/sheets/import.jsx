@@ -13,13 +13,13 @@ import { importFile } from '../platform/import-file.js'
 export function ImportSummary({ parsed, close }) {
   const st = useStore(s => s.S)
   const { added: fresh, skipped: have } = importPreview(st, parsed)
-  const isBW = parsed.kind === 'bodyweight'
+  const isWeighIns = parsed.kind === 'bodyweight'
 
   const doImport = () => {
     let res
     update(s => { res = mergeImport(s, parsed) })
     close()
-    toast(isBW
+    toast(isWeighIns
       ? t('{0} weigh-ins imported', fmtNum(res.added))
       : t('{0} workouts imported', fmtNum(res.added)))
   }
@@ -32,7 +32,7 @@ export function ImportSummary({ parsed, close }) {
       </div>
 
       <div className="tiles">
-        {isBW ? (
+        {isWeighIns ? (
           <>
             <div className="tile"><div className="l">{t('Weigh-ins')}</div><div className="v">{fmtNum(parsed.bodyweight.length)}</div></div>
             <div className="tile"><div className="l">{t('New')}</div><div className="v">{fmtNum(fresh)}</div></div>
@@ -56,19 +56,19 @@ export function ImportSummary({ parsed, close }) {
           {t('The file is in {0} and your profile is in {1} — weights will be converted.', parsed.fileUnit, st.unit)}
         </div>
       ) : null}
-      {!isBW && !parsed.fileUnit && !parsed.mixedUnits && (
+      {!isWeighIns && !parsed.fileUnit && !parsed.mixedUnits && (
         <div className="dim-note small dim">
           {t('The file does not say which unit it uses — numbers are imported as they are.')}
         </div>
       )}
       {have > 0 && (
         <output className="dim-note small dim">
-          {isBW
+          {isWeighIns
             ? t('{0} existing weigh-ins will be left unchanged.', fmtNum(have))
             : t('{0} duplicate {1} will be skipped.', fmtNum(have), have === 1 ? 'Workout' : 'Workouts')}
         </output>
       )}
-      {!isBW && (parsed.rirSets + parsed.rpeSets) > 0 && (
+      {!isWeighIns && (parsed.rirSets + parsed.rpeSets) > 0 && (
         <div className="dim-note small dim">
           {t(effortOf(st) === 'none'
             ? '{0} sets bring an {1} with them — switch on Effort per set in Settings to see it.'
@@ -76,7 +76,7 @@ export function ImportSummary({ parsed, close }) {
           parsed.rirSets || parsed.rpeSets, parsed.rirSets ? 'RIR' : 'RPE')}
         </div>
       )}
-      {!isBW && parsed.unmatchedNames.length > 0 && (
+      {!isWeighIns && parsed.unmatchedNames.length > 0 && (
         <>
           <h4 className="sec">{t('Not in the library — added as your own exercises')}</h4>
           <div className="mchips import-names">

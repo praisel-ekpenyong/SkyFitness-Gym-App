@@ -40,11 +40,11 @@ function WeightInput({ value, setValue, unit, label }) {
   )
 }
 
-function BwSheet({ required, onDone, close }) {
+function WeighInSheet({ required, onDone, close }) {
   const st = useStore(s => s.S)
   const unit = st.unit
-  const bw = latestWeighIn(st)
-  const [v, setV] = useState(bw ? bw.w : 70)
+  const latest = latestWeighIn(st)
+  const [v, setV] = useState(latest ? latest.w : 70)
   const save = () => {
     if (!round1(v || 0)) { toast(t('Enter a valid weight')); return }
     const n = clampW(v, unit)
@@ -108,17 +108,17 @@ function BwSheet({ required, onDone, close }) {
 /**
  * Opens the body-weight sheet; saving logs today's weigh-in.
  *
- * @param {{ required?: boolean, onDone?: (bw: number) => void }} [opts] Sheet options.
+ * @param {{ required?: boolean, onDone?: (w: number | null) => void }} [opts] Sheet options.
  */
-export function bwSheet(opts = {}) {
-  const h = ui().openSheet(close => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
+export function weighInSheet(opts = {}) {
+  const h = ui().openSheet(close => <WeighInSheet {...opts} close={close} />, { locked: !!opts.required })
   return h
 }
 
 function GoalSheet({ close }) {
   const st = S()
-  const bw = latestWeighIn(st)
-  const [v, setV] = useState(st.targetW || (bw ? bw.w : 70))
+  const latest = latestWeighIn(st)
+  const [v, setV] = useState(st.targetW || (latest ? latest.w : 70))
   return (
     <>
       <h3>{t('Goal weight')}</h3>

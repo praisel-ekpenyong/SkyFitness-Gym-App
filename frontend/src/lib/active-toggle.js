@@ -78,7 +78,7 @@ export function toggleActiveSet(S, entryIdx, setIdx) {
       } else {
         const flow = supersetFlowStep(A.entries, stepEntries, entryIdx)
         if (flow) {
-          if (flow.unitDone) {
+          if (flow.groupDone) {
             if (!isLastStep) {
               shouldRest = true
             }

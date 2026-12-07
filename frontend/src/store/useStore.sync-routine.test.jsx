@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { useStore } from './useStore.js'
 import { DEF } from '../lib/profile/index.js'
 
-describe('useStore.actRoutine syncFromSession', () => {
+describe('useStore.actRoutine syncFromWorkout', () => {
   beforeEach(() => {
     useStore.setState({
       S: {
@@ -18,7 +18,7 @@ describe('useStore.actRoutine syncFromSession', () => {
 
   it('mutates target routine ex array in store state and returns true', () => {
     const updatedEx = [{ id: '0025', sets: 4 }, { id: '0026', sets: 3 }]
-    const res = useStore.getState().actRoutine({ type: 'syncFromSession', routineId: 'r1', syncedEx: updatedEx })
+    const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', routineId: 'r1', syncedEx: updatedEx })
     expect(res.ok).toBe(true)
 
     const routine = useStore.getState().S.routines.find(r => r.id === 'r1')
@@ -30,7 +30,7 @@ describe('useStore.actRoutine syncFromSession', () => {
   })
 
   it('safely returns false and leaves routines untouched when routine is not found', () => {
-    const res = useStore.getState().actRoutine({ type: 'syncFromSession', routineId: 'r-unknown', syncedEx: [{ id: '0025', sets: 5 }] })
+    const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', routineId: 'r-unknown', syncedEx: [{ id: '0025', sets: 5 }] })
     expect(res.ok).toBe(false)
 
     expect(useStore.getState().S.routines[0].ex).toEqual([{ id: '0025', sets: 3 }])

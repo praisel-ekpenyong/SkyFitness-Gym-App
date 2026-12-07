@@ -27,7 +27,7 @@ import { cappedEpley1RM } from './onerm.js'
 
 export const FATIGUE_REF_VOLUME = 2000
 export const FATIGUE_MIN_REF_FLOOR = FATIGUE_REF_VOLUME * 0.25
-export const FATIGUE_MIN_SESSIONS = 3
+export const FATIGUE_MIN_WORKOUTS = 3
 export const FATIGUE_SCAN_MS = 30 * DAY_MS
 export const BODYWEIGHT_REF_LOAD = 75
 export const CARDIO_TONNAGE_PER_MIN = 50
@@ -194,7 +194,7 @@ function loadKgFor(ex, catalogue, entry, set, workout, opts = {}) {
  * @param {RecoveryOpts} [opts={}]
  * @returns {Map<string, number>}
  */
-function session1RMs(workout, catalogue, opts = {}) {
+function workout1RMs(workout, catalogue, opts = {}) {
   /** @type {Map<string, number>} */
   const best = new Map()
   for (const entry of workout?.entries || []) {
@@ -243,9 +243,9 @@ function setTonnage(ex, catalogue, entry, set, workout, oneRm, opts = {}) {
  * @param {RecoveryOpts} [opts={}]
  * @returns {Record<string, number>}
  */
-function sessionTonnages(workout, catalogue, opts = {}) {
+function workoutTonnages(workout, catalogue, opts = {}) {
   const sums = emptyMuscleMap(0)
-  const oneRms = session1RMs(workout, catalogue, opts)
+  const oneRms = workout1RMs(workout, catalogue, opts)
   for (const entry of workout?.entries || []) {
     const ex = exerciseFor(entry, catalogue)
     const weights = muscleWeightsOf(entry, catalogue)
@@ -279,12 +279,12 @@ function fatigueStimuli(workouts, current, catalogue, opts = {}) {
   const byMuscle = Object.fromEntries(MUSCLES.map(slug => [slug, []]))
 
   for (const { workout, timestamp } of ordered) {
-    const sums = sessionTonnages(workout, catalogue, opts)
+    const sums = workoutTonnages(workout, catalogue, opts)
     for (const slug of MUSCLES) {
       const stimulus = sums[slug]
       if (!(stimulus > 0)) continue
       byMuscle[slug].push({ slug, timestamp, stimulus: stimulus / references[slug] })
-      const ewma = references[slug] + (stimulus - references[slug]) / FATIGUE_MIN_SESSIONS
+      const ewma = references[slug] + (stimulus - references[slug]) / FATIGUE_MIN_WORKOUTS
       references[slug] = Math.max(FATIGUE_MIN_REF_FLOOR, Math.min(references[slug], ewma))
     }
   }

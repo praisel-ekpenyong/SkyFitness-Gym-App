@@ -1,5 +1,5 @@
 import { dateLocale, t } from './i18n.js'
-import { isBw, isPerSide, sideReps } from './set-row.js'
+import { isBodyweight, isPerSide, sideReps } from './set-row.js'
 import { plannedMode, ROW_DEFAULTS } from './set-row.js'
 
 /** @typedef {import('./types.js').Target} Target */
@@ -97,7 +97,7 @@ export function fmtElapsed(sec) {
 export function exLine(cfg, unit, catalogue) {
   const mode = plannedMode(cfg, catalogue)
   const n = cfg.sets || 1
-  const load = cfg.weight ? ' · ' + (isBw(cfg, catalogue) ? fmtSigned(cfg.weight) : fmtNum(cfg.weight)) + ' ' + unit : ''
+  const load = cfg.weight ? ' · ' + (isBodyweight(cfg, catalogue) ? fmtSigned(cfg.weight) : fmtNum(cfg.weight)) + ' ' + unit : ''
   if (mode === 'cardio') {
     const body = `${cfg.min || ROW_DEFAULTS.cardio.min} min @ ${fmtNum(cfg.speed ?? ROW_DEFAULTS.cardio.speed)} km/h`
     return n > 1 ? `${n} × ${body}` : body
