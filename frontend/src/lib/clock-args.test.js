@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { normalizeState } from './profile/index.js'
 import { streakOf } from './streak.js'
 import { trainedWeeks } from './history.js'
-import { buildCompletedWorkout } from './active-finish.js'
+import { act } from './active-workout.js'
 import { effortSummary, effortWeeks, effortHistogram } from './effort.js'
 import { assertClock, mondayIndexOf, DAYS_MONDAY_FIRST, DAYS_MONDAY_FIRST_SHORT } from './dates.js'
 
@@ -16,10 +16,6 @@ describe('clock arguments fail loudly', () => {
     effortSummary: now => effortSummary(S, 7, now),
     effortWeeks: now => effortWeeks(S, 7, now),
     effortHistogram: now => effortHistogram(S, 7, now),
-    buildCompletedWorkout: end => buildCompletedWorkout(
-      { entries: [] },
-      { end, unit: 'kg', profile: { workouts: [] } },
-    ),
   }
   for (const [name, call] of Object.entries(cases)) {
     it(`${name} throws a TypeError on a non-finite clock`, () => {
@@ -34,6 +30,13 @@ describe('clock arguments fail loudly', () => {
   })
   it('assertClock names the parameter', () => {
     expect(() => assertClock(undefined, 'end')).toThrow(/end/)
+  })
+  it('finishing an Active workout stamps a finite end clock', () => {
+    const profile = { routines: [], week: {}, workouts: [], customEx: [], unit: 'kg', restSec: 90 }
+    act(profile, { type: 'begin' })
+    const { ok, result } = act(profile, { type: 'finish' })
+    expect(ok).toBe(true)
+    expect(Number.isFinite(result.workout.end)).toBe(true)
   })
 })
 

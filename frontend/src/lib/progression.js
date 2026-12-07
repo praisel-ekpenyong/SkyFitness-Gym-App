@@ -155,7 +155,7 @@ function lowerTo(cur, next, step) {
  * @param {number} step
  * @returns {{ tag: 'hold' | 'deload', at: number }}
  */
-export function reduceLoad(cur, step) {
+function reduceLoad(cur, step) {
   const at = lowerTo(cur, deloadTo(cur, step), step)
   return at == null ? { tag: 'hold', at: cur } : { tag: 'deload', at }
 }
@@ -579,7 +579,7 @@ function entryForSlot(workout, exId, cfg, slot, unit, catalogue) {
  * @param {Slot} [slot] - Which of the exercise's slots is read; without it, the only one.
  * @returns {WorkoutReading[]}
  */
-export function workoutsFor(S, exId, fallback, slot) {
+function workoutsFor(S, exId, fallback, slot) {
   /** @type {WorkoutReading[]} */
   const out = []
   const targetUnit = profileUnit(S)
@@ -600,7 +600,7 @@ export function workoutsFor(S, exId, fallback, slot) {
 }
 
 /** @param {WorkoutReading[]} readings @returns {number} */
-export function stallCount(readings) {
+function stallCount(readings) {
   let n = 0
   for (let i = readings.length - 1; i >= 0; i--) {
     if (readings[i].hit) break
@@ -1240,7 +1240,7 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
  * @param {ProspectiveReadingLike} reading - This Entry's reading from the one seam.
  * @returns {ProgressionDescriptor | null} Progression descriptor or null if no performed work sets.
  */
-export function evaluateWorkoutProgression(entry, state, reading) {
+function evaluateWorkoutProgression(entry, state, reading) {
   if (!entry || doneWorkSets(entry).length <= 0) return null
   if (!reading) throw new TypeError('evaluateWorkoutProgression requires a Prospective Prescription reading')
 

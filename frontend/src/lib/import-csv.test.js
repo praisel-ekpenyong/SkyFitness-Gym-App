@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { parseWorkoutCSV, parseBodyweight, createAppleHealthBodyweightParser, mergeImport, importPreview } from './import-csv.js'
+import { parseImport, createAppleHealthBodyweightParser, mergeImport, importPreview } from './import-csv.js'
 import { best, e1rmSeries, tonnage } from './training-log.js'
 import { act } from './active-workout.js'
-import { admit } from './profile/index.js'
+import { normalizeState } from './profile/index.js'
 import { normalizeWeight } from './units.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
+const NOW = Date.UTC(2026, 0, 5)
+const admit = raw => normalizeState(raw, NOW)
+const parseWorkoutCSV = (...args) => parseImport(...args)
+const parseBodyweight = (text, opts) => parseImport(text, builtIns, opts)
 
 const CSV = [
   'Date,Exercise,Weight,Reps,Set Type',

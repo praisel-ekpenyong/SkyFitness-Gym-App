@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { admit, sanitizeRestorePayload, normalizeState } from './index.js'
+import { sanitizeRestorePayload, normalizeState } from './index.js'
+
+const NOW = Date.UTC(2026, 0, 5)
+const admit = raw => normalizeState(raw, NOW)
 import { EXDB } from '../exercises.js'
 import { catalogueOf } from '../catalogue.js'
 
@@ -103,6 +106,6 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
     })
     expect(S.customEx[1].id).not.toBe(BUILT_IN)
     expect(S.customEx[0]).toBeNull()
-    expect(S.favorites).toBe('nope')
+    expect(S.favorites).toEqual([])
   })
 })

@@ -213,9 +213,7 @@ asserts. `lib/active-workout.test.js` imports `act` and `activeWorkoutView` from
 `no-restricted-syntax` (`noActiveInternalImports` in `frontend/eslint.config.js`,
 fixture in `frontend/scripts/eslint-test-rules.test.mjs`) fails any test import
 from `lib/active-*` (`active-act.js`, `active-finish.js`, `active-session.js`,
-`active-sets.js`, `active-toggle.js`); the <!-- ratchet: eslint-selector-suppressions.json#Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md). -->1 hit in 1 file<!-- /ratchet -->
-(`lib/clock-args.test.js`) is baselined in `frontend/eslint-selector-suppressions.json`
-until `act` accepts `now`.
+`active-sets.js`, `active-toggle.js`) (0 hits).
 
 **Runs:** ESLint `no-restricted-syntax` (`noTestSnapshots` in
 `frontend/eslint.config.js`, fixture in

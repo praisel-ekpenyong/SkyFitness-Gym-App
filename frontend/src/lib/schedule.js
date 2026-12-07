@@ -31,7 +31,7 @@ export function setDayOverride(s, iso, v) {
  * @param {Profile | null | undefined} s - Draft profile state with `dayPlan`.
  * @param {string} iso - Calendar date in 'YYYY-MM-DD' format.
  */
-export function clearDayOverride(s, iso) {
+function clearDayOverride(s, iso) {
   if (s?.dayPlan) delete s.dayPlan[iso]
 }
 

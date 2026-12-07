@@ -26,7 +26,7 @@ import { cleanNote } from './target-config.js'
  * @returns {Workout}
  * @throws {TypeError} When `end` is not a finite number.
  */
-export function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
+function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
   assertClock(end, 'end')
   const prospective = readProspectivePrescription(active, profile)
   const entries = (active?.entries || []).map((entry, i) => {

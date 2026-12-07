@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { best, best1RM, e1rmByWorkout, e1rmRecords, e1rmSeries, metric, records, tonnage, lastExerciseWorkout, lastExerciseWorkoutInRoutine, latestWorkSetAt, lastWorkoutInRoutine } from './training-log.js'
+import { best, best1RM, e1rmByWorkout, e1rmRecords, e1rmSeries, loadRecords, metric, tonnage, lastExerciseWorkout, lastExerciseWorkoutInRoutine, latestWorkSetAt, lastWorkoutInRoutine } from './training-log.js'
 import { isoOf } from './dates.js'
 
 const lift = (sets, extra = {}) => ({ id: 'bench', sets, ...extra })
@@ -278,7 +278,8 @@ describe('Training log: Estimated 1RM series', () => {
   it('shows an estimate for a first performed session, which is not a Record', () => {
     const first = seriesLog.workouts[0]
     expect(e1rmSeries({ unit: 'kg', workouts: [first] }, 'bench')).toHaveLength(1)
-    expect(records({ unit: 'kg', workouts: [first] }, first)).toEqual([])
+    expect(loadRecords({ unit: 'kg', workouts: [first] }, first)).toEqual([])
+    expect(e1rmRecords({ unit: 'kg', workouts: [first] }, first)).toEqual([])
   })
 
   it('gives each series point with the Workout it comes from', () => {
@@ -302,17 +303,18 @@ describe('Training log: Estimated 1RM series', () => {
 
 describe('Training log: Records', () => {
   const S = (workouts, unit = 'kg') => ({ unit, workouts })
-  const ids = (S_, w, kind) => records(S_, w).filter(r => !kind || r.kind === kind).map(r => r.id)
+  const allRecords = (S_, w) => [...loadRecords(S_, w), ...e1rmRecords(S_, w)]
+  const ids = (S_, w, kind) => (kind === 'load' ? loadRecords(S_, w) : kind === 'e1rm' ? e1rmRecords(S_, w) : allRecords(S_, w)).map(r => r.id)
 
   it('does not read a first performed session as a Record', () => {
     const first = day('2026-11-01', [lift([work(100)])])
-    expect(records(S([first]), first)).toEqual([])
+    expect(allRecords(S([first]), first)).toEqual([])
   })
 
   it('reads a Set that beats every earlier Set as a load Record, in the Profile unit', () => {
     const a = day('2026-11-01', [lift([work(100)])])
     const b = day('2026-11-08', [lift([work(105, 3)])])
-    const [r] = records(S([a, b]), b)
+    const [r] = loadRecords(S([a, b]), b)
     expect(r).toMatchObject({ id: 'bench', kind: 'load', w: 105, r: 3, prev: 100 })
     expect(r.set).toBe(b.entries[0].sets[0])
   })
@@ -320,13 +322,13 @@ describe('Training log: Records', () => {
   it('does not read a Set equal to the earlier Best as a load Record', () => {
     const a = day('2026-11-01', [lift([work(100, 5)])])
     const b = day('2026-11-08', [lift([work(100, 5)])])
-    expect(records(S([a, b]), b)).toEqual([])
+    expect(allRecords(S([a, b]), b)).toEqual([])
   })
 
   it('judges an exercise once per Workout, against everything before it', () => {
     const a = day('2026-11-01', [lift([work(100)])])
     const b = day('2026-11-08', [lift([work(105)]), lift([work(110)])])
-    const out = records(S([a, b]), b)
+    const out = loadRecords(S([a, b]), b)
     expect(out).toHaveLength(1)
     expect(out[0]).toMatchObject({ kind: 'load', w: 110, prev: 100 })
   })
@@ -342,33 +344,35 @@ describe('Training log: Records', () => {
   it('reads a Workout making both kinds as the load Record only', () => {
     const a = day('2026-11-01', [lift([work(100, 5)])])
     const b = day('2026-11-08', [lift([work(110, 5)])])
-    expect(records(S([a, b]), b).map(r => r.kind)).toEqual(['load'])
+    expect(loadRecords(S([a, b]), b)).toHaveLength(1)
+    expect(e1rmRecords(S([a, b]), b)).toEqual([])
   })
 
   it('reads an Estimated 1RM Record when only the estimate improves', () => {
     const a = day('2026-11-01', [lift([work(100, 3)])])
     const b = day('2026-11-08', [lift([work(90, 10)])])
-    const [r] = records(S([a, b]), b)
-    expect(r).toMatchObject({ id: 'bench', kind: 'e1rm', est: 120, w: 90, r: 10, prev: 110 })
+    expect(loadRecords(S([a, b]), b)).toEqual([])
+    const [r] = e1rmRecords(S([a, b]), b)
+    expect(r).toMatchObject({ id: 'bench', est: 120, w: 90, r: 10, prev: 110 })
   })
 
   it('makes no Estimated 1RM Record from a Set above 12 reps', () => {
     const a = day('2026-11-01', [lift([work(100, 3)])])
     const b = day('2026-11-08', [lift([work(90, 15)])])
-    expect(records(S([a, b]), b)).toEqual([])
+    expect(allRecords(S([a, b]), b)).toEqual([])
   })
 
   it('never makes a Record from a warm-up or an unperformed Set', () => {
     const a = day('2026-11-01', [lift([work(100)])])
     const b = day('2026-11-08', [lift([{ phase: 'warmup', done: true, w: 200, r: 5 }, { phase: 'work', done: false, w: 150, r: 5 }, work(90)])])
-    expect(records(S([a, b]), b)).toEqual([])
+    expect(allRecords(S([a, b]), b)).toEqual([])
   })
 
   it('judges a kg/lb mixed history in the Profile unit', () => {
     const a = day('2026-11-01', [lift([work(200)])], 'lb')
     const b = day('2026-11-08', [lift([work(95)])], 'kg')
     expect(ids(S([a, b], 'kg'), b)).toEqual(['bench'])
-    expect(records(S([a, b], 'lb'), b)[0]).toMatchObject({ w: 209.4, prev: 200 })
+    expect(loadRecords(S([a, b], 'lb'), b)[0]).toMatchObject({ w: 209.4, prev: 200 })
   })
 
   it('reads Records on imported history whose stamped list is empty', () => {
@@ -381,7 +385,7 @@ describe('Training log: Records', () => {
     const real = day('2026-11-01', [lift([work(100)])])
     const typo = day('2026-11-08', [lift([work(250)])])
     const later = day('2026-11-15', [lift([work(105)])])
-    expect(records(S([real, typo, later]), later)).toEqual([])
+    expect(allRecords(S([real, typo, later]), later)).toEqual([])
     expect(ids(S([real, later]), later)).toEqual(['bench'])
   })
 
@@ -576,9 +580,9 @@ describe('Training log: Records of a cloned in-log Workout', () => {
       { id: 'c', d: '2026-11-08', entries: [lift([work(90)])] },
     ]
     const S = { unit: 'kg', workouts }
-    const expected = records(S, workouts[1])
+    const expected = loadRecords(S, workouts[1])
     expect(expected.map(r => r.id)).toEqual(['bench'])
-    expect(records(S, JSON.parse(JSON.stringify(workouts[1])))).toEqual(JSON.parse(JSON.stringify(expected)))
+    expect(loadRecords(S, JSON.parse(JSON.stringify(workouts[1])))).toEqual(JSON.parse(JSON.stringify(expected)))
   })
 })
 
@@ -590,9 +594,9 @@ describe('Training log: Records over a large history', () => {
     }))
     const S = { unit: 'kg', workouts }
     const t0 = performance.now()
-    const total = workouts.reduce((n, w) => n + records(S, w).length, 0)
+    const total = workouts.reduce((n, w) => n + loadRecords(S, w).length, 0)
     expect(performance.now() - t0).toBeLessThan(1000)
     expect(total).toBeGreaterThan(0)
-    expect(records(S, workouts[0])).toEqual([])
+    expect(loadRecords(S, workouts[0])).toEqual([])
   })
 })

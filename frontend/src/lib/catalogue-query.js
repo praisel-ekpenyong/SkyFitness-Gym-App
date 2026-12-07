@@ -26,7 +26,7 @@ import {
  * @param {string} [rawQuery='']
  * @returns {number}
  */
-export function scoreExerciseMatch(exercise, tokens, rawQuery = '') {
+function scoreExerciseMatch(exercise, tokens, rawQuery = '') {
   if (!exercise) return 0
   const tokenList = [...new Set(Array.isArray(tokens) ? tokens : tokenizeSearchQuery(tokens))]
   if (!tokenList || tokenList.length === 0) return 0

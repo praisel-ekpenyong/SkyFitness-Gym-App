@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { matchExercise } from './import-csv.js'
+import { parseImport } from './import-csv.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
+
+const resolveId = (name) => {
+  const parsed = parseImport(`Date,Exercise,Weight,Reps\n2026-08-08,${name},60,5`, builtIns, { unit: 'kg' })
+  if (!parsed.workouts.length) return null
+  const entry = parsed.workouts[0].entries[0]
+  return parsed.customEx.some(c => c.id === entry.id) ? null : entry.id
+}
 
 const MAPS = {
   Treadmill: '3666',
@@ -16,29 +23,29 @@ const MAPS = {
 describe('foreign exercise names resolve to the catalogue', () => {
   for (const [name, id] of Object.entries(MAPS)) {
     it(`maps "${name}" to ${id}`, () => {
-      expect(matchExercise(name, builtIns)).toBe(id)
+      expect(resolveId(name)).toBe(id)
       expect(builtIns.get(id)).toBeTruthy()
     })
   }
 
   it('keeps the qualified variants distinct', () => {
-    expect(matchExercise('Kettlebell Goblet Squat', builtIns)).toBe('0534')
-    expect(matchExercise('Dumbbell Goblet Squat', builtIns)).toBe('1760')
+    expect(resolveId('Kettlebell Goblet Squat')).toBe('0534')
+    expect(resolveId('Dumbbell Goblet Squat')).toBe('1760')
   })
 
   it('ignores word order and case', () => {
-    expect(matchExercise('Squat (Barbell)', builtIns)).toBe(matchExercise('Barbell Squat', builtIns))
+    expect(resolveId('Squat (Barbell)')).toBe(resolveId('Barbell Squat'))
   })
 
   it('leaves the established aliases alone', () => {
-    expect(matchExercise('Bench Press', builtIns)).toBe('0025')
-    expect(matchExercise('Squat', builtIns)).toBe('0043')
-    expect(matchExercise('Barbell Row', builtIns)).toBe('0027')
-    expect(matchExercise('Deadlift', builtIns)).toBe('0032')
+    expect(resolveId('Bench Press')).toBe('0025')
+    expect(resolveId('Squat')).toBe('0043')
+    expect(resolveId('Barbell Row')).toBe('0027')
+    expect(resolveId('Deadlift')).toBe('0032')
   })
 
   it('still refuses to guess', () => {
-    expect(matchExercise('Some Movement I Invented', builtIns)).toBe(null)
-    expect(matchExercise('', builtIns)).toBe(null)
+    expect(resolveId('Some Movement I Invented')).toBe(null)
+    expect(resolveId('')).toBe(null)
   })
 })

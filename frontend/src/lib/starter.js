@@ -12,7 +12,7 @@ const SPEC = [
 ]
 
 /** @returns {Partial<Routine>[]} The starter Routines as `import` takes them. */
-export const starterRoutines = () =>
+const starterRoutines = () =>
   SPEC.map(([name, emoji, list]) => ({ name, emoji, ex: list.map(([id, sets, reps]) => ({ id, sets, reps, weight: 0 })) }))
 
 /**

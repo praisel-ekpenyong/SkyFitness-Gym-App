@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { queryCatalogue, scoreExerciseMatch } from './catalogue-query.js'
+import { queryCatalogue } from './catalogue-query.js'
 
 const exercise = (id, name, muscle, equipment, secondary = []) => ({
   id,
@@ -227,23 +227,28 @@ describe('Catalogue query', () => {
     }).toEqual({ rows: [], equipmentOptions: [], favoriteCount: 0, chosenCount: 0 })
   })
 
-  it('scores exercises with matched tokens, exact phrase bonus, and title matches', () => {
-    const ex = exercise('specimen', 'Dumbbell Bench Press', 'chest', 'dumbbell', ['triceps'])
+  it('ranks exact phrase, out-of-order, partial, and hyphenated title matches through queryCatalogue', () => {
+    const profile = {
+      customEx: [
+        exercise('partial', 'Dumbbell Fly', 'chest', 'dumbbell'),
+        exercise('out-of-order', 'Bench Press Dumbbell', 'chest', 'dumbbell'),
+        exercise('exact', 'Dumbbell Bench Press', 'chest', 'dumbbell', ['triceps']),
+        exercise('hyphenated', 'Dumbbell Push-Up', 'chest', 'dumbbell'),
+      ],
+      favorites: [],
+      routines: [],
+      workouts: [],
+    }
 
-    expect(scoreExerciseMatch(ex, ['dumbbell', 'bench'], 'dumbbell bench')).toBe(270)
+    const byQuery = (search) => queryCatalogue({
+      profile,
+      scope: { kind: 'all' },
+      search,
+      equipment: '',
+    }).rows.filter(row => row.exercise.custom).map(row => row.exercise.id)
 
-    expect(scoreExerciseMatch(ex, ['bench', 'dumbbell'], 'bench dumbbell')).toBe(220)
-
-    expect(scoreExerciseMatch(ex, ['bench'], 'bench')).toBe(160)
-
-    expect(scoreExerciseMatch(ex, ['dumbbell', 'chest'], 'dumbbell chest')).toBe(210)
-
-    expect(scoreExerciseMatch(ex, ['bench', 'squat'], 'bench squat')).toBe(110)
-
-
-
-    const pushup = exercise('pu', 'Dumbbell Push-Up', 'chest', 'dumbbell')
-    expect(scoreExerciseMatch(pushup, ['dumbbell', 'push', 'up'], 'dumbbell push up')).toBe(380)
+    expect(byQuery('dumbbell bench')).toEqual(['exact', 'out-of-order', 'partial', 'hyphenated'])
+    expect(byQuery('dumbbell push up')[0]).toBe('hyphenated')
   })
 
   it('ranks exercises by relevance score in all scope across disjunctive, out-of-order, and cross-attribute queries', () => {

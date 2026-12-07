@@ -1,16 +1,7 @@
 {
   "testOnly": {
-    "src/lib/active-finish.js": [
-      "buildCompletedWorkout"
-    ],
-    "src/lib/catalogue-query.js": [
-      "scoreExerciseMatch"
-    ],
     "src/lib/effort.js": [
       "MIN_RATED"
-    ],
-    "src/lib/env.js": [
-      "validateEnv"
     ],
     "src/lib/exercise-search.js": [
       "SEARCH_STOP_WORDS"
@@ -19,14 +10,6 @@
       "BODYPARTS",
       "CATALOGUE_CURATIONS"
     ],
-    "src/lib/import-csv.js": [
-      "matchExercise",
-      "parseBodyweight",
-      "parseWorkoutCSV"
-    ],
-    "src/lib/muscle-load.js": [
-      "loadOf"
-    ],
     "src/lib/name-fit.js": [
       "NAME_MEDIA"
     ],
@@ -34,12 +17,7 @@
       "FORMULAS"
     ],
     "src/lib/plans/hypertrophy-5day.js": [
-      "REST_COMPOUND",
-      "hypertrophyPlanBundle"
-    ],
-    "src/lib/plans/scenarios.js": [
-      "entriesOf",
-      "generateHistory"
+      "REST_COMPOUND"
     ],
     "src/lib/plates.js": [
       "BAR_WEIGHT"
@@ -49,39 +27,17 @@
     ],
     "src/lib/profile/index.js": [
       "RESTORE_TOP_KEYS",
-      "SCHEMA_VERSION",
-      "admit"
+      "SCHEMA_VERSION"
     ],
     "src/lib/progression.js": [
       "DELOAD_AFTER",
-      "MIN_TIME_SEC",
-      "evaluateWorkoutProgression",
-      "reduceLoad",
-      "stallCount",
-      "workoutsFor"
+      "MIN_TIME_SEC"
     ],
     "src/lib/recovery.js": [
       "FATIGUE_HALF_LIFE_MS",
       "FATIGUE_MIN_REF_FLOOR",
       "FATIGUE_MIN_WORKOUTS",
-      "FATIGUE_REF_VOLUME",
-      "detrainedMuscles",
-      "fatiguedMuscles"
-    ],
-    "src/lib/schedule.js": [
-      "clearDayOverride"
-    ],
-    "src/lib/starter.js": [
-      "starterRoutines"
-    ],
-    "src/lib/strength-exercises.js": [
-      "primaryMuscleOf"
-    ],
-    "src/lib/training-log.js": [
-      "records"
-    ],
-    "src/lib/units.js": [
-      "convertIncrement"
+      "FATIGUE_REF_VOLUME"
     ]
   },
   "unimported": {
@@ -90,9 +46,6 @@
     ],
     "src/lib/effort.js": [
       "BUCKETS"
-    ],
-    "src/lib/env.js": [
-      "env"
     ],
     "src/lib/format.js": [
       "MINUS"
