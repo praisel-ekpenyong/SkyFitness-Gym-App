@@ -1,0 +1,634 @@
+import { describe, it, expect } from 'vitest'
+import {
+  pickTargetFields,
+  REST_CHOICES,
+  ownRest,
+  defaultConfig,
+  cleanNote,
+  freestyleConfig,
+  seedForReplacement,
+  buildSets,
+} from './target-config.js'
+import { isBodyweight } from './set-row.js'
+import { EXDB } from './exercises.js'
+import { catalogueOf } from './catalogue.js'
+
+const builtIns = catalogueOf([])
+
+const CARDIO = EXDB.find(e => e.bp === 'cardio').id
+const LIFT = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight').id
+const BW = EXDB.find(e => e.eq === 'body weight').id
+
+const emptyS = { workouts: [], exWeights: {} }
+
+describe('pickTargetFields', () => {
+  it('keeps only the fields carried by the given mode and drops nullish or transient keys', () => {
+    const raw = {
+      id: LIFT,
+      sets: 3,
+      mode: 'reps',
+      reps: 10,
+      repsMin: 8,
+      repsMax: 12,
+      side: true,
+      weight: 60,
+      prog: 'linear',
+      inc: 2.5,
+      sec: 45,
+      min: 20,
+      speed: 8,
+      rest: 90,
+      sg: 'g1',
+      notes: 'Focus',
+      rowId: 'r1',
+      name: 'Bench',
+      n: 1,
+      bodyweight: undefined,
+    }
+    expect(pickTargetFields(raw, 'reps')).toEqual({
+      id: LIFT,
+      sets: 3,
+      mode: 'reps',
+      reps: 10,
+      repsMin: 8,
+      repsMax: 12,
+      side: true,
+      weight: 60,
+      prog: 'linear',
+      inc: 2.5,
+      rest: 90,
+      sg: 'g1',
+      notes: 'Focus',
+    })
+    expect(pickTargetFields(raw, 'time')).toEqual({
+      id: LIFT,
+      sets: 3,
+      mode: 'reps',
+      weight: 60,
+      prog: 'linear',
+      inc: 2.5,
+      sec: 45,
+      rest: 90,
+      sg: 'g1',
+      notes: 'Focus',
+    })
+    expect(pickTargetFields(raw, 'cardio')).toEqual({
+      id: LIFT,
+      sets: 3,
+      mode: 'reps',
+      min: 20,
+      speed: 8,
+      rest: 90,
+      sg: 'g1',
+      notes: 'Focus',
+    })
+  })
+})
+
+describe('REST_CHOICES and ownRest', () => {
+  it('exposes the standard rest choices in seconds', () => {
+    expect(REST_CHOICES).toEqual([60, 90, 120, 150, 180])
+    expect(Object.isFrozen(REST_CHOICES)).toBe(true)
+  })
+
+  it('returns positive finite rest values and null otherwise', () => {
+    expect(ownRest({ rest: 90 })).toBe(90)
+    expect(ownRest({ rest: 0 })).toBeNull()
+    expect(ownRest({ rest: -30 })).toBeNull()
+    expect(ownRest({ rest: Number.NaN })).toBeNull()
+    expect(ownRest({ rest: null })).toBeNull()
+    expect(ownRest({})).toBeNull()
+    expect(ownRest(null)).toBeNull()
+  })
+})
+
+describe('defaultConfig', () => {
+  it('gives each mode a sensible starting point', () => {
+    expect(defaultConfig(LIFT, builtIns)).toEqual({ sets: 3, reps: 10, weight: 0, mode: 'reps' })
+    expect(defaultConfig(CARDIO, builtIns)).toEqual({ sets: 1, min: 20, speed: 8 })
+    expect(defaultConfig(LIFT, builtIns, 'time')).toEqual({ sets: 3, sec: 45, weight: 0, mode: 'time' })
+  })
+
+  it('stores no bodyweight flag that only repeats the catalogue (Default decides)', () => {
+    expect(defaultConfig(BW, builtIns)).toEqual({ sets: 3, reps: 10, weight: 0, mode: 'reps' })
+    expect(defaultConfig(BW, builtIns, 'time')).toEqual({ sets: 3, sec: 45, weight: 0, mode: 'time' })
+    expect('bodyweight' in defaultConfig(LIFT, builtIns)).toBe(false)
+  })
+
+  it('still reads a body-weight exercise as body weight through the catalogue', () => {
+    expect(isBodyweight({ id: BW, ...defaultConfig(BW, builtIns) }, builtIns)).toBe(true)
+    expect(isBodyweight({ id: LIFT, ...defaultConfig(LIFT, builtIns) }, builtIns)).toBe(false)
+  })
+})
+
+describe('freestyleConfig', () => {
+  it('inherits the last target and completed set count for a newly added exercise', () => {
+    const S = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-01',
+        entries: [{
+          id: LIFT,
+          target: { mode: 'reps', sets: 4, reps: 8, weight: 60, prog: 'linear' },
+          sets: [
+            { w: 60, r: 8, done: true },
+            { w: 62.5, r: 7, done: true },
+            { w: 62.5, r: 6, done: true },
+            { w: 62.5, r: 5, done: true },
+          ],
+        }],
+      }],
+    }
+    const cfg = freestyleConfig(S, { id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 0 })
+
+    expect(cfg).toEqual({ id: LIFT, mode: 'reps', sets: 4, reps: 8, weight: 60, prog: 'linear' })
+    expect(buildSets(S, cfg)).toEqual([
+      { w: 62.5, r: 8, done: false },
+      { w: 62.5, r: 7, done: false },
+      { w: 62.5, r: 6, done: false },
+      { w: 62.5, r: 5, done: false },
+    ])
+  })
+
+  it('inherits the target for timed and cardio exercises too', () => {
+    const timed = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-02',
+        entries: [{
+          id: LIFT,
+          target: { mode: 'time', sets: 2, sec: 60, weight: 15 },
+          sets: [{ sec: 55, w: 15, done: true }, { sec: 60, w: 17.5, done: true }],
+        }],
+      }],
+    }
+    const cardio = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-03',
+        entries: [{
+          id: CARDIO,
+          target: { sets: 2, min: 30, speed: 7 },
+          sets: [{ min: 28, speed: 7, done: true }, { min: 30, speed: 7.5, done: true }],
+        }],
+      }],
+    }
+
+    const timedCfg = freestyleConfig(timed, { id: LIFT, mode: 'time', sets: 3, sec: 45, weight: 0 })
+    expect(timedCfg).toEqual({ id: LIFT, mode: 'time', sets: 2, sec: 60, weight: 15 })
+    expect(buildSets(timed, timedCfg)).toEqual([
+      { sec: 55, w: 15, done: false },
+      { sec: 60, w: 17.5, done: false },
+    ])
+
+    const cardioCfg = freestyleConfig(cardio, { id: CARDIO, sets: 1, min: 20, speed: 8 })
+    expect(cardioCfg).toEqual({ id: CARDIO, sets: 2, min: 30, speed: 7 })
+    expect(buildSets(cardio, cardioCfg)).toEqual([
+      { min: 28, speed: 7, done: false },
+      { min: 30, speed: 7.5, done: false },
+    ])
+  })
+
+  it('keeps the supplied defaults when there is no completed matching workout', () => {
+    const cfg = freestyleConfig(emptyS, { id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
+    expect(cfg).toEqual({ id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
+  })
+})
+
+describe('buildSets', () => {
+  it('builds reps sets from the plan when there is no history', () => {
+    expect(buildSets(emptyS, { id: LIFT, sets: 3, reps: 8, weight: 50 }))
+      .toEqual([{ w: 50, r: 8, done: false }, { w: 50, r: 8, done: false }, { w: 50, r: 8, done: false }])
+  })
+
+  it('builds timed sets, carrying the planned duration and load', () => {
+    expect(buildSets(emptyS, { id: LIFT, mode: 'time', sets: 2, sec: 60, weight: 20 }))
+      .toEqual([{ sec: 60, w: 20, done: false }, { sec: 60, w: 20, done: false }])
+  })
+
+  it('builds cardio sets unchanged', () => {
+    expect(buildSets(emptyS, { id: CARDIO, sets: 1, min: 25, speed: 9 }))
+      .toEqual([{ min: 25, speed: 9, done: false }])
+  })
+
+  it('carries last time\'s numbers forward within the same mode', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, w: 10, done: true }] }] }] }
+    expect(buildSets(S, { id: LIFT, mode: 'time', sets: 2, sec: 45, weight: 0 }))
+      .toEqual([{ sec: 70, w: 10, done: false }, { sec: 70, w: 10, done: false }])
+  })
+
+  it('does not seed a duration from a rep count when an exercise switches to time', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 60, r: 10, done: true }] }] }] }
+    expect(buildSets(S, { id: LIFT, mode: 'time', sets: 1, sec: 45, weight: 0 }))
+      .toEqual([{ sec: 45, w: 0, done: false }])
+  })
+
+  it('does not seed reps from a timed set when an exercise switches back', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, w: 10, done: true }] }] }] }
+    expect(buildSets(S, { id: LIFT, mode: 'reps', sets: 1, reps: 8, weight: 40 }))
+      .toEqual([{ w: 10, r: 8, done: false }])
+  })
+
+  it('still prefers the confirmed working weight for reps sets', () => {
+    const S = {
+      workouts: [
+        { d: '2025-12-01', entries: [{ id: LIFT, sets: [{ w: 75, r: 5, done: true }] }] },
+        { d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 60, r: 10, done: true }] }] },
+      ],
+    }
+    expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 })).toEqual([{ w: 75, r: 10, done: false }])
+  })
+
+  it('can preserve each last set weight for freestyle instead of using the working-weight hint', () => {
+    const S = {
+      exWeights: { [LIFT]: { w: 75 } },
+      workouts: [{
+        d: '2026-01-01',
+        entries: [{
+          id: LIFT,
+          sets: [
+            { w: 60, r: 10, done: true }, { w: 62.5, r: 8, done: true },
+          ],
+        }],
+      }],
+    }
+    expect(buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50 }, { preferLast: true }))
+      .toEqual([{ w: 60, r: 10, done: false }, { w: 62.5, r: 8, done: false }])
+  })
+
+  it('leaves another Routine\'s heavier lift out of a routine-backed session', () => {
+    const S = {
+      exWeights: { [LIFT]: { w: 90 } },
+      workouts: [{
+        d: '2026-01-01',
+        routineId: 'other',
+        entries: [{
+          id: LIFT,
+          target: { sets: 1, weight: 50 },
+          sets: [{ w: 90, r: 10, done: true }],
+        }],
+      }],
+    }
+    expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 }, { routineId: 'r1' }))
+      .toEqual([{ w: 50, r: 8, done: false }])
+  })
+
+  it('reads the working-weight hint only when the session has no Routine behind it', () => {
+    const S = {
+      workouts: [
+        { d: '2025-12-01', routineId: 'other', entries: [{ id: LIFT, sets: [{ w: 75, r: 5, done: true }] }] },
+        {
+          d: '2026-01-01',
+          routineId: 'other',
+          entries: [{
+            id: LIFT,
+            target: { sets: 1, weight: 50 },
+            sets: [{ w: 60, r: 10, done: true }],
+          }],
+        },
+      ],
+    }
+    expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 }))
+      .toEqual([{ w: 75, r: 10, done: false }])
+    expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 }, { routineId: 'r1' }))
+      .toEqual([{ w: 50, r: 8, done: false }])
+  })
+
+  it('carries the Routine\'s own working weight onto a new stream, at the plan\'s top reps', () => {
+    const S = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-01',
+        routineId: 'r1',
+        entries: [{
+          id: LIFT,
+          target: { sets: 1, reps: 8, weight: 50 },
+          sets: [{ w: 60, r: 10, done: true }],
+        }],
+      }],
+    }
+    expect(buildSets(S, { id: LIFT, sets: 1, reps: 12, weight: 50 }, { routineId: 'r1', seedWeightOnly: true }))
+      .toEqual([{ w: 60, r: 12, done: false }])
+  })
+
+  it('carries the Routine\'s working weight onto a new timed stream but not the old duration', () => {
+    const S = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-01',
+        routineId: 'r1',
+        entries: [{
+          id: LIFT,
+          target: { mode: 'time', sets: 1, sec: 45, weight: 20 },
+          sets: [{ sec: 30, w: 20, done: true }],
+        }],
+      }],
+    }
+    expect(buildSets(S, { id: LIFT, mode: 'time', sets: 1, sec: 60, weight: 20 }, { routineId: 'r1', seedWeightOnly: true }))
+      .toEqual([{ sec: 60, w: 20, done: false }])
+  })
+})
+
+describe('seedForReplacement', () => {
+  it('pre-populates defaultConfig when no history exists and preserves setsCount', () => {
+    const S = { workouts: [], exWeights: {} }
+    const res = seedForReplacement(S, LIFT, null, 4, null)
+    expect(res).toEqual({
+      ...defaultConfig(LIFT, builtIns),
+      sets: 4,
+    })
+  })
+
+  it('falls back to base.sets if setsCount is nullish', () => {
+    const S = { workouts: [], exWeights: {} }
+    const base = defaultConfig(LIFT, builtIns)
+    expect(seedForReplacement(S, LIFT, null, null, null).sets).toBe(base.sets)
+    expect(seedForReplacement(S, LIFT, null, undefined, null).sets).toBe(base.sets)
+  })
+
+  it('uses lastEntryFor when no routineId provided', () => {
+    const S = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          entries: [
+            { id: LIFT, target: { reps: 8, weight: 60, sets: 5 }, sets: [{ w: 60, r: 8, done: true }] },
+          ],
+        },
+      ],
+      exWeights: {},
+    }
+    const res = seedForReplacement(S, LIFT, null, 3, null)
+    expect(res.reps).toBe(8)
+    expect(res.weight).toBe(60)
+    expect(res.sets).toBe(3)
+  })
+
+  it('seeds a Routine replacement from that Routine only, not a heavier Routine or Best (ADR 0011)', () => {
+    const S = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'routine-a',
+          entries: [
+            { id: LIFT, target: { reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, done: true }] },
+          ],
+        },
+        {
+          d: '2026-10-02',
+          routineId: 'routine-b',
+          entries: [
+            { id: LIFT, target: { reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] },
+          ],
+        },
+      ],
+      exWeights: {},
+    }
+    const res = seedForReplacement(S, LIFT, 'routine-a', 3, null)
+    expect(res.reps).toBe(8)
+    expect(res.weight).toBe(60)
+    expect(res.sets).toBe(3)
+  })
+
+  it('seeds a Routine replacement with no history in that Routine from the default config, not another Routine', () => {
+    const S = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'other-routine',
+          entries: [
+            { id: LIFT, target: { reps: 6, weight: 90 }, sets: [{ w: 90, r: 6, done: true }] },
+          ],
+        },
+      ],
+      exWeights: {},
+    }
+    const res = seedForReplacement(S, LIFT, 'routine-a', 3, null)
+    expect(res).toEqual({ ...defaultConfig(LIFT, builtIns), sets: 3 })
+  })
+
+  it('overrides weight with Best when Best > 0 and not bodyweight', () => {
+    const S = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          entries: [
+            { id: LIFT, target: { reps: 10, weight: 50 }, sets: [{ w: 50, r: 10, done: true }] },
+          ],
+        },
+        { d: '2026-10-05', entries: [{ id: LIFT, sets: [{ w: 85, r: 3, done: true }] }] },
+      ],
+    }
+    const res = seedForReplacement(S, LIFT, null, 3, null)
+    expect(res.reps).toBe(10)
+    expect(res.weight).toBe(85)
+  })
+
+  it('does NOT override weight with Best for bodyweight exercises', () => {
+    const S = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          entries: [
+            { id: BW, target: { reps: 15, weight: 0 }, sets: [{ w: 0, r: 15, done: true }] },
+          ],
+        },
+      ],
+      exWeights: {
+        [BW]: { w: 20, d: '2026-10-05' },
+      },
+    }
+    const res = seedForReplacement(S, BW, null, 3, null)
+    expect(res).not.toHaveProperty('bodyweight')
+    expect(isBodyweight({ ...res, id: BW }, builtIns)).toBe(true)
+    expect(res.weight).toBe(0)
+  })
+
+  it('strips notes from past target history per ADR 0015', () => {
+    const S = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          entries: [
+            { id: LIFT, target: { reps: 8, weight: 60, sets: 5, notes: 'Pin 4' }, sets: [{ w: 60, r: 8, done: true }] },
+          ],
+        },
+      ],
+      exWeights: {},
+    }
+    const res = seedForReplacement(S, LIFT, null, 3, null)
+    expect(res.notes).toBeUndefined()
+  })
+
+  it('seeds each duplicate slot in a Routine from its own past Target, not the first slot\'s', () => {
+    const S = {
+      routines: [
+        {
+          id: 'r1',
+          name: 'Push',
+          ex: [
+            { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' },
+            { id: LIFT, sets: 3, reps: 10, weight: 60, mode: 'reps' },
+          ],
+        },
+      ],
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'r1',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+          ],
+        },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 0)).toEqual({ sets: 3, reps: 5, weight: 100, mode: 'reps' })
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+  })
+
+  it('tells duplicate slots of one shape apart by Target weight', () => {
+    const S = {
+      routines: [
+        {
+          id: 'r1',
+          name: 'Push',
+          ex: [
+            { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' },
+            { id: LIFT, sets: 3, reps: 5, weight: 60, mode: 'reps' },
+          ],
+        },
+      ],
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'r1',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 5, done: true }] },
+          ],
+        },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 0).weight).toBe(100)
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 1).weight).toBe(60)
+  })
+
+  it('seeds from an unclaimed Entry when replacing another exercise into a second slot, else defaultConfig', () => {
+    const OTHER = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id
+    const base = defaultConfig(LIFT, builtIns)
+    const S = {
+      routines: [
+        {
+          id: 'r1',
+          name: 'Push',
+          ex: [
+            { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' },
+            { id: OTHER, sets: 3, reps: 8, weight: 40, mode: 'reps' },
+          ],
+        },
+      ],
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'r1',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+          ],
+        },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+
+    S.workouts[0].entries.pop()
+    expect(seedForReplacement(S, LIFT, 'r1', 4, 1)).toEqual({ ...base, sets: 4 })
+  })
+
+  it('keeps lone-slot Routine behaviour unchanged when replacing at an index', () => {
+    const S = {
+      routines: [
+        { id: 'r1', name: 'Push', ex: [{ id: LIFT, sets: 3, reps: 8, weight: 60, mode: 'reps' }] },
+      ],
+      workouts: [
+        {
+          d: '2026-10-01',
+          routineId: 'r1',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 8, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 8, done: true }] },
+          ],
+        },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, 0)).toEqual({ sets: 3, reps: 8, weight: 60, mode: 'reps' })
+  })
+
+  it('is slot-aware in Freestyle and skips Best for duplicate slots', () => {
+    const base = defaultConfig(LIFT, builtIns)
+    const S = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+          ],
+        },
+      ],
+      active: {
+        routineId: null,
+        entries: [
+          { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [] },
+          { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [] },
+        ],
+      },
+    }
+    expect(seedForReplacement(S, LIFT, null, 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+
+    const noOwnHistory = {
+      workouts: [
+        {
+          d: '2026-10-01',
+          entries: [
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+          ],
+        },
+      ],
+      active: {
+        routineId: null,
+        entries: [
+          { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [] },
+          { id: LIFT, target: { sets: 3, reps: 12, weight: 40, mode: 'reps' }, sets: [] },
+        ],
+      },
+    }
+    expect(seedForReplacement(noOwnHistory, LIFT, null, 3, 1)).toEqual({ ...base, sets: 3 })
+  })
+})
+
+describe('cleanNote', () => {
+  it('trims leading and trailing whitespace', () => {
+    expect(cleanNote('  hello world  ')).toBe('hello world')
+  })
+
+  it('slices strings longer than 500 characters to 500 characters', () => {
+    const long = 'x'.repeat(600)
+    const res = cleanNote(long)
+    expect(res).toHaveLength(500)
+    expect(res).toBe('x'.repeat(500))
+  })
+
+  it('returns undefined for empty strings and whitespace-only strings', () => {
+    expect(cleanNote('')).toBeUndefined()
+    expect(cleanNote('   ')).toBeUndefined()
+    expect(cleanNote('\n\t  \n')).toBeUndefined()
+  })
+
+  it('returns undefined for non-string inputs', () => {
+    expect(cleanNote(null)).toBeUndefined()
+    expect(cleanNote(undefined)).toBeUndefined()
+    expect(cleanNote(123)).toBeUndefined()
+    expect(cleanNote({})).toBeUndefined()
+    expect(cleanNote([])).toBeUndefined()
+  })
+})
