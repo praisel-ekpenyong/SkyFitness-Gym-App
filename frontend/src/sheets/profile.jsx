@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { sanitizeDisplayName } from '../store/useStore.js'
+import { sanitizeDisplayName } from '../lib/profile/display-name.js'
 import { cleanBirthYear } from '../lib/birth-year.js'
 import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'

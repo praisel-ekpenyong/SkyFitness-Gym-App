@@ -56,7 +56,7 @@ describe('a retired accent reads as lime', () => {
   })
 
   it('restoring a backup that chose orange lands on lime', async () => {
-    const { restoreFromBackup } = await import('../platform/restore.js')
+    const { restoreFromBackup } = await import('./restore.js')
     restoreFromBackup({ ...cloneDef(), accent: 'orange' })
     expect(useStore.getState().S.accent).toBe('lime')
   })
