@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACCENTS } from './lib/format.js'
+import { ACCENT_HEX } from './components/accent-colors.js'
 import { colourOf, contrast, hexOf, hueGap, okHue, readTokens } from './test/design-css.js'
 
 const tokens = readTokens()
@@ -26,12 +26,12 @@ function pairFailures(theme, fgs, bgs, min, rule, accent) {
 }
 
 describe('G1 colour tokens (styles/tokens.css)', () => {
-  it('declares the five accents of D1 and nothing else, matching ACCENTS in lib/format.js', () => {
+  it('declares the five accents of D1 and nothing else, matching ACCENT_HEX in components/accent-colors.js', () => {
     expect([...ACCENT_KEYS].sort(), 'Accents: lime, sky, violet, pink, teal. Gold, red and orange read as status colours (DESIGN.md › Tokens › Accent).')
       .toEqual(['lime', 'pink', 'sky', 'teal', 'violet'])
     for (const k of ACCENT_KEYS) {
-      expect(tokens.accents[k].toLowerCase(), `tokens.css data-accent="${k}" and ACCENTS.${k} must be the same colour (the Settings swatch draws ACCENTS)`)
-        .toBe(ACCENTS[k].toLowerCase())
+      expect(tokens.accents[k].toLowerCase(), `tokens.css data-accent="${k}" and ACCENT_HEX.${k} must be the same colour (the Settings swatch draws ACCENT_HEX)`)
+        .toBe(ACCENT_HEX[k].toLowerCase())
     }
   })
 

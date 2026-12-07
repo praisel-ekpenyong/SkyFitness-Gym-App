@@ -2,7 +2,7 @@
 import { cleanSex } from '../sex.js'
 import { cleanBirthYear } from '../birth-year.js'
 import { sanitizeUnit } from '../units.js'
-import { ACCENTS } from '../format.js'
+import { ACCENT_KEYS } from '../format.js'
 import { trainingStyleOf, cleanVolumeRanges } from '../volume-ranges.js'
 import { DEF } from './def.js'
 
@@ -26,7 +26,7 @@ export const PROFILE_CLEAN = {
   unit: value => sanitizeUnit(value),
   restSec: value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEF.restSec),
   theme: value => (value === 'light' ? 'light' : DEF.theme),
-  accent: value => (typeof value === 'string' && Object.hasOwn(ACCENTS, value) ? value : DEF.accent),
+  accent: value => (typeof value === 'string' && ACCENT_KEYS.includes(value) ? value : DEF.accent),
   displayName: value => (typeof value === 'string' ? value : null),
   sex: value => cleanSex(value),
   birthYear: (value, now) => cleanBirthYear(value, now),

@@ -209,7 +209,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
                   {policyName}
                 </span>
               </div>
-              <div className={'row pi-body' + (prescriptionStyle(item) ? ' ' + prescriptionStyle(item) : '')}>
+              <div className={'row pi-body' + (prescriptionStyle(item) === 'progress' ? ' up' : '')}>
                 <Icon name={iconName} />
                 <span>{item.text}</span>
               </div>
