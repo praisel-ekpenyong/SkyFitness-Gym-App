@@ -92,7 +92,7 @@ describe('Workout exercise replacement controls', () => {
 
 describe('Workout unperformed entry replacement', () => {
   it('replaces straight from the picker, with Replace as the config sheet\'s save action (header button)', () => {
-    view = renderWorkoutApp([entry('1001', [{ w: 60, r: 5, done: false }, { w: 60, r: 5, done: false }])])
+    view = renderWorkoutApp([entry('1001', [{ weight: 60, r: 5, done: false }, { weight: 60, r: 5, done: false }])])
 
     click(headerReplaceButton())
 
@@ -113,7 +113,7 @@ describe('Workout unperformed entry replacement', () => {
   })
 
   it('puts the footer-picked exercise and its saved config into the Active workout', () => {
-    view = renderWorkoutApp([entry('1001', [{ w: 60, r: 5, done: false }])])
+    view = renderWorkoutApp([entry('1001', [{ weight: 60, r: 5, done: false }])])
 
     click(footerReplaceButton())
 
@@ -130,9 +130,9 @@ describe('Workout unperformed entry replacement', () => {
       target: { sets: 3, reps: 8, weight: 50, mode: 'reps' },
       plan: null,
       sets: [
-        expect.objectContaining({ w: 50, r: 8, done: false }),
-        expect.objectContaining({ w: 50, r: 8, done: false }),
-        expect.objectContaining({ w: 50, r: 8, done: false }),
+        expect.objectContaining({ weight: 50, r: 8, done: false }),
+        expect.objectContaining({ weight: 50, r: 8, done: false }),
+        expect.objectContaining({ weight: 50, r: 8, done: false }),
       ],
     })
   })
@@ -144,9 +144,9 @@ describe('Workout unperformed entry replacement', () => {
         id: '1001',
         target: { sets: 3, reps: 8 },
         sets: [
-          { w: 40, r: 8, done: false, phase: 'warmup' },
-          { w: 80, r: 8, done: false },
-          { w: 80, r: 8, done: false },
+          { weight: 40, r: 8, done: false, phase: 'warmup' },
+          { weight: 80, r: 8, done: false },
+          { weight: 80, r: 8, done: false },
         ]
       }
     ])
@@ -155,9 +155,9 @@ describe('Workout unperformed entry replacement', () => {
         s.routines = [{ id: routineId, name: 'Leg Day', prog: 'double', ex: [{ id: '1001', sets: 3 }] }]
         s.workouts = [
           {
-            d: '2026-10-01',
+            date: '2026-10-01',
             routineId,
-            entries: [{ id: '1003', target: { sets: 3, reps: 12, weight: 100 }, sets: [{ w: 100, r: 12, done: true }] }],
+            entries: [{ id: '1003', target: { sets: 3, reps: 12, weight: 100 }, sets: [{ weight: 100, r: 12, done: true }] }],
           },
         ]
         s.active.routineId = routineId
@@ -180,8 +180,8 @@ describe('Workout unperformed entry replacement', () => {
   it('seeds from the replaced slot\'s own past Target when the Routine holds the exercise twice', () => {
     const routineId = 'routine-dup'
     view = renderWorkoutApp([
-      { id: '1003', target: { sets: 3, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: false }] },
-      { id: '1003', target: { sets: 3, reps: 10, weight: 60 }, sets: [{ w: 60, r: 10, done: false }] },
+      { id: '1003', target: { sets: 3, reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: false }] },
+      { id: '1003', target: { sets: 3, reps: 10, weight: 60 }, sets: [{ weight: 60, r: 10, done: false }] },
     ])
     act(() => {
       useStore.getState().update(s => {
@@ -195,11 +195,11 @@ describe('Workout unperformed entry replacement', () => {
         }]
         s.workouts = [
           {
-            d: '2026-10-01',
+            date: '2026-10-01',
             routineId,
             entries: [
-              { id: '1003', target: { sets: 3, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] },
-              { id: '1003', target: { sets: 3, reps: 10, weight: 60 }, sets: [{ w: 60, r: 10, done: true }] },
+              { id: '1003', target: { sets: 3, reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: true }] },
+              { id: '1003', target: { sets: 3, reps: 10, weight: 60 }, sets: [{ weight: 60, r: 10, done: true }] },
             ],
           },
         ]
@@ -218,7 +218,7 @@ describe('Workout unperformed entry replacement', () => {
 describe('Workout performed entry replacement', () => {
   it('asks before opening the picker, then replaces', () => {
     view = renderWorkoutApp([
-      entry('1001', [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: false }])
+      entry('1001', [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: false }])
     ])
 
     click(headerReplaceButton())
@@ -240,27 +240,27 @@ describe('Workout performed entry replacement', () => {
 
   it('leaves the entry untouched if replacement is cancelled', () => {
     view = renderWorkoutApp([
-      entry('1001', [{ w: 60, r: 5, done: true }])
+      entry('1001', [{ weight: 60, r: 5, done: true }])
     ])
 
     click(headerReplaceButton())
     tapInSheet('Cancel')
 
     expect(openSheets()).toEqual([])
-    expect(activeEntries()).toEqual([expect.objectContaining({ id: '1001', sets: [expect.objectContaining({ w: 60, r: 5, done: true })] })])
+    expect(activeEntries()).toEqual([expect.objectContaining({ id: '1001', sets: [expect.objectContaining({ weight: 60, r: 5, done: true })] })])
   })
 })
 
 describe('Workout replacement cancelled at the config sheet', () => {
   it('goes back to the picker and leaves the entry as it was', () => {
-    view = renderWorkoutApp([entry('1001', [{ w: 60, r: 5, done: false }])])
+    view = renderWorkoutApp([entry('1001', [{ weight: 60, r: 5, done: false }])])
 
     click(headerReplaceButton())
     pickExercise('band lying straight leg raise')
     fireEvent.keyDown(window, { key: 'Escape' })
 
     expect(sheetHeading()).toBe('Add exercise')
-    expect(activeEntries()).toEqual([expect.objectContaining({ id: '1001', sets: [expect.objectContaining({ w: 60, r: 5, done: false })] })])
+    expect(activeEntries()).toEqual([expect.objectContaining({ id: '1001', sets: [expect.objectContaining({ weight: 60, r: 5, done: false })] })])
   })
 })
 
@@ -292,7 +292,7 @@ describe('Hold timer halted on replace', () => {
   })
 
   it('does not halt hold timer when confirmation sheet is shown, only halts when confirmed', () => {
-    view = renderWorkoutApp([entry('1001', [{ w: 60, r: 5, done: true }])])
+    view = renderWorkoutApp([entry('1001', [{ weight: 60, r: 5, done: true }])])
     startHold()
 
     act(() => { replaceActiveExerciseFlow(0, command => useStore.getState().act(command)) })
@@ -306,7 +306,7 @@ describe('Hold timer halted on replace', () => {
   })
 
   it('leaves hold timer running if confirmation is cancelled', () => {
-    view = renderWorkoutApp([entry('1001', [{ w: 60, r: 5, done: true }])])
+    view = renderWorkoutApp([entry('1001', [{ weight: 60, r: 5, done: true }])])
     startHold()
 
     act(() => { replaceActiveExerciseFlow(0, command => useStore.getState().act(command)) })
@@ -320,8 +320,8 @@ describe('Hold timer halted on replace', () => {
 describe('Superset replacement flow', () => {
   it('header replace button on each exercise targets that exercise directly', () => {
     view = renderWorkoutApp([
-      { ...entry('1001'), sg: 'g1' },
-      { ...entry('1002'), sg: 'g1' }
+      { ...entry('1001'), group: 'g1' },
+      { ...entry('1002'), group: 'g1' }
     ])
 
     expect(headerReplaceButton(0)).toBeTruthy()
@@ -332,13 +332,13 @@ describe('Superset replacement flow', () => {
     tapInSheet('Replace')
 
     expect(openSheets()).toEqual([])
-    expect(activeEntries().map(e => [e.id, e.sg])).toEqual([['1001', 'g1'], ['1003', 'g1']])
+    expect(activeEntries().map(e => [e.id, e.group])).toEqual([['1001', 'g1'], ['1003', 'g1']])
   })
 
   it('footer replace button in a superset prompts which exercise to replace', () => {
     view = renderWorkoutApp([
-      { ...entry('1001'), sg: 'g1' },
-      { ...entry('1002'), sg: 'g1' }
+      { ...entry('1001'), group: 'g1' },
+      { ...entry('1002'), group: 'g1' }
     ])
 
     click(footerReplaceButton())
@@ -355,7 +355,7 @@ describe('Superset replacement flow', () => {
     tapInSheet('Replace')
 
     expect(openSheets()).toEqual([])
-    expect(activeEntries().map(e => [e.id, e.sg])).toEqual([['1001', 'g1'], ['1003', 'g1']])
+    expect(activeEntries().map(e => [e.id, e.group])).toEqual([['1001', 'g1'], ['1003', 'g1']])
   })
 })
 

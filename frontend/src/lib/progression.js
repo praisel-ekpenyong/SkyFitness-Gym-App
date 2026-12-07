@@ -38,7 +38,7 @@ import { BODY_PARTS } from './body-parts.js'
  *   firstPerformed?: boolean,
  *   count?: number,
  *   amrap?: number,
- *   d?: string,
+ *   date?: string,
  *   target?: Partial<Target> | null,
  *   prescriptionRecord?: PrescriptionRecord | Prescription | null,
  * }} WorkoutReading
@@ -62,7 +62,7 @@ const judgement = (prescription, facts = {}) => ({ prescription, step: facts.ste
 /**
  * @typedef {{
  *   id: string,
- *   d: string | null,
+ *   date: string | null,
  *   exName: string,
  *   policy: ProgressionPolicy,
  *   kind: PrescriptionKind,
@@ -103,7 +103,7 @@ const DELOAD_FACTOR = 0.9
  */
 export function defaultIncrement(exId, unit, catalogue) {
   const ex = catalogue.get(exId)
-  const heavy = ex && BODY_PARTS[ex.bp]?.heavy
+  const heavy = ex && BODY_PARTS[ex.bodyPart]?.heavy
   if (unit === 'lb') return heavy ? 10 : 5
   return heavy ? 5 : 2.5
 }
@@ -347,7 +347,7 @@ export function readWorkout(entry, fallback, workout, targetUnit, catalogue) {
   const target = (entry && entry.target) || fallback || {}
   const mode = plannedMode({ ...target, id: entry?.id }, catalogue)
   /** @type {Workout | ActiveWorkout | null} */
-  const workoutContext = typeof workout === 'string' ? { id: '', d: '', start: 0, end: 0, routineId: null, name: '', bw: null, entries: [], unit: workout } : workout
+  const workoutContext = typeof workout === 'string' ? { id: '', date: '', start: 0, end: 0, routineId: null, name: '', bw: null, entries: [], unit: workout } : workout
   const sets = workSets(entry)
   const planned = plannedSetCount(prescribedOf(entry), target, sets.length)
   const plannedSets = sets.slice(0, planned)
@@ -589,7 +589,7 @@ function workoutsFor(S, exId, fallback, slot) {
     if (entry && workSets(entry).length) {
       const from = entryUnit(entry, w, targetUnit)
       out.push({
-        d: w.d,
+        date: w.date,
         ...readWorkout(entry, fallback, w, targetUnit, catalogue),
         target: targetIn(entry.target || null, from, targetUnit),
         prescriptionRecord: prescriptionRecordIn(entry?.plan ?? null, from, targetUnit),
@@ -855,7 +855,7 @@ export function applyPrescription(sets, p) {
   const out = sets.map(s => {
     if (isPerformed(s) || !isWorkSet(s)) return s
     const o = { ...s }
-    if (p.weight != null) o.w = p.weight
+    if (p.weight != null) o.weight = p.weight
     if (p.reps != null) o.r = p.reps
     if (p.sec != null) o.sec = p.sec
     return o
@@ -1259,7 +1259,7 @@ function evaluateWorkoutProgression(entry, state, reading) {
 
   return {
     id: entry.id,
-    d: reading.d ?? null,
+    date: reading.date ?? null,
     exName,
     policy,
     kind: p.kind,

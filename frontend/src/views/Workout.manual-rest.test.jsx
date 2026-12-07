@@ -79,8 +79,8 @@ describe('manual rest control', () => {
 
   it('sits once, with the first exercise’s tools, in a superset too', () => {
     view = renderWorkoutApp([
-      { ...entry('1001'), sg: 'g1' },
-      { ...entry('1002'), sg: 'g1' },
+      { ...entry('1001'), group: 'g1' },
+      { ...entry('1002'), group: 'g1' },
     ])
 
     expect(view.container.textContent).not.toMatch(/Superset \d+ \/ \d+/)
@@ -129,7 +129,7 @@ describe('manual rest control', () => {
   })
 
   it('still starts a rest automatically after a performed set', () => {
-    view = renderWorkoutApp([entry('1001', [{ w: 0, r: 1, done: false }, { w: 0, r: 1, done: false }])])
+    view = renderWorkoutApp([entry('1001', [{ weight: 0, r: 1, done: false }, { weight: 0, r: 1, done: false }])])
 
     click(view.container.querySelector('[role="checkbox"]'))
 
@@ -156,7 +156,7 @@ describe('manual rest control', () => {
   })
 
   it('removes the bar when the workout is finished while resting', () => {
-    view = renderWorkoutApp([entry('1001', [{ w: 0, r: 1, done: true }])])
+    view = renderWorkoutApp([entry('1001', [{ weight: 0, r: 1, done: true }])])
     click(restControl())
     expect(timerBarText()).toMatch(/^1:30/)
 

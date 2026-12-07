@@ -100,11 +100,11 @@ export function mondayOf(d) {
 
 /**
  * Groups a day key or dated record into its calendar month bucket.
- * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} value - Day key string, or a dated record carrying a `d` day key; empty or missing input reads as empty.
+ * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} value - Day key string, or a dated record carrying a `date` day key; empty or missing input reads as empty.
  * @returns {string} `YYYY-MM` prefix, or an empty string when nothing parseable was given.
  */
 export function monthKey(value) {
-  const raw = value && typeof value === 'object' ? value.d ?? value : value
+  const raw = value && typeof value === 'object' ? value.date ?? value : value
   return String(raw || '').slice(0, 7)
 }
 
@@ -116,7 +116,7 @@ export const localTZ = () => { try { return Intl.DateTimeFormat().resolvedOption
 
 /**
  * Resolves a workout or weigh-in to a single sortable millisecond timestamp.
- * @param {Workout | ActiveWorkout | WeighIn | null | undefined} w - Workout or body-weight record with a numeric `start`/`t`, or a `d` day key; nullish or unparseable input yields NaN.
+ * @param {Workout | ActiveWorkout | WeighIn | null | undefined} w - Workout or body-weight record with a numeric `start`/`t`, or a `date` day key; nullish or unparseable input yields NaN.
  * @returns {number} Milliseconds since epoch; NaN when no usable time is present.
  */
 export function workoutTimestamp(w) {
@@ -126,7 +126,7 @@ export function workoutTimestamp(w) {
     const n = Number(ts)
     if (Number.isFinite(n)) return n
   }
-  if (!w.d) return NaN
-  const t = parseDay(w.d).getTime()
+  if (!w.date) return NaN
+  const t = parseDay(w.date).getTime()
   return Number.isFinite(t) ? t : NaN
 }

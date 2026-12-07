@@ -81,14 +81,14 @@ export function tokenMatchesExercise(token, ex, ctx) {
     if (p === tokenSlug) return true
     if (s && s.includes(tokenSlug)) return true
   }
-  if (stringIncludesToken(ex.n, t)) return true
+  if (stringIncludesToken(ex.name, t)) return true
   if (stringIncludesToken(ex.tg, t)) return true
   if (p && stringIncludesToken(p, t)) return true
   if (pName && stringIncludesToken(pName, t)) return true
   if (s && s.some(m => stringIncludesToken(m, t) || stringIncludesToken(muscleName(m), t))) return true
   if (sm && sm.some(raw => stringIncludesToken(raw, t))) return true
   if (stringIncludesToken(ex.eq, t)) return true
-  if (stringIncludesToken(ex.bp, t)) return true
+  if (stringIncludesToken(ex.bodyPart, t)) return true
   if (stringIncludesToken(ex.desc || ex.notes, t)) return true
   return false
 }
@@ -105,7 +105,7 @@ export function secondaryMatchForQuery(ex, query) {
   const ctx = exerciseContext(ex)
   if (!ctx) return null
   const { primary, primaryName, secondaries, rawSm } = ctx
-  const titleLower = String(ex.n || '').toLowerCase()
+  const titleLower = String(ex.name || '').toLowerCase()
   const tgLower = String(ex.tg || '').toLowerCase()
   const primaryLower = String(primary || '').toLowerCase()
   const primaryNameLower = String(primaryName || '').toLowerCase()

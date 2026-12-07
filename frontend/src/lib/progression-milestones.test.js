@@ -22,7 +22,7 @@ const cue = (entry, setIdx, context = {}) => {
     ? context.state
     : { unit: 'kg', workouts: [] }
   const active = {
-    id: 'a-1', d: '2026-06-15', start: 0,
+    id: 'a-1', date: '2026-06-15', start: 0,
     routineId: state.active?.routineId ?? null,
     name: '', bw: null,
     unit: sanitizeUnit(state.active?.unit ?? state.unit),
@@ -40,7 +40,7 @@ const cue = (entry, setIdx, context = {}) => {
  */
 const summary = (entry, state = { unit: 'kg', workouts: [] }) => {
   const active = {
-    id: 'a-summary', d: '2026-06-15', start: 0,
+    id: 'a-summary', date: '2026-06-15', start: 0,
     routineId: state.active?.routineId ?? null,
     name: '', bw: null,
     unit: sanitizeUnit(state.active?.unit ?? state.unit),
@@ -61,8 +61,8 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
         sets: [
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: false }
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: false }
         ]
       }
       const milestone = cue(entry, 0)
@@ -79,8 +79,8 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
         sets: [
-          { r: 6, w: 60, done: true },
-          { r: 5, w: 60, done: false }
+          { r: 6, weight: 60, done: true },
+          { r: 5, weight: 60, done: false }
         ]
       }
       const milestone = cue(entry, 0)
@@ -97,7 +97,7 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
         sets: [
-          { r: 4, w: 60, done: true }
+          { r: 4, weight: 60, done: true }
         ]
       }
       const milestone = cue(entry, 0)
@@ -109,7 +109,7 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
         sets: [
-          { r: 5, w: 60, done: false }
+          { r: 5, weight: 60, done: false }
         ]
       }
       const milestone = cue(entry, 0)
@@ -121,9 +121,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
         sets: [
-          { r: 5, w: 20, done: true, phase: 'warmup' },
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: false }
+          { r: 5, weight: 20, done: true, phase: 'warmup' },
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: false }
         ]
       }
       const warmupMilestone = cue(entry, 0)
@@ -143,9 +143,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear', sets: 3 },
         sets: [
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true }
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true }
         ]
       }
       const milestone = cue(entry, 2, { unit: 'kg', inc: 2.5 })
@@ -164,8 +164,8 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 135, prog: 'linear', sets: 2, inc: 5 },
         sets: [
-          { r: 5, w: 135, done: true },
-          { r: 5, w: 135, done: true }
+          { r: 5, weight: 135, done: true },
+          { r: 5, weight: 135, done: true }
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'lb' } })
@@ -176,7 +176,7 @@ describe('evaluateSetMilestone', () => {
       const entry = {
         id: 'push-up',
         target: { mode: 'reps', reps: 15, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear', sets: 6 },
-        sets: Array.from({ length: 6 }, () => ({ r: 15, w: 0, done: true }))
+        sets: Array.from({ length: 6 }, () => ({ r: 15, weight: 0, done: true }))
       }
       const milestone = cue(entry, 5, { state: { unit: 'kg' } })
       expect(milestone.label).toBe('15/15 reps')
@@ -187,8 +187,8 @@ describe('evaluateSetMilestone', () => {
         id: 'push-up',
         target: { mode: 'reps', reps: 10, weight: 0, prog: 'linear', sets: 2 },
         sets: [
-          { r: 10, w: 0, done: true },
-          { r: 10, w: 0, done: true }
+          { r: 10, weight: 0, done: true },
+          { r: 10, weight: 0, done: true }
         ]
       }
       const milestone = cue(entry, 1)
@@ -205,9 +205,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear', sets: 3 },
         sets: [
-          { r: 4, w: 60, done: true },
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true }
+          { r: 4, weight: 60, done: true },
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true }
         ]
       }
       const milestone = cue(entry, 2)
@@ -224,8 +224,8 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear', sets: 2 },
         sets: [
-          { r: 5, w: 50, done: true },
-          { r: 5, w: 60, done: true }
+          { r: 5, weight: 50, done: true },
+          { r: 5, weight: 60, done: true }
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'kg' } })
@@ -237,7 +237,7 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'off' },
         sets: [
-          { r: 5, w: 60, done: true }
+          { r: 5, weight: 60, done: true }
         ]
       }
       expect(cue(entry, 0)).toBeNull()
@@ -249,7 +249,7 @@ describe('evaluateSetMilestone', () => {
       ['prog', { prog: 'off' }],
       ['policy', { policy: 'off' }]
     ])('cues an old Entry whose progression policy is only in %s as its Prescription reads it', (_field, legacy) => {
-      const base = { id: 'barbell-bench-press', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ r: 5, w: 60, done: true }] }
+      const base = { id: 'barbell-bench-press', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ r: 5, weight: 60, done: true }] }
       const entry = { ...base, ...legacy, target: { ...base.target, ...legacy.target } }
       expect(summary(entry).policy, 'the Prescription reads the policy from the Target and Routine only').toBe('linear')
       expect(cue(entry, 0)).toEqual(cue(base, 0))
@@ -261,7 +261,7 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 8, weight: 50 },
         sets: [
-          { r: 8, w: 50, done: true }
+          { r: 8, weight: 50, done: true }
         ]
       }
       expect(cue(entry, 0)).toEqual({
@@ -370,9 +370,9 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double' },
         sets: [
-          { r: 12, w: 14, done: true },
-          { r: 10, w: 14, done: false },
-          { r: 8, w: 14, done: false }
+          { r: 12, weight: 14, done: true },
+          { r: 10, weight: 14, done: false },
+          { r: 8, weight: 14, done: false }
         ]
       }
       const milestone = cue(entry, 0)
@@ -389,8 +389,8 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double' },
         sets: [
-          { r: 13, w: 14, done: true },
-          { r: 10, w: 14, done: false }
+          { r: 13, weight: 14, done: true },
+          { r: 10, weight: 14, done: false }
         ]
       }
       const milestone = cue(entry, 0)
@@ -407,9 +407,9 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double' },
         sets: [
-          { r: 12, w: 14, done: true },
-          { r: 12, w: 14, done: true },
-          { r: 12, w: 14, done: true }
+          { r: 12, weight: 14, done: true },
+          { r: 12, weight: 14, done: true },
+          { r: 12, weight: 14, done: true }
         ]
       }
       const milestone = cue(entry, 2, { unit: 'kg', inc: 2.5 })
@@ -428,8 +428,8 @@ describe('evaluateSetMilestone', () => {
         id: 'pull-up',
         target: { mode: 'reps', reps: 8, repsMin: 5, weight: 0, prog: 'double', sets: 2 },
         sets: [
-          { r: 8, w: 0, done: true },
-          { r: 8, w: 0, done: true }
+          { r: 8, weight: 0, done: true },
+          { r: 8, weight: 0, done: true }
         ]
       }
       const milestone = cue(entry, 1)
@@ -446,8 +446,8 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 30, prog: 'double', inc: 5 },
         sets: [
-          { r: 12, w: 30, done: true },
-          { r: 12, w: 30, done: true }
+          { r: 12, weight: 30, done: true },
+          { r: 12, weight: 30, done: true }
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'lb' } })
@@ -459,9 +459,9 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double' },
         sets: [
-          { r: 10, w: 14, done: true },
-          { r: 12, w: 14, done: true },
-          { r: 12, w: 14, done: true }
+          { r: 10, weight: 14, done: true },
+          { r: 12, weight: 14, done: true },
+          { r: 12, weight: 14, done: true }
         ]
       }
       const milestone = cue(entry, 2)
@@ -478,8 +478,8 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
         sets: [
-          { r: 12, w: 12, done: true },
-          { r: 12, w: 14, done: true }
+          { r: 12, weight: 12, done: true },
+          { r: 12, weight: 14, done: true }
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'kg' } })
@@ -491,8 +491,8 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double' },
         sets: [
-          { r: 12, w: 14, done: false },
-          { r: 12, w: 14, done: true }
+          { r: 12, weight: 14, done: false },
+          { r: 12, weight: 14, done: true }
         ]
       }
       const milestone = cue(entry, 1)
@@ -507,19 +507,19 @@ describe('evaluateSetMilestone', () => {
     it('keeps rep progress off an earlier set while a later planned set is still open', () => {
       const prior = {
         id: 'w1',
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: 'dumbbell-curl',
           target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
-          sets: [{ r: 8, w: 14, done: true }, { r: 8, w: 14, done: true }]
+          sets: [{ r: 8, weight: 14, done: true }, { r: 8, weight: 14, done: true }]
         }]
       }
       const entry = {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
         sets: [
-          { r: 9, w: 14, done: true },
-          { r: 12, w: 14, done: false }
+          { r: 9, weight: 14, done: true },
+          { r: 12, weight: 14, done: false }
         ]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg', workouts: [prior] } })
@@ -529,17 +529,17 @@ describe('evaluateSetMilestone', () => {
     it('ignores a previous target shape when judging rep progress', () => {
       const otherShape = {
         id: 'w0',
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: 'dumbbell-curl',
           target: { mode: 'reps', reps: 5, weight: 14, prog: 'linear', sets: 1 },
-          sets: [{ r: 5, w: 14, done: true }]
+          sets: [{ r: 5, weight: 14, done: true }]
         }]
       }
       const entry = {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 1 },
-        sets: [{ r: 9, w: 14, done: true }]
+        sets: [{ r: 9, weight: 14, done: true }]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg', workouts: [otherShape] } })
       expect(milestone).toBeNull()
@@ -548,19 +548,19 @@ describe('evaluateSetMilestone', () => {
     it('badges rep progress on the last planned set when that set hit the ceiling but the aim moved', () => {
       const prior = {
         id: 'w1',
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: 'dumbbell-curl',
           target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
-          sets: [{ r: 8, w: 14, done: true }, { r: 8, w: 14, done: true }]
+          sets: [{ r: 8, weight: 14, done: true }, { r: 8, weight: 14, done: true }]
         }]
       }
       const entry = {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
         sets: [
-          { r: 9, w: 14, done: true },
-          { r: 12, w: 14, done: true }
+          { r: 9, weight: 14, done: true },
+          { r: 12, weight: 14, done: true }
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'kg', workouts: [prior] } })
@@ -570,17 +570,17 @@ describe('evaluateSetMilestone', () => {
     it('badges rep progress on the last planned set when the stream aim moved', () => {
       const prior = {
         id: 'w1',
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: 'dumbbell-curl',
           target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 1 },
-          sets: [{ r: 8, w: 14, done: true }]
+          sets: [{ r: 8, weight: 14, done: true }]
         }]
       }
       const entry = {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 1 },
-        sets: [{ r: 9, w: 14, done: true }]
+        sets: [{ r: 9, weight: 14, done: true }]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg', workouts: [prior] } })
       expect(milestone.label).toBe('Rep progress (+1)')
@@ -588,9 +588,9 @@ describe('evaluateSetMilestone', () => {
 
     it('shows the plain hit, not rep progress against the heavier session, when the bounce guard holds', () => {
       const target = { mode: 'reps', reps: 12, repsMin: 8, weight: 40, prog: 'double', sets: 3 }
-      const at = (id, d, w, reps) => ({ id, d, entries: [{ id: 'dumbbell-curl', target, sets: reps.map(r => ({ r, w, done: true })) }] })
+      const at = (id, d, w, reps) => ({ id, date: d, entries: [{ id: 'dumbbell-curl', target, sets: reps.map(r => ({ r, weight: w, done: true })) }] })
       const workouts = [at('w1', '2026-01-01', 40, [12, 12, 12]), at('w2', '2026-01-02', 42.5, [7, 6, 6])]
-      const entry = { id: 'dumbbell-curl', target, sets: [12, 12, 12].map(r => ({ r, w: 40, done: true })) }
+      const entry = { id: 'dumbbell-curl', target, sets: [12, 12, 12].map(r => ({ r, weight: 40, done: true })) }
       const state = { unit: 'kg', workouts }
       expect(cue(entry, 2, { state })).toEqual({ kind: 'hit', label: '12/12 reps', reps: 12, targetReps: 12 })
       expect(summary(entry, state).text).toBe('Aim for 12 reps at 40 kg')
@@ -598,13 +598,13 @@ describe('evaluateSetMilestone', () => {
 
     it('shows the plain hit when the bounce guard holds after an earlier session at the lighter load', () => {
       const target = { mode: 'reps', reps: 12, repsMin: 8, weight: 40, prog: 'double', sets: 3 }
-      const at = (id, d, w, reps) => ({ id, d, entries: [{ id: 'dumbbell-curl', target, sets: reps.map(r => ({ r, w, done: true })) }] })
+      const at = (id, d, w, reps) => ({ id, date: d, entries: [{ id: 'dumbbell-curl', target, sets: reps.map(r => ({ r, weight: w, done: true })) }] })
       const workouts = [
         at('w1', '2026-01-01', 40, [12, 12, 12]),
         at('w2', '2026-01-02', 42.5, [7, 6, 6]),
         at('w3', '2026-01-03', 40, [10, 10, 10]),
       ]
-      const entry = { id: 'dumbbell-curl', target, sets: [12, 12, 12].map(r => ({ r, w: 40, done: true })) }
+      const entry = { id: 'dumbbell-curl', target, sets: [12, 12, 12].map(r => ({ r, weight: 40, done: true })) }
       const state = { unit: 'kg', workouts }
       expect(cue(entry, 2, { state })).toEqual({ kind: 'hit', label: '12/12 reps', reps: 12, targetReps: 12 })
       expect(summary(entry, state).text).toBe('Aim for 12 reps at 40 kg')
@@ -613,17 +613,17 @@ describe('evaluateSetMilestone', () => {
     it('badges the per-side rep step when that aim moved', () => {
       const prior = {
         id: 'w1',
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: 'dumbbell-lunge',
           target: { mode: 'reps', reps: 24, repsMin: 16, weight: 10, prog: 'double', side: true, sets: 1 },
-          sets: [{ r: 16, w: 10, done: true }]
+          sets: [{ r: 16, weight: 10, done: true }]
         }]
       }
       const entry = {
         id: 'dumbbell-lunge',
         target: { mode: 'reps', reps: 24, repsMin: 16, weight: 10, prog: 'double', side: true, sets: 1 },
-        sets: [{ r: 18, w: 10, done: true }]
+        sets: [{ r: 18, weight: 10, done: true }]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg', workouts: [prior] } })
       expect(milestone.label).toBe('Rep progress (+2)')
@@ -634,7 +634,7 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double' },
         sets: [
-          { r: 8, w: 14, done: true }
+          { r: 8, weight: 14, done: true }
         ]
       }
       expect(cue(entry, 0, { prevWeakest: 8 })).toBeNull()
@@ -645,8 +645,8 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double' },
         sets: [
-          { r: 12, w: 6, done: true, phase: 'warmup' },
-          { r: 12, w: 14, done: true }
+          { r: 12, weight: 6, done: true, phase: 'warmup' },
+          { r: 12, weight: 14, done: true }
         ]
       }
       expect(cue(entry, 0)).toBeNull()
@@ -657,7 +657,7 @@ describe('evaluateSetMilestone', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 1 },
         sets: [
-          { r: 12, w: 14, done: true }
+          { r: 12, weight: 14, done: true }
         ]
       }
       const milestone = cue(entry, 0, { unit: 'kg', inc: 2.5 })
@@ -700,7 +700,7 @@ describe('evaluateSetMilestone', () => {
     it('badges hold progress on the last planned set when the hold aim moved', () => {
       const prior = {
         id: 'w1',
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: 'plank',
           target: { mode: 'time', sec: 45, prog: 'time', sets: 1 },
@@ -723,9 +723,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: false },
-          { r: 5, w: 60, done: false }
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: false },
+          { r: 5, weight: 60, done: false }
         ]
       }
       const milestone = cue(entry, 0)
@@ -742,7 +742,7 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 4, w: 60, done: true }
+          { r: 4, weight: 60, done: true }
         ]
       }
       expect(cue(entry, 0)).toBeNull()
@@ -753,9 +753,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true },
-          { r: 8, w: 60, done: true }
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true },
+          { r: 8, weight: 60, done: true }
         ]
       }
       const milestone = cue(entry, 2, { state: { unit: 'kg' } })
@@ -767,9 +767,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true },
-          { r: 10, w: 60, done: true }
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true },
+          { r: 10, weight: 60, done: true }
         ]
       }
       const milestone = cue(entry, 2, { state: { unit: 'kg' } })
@@ -781,9 +781,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 135, prog: 'greyskull', sets: 3, inc: 5 },
         sets: [
-          { r: 5, w: 135, done: true },
-          { r: 5, w: 135, done: true },
-          { r: 11, w: 135, done: true }
+          { r: 5, weight: 135, done: true },
+          { r: 5, weight: 135, done: true },
+          { r: 11, weight: 135, done: true }
         ]
       }
       const milestone = cue(entry, 2, { state: { unit: 'lb' } })
@@ -795,9 +795,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true }
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true }
         ]
       }
       const milestone = cue(entry, 2, { state: { unit: 'kg' } })
@@ -830,9 +830,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 4, w: 60, done: true },
-          { r: 5, w: 60, done: true },
-          { r: 15, w: 60, done: true }
+          { r: 4, weight: 60, done: true },
+          { r: 5, weight: 60, done: true },
+          { r: 15, weight: 60, done: true }
         ]
       }
       expect(cue(entry, 2, { state: { unit: 'kg' } })).toBeNull()
@@ -843,9 +843,9 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true },
-          { r: 4, w: 60, done: true }
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true },
+          { r: 4, weight: 60, done: true }
         ]
       }
       expect(cue(entry, 2)).toBeNull()
@@ -856,8 +856,8 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 10, w: 20, done: true, phase: 'warmup' },
-          { r: 5, w: 60, done: true }
+          { r: 10, weight: 20, done: true, phase: 'warmup' },
+          { r: 5, weight: 60, done: true }
         ]
       }
       expect(cue(entry, 0)).toBeNull()
@@ -870,11 +870,11 @@ describe('evaluateSetMilestone', () => {
       id: 'push-up',
       target: { id: 'push-up', mode: 'reps', reps: 8, weight: 0, prog: policy, sets: 3 },
       plan: { policy, kind: 'up', weight: 0, reps: 12 },
-      sets: Array.from({ length: 3 }, () => ({ r: reps, w: 0, done: true }))
+      sets: Array.from({ length: 3 }, () => ({ r: reps, weight: 0, done: true }))
     })
     const prescriptionAfter = (/** @type {ReturnType<typeof climb>} */ entry) => readProspectivePrescription(
       {
-        id: 'a-1', d: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
+        id: 'a-1', date: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
         unit: 'kg', cur: 0, entries: [entry]
       },
       { unit: 'kg', workouts: [] }
@@ -901,10 +901,10 @@ describe('evaluateSetMilestone', () => {
       const entry = {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 135, prog: 'linear', sets: 2, inc: 5 },
-        sets: [{ r: 5, w: 135, done: true }, { r: 5, w: 135, done: true }]
+        sets: [{ r: 5, weight: 135, done: true }, { r: 5, weight: 135, done: true }]
       }
       const active = {
-        id: 'a-1', d: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
+        id: 'a-1', date: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
         unit: 'lb', cur: 0, entries: [entry]
       }
       const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).items[0]
@@ -916,20 +916,20 @@ describe('evaluateSetMilestone', () => {
     it('reads Rep progress from the Prospective Prescription seam', () => {
       const prior = {
         id: 'w1',
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: 'dumbbell-curl',
           target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 1 },
-          sets: [{ r: 8, w: 14, done: true }]
+          sets: [{ r: 8, weight: 14, done: true }]
         }]
       }
       const entry = {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 1 },
-        sets: [{ r: 9, w: 14, done: true }]
+        sets: [{ r: 9, weight: 14, done: true }]
       }
       const active = {
-        id: 'a-1', d: '2026-06-15', start: 0, routineId: null, name: '', bw: null,
+        id: 'a-1', date: '2026-06-15', start: 0, routineId: null, name: '', bw: null,
         unit: 'kg', cur: 0, entries: [entry]
       }
       const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [prior] }).items[0]
@@ -945,13 +945,13 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 135, prog: 'greyskull', sets: 3, inc: 5 },
         sets: [
-          { r: 5, w: 135, done: true },
-          { r: 5, w: 135, done: true },
-          { r: 11, w: 135, done: true }
+          { r: 5, weight: 135, done: true },
+          { r: 5, weight: 135, done: true },
+          { r: 11, weight: 135, done: true }
         ]
       }
       const active = {
-        id: 'a-1', d: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
+        id: 'a-1', date: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
         unit: 'lb', cur: 0, entries: [entry]
       }
       const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).items[0]
@@ -965,13 +965,13 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, sets: 3 },
         sets: [
-          { r: 5, w: 60, done: true },
-          { r: 5, w: 60, done: true },
-          { r: 8, w: 60, done: true }
+          { r: 5, weight: 60, done: true },
+          { r: 5, weight: 60, done: true },
+          { r: 8, weight: 60, done: true }
         ]
       }
       const logged = {
-        id: 'a-1', d: '2026-11-20', start: 0, end: 1, routineId: 'r-greyskull',
+        id: 'a-1', date: '2026-11-20', start: 0, end: 1, routineId: 'r-greyskull',
         name: '', bw: null, unit: 'kg', entries: [entry]
       }
       const state = {
@@ -990,13 +990,13 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 135, prog: 'linear', sets: 2, inc: 5 },
         sets: [
-          { r: 5, w: 135, done: true, phase: 'warmup' },
-          { r: 4, w: 135, done: true },
-          { r: 5, w: 135, done: true }
+          { r: 5, weight: 135, done: true, phase: 'warmup' },
+          { r: 4, weight: 135, done: true },
+          { r: 5, weight: 135, done: true }
         ]
       }
       const active = {
-        id: 'a-1', d: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
+        id: 'a-1', date: '2026-11-20', start: 0, routineId: null, name: '', bw: null,
         unit: 'lb', cur: 0, entries: [entry]
       }
       const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).items[0]
@@ -1023,7 +1023,7 @@ describe('evaluateSetMilestone', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
         sets: [
-          { r: 5, w: 60, done: true }
+          { r: 5, weight: 60, done: true }
         ]
       }
       const snapshot = JSON.stringify(entry)
@@ -1053,7 +1053,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const entry = {
       id: '0025',
       target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
-      sets: [{ w: 60, r: 5, done: true }]
+      sets: [{ weight: 60, r: 5, done: true }]
     }
     const workout = { id: 'w-legacy', routineId: 'r-push', entries: [entry] }
     expect(() => workoutProgressionItems(workout, baseState))
@@ -1065,9 +1065,9 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
       id: '0025',
       target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
       sets: [
-        { w: 60, r: 5, done: true },
-        { w: 60, r: 5, done: true },
-        { w: 60, r: 5, done: true }
+        { weight: 60, r: 5, done: true },
+        { weight: 60, r: 5, done: true },
+        { weight: 60, r: 5, done: true }
       ]
     }
     const item = summary(entry, baseState)
@@ -1088,10 +1088,10 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
       id: '0025',
       target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
       sets: [
-        { w: 60, r: 5, done: true },
-        { w: 60, r: 5, done: true },
-        { w: 60, r: 5, done: true },
-        { w: 80, r: 5, done: true }
+        { weight: 60, r: 5, done: true },
+        { weight: 60, r: 5, done: true },
+        { weight: 60, r: 5, done: true },
+        { weight: 80, r: 5, done: true }
       ]
     }
     const item = summary(entry, baseState)
@@ -1103,9 +1103,9 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
       id: '0047',
       target: { sets: 3, reps: 12, repsMin: 8, weight: 24, prog: 'double' },
       sets: [
-        { w: 24, r: 9, done: true },
-        { w: 24, r: 9, done: true },
-        { w: 24, r: 9, done: true }
+        { weight: 24, r: 9, done: true },
+        { weight: 24, r: 9, done: true },
+        { weight: 24, r: 9, done: true }
       ]
     }
     const item = summary(entry, baseState)
@@ -1121,9 +1121,9 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
       id: 'push-up',
       target: { mode: 'reps', reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear', sets: 3 },
       sets: [
-        { w: 0, r: 10, done: true },
-        { w: 0, r: 10, done: true },
-        { w: 0, r: 10, done: true }
+        { weight: 0, r: 10, done: true },
+        { weight: 0, r: 10, done: true },
+        { weight: 0, r: 10, done: true }
       ]
     }
     const item = summary(entry, baseState)
@@ -1140,9 +1140,9 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
       id: 'push-up',
       target: { mode: 'reps', reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear', sets: 3 },
       sets: [
-        { w: 0, r: 15, done: true },
-        { w: 0, r: 15, done: true },
-        { w: 0, r: 15, done: true }
+        { weight: 0, r: 15, done: true },
+        { weight: 0, r: 15, done: true },
+        { weight: 0, r: 15, done: true }
       ]
     }
     const item = summary(entry, baseState)
@@ -1158,9 +1158,9 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
       id: 'push-up',
       target: { mode: 'reps', reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear', sets: 3 },
       sets: [
-        { w: 0, r: 8, done: true },
-        { w: 0, r: 9, done: true },
-        { w: 0, r: 9, done: true }
+        { weight: 0, r: 8, done: true },
+        { weight: 0, r: 9, done: true },
+        { weight: 0, r: 9, done: true }
       ]
     }
     const item = summary(entry, baseState)
@@ -1191,20 +1191,20 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const priorWorkouts = [
       {
         id: 'w-p1',
-        d: '2026-10-20',
-        entries: [{ id: '0025', target: { sets: 3, reps: 5, weight: 100, prog: 'linear' }, sets: [{ w: 100, r: 3, done: true }] }]
+        date: '2026-10-20',
+        entries: [{ id: '0025', target: { sets: 3, reps: 5, weight: 100, prog: 'linear' }, sets: [{ weight: 100, r: 3, done: true }] }]
       },
       {
         id: 'w-p2',
-        d: '2026-10-25',
-        entries: [{ id: '0025', target: { sets: 3, reps: 5, weight: 100, prog: 'linear' }, sets: [{ w: 100, r: 3, done: true }] }]
+        date: '2026-10-25',
+        entries: [{ id: '0025', target: { sets: 3, reps: 5, weight: 100, prog: 'linear' }, sets: [{ weight: 100, r: 3, done: true }] }]
       }
     ]
     const state = { ...baseState, workouts: priorWorkouts }
     const entry = {
       id: '0025',
       target: { sets: 3, reps: 5, weight: 100, prog: 'linear' },
-      sets: [{ w: 100, r: 3, done: true }]
+      sets: [{ weight: 100, r: 3, done: true }]
     }
     const item = summary(entry, state)
     expect(item).not.toBeNull()
@@ -1216,12 +1216,12 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
   it('evaluates a double-progression deload with destination weight and reps bottom', () => {
     const priorWorkouts = Array.from({ length: 4 }, (_, i) => ({
       id: `w-dp-${i}`,
-      d: `2026-10-1${i}`,
+      date: `2026-10-1${i}`,
       entries: [
         {
           id: '0047',
           target: { sets: 3, reps: 12, repsMin: 8, weight: 40, prog: 'double', inc: 2.5 },
-          sets: [{ w: 40, r: 9, done: true }, { w: 40, r: 9, done: true }, { w: 40, r: 9, done: true }]
+          sets: [{ weight: 40, r: 9, done: true }, { weight: 40, r: 9, done: true }, { weight: 40, r: 9, done: true }]
         }
       ]
     }))
@@ -1229,7 +1229,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const entry = {
       id: '0047',
       target: { sets: 3, reps: 12, repsMin: 8, weight: 40, prog: 'double', inc: 2.5 },
-      sets: [{ w: 40, r: 9, done: true }, { w: 40, r: 9, done: true }, { w: 40, r: 9, done: true }]
+      sets: [{ weight: 40, r: 9, done: true }, { weight: 40, r: 9, done: true }, { weight: 40, r: 9, done: true }]
     }
     const item = summary(entry, state)
     expect(item).not.toBeNull()
@@ -1240,12 +1240,12 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
   it('evaluates a double-progression deload at the floor with destination weight and reps bottom', () => {
     const priorWorkouts = Array.from({ length: 4 }, (_, i) => ({
       id: `w-dp-floor-${i}`,
-      d: `2026-10-1${i}`,
+      date: `2026-10-1${i}`,
       entries: [
         {
           id: '0047',
           target: { sets: 3, reps: 12, repsMin: 8, weight: 4, prog: 'double', inc: 2.5 },
-          sets: [{ w: 4, r: 9, done: true }, { w: 4, r: 9, done: true }, { w: 4, r: 9, done: true }]
+          sets: [{ weight: 4, r: 9, done: true }, { weight: 4, r: 9, done: true }, { weight: 4, r: 9, done: true }]
         }
       ]
     }))
@@ -1253,7 +1253,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const entry = {
       id: '0047',
       target: { sets: 3, reps: 12, repsMin: 8, weight: 4, prog: 'double', inc: 2.5 },
-      sets: [{ w: 4, r: 9, done: true }, { w: 4, r: 9, done: true }, { w: 4, r: 9, done: true }]
+      sets: [{ weight: 4, r: 9, done: true }, { weight: 4, r: 9, done: true }, { weight: 4, r: 9, done: true }]
     }
     const item = summary(entry, state)
     expect(item).not.toBeNull()
@@ -1264,7 +1264,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
   it('evaluates a time-mode deload with destination seconds', () => {
     const priorWorkouts = Array.from({ length: 3 }, (_, i) => ({
       id: `w-t-${i}`,
-      d: `2026-10-1${i}`,
+      date: `2026-10-1${i}`,
       entries: [
         {
           id: '0020',
@@ -1289,7 +1289,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const entry = {
       id: '0047',
       target: { sets: 3, reps: 12, repsMin: 8, weight: 24, prog: 'double', inc: 2 },
-      sets: [{ w: 24, r: 6, done: true }, { w: 24, r: 6, done: true }, { w: 24, r: 5, done: true }]
+      sets: [{ weight: 24, r: 6, done: true }, { weight: 24, r: 6, done: true }, { weight: 24, r: 5, done: true }]
     }
     const item = summary(entry, baseState)
     expect(item.kind).toBe('down')
@@ -1301,7 +1301,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const entry = {
       id: '0047',
       target: { sets: 3, reps: 12, repsMin: 8, weight: 4, prog: 'double', inc: 2.5 },
-      sets: [{ w: 4, r: 6, done: true }, { w: 4, r: 6, done: true }, { w: 4, r: 6, done: true }]
+      sets: [{ weight: 4, r: 6, done: true }, { weight: 4, r: 6, done: true }, { weight: 4, r: 6, done: true }]
     }
     const item = summary(entry, baseState)
     expect(item.weight).toBe(2.5)
@@ -1312,7 +1312,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const entry = {
       id: '0047',
       target: { sets: 3, reps: 12, repsMin: 8, weight: 24, prog: 'double', inc: 1.25 },
-      sets: [{ w: 24, r: 6, done: true }, { w: 24, r: 6, done: true }, { w: 24, r: 5, done: true }]
+      sets: [{ weight: 24, r: 6, done: true }, { weight: 24, r: 6, done: true }, { weight: 24, r: 5, done: true }]
     }
     expect(summary(entry, baseState).label).toBe('Drop 1.25 kg, back to 8 reps')
   })
@@ -1321,7 +1321,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const entry = {
       id: '0047',
       target: { sets: 3, reps: 12, repsMin: 8, weight: 110, prog: 'double', inc: 5 },
-      sets: [{ w: 50, r: 6, done: true, unit: 'kg' }, { w: 50, r: 6, done: true, unit: 'kg' }, { w: 50, r: 5, done: true, unit: 'kg' }]
+      sets: [{ weight: 50, r: 6, done: true, unit: 'kg' }, { weight: 50, r: 6, done: true, unit: 'kg' }, { weight: 50, r: 5, done: true, unit: 'kg' }]
     }
     const item = summary(entry, { ...baseState, unit: 'lb' })
     expect(item.kind).toBe('down')
@@ -1332,7 +1332,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const entry = {
       id: '0025',
       target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
-      sets: [{ w: 60, r: 4, done: true }]
+      sets: [{ weight: 60, r: 4, done: true }]
     }
     const item = summary(entry, baseState)
     expect(item).not.toBeNull()
@@ -1346,8 +1346,8 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
       id: '0025',
       target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
       sets: [
-        { w: 60, r: 5, done: false },
-        { w: 60, r: 5, done: false }
+        { weight: 60, r: 5, done: false },
+        { weight: 60, r: 5, done: false }
       ]
     }
     expect(summary(entry, baseState)).toBeNull()
@@ -1362,32 +1362,32 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
           sets: [
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true }
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true }
           ]
         },
         {
           id: '0047',
           target: { sets: 3, reps: 12, repsMin: 8, weight: 24, prog: 'double' },
           sets: [
-            { w: 24, r: 9, done: true },
-            { w: 24, r: 9, done: true },
-            { w: 24, r: 9, done: true }
+            { weight: 24, r: 9, done: true },
+            { weight: 24, r: 9, done: true },
+            { weight: 24, r: 9, done: true }
           ]
         },
         {
           id: 'skipped-ex',
           target: { sets: 3, reps: 10, weight: 50 },
           sets: [
-            { w: 50, r: 10, done: false }
+            { weight: 50, r: 10, done: false }
           ]
         }
       ]
     }
 
     const active = {
-      id: workout.id, d: '2026-06-15', start: 0,
+      id: workout.id, date: '2026-06-15', start: 0,
       routineId: workout.routineId,
       name: '', bw: null,
       unit: baseState.unit,

@@ -425,10 +425,10 @@ export default function Stats() {
       </button>
       <button type="button" className="tile tappable" onClick={() => weighInSheet()}>
         <span className="l">{t('Weight 30d')}</span>
-        <div className="v" style={{ color: delta30 === null ? undefined : goalDeltaColor(deltaTowardGoal(S.targetW, (weighInTrend.latest || {}).w || 0, delta30), delta30) }}>
+        <div className="v" style={{ color: delta30 === null ? undefined : goalDeltaColor(deltaTowardGoal(S.targetW, (weighInTrend.latest || {}).weight || 0, delta30), delta30) }}>
           {delta30 === null ? '—' : <>{fmtSigned(delta30)}<span className="u"> {S.unit}</span></>}
         </div>
-        <div className="s">{weighInTrend.latest ? fmtVol(weighInTrend.latest.w, S.unit) : t('No weigh-ins')}</div>
+        <div className="s">{weighInTrend.latest ? fmtVol(weighInTrend.latest.weight, S.unit) : t('No weigh-ins')}</div>
       </button>
     </div>
 
@@ -455,14 +455,14 @@ export default function Stats() {
               : <LineChart points={onE1 ? e1Pts : topPts} h={170} unit={exUnit} />}
           </div>
           {onEff && <div className="small muted note">{t('Average effort per workout')}</div>}
-          {onE1 && <div className="dim small note">{t('Best estimate from {0} on {1} — an estimate, not a tested max.', fmtNum(e1Best.w) + ' ' + S.unit + ' × ' + e1Best.r, fmtDate(e1Best.d, true))}</div>}
+          {onE1 && <div className="dim small note">{t('Best estimate from {0} on {1} — an estimate, not a tested max.', fmtNum(e1Best.weight) + ' ' + S.unit + ' × ' + e1Best.r, fmtDate(e1Best.date, true))}</div>}
           {!onEff && !onE1 && showEff && <div className="small dim note">
             {t('A fuller dot means less left in the tank — the same weight at a lower {0} is progress the line alone does not show.', hd)}
           </div>}
           <div className="ex-sessions">
             {exList.map((p, i) => (
               <div key={i} className="exercise-session-item">
-                <span className="exercise-session-date">{fmtDate(p.d, true)}</span>
+                <span className="exercise-session-date">{fmtDate(p.date, true)}</span>
                 <div className="exercise-session-sets">
                   {p.sets.map((s, si) => (
                     <span key={si} className={si === p.record ? 'set-pill record' : 'set-pill'}>

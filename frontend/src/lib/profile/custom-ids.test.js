@@ -11,8 +11,8 @@ const OTHER = EXDB[1].id
 
 const clashing = () => ({
   customEx: [
-    { id: BUILT_IN, n: 'My press', bp: 'chest', eq: 'custom', custom: true },
-    { id: 'cmine', n: 'My row', bp: 'back', eq: 'custom', custom: true },
+    { id: BUILT_IN, name: 'My press', bodyPart: 'chest', eq: 'custom', custom: true },
+    { id: 'cmine', name: 'My row', bodyPart: 'back', eq: 'custom', custom: true },
   ],
   favorites: [BUILT_IN, OTHER],
   routines: [{ id: 'r1', name: 'A', ex: [{ id: BUILT_IN, rowId: 'x', sets: 3 }, { id: OTHER, rowId: 'y', sets: 3 }] }],
@@ -20,10 +20,10 @@ const clashing = () => ({
     id: 'a', entries: [{ id: BUILT_IN, target: { id: BUILT_IN, sets: 1 }, sets: [{ id: 's', done: false }] }],
   },
   workouts: [{
-    id: 'w1', d: '2026-01-02', start: 2,
+    id: 'w1', date: '2026-01-02', start: 2,
     prs: [BUILT_IN, OTHER],
     entries: [
-      { id: BUILT_IN, target: { id: BUILT_IN, sets: 1 }, exercise: { id: BUILT_IN, n: 'My press' }, sets: [{ w: 60, r: 5, done: true }] },
+      { id: BUILT_IN, target: { id: BUILT_IN, sets: 1 }, exercise: { id: BUILT_IN, name: 'My press' }, sets: [{ weight: 60, r: 5, done: true }] },
       { id: OTHER, target: null, sets: [] },
     ],
   }],
@@ -44,7 +44,7 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
     expect(S.active.entries[0].target.id).toBe(id)
     expect(S.workouts[0].prs).toEqual([id, OTHER])
     const [entry, untouched] = S.workouts[0].entries
-    expect(entry).toEqual({ ...raw.workouts[0].entries[0], id, target: { id, sets: 1 }, exercise: { id, n: 'My press' } })
+    expect(entry).toEqual({ ...raw.workouts[0].entries[0], id, target: { id, sets: 1 }, exercise: { id, name: 'My press' } })
     expect(untouched).toEqual(raw.workouts[0].entries[1])
   })
 
@@ -57,9 +57,9 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
   it('lets the built-in id resolve as the built-in again', () => {
     const S = admit(clashing())
     const cat = catalogueOf(S.customEx)
-    expect(cat.get(BUILT_IN).n).toBe(EXDB[0].n)
-    expect(cat.get(S.customEx[0].id).n).toBe('My press')
-    expect(catalogueOf([]).get(BUILT_IN).n).toBe(EXDB[0].n)
+    expect(cat.get(BUILT_IN).name).toBe(EXDB[0].name)
+    expect(cat.get(S.customEx[0].id).name).toBe('My press')
+    expect(catalogueOf([]).get(BUILT_IN).name).toBe(EXDB[0].name)
   })
 
   it('changes nothing on a second admission', () => {
@@ -68,8 +68,8 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
   })
 
   it('leaves a Profile with no clash unchanged', () => {
-    const clean = admit({ ...clashing(), customEx: [{ id: 'cmine', n: 'My row', bp: 'back' }] })
-    expect(clean.customEx).toEqual([{ id: 'cmine', n: 'My row', bp: 'back' }])
+    const clean = admit({ ...clashing(), customEx: [{ id: 'cmine', name: 'My row', bodyPart: 'back' }] })
+    expect(clean.customEx).toEqual([{ id: 'cmine', name: 'My row', bodyPart: 'back' }])
     expect(clean.favorites).toEqual([BUILT_IN, OTHER])
     expect(clean.workouts).toEqual(clashing().workouts)
     expect(clean.routines).toEqual(clashing().routines)
@@ -86,7 +86,7 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
   it('treats a numeric id as the clash it is, whichever type each reference uses', () => {
     const numeric = EXDB.map(ex => ex.id).find(id => String(Number(id)) === id)
     const S = admit({
-      customEx: [{ id: Number(numeric), n: 'Mine' }],
+      customEx: [{ id: Number(numeric), name: 'Mine' }],
       favorites: [Number(numeric), numeric],
       workouts: [{ id: 'w', entries: [{ id: numeric, sets: [] }] }],
     })
@@ -98,7 +98,7 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
 
   it('tolerates malformed collections and rows', () => {
     const S = admit({
-      customEx: [null, { id: BUILT_IN, n: 'Mine' }],
+      customEx: [null, { id: BUILT_IN, name: 'Mine' }],
       favorites: 'nope',
       routines: [null, { id: 'r', ex: 'no' }],
       workouts: [null, { id: 'w', entries: [null] }],

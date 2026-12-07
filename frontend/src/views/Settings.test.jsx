@@ -75,7 +75,7 @@ describe('Settings weight unit (ADR 0031)', () => {
   })
 
   it('refuses to switch during a workout and says why', async () => {
-    useStore.getState().update(s => { s.active = { id: 'a', d: '2026-11-18', unit: 'kg', cur: 0, entries: [] } })
+    useStore.getState().update(s => { s.active = { id: 'a', date: '2026-11-18', unit: 'kg', cur: 0, entries: [] } })
     useUI.setState({ toastMsg: '' })
     await act(async () => { root.render(<Settings />) })
     await act(async () => { pick('lb').click() })

@@ -234,10 +234,10 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
       sets,
     }
 
-    if (entry.sg) {
-      projected.sg = entry.sg
+    if (entry.group) {
+      projected.group = entry.group
     } else {
-      delete projected.sg
+      delete projected.group
     }
 
     const note = cleanNote(entry.notes)

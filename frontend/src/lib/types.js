@@ -43,15 +43,15 @@
  * @property {Prescription} prescription
  * @property {Unit} unit
  * @property {Target} cfg
- * @property {string | null} [d]
+ * @property {string | null} [date]
  * @property {string | null} [routineId]
  */
 
 /**
  * One dated body-weight entry in `profile.bodyweight`.
  * @typedef {Object} WeighIn
- * @property {string} d - Calendar day key (`YYYY-MM-DD`).
- * @property {number} w - Weight rounded to 1 decimal.
+ * @property {string} date - Calendar day key (`YYYY-MM-DD`).
+ * @property {number} weight - Weight rounded to 1 decimal.
  * @property {number} [t] - Epoch millisecond timestamp.
  * @property {Unit} [unit] - Unit stamp (added on unit switch if absent).
  */
@@ -68,8 +68,8 @@
  * User-created or catalogue exercise descriptor.
  * @typedef {Object} CustomExercise
  * @property {string} id
- * @property {string} n - Display name.
- * @property {string} bp - Body part.
+ * @property {string} name - Display name.
+ * @property {string} bodyPart - Body part.
  * @property {string} [tg] - Primary target muscle slug.
  * @property {string[] | string} [sm] - Secondary muscles.
  * @property {string} [mg] - Catalogue main-group muscle.
@@ -80,7 +80,6 @@
  * @property {string} [img] - Still image filename.
  * @property {string} [gif] - Motion clip filename.
  * @property {boolean} [missing] - Present only on unknown-exercise placeholders.
- * @property {string} [name] - Legacy display name alias.
  * @property {string[] | string} [muscleGroups]
  * @property {string[] | string} [muscles]
  * @property {string[] | string} [targetMuscles]
@@ -105,10 +104,9 @@
  * @property {boolean} [bodyweight]
  * @property {boolean} [side]
  * @property {number} [rest]
- * @property {string} [sg] - Superset group ID.
+ * @property {string} [group] - Superset group ID.
  * @property {string} [notes]
  * @property {string} [name]
- * @property {string} [n]
  */
 
 /**
@@ -127,7 +125,7 @@
  * @property {string} [id] - Stable UI key on Active set rows.
  * @property {boolean} done
  * @property {SetPhase} [phase] - `'warmup'` on warm-up sets; absent or `'work'` on work sets.
- * @property {number} [w] - Weight in Entry/Workout/Set unit.
+ * @property {number} [weight] - Weight in Entry/Workout/Set unit.
  * @property {number} [r] - Reps performed.
  * @property {number} [sec] - Seconds held.
  * @property {number} [min] - Minutes performed.
@@ -139,15 +137,15 @@
  */
 
 /**
- * A SetRow key that holds a number the lifter logs (`w`, `r`, `sec`, `min`, `speed`, `rir`, `rpe`), read off SetRow so a new numeric field joins it.
+ * A SetRow key that holds a number the lifter logs (`weight`, `r`, `sec`, `min`, `speed`, `rir`, `rpe`), read off SetRow so a new numeric field joins it.
  * @typedef {{ [K in keyof SetRow]-?: NonNullable<SetRow[K]> extends number ? K : never }[keyof SetRow]} SetField
  */
 
 /**
  * Muscle metadata frozen onto a finished Entry when a custom exercise is deleted or finished.
  * @typedef {Object} MuscleSnapshot
- * @property {string} [n]
- * @property {string} [bp]
+ * @property {string} [name]
+ * @property {string} [bodyPart]
  * @property {string} [tg]
  * @property {string[]} [sm]
  * @property {string} [mg]
@@ -162,12 +160,12 @@
  * @property {Target | Partial<Target> | null} target
  * @property {PrescriptionRecord | Prescription | null} [plan] - Stored key of the Prescription record
  *   (the live Prescription on an Active workout Entry).
- * @property {string} [sg] - Superset group ID.
+ * @property {string} [group] - Superset group ID.
  * @property {number} [hw] - Active-session high-water mark of checked work sets.
  * @property {string} [notes]
  * @property {Unit} [unit] - Entry-level unit stamp.
  * @property {number} [topW] - Legacy remembered top weight.
- * @property {string} [n] - Display name stamped when a custom exercise is deleted.
+ * @property {string} [name] - Display name stamped when a custom exercise is deleted.
  * @property {MuscleSnapshot} [muscleSnapshot]
  * @property {CustomExercise} [exercise] - Legacy embedded exercise snapshot.
  */
@@ -176,7 +174,7 @@
  * Finished, dated training session in `profile.workouts`.
  * @typedef {Object} Workout
  * @property {string} id
- * @property {string} d - Calendar day key (`YYYY-MM-DD`).
+ * @property {string} date - Calendar day key (`YYYY-MM-DD`).
  * @property {number} start - Start epoch ms.
  * @property {number} end - End epoch ms.
  * @property {string | null} routineId
@@ -192,7 +190,7 @@
  * In-progress training session in `profile.active`.
  * @typedef {Object} ActiveWorkout
  * @property {string} id
- * @property {string} d - Calendar day key (`YYYY-MM-DD`).
+ * @property {string} date - Calendar day key (`YYYY-MM-DD`).
  * @property {number} start - Start epoch ms.
  * @property {string | null} routineId
  * @property {string} name

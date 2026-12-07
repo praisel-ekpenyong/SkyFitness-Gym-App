@@ -69,6 +69,7 @@ const ALLOW = [
  */
 const EXEMPT = [
   { file: 'components/ErrorBoundary.jsx', text: 'Tap again to discard', reason: 'inline two-step local confirm in components/ErrorBoundary.jsx (first tap relabels, second discards); the sheet host may be part of the crashed tree' },
+  { file: 'sheets/edit-workout.jsx', text: 'onClick={run(onRemove)}', reason: 'onRemove is passed from views/Workout.jsx, where the superset chooser hands the picked Entry to confirmRemoveExercise, which opens the danger confirmSheet in that same file' },
 ]
 
 function sourceFiles() {

@@ -21,7 +21,7 @@ export default function Heatmap({ S, onDay }) {
   }, [])
 
   const byDay = {}
-  for (const w of S.workouts || []) (byDay[w.d] = byDay[w.d] || []).push(w)
+  for (const w of S.workouts || []) (byDay[w.date] = byDay[w.date] || []).push(w)
   const agg = {}
   for (const [d, ws] of Object.entries(byDay)) {
     const sum = summarizeWorkouts(S, ws)

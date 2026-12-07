@@ -18,17 +18,17 @@ describe('exercise dataset integrity and helpers', () => {
 
     for (const ex of EXDB) {
       expect(ex.id).toBeTruthy()
-      expect(ex.n).toBeTruthy()
-      expect(ex.bp).toBeTruthy()
+      expect(ex.name).toBeTruthy()
+      expect(ex.bodyPart).toBeTruthy()
       expect(ex.img).toMatch(/^[0-9]{4}-.+\.jpg$/)
       expect(ex.gif).toMatch(/^[0-9]{4}-.+\.gif$/)
     }
   })
 
   it('repairs the garbled 45° in catalogue names without touching the dataset', () => {
-    expect(EXIDX['0739'].n).toBe('sled 45° leg press')
-    expect(EXDB.find(e => e.id === '0739').n).toBe('sled 45в° leg press')
-    expect(Object.values(EXIDX).filter(e => /[Ѐ-ӿ]/.test(e.n)).map(e => e.id)).toEqual([])
+    expect(EXIDX['0739'].name).toBe('sled 45° leg press')
+    expect(EXDB.find(e => e.id === '0739').name).toBe('sled 45в° leg press')
+    expect(Object.values(EXIDX).filter(e => /[Ѐ-ӿ]/.test(e.name)).map(e => e.id)).toEqual([])
   })
 
   it('enriches secondary muscles with smOf without mutating dataset', () => {
@@ -83,7 +83,7 @@ describe('exercise dataset integrity and helpers', () => {
 
   it('keeps the built-in index frozen, so no caller can add a custom exercise to it', () => {
     expect(Object.isFrozen(EXIDX)).toBe(true)
-    expect(() => { EXIDX['custom-1'] = { id: 'custom-1', n: 'Custom Lift' } }).toThrow(TypeError)
+    expect(() => { EXIDX['custom-1'] = { id: 'custom-1', name: 'Custom Lift' } }).toThrow(TypeError)
     expect(Object.keys(EXIDX)).toHaveLength(1324)
   })
 
@@ -95,7 +95,7 @@ describe('exercise dataset integrity and helpers', () => {
     expect(isCardio(cardioEx)).toBe(true)
     expect(isCardio({ id: 'c-cardio', tg: 'cardio' })).toBe(true)
     expect(isCardio({ id: 'c-cv', tg: 'cardiovascular system' })).toBe(true)
-    expect(isCardio({ id: 'c-bench', tg: 'pectorals', bp: 'chest' })).toBe(false)
+    expect(isCardio({ id: 'c-bench', tg: 'pectorals', bodyPart: 'chest' })).toBe(false)
   })
 
   it('sorts and deduplicates equipment with equipmentOf', () => {

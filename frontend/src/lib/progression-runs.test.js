@@ -9,16 +9,16 @@ import { catalogueOf } from './catalogue.js'
 const builtIns = catalogueOf([])
 
 
-const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp)).id
+const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bodyPart)).id
 const DOUBLE = { id: LIFT, sets: 3, reps: 12, repsMin: 10, weight: 40, prog: 'double' }
 const REP_TARGET = { sets: 3, reps: 12, weight: 40 }
 
-const work = (w, r) => ({ w, r, done: true })
-const held = (sec, done = true) => ({ sec, w: 0, done })
+const work = (w, r) => ({ weight: w, r, done: true })
+const held = (sec, done = true) => ({ sec, weight: 0, done })
 const rowsOf = (w, r) => [work(w, r), work(w, r), work(w, r)]
 
 const session = ({ d = '2026-01-01', target = REP_TARGET, rows, plan, routineId = null } = {}) => ({
-  d,
+  date: d,
   routineId,
   entries: [{ id: LIFT, target, plan, sets: rows }]
 })
@@ -27,7 +27,7 @@ const repeat = (n, make) => Array.from({ length: n }, (_, i) => make(i))
 const day = i => `2026-01-${String(i + 1).padStart(2, '0')}`
 const begin = (S, routineId, d) => {
   act(S, { type: 'begin', routineId })
-  S.active.d = d
+  S.active.date = d
   return S.active
 }
 const finish = S => act(S, { type: 'finish' }).result.workout
@@ -45,26 +45,26 @@ describe('progression streams', () => {
     const light = { id: 'light', name: 'Light', ex: [{ ...DOUBLE, weight: 40 }] }
     const heavy = { id: 'heavy', name: 'Heavy', ex: [] }
     const S = state([
-      { d: '2026-01-01', routineId: 'heavy', entries: [{
+      { date: '2026-01-01', routineId: 'heavy', entries: [{
         id: LIFT,
         target: { sets: 3, reps: 5, weight: 100 },
         sets: rowsOf(100, 5),
       }] },
     ], {
       routines: [light, heavy],
-      exWeights: { [LIFT]: { w: 100, d: '2026-01-01' } },
+      exWeights: { [LIFT]: { weight: 100, date: '2026-01-01' } },
     })
 
     const A = begin(S, 'light', '2026-01-02')
     expect(A.entries[0].plan.kind).toBe('first')
-    expect(A.entries[0].sets.map(s => s.w)).toEqual([40, 40, 40])
+    expect(A.entries[0].sets.map(s => s.weight)).toEqual([40, 40, 40])
     expect(A.entries[0].sets.map(s => s.r)).toEqual([12, 12, 12])
   })
 
   it('seeds a new Target shape from the same Routine\'s last working weight, at the plan top', () => {
     const routine = { id: 'r1', name: 'Push', ex: [{ ...DOUBLE, weight: 40 }] }
     const S = state([
-      { d: '2026-01-01', routineId: 'r1', entries: [{
+      { date: '2026-01-01', routineId: 'r1', entries: [{
         id: LIFT,
         target: { sets: 3, reps: 10, weight: 45 },
         sets: rowsOf(45, 10),
@@ -73,7 +73,7 @@ describe('progression streams', () => {
 
     const A = begin(S, 'r1', '2026-01-02')
     expect(A.entries[0].plan.kind).toBe('first')
-    expect(A.entries[0].sets.map(s => s.w)).toEqual([45, 45, 45])
+    expect(A.entries[0].sets.map(s => s.weight)).toEqual([45, 45, 45])
     expect(A.entries[0].sets.map(s => s.r)).toEqual([12, 12, 12])
   })
 
@@ -99,8 +99,8 @@ describe('progression streams', () => {
 })
 
 describe('the bodyweight carve-out reads the Bodyweight exercise flag, not a saved weight of 0', () => {
-  const BAR = EXDB.find(e => e.eq === 'barbell' && e.bp === 'chest').id
-  const logged = (routineId, id, target, rows) => ({ d: '2026-01-01', routineId, entries: [{ id, target, sets: rows }] })
+  const BAR = EXDB.find(e => e.eq === 'barbell' && e.bodyPart === 'chest').id
+  const logged = (routineId, id, target, rows) => ({ date: '2026-01-01', routineId, entries: [{ id, target, sets: rows }] })
   const HYP = { id: BAR, sets: 3, reps: 12, repsMin: 8, weight: 0, prog: 'double' }
   const STR = { id: BAR, sets: 3, reps: 5, weight: 0, prog: 'linear' }
   const routines = [{ id: 'hyp', name: 'Hypertrophy', ex: [HYP] }, { id: 'str', name: 'Strength', ex: [STR] }]
@@ -143,10 +143,10 @@ describe('the bodyweight carve-out reads the Bodyweight exercise flag, not a sav
 describe('double progression runs', () => {
   it('deloads only after four no-progress sessions following the baseline', () => {
     expect(DELOAD_AFTER.double).toBe(4)
-    const four = state(repeat(4, i => session({ d: day(i), rows: rowsOf(40, 10) })))
+    const four = state(repeat(4, i => session({ date: day(i), rows: rowsOf(40, 10) })))
     expect(nextPrescription(four, DOUBLE).kind).toBe('hold')
 
-    const five = state(repeat(5, i => session({ d: day(i), rows: rowsOf(40, 10) })))
+    const five = state(repeat(5, i => session({ date: day(i), rows: rowsOf(40, 10) })))
     const p = nextPrescription(five, DOUBLE)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(35)
@@ -154,25 +154,25 @@ describe('double progression runs', () => {
   })
 
   it('following a deload builds up instead of cascading', () => {
-    const workouts = repeat(5, i => session({ d: day(i), rows: rowsOf(40, 10) }))
+    const workouts = repeat(5, i => session({ date: day(i), rows: rowsOf(40, 10) }))
     const S = state(workouts)
 
     const deload = nextPrescription(S, DOUBLE)
     expect(deload).toMatchObject({ kind: 'deload', weight: 35, reps: 10 })
 
-    S.workouts.push(session({ d: '2026-01-06', rows: rowsOf(35, 10), plan: deload }))
+    S.workouts.push(session({ date: '2026-01-06', rows: rowsOf(35, 10), plan: deload }))
     const next = nextPrescription(S, DOUBLE)
     expect(next.kind).toBe('hold')
     expect(next.weight).toBe(35)
     expect(next.reps).toBe(11)
 
-    S.workouts.push(session({ d: '2026-01-07', rows: rowsOf(35, 11), plan: next }))
+    S.workouts.push(session({ date: '2026-01-07', rows: rowsOf(35, 11), plan: next }))
     const next2 = nextPrescription(S, DOUBLE)
     expect(next2.kind).toBe('hold')
     expect(next2.weight).toBe(35)
     expect(next2.reps).toBe(12)
 
-    S.workouts.push(session({ d: '2026-01-08', rows: rowsOf(35, 12), plan: next2 }))
+    S.workouts.push(session({ date: '2026-01-08', rows: rowsOf(35, 12), plan: next2 }))
     const next3 = nextPrescription(S, DOUBLE)
     expect(next3.kind).toBe('up')
     expect(next3.weight).toBe(37.5)
@@ -183,13 +183,13 @@ describe('double progression runs', () => {
     const wide = { ...DOUBLE, reps: 14 }
     const target = { sets: 3, reps: 14, weight: 40 }
     const S = state([10, 11, 12, 13].map((r, i) => session({
-      d: day(i), target, rows: rowsOf(40, r),
+      date: day(i), target, rows: rowsOf(40, r),
     })))
     const p = nextPrescription(S, wide)
     expect(p.kind).toBe('hold')
     expect(p.reps).toBe(14)
 
-    S.workouts.push(session({ d: '2026-01-05', target, rows: rowsOf(40, 14) }))
+    S.workouts.push(session({ date: '2026-01-05', target, rows: rowsOf(40, 14) }))
     const top = nextPrescription(S, wide)
     expect(top.kind).toBe('up')
     expect(top.weight).toBe(42.5)
@@ -198,7 +198,7 @@ describe('double progression runs', () => {
 
   it('holds at the lightest load with an honest message instead of a fake deload', () => {
     const S = state(repeat(5, i => session({
-      d: day(i),
+      date: day(i),
       target: { sets: 3, reps: 5, weight: 2.5 },
       rows: rowsOf(2.5, 1),
     })))
@@ -216,17 +216,17 @@ describe('double progression runs', () => {
   })
 
   it('holds at the prescribed deload weight when the deload session was not performed', () => {
-    const S = state(repeat(5, i => session({ d: day(i), rows: rowsOf(40, 10) })))
+    const S = state(repeat(5, i => session({ date: day(i), rows: rowsOf(40, 10) })))
     const deload = nextPrescription(S, DOUBLE)
     expect(deload).toMatchObject({ kind: 'deload', weight: 35, reps: 10 })
 
     S.workouts.push(session({
-      d: '2026-01-06',
+      date: '2026-01-06',
       rows: [
-        { w: 20, r: 5, done: true, phase: 'warmup' },
-        { w: 35, r: 10, done: false },
-        { w: 35, r: 10, done: false },
-        { w: 35, r: 10, done: false },
+        { weight: 20, r: 5, done: true, phase: 'warmup' },
+        { weight: 35, r: 10, done: false },
+        { weight: 35, r: 10, done: false },
+        { weight: 35, r: 10, done: false },
       ],
       plan: deload,
     }))
@@ -270,7 +270,7 @@ describe('linear deload runs', () => {
   })
 
   it('keeps the all-history count for Entries written before Prescription records', () => {
-    const S = state(repeat(3, i => session({ d: day(i), target, rows: rowsOf(60, 3) })))
+    const S = state(repeat(3, i => session({ date: day(i), target, rows: rowsOf(60, 3) })))
     expect(S.workouts.every(w => w.entries[0].plan == null)).toBe(true)
     expect(nextPrescription(S, LINEAR).kind).toBe('deload')
   })
@@ -278,7 +278,7 @@ describe('linear deload runs', () => {
   it('reads the current plan load when a legacy Entry performed nothing, not its frozen Target', () => {
     const S = state([session({
       target: { sets: 3, reps: 8, weight: 0 },
-      rows: [{ w: 0, r: 0, done: false }],
+      rows: [{ weight: 0, r: 0, done: false }],
     })])
     const p = nextPrescription(S, { id: LIFT, sets: 3, reps: 8, weight: 60, prog: 'linear' })
     expect(p.kind).toBe('hold')
@@ -314,7 +314,7 @@ describe('linear deload runs', () => {
   })
 
   it('never counts the first session at a fresh load as a Stall, up or Deload alike', () => {
-    const S = state([session({ d: day(0), target, rows: rowsOf(60, 5) })])
+    const S = state([session({ date: day(0), target, rows: rowsOf(60, 5) })])
     const up = nextPrescription(S, LINEAR)
     expect(up).toMatchObject({ kind: 'up', weight: 62.5 })
     S.workouts.push(miss(62.5, '2026-01-02', up))
@@ -443,25 +443,25 @@ describe('add-time runs', () => {
   })
 
   it('deloads from the achieved hold after three no-progress sessions following the baseline', () => {
-    const S = state(repeat(4, i => timeSession(30, { d: day(i) })))
+    const S = state(repeat(4, i => timeSession(30, { date: day(i) })))
     const p = nextPrescription(S, TIME)
     expect(p.kind).toBe('deload')
     expect(p.sec).toBe(25)
   })
 
   it('following a deload builds up instead of sticking at the old Target', () => {
-    const S = state(repeat(4, i => timeSession(30, { d: day(i) })))
+    const S = state(repeat(4, i => timeSession(30, { date: day(i) })))
     const deload = nextPrescription(S, TIME)
     expect(deload).toMatchObject({ kind: 'deload', sec: 25 })
 
-    S.workouts.push(timeSession(25, { d: '2026-01-05', plan: deload }))
+    S.workouts.push(timeSession(25, { date: '2026-01-05', plan: deload }))
     const next = nextPrescription(S, TIME)
     expect(next.kind).toBe('up')
     expect(next.sec).toBe(30)
   })
 
   it('holds at the shortest hold instead of deloading below it', () => {
-    const S = state(repeat(4, i => timeSession(2, { targetSec: MIN_TIME_SEC, d: day(i) })))
+    const S = state(repeat(4, i => timeSession(2, { targetSec: MIN_TIME_SEC, date: day(i) })))
     const p = nextPrescription(S, { ...TIME, sec: MIN_TIME_SEC })
     expect(p.kind).toBe('hold')
     expect(p.sec).toBe(MIN_TIME_SEC)
@@ -472,7 +472,7 @@ describe('Prescription records and the finish boundary', () => {
   it('persists the resolved Prescription on a finished Entry', () => {
     const routine = { id: 'r1', name: 'Push', ex: [{ ...DOUBLE }] }
     const S = state([
-      { d: '2026-01-01', routineId: 'r1', entries: [{
+      { date: '2026-01-01', routineId: 'r1', entries: [{
         id: LIFT,
         target: REP_TARGET,
         sets: rowsOf(40, 10),
@@ -492,7 +492,7 @@ describe('Prescription records and the finish boundary', () => {
   it('the deload run survives the finish boundary', () => {
     const routine = { id: 'r1', name: 'Push', ex: [{ ...DOUBLE }] }
     const S = state(repeat(5, i => ({
-      d: day(i),
+      date: day(i),
       routineId: 'r1',
       entries: [{ id: LIFT, target: REP_TARGET, sets: rowsOf(40, 10) }],
     })), { routines: [routine] })
@@ -508,7 +508,7 @@ describe('Prescription records and the finish boundary', () => {
     expect(second.entries[0].plan.kind).toBe('hold')
     expect(second.entries[0].plan.weight).toBe(35)
     expect(second.entries[0].plan.reps).toBe(11)
-    expect(second.entries[0].sets.map(s => s.w)).toEqual([35, 35, 35])
+    expect(second.entries[0].sets.map(s => s.weight)).toEqual([35, 35, 35])
     expect(second.entries[0].sets.map(s => s.r)).toEqual([11, 11, 11])
   })
 
@@ -519,7 +519,7 @@ describe('Prescription records and the finish boundary', () => {
     }
     const timeTarget = { sets: 2, sec: 45, mode: 'time' }
     const S = state(repeat(4, i => ({
-      d: day(i),
+      date: day(i),
       routineId: 'r1',
       entries: [{ id: LIFT, target: timeTarget, sets: [held(30), held(30)] }],
     })), { routines: [routine] })
@@ -540,17 +540,17 @@ describe('Prescription records and the finish boundary', () => {
   it('an added routine exercise uses the same stream-aware seed', () => {
     const routine = { id: 'r1', name: 'Push', ex: [] }
     const S = state([
-      { d: '2026-01-01', routineId: 'r1', entries: [{
+      { date: '2026-01-01', routineId: 'r1', entries: [{
         id: LIFT,
         target: { sets: 3, reps: 10, weight: 45 },
         sets: rowsOf(45, 10),
       }] },
-    ], { routines: [routine], exWeights: { [LIFT]: { w: 100, d: '2026-01-01' } } })
+    ], { routines: [routine], exWeights: { [LIFT]: { weight: 100, date: '2026-01-01' } } })
     S.active = { id: 'a1', routineId: 'r1', entries: [], cur: 0 }
 
     const { result: entry } = act(S, { type: 'addExercise', exId: LIFT, target: { ...DOUBLE, weight: 40 } })
     expect(entry.plan.kind).toBe('first')
-    expect(entry.sets.map(s => s.w)).toEqual([45, 45, 45])
+    expect(entry.sets.map(s => s.weight)).toEqual([45, 45, 45])
     expect(entry.sets.map(s => s.r)).toEqual([12, 12, 12])
   })
 })
@@ -559,8 +559,8 @@ describe('deload load floor through nextPrescription', () => {
   it('holds when the step cannot go lower', () => {
     const cfg = { ...DOUBLE, reps: 5, repsMin: 3, weight: 2.5, inc: 2.5, prog: 'linear' }
     const S = state(repeat(DELOAD_AFTER.linear, i => ({
-      d: day(i),
-      entries: [{ id: LIFT, target: cfg, sets: [{ w: 2.5, r: 0, done: false }] }],
+      date: day(i),
+      entries: [{ id: LIFT, target: cfg, sets: [{ weight: 2.5, r: 0, done: false }] }],
     })))
     expect(nextPrescription(S, cfg)).toMatchObject({ kind: 'hold', weight: 2.5 })
   })
@@ -568,8 +568,8 @@ describe('deload load floor through nextPrescription', () => {
   it('deloads by ~10% when the load can fall by at least one step', () => {
     const cfg = { ...DOUBLE, reps: 5, repsMin: 3, weight: 100, inc: 2.5, prog: 'linear' }
     const S = state(repeat(DELOAD_AFTER.linear, i => ({
-      d: day(i),
-      entries: [{ id: LIFT, target: cfg, sets: [{ w: 100, r: 0, done: false }] }],
+      date: day(i),
+      entries: [{ id: LIFT, target: cfg, sets: [{ weight: 100, r: 0, done: false }] }],
     })))
     expect(nextPrescription(S, cfg)).toMatchObject({ kind: 'deload', weight: 90 })
   })

@@ -11,7 +11,7 @@ vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mo
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
-const custom = id => ({ id, n: `Mine ${id}`, bp: 'chest', tg: 'pectorals', eq: 'barbell', custom: true })
+const custom = id => ({ id, name: `Mine ${id}`, bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', custom: true })
 
 function mount() {
   const seen = []
@@ -32,7 +32,7 @@ describe('useCatalogue', () => {
     const S = useStore.getState().S
     expect(seen.at(-1)).toBe(catalogueOf(S.customEx))
     act(() => useStore.getState().replaceState({ ...cloneDef(), customEx: [custom('c1')] }))
-    expect(seen.at(-1).get('c1')?.n).toBe('Mine c1')
+    expect(seen.at(-1).get('c1')?.name).toBe('Mine c1')
     unmount()
   })
 

@@ -29,12 +29,12 @@ const sheet = () => document.querySelector('[role="dialog"]')
 
 /** The reorder sheet's control that jumps to an exercise: the button named for it. */
 function jumpButton(exId) {
-  return buttonNamed(sheet(), catalogueOf([]).get(exId).n)
+  return buttonNamed(sheet(), catalogueOf([]).get(exId).name)
 }
 
 /** The reorder sheet's move button for an exercise, `dir` 'up' or 'down'. */
 function moveButton(exId, dir) {
-  return buttonNamed(sheet(), `Move ${catalogueOf([]).get(exId).n} ${dir}`)
+  return buttonNamed(sheet(), `Move ${catalogueOf([]).get(exId).name} ${dir}`)
 }
 
 /**
@@ -110,9 +110,9 @@ describe('Workout exercise reorder button states', () => {
 describe('Workout exercise reorder sheet interaction', () => {
   it('opens sheet, lists entries with correct boundary states, and moves exercises', () => {
     view = renderWorkoutApp([
-      entry('0025', [{ w: 60, r: 8, done: true }]),
-      entry('0043', [{ w: 100, r: 5, done: false }]),
-      entry('0116', [{ w: 80, r: 8, done: false }])
+      entry('0025', [{ weight: 60, r: 8, done: true }]),
+      entry('0043', [{ weight: 100, r: 5, done: false }]),
+      entry('0116', [{ weight: 80, r: 8, done: false }])
     ])
 
     click(reorderButton())
@@ -158,8 +158,8 @@ describe('Workout exercise reorder sheet interaction', () => {
 
   it('labels a superset once, above its first exercise', () => {
     view = renderWorkoutApp([
-      { ...entry('0025'), sg: 'sg-pair' },
-      { ...entry('0043'), sg: 'sg-pair' },
+      { ...entry('0025'), group: 'sg-pair' },
+      { ...entry('0043'), group: 'sg-pair' },
       entry('0116')
     ])
 
@@ -209,9 +209,9 @@ describe('set rows keep their figures when the ladder shifts', () => {
 
   it('keeps the middle set\'s in-progress figure when a warm-up is inserted above it', () => {
     view = renderWorkoutApp([entry('0025', [
-      { w: 40, r: 5, done: false },
-      { w: 80, r: 5, done: false },
-      { w: 80, r: 3, done: false },
+      { weight: 40, r: 5, done: false },
+      { weight: 80, r: 5, done: false },
+      { weight: 80, r: 3, done: false },
     ])])
     const editing = weightInputs()[1]
     typeInto(editing, '80.')

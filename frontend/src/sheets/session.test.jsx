@@ -49,16 +49,16 @@ describe('SessionMuscleDistribution Component', () => {
   it('renders distribution rows with proportional load bars, effective sets and subtitle breakdowns', async () => {
     const workout = {
       id: 'w-1',
-      d: '2026-03-01',
+      date: '2026-03-01',
       start: 1000,
       end: 3000,
       entries: [
         {
           id: '0025',
           sets: [
-            { w: 100, r: 8, done: true },
-            { w: 100, r: 8, done: true },
-            { w: 100, r: 8, done: true },
+            { weight: 100, r: 8, done: true },
+            { weight: 100, r: 8, done: true },
+            { weight: 100, r: 8, done: true },
           ],
         },
       ],
@@ -100,23 +100,23 @@ describe('SessionMuscleDistribution Component', () => {
   it('renders direct + assist subtitle when a muscle receives both primary and compound support', async () => {
     const workout = {
       id: 'w-combo',
-      d: '2026-03-01',
+      date: '2026-03-01',
       start: 1000,
       end: 3000,
       entries: [
         {
           id: '0025',
           sets: [
-            { w: 80, r: 5, done: true },
-            { w: 80, r: 5, done: true },
-            { w: 80, r: 5, done: true },
+            { weight: 80, r: 5, done: true },
+            { weight: 80, r: 5, done: true },
+            { weight: 80, r: 5, done: true },
           ],
         },
         {
           id: '0018',
           sets: [
-            { w: 20, r: 10, done: true },
-            { w: 20, r: 10, done: true },
+            { weight: 20, r: 10, done: true },
+            { weight: 20, r: 10, done: true },
           ],
         },
       ],
@@ -137,11 +137,11 @@ describe('SessionMuscleDistribution Component', () => {
       entries: [
         {
           id: '0025',
-          sets: [{ w: 80, r: 5, done: true }],
+          sets: [{ weight: 80, r: 5, done: true }],
         },
         {
           id: '0018',
-          sets: [{ w: 20, r: 10, done: true }, { w: 20, r: 10, done: true }],
+          sets: [{ weight: 20, r: 10, done: true }, { weight: 20, r: 10, done: true }],
         },
       ],
     }
@@ -157,7 +157,7 @@ describe('SessionMuscleDistribution Component', () => {
       entries: [
         {
           id: '0025',
-          sets: [{ w: 80, r: 5, done: true }],
+          sets: [{ weight: 80, r: 5, done: true }],
         },
       ],
     }
@@ -177,7 +177,7 @@ describe('SessionMuscleDistribution Component', () => {
       entries: [
         {
           id: '0025',
-          sets: [{ w: 80, r: 8, done: true }],
+          sets: [{ weight: 80, r: 8, done: true }],
         },
       ],
     }
@@ -211,11 +211,11 @@ describe('SessionMuscleDistribution Component', () => {
       entries: [
         {
           id: '0025',
-          sets: [{ w: 100, r: 5, done: true }, { w: 100, r: 5, done: true }],
+          sets: [{ weight: 100, r: 5, done: true }, { weight: 100, r: 5, done: true }],
         },
         {
           id: '0043',
-          sets: [{ w: 120, r: 5, done: true }, { w: 120, r: 5, done: true }],
+          sets: [{ weight: 120, r: 5, done: true }, { weight: 120, r: 5, done: true }],
         },
       ],
     }
@@ -255,8 +255,8 @@ describe('SessionMuscleDistribution Component', () => {
         {
           id: '0025',
           sets: [
-            { w: 50, r: 10, done: true, phase: 'warmup' },
-            { w: 100, r: 8, done: false },
+            { weight: 50, r: 10, done: true, phase: 'warmup' },
+            { weight: 100, r: 8, done: false },
           ],
         },
       ],
@@ -275,15 +275,15 @@ describe('FinishSummary with SessionMuscleDistribution', () => {
   it('renders SessionMuscleDistribution companion below BodyMap with bidirectional selection', async () => {
     const w = {
       id: 'w-summary',
-      d: '2026-03-01',
+      date: '2026-03-01',
       start: 1000,
       end: 4000,
       entries: [
         {
           id: '0025',
           sets: [
-            { w: 80, r: 8, done: true },
-            { w: 80, r: 8, done: true },
+            { weight: 80, r: 8, done: true },
+            { weight: 80, r: 8, done: true },
           ],
         },
       ],
@@ -325,8 +325,8 @@ describe('FinishSummary with SessionMuscleDistribution', () => {
 describe('FinishSummary records', () => {
   it('marks a new Record and a best estimated 1RM in the record colour, not the accent', async () => {
     const w = {
-      id: 'w-records', d: '2026-03-01', start: 1000, end: 4000,
-      entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }],
+      id: 'w-records', date: '2026-03-01', start: 1000, end: 4000,
+      entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
     }
     await act(async () => {
       root.render(<FinishSummary w={w} prs={['0025']} e1prs={[{ id: '0025', est: 112.5 }]} close={vi.fn()} />)
@@ -346,8 +346,8 @@ describe('FinishSummary records', () => {
 })
 
 describe('FinishSummary figures', () => {
-  const longSession = { id: 'w-long', d: '2026-03-01', start: 0, end: (2 * 60 + 25) * 60000,
-    entries: [{ id: '0025', sets: Array.from({ length: 19 }, () => ({ w: 140, r: 12, done: true })) }] }
+  const longSession = { id: 'w-long', date: '2026-03-01', start: 0, end: (2 * 60 + 25) * 60000,
+    entries: [{ id: '0025', sets: Array.from({ length: 19 }, () => ({ weight: 140, r: 12, done: true })) }] }
   const layout = tooWide => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function () { return this.classList.contains('v') ? 130 : 0 })
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function () {

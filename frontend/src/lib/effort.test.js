@@ -9,7 +9,7 @@ const NOW = new Date(2026, 6, 15, 12).getTime()
 const daysAgo = n => { const d = new Date(NOW); d.setDate(d.getDate() - n); return d }
 const W = (n, sets) => {
   const d = daysAgo(n)
-  return { id: 'w' + n, d: isoOf(d), start: +d, entries: [{ id: '0025', sets: sets.map(s => ({ w: 60, r: 8, done: true, ...s })) }] }
+  return { id: 'w' + n, date: isoOf(d), start: +d, entries: [{ id: '0025', sets: sets.map(s => ({ weight: 60, r: 8, done: true, ...s })) }] }
 }
 const S = (...workouts) => ({ workouts })
 

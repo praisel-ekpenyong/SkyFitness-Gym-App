@@ -87,7 +87,7 @@ describe('import file preview flow', () => {
     fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
 
     expect(useStore.getState().S.workouts).toHaveLength(1)
-    expect(useStore.getState().S.workouts[0].entries[0].sets[0]).toMatchObject({ w: 80, r: 5 })
+    expect(useStore.getState().S.workouts[0].entries[0].sets[0]).toMatchObject({ weight: 80, r: 5 })
   })
 
   it('previews the number of duplicate Workouts that will be skipped', async () => {

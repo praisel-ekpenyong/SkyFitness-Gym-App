@@ -35,7 +35,7 @@ vi.mock('../sheets/history.jsx', async importOriginal => {
   }
 })
 vi.mock('../sheets/volume.jsx', () => ({ volumeRangesSheet: vi.fn() }))
-vi.mock('../components/LineChart.jsx', () => ({ default: props => React.createElement('div', { 'data-chart-days': props.points.map(p => p.d).join(',') }) }))
+vi.mock('../components/LineChart.jsx', () => ({ default: props => React.createElement('div', { 'data-chart-days': props.points.map(p => p.date).join(',') }) }))
 vi.mock('../components/Heatmap.jsx', () => ({ default: () => React.createElement('div') }))
 vi.mock('../components/Icon.jsx', () => ({ default: props => React.createElement('span', props) }))
 vi.mock('../components/BodyMap.jsx', () => ({
@@ -69,11 +69,11 @@ function iso(timestamp) {
 }
 
 function set(done, extra = {}) {
-  return { done, w: 80, r: 8, unit: 'kg', ...extra }
+  return { done, weight: 80, r: 8, unit: 'kg', ...extra }
 }
 
 function workout(id, start, entries) {
-  return { id, d: iso(start), start, unit: 'kg', entries }
+  return { id, date: iso(start), start, unit: 'kg', entries }
 }
 
 function entry(id, sets) {
@@ -299,7 +299,7 @@ it('shows a Profile custom exercise and its available progress controls before g
   resetFixture([0, 1, 2].map(day => workout(`custom-${day}`, BASE_NOW - day * DAY, [
     entry('custom-press', [set(true, { rir: 2 })]),
   ])))
-  mocks.S.customEx = [{ id: 'custom-press', n: 'Custom press', bp: 'chest', tg: 'pectorals', eq: 'barbell', sm: [] }]
+  mocks.S.customEx = [{ id: 'custom-press', name: 'Custom press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', sm: [] }]
   await mountStats()
   expect(container.textContent).toContain('Custom press')
   expect(buttonWithText(container, 'Est. 1RM')).toBeTruthy()
@@ -318,7 +318,7 @@ it('keeps the Hard-set control usable when the selected window has only easy rat
 it('refreshes the body-weight chart on the shared minute clock without a Workout card', async () => {
   resetFixture([])
   const edge = BASE_NOW - 90 * DAY + 30000
-  mocks.S.bodyweight = [{ d: iso(edge), t: edge, w: 80 }, { d: iso(BASE_NOW), t: BASE_NOW, w: 79 }]
+  mocks.S.bodyweight = [{ date: iso(edge), t: edge, weight: 80 }, { date: iso(BASE_NOW), t: BASE_NOW, weight: 79 }]
   await mountStats()
   const weightCard = [...container.querySelectorAll('.card')].find(card => card.querySelector('h2')?.textContent === 'Body weight')
   expect(weightCard).toBeTruthy()
@@ -333,13 +333,13 @@ describe('MuscleBalance expansion and a11y', () => {
   function multiMuscleWorkouts() {
     return [
       workout('w-7muscles', BASE_NOW - DAY, [
-        { id: 'ex-chest', muscleWeights: { chest: 1 }, sets: [set(true, { w: 100, r: 8 })] },
-        { id: 'ex-quads', muscleWeights: { quadriceps: 1 }, sets: [set(true, { w: 120, r: 8 })] },
-        { id: 'ex-hams', muscleWeights: { hamstring: 1 }, sets: [set(true, { w: 90, r: 8 })] },
-        { id: 'ex-glutes', muscleWeights: { gluteal: 1 }, sets: [set(true, { w: 80, r: 8 })] },
-        { id: 'ex-back', muscleWeights: { 'upper-back': 1 }, sets: [set(true, { w: 70, r: 8 })] },
-        { id: 'ex-shoulders', muscleWeights: { deltoids: 1 }, sets: [set(true, { w: 50, r: 8 })] },
-        { id: 'ex-biceps', muscleWeights: { biceps: 1 }, sets: [set(true, { w: 30, r: 8 })] },
+        { id: 'ex-chest', muscleWeights: { chest: 1 }, sets: [set(true, { weight: 100, r: 8 })] },
+        { id: 'ex-quads', muscleWeights: { quadriceps: 1 }, sets: [set(true, { weight: 120, r: 8 })] },
+        { id: 'ex-hams', muscleWeights: { hamstring: 1 }, sets: [set(true, { weight: 90, r: 8 })] },
+        { id: 'ex-glutes', muscleWeights: { gluteal: 1 }, sets: [set(true, { weight: 80, r: 8 })] },
+        { id: 'ex-back', muscleWeights: { 'upper-back': 1 }, sets: [set(true, { weight: 70, r: 8 })] },
+        { id: 'ex-shoulders', muscleWeights: { deltoids: 1 }, sets: [set(true, { weight: 50, r: 8 })] },
+        { id: 'ex-biceps', muscleWeights: { biceps: 1 }, sets: [set(true, { weight: 30, r: 8 })] },
       ]),
     ]
   }

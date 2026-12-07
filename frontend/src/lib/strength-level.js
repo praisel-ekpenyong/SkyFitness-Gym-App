@@ -71,7 +71,7 @@ const profileUnit = S => sanitizeUnit(S?.unit)
  */
 function weighInsOf(S) {
   return weighInsInUnit(S)
-    .filter(b => b && positiveOf(b.w) !== null && Number.isFinite(workoutTimestamp(b)))
+    .filter(b => b && positiveOf(b.weight) !== null && Number.isFinite(workoutTimestamp(b)))
     .slice()
     .sort((a, b) => workoutTimestamp(a) - workoutTimestamp(b))
 }
@@ -84,18 +84,18 @@ function weighInsOf(S) {
  * @returns {number | null}
  */
 function latestWeighInOf(S, logged) {
-  /** @type {{ ts: number, w: number } | null} */
+  /** @type {{ ts: number, weight: number } | null} */
   let latest = null
   for (const b of logged) {
     const ts = workoutTimestamp(b)
-    if (latest === null || ts > latest.ts) latest = { ts, w: Number(b.w) }
+    if (latest === null || ts > latest.ts) latest = { ts, weight: Number(b.weight) }
   }
   for (const workout of S?.workouts || []) {
     const own = sessionBodyweight(S, workout)
     const ts = workoutTimestamp(workout)
-    if (own !== null && Number.isFinite(ts) && (latest === null || ts > latest.ts)) latest = { ts, w: own }
+    if (own !== null && Number.isFinite(ts) && (latest === null || ts > latest.ts)) latest = { ts, weight: own }
   }
-  return latest ? latest.w : null
+  return latest ? latest.weight : null
 }
 
 /**
@@ -117,7 +117,7 @@ function bodyweightThen(S, workout, logged) {
     const gap = Math.abs(workoutTimestamp(b) - ts)
     if (gap <= WEIGH_IN_DAYS * DAY_MS && gap < bestGap) { best = b; bestGap = gap }
   }
-  return best ? Number(best.w) : null
+  return best ? Number(best.weight) : null
 }
 
 /**

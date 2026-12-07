@@ -17,9 +17,9 @@ const MUSCLE_SLUGS = [
   'quadriceps', 'hamstring', 'adductors', 'hip-flexors', 'calves', 'tibialis',
 ]
 
-const LIFT = { id: 'lift', n: 'Bench', bp: 'chest', tg: 'pectorals', sm: [], eq: 'barbell' }
-const CARDIO = { id: 'run', n: 'Run', bp: 'cardio', tg: 'cardio', sm: [], mode: 'cardio' }
-const KNOWN = { id: 'hold', n: 'Hold', bp: 'waist', tg: 'abs', sm: [], mode: 'time' }
+const LIFT = { id: 'lift', name: 'Bench', bodyPart: 'chest', tg: 'pectorals', sm: [], eq: 'barbell' }
+const CARDIO = { id: 'run', name: 'Run', bodyPart: 'cardio', tg: 'cardio', sm: [], mode: 'cardio' }
+const KNOWN = { id: 'hold', name: 'Hold', bodyPart: 'waist', tg: 'abs', sm: [], mode: 'time' }
 const LIFT_SLUG = 'chest'
 const records = [LIFT, CARDIO, KNOWN]
 const catalogue = catalogueOf(records)
@@ -27,17 +27,17 @@ const catalogue = catalogueOf(records)
 const isoOfTs = ts => isoOf(new Date(ts))
 const workoutAt = (id, ageDays, sets, extra = {}) => ({
   id: `w-${id}-${ageDays}`,
-  d: isoOfTs(NOW - ageDays * DAY),
+  date: isoOfTs(NOW - ageDays * DAY),
   start: NOW - ageDays * DAY,
   entries: [{ id, sets: sets.map(s => ({ ...s })) }],
   ...extra,
 })
-const doneSet = (w, r, extra = {}) => ({ done: true, w, r, ...extra })
+const doneSet = (w, r, extra = {}) => ({ done: true, weight: w, r, ...extra })
 
 const profile = () => ({
   unit: 'kg',
   effort: 'rir',
-  bodyweight: [{ d: isoOfTs(NOW - 40 * DAY), w: 80 }],
+  bodyweight: [{ date: isoOfTs(NOW - 40 * DAY), weight: 80 }],
   workouts: [
     workoutAt(LIFT.id, 40, [doneSet(60, 8), doneSet(60, 8)]),
     workoutAt(LIFT.id, 10, [doneSet(70, 8, { rir: 3 }), doneSet(70, 8, { rir: 4 })]),
@@ -98,7 +98,7 @@ describe('empties', () => {
       workouts: [
         {
           id: 'w-corrupt',
-          d: isoOfTs(NOW),
+          date: isoOfTs(NOW),
           start: NOW,
           entries: [
             null,
@@ -171,7 +171,7 @@ describe('mode gating', () => {
       unit: 'kg', workouts: [
         workoutAt(LIFT.id, 2, [
           doneSet(80, 5),
-          { done: true, sec: 60, w: 0 },
+          { done: true, sec: 60, weight: 0 },
         ]),
       ],
     }
@@ -188,7 +188,7 @@ describe('mode gating', () => {
 
     const timed = {
       unit: 'kg', workouts: [
-        { ...workoutAt(LIFT.id, 2, [{ done: true, sec: 60, w: 10 }]), entries: [{ id: LIFT.id, target: { mode: 'time' }, sets: [{ done: true, sec: 60, w: 10 }] }] },
+        { ...workoutAt(LIFT.id, 2, [{ done: true, sec: 60, weight: 10 }]), entries: [{ id: LIFT.id, target: { mode: 'time' }, sets: [{ done: true, sec: 60, weight: 10 }] }] },
       ],
     }
     const tst = selectExerciseStats(timed, LIFT.id, { now: NOW, catalogue })
@@ -234,10 +234,10 @@ describe('work-set-only counting', () => {
   it('ignores warm-ups and unchecked sets everywhere', () => {
     const S = {
       unit: 'kg', effort: 'rir', bodyweight: [], workouts: [{
-        id: 'w1', d: isoOfTs(NOW - DAY), start: NOW - DAY,
+        id: 'w1', date: isoOfTs(NOW - DAY), start: NOW - DAY,
         entries: [{ id: LIFT.id, sets: [
-          { done: true, phase: 'warmup', w: 200, r: 1, rir: 0 },
-          { done: false, w: 200, r: 5, rir: 0 },
+          { done: true, phase: 'warmup', weight: 200, r: 1, rir: 0 },
+          { done: false, weight: 200, r: 5, rir: 0 },
           doneSet(60, 8, { rir: 2 }),
         ] }],
       }],
@@ -259,7 +259,7 @@ describe('bodyweight and catalogue', () => {
   })
 
   it('accepts a catalogue', () => {
-    const custom = { id: 'custom-lift', n: 'Custom lift', bp: 'chest', tg: 'chest', sm: [] }
+    const custom = { id: 'custom-lift', name: 'Custom lift', bodyPart: 'chest', tg: 'chest', sm: [] }
     const S = {
       unit: 'kg', workouts: [workoutAt(custom.id, 2, [doneSet(50, 8)])],
     }
@@ -307,7 +307,7 @@ describe('overview history', () => {
     ] }
     const over = selectStatsOverview(S, { now: NOW, catalogue })
     expect(over.counts).toEqual({ total: 3, month: 1, streak: { current: 3, best: 3 }, weeks12: 3 })
-    expect(over.workouts.recent.map(w => w.d)).toEqual(['2026-07-01', '2026-06-23', '2026-06-16'])
+    expect(over.workouts.recent.map(w => w.date)).toEqual(['2026-07-01', '2026-06-23', '2026-06-16'])
     expect(over.workouts.forDay('2026-06-23')).toEqual([S.workouts[1]])
     expect(over.workouts.forDay('2026-06-24')).toEqual([])
   })
@@ -318,32 +318,32 @@ describe('exercise sessions read in the Profile unit (ADR 0031)', () => {
     const S = { unit: 'lb', effort: 'none', bodyweight: [], workouts: [workoutAt(LIFT.id, 2, [doneSet(100, 5)], { unit: 'kg' })] }
     const st = selectExerciseStats(S, LIFT.id, { now: NOW, catalogue })
     expect(st.recent[0].y).toBe(220.5)
-    expect(st.recent[0].sets.map(s => s.w)).toEqual([220.5])
-    expect(S.workouts[0].entries[0].sets[0].w).toBe(100)
+    expect(st.recent[0].sets.map(s => s.weight)).toEqual([220.5])
+    expect(S.workouts[0].entries[0].sets[0].weight).toBe(100)
   })
 })
 
 describe('body-weight log readings', () => {
   it('returns selected-window chart points, the latest weigh-in, a 30-day delta and goal', () => {
     const S = { unit: 'lb', targetW: 165, bodyweight: [
-      { d: '2026-05-01', w: 185 }, { d: '2026-06-10', w: 180 }, { d: '2026-06-30', w: 176 },
+      { date: '2026-05-01', weight: 185 }, { date: '2026-06-10', weight: 180 }, { date: '2026-06-30', weight: 176 },
     ] }
     const over = selectStatsOverview(S, { now: NOW, catalogue, bodyweightDays: 7 })
-    expect(over.bodyweight.points).toEqual([{ t: new Date('2026-06-30T12:00:00').getTime(), d: '2026-06-30', y: 176 }])
-    expect(over.bodyweight.latest).toEqual({ d: '2026-06-30', w: 176 })
+    expect(over.bodyweight.points).toEqual([{ t: new Date('2026-06-30T12:00:00').getTime(), date: '2026-06-30', y: 176 }])
+    expect(over.bodyweight.latest).toEqual({ date: '2026-06-30', weight: 176 })
     expect(over.bodyweight.delta30).toBe(-4)
     expect(over.bodyweight.goal).toBe(165)
     expect(over.bodyweightKg).toBe(79.8)
   })
   it('reads Weigh-ins stamped in kg in a pounds profile, after a unit switch (ADR 0031)', () => {
     const S = { unit: 'lb', targetW: 165.3, bodyweight: [
-      { d: '2026-06-10', w: 80, unit: 'kg' }, { d: '2026-06-30', w: 176 },
+      { date: '2026-06-10', weight: 80, unit: 'kg' }, { date: '2026-06-30', weight: 176 },
     ] }
     const over = selectStatsOverview(S, { now: NOW, catalogue })
     expect(over.bodyweight.points.map(p => p.y)).toEqual([176.4, 176])
-    expect(over.bodyweight.latest.w).toBe(176)
+    expect(over.bodyweight.latest.weight).toBe(176)
     expect(over.bodyweight.delta30).toBe(-0.4)
-    const kgLatest = selectStatsOverview({ unit: 'lb', bodyweight: [{ d: '2026-06-30', w: 80, unit: 'kg' }] }, { now: NOW, catalogue })
+    const kgLatest = selectStatsOverview({ unit: 'lb', bodyweight: [{ date: '2026-06-30', weight: 80, unit: 'kg' }] }, { now: NOW, catalogue })
     expect(kgLatest.bodyweightKg).toBeCloseTo(80, 6)
   })
 })
@@ -357,7 +357,7 @@ describe('muscle attribution prefers the logged snapshot', () => {
 
   it('reads fatigue from a deleted exercise snapshot through the focused selector', () => {
     const workout = workoutAt('deleted', 1, [doneSet(60, 5)])
-    workout.entries[0].n = 'Old bench'
+    workout.entries[0].name = 'Old bench'
     workout.entries[0].muscleWeights = { quadriceps: 1 }
     const S = { unit: 'kg', workouts: [workout] }
 
@@ -470,7 +470,7 @@ it('returns scaled effort thresholds, histogram labels and bar widths', () => {
 
 it('keeps a named historical exercise selectable after its Custom exercise was deleted', () => {
   const workout = workoutAt('deleted', 1, [doneSet(60, 5)])
-  workout.entries[0].n = 'Old bench'
+  workout.entries[0].name = 'Old bench'
   workout.entries[0].muscleWeights = { chest: 1 }
   const S = { workouts: [workout] }
   const over = selectStatsOverview(S, { now: NOW })
@@ -540,8 +540,8 @@ describe('weekly volume', () => {
     const S = { workouts: [
       workoutAt(LIFT.id, 3, [doneSet(60, 8), doneSet(60, 8)]),
       workoutAt(LIFT.id, 1, [
-        { done: true, phase: 'warmup', w: 40, r: 10 },
-        { done: false, w: 60, r: 8 },
+        { done: true, phase: 'warmup', weight: 40, r: 10 },
+        { done: false, weight: 60, r: 8 },
         doneSet(60, 8), doneSet(60, 8), doneSet(60, 8),
       ]),
     ] }
@@ -554,7 +554,7 @@ describe('weekly volume', () => {
     const S = {
       workouts: [workoutAt(LIFT.id, 1, Array.from({ length: 8 }, () => doneSet(60, 8)))],
       active: { name: 'Push', start: NOW - 3600e3, entries: [{ id: LIFT.id, sets: [
-        doneSet(60, 8), doneSet(60, 8), { done: false, w: 60, r: 8 }, { done: true, phase: 'warmup', w: 40, r: 10 },
+        doneSet(60, 8), doneSet(60, 8), { done: false, weight: 60, r: 8 }, { done: true, phase: 'warmup', weight: 40, r: 10 },
       ] }] },
     }
     const { chest } = selectStatsOverview(S, { now: NOW, catalogue }).weeklyVolume.muscles
@@ -563,7 +563,7 @@ describe('weekly volume', () => {
   })
 
   it('reads above when the sets pass the top of the range, and secondary work counts 0.4', () => {
-    const PRESS = { id: 'press', n: 'Press', muscleWeights: { 'front-delts': 1, triceps: 0.4 } }
+    const PRESS = { id: 'press', name: 'Press', muscleWeights: { 'front-delts': 1, triceps: 0.4 } }
     const withPress = catalogueOf([LIFT, PRESS])
     const S = { workouts: [workoutAt(PRESS.id, 0, Array.from({ length: 13 }, () => doneSet(40, 8)))] }
     const { muscles } = selectStatsOverview(S, { now: NOW, catalogue: withPress }).weeklyVolume
@@ -587,7 +587,7 @@ describe('weekly volume', () => {
   })
 
   it('gives a count-only muscle its count and no verdict', () => {
-    const SHRUG = { id: 'shrug', n: 'Shrug', muscleWeights: { trapezius: 1 } }
+    const SHRUG = { id: 'shrug', name: 'Shrug', muscleWeights: { trapezius: 1 } }
     const withShrug = catalogueOf([SHRUG])
     const S = { workouts: [workoutAt(SHRUG.id, 0, [doneSet(80, 10), doneSet(80, 10)])] }
     const { trapezius } = selectStatsOverview(S, { now: NOW, catalogue: withShrug }).weeklyVolume.muscles
@@ -599,7 +599,7 @@ describe('projected volume', () => {
   const MONDAY = NOW - 2 * DAY
   const push = { id: 'push', name: 'Push', ex: [{ id: LIFT.id, sets: 4 }] }
   const legs = { id: 'legs', name: 'Legs', ex: [{ id: 'squat', sets: 5 }] }
-  const SQUAT = { id: 'squat', n: 'Squat', muscleWeights: { quadriceps: 1, gluteal: 0.4 } }
+  const SQUAT = { id: 'squat', name: 'Squat', muscleWeights: { quadriceps: 1, gluteal: 0.4 } }
   const withSquat = catalogueOf([LIFT, SQUAT])
   const monWedFri = () => ({ routines: [push, legs], week: [null, 'push', null, 'push', null, 'push', null], workouts: [] })
   const volume = (S, now = NOW) => selectStatsOverview(S, { now, catalogue: withSquat }).weeklyVolume.muscles
@@ -639,7 +639,7 @@ describe('projected volume', () => {
 
   it('counts an Active workout mid-session as done and leaves today\'s routine out', () => {
     const S = { ...monWedFri(), active: { name: 'Push', start: NOW - 1800e3, entries: [{ id: LIFT.id, sets: [
-      doneSet(60, 8), doneSet(60, 8), { done: false, w: 60, r: 8 }, { done: true, phase: 'warmup', w: 40, r: 10 },
+      doneSet(60, 8), doneSet(60, 8), { done: false, weight: 60, r: 8 }, { done: true, phase: 'warmup', weight: 40, r: 10 },
     ] }] } }
     expect(volume(S).chest).toMatchObject({ done: 2, projected: 6, verdict: 'below' })
   })
@@ -652,14 +652,14 @@ describe('projected volume', () => {
 
   it('leaves out an Active workout left over from last week and still counts today\'s routine', () => {
     const lastWeek = NOW - 7 * DAY
-    const S = { ...monWedFri(), active: { name: 'Push', d: '2026-06-24', start: lastWeek, entries: [{ id: LIFT.id, sets: [
+    const S = { ...monWedFri(), active: { name: 'Push', date: '2026-06-24', start: lastWeek, entries: [{ id: LIFT.id, sets: [
       doneSet(60, 8), doneSet(60, 8), doneSet(60, 8),
     ] }] } }
     expect(volume(S).chest).toMatchObject({ done: 0, projected: 8, verdict: 'below' })
   })
 
   it('counts an Active workout from earlier this week as done but still projects today\'s routine', () => {
-    const S = { ...monWedFri(), active: { name: 'Push', d: '2026-06-30', start: NOW - DAY, entries: [{ id: LIFT.id, sets: [
+    const S = { ...monWedFri(), active: { name: 'Push', date: '2026-06-30', start: NOW - DAY, entries: [{ id: LIFT.id, sets: [
       doneSet(60, 8), doneSet(60, 8),
     ] }] } }
     expect(volume(S).chest).toMatchObject({ done: 2, projected: 10, verdict: 'in' })
@@ -675,11 +675,11 @@ describe('projected volume', () => {
   it('on Sunday counts the whole week from Monday and projects only Sunday\'s routine', () => {
     const SUNDAY = NOW + 4 * DAY
     const S = { ...monWedFri(), week: ['push', 'push', null, null, null, null, null], workouts: [
-      { ...workoutAt(LIFT.id, -4, [doneSet(60, 8)]), d: '2026-06-29' },
-      { ...workoutAt(LIFT.id, -3, [doneSet(60, 8), doneSet(60, 8)]), d: '2026-07-04' },
+      { ...workoutAt(LIFT.id, -4, [doneSet(60, 8)]), date: '2026-06-29' },
+      { ...workoutAt(LIFT.id, -3, [doneSet(60, 8), doneSet(60, 8)]), date: '2026-07-04' },
     ] }
     expect(volume(S, SUNDAY).chest).toMatchObject({ done: 3, projected: 7 })
-    S.workouts.push({ ...workoutAt(LIFT.id, -5, [doneSet(60, 8)]), d: '2026-07-05' })
+    S.workouts.push({ ...workoutAt(LIFT.id, -5, [doneSet(60, 8)]), date: '2026-07-05' })
     expect(volume(S, SUNDAY).chest).toMatchObject({ done: 4, projected: 4 })
   })
 
@@ -687,7 +687,7 @@ describe('projected volume', () => {
     const NEXT_MONDAY = NOW + 5 * DAY
     const S = { ...monWedFri(), workouts: [
       workoutAt(LIFT.id, 0, Array.from({ length: 6 }, () => doneSet(60, 8))),
-      { ...workoutAt(LIFT.id, -4, Array.from({ length: 6 }, () => doneSet(60, 8))), d: '2026-07-05' },
+      { ...workoutAt(LIFT.id, -4, Array.from({ length: 6 }, () => doneSet(60, 8))), date: '2026-07-05' },
     ] }
     expect(volume(S, NEXT_MONDAY).chest).toMatchObject({ done: 0, projected: 12, verdict: 'in' })
   })
@@ -775,13 +775,13 @@ describe('a Set stamped in another unit from its Entry', () => {
     const S = { unit: 'kg', workouts: [workoutAt(LIFT.id, 2, [doneSet(100, 5, { unit: 'lb' })], { unit: 'kg' })] }
     S.workouts[0].entries[0].unit = 'kg'
     const [point] = selectExerciseStats(S, LIFT.id, { now: NOW, catalogue }).points
-    expect(point.sets[0].w).toBe(45.4)
+    expect(point.sets[0].weight).toBe(45.4)
   })
 })
 
 describe('an exercise with two Entries in one Workout', () => {
   const entryOf = (sets, mode = 'reps') => ({ id: LIFT.id, target: { mode, sets: sets.length }, sets })
-  const logOf = (...entries) => ({ unit: 'kg', workouts: [{ id: 'w', d: isoOfTs(NOW - DAY), start: NOW - DAY, entries }] })
+  const logOf = (...entries) => ({ unit: 'kg', workouts: [{ id: 'w', date: isoOfTs(NOW - DAY), start: NOW - DAY, entries }] })
   const statsOf = S => selectExerciseStats(S, LIFT.id, { now: NOW, catalogue })
   const pickerOf = S => selectStatsOverview(S, { now: NOW, catalogue }).exerciseIndex[0]
   const heavy = () => entryOf([doneSet(100, 5, { rir: 1 })])
@@ -796,7 +796,7 @@ describe('an exercise with two Entries in one Workout', () => {
     expect(st.points.map(p => p.y)).toEqual([100])
     expect(st.best).toBe(100)
     expect(pickerOf(S).current).toBe(100)
-    expect(st.recent.map(p => p.sets.map(s => s.w))).toEqual([loads])
+    expect(st.recent.map(p => p.sets.map(s => s.weight))).toEqual([loads])
     expect(st.effort.avg).toBe(2)
     expect(st.effort.ratedCount).toBe(1)
   })

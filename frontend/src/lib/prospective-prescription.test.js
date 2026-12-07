@@ -5,7 +5,7 @@ import { act } from './active-workout.js'
 /** @param {Array<any>} entries @param {Record<string, any>} [overrides] */
 const activeOf = (entries, overrides = {}) => ({
   id: 'a-1',
-  d: '2026-06-15',
+  date: '2026-06-15',
   start: 1000,
   routineId: 'r-1',
   name: 'Push day',
@@ -34,20 +34,20 @@ const bench = (sets, overrides = {}) => ({
   ...overrides,
 })
 
-const hits = (n, w = 60) => Array.from({ length: n }, () => ({ r: 5, w, done: true }))
+const hits = (n, w = 60) => Array.from({ length: n }, () => ({ r: 5, weight: w, done: true }))
 
 describe('readProspectivePrescription', () => {
   it('returns one immutable reading whose canonical Workout comes from the Active workout', () => {
     const entry = bench(hits(2), { plan: { kind: 'first', policy: 'linear' } })
-    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, w: 14, done: true }] }
-    const active = activeOf([entry, curl], { unit: 'lb', d: '2026-06-15' })
+    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, weight: 14, done: true }] }
+    const active = activeOf([entry, curl], { unit: 'lb', date: '2026-06-15' })
     const result = readProspectivePrescription(active, profileOf())
 
     expect(Object.isFrozen(result)).toBe(true)
     expect(Object.isFrozen(result.items)).toBe(true)
 
     expect(result.workout.id).toBe('a-1')
-    expect(result.workout.d).toBe('2026-06-15')
+    expect(result.workout.date).toBe('2026-06-15')
     expect(result.workout.routineId).toBe('r-1')
     expect(result.workout.unit).toBe('lb')
     expect(result.workout.entries).toHaveLength(2)
@@ -106,10 +106,10 @@ describe('readProspectivePrescription', () => {
   it('reads the logged Workout instead of appending a stand-in when the Active id is in the Training log', () => {
     const loggedEntry = bench(hits(3))
     const logged = {
-      id: 'a-1', d: '2026-06-15', start: 0, end: 1, routineId: 'r-1', name: '', bw: null,
+      id: 'a-1', date: '2026-06-15', start: 0, end: 1, routineId: 'r-1', name: '', bw: null,
       unit: 'kg', entries: [loggedEntry]
     }
-    const activeEntry = bench([{ r: 3, w: 100, done: true }])
+    const activeEntry = bench([{ r: 3, weight: 100, done: true }])
     const result = readProspectivePrescription(activeOf([activeEntry]), profileOf({ workouts: [logged] }))
 
     expect(result.workout).toBe(logged)
@@ -119,7 +119,7 @@ describe('readProspectivePrescription', () => {
   })
 
   it('judges every Entry against the same canonical Workout', () => {
-    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, w: 14, done: true }] }
+    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, weight: 14, done: true }] }
     const result = readProspectivePrescription(activeOf([bench(hits(2)), curl]), profileOf())
 
     expect(result.items.map(i => i.id)).toEqual(['barbell-bench-press', 'dumbbell-curl'])
@@ -129,7 +129,7 @@ describe('readProspectivePrescription', () => {
   })
 
   it('reads the Active unit consistently when it differs from the Profile unit', () => {
-    const entry = bench([{ r: 5, w: 135, done: true }], {
+    const entry = bench([{ r: 5, weight: 135, done: true }], {
       target: { mode: 'reps', reps: 5, weight: 135, prog: 'linear', sets: 1, inc: 5 }
     })
     const result = readProspectivePrescription(activeOf([entry], { unit: 'lb' }), profileOf({ unit: 'kg' }))
@@ -169,11 +169,11 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
   it('records a Deload consistently with the reading', () => {
     const misses = Array.from({ length: 3 }, (_, i) => ({
-      id: 'w-miss-' + i, d: '2026-06-1' + i, start: 0, end: 1, routineId: 'r-1', name: '',
+      id: 'w-miss-' + i, date: '2026-06-1' + i, start: 0, end: 1, routineId: 'r-1', name: '',
       bw: null, unit: 'kg',
-      entries: [bench([{ r: 2, w: 60, done: true }, { r: 2, w: 60, done: true }, { r: 2, w: 60, done: true }])],
+      entries: [bench([{ r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }])],
     }))
-    const active = activeOf([bench([{ r: 2, w: 60, done: true }, { r: 2, w: 60, done: true }, { r: 2, w: 60, done: true }])])
+    const active = activeOf([bench([{ r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }])])
     const S = { ...profileOf({ workouts: misses }), active }
     const reading = readProspectivePrescription(active, S)
 
@@ -184,11 +184,11 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
   })
 
   it('reads the finished Workout by id and the Active unit for the summary', () => {
-    const entry = bench([{ r: 5, w: 135, done: true }, { r: 5, w: 135, done: true }, { r: 5, w: 135, done: true }], {
+    const entry = bench([{ r: 5, weight: 135, done: true }, { r: 5, weight: 135, done: true }, { r: 5, weight: 135, done: true }], {
       target: { mode: 'reps', reps: 5, weight: 135, prog: 'linear', sets: 3, inc: 5 },
     })
     const logged = {
-      id: 'a-1', d: '2026-06-15', start: 1000, end: 2000, routineId: 'r-1', name: 'Push day',
+      id: 'a-1', date: '2026-06-15', start: 1000, end: 2000, routineId: 'r-1', name: 'Push day',
       bw: null, unit: 'lb', entries: [entry],
     }
     const S = profileOf({ unit: 'kg', workouts: [logged] })
@@ -207,7 +207,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
   })
 
   it('lists the same next Prescription in the summary as the cue and the record', () => {
-    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, w: 14, done: true }, { r: 10, w: 14, done: true }] }
+    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, weight: 14, done: true }, { r: 10, weight: 14, done: true }] }
     const active = activeOf([bench(hits(3)), curl])
     const S = { ...profileOf(), active }
     const reading = readProspectivePrescription(active, S)
@@ -228,8 +228,8 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
   })
 
   it('answers the Milestone cue for each Set of each Entry', () => {
-    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, w: 14, done: true }, { r: 10, w: 14, done: true }] }
-    const active = activeOf([bench([...hits(2), { r: 5, w: 60, done: false }]), curl])
+    const curl = { id: 'dumbbell-curl', target: { mode: 'reps', reps: 10, weight: 14, prog: 'linear', sets: 2 }, sets: [{ r: 10, weight: 14, done: true }, { r: 10, weight: 14, done: true }] }
+    const active = activeOf([bench([...hits(2), { r: 5, weight: 60, done: false }]), curl])
     const reading = readProspectivePrescription(active, { ...profileOf(), active })
 
     // The last planned Set of the curl unlocks its next load.
@@ -241,7 +241,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
   it('does not count the finished Workout twice in the Training log reading', () => {
     const logged = {
-      id: 'a-1', d: '2026-06-15', start: 1000, end: 2000, routineId: 'r-1', name: '',
+      id: 'a-1', date: '2026-06-15', start: 1000, end: 2000, routineId: 'r-1', name: '',
       bw: null, unit: 'kg', entries: [bench(hits(3))],
     }
     const S = profileOf({ workouts: [logged] })
@@ -259,18 +259,18 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
   it('describes a Hold, a Drop and a Deload the same way across the three readers', () => {
     const drop = bench([
-      { r: 6, w: 24, done: true }, { r: 6, w: 24, done: true }, { r: 5, w: 24, done: true },
+      { r: 6, weight: 24, done: true }, { r: 6, weight: 24, done: true }, { r: 5, weight: 24, done: true },
     ], { target: { mode: 'reps', reps: 12, repsMin: 8, weight: 24, prog: 'double', sets: 3, inc: 2 } })
     const cases = [
-      { entry: bench([{ r: 4, w: 60, done: true }, { r: 4, w: 60, done: true }, { r: 4, w: 60, done: true }]), kind: 'hold', text: 'Hold at 60 kg to solidify volume' },
+      { entry: bench([{ r: 4, weight: 60, done: true }, { r: 4, weight: 60, done: true }, { r: 4, weight: 60, done: true }]), kind: 'hold', text: 'Hold at 60 kg to solidify volume' },
       { entry: drop, kind: 'down', text: 'Drop 2 kg, back to 8 reps' },
-      { entry: bench([{ r: 2, w: 60, done: true }, { r: 2, w: 60, done: true }, { r: 2, w: 60, done: true }]), kind: 'deload', stalls: 3, text: 'Deload to 55 kg' },
+      { entry: bench([{ r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }]), kind: 'deload', stalls: 3, text: 'Deload to 55 kg' },
     ]
     for (const { entry, kind, text, stalls = 0 } of cases) {
       const history = Array.from({ length: stalls }, (_, i) => ({
-        id: 'w-' + i, d: '2026-06-1' + i, start: 0, end: 1, routineId: 'r-1', name: '',
+        id: 'w-' + i, date: '2026-06-1' + i, start: 0, end: 1, routineId: 'r-1', name: '',
         bw: null, unit: 'kg',
-        entries: [bench(Array.from({ length: 3 }, () => ({ r: 2, w: 60, done: true })))],
+        entries: [bench(Array.from({ length: 3 }, () => ({ r: 2, weight: 60, done: true })))],
       }))
       const active = activeOf([entry])
       const S = { ...profileOf({ workouts: history }), active }
@@ -287,16 +287,16 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 })
 
 describe('the same exercise twice in one workout (#273)', () => {
-  const heavy = () => bench([{ r: 4, w: 100, done: true }, { r: 4, w: 100, done: true }, { r: 4, w: 100, done: true }], {
+  const heavy = () => bench([{ r: 4, weight: 100, done: true }, { r: 4, weight: 100, done: true }, { r: 4, weight: 100, done: true }], {
     target: { mode: 'reps', reps: 5, weight: 100, prog: 'linear', sets: 3 },
   })
-  const volume = () => bench([{ r: 10, w: 60, done: true }, { r: 10, w: 60, done: true }, { r: 10, w: 60, done: true }], {
+  const volume = () => bench([{ r: 10, weight: 60, done: true }, { r: 10, weight: 60, done: true }, { r: 10, weight: 60, done: true }], {
     target: { mode: 'reps', reps: 10, weight: 60, prog: 'linear', sets: 3 },
   })
   /** Only the heavy slot has history, so the two Entries are owed different Prescriptions. */
   const profileWithBoth = () => {
     const history = {
-      id: 'w-0', d: '2026-06-08', start: 0, end: 1, routineId: 'r-1', name: 'Push day',
+      id: 'w-0', date: '2026-06-08', start: 0, end: 1, routineId: 'r-1', name: 'Push day',
       bw: null, unit: 'kg', entries: [heavy()],
     }
     return { ...profileOf({ workouts: [history] }), active: activeOf([heavy(), volume()]) }
@@ -339,9 +339,9 @@ describe('each duplicate Entry follows its own logged sets (#282)', () => {
   const target = (weight, reps = 5) => ({ mode: 'reps', reps, weight, prog: 'linear', sets: 1 })
   /** One slot's Entry: `done` reps at the Target weight, or at `w`. */
   const slot = (weight, { reps = 5, done = reps, w = weight } = {}) =>
-    bench([{ r: done, w, done: true }], { id: ID, target: target(weight, reps) })
+    bench([{ r: done, weight: w, done: true }], { id: ID, target: target(weight, reps) })
   const workoutOf = (entries, i = 0) => ({
-    id: 'w-' + i, d: '2026-06-0' + (i + 1), start: 0, end: 1, routineId: 'r-1', name: 'Push day',
+    id: 'w-' + i, date: '2026-06-0' + (i + 1), start: 0, end: 1, routineId: 'r-1', name: 'Push day',
     bw: null, unit: 'kg', entries,
   })
   /** A Profile whose Routine holds one bench slot per Target, with `log` as its Training log. */

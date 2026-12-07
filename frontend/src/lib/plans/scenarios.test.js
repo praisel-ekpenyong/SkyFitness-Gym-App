@@ -13,16 +13,16 @@ import { DELOAD_AFTER } from '../progression.js'
 const BODYWEIGHT = 75
 
 const LIFTER = {
-  '0025': { w: 70, e1rm: 90 }, '0652': { w: 2.5, e1rm: 20, bodyweight: true }, '0238': { w: 20, e1rm: 34 },
-  '0179': { w: 15, e1rm: 26 }, '0861': { w: 70, e1rm: 100 }, '0178': { w: 10, e1rm: 17 },
-  '0194': { w: 20, e1rm: 34 }, '0043': { w: 60, e1rm: 100 }, '0085': { w: 60, e1rm: 110 },
-  '0410': { w: 16, e1rm: 34 }, '0409': { w: 20, e1rm: 40 }, '0175': { w: 30, e1rm: 50 },
-  '0314': { w: 26, e1rm: 36 }, '0405': { w: 20, e1rm: 30 }, '0180': { w: 60, e1rm: 90 },
-  '0327': { w: 22, e1rm: 34 }, '0225': { w: 7.5, e1rm: 13 }, '0318': { w: 10, e1rm: 16 },
-  '0313': { w: 14, e1rm: 22 },
-  'Bayesian cable curl': { w: 12.5, e1rm: 20 }, 'Incline lying dumbbell leg curl': { w: 12, e1rm: 20 },
-  'Heel-elevated dumbbell squat': { w: 24, e1rm: 45 }, 'Deep dumbbell sumo squat': { w: 28, e1rm: 55 },
-  'Twin D-handle lat pulldown': { w: 60, e1rm: 85 },
+  '0025': { weight: 70, e1rm: 90 }, '0652': { weight: 2.5, e1rm: 20, bodyweight: true }, '0238': { weight: 20, e1rm: 34 },
+  '0179': { weight: 15, e1rm: 26 }, '0861': { weight: 70, e1rm: 100 }, '0178': { weight: 10, e1rm: 17 },
+  '0194': { weight: 20, e1rm: 34 }, '0043': { weight: 60, e1rm: 100 }, '0085': { weight: 60, e1rm: 110 },
+  '0410': { weight: 16, e1rm: 34 }, '0409': { weight: 20, e1rm: 40 }, '0175': { weight: 30, e1rm: 50 },
+  '0314': { weight: 26, e1rm: 36 }, '0405': { weight: 20, e1rm: 30 }, '0180': { weight: 60, e1rm: 90 },
+  '0327': { weight: 22, e1rm: 34 }, '0225': { weight: 7.5, e1rm: 13 }, '0318': { weight: 10, e1rm: 16 },
+  '0313': { weight: 14, e1rm: 22 },
+  'Bayesian cable curl': { weight: 12.5, e1rm: 20 }, 'Incline lying dumbbell leg curl': { weight: 12, e1rm: 20 },
+  'Heel-elevated dumbbell squat': { weight: 24, e1rm: 45 }, 'Deep dumbbell sumo squat': { weight: 28, e1rm: 55 },
+  'Twin D-handle lat pulldown': { weight: 60, e1rm: 85 },
 }
 
 const WEEKLY_GAIN = 0.01
@@ -46,12 +46,12 @@ function mustAct(S, command, d) {
 function generateHistory({ start = '2026-09-07', weeks = 8, day = () => ({}), lifter = {} } = {}) {
   const S = freshProfile()
   applyHypertrophyPlan(S)
-  const nameOf = id => S.customEx.find(c => c.id === id)?.n
+  const nameOf = id => S.customEx.find(c => c.id === id)?.name
   const byKey = (map, id) => {
     const n = nameOf(id)
     return map[id] ?? (n ? map[n] : undefined)
   }
-  const profile = id => byKey(lifter, id) || byKey(LIFTER, id) || { w: 20, e1rm: 30 }
+  const profile = id => byKey(lifter, id) || byKey(LIFTER, id) || { weight: 20, e1rm: 30 }
   const t0 = Date.parse(`${start}T00:00:00Z`)
   let n = 0
 
@@ -59,7 +59,7 @@ function generateHistory({ start = '2026-09-07', weeks = 8, day = () => ({}), li
     const ms = t0 + i * DAY_MS
     const d = iso(ms)
     const week = Math.floor(i / 7)
-    recordWeighIn(S, { d, w: round(BODYWEIGHT + 0.2 * (i / 7) + ((i * 7) % 5 - 2) * 0.1) })
+    recordWeighIn(S, { date: d, weight: round(BODYWEIGHT + 0.2 * (i / 7) + ((i * 7) % 5 - 2) * 0.1) })
     const routineId = S.week[weekday(ms)]
     if (!routineId) continue
     const opts = day({ d, week, routineId, routine: S.routines.find(r => r.id === routineId) })
@@ -69,7 +69,7 @@ function generateHistory({ start = '2026-09-07', weeks = 8, day = () => ({}), li
     mustAct(S, { type: 'begin', routineId }, d)
     const A = S.active
     if (!A) continue
-    Object.assign(A, { id: `w${++n}`, d, start: ms + 18 * 3600000 })
+    Object.assign(A, { id: `w${++n}`, date: d, start: ms + 18 * 3600000 })
     if (only != null) A.entries = A.entries.slice(0, only)
     A.entries.forEach(entry => {
       const p = profile(entry.id)
@@ -84,13 +84,13 @@ function generateHistory({ start = '2026-09-07', weeks = 8, day = () => ({}), li
       let kept = 0
       entry.sets = entry.sets.filter(s => !isWorkSet(s) || kept++ < keep).map((s, k) => {
         if (!isWorkSet(s)) return s
-        const w = Math.min(cap, (s.w ?? 0) > 0 ? (s.w ?? 0) : p.w)
+        const w = Math.min(cap, (s.weight ?? 0) > 0 ? (s.weight ?? 0) : p.weight)
         const load = p.bodyweight ? w + BODYWEIGHT : w
         const max = p.bodyweight ? (e1rm + BODYWEIGHT) : e1rm
         const fresh = capacity(max, load) - k
         const asked = Math.round((linear ? (s.r ?? 0) : top) / side)
         const perSide = Math.max(1, Math.min(asked, fresh - 1))
-        return { ...s, w, r: perSide * side, done: true, rir: Math.max(0, fresh - perSide) }
+        return { ...s, weight: w, r: perSide * side, done: true, rir: Math.max(0, fresh - perSide) }
       })
     })
     const res = mustAct(S, { type: 'finish' }, d)
@@ -101,7 +101,7 @@ function generateHistory({ start = '2026-09-07', weeks = 8, day = () => ({}), li
 
 function entriesOf(S, routineName, exIdOrName, nth = 0) {
   const routine = S.routines.find(r => r.name === routineName)
-  const id = S.customEx.find(c => c.n === exIdOrName)?.id || exIdOrName
+  const id = S.customEx.find(c => c.name === exIdOrName)?.id || exIdOrName
   return S.workouts
     .filter(w => routine && w.routineId === routine.id)
     .map(w => w.entries.filter(e => e.id === id)[nth])
@@ -120,20 +120,20 @@ describe('scenario 1: baseline, 8 clean weeks', () => {
   it('trains Mon, Tue, Thu, Fri and Sat only, with a weigh-in every day', () => {
     expect(S.workouts).toHaveLength(40)
     expect(S.bodyweight).toHaveLength(56)
-    expect(new Set(S.workouts.map(w => new Date(`${w.d}T00:00:00Z`).getUTCDay()))).toEqual(new Set([1, 2, 4, 5, 6]))
+    expect(new Set(S.workouts.map(w => new Date(`${w.date}T00:00:00Z`).getUTCDay()))).toEqual(new Set([1, 2, 4, 5, 6]))
   })
 
   it('adds 2.5 kg to the squat every clean session on linear progression', () => {
     const squat = entriesOf(S, 'Lower', '0043')
     expect(kinds(squat).slice(1).every(k => k === 'up')).toBe(true)
-    expect(work(squat.at(-1))[0].w).toBe(77.5)
+    expect(work(squat.at(-1))[0].weight).toBe(77.5)
   })
 
   it('raises Thursday bench within the 8 weeks, with no deload', () => {
     const bench = entriesOf(S, 'Push', '0025')
     expect(kinds(bench)).toContain('up')
     expect(kinds(bench)).not.toContain('deload')
-    expect(work(bench.at(-1))[0].w).toBeGreaterThan(work(bench[0])[0].w)
+    expect(work(bench.at(-1))[0].weight).toBeGreaterThan(work(bench[0])[0].weight)
   })
 
   it('progresses Monday and Friday lateral raises on separate streams, with no deload', () => {
@@ -143,7 +143,7 @@ describe('scenario 1: baseline, 8 clean weeks', () => {
       expect(raise[0].plan.kind, day).toBe('up')
       expect(kinds(raise), day).toContain('up')
       expect(kinds(raise), day).not.toContain('deload')
-      expect(work(raise.at(-1))[0].w, day).toBeGreaterThan(work(raise[0])[0].w)
+      expect(work(raise.at(-1))[0].weight, day).toBeGreaterThan(work(raise[0])[0].weight)
       // Compare reps once the working weight is reached; the first session is the light baseline.
       expect(weakest(raise.at(-1)), day).toBeGreaterThan(weakest(raise[1]))
     })
@@ -155,7 +155,7 @@ describe('scenario 1: baseline, 8 clean weeks', () => {
 })
 
 describe('scenario 1b: isolation total-reps target', () => {
-  const S = generateHistory({ weeks: 6, lifter: { '0178': { w: 12.5, e1rm: 19 } }, day: () => ({ gain: { '0178': 0 } }) })
+  const S = generateHistory({ weeks: 6, lifter: { '0178': { weight: 12.5, e1rm: 19 } }, day: () => ({ gain: { '0178': 0 } }) })
   const raise = entriesOf(S, 'Push', '0178')
 
   it('holds below the top of the range, then deloads a lifter the plan would step up', () => {
@@ -165,7 +165,7 @@ describe('scenario 1b: isolation total-reps target', () => {
 })
 
 describe('scenario 2: illness', () => {
-  const lifter = { '0194': { w: 27.5, e1rm: 34 } }
+  const lifter = { '0194': { weight: 27.5, e1rm: 34 } }
   const flat = { gain: { '0194': 0 } }
   const sick = ({ week, routine }) => (week === 2 && routine.name === 'Push' ? { ...flat, strength: 0.8 } : flat)
   const skipped = ({ week, routine }) => (week === 2 && routine.name === 'Push' ? null : flat)
@@ -175,10 +175,10 @@ describe('scenario 2: illness', () => {
   it('resumes at the dropped Increment the session after the sick one', () => {
     const push = ill.routines.find(r => r.name === 'Push').id
     const sessions = ill.workouts.filter(w => w.routineId === push)
-    const sickDay = sessions.findIndex(w => w.d === '2026-09-24')
+    const sickDay = sessions.findIndex(w => w.date === '2026-09-24')
     const after = sessions[sickDay + 1]
     expect(sickDay).toBe(2)
-    expect(after.d).toBe('2026-10-01')
+    expect(after.date).toBe('2026-10-01')
     // The sick session records the Drop the summary showed; the next Target resumes at 22.5.
     expect(after.entries.find(e => e.id === '0194').plan).toMatchObject({ kind: 'hold', weight: 22.5 })
     expect(entriesOf(control, 'Push', '0194').some(e => e.plan?.weight === 22.5 && e.plan.kind === 'down')).toBe(false)
@@ -210,7 +210,7 @@ describe('scenario 4: exam week', () => {
 })
 
 describe('scenario 5: stall and deload', () => {
-  const S = generateHistory({ weeks: 8, lifter: { '0194': { w: 27.5, e1rm: 34 } }, day: () => ({ gain: { '0194': 0 } }) })
+  const S = generateHistory({ weeks: 8, lifter: { '0194': { weight: 27.5, e1rm: 34 } }, day: () => ({ gain: { '0194': 0 } }) })
   const ext = entriesOf(S, 'Push', '0194')
 
   it(`drops into the range, then deloads about 10% after ${DELOAD_AFTER.double} flat sessions on double progression`, () => {
@@ -225,7 +225,7 @@ describe('scenario 6: load ceiling', () => {
   const squat = entriesOf(S, 'Legs', 'Heel-elevated dumbbell squat')
 
   it('keeps prescribing heavier dumbbells once the lifter is capped', () => {
-    expect(squat.slice(3).every(e => e.plan.kind === 'up' && work(e)[0].w === 30)).toBe(true)
+    expect(squat.slice(3).every(e => e.plan.kind === 'up' && work(e)[0].weight === 30)).toBe(true)
   })
 })
 

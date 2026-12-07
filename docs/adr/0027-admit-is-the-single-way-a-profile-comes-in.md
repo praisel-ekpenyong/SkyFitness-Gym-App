@@ -2,7 +2,7 @@
 
 Status: Accepted, 2026-11-18. Implemented 2026-11-18 in PR #40 (`.scratch/architecture-review-2026-11/issues/05`).
 Amended 2026-11-18 with a schema version and nested defaults (below), and 2026-12-06 for clashing custom
-exercise ids and 2026-12-07 for the 1 → 2 step (below). Extends the 2026-11-15 reshape decision that
+exercise ids, 2026-12-07 for the 1 → 2 step and 2026-12-07 for in-memory key names (below). Extends the 2026-11-15 reshape decision that
 picked `admit` as the base.
 
 ## Context
@@ -124,3 +124,22 @@ Profiles kept an `exWeights` cache nothing reads (ADR 0031).
 3. **Dead readers are gone:** progression's `legacySetField` fallback and its plumbing into the rep count and the
    time Milestone.
 4. **Not in this step:** `topW` stays a legacy reading (ADR 0031), and the Routine `emoji` field is its own issue.
+
+### Amendment 2026-12-07: `admit` gives five short stored keys their in-memory names
+
+Issue #400. Readers met `n`, `bp`, `d`, `w` and `sg` in memory as well as on disk, so a reader had to know the stored
+spelling. The disk keys stay; the names code reads change.
+
+1. **The map.** `n` is `name`, `bp` is `bodyPart`, `d` is `date`, `w` is `weight` and `sg` is `group` (the glossary's
+   superset term). It applies where the keys occur: exercises (custom, catalogue, the `muscleSnapshot` and the legacy
+   embedded `exercise`), Targets, Entries (`n`, `sg`), Workouts and the Active workout (`d`), set rows (`w`) and
+   Weigh-ins (`d`, `w`). `bw`, `topW` and a Target's own `weight` are not touched.
+2. **`admit` renames, after the upgrade steps.** The steps and the clash rewrite still see the stored shape.
+   This is not an upgrade step: stored Profiles keep the short keys at every version, so `SCHEMA_VERSION` stays and an
+   older build reads what this one writes. A record with none of the keys is returned as it was, and a second
+   admission changes nothing. A stored `n` replaces a stored `name` on the same record.
+3. **Every way out reverses it.** The store writes the Profile through `toStoredProfile` (localStorage, the IndexedDB
+   mirror and the native file), so the disk form is exactly what an older build wrote. So do the Backup export and the
+   Plan file; a Plan file import and a Restore come back in through the same map. Nothing else reads the disk form.
+4. **Still shape only.** No value changes. This extends the seam from shape upgrades to key names, and the
+   same rule holds: nothing outside `admit` and the write edges knows the stored spelling.

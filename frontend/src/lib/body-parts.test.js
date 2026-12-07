@@ -6,7 +6,7 @@ import { catalogueOf } from './catalogue.js'
 
 describe('BODY_PARTS', () => {
   it('lists every body part a catalogue exercise uses', () => {
-    const missing = [...new Set(EXDB.map(e => e.bp))].filter(bp => !(bp in BODY_PARTS))
+    const missing = [...new Set(EXDB.map(e => e.bodyPart))].filter(bp => !(bp in BODY_PARTS))
     expect(missing).toEqual([])
   })
 
@@ -16,14 +16,14 @@ describe('BODY_PARTS', () => {
   })
 
   it('carries no body part the catalogue never uses', () => {
-    const used = new Set(EXDB.map(e => e.bp))
+    const used = new Set(EXDB.map(e => e.bodyPart))
     expect(Object.keys(BODY_PARTS).filter(bp => !used.has(bp))).toEqual([])
   })
 
   it('keeps progression increments: heavy 5kg/10lb, others 2.5kg/5lb', () => {
     const cat = catalogueOf([])
     for (const e of EXDB) {
-      const heavy = ['upper legs', 'lower legs', 'back'].includes(e.bp)
+      const heavy = ['upper legs', 'lower legs', 'back'].includes(e.bodyPart)
       expect(defaultIncrement(e.id, 'kg', cat)).toBe(heavy ? 5 : 2.5)
       expect(defaultIncrement(e.id, 'lb', cat)).toBe(heavy ? 10 : 5)
     }

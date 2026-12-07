@@ -72,7 +72,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     onSave(cleanTarget({ ...c, id: ex.id }, mode, catalogue, routine))
   }
   return <>
-    <h3>{ex.n}</h3>
+    <h3>{ex.name}</h3>
     <Media ex={ex} />
     <div className="row detail-tags">
       {cardio && <span className="tag">{t('Cardio')}</span>}
@@ -143,7 +143,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     {onReplace && existing && <><div className="gap8" /><Button icon="shuffle" onClick={() => { close(); onReplace() }}>{t('Replace exercise')}</Button></>}
     {ex.custom && <><div className="gap8" /><Button icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
     {onDelete && <><div className="gap8" /><Button variant="danger" onClick={() => confirmSheet({
-      title: t('Remove {0}?', ex.n),
+      title: t('Remove {0}?', ex.name),
       message: t('This removes the exercise from the routine.'),
       confirmText: t('Remove'),
       danger: true,
