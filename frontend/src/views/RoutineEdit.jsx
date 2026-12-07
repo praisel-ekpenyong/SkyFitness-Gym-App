@@ -18,7 +18,7 @@ import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentatio
 import BodyMap from '../components/BodyMap.jsx'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { loadOfRoutine, rankOf } from '../lib/muscle-load.js'
-import { seedForReplacement } from '../lib/workout-model.js'
+import { seedForReplacement } from '../lib/target-config.js'
 
 export default function RoutineEdit() {
   const nav = useNavigate()

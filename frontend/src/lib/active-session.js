@@ -1,4 +1,5 @@
-import { buildSets, defaultConfig, cleanNote, isEntryIndex } from './workout-model.js'
+import { buildSets, defaultConfig, cleanNote } from './target-config.js'
+import { isEntryIndex } from './session-progress.js'
 import { nextPrescription, slotTargets, prefillPick, applyPrescription } from './progression.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
