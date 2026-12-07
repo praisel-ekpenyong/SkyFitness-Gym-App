@@ -57,6 +57,42 @@ describe('readProspectivePrescription', () => {
     expect(result.workout.entries[0].plan).toEqual({ kind: 'first' })
   })
 
+  it('keeps only the canonical Prescription-record fields in the Workout', () => {
+    const plan = {
+      kind: 'up',
+      policy: 'double',
+      weight: 40,
+      reps: 11,
+      sec: 0,
+      sets: 3,
+      why: ['hit'],
+      by: 5,
+    }
+    const entry = bench([], { plan })
+
+    expect(readProspectivePrescription(activeOf([entry]), profileOf()).workout.entries[0].plan).toEqual({
+      kind: 'up',
+      weight: 40,
+      reps: 11,
+      sec: 0,
+      sets: 3,
+    })
+  })
+
+  it('omits absent resolution fields and invalid or missing records', () => {
+    const partial = bench([], { plan: { kind: 'hold', weight: null, reps: undefined, sec: null, sets: undefined } })
+    const invalid = bench([], { plan: 0 })
+    const readPlan = plan => readProspectivePrescription(activeOf([bench([], { plan })]), profileOf()).workout.entries[0].plan
+    const noPlan = readProspectivePrescription(activeOf([bench([])]), profileOf()).workout.entries[0]
+
+    expect(readProspectivePrescription(activeOf([partial]), profileOf()).workout.entries[0].plan).toEqual({ kind: 'hold' })
+    expect(noPlan).not.toHaveProperty('plan')
+    expect(readPlan(null)).toBeUndefined()
+    expect(readPlan(undefined)).toBeUndefined()
+    expect(readPlan(0)).toBeUndefined()
+    expect(readPlan('up')).toBeUndefined()
+  })
+
   it('reads the Progression judgement, its step and the record for an Entry', () => {
     const result = readProspectivePrescription(activeOf([bench(hits(3))]), profileOf())
     const reading = result.items[0]

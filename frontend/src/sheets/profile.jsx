@@ -1,26 +1,27 @@
 import { useState } from 'react'
+import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { sanitizeDisplayName } from '../lib/profile/display-name.js'
 import { cleanBirthYear } from '../lib/birth-year.js'
 import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
-import { S, update, ui, toast } from './store-helpers.js'
 
 function DisplayNameSheet({ close }) {
-  const st = S()
+  const st = useStore(s => s.S)
   const [v, setV] = useState(st.displayName || '')
   const clean = sanitizeDisplayName(v)
   const canSave = clean !== null
   const canClear = !!st.displayName
   const save = () => {
-    if (!clean) { toast(t('Enter a name')); return }
-    update(s0 => { s0.displayName = clean })
+    if (!clean) { useUI.getState().toast(t('Enter a name')); return }
+    useStore.getState().update(s0 => { s0.displayName = clean })
     close()
-    toast(t('Name saved'))
+    useUI.getState().toast(t('Name saved'))
   }
   const clear = () => {
-    update(s0 => { s0.displayName = null })
+    useStore.getState().update(s0 => { s0.displayName = null })
     close()
-    toast(t('Name cleared'))
+    useUI.getState().toast(t('Name cleared'))
   }
   return (
     <>
@@ -43,13 +44,13 @@ function DisplayNameSheet({ close }) {
     </>
   )
 }
-export const displayNameSheet = () => ui().openSheet(close => <DisplayNameSheet close={close} />)
+export const displayNameSheet = () => useUI.getState().openSheet(close => <DisplayNameSheet close={close} />)
 
 /** Sets one optional Profile field, closes its sheet and confirms with a toast. Shared by the Profile field sheets. */
 function setProfileField(close, field, value, message) {
-  update(s0 => { s0[field] = value })
+  useStore.getState().update(s0 => { s0[field] = value })
   close()
-  toast(message)
+  useUI.getState().toast(message)
 }
 
 /** The ghost clear action under a Profile field sheet's primary button; absent while nothing is set. */
@@ -58,7 +59,7 @@ function ClearFieldButton({ show, label, onClick }) {
 }
 
 function SexSheet({ close }) {
-  const st = S()
+  const st = useStore(s => s.S)
   const choose = value => setProfileField(close, 'sex', value, value ? t('Sex saved') : t('Sex cleared'))
   return (
     <>
@@ -73,16 +74,16 @@ function SexSheet({ close }) {
   )
 }
 /** Opens the sex sheet (strength standards only). */
-export const sexSheet = () => ui().openSheet(close => <SexSheet close={close} />)
+export const sexSheet = () => useUI.getState().openSheet(close => <SexSheet close={close} />)
 
 function BirthYearSheet({ close }) {
-  const st = S()
+  const st = useStore(s => s.S)
   const [v, setV] = useState(st.birthYear ? String(st.birthYear) : '')
   const clean = /^\d{4}$/.test(v) ? cleanBirthYear(Number(v), Date.now()) : null
   const future = /^\d{4}$/.test(v) && Number(v) > new Date(Date.now()).getFullYear()
   const hint = future ? t("Birth year can't be in the future") : (v && clean === null ? t('Enter a four-digit year') : null)
   const save = () => {
-    if (clean === null) { toast(t('Enter a four-digit year')); return }
+    if (clean === null) { useUI.getState().toast(t('Enter a four-digit year')); return }
     setProfileField(close, 'birthYear', clean, t('Birth year saved'))
   }
   const clear = () => setProfileField(close, 'birthYear', null, t('Birth year cleared'))
@@ -109,4 +110,4 @@ function BirthYearSheet({ close }) {
   )
 }
 /** Opens the birth year sheet (age adjustment for strength levels only). */
-export const birthYearSheet = () => ui().openSheet(close => <BirthYearSheet close={close} />)
+export const birthYearSheet = () => useUI.getState().openSheet(close => <BirthYearSheet close={close} />)

@@ -27,7 +27,6 @@ import { glyphOf } from '../lib/glyphs.js'
 import { plannedMode, isWarmupRow, columnsFor, isPerSide, sideReps } from '../lib/set-row.js'
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
-import { prescriptionRecordOf } from '../lib/prescription-record.js'
 import { primaryMuscleName } from '../lib/muscles.js'
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
@@ -78,7 +77,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const timed = mode === 'time'
   const last = lastExerciseWorkout(S, entry.id)
   const best = cardio ? 0 : bestOf(S, entry.id)
-  const prescription = prescriptionRecordOf(entry)
+  const prescription = entry?.plan ?? null
   const why = prescription && 'why' in prescription ? prescription.why : null
   const cfg = { ...(entry.target || {}), id: entry.id }
   const { col1, col2, col3 } = columnsFor(entry, catalogue, { unit: S.unit, effort: effortOf(S) })

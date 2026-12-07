@@ -8,7 +8,6 @@ import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1, profile
 import { fmtNum, fmtSigned } from './format.js'
 import { t } from './i18n.js'
 import { BODY_PARTS } from './body-parts.js'
-import { prescriptionRecordOf } from './prescription-record.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -281,7 +280,7 @@ function doubleNoProgress(readings, start, range) {
  */
 
 /** @param {Partial<Entry> | null | undefined} entry @returns {Prescribed} */
-const prescribedOf = entry => ({ prescriptionRecord: prescriptionRecordOf(entry), target: entry?.target })
+const prescribedOf = entry => ({ prescriptionRecord: entry?.plan ?? null, target: entry?.target })
 
 /** @param {Prescribed} prescribed @returns {number | null} */
 function prescribedSeconds(prescribed) {
@@ -598,7 +597,7 @@ export function workoutsFor(S, exId, fallback, slot) {
         d: w.d,
         ...readWorkout(entry, fallback, w, targetUnit, catalogue),
         target: targetIn(entry.target || null, from, targetUnit),
-        prescriptionRecord: prescriptionRecordIn(prescriptionRecordOf(entry), from, targetUnit),
+        prescriptionRecord: prescriptionRecordIn(entry?.plan ?? null, from, targetUnit),
       })
     }
   })

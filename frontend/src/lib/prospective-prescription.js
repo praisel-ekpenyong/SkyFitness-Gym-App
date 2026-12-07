@@ -7,7 +7,6 @@
  */
 import { evaluateSetMilestone, judgeNextPrescription, readWorkout, workoutProgressionItems, slotTargets } from './progression.js'
 import { defaultConfig } from './target-config.js'
-import { freezePrescriptionRecord, prescriptionRecordOf, writePrescriptionRecord } from './prescription-record.js'
 import { sanitizeUnit } from './units.js'
 import { catalogueOf } from './catalogue.js'
 
@@ -52,6 +51,20 @@ import { catalogueOf } from './catalogue.js'
 /** Duration stays unknown mid-session: no placeholder clock and no fixed future date. */
 const UNKNOWN_END = /** @type {number} */ (/** @type {unknown} */ (null))
 
+/**
+ * @param {Prescription | PrescriptionRecord | null | undefined} prescription
+ * @returns {PrescriptionRecord | null}
+ */
+function freezePrescriptionRecord(prescription) {
+  if (!prescription || typeof prescription !== 'object') return null
+  /** @type {PrescriptionRecord} */
+  const record = { kind: prescription.kind }
+  for (const key of /** @type {const} */ (['weight', 'reps', 'sec', 'sets'])) {
+    if (prescription[key] != null) record[key] = prescription[key]
+  }
+  return record
+}
+
 /** @type {ActiveWorkout} */
 const EMPTY_ACTIVE = {
   id: 'prospective-prescription', d: '', start: 0, routineId: null, name: '', bw: null,
@@ -66,7 +79,11 @@ const EMPTY_ACTIVE = {
  * @returns {Entry}
  */
 function freezeEntryPrescriptionRecord(entry) {
-  return writePrescriptionRecord({ ...entry }, freezePrescriptionRecord(prescriptionRecordOf(entry)) ?? undefined)
+  const copy = { ...entry }
+  const record = freezePrescriptionRecord(entry.plan)
+  if (record) copy.plan = record
+  else delete copy.plan
+  return copy
 }
 
 /**

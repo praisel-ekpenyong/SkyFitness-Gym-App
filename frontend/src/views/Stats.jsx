@@ -18,21 +18,10 @@ import Heatmap from '../components/Heatmap.jsx'
 import Icon from '../components/Icon.jsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
 import { MUSCLE_NAME } from '../lib/muscles.js'
-import { STRENGTH_FLOOR } from '../lib/recovery.js'
+import { FATIGUE_LEVELS, STRENGTH_FLOOR, STRENGTH_LEVELS } from '../lib/recovery.js'
 import { trainingStyleOf, trainingStyleName } from '../lib/volume-ranges.js'
-import { FATIGUE_LEVELS } from '../lib/recovery-view.js'
 import { LEVELS, STRENGTH_REASON, levelStepOf } from '../lib/strength-level.js'
 import { Button, Segmented, SelectRow } from '../components/ui.jsx'
-
-export { FATIGUE_LEVELS }
-
-export const STRENGTH_LEVELS = [
-  { at: STRENGTH_FLOOR, level: 0 },
-  { at: 0.625, level: 1 },
-  { at: 0.75, level: 2 },
-  { at: 0.875, level: 3 },
-  { at: 1, level: 4 },
-]
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now())
