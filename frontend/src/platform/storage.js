@@ -97,7 +97,7 @@ export function pickNewest(local, mirror) {
 /**
  * Builds one storage: the sinks, the mirror-failure record, the blocked flag, and the debounced mirror drain.
  * The app makes one; a test makes its own so no state is shared.
- * @param {{ sinks?: Array<{ id: string, read: () => any, write: (snapshot: any) => any }>, localWrite?: (key: string, value: string) => void }} [options] - Mirrors to write (default: IndexedDB) and the localStorage write (default: localStorage.setItem).
+ * @param {{ sinks?: Array<{ id: string, read: () => any, write: (snapshot: any) => any }>, localWrite?: (key: string, value: string) => void }} [options] - Mirrors to write (default: IndexedDB) and the localStorage write (default: localStorage.setItem). `localWrite` is a seam because a happy-dom `localStorage` cannot be stubbed reliably, so tests inject a denying write here.
  * @returns {{ save: (snapshot: Profile) => boolean, load: Function, flush: () => void, registerSink: (sink: any) => void, isMirrorFailing: () => boolean, isStorageBlocked: () => boolean }} The storage's interface.
  */
 export function createStorage({ sinks: initialSinks = [idbSink], localWrite = defaultLocalWrite } = {}) {
