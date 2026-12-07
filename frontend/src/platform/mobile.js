@@ -9,10 +9,10 @@ export const MOBILE = ENV_MOBILE
 const FILE = 'sky-state.json'
 
 /**
- * Restores the last natively saved snapshot from the app's private file on mobile builds.
+ * Reads the last natively saved snapshot from the app's private file. The sink's read half.
  * @returns {Promise<Object|null>} Parsed snapshot, or null on first launch or when unreadable.
  */
-export async function nativeLoad() {
+async function nativeRead() {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     const r = await Filesystem.readFile({ path: FILE, directory: Directory.Data, encoding: Encoding.UTF8 })
@@ -23,7 +23,7 @@ export async function nativeLoad() {
 /**
  * Mirrors a snapshot into the app's private file so the log survives WebView eviction, without disturbing the localStorage copy.
  * @param {Profile} state - State snapshot persisted as JSON.
- * @returns {Promise<void>} Resolves once the file write completes; rejects when the write fails so the drain can record it.
+ * @returns {Promise<void>} Resolves once the file write completes; rejects when the write fails so the sink's write can report it.
  */
 async function nativeSave(state) {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
@@ -72,6 +72,10 @@ export async function syncReminder(S, interactive = false) {
 
 export const nativeSink = {
   id: 'native',
+  // The file is the durable copy, so it wins a `_ts` tie against the running Profile and the
+  // evictable stores: the mobile tie rule ADR 0004 keeps.
+  rank: 1,
+  read: nativeRead,
   async write(state) {
     const [saved] = await Promise.allSettled([nativeSave(state), syncReminder(state)])
     if (saved.status === 'rejected') throw saved.reason
