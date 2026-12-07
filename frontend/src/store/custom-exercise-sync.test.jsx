@@ -6,7 +6,7 @@ import { useUI } from './useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { EXIDX } from '../lib/exercises.js'
 import { selectExerciseStats } from '../lib/stats-selectors.js'
-import { sessionMuscleDistribution } from '../lib/muscles.js'
+import { sessionMuscleDistribution } from '../lib/muscle-load.js'
 import { __setSinksForTests, __setLocalWriteForTests, flush, LOCAL_KEY } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))

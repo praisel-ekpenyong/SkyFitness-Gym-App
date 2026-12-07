@@ -1,5 +1,5 @@
 import { supersetGroups } from './supersetFlow.js'
-import { sessionProgress } from './workout-model.js'
+import { sessionProgress } from './session-progress.js'
 import { isWarmupRow, workSets, doneWorkSets, isPerformed } from './set-row.js'
 
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */

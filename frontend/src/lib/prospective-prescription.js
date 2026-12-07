@@ -6,7 +6,7 @@
  * Entry order.
  */
 import { evaluateSetMilestone, judgeNextPrescription, readWorkout, workoutProgressionItems, slotTargets } from './progression.js'
-import { defaultConfig } from './workout-model.js'
+import { defaultConfig } from './target-config.js'
 import { sanitizeUnit } from './units.js'
 import { catalogueOf } from './catalogue.js'
 
