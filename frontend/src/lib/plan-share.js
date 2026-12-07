@@ -128,7 +128,8 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     const ex = (r.ex || []).map(e => {
       const target = targetIn(e, fileUnit, unit)
       const id = (e.id && exIdMap[e.id]) || e.id || ''
-      return { ...cleanTarget({ ...target, id }, plannedMode({ ...target, id }, catalogue), catalogue, r), id, ...(target.sg ? { sg: target.sg } : {}) }
+      const withId = { ...target, id }
+      return { ...cleanTarget(withId, plannedMode(withId, catalogue), catalogue, r), id, ...(target.sg ? { sg: target.sg } : {}) }
     })
     const { result } = actRoutine(s, { type: 'import', routine: { name: r.name || t('Shared routine'), emoji: r.emoji, prog: r.prog, ex } })
     if (result?.id) ridMap[r.id] = result.id
