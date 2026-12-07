@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { admit, normalizeState, sanitizeRestorePayload, SCHEMA_VERSION } from './index.js'
+import { normalizeState, sanitizeRestorePayload, SCHEMA_VERSION } from './index.js'
+
+const NOW = Date.UTC(2026, 0, 5)
+const admit = raw => normalizeState(raw, NOW)
 
 const stored = extra => ({
   schemaVersion: SCHEMA_VERSION,
@@ -26,7 +29,7 @@ describe('admit fills nested defaults from the factory defaults Sky ships', () =
       targetW: 0,
     }))
     expect(out.reminder).toEqual({ on: false, time: '', tz: null })
-    expect(out.restSec).toBe(0)
+    expect(out.restSec).toBe(90)
     expect(out.sound).toBe(false)
     expect(out.targetW).toBe(0)
   })

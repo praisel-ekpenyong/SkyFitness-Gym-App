@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  readWorkout, stallCount, nextPrescription, reduceLoad, DELOAD_AFTER, MIN_TIME_SEC
+  readWorkout, nextPrescription, DELOAD_AFTER, MIN_TIME_SEC
 } from './progression.js'
 import { act } from './active-workout.js'
 import { EXDB } from './exercises.js'
@@ -213,7 +213,6 @@ describe('double progression runs', () => {
     const s = readWorkout(session({ rows: rowsOf(40, 11) }).entries[0], null, null, 'kg', builtIns)
     expect(s.hit).toBe(false)
     expect(s.weakest).toBe(11)
-    expect(stallCount([s])).toBe(1)
   })
 
   it('holds at the prescribed deload weight when the deload session was not performed', () => {
@@ -556,12 +555,22 @@ describe('Prescription records and the finish boundary', () => {
   })
 })
 
-describe('reduceLoad', () => {
-  it('names a hold when the step cannot go lower', () => {
-    expect(reduceLoad(2.5, 2.5)).toEqual({ tag: 'hold', at: 2.5 })
+describe('deload load floor through nextPrescription', () => {
+  it('holds when the step cannot go lower', () => {
+    const cfg = { ...DOUBLE, reps: 5, repsMin: 3, weight: 2.5, inc: 2.5, prog: 'linear' }
+    const S = state(repeat(DELOAD_AFTER.linear, i => ({
+      d: day(i),
+      entries: [{ id: LIFT, target: cfg, sets: [{ w: 2.5, r: 0, done: false }] }],
+    })))
+    expect(nextPrescription(S, cfg)).toMatchObject({ kind: 'hold', weight: 2.5 })
   })
 
-  it('names a deload when the load can fall by the step', () => {
-    expect(reduceLoad(100, 2.5)).toEqual({ tag: 'deload', at: 90 })
+  it('deloads by ~10% when the load can fall by at least one step', () => {
+    const cfg = { ...DOUBLE, reps: 5, repsMin: 3, weight: 100, inc: 2.5, prog: 'linear' }
+    const S = state(repeat(DELOAD_AFTER.linear, i => ({
+      d: day(i),
+      entries: [{ id: LIFT, target: cfg, sets: [{ w: 100, r: 0, done: false }] }],
+    })))
+    expect(nextPrescription(S, cfg)).toMatchObject({ kind: 'deload', weight: 90 })
   })
 })

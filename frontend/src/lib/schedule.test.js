@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { setDayOverride, clearDayOverride, assignWeekday, detachRoutine, dayReading, REST } from './schedule.js'
+import { setDayOverride, assignWeekday, detachRoutine, dayReading, REST } from './schedule.js'
 import { effectiveRoutineId, hasEffectiveOverride } from './history.js'
 
 const mkState = (over = {}) => ({
@@ -9,12 +9,12 @@ const mkState = (over = {}) => ({
   ...over,
 })
 
-describe('setDayOverride / clearDayOverride', () => {
+describe('setDayOverride', () => {
   it('round-trips a routine override for one date', () => {
     const s = mkState()
     setDayOverride(s, '2026-10-16', 'r1')
     expect(s.dayPlan['2026-10-16']).toBe('r1')
-    clearDayOverride(s, '2026-10-16')
+    setDayOverride(s, '2026-10-16', null)
     expect(s.dayPlan['2026-10-16']).toBe(undefined)
     expect('2026-10-16' in s.dayPlan).toBe(false)
   })
@@ -37,9 +37,9 @@ describe('setDayOverride / clearDayOverride', () => {
     expect('2026-10-16' in s.dayPlan).toBe(false)
   })
 
-  it('clear is a no-op when nothing is stored for the date', () => {
+  it('clearing is a no-op when nothing is stored for the date', () => {
     const s = mkState()
-    expect(() => clearDayOverride(s, '2026-10-16')).not.toThrow()
+    expect(() => setDayOverride(s, '2026-10-16', null)).not.toThrow()
     expect(s.dayPlan).toEqual({})
   })
 })

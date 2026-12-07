@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  readWorkout, workoutsFor, stallCount, nextPrescription, MIN_TIME_SEC
+  readWorkout, nextPrescription, MIN_TIME_SEC
 } from './progression.js'
 import { tonnage } from './training-log.js'
 import { fatigueOf } from './recovery.js'
@@ -32,11 +32,10 @@ describe('a finished Entry with zero performed Work sets is a Miss', () => {
     ])
   ])
 
-  it('judges the untouched Entry as a Miss and grows the Stall by one', () => {
-    const sessions = workoutsFor(fallenApart, LIFT, LINEAR)
-    expect(sessions).toHaveLength(1)
-    expect(sessions[0].hit).toBe(false)
-    expect(stallCount(sessions)).toBe(1)
+  it('judges the untouched Entry as a Miss', () => {
+    const session = readWorkout(fallenApart.workouts[0].entries[0], null, null, 'kg', builtIns)
+    expect(session.hit).toBe(false)
+    expect(nextPrescription(fallenApart, LINEAR).kind).toBe('hold')
   })
 
   it('holds the Prescription at the same weight with a visible Miss outcome', () => {
@@ -51,7 +50,6 @@ describe('a finished Entry with zero performed Work sets is a Miss', () => {
       '2026-04-0' + i, TARGET_3X5,
       [unticked(60, 5), unticked(60, 5), unticked(60, 5)]
     )))
-    expect(stallCount(workoutsFor(S, LIFT, LINEAR))).toBe(3)
     const p = nextPrescription(S, LINEAR)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(55)
@@ -66,13 +64,7 @@ describe('a frozen Target and Prescription read in the Profile unit after a swit
   const S = { unit: 'lb', workouts: [inKg] }
   const LINEAR_LB = { ...LINEAR, weight: 132.3 }
 
-  it('converts the session Target and Prescription weights', () => {
-    const [session] = workoutsFor(S, LIFT, LINEAR_LB)
-    expect(session.target.weight).toBe(132.3)
-    expect(session.prescriptionRecord.weight).toBe(137.8)
-  })
-
-  it('holds a fallen-apart Entry at its Prescription, in pounds', () => {
+  it('holds a fallen-apart Entry at its converted Prescription, in pounds', () => {
     const p = nextPrescription(S, LINEAR_LB)
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(137.8)
@@ -84,7 +76,6 @@ describe('unticked Warm-up sets never count as a Miss', () => {
     const S = stateWith([
       finishedWorkout('2026-04-01', TARGET_3X5, [warmupUnticked(20, 8), warmupUnticked(25, 6)])
     ])
-    expect(workoutsFor(S, LIFT, LINEAR)).toHaveLength(0)
     expect(nextPrescription(S, LINEAR).kind).toBe('first')
   })
 
@@ -204,9 +195,9 @@ describe('a Set stamped in another unit from its Entry', () => {
   it('reads the session weight from the row stamp, the Target from the Entry stamp', () => {
     const w = { ...finishedWorkout('2026-04-01', TARGET_3X5, [work(100, 5), work(100, 5), work(100, 5)].map(s => ({ ...s, unit: 'lb' }))), unit: 'kg' }
     w.entries[0].unit = 'kg'
-    const [session] = workoutsFor({ unit: 'kg', workouts: [w] }, LIFT, LINEAR)
+    const session = readWorkout(w.entries[0], w.entries[0].unit, w.unit, 'kg', builtIns)
     expect(session.weight).toBe(45.4)
-    expect(session.target.weight).toBe(60)
+    expect(nextPrescription({ unit: 'kg', workouts: [w] }, LINEAR)).toMatchObject({ kind: 'up', weight: 47.9 })
   })
 })
 
