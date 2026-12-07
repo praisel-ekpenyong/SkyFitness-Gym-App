@@ -28,11 +28,11 @@ import { prescriptionRecordOf } from './prescription-record.js'
 /**
  * @typedef {{
  *   mode: LoggingMode,
- *   goal: number,
- *   enough: boolean,
+ *   top: number,                  // the Target top: reps (or seconds in time mode) every planned set aims for; 0 when the Target has none
+ *   allPlannedLogged: boolean,    // every planned set is present in the Entry's work sets
  *   weight: number | null,
- *   low: number,
- *   ok: boolean,
+ *   weakest: number,              // the weakest planned work set: fewest reps (or seconds), 0 for an unperformed set
+ *   hit: boolean,                 // the Hit: all planned sets logged and every one reached the Target top
  *   held?: number[],
  *   best?: number,
  *   reps?: number[],
@@ -270,14 +270,14 @@ const aimUp = (range, low) => Math.min(range.top, Math.max(range.bottom, (low ||
  */
 function doubleNoProgress(readings, start, range) {
   return noProgressSince(readings, start, (s, prev) => {
-    const aim = aimUp(range, prev.low)
-    return s.ok || (s.enough && s.low >= aim)
+    const aim = aimUp(range, prev.weakest)
+    return s.hit || (s.allPlannedLogged && s.weakest >= aim)
   })
 }
 
 /**
  * What a Prescription asks, as a WorkoutReading carries it or `prescribedOf` reads it off an Entry.
- * @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, goal?: number }} Prescribed
+ * @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }} Prescribed
  */
 
 /** @param {Partial<Entry> | null | undefined} entry @returns {Prescribed} */
@@ -292,14 +292,14 @@ function prescribedSeconds(prescribed) {
 
 /**
  * The Prescription's rep target for an Entry or a WorkoutReading: the Prescription record's reps,
- * then the goal (a WorkoutReading's `goal`, else the Target's reps), then the config's reps.
+ * then the top (a WorkoutReading's `top`, else the Target's reps), then the config's reps.
  * The Milestone cue judges against it too, so the two never disagree (ADR 0018).
  * @param {Prescribed} prescribed
  * @param {Partial<Target>} cfg
  * @returns {number}
  */
 function prescribedReps(prescribed, cfg) {
-  return positive(prescribed.prescriptionRecord?.reps) ?? positive(prescribed.goal) ?? positive(prescribed.target?.reps) ?? positive(cfg.reps) ?? 0
+  return positive(prescribed.prescriptionRecord?.reps) ?? positive(prescribed.top) ?? positive(prescribed.target?.reps) ?? positive(cfg.reps) ?? 0
 }
 
 /** @param {WorkoutReading} reading @param {Partial<Target>} cfg @returns {number} */
@@ -324,14 +324,14 @@ function timeAim(reading, cfg, inc) {
 function timeHit(reading, cfg) {
   const working = workoutSeconds(reading, cfg)
   const held = reading.held || []
-  return reading.goal > 0 && !!reading.enough && held.length > 0 && held.every(h => h >= working)
+  return reading.top > 0 && !!reading.allPlannedLogged && held.length > 0 && held.every(h => h >= working)
 }
 
 /** @param {WorkoutReading[]} readings @param {number} start @param {Partial<Target>} cfg @param {number} inc @returns {number} */
 function timeNoProgress(readings, start, cfg, inc) {
   return noProgressSince(readings, start, (s, prev) => {
     const aim = timeAim(prev, cfg, inc)
-    return s.enough && s.low > 0 && s.low >= aim
+    return s.allPlannedLogged && s.weakest > 0 && s.weakest >= aim
   })
 }
 
@@ -356,35 +356,35 @@ export function readWorkout(entry, fallback, workout, targetUnit, catalogue) {
   const workoutContext = typeof workout === 'string' ? { id: '', d: '', start: 0, end: 0, routineId: null, name: '', bw: null, entries: [], unit: workout } : workout
   const sets = workSets(entry)
   const planned = plannedSetCount(prescribedOf(entry), target, sets.length)
-  const judged = sets.slice(0, planned)
-  const enough = sets.length >= planned
+  const plannedSets = sets.slice(0, planned)
+  const allPlannedLogged = sets.length >= planned
 
-  const performed = judged.filter(isPerformed)
+  const performed = plannedSets.filter(isPerformed)
   const performedWeight = performed.length
     ? Math.max(0, ...performed.map(s => resolveSetWeight(s, entry, workoutContext, targetUnit)))
     : null
 
   if (mode === 'time') {
-    const goal = target.sec || 0
-    const held = judged.map(s => (isPerformed(s) ? (s.sec || 0) : 0))
+    const top = target.sec || 0
+    const held = plannedSets.map(s => (isPerformed(s) ? (s.sec || 0) : 0))
     return {
-      mode, goal, held, enough,
+      mode, top, held, allPlannedLogged,
       weight: performedWeight || 0,
       best: Math.max(0, ...held),
-      low: held.length ? Math.min(...held) : 0,
-      ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
+      weakest: held.length ? Math.min(...held) : 0,
+      hit: top > 0 && allPlannedLogged && held.length > 0 && held.every(h => h >= top)
     }
   }
-  const goal = target.reps || 0
-  const reps = judged.map(s => (isPerformed(s) ? (s.r || 0) : 0))
+  const top = target.reps || 0
+  const reps = plannedSets.map(s => (isPerformed(s) ? (s.r || 0) : 0))
   return {
-    mode, goal, reps, enough,
-    firstPerformed: isPerformed(judged[0]),
+    mode, top, reps, allPlannedLogged,
+    firstPerformed: isPerformed(plannedSets[0]),
     weight: performedWeight,
-    count: judged.length,
-    low: reps.length ? Math.min(...reps) : 0,
+    count: plannedSets.length,
+    weakest: reps.length ? Math.min(...reps) : 0,
     amrap: reps.length ? reps[reps.length - 1] : 0,
-    ok: goal > 0 && enough && reps.length > 0 && reps.every(r => r >= goal)
+    hit: top > 0 && allPlannedLogged && reps.length > 0 && reps.every(r => r >= top)
   }
 }
 
@@ -609,7 +609,7 @@ export function workoutsFor(S, exId, fallback, slot) {
 export function stallCount(readings) {
   let n = 0
   for (let i = readings.length - 1; i >= 0; i--) {
-    if (readings[i].ok) break
+    if (readings[i].hit) break
     n++
   }
   return n
@@ -667,9 +667,9 @@ function loadlessPrescription({ policy, cfg, last }) {
   const baseSets = cfg.sets == null ? null : Math.max(1, cfg.sets)
   const workingSets = Math.max(1, recordSets ?? baseSets ?? last.count ?? 1)
   const carrySets = recordSets != null ? { sets: workingSets } : {}
-  const hit = prescribed > 0 && last.enough && last.low >= prescribed
+  const hit = prescribed > 0 && last.allPlannedLogged && last.weakest >= prescribed
   if (!hit) return judgement({ policy, kind: 'hold', weight: 0, reps: Math.max(1, prescribed), ...carrySets, why: ['Bodyweight — same target again until every set is clean.'] })
-  const goal = Math.max(prescribed, last.low || 0)
+  const goal = Math.max(prescribed, last.weakest || 0)
   const top = positive(cfg.repsMax) ?? 0
   if (top > 0 && goal >= top) {
     const sets = workingSets + 1
@@ -700,7 +700,7 @@ function bouncedBack(readings, start, load, bottom) {
   const above = runStart(readings.slice(0, start), load)
   if (above < 1 || !(load(readings[above]) > w)) return false
   const before = readings[above - 1]
-  return load(before) === w && !!before.ok
+  return load(before) === w && !!before.hit
 }
 
 /**
@@ -708,7 +708,7 @@ function bouncedBack(readings, start, load, bottom) {
  * @returns {Judgement}
  */
 function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, w }) {
-  const top = Math.max(1, positive(cfg.reps) ?? (last.goal || 10))
+  const top = Math.max(1, positive(cfg.reps) ?? (last.top || 10))
   const cfgMin = positive(cfg.repsMin)
   const bottom = cfgMin != null ? Math.min(cfgMin, top) : Math.max(1, defaultBottomReps(top))
   const step = repStep(cfg)
@@ -716,8 +716,8 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
   /** @param {WorkoutReading} s */
   const load = s => loadOf(s, cfg.weight)
   const start = runStart(readings, load)
-  if (last.ok) {
-    if (bouncedBack(readings, start, load, bottom) && readings.slice(start).filter(s => s.ok).length < 2) {
+  if (last.hit) {
+    if (bouncedBack(readings, start, load, bottom) && readings.slice(start).filter(s => s.hit).length < 2) {
       return judgement({ policy, kind: 'hold', weight: w, reps: top, why: ['Top again: one more time at this weight before adding {0} {1}, since the last jump was too big.', inc, unit] })
     }
     const nextW = round1(w + inc)
@@ -727,10 +727,10 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
   const drop = belowRange(last, bottom)
   const noProgress = doubleNoProgress(readings, start, range)
   if (!drop && noProgress < deloadAt) {
-    const aim = aimUp(range, last.low)
+    const aim = aimUp(range, last.weakest)
     // Rep progress is measured against the previous session only when it was at the same load.
     const prev = readings.length >= 2 ? readings[readings.length - 2] : null
-    const progress = prev && load(prev) === load(last) ? Math.max(0, aim - aimUp(range, prev.low)) : 0
+    const progress = prev && load(prev) === load(last) ? Math.max(0, aim - aimUp(range, prev.weakest)) : 0
     return judgement({ policy, kind: 'hold', weight: w, reps: aim, why: ['Same weight — aim for {0} reps this time.', aim] }, { progress })
   }
 
@@ -759,7 +759,7 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
  */
 function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w }) {
   const stalls = stallCount(linearRun(readings, last, cfg))
-  if (last.ok) {
+  if (last.hit) {
     const weight = round1(w + inc)
     return judgement({ policy, kind: 'up', weight, why: ['Every rep last time — {0} {1} more.', inc, unit] }, { step: round1(weight - w) })
   }
@@ -781,8 +781,8 @@ function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, 
  */
 function greyskullPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w }) {
   const stalls = stallCount(readings)
-  if (last.ok) {
-    const dbl = last.goal > 0 && (last.amrap ?? 0) >= last.goal * 2
+  if (last.hit) {
+    const dbl = last.top > 0 && (last.amrap ?? 0) >= last.top * 2
     const step = dbl ? inc * 2 : inc
     const weight = round1(w + step)
     return judgement({
@@ -1078,7 +1078,7 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
         return unlockedCue(verdict, { reps, targetReps })
       }
       if (p.kind === 'up' && reps >= targetReps) return unlockedCue(verdict, { reps, targetReps })
-      if (reps >= targetReps && verdict.judged.ok) {
+      if (reps >= targetReps && verdict.judged.hit) {
         return {
           kind: 'hit',
           label: t('{0}/{1} reps', reps, targetReps),

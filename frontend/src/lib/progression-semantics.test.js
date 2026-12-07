@@ -35,7 +35,7 @@ describe('a finished Entry with zero performed Work sets is a Miss', () => {
   it('judges the untouched Entry as a Miss and grows the Stall by one', () => {
     const sessions = workoutsFor(fallenApart, LIFT, LINEAR)
     expect(sessions).toHaveLength(1)
-    expect(sessions[0].ok).toBe(false)
+    expect(sessions[0].hit).toBe(false)
     expect(stallCount(sessions)).toBe(1)
   })
 
@@ -93,7 +93,7 @@ describe('unticked Warm-up sets never count as a Miss', () => {
       id: LIFT, target: TARGET_3X5,
       sets: [warmupUnticked(20, 8), work(60, 5), work(60, 5), work(60, 5)]
     }, null, null, 'kg', builtIns)
-    expect(s.ok).toBe(true)
+    expect(s.hit).toBe(true)
   })
 })
 
@@ -103,7 +103,7 @@ describe('bonus Work sets never flip a Hit to a Miss', () => {
   ])
 
   it('judges only the first N planned Work sets, so the Hit stands', () => {
-    expect(readWorkout(cleanPlusBonus.workouts[0].entries[0], null, null, 'kg', builtIns).ok).toBe(true)
+    expect(readWorkout(cleanPlusBonus.workouts[0].entries[0], null, null, 'kg', builtIns).hit).toBe(true)
   })
 
   it('advances the Prescription from the planned work with a visible Hit outcome', () => {
