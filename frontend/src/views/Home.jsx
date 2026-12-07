@@ -13,7 +13,7 @@ import { fmtDate, todayISO, isoOf, weekKey, DAYS, workoutTimestamp } from '../li
 import { exLine } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { catalogueOf } from '../lib/catalogue.js'
-import { loadOfRoutine, loadOfActive, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
+import { loadOfRoutine, loadOfActive, rankOf, muscleName } from '../lib/muscles.js'
 import { selectFatigue } from '../lib/stats-selectors.js'
 import { streakOf } from '../lib/streak.js'
 import { FATIGUE_LEVELS } from '../lib/recovery-view.js'
@@ -31,7 +31,7 @@ import StarterCard from '../components/StarterCard.jsx'
 import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.js'
 
 function muscleNames(load, n = 3) {
-  return rankOf(load).worked.slice(0, n).map(m => t(MUSCLE_NAME[m])).join(' · ')
+  return rankOf(load).worked.slice(0, n).map(m => muscleName(m)).join(' · ')
 }
 
 function RecoveryMap({ S }) {
@@ -53,7 +53,7 @@ function RecoveryMap({ S }) {
   return <>
     <div className="home-hero-map"><BodyMap className="hm-fatigue" load={fatigue.values} thresholds={FATIGUE_LEVELS} body={S.body} /></div>
     <div className="home-hero-note">{tired.length
-      ? t('Still recovering: {0}', tired.slice(0, 3).map(m => t(MUSCLE_NAME[m])).join(' · '))
+      ? t('Still recovering: {0}', tired.slice(0, 3).map(m => muscleName(m)).join(' · '))
       : t('Every muscle is recovered.')}</div>
   </>
 }

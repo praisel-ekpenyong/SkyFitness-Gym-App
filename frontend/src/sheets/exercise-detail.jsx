@@ -11,7 +11,7 @@ import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Stepper } from '../components/ui.jsx'
-import { MUSCLE_NAME, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.js'
+import { muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.js'
 import { estimate1RM, REP_CAP } from '../lib/onerm.js'
 import { strengthLevelOf } from '../lib/strength-level.js'
 import { ExerciseStrengthLine } from '../components/StrengthLine.jsx'
@@ -66,7 +66,7 @@ export function ExerciseDetail({ ex, close }) {
   const catalogue = catalogueOf(st.customEx)
   const isCardioEx = catalogue.isCardio(ex)
   const primary = primaryMuscleOf(ex)
-  const primaryName = primary ? (MUSCLE_NAME[primary] || primary) : null
+  const primaryName = primary ? muscleName(primary) : null
   const secondaries = secondaryMusclesOf(ex)
   return <>
     <div className="row between sheet-title-row">
@@ -89,7 +89,7 @@ export function ExerciseDetail({ ex, close }) {
         primaryName && <span className="tag strong nocap">{t('Primary: {0}', sentenceCase(primaryName))}</span>
       )}
       {ex.eq && <span className="tag nocap">{sentenceCase(t(ex.eq))}</span>}
-      {!isCardioEx && secondaries.map((s, i) => <span key={i} className="tag nocap">{t('Secondary: {0}', sentenceCase(MUSCLE_NAME[s] || s))}</span>)}
+      {!isCardioEx && secondaries.map((s, i) => <span key={i} className="tag nocap">{t('Secondary: {0}', sentenceCase(muscleName(s)))}</span>)}
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
     {best > 0 && <div className="small row best-line"><Icon name="trophy" /><span>{t('Best')} <b>{fmtVol(best, st.unit)}</b>{last ? ` · ${t('last {0} · {1}', fmtDate(last.d), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}` : ''}</span></div>}

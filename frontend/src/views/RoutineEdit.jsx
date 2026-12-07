@@ -16,7 +16,7 @@ import { Button, SelectRow } from '../components/ui.jsx'
 import { POLICIES_FOR } from '../lib/progression.js'
 import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.js'
 import BodyMap from '../components/BodyMap.jsx'
-import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
+import { loadOfRoutine, rankOf, muscleName } from '../lib/muscles.js'
 import { seedForReplacement } from '../lib/workout-model.js'
 
 export default function RoutineEdit() {
@@ -52,7 +52,7 @@ export default function RoutineEdit() {
         <div className="rt-cover-text">
           <h2>{t('What this session hits')}</h2>
           <div className="mchips">
-            {worked.slice(0, 6).map(m => <span key={m} className="mchip">{t(MUSCLE_NAME[m])}</span>)}
+            {worked.slice(0, 6).map(m => <span key={m} className="mchip">{muscleName(m)}</span>)}
           </div>
         </div>
         <BodyMap load={load} body={S.body} />
