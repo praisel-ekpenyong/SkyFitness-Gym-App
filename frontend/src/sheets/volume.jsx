@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { Button, Segmented, Stepper, Section, Row } from '../components/ui.jsx'
 import { MUSCLE_NAME } from '../lib/muscles.js'
@@ -8,7 +9,6 @@ import {
   lowPinned, setVolumeRange, clearVolumeRanges, switchTrainingStyle, trainingStyleName,
 } from '../lib/volume-ranges.js'
 import { confirmSheet } from './confirm.jsx'
-import { update, ui } from './store-helpers.js'
 
 /**
  * One muscle's volume range on top of the training style. A pinned muscle offers only its high end.
@@ -28,11 +28,11 @@ export function RangeEditSheet({ slug, close }) {
   const valid = validRangeEdit(slug, [low, high])
   const save = () => {
     if (!valid) return
-    update(s => setVolumeRange(s, slug, valid))
+    useStore.getState().update(s => setVolumeRange(s, slug, valid))
     close()
   }
   const useStyle = () => {
-    update(s => setVolumeRange(s, slug, styleRange))
+    useStore.getState().update(s => setVolumeRange(s, slug, styleRange))
     close()
   }
   return <>
@@ -59,12 +59,12 @@ function VolumeRangesSheet() {
   const edits = hasRangeEdits(st)
   const pickStyle = next => {
     if (next === style) return
-    if (!edits) { update(s => switchTrainingStyle(s, next)); return }
+    if (!edits) { useStore.getState().update(s => switchTrainingStyle(s, next)); return }
     confirmSheet({
       title: t('Switch to {0}?', trainingStyleName(next)),
       message: t('Switching style clears your edited volume ranges.'),
       confirmText: t('Switch style'),
-      onConfirm: () => update(s => switchTrainingStyle(s, next)),
+      onConfirm: () => useStore.getState().update(s => switchTrainingStyle(s, next)),
     })
   }
   return <>
@@ -76,13 +76,13 @@ function VolumeRangesSheet() {
       {RANGED_MUSCLES.map(slug => {
         const { range, edited } = volumeRangeOf(st, slug)
         return <Row key={slug} title={t(MUSCLE_NAME[slug])} value={t('{0} to {1}', range[0], range[1])} accessory="chevron"
-          onClick={() => ui().openSheet(close => <RangeEditSheet slug={slug} close={close} />)}>
+          onClick={() => useUI.getState().openSheet(close => <RangeEditSheet slug={slug} close={close} />)}>
           {edited && <span className="tag">{t('edited')}</span>}
         </Row>
       })}
     </Section>
-    {edits && <><div className="gap8" /><Button variant="ghost" onClick={() => update(clearVolumeRanges)}>{t('Back to the style’s ranges')}</Button></>}
+    {edits && <><div className="gap8" /><Button variant="ghost" onClick={() => useStore.getState().update(clearVolumeRanges)}>{t('Back to the style’s ranges')}</Button></>}
   </>
 }
 /** Opens the training style and volume range editor. */
-export const volumeRangesSheet = () => ui().openSheet(() => <VolumeRangesSheet />)
+export const volumeRangesSheet = () => useUI.getState().openSheet(() => <VolumeRangesSheet />)

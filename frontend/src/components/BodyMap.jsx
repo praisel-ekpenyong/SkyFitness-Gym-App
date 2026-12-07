@@ -1,6 +1,23 @@
 import { useEffect, useState } from 'react'
 import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../lib/muscles.js'
+import { STRENGTH_FLOOR, FATIGUE_THRESHOLD_READY, FATIGUE_THRESHOLD_FATIGUED } from '../lib/recovery.js'
 import { t } from '../lib/i18n.js'
+
+export const FATIGUE_LEVELS = [
+  { at: 0, level: 0 },
+  { at: 0.15, level: 1 },
+  { at: FATIGUE_THRESHOLD_READY, level: 2 },
+  { at: 0.4, level: 3 },
+  { at: FATIGUE_THRESHOLD_FATIGUED, level: 4, exclusive: true },
+]
+
+export const STRENGTH_LEVELS = [
+  { at: STRENGTH_FLOOR, level: 0 },
+  { at: 0.625, level: 1 },
+  { at: 0.75, level: 2 },
+  { at: 0.875, level: 3 },
+  { at: 1, level: 4 },
+]
 
 
 let CACHE = null

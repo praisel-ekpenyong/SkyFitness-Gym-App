@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtSigned, fmtVol, fmtDur, durPart } from '../lib/format.js'
 import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
@@ -24,7 +25,6 @@ import { SessionMuscleDistribution } from '../components/SessionMuscleDistributi
 import { t } from '../lib/i18n.js'
 import { confirmSheet } from './confirm.jsx'
 import { dayOverrideSheet } from './schedule.jsx'
-import { update, ui, toast } from './store-helpers.js'
 
 /** @typedef {import('../lib/types.js').Workout} Workout */
 
@@ -111,9 +111,9 @@ export function WorkoutDetail({ w, close }) {
           confirmText: t('Delete'),
           danger: true,
           onConfirm: () => {
-            update(s => { deleteWorkout(s, w.id) })
+            useStore.getState().update(s => { deleteWorkout(s, w.id) })
             close()
-            toast(t('Workout deleted'))
+            useUI.getState().toast(t('Workout deleted'))
           },
         })}
       >
@@ -122,7 +122,7 @@ export function WorkoutDetail({ w, close }) {
     </>
   )
 }
-export const workoutDetailSheet = w => ui().openSheet(close => <WorkoutDetail w={w} close={close} />)
+export const workoutDetailSheet = w => useUI.getState().openSheet(close => <WorkoutDetail w={w} close={close} />)
 
 export function Calendar({ start, close }) {
   const st = useStore(s => s.S)
@@ -151,7 +151,7 @@ export function Calendar({ start, close }) {
           if (!ws) { close(); dayOverrideSheet(iso); return }
           if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
           close()
-          ui().openSheet(c2 => (
+          useUI.getState().openSheet(c2 => (
             <>
               <h3>{fmtDate(iso, true)}</h3>
               <div className="list">
@@ -225,7 +225,7 @@ export function Calendar({ start, close }) {
   )
 }
 /** Opens the monthly calendar sheet starting at the given date. */
-export const calendarSheet = start => ui().openSheet(close => <Calendar start={start} close={close} />)
+export const calendarSheet = start => useUI.getState().openSheet(close => <Calendar start={start} close={close} />)
 
 export function RecapSheet({ start, close }) {
   const st = useStore(s => s.S)
@@ -330,7 +330,7 @@ export function RecapSheet({ start, close }) {
  *
  * @param {string} start Any date in the month to show.
  */
-export const recapSheet = (start) => ui().openSheet(close => <RecapSheet start={start} close={close} />)
+export const recapSheet = (start) => useUI.getState().openSheet(close => <RecapSheet start={start} close={close} />)
 
 export function WorkoutRow({ w, onClick }) {
   const st = useStore(s => s.S)

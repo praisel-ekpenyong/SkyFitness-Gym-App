@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtSigned, fmtVol } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { recordWeighIn, deleteWeighIn, latestWeighIn, weighIns } from '../lib/bodyweight.js'
@@ -9,7 +10,6 @@ import { nav } from '../platform/nav.js'
 import Icon from '../components/Icon.jsx'
 import { Button, NumberField } from '../components/ui.jsx'
 import { confirmSheet } from './confirm.jsx'
-import { S, update, ui, toast } from './store-helpers.js'
 
 const W_LO = 1
 const W_STEP = 0.1
@@ -46,14 +46,14 @@ function WeighInSheet({ required, onDone, close }) {
   const latest = latestWeighIn(st)
   const [v, setV] = useState(latest ? latest.w : 70)
   const save = () => {
-    if (!round1(v || 0)) { toast(t('Enter a valid weight')); return }
+    if (!round1(v || 0)) { useUI.getState().toast(t('Enter a valid weight')); return }
     const n = clampW(v, unit)
-    update(s => { recordWeighIn(s, { d: todayISO(), w: n, t: Date.now() }) })
+    useStore.getState().update(s => { recordWeighIn(s, { d: todayISO(), w: n, t: Date.now() }) })
     close()
-    if (onDone) onDone(n); else toast(t('Weight saved'))
+    if (onDone) onDone(n); else useUI.getState().toast(t('Weight saved'))
   }
   const recent = [...weighIns(st)].reverse().slice(0, 3)
-  const delEntry = d => update(s => { deleteWeighIn(s, d) })
+  const delEntry = d => useStore.getState().update(s => { deleteWeighIn(s, d) })
   return (
     <>
       <h3>{required ? t('Quick check-in') : t('Log body weight')}</h3>
@@ -111,12 +111,12 @@ function WeighInSheet({ required, onDone, close }) {
  * @param {{ required?: boolean, onDone?: (w: number | null) => void }} [opts] Sheet options.
  */
 export function weighInSheet(opts = {}) {
-  const h = ui().openSheet(close => <WeighInSheet {...opts} close={close} />, { locked: !!opts.required })
+  const h = useUI.getState().openSheet(close => <WeighInSheet {...opts} close={close} />, { locked: !!opts.required })
   return h
 }
 
 function GoalSheet({ close }) {
-  const st = S()
+  const st = useStore.getState().S
   const latest = latestWeighIn(st)
   const [v, setV] = useState(st.targetW || (latest ? latest.w : 70))
   return (
@@ -128,12 +128,12 @@ function GoalSheet({ close }) {
       <WeightInput value={v} setValue={setV} unit={st.unit} label={t('Goal weight')} />
       <div className="gap16" />
       <Button variant="primary" onClick={() => {
-        if (!round1(v || 0)) { toast(t('Enter a valid weight')); return }
+        if (!round1(v || 0)) { useUI.getState().toast(t('Enter a valid weight')); return }
         const n = clampW(v, st.unit)
-        update(s => { s.targetW = n })
+        useStore.getState().update(s => { s.targetW = n })
         close()
-        const b = latestWeighIn(S())
-        toast(b ? t('Goal set: {0} ({1})', fmtVol(n, st.unit), t('{0} to go', fmtNum(Math.abs(n - b.w)))) : t('Goal set: {0}', fmtVol(n, st.unit)))
+        const b = latestWeighIn(useStore.getState().S)
+        useUI.getState().toast(b ? t('Goal set: {0} ({1})', fmtVol(n, st.unit), t('{0} to go', fmtNum(Math.abs(n - b.w)))) : t('Goal set: {0}', fmtVol(n, st.unit)))
       }}>
         {t('Save goal')}
       </Button>
@@ -144,7 +144,7 @@ function GoalSheet({ close }) {
             title: t('Delete goal?'),
             confirmText: t('Delete'),
             danger: true,
-            onConfirm: () => { update(s => { s.targetW = null }); close(); toast(t('Goal deleted')) },
+            onConfirm: () => { useStore.getState().update(s => { s.targetW = null }); close(); useUI.getState().toast(t('Goal deleted')) },
           })}>
             {t('Delete goal')}
           </Button>
@@ -155,4 +155,4 @@ function GoalSheet({ close }) {
 }
 
 /** Opens the target-weight sheet. */
-export const goalSheet = () => ui().openSheet(close => <GoalSheet close={close} />)
+export const goalSheet = () => useUI.getState().openSheet(close => <GoalSheet close={close} />)

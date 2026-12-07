@@ -1,11 +1,11 @@
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { exCount } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { nav } from '../platform/nav.js'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import { exConfigSheet } from './exercise-config.jsx'
-import { ui, toast } from './store-helpers.js'
 
 function AddToRoutine({ ex, close }) {
   const st = useStore(s => s.S)
@@ -31,7 +31,7 @@ function AddToRoutine({ ex, close }) {
         exId: ex.id,
         target: cfg,
       })
-      toast(t('“{0}” added to {1}', ex.n, routineName))
+      useUI.getState().toast(t('“{0}” added to {1}', ex.n, routineName))
       if (isNew && targetRoutineId) nav('/plan/r/' + targetRoutineId)
     }, routine: isNew ? null : st.routines.find(x => x.id === rid) })
   }
@@ -50,4 +50,4 @@ function AddToRoutine({ ex, close }) {
   </>
 }
 /** Opens the add-to-routine picker for the given exercise. */
-export const addToRoutineSheet = ex => ui().openSheet(close => <AddToRoutine ex={ex} close={close} />)
+export const addToRoutineSheet = ex => useUI.getState().openSheet(close => <AddToRoutine ex={ex} close={close} />)

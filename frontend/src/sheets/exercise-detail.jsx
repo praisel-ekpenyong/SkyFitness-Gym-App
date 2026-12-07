@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { fmtVol, sentenceCase } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
@@ -17,7 +18,6 @@ import { strengthLevelOf } from '../lib/strength-level.js'
 import { ExerciseStrengthLine } from '../components/StrengthLine.jsx'
 import { addToRoutineSheet } from './add-to-routine.jsx'
 import { customExSheet, deleteCustomEx } from './custom-exercise.jsx'
-import { update, ui } from './store-helpers.js'
 
 /** @typedef {import('../lib/types.js').CustomExercise} CustomExercise */
 
@@ -75,7 +75,7 @@ export function ExerciseDetail({ ex, close }) {
         className={'iconbtn bare' + (isFav ? ' on-ss' : '')}
         aria-label={isFav ? t('Remove from favorites') : t('Add to favorites')}
         onClick={() => {
-          update(s => { catalogueWrites.toggleFavorite(s, ex.id) })
+          useStore.getState().update(s => { catalogueWrites.toggleFavorite(s, ex.id) })
         }}
       >
         <Icon name={isFav ? 'starFill' : 'star'} />
@@ -104,4 +104,4 @@ export function ExerciseDetail({ ex, close }) {
     {steps.length > 0 && <><h4 className="sec">{t('How to')}</h4><ol className="steps-list">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol></>}
   </>
 }
-export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
+export const exerciseDetailSheet = ex => useUI.getState().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
