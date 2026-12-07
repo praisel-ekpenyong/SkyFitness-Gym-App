@@ -1,6 +1,5 @@
-// @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest'
-import { sanitizeDisplayName } from './useStore.js'
+import { sanitizeDisplayName } from './display-name.js'
 
 describe('sanitizeDisplayName', () => {
   it('returns null for nullish or empty values', () => {

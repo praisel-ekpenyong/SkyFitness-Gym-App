@@ -122,7 +122,7 @@ export const customExSheet = (existing, onDone, prefill) => ui().openSheet(close
  * @param {Function} afterDelete Runs after deletion.
  */
 export function deleteCustomEx(ex, afterDelete) {
-  if (S().active?.entries.some(e => e.id === ex.id)) { toast(t('Finish your current workout first')); return }
+  if (catalogueWrites.isUsedByActiveWorkout(S(), ex.id)) { toast(t('Finish your current workout first')); return }
   let res = null
   confirmSheet({
     title: t('Delete “{0}”?', ex.n),
