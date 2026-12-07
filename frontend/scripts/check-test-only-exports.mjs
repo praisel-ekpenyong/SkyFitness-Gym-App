@@ -207,19 +207,24 @@ function recordUsage(usageByFile, target, isTest, names, star) {
   for (const n of names) bucket.add(n)
 }
 
-function summarizeTestOnly(exportsByFile, usageByFile) {
-  const actual = {}
+function summarize(exportsByFile, usageByFile) {
+  const testOnly = {}
+  const unimported = {}
   for (const [rel, ex] of [...exportsByFile.entries()].toSorted((a, b) => a[0].localeCompare(b[0]))) {
     const rec = usageByFile.get(rel)
-    if (!rec) continue
-    const testOnly = [...ex].toSorted().filter(name => {
-      const inNonTest = rec.nonTestStar || rec.nonTestNames.has(name)
-      const inTest = rec.testStar || rec.testNames.has(name)
-      return !inNonTest && inTest
-    })
-    if (testOnly.length) actual[rel] = testOnly
+    const orphans = []
+    const testNames = []
+    for (const name of [...ex].toSorted()) {
+      const inNonTest = rec && (rec.nonTestStar || rec.nonTestNames.has(name))
+      const inTest = rec && (rec.testStar || rec.testNames.has(name))
+      if (inNonTest) continue
+      if (inTest) testNames.push(name)
+      else orphans.push(name)
+    }
+    if (testNames.length) testOnly[rel] = testNames
+    if (orphans.length) unimported[rel] = orphans
   }
-  return actual
+  return { testOnly, unimported }
 }
 
 function analyze(root) {
@@ -243,30 +248,34 @@ function analyze(root) {
     }
   }
 
-  return summarizeTestOnly(exportsByFile, usageByFile)
+  return summarize(exportsByFile, usageByFile)
 }
 
-function compare(actual, recorded) {
+const SECTIONS = {
+  testOnly: { label: 'only imported by tests', fix: "Test through the module's public seam or drop the export." },
+  unimported: { label: 'imported by no file', fix: 'Drop the export, or import it where it is used.' },
+}
+
+function compareSection(section, actual, recorded) {
+  const { label, fix } = SECTIONS[section]
   const problems = []
   for (const [path, names] of Object.entries(actual)) {
     const allowed = new Set(recorded[path] ?? [])
     for (const name of names) {
-      if (!allowed.has(name)) {
-        problems.push(`${path}: export '${name}' is only imported by tests. Test through the module's public seam or drop the export.`)
-      }
+      if (!allowed.has(name)) problems.push(`${path}: export '${name}' is ${label}. ${fix}`)
     }
   }
   for (const [path, recordedNames] of Object.entries(recorded)) {
     const actualSet = new Set(actual[path] ?? [])
     const stale = recordedNames.filter(name => !actualSet.has(name))
     if (stale.length) {
-      problems.push(`${path}: test-only exports baseline is stale (${stale.join(', ')}). Run npm run lint:exports:baseline to lower it.`)
+      problems.push(`${path}: ${section} exports baseline is stale (${stale.join(', ')}). Run npm run lint:exports:baseline to lower it.`)
     }
   }
   return problems
 }
 
-function lowerBaseline(actual, recorded) {
+function lowerSection(actual, recorded) {
   const next = {}
   for (const path of Object.keys(recorded).toSorted()) {
     const actualSet = new Set(actual[path] ?? [])
@@ -276,14 +285,23 @@ function lowerBaseline(actual, recorded) {
   return next
 }
 
+// A baseline without an `unimported` section has never recorded one: --write seeds it
+// once from the tree, and every later --write only lowers it.
+function nextBaseline(actual, recorded) {
+  return {
+    testOnly: lowerSection(actual.testOnly, recorded.testOnly ?? {}),
+    unimported: recorded.unimported ? lowerSection(actual.unimported, recorded.unimported) : actual.unimported,
+  }
+}
+
 const root = resolve(option('--root') ?? frontend)
 const baselineFile = join(root, 'test-only-exports-baseline.json')
 let recorded = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')) : {}
 const actual = analyze(root)
 if (process.argv.includes('--write')) {
-  recorded = lowerBaseline(actual, recorded)
+  recorded = nextBaseline(actual, recorded)
   writeFileSync(baselineFile, JSON.stringify(recorded, null, 2) + '\n')
 }
-const problems = compare(actual, recorded)
+const problems = Object.keys(SECTIONS).flatMap(section => compareSection(section, actual[section], recorded[section] ?? {}))
 for (const p of problems) process.stderr.write(`${p}\n`)
 process.exit(problems.length ? 1 : 0)

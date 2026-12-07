@@ -18,9 +18,10 @@ function project(files, baseline = {}) {
     mkdirSync(dirname(full), { recursive: true })
     writeFileSync(full, content)
   }
-  if (baseline !== undefined) {
-    writeFileSync(join(root, 'test-only-exports-baseline.json'), JSON.stringify(baseline, null, 2) + '\n')
-  }
+  // A flat baseline is the test-only section; pass { testOnly, unimported } for both.
+  const sections = 'testOnly' in baseline || 'unimported' in baseline ? baseline : { testOnly: baseline }
+  const full = { testOnly: {}, unimported: {}, ...sections }
+  writeFileSync(join(root, 'test-only-exports-baseline.json'), JSON.stringify(full, null, 2) + '\n')
   return root
 }
 
@@ -91,7 +92,7 @@ describe('check-test-only-exports', () => {
       }, { 'src/lib/math.js': ['a', 'b'], 'src/lib/gone.js': ['old'] })
       const r = check('--write')
       expect(r.code).toBe(0)
-      expect(baseline()).toEqual({ 'src/lib/math.js': ['b'] })
+      expect(baseline().testOnly).toEqual({ 'src/lib/math.js': ['b'] })
       expect(check().code).toBe(0)
     })
 
@@ -102,7 +103,7 @@ describe('check-test-only-exports', () => {
       }, { 'src/lib/math.js': ['a'] })
       const r = check('--write')
       expect(r.code).toBe(1)
-      expect(baseline()).toEqual({ 'src/lib/math.js': ['a'] })
+      expect(baseline().testOnly).toEqual({ 'src/lib/math.js': ['a'] })
     })
   })
 
@@ -153,7 +154,7 @@ describe('check-test-only-exports', () => {
     const r = check()
     expect(r.code).toBe(1)
     expect(r.out).toContain("'testOnly'")
-    expect(r.out).not.toContain("'unreferenced'")
+    expect(r.out).toContain("'unreferenced'")
     expect(r.out).not.toContain("'prod'")
   })
 
@@ -167,6 +168,53 @@ describe('check-test-only-exports', () => {
     expect(r.code).toBe(1)
     expect(r.out).toContain("'testOnly'")
     expect(r.out).not.toContain("'save'")
+  })
+
+  describe('unimported exports', () => {
+    const files = {
+      'src/lib/math.js': 'export const used = 1\nexport const orphan = 2\n',
+      'src/views/App.jsx': "import { used } from '../lib/math.js'\nvoid used\n",
+    }
+
+    it('fails an export no file imports', () => {
+      project(files)
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain("'orphan'")
+      expect(r.out).toContain('imported by no file')
+      expect(r.out).not.toContain("'used'")
+    })
+
+    it('fails an export that loses its last importer', () => {
+      project({
+        ...files,
+        'src/views/App.jsx': "import { used, orphan } from '../lib/math.js'\nvoid [used, orphan]\n",
+      })
+      expect(check().code).toBe(0)
+      writeFileSync(join(root, 'src/views/App.jsx'), "import { used } from '../lib/math.js'\nvoid used\n")
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain("'orphan'")
+    })
+
+    it('passes a baselined unimported export and flags it as stale once imported', () => {
+      project(files, { unimported: { 'src/lib/math.js': ['orphan'] } })
+      expect(check().code).toBe(0)
+      writeFileSync(join(root, 'src/views/App.jsx'), "import { used, orphan } from '../lib/math.js'\nvoid [used, orphan]\n")
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('stale')
+    })
+
+    it('--write seeds a missing unimported section once, then only lowers it', () => {
+      project(files)
+      writeFileSync(join(root, 'test-only-exports-baseline.json'), JSON.stringify({ testOnly: {} }))
+      expect(check('--write').code).toBe(0)
+      expect(baseline().unimported).toEqual({ 'src/lib/math.js': ['orphan'] })
+      writeFileSync(join(root, 'src/lib/math.js'), 'export const used = 1\nexport const orphan = 2\nexport const fresh = 3\n')
+      expect(check('--write').code).toBe(1)
+      expect(baseline().unimported).toEqual({ 'src/lib/math.js': ['orphan'] })
+    })
   })
 
   it('passes the real tree', () => {
