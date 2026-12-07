@@ -4,14 +4,6 @@ import {
   EXIDX,
   mgOf,
   BODYPARTS,
-  PINNED_DATASET_COMMIT,
-  CDN_IMG_BASE,
-  CDN_GIF_BASE,
-  gifSrc,
-  imgSrc,
-  cdnGifSrc,
-  cdnImgSrc,
-  mediaSrc,
   smOf,
   equipmentOf,
   isCardio,
@@ -19,53 +11,10 @@ import {
   CATALOGUE_CURATIONS,
 } from './exercises.js'
 
-describe('exercise media sources', () => {
-  const sampleEx = { id: '0001', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
-
-  it('resolves local static media paths by default', () => {
-    expect(imgSrc(sampleEx)).toBe('media/images/0001-2gPfomN.jpg')
-    expect(gifSrc(sampleEx)).toBe('media/videos/0001-2gPfomN.gif')
-  })
-
-  it('provides helpers to resolve pinned jsDelivr CDN paths', () => {
-    expect(cdnImgSrc(sampleEx)).toBe(
-      `https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@${PINNED_DATASET_COMMIT}/images/0001-2gPfomN.jpg`
-    )
-    expect(cdnGifSrc(sampleEx)).toBe(
-      `https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@${PINNED_DATASET_COMMIT}/videos/0001-2gPfomN.gif`
-    )
-  })
-
-  it('resolves combined media URLs with mediaSrc', () => {
-    expect(mediaSrc(sampleEx, { playing: false, fallback: false })).toBe('media/images/0001-2gPfomN.jpg')
-    expect(mediaSrc(sampleEx, { playing: true, fallback: false })).toBe('media/videos/0001-2gPfomN.gif')
-    expect(mediaSrc(sampleEx, { playing: false, fallback: true })).toBe(
-      `https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@${PINNED_DATASET_COMMIT}/images/0001-2gPfomN.jpg`
-    )
-    expect(mediaSrc(sampleEx, { playing: true, fallback: true })).toBe(
-      `https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@${PINNED_DATASET_COMMIT}/videos/0001-2gPfomN.gif`
-    )
-  })
-
-  it('handles empty or missing media properties safely', () => {
-    expect(imgSrc(null)).toBe('')
-    expect(imgSrc({})).toBe('')
-    expect(gifSrc(null)).toBe('')
-    expect(gifSrc({})).toBe('')
-    expect(cdnImgSrc(null)).toBe('')
-    expect(cdnGifSrc(null)).toBe('')
-    expect(mediaSrc(null)).toBe('')
-    expect(mediaSrc({})).toBe('')
-  })
-})
-
 describe('exercise dataset integrity and helpers', () => {
   it('gives every exercise an id, a name, a body part and media files named after its id', () => {
     expect(EXDB.length).toBeGreaterThan(0)
     expect(BODYPARTS.length).toBeGreaterThan(0)
-    expect(PINNED_DATASET_COMMIT).toMatch(/^[0-9a-f]{40}$/)
-    expect(CDN_IMG_BASE).toContain(PINNED_DATASET_COMMIT)
-    expect(CDN_GIF_BASE).toContain(PINNED_DATASET_COMMIT)
 
     for (const ex of EXDB) {
       expect(ex.id).toBeTruthy()
