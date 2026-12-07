@@ -31,8 +31,14 @@ import { catalogueOf } from './catalogue.js'
 
 /** @returns {{ ok: false }} */
 const refused = () => ({ ok: false })
-/** @template T @param {T} [result] @returns {{ ok: true, result?: T }} */
-const applied = result => (result !== undefined ? { ok: true, result } : { ok: true })
+/**
+ * A command's `result` is a fresh copy, never a node of the draft. The store runs commands
+ * inside an Immer producer; a node handed out would be frozen in tests and live in the app
+ * (see the setAutoFreeze note in store/useStore.js), so a caller mutating it would pass
+ * the tests and corrupt state in the app.
+ * @template T @param {T} [result] @returns {{ ok: true, result?: T }}
+ */
+const applied = result => (result !== undefined ? { ok: true, result: structuredClone(result) } : { ok: true })
 
 /**
  * @param {Profile} S
