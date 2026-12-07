@@ -10,6 +10,6 @@ export const LOCAL_KEY = 'gym_state_v1'
  */
 export function fakeStorage({ read = async () => null } = {}) {
   const writes = []
-  const storage = createStorage({ sinks: [{ id: 'fake', read, write: snapshot => { writes.push(snapshot) } }] })
+  const storage = createStorage({ sinks: [{ id: 'fake', rank: 0, read, write: snapshot => { writes.push(snapshot) } }] })
   return { storage, writes }
 }

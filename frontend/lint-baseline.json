@@ -156,7 +156,6 @@
     "typescript/no-misused-promises": 1
   },
   "src/platform/storage.js": {
-    "eslint/complexity": 1,
     "typescript/no-floating-promises": 1
   },
   "src/platform/wakelock.js": {

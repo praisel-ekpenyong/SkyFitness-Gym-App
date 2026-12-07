@@ -18,7 +18,7 @@ beforeEach(() => {
   localStorage.clear()
   denial = null
   store = createStore(createStorage({
-    sinks: [{ id: 'fake', read: async () => null, write: () => {} }],
+    sinks: [{ id: 'fake', rank: 0, read: async () => null, write: () => {} }],
     localWrite: (key, value) => { if (denial) throw denial; localStorage.setItem(key, value) },
   }))
   store.setState({ S: freshProfile() })
