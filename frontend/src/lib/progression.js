@@ -1,4 +1,4 @@
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { repStep, isBodyweight } from './set-row.js'
 import {
   plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
@@ -510,7 +510,7 @@ function unclaimedEntry(workout, exId, slot, unit, catalogue) {
  */
 export function prefillPick(S, cfg, routineId, slot) {
   const unit = S.unit
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   /** @param {Entry | undefined} entry */
   const only = entry => (entry ? [entry] : [])
   /** @param {Workout} workout */
@@ -544,7 +544,7 @@ export function replacementPick(S, exId, routineId, slot) {
   if (current?.id === exId) return prefillPick(S, { ...current, id: exId }, routineId, slot)
   if (slotsOf(exId, slot).length === 1) return workout => entriesOf(workout, exId)
   const unit = profileUnit(S)
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const nextTargets = slot.targets.map((target, i) => (i === slot.index ? { id: exId } : target))
   const nextSlot = { targets: nextTargets, index: slot.index }
   return workout => {
@@ -583,7 +583,7 @@ function workoutsFor(S, exId, fallback, slot) {
   /** @type {WorkoutReading[]} */
   const out = []
   const targetUnit = profileUnit(S)
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   ;(S.workouts || []).forEach(w => {
     const entry = entryForSlot(w, exId, fallback, slot, targetUnit, catalogue)
     if (entry && workSets(entry).length) {
@@ -809,7 +809,7 @@ function greyskullPrescription({ policy, inc, unit, cfg, readings, last, deloadA
  * @returns {Judgement}
  */
 export function judgeNextPrescription(S, cfg, routine, slot) {
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const mode = plannedMode(cfg, catalogue)
   const policy = policyFor(cfg, routine, mode)
   if (policy === 'off') return POLICIES[policy].judge()
@@ -1246,7 +1246,7 @@ function evaluateWorkoutProgression(entry, state, reading) {
   const { prescription: p, cfg, unit, judged } = reading
   const routineId = reading.routineId
   const routine = (routineId ? state?.routines?.find(r => r.id === routineId) : null) || null
-  const catalogue = catalogueOf(state?.customEx)
+  const catalogue = catalogueOfProfile(state)
   const exName = catalogue.name({ id: entry.id })
   const policy = p.policy || policyFor(cfg, routine, plannedMode(cfg, catalogue))
 

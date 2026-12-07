@@ -5,7 +5,7 @@ import { selectStatsOverview, selectExerciseStats } from '../lib/stats-selectors
 import { fmtNum, fmtSigned, fmtVol } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 import { t } from '../lib/i18n.js'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { deltaTowardGoal } from '../lib/bodyweight.js'
@@ -466,7 +466,7 @@ export default function Stats() {
                 <div className="exercise-session-sets">
                   {p.sets.map((s, si) => (
                     <span key={si} className={si === p.record ? 'set-pill record' : 'set-pill'}>
-                      {setLabel(curEx, s, catalogueOf(S.customEx), p.targets[si])}
+                      {setLabel(curEx, s, catalogueOfProfile(S), p.targets[si])}
                     </span>
                   ))}
                 </div>

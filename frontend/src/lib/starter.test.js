@@ -17,7 +17,7 @@ describe('applyStarterPlan — the write seam', () => {
   it('guarantees referential integrity and valid defaults against the shipped exercise catalogue', () => {
     const S = { routines: [], week: {} }
     applyStarterPlan(S)
-    expect(S.routines.map(r => [r.name, r.emoji])).toEqual([['Push Day', 'barbell'], ['Pull Day', 'pullup'], ['Leg Day', 'legs']])
+    expect(S.routines.map(r => [r.name, r.icon])).toEqual([['Push Day', 'barbell'], ['Pull Day', 'pullup'], ['Leg Day', 'legs']])
     S.routines.forEach(routine => {
       expect(routine.ex.length).toBeGreaterThanOrEqual(5)
       routine.ex.forEach(e => {
@@ -45,7 +45,7 @@ describe('applyStarterPlan — the write seam', () => {
       expect(e).toEqual({ id: e.id, sets: e.sets, reps: e.reps, weight: 0, mode: 'reps', rowId: expect.any(String) })
     })
     expect(new Set(S.routines.flatMap(r => r.ex.map(e => e.rowId))).size).toBe(S.routines.flatMap(r => r.ex).length)
-    expect(S.routines.map(r => [r.name, r.emoji])).toEqual([['Push Day', 'barbell'], ['Pull Day', 'pullup'], ['Leg Day', 'legs']])
+    expect(S.routines.map(r => [r.name, r.icon])).toEqual([['Push Day', 'barbell'], ['Pull Day', 'pullup'], ['Leg Day', 'legs']])
   })
 
   it('boots cleanly on a missing routines list, the way a draft store can arrive', () => {

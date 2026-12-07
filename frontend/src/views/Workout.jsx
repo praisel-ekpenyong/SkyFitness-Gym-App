@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { nav } from '../platform/nav.js'
 import { useStore, actActive } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
 import { setLabel } from '../lib/set-label.js'
@@ -44,7 +44,7 @@ function StartChooser() {
     {others.length > 0 && <><h2 className="sec">{t('Other routines')}</h2>
       <div className="list">{others.map(r => <div key={r.id} className="item pad" role="button" tabIndex={0} onClick={() => startFlow(r.id)}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startFlow(r.id) } }}>
-        <span className="lrow-i"><Icon name={glyphOf(r.emoji, ICON_NAMES)} /></span>
+        <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
         <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
         <span className="tag">{t('Start')}</span></div>)}</div></>}
     <div className="gap12" />
@@ -66,7 +66,7 @@ function Elapsed({ start }) {
  * @param {object} props
  * @param {number} props.entryIdx
  * @param {ReturnType<typeof activeEntriesView>[number]} props.entryView
- * @param {ReturnType<typeof catalogueOf>} props.catalogue
+ * @param {import('../lib/catalogue.js').Catalogue} props.catalogue
  * @param {boolean} [props.compact]
  * @param {boolean} [props.isCurrent]
  * @param {boolean} [props.arrived]
@@ -227,7 +227,7 @@ function NextLabel({ name }) {
 
 function ActiveWorkout() {
   const S = useStore(s => s.S)
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = useCatalogue()
   const startRest = useUI(s => s.startRest)
   const resting = useUI(s => !!s.timer)
   const holding = useUI(s => !!s.work)
