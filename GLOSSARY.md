@@ -102,7 +102,8 @@ _Avoid_: auxiliary muscle, helper muscle
 The 21 canonical anatomical muscle groups (matching the muscle map) plus cardio, used to filter exercises in the library and exercise pickers, plus a Shoulders chip that matches any of the three shoulder heads. The custom-exercise muscle picker offers the 21 and cardio, without the Shoulders chip.
 
 **Body part**:
-The coarse grouping of catalogue exercises (chest, back, waist…); also the fallback muscle mapping for customs that name no muscles.
+The coarse grouping of catalogue exercises (chest, back, waist…); also the fallback muscle mapping for customs that name no muscles — the part's main muscle becomes the exercise's Primary muscle and the part's others its Secondary muscles, weighted like any exercise, not spread fractionally across them.
+_Avoid_: reading a body part as a partial credit split between several muscles
 
 **Unknown exercise**:
 The placeholder for an id that resolves to nothing — a deleted custom, a foreign dataset. Rendered, removable, never fatal.
@@ -142,6 +143,10 @@ _Avoid_: history cache, remembered weights
 **Week streak**:
 Weeks trained in a row. A week counts when it holds a Workout with at least one performed Work set. The current week stays open until it ends; any earlier week without a counted Workout breaks the streak. Nothing covers a missed week and there is no setting. Recomputed from the Training log on every read.
 _Avoid_: weekly streak, streak alone (a Run is not a streak), freeze
+
+**Trained day**:
+A day holding a Workout with at least one performed Work set — the predicate a counted Week streak uses. The Calendar dot, the Home card and the Stats count of active days all read it, so a warm-up-only day is not a Trained day. In lifter-facing UI the Stats tile presents the count as "Active days".
+_Avoid_: training day, workout day (that is a day the reminder has something scheduled)
 
 **Entry**:
 One exercise within a routine or a workout; holds its sets.
