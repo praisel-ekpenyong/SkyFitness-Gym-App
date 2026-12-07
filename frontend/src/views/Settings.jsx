@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useStore, hasData } from '../store/useStore.js'
 import { DEF, validateBackup } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
-import { ACCENTS } from '../lib/format.js'
+import { ACCENT_KEYS } from '../lib/format.js'
+import { ACCENT_HEX } from '../components/accent-colors.js'
 import { todayISO, localTZ } from '../lib/dates.js'
 import { effortOf } from '../lib/effort.js'
 import { switchUnit } from '../lib/units.js'
@@ -142,11 +143,11 @@ export default function Settings() {
       <div className="lrow accent-row">
         <span className="lrow-t" id="accent-label">{t('Accent color')}</span>
         <div className="swatches" role="radiogroup" aria-labelledby="accent-label">
-          {Object.entries(ACCENTS).map(([k, c]) => {
+          {ACCENT_KEYS.map(k => {
             const on = (S.accent || 'lime') === k
             return (
               <button key={k} className={'swatch' + (on ? ' on' : '')}
-                style={{ background: c }} onClick={() => update(s => { s.accent = k })}
+                style={{ background: ACCENT_HEX[k] }} onClick={() => update(s => { s.accent = k })}
                 role="radio" aria-checked={on}
                 aria-label={t('Accent {0}', k)} />
             )

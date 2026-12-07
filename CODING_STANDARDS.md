@@ -86,6 +86,7 @@ recorded count above the real count), so a fix has to lower the file too.
 | oxlint | `frontend/lint-baseline.json` (count per file per rule, rule as oxlint reports it, e.g. `react-hooks/exhaustive-deps`) | `npm run lint:baseline` (`frontend/scripts/check-lint-baseline.mjs --write`), which lowers counts and never raises one |
 | Custom checks | `*-allowlist.json`, `{ "path": { "count": N, "reason": "..." } }` | by hand, with a reason |
 | Test-only `lib/` exports | `frontend/test-only-exports-baseline.json` (exported symbol names per file) | `npm run lint:exports:baseline` (`frontend/scripts/check-test-only-exports.mjs --write`), which lowers entries and never adds one |
+| Disallowed "session" names | `frontend/session-names-baseline.json` (identifier count per file) | `npm run lint:session-names:baseline` (`frontend/scripts/check-session-names.mjs --write`), which lowers counts and never raises one |
 | tsc | `frontend/tsc-baseline.json` (error count per file) | `npm run typecheck:baseline` |
 
 Every check script has a fixture that must fail, so the check cannot rot into
@@ -137,8 +138,21 @@ result.
 ### Failures stay on the result
 
 A refused command returns `{ ok: false, effects: [] }`. Callers branch on `ok`.
-An unknown `command.type` throws from `act`. A `hold:start` with no `send`
-throws from `runEffects`.
+An unknown `command.type` throws from `act`. A `hold:start` or `open-finish`
+with no `send` throws from `runEffects`.
+
+### A command sent after a sheet waits on the user carries a pin
+
+A sheet that names an Entry by position and then waits on the lifter (a confirm,
+a picker, a config form, a typed note) sends its command with `pin: pinOf(active,
+entry)`, taken when the flow starts. `act` refuses a pinned command whose workout
+id or layout counter no longer matches and changes nothing. The sheet closes and
+toasts "The workout changed. Try again." Commands sent at once, or reading live
+state (remove exercise, edit-workout moves, Discard), stay unpinned.
+
+**Runs:** `frontend/src/views/Workout.pin.test.jsx` refuses each sheet-launched
+command (`replaceExercise`, `note`) after the layout moves; `act`'s side is
+covered in `frontend/src/lib/active-workout.test.js`.
 
 ### A command's result is a fresh object
 
@@ -388,6 +402,14 @@ mirrors to IndexedDB (`sky-state` database) via `platform/storage.js` on an
 Capacitor build additionally mirrors state to a native JSON file
 (`platform/mobile.js`).
 All debounced writes are immediately flushed on `visibilitychange -> hidden`.
+Exception: none.
+
+### Vocabulary renames keep an alias and an upgrade step
+
+Renaming a muscle slug or a body part (`BODY_PARTS` in `lib/body-parts.js`)
+means adding an alias for the old name and a Profile upgrade step that moves
+stored data over, never a bare rename. A bare rename silently drops a lifter's
+edited volume ranges, which are keyed by the old name.
 Exception: none.
 
 ### Default decides
@@ -961,6 +983,7 @@ names every one:
 | oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->13 hits in 9 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->12 hits in 11 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits. Failing fixture: `check-lint-baseline.test.mjs` with a floating promise | `no-unsafe-*`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
 | `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->46 hits in 23 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-`lib/`-only exports |
+| `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |
 | Babel and CI | `babel-plugin-react-compiler` (done, #122), `@babel/core` pinned to 7.x with `scripts/compiler-coverage.test.mjs` guarding against silent compiler skips, `npm run test:fatigue-probe`, `npm run build`, and the `React Doctor` floor (`frontend/react-doctor-floor.json`, checked by `frontend/scripts/check-react-doctor-floor.mjs` with its failing fixture in `npm test`) | |
 | Doc count claims | `CODING_STANDARDS.md` and `docs/TESTING_STANDARDS.md`: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |
 
