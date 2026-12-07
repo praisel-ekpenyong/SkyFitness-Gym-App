@@ -256,7 +256,7 @@ export function primaryMuscleOf(exercise) {
 /** @param {MuscleSource | null | undefined} exercise @returns {string} */
 export function primaryMuscleName(exercise) {
   const primary = primaryMuscleOf(exercise)
-  if (primary) return muscleName(primary)
+  if (primary && Object.hasOwn(MUSCLE_NAME, primary)) return muscleName(primary)
   const c = exercise && typeof exercise === 'object' ? /** @type {CustomExercise} */ (exercise) : null
   return (c && (c.tg || c.bp)) || ''
 }
