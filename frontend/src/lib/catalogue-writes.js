@@ -19,12 +19,22 @@ export function toggleFavorite(S, id) {
 }
 
 /**
+ * Whether the Active workout holds an entry for this exercise.
+ * @param {Profile} S
+ * @param {string} id
+ * @returns {boolean}
+ */
+export function isUsedByActiveWorkout(S, id) {
+  return !!S.active?.entries?.some(e => e.id === id)
+}
+
+/**
  * @param {Profile} S
  * @param {CustomExercise} ex
  * @returns {{ ok: boolean, reason: string | null }}
  */
 export function deleteCustomEx(S, ex) {
-  if (S.active?.entries?.some(e => e.id === ex.id)) return { ok: false, reason: 'active' }
+  if (isUsedByActiveWorkout(S, ex.id)) return { ok: false, reason: 'active' }
   ;(S.workouts || []).forEach(w => (w.entries || []).forEach(e => {
     if (e.id === ex.id && !e.muscleSnapshot?.n && !e.n) e.n = ex.n
   }))
