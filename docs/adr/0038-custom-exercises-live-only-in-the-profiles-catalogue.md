@@ -12,7 +12,7 @@ Tickets #293 and #294 added `catalogueOf(customEx)` in `lib/catalogue.js` and mo
 
 `registerCustom` is deleted. `EXIDX` holds only the built-in exercises and is frozen when the module loads. Custom exercises exist only in the catalogue derived from a Profile's `customEx`, `catalogueOf(customEx)`, memoized on that array's reference. Writes to `customEx` replace the array, so a changed list never reuses an old catalogue.
 
-The store no longer has an exercise step: load, save, Restore and cross-tab sync set `S`, and every screen reads `catalogueOf(S.customEx)`. `isCardio` and `isBodyweightEq` take an exercise, not an id; the catalogue resolves ids.
+The store no longer has an exercise step: load, save, Restore and cross-tab sync set `S`, and every screen reads the Catalogue through `useCatalogue()` (React) or `catalogueOfProfile(S)` (everything else), both built on `catalogueOf(customEx)`; a guard test (`catalogue-reads.test.js`) keeps app code from naming `catalogueOf` or `customEx` itself (#374). `isCardio` and `isBodyweightEq` take an exercise, not an id; the catalogue resolves ids.
 
 ## Considered Options
 

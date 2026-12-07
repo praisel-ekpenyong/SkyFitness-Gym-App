@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueOfProfile, exerciseFor, catalogueOf } from './catalogue.js'
+import { catalogueOf, catalogueOfProfile, exerciseFor } from './catalogue.js'
 import { EXDB, EXIDX } from './exercises.js'
 
 const BUILT_IN = EXDB[0].id
