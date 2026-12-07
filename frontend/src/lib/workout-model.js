@@ -208,20 +208,20 @@ export function sessionProgress(A) {
 }
 
 /**
- * Resolve the replaced slot from an active-session entry list, a `Slot`, or an index into the Routine or Active workout.
+ * Resolve the replaced slot from an active-session entry list or an index into the Routine or Active workout.
  * @param {Profile} S
  * @param {string | null | undefined} routineId
- * @param {number | Slot | { entries: Entry[], index: number } | null} slot
+ * @param {number | { entries: Entry[], index: number } | null} slot
  * @returns {Slot | undefined}
  */
 function replacementSlot(S, routineId, slot) {
   if (slot && typeof slot === 'object') {
-    const targets = 'entries' in slot ? slotTargets(slot.entries) : slot.targets
+    const targets = slotTargets(slot.entries)
     return isEntryIndex(targets, slot.index) ? { targets, index: slot.index } : undefined
   }
   if (typeof slot !== 'number') return undefined
   const targets = routineId
-    ? (S.routines || []).find(r => r?.id === routineId)?.ex
+    ? (S.routines || []).find(r => r.id === routineId)?.ex
     : (S.active?.entries ? slotTargets(S.active.entries) : undefined)
   return isEntryIndex(targets, slot)
     ? { targets: /** @type {Array<Partial<Target>>} */ (targets), index: slot }
@@ -236,7 +236,7 @@ function replacementSlot(S, routineId, slot) {
  * @param {string} exId
  * @param {string | null | undefined} routineId
  * @param {number | null | undefined} setsCount
- * @param {number | Slot | { entries: Entry[], index: number } | null} slot
+ * @param {number | { entries: Entry[], index: number } | null} slot
  * @returns {Target}
  */
 export function seedForReplacement(S, exId, routineId, setsCount, slot) {
