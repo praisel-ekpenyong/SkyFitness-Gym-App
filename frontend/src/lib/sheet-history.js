@@ -1,7 +1,7 @@
 /** @typedef {{ sheetId: string, openedHref: string, backEligible: boolean, locked: boolean }} SheetHistoryEntry */
 /** @typedef {{ id: string, locked?: boolean }} SheetDescriptor */
 /** @typedef {{ sheetIds: string[], entries: SheetHistoryEntry[], pendingProgrammaticPops: number }} SheetHistoryState */
-/** @typedef {{ type: 'sheets-changed', sheets: SheetDescriptor[], href: string } | { type: 'pop', sheets: SheetDescriptor[], href: string }} SheetHistoryAction */
+/** @typedef {{ type: 'sheets-changed', sheets: SheetDescriptor[], href: string } | { type: 'pop', sheets: SheetDescriptor[], href: string } | { type: 'rewind-timeout' }} SheetHistoryAction */
 /** @typedef {{ type: 'push' } | { type: 'rewind', count: number } | { type: 'close', id: string }} SheetHistoryEffect */
 
 /** @returns {SheetHistoryState} */
@@ -137,6 +137,11 @@ export function transitionSheetHistory(state, action) {
       },
       effects,
     }
+  }
+
+  if (action.type === 'rewind-timeout') {
+    if (state.pendingProgrammaticPops === 0) return { state, effects: [] }
+    return { state: { ...state, pendingProgrammaticPops: 0 }, effects: [] }
   }
 
   throw new TypeError('Unknown sheet history action')

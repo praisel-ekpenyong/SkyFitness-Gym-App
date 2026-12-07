@@ -20,20 +20,47 @@ import { backRewindsHistory, createSheetHistoryState, consumesBack, isProgrammat
  * }} BrowserHistoryAdapter
  */
 /** @typedef {{ install: (handle: () => boolean) => () => void }} BackAdapter */
-/** @typedef {{ sheets: SheetsAdapter, history: BrowserHistoryAdapter, back: BackAdapter }} SheetHistoryHost */
-/** @typedef {{ type: 'sheets-changed', sheets: SheetDescriptor[], href: string }} SheetsChangedAction */
-/** @typedef {{ type: 'pop', sheets: SheetDescriptor[], href: string }} PopAction */
-/** @typedef {SheetsChangedAction | PopAction} SheetHistoryTransition */
+/**
+ * Navigation edge: `install` registers a gate that `nav()` runs every route change through.
+ * The gate runs the change now, or holds it until the close rewind has landed.
+ * @typedef {{ install: (gate: (run: () => void) => void) => () => void }} NavAdapter
+ */
+/** @typedef {{ sheets: SheetsAdapter, history: BrowserHistoryAdapter, back: BackAdapter, nav: NavAdapter }} SheetHistoryHost */
+
+// Longest a held navigation waits for a rewind pop that never arrives.
+const REWIND_WAIT_MS = 500
+/** @typedef {import('../lib/sheet-history.js').SheetHistoryAction} SheetHistoryTransition */
 
 /**
  * Attach the one sheet-history Module. The Back handle is installed here, at attach
  * time, and returns only whether it consumed the press.
  * @param {SheetHistoryHost} host
- * @returns {() => void} idempotent disposer: unsubscribes both listeners and unregisters only this handle
+ * @returns {() => void} idempotent disposer: unsubscribes listeners, unregisters only this handle and nav gate, and flushes held navigations
  */
 export function createSheetHistory(host) {
   let state = createSheetHistoryState()
   let disposed = false
+  /** @type {Array<() => void>} */
+  let held = []
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let heldTimer
+
+  const flushHeld = () => {
+    clearTimeout(heldTimer)
+    heldTimer = undefined
+    const runs = held
+    held = []
+    for (const run of runs) run()
+  }
+  const onTimeout = () => {
+    heldTimer = undefined
+    if (!disposed) apply({ type: 'rewind-timeout' })
+  }
+  const gate = (/** @type {() => void} */ run) => {
+    if (disposed || !isProgrammaticRewindPending(state)) { run(); return }
+    held.push(run)
+    if (heldTimer === undefined) heldTimer = setTimeout(onTimeout, REWIND_WAIT_MS)
+  }
 
   /**
    * @param {SheetHistoryTransition} action
@@ -48,6 +75,7 @@ export function createSheetHistory(host) {
       else if (effect.type === 'close') host.sheets.closeSheet(effect.id)
       else throw new TypeError('Unknown sheet history effect')
     }
+    if (held.length > 0 && !isProgrammaticRewindPending(state)) flushHeld()
   }
 
   const onSheetsChanged = () => {
@@ -72,6 +100,7 @@ export function createSheetHistory(host) {
   const unsubscribeSheets = host.sheets.subscribe(onSheetsChanged)
   const unsubscribePop = host.history.onPop(onPop)
   const unregisterBack = host.back.install(onBack)
+  const unregisterNav = host.nav.install(gate)
   onSheetsChanged()
 
   return () => {
@@ -80,5 +109,7 @@ export function createSheetHistory(host) {
     unsubscribeSheets()
     unsubscribePop()
     unregisterBack()
+    unregisterNav()
+    flushHeld()
   }
 }

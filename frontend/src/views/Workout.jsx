@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { nav } from '../platform/nav.js'
 import { useStore, actActive } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
@@ -32,7 +32,6 @@ import { primaryMuscleName } from '../lib/muscles.js'
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
 function StartChooser() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const todayR = effectiveRoutine(S, todayISO())
   const todayOvr = hasEffectiveOverride(S, todayISO())
@@ -225,7 +224,6 @@ function NextLabel({ name }) {
 }
 
 function ActiveWorkout() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const catalogue = catalogueOf(S.customEx)
   const startRest = useUI(s => s.startRest)
