@@ -793,6 +793,11 @@ describe('primaryMuscleName', () => {
   it('falls back to the dataset spelling for an exercise that maps to no drawable muscle', () => {
     expect(primaryMuscleName({ id: 'c-odd', n: 'Jaw clench', tg: 'jaw' })).toBe('jaw')
   })
+
+  it('falls through to the custom exercise\'s tg then bp when no muscle resolves', () => {
+    expect(primaryMuscleName({ id: 'c-odd', n: 'Odd', tg: 'jaw', bp: 'face' })).toBe('jaw')
+    expect(primaryMuscleName({ id: 'c-odd2', n: 'Odd', bp: 'face' })).toBe('face')
+  })
 })
 
 describe('muscleName', () => {
