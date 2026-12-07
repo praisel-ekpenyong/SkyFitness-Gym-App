@@ -102,8 +102,9 @@ in a file oxlint lints (fixture: `check-lint-baseline.test.mjs`). The decisions 
 ## Configuration
 
 Read every environment variable in `validateEnv`
-([`frontend/src/lib/env.js`](./frontend/src/lib/env.js)). Callers use
-`env.imgBase`, never `import.meta.env` inside a feature branch. An optional
+([`frontend/src/lib/env.js`](./frontend/src/lib/env.js)). Callers use its
+named exports (`IMG_BASE`, `GIF_BASE`, `BASE_URL`, `MOBILE`, `SEED_PLAN`),
+never `import.meta.env` inside a feature branch. An optional
 variable has its default in `validateEnv`: a missing `VITE_IMG_BASE` is
 `media/images/`. A variable with no safe default throws from `validateEnv` at
 load, and the message names the variable. Profile preferences (`restSec`,
@@ -199,12 +200,12 @@ pure helpers or move decision trees into domain reducers. Exception: a function
 already over 15 sits in `frontend/lint-baseline.json`, may not grow, and leaves
 the file when it is split. A disable comment is never the way out.
 
-**Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->40 functions in 28 files<!-- /ratchet --> are over the bar today. The worst is
+**Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->39 functions in 27 files<!-- /ratchet --> are over the bar today. The worst is
 `evaluateSetMilestone` in `lib/progression.js` (83, line 521), then
 `evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.js`
 (66) and `Home.jsx` (62). A function that size has branches no test reaches.
 **Runs:** oxlint `eslint/complexity` at error (`max: 15`, `variant: 'modified'`),
-tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->40 hits in 28 files<!-- /ratchet --> sit in
+tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->39 hits in 27 files<!-- /ratchet --> sit in
 `frontend/lint-baseline.json` and may only fall. `scripts/review/audit.mjs` is
 the one added after the issue's count.
 
@@ -741,7 +742,7 @@ a duplicate-code tool would be noise.
 
 Build a day key with `todayISO()` or `isoOf()`, and parse a day-only string with
 one helper in `lib/dates.js`. Never write `toISOString().slice(0, 10)` and never
-`new Date('YYYY-MM-DD')`. Exception: `lib/plans/scenarios.js`, the dev scenario
+`new Date('YYYY-MM-DD')`. Exception: `lib/plans/scenarios.test.js`, the dev scenario
 generator, which is UTC end to end on purpose.
 
 **Why:** `toISOString()` is UTC, so a lifter west of Greenwich logging in the
@@ -753,8 +754,8 @@ off a stamped one: `lib/dates.js` (line 89), `lib/training-log.js` (line 182),
 `CallExpression[callee.property.name='slice'][callee.object.callee.property.name='toISOString']`
 and on
 `NewExpression[callee.name='Date'][arguments.length=1] > :matches(MemberExpression[property.name='d'], Identifier[name='d'])`.
-Both messages name `todayISO`, `isoOf` and `parseDay`. A `files` override exempts
-`lib/plans/scenarios.js` alone. A hand-padded day or month key fails too:
+Both messages name `todayISO`, `isoOf` and `parseDay`. `lib/plans/scenarios.test.js`
+formats UTC dates directly without `toISOString()`. A hand-padded day or month key fails too:
 `CallExpression[callee.property.name='padStart'][arguments.0.value=2][arguments.1.value='0']`
 in `src/`, exempt in `lib/dates.js`, `lib/format.js` (clock text) and tests, 0
 suppressions. `frontend/scripts/local-dates-lint.test.mjs` pins the selectors and
@@ -821,7 +822,7 @@ Every `lib/` module is a **deep module**: a small **interface** over a hidden im
 
 **Why:** `lib/active-workout.js` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
 
-**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->39 hits in 22 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
+**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->17 hits in 11 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
 
 ### Pure training logic boundary
 
@@ -999,7 +1000,7 @@ names every one:
 | tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in `.js`/`.jsx` files | tests joining `tsconfig.json` (last) |
 | oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->11 hits in 7 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits. Failing fixture: `check-lint-baseline.test.mjs` with a floating promise | `no-unsafe-*`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
-| `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->39 hits in 22 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-`lib/`-only exports |
+| `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->17 hits in 11 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-`lib/`-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |
 | Babel and CI | `babel-plugin-react-compiler` (done, #122), `@babel/core` pinned to 7.x with `scripts/compiler-coverage.test.mjs` guarding against silent compiler skips, `npm run test:fatigue-probe`, `npm run build`, and the `React Doctor` floor (`frontend/react-doctor-floor.json`, checked by `frontend/scripts/check-react-doctor-floor.mjs` with its failing fixture in `npm test`) | |
 | Doc count claims | `CODING_STANDARDS.md` and `docs/TESTING_STANDARDS.md`: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |

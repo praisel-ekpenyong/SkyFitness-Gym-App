@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEF, SCHEMA_VERSION, NewerProfileError, admit, isNewerProfile, normalizeState,
+  DEF, SCHEMA_VERSION, NewerProfileError, isNewerProfile, normalizeState,
   sanitizeRestorePayload, validateBackup,
 } from './index.js'
+
+const NOW = Date.UTC(2026, 0, 5)
+const admit = raw => normalizeState(raw, NOW)
 import { schemaVersionOf, upgrade } from './upgrades.js'
 
 const legacy = () => ({

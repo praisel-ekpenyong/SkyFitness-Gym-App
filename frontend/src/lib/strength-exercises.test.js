@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { strengthExerciseRowsForMuscle, primaryMuscleOf } from './strength-exercises.js'
+import { strengthExerciseRowsForMuscle } from './strength-exercises.js'
 import { loadOfWorkouts } from './muscle-load.js'
 import { catalogueOf } from './catalogue.js'
 import { isoOf } from './dates.js'
@@ -113,13 +113,21 @@ describe('strengthExerciseRowsForMuscle: decay and units', () => {
   })
 })
 
-describe('primaryMuscleOf', () => {
+describe('primary muscle resolution through strengthExerciseRowsForMuscle', () => {
   it('prefers the catalogue, then the logged snapshot, and handles missing metadata', () => {
-    expect(primaryMuscleOf({ id: 'bench', muscleWeights: {} }, withCustoms).slug).toBe('chest')
-    expect(primaryMuscleOf({ muscleWeights: { chest: 1, triceps: 0.4 } }, withCustoms).slug).toBe('chest')
-    expect(primaryMuscleOf({ tg: 'back', mg: 'biceps' }, withCustoms).slug).toBe('upper-back')
-    expect(primaryMuscleOf({}, withCustoms)).toBeNull()
-    expect(primaryMuscleOf(null, withCustoms)).toBeNull()
+    const sets = [{ phase: 'work', w: 60, r: 8, done: true, unit: 'kg' }]
+    const S = unitState([workout(3, [
+      { id: 'bench', muscleWeights: {}, sets },
+      { id: 'snap-only', muscleWeights: { chest: 1, triceps: 0.4 }, sets },
+      { id: 'tg-only', tg: 'back', mg: 'biceps', sets },
+      { id: 'empty', sets },
+    ])])
+    const chestRows = strengthExerciseRowsForMuscle(S, NOW, 'chest')
+    expect(chestRows.find(r => r.id === 'bench')?.primary).toBe('chest')
+    expect(chestRows.find(r => r.id === 'snap-only')?.primary).toBe('chest')
+    const backRows = strengthExerciseRowsForMuscle(S, NOW, 'upper-back')
+    expect(backRows.find(r => r.id === 'tg-only')?.primary).toBe('upper-back')
+    expect(chestRows.find(r => r.id === 'empty')).toBeUndefined()
   })
 
   it('reads the same entry weights the body map reads', () => {
@@ -128,7 +136,8 @@ describe('primaryMuscleOf', () => {
       muscleSnapshot: { muscleWeights: { chest: 1, hands: 3 } },
       sets: [{ done: true, w: 60, r: 8 }],
     }
-    expect(primaryMuscleOf(entry, withCustoms).slug).toBe('chest')
+    const [row] = strengthExerciseRowsForMuscle(unitState([workout(3, [entry])]), NOW, 'chest')
+    expect(row.primary).toBe('chest')
     expect(loadOfWorkouts([{ entries: [entry] }], withCustoms).chest).toBe(1)
   })
 })

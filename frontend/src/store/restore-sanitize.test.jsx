@@ -105,7 +105,7 @@ describe('Restore skips bad Entries', () => {
 describe('Restore of an old backup carrying exWeights and stamped prs', () => {
   it('loads, shows the same Best and Records as a backup without them, drops exWeights and keeps prs unchanged in storage', async () => {
     const { restoreFromBackup } = await import('./restore.js')
-    const { best, records } = await import('../lib/training-log.js')
+    const { best, loadRecords } = await import('../lib/training-log.js')
     const wk = (id, d, w, extra = {}) => ({ id, d, start: 1, end: 2, name: 'Push', entries: [{ id: '0025', sets: [{ w, r: 5, done: true }] }], ...extra })
     const legacyCache = { '0025': { w: 999, d: '2026-01-01', unit: 'kg' }, gone: { w: 5 } }
     const clean = { ...cloneDef(), unit: 'kg', workouts: [wk('w1', '2026-01-01', 100), wk('w2', '2026-01-08', 110)] }
@@ -113,13 +113,13 @@ describe('Restore of an old backup carrying exWeights and stamped prs', () => {
 
     restoreFromBackup(clean)
     const S0 = useStore.getState().S
-    const expected = { best: best(S0, '0025'), records: records(S0, S0.workouts[1]) }
+    const expected = { best: best(S0, '0025'), records: loadRecords(S0, S0.workouts[1]) }
 
     restoreFromBackup(JSON.parse(JSON.stringify(old)))
     const S = useStore.getState().S
     expect(best(S, '0025')).toBe(expected.best)
     expect(best(S, '0025')).toBe(110)
-    expect(records(S, S.workouts[1])).toEqual(expected.records)
+    expect(loadRecords(S, S.workouts[1])).toEqual(expected.records)
     expect(S).not.toHaveProperty('exWeights')
     expect(S.workouts.map(w => w.prs)).toEqual([['0025'], ['zzz']])
     flush()

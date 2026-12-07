@@ -107,7 +107,7 @@ export const PLATE_STEP = { kg: 1.25, lb: 2.5 }
  * @param {Unit | string} to - The unit wanted.
  * @returns {number} The Increment in `to`; `inc` itself when the units match or it is not a load.
  */
-export function convertIncrement(inc, from, to) {
+function convertIncrement(inc, from, to) {
   if (!isLoad(inc) || sanitizeUnit(from) === sanitizeUnit(to)) return inc
   const step = PLATE_STEP[sanitizeUnit(to)]
   const exact = Number(inc) * (sanitizeUnit(to) === 'kg' ? LB_TO_KG : 1 / LB_TO_KG)

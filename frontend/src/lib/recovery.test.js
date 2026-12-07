@@ -6,8 +6,6 @@ import {
   FATIGUE_REF_VOLUME,
   STRENGTH_FLOOR,
   STRENGTH_FULL_MS,
-  detrainedMuscles,
-  fatiguedMuscles,
   fatigueOf,
   halfLifeDecay,
   strengthOf,
@@ -84,8 +82,6 @@ describe('fatigueOf and strengthOf', () => {
     )
     expect(Object.keys(strength)).toEqual(MUSCLES)
     expect(strength).toEqual(floorStrength())
-    expect(fatiguedMuscles([], NOW, builtIns)).toEqual([])
-    expect(detrainedMuscles([], NOW, builtIns)).toEqual(MUSCLES)
   })
 
   it('applies one completed set to each of the exercise muscle weights', () => {
@@ -98,7 +94,7 @@ describe('fatigueOf and strengthOf', () => {
       expect(fatigue[slug]).toBeCloseTo(1 - Math.exp(-V * weight / FATIGUE_REF_VOLUME), 10)
       expect(strength[slug]).toBe(weight ? 1 : STRENGTH_FLOOR)
     }
-    expect(fatiguedMuscles(workouts, NOW, builtIns)).toEqual([])
+    expect(Object.values(fatigue).map(fatigueStateOf)).not.toContain('fatigued')
 
     const highRep = [doneWorkoutAt(SINGLE.id, NOW, 1)]
     highRep[0].entries[0].sets[0].w = 50
@@ -185,8 +181,6 @@ describe('fatigueOf and strengthOf', () => {
     const workouts = [workoutAt(WEIGHTED.id, NOW, [{ done: false }])]
     expect(fatigueOf(workouts, NOW, builtIns)).toEqual(zeroFatigue())
     expect(strengthOf(workouts, NOW, builtIns)).toEqual(floorStrength())
-    expect(fatiguedMuscles(workouts, NOW, builtIns)).toEqual([])
-    expect(detrainedMuscles(workouts, NOW, builtIns)).toEqual(MUSCLES)
   })
 })
 
@@ -226,10 +220,8 @@ describe('fatigue state boundaries', () => {
 
     expect(half).toBeCloseTo(0.4999, 10)
     expect(fatigueStateOf(stableFloat(half))).toBe('recovering')
-    expect(fatiguedMuscles(atHalf, NOW, builtIns)).toEqual([])
     expect(above).toBeCloseTo(0.5001, 10)
     expect(fatigueStateOf(stableFloat(above))).toBe('fatigued')
-    expect(fatiguedMuscles(aboveHalf, NOW, builtIns)).toEqual([SINGLE_SLUG])
   })
 })
 

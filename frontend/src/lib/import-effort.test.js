@@ -1,17 +1,19 @@
 import { describe, it, expect } from 'vitest'
-import { parseWorkoutCSV } from './import-csv.js'
+import { parseImport } from './import-csv.js'
 import { setLabel } from './set-label.js'
 import { effortOf } from './effort.js'
-import { admit } from './profile/index.js'
+import { normalizeState } from './profile/index.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
+const NOW = Date.UTC(2026, 0, 5)
+const admit = raw => normalizeState(raw, NOW)
 
 const HEVY = 'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps,rpe'
 const STRONG = 'Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Seconds,RPE'
 const FITNOTES = 'Date,Exercise,Category,Weight,Reps,Distance,Distance Unit,Time'
 
-const rows = (head, ...lines) => parseWorkoutCSV([head, ...lines].join('\n'), builtIns, { unit: 'kg' })
+const rows = (head, ...lines) => parseImport([head, ...lines].join('\n'), builtIns, { unit: 'kg' })
 const setsOf = p => p.workouts.flatMap(w => w.entries.flatMap(e => e.sets))
 
 describe('importing effort from another app', () => {
@@ -97,7 +99,7 @@ describe('importing effort from another app', () => {
   })
 
   it('carries the rating through the unit conversion', () => {
-    const p = parseWorkoutCSV([
+    const p = parseImport([
       'Date,Exercise,Weight,Weight Unit,Reps,RPE',
       '2026-01-12,Bench Press,135,lbs,10,8',
     ].join('\n'), builtIns, { unit: 'kg' })
