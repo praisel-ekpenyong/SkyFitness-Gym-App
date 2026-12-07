@@ -2,10 +2,10 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore, appStorage } from './useStore.js'
+import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from './useUI.js'
-import { flush, LOCAL_KEY } from '../platform/storage.js'
 import { todayISO } from '../lib/dates.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
@@ -31,12 +31,12 @@ beforeEach(() => {
   useStore.getState().replaceState(cloneDef())
   useStore.setState({ storageBlocked: false })
   useUI.setState({ toastMsg: '' })
-  flush()
+  appStorage.flush()
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  flush()
+  appStorage.flush()
 })
 
 describe('Restore skips bad Entries', () => {
@@ -122,7 +122,7 @@ describe('Restore of an old backup carrying exWeights and stamped prs', () => {
     expect(loadRecords(S, S.workouts[1])).toEqual(expected.records)
     expect(S).not.toHaveProperty('exWeights')
     expect(S.workouts.map(w => w.prs)).toEqual([['0025'], ['zzz']])
-    flush()
+    appStorage.flush()
     const persisted = JSON.parse(localStorage.getItem(LOCAL_KEY))
     expect(persisted).not.toHaveProperty('exWeights')
     expect(persisted.workouts.map(w => w.prs)).toEqual([['0025'], ['zzz']])

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore, appStorage } from './useStore.js'
+import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
-import { flush, LOCAL_KEY } from '../platform/storage.js'
 import { restoreFromBackup, resetProfile } from './restore.js'
 import { buildPlanBundle } from '../lib/plan-share.js'
 import { streakOf } from '../lib/streak.js'
@@ -19,12 +19,12 @@ beforeEach(() => {
   localStorage.clear()
   useStore.getState().replaceState(cloneDef())
   useStore.setState({ storageBlocked: false })
-  flush()
+  appStorage.flush()
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  flush()
+  appStorage.flush()
 })
 
 describe('legacy streakRule', () => {
@@ -50,7 +50,7 @@ describe('legacy streakRule', () => {
     const S = useStore.getState().S
     expect(S.streakRule).toBe('generous')
     expect(streakOf(S, today)).toEqual(plain)
-    flush()
+    appStorage.flush()
     expect(JSON.parse(localStorage.getItem(LOCAL_KEY)).streakRule).toBe('generous')
   })
 

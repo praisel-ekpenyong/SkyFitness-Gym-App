@@ -1,13 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import {
-  beep,
-  vibrate,
-  playSetComplete,
-  playTimerWarning,
-  playTimerComplete,
-  playWorkoutComplete,
-  _resetAudioContext,
-} from './sound.js'
+
+// The audio context is cached in the module, so each test loads a fresh copy.
+let vibrate, playSetComplete, playTimerWarning, playTimerComplete, playWorkoutComplete
 
 describe('sound and haptics engine', () => {
   let createdOscillators
@@ -16,8 +10,9 @@ describe('sound and haptics engine', () => {
   let destination
   let audioContextInstances
 
-  beforeEach(() => {
-    _resetAudioContext()
+  beforeEach(async () => {
+    vi.resetModules()
+    ;({ vibrate, playSetComplete, playTimerWarning, playTimerComplete, playWorkoutComplete } = await import('./sound.js'))
     createdOscillators = []
     createdGains = []
     resumedCount = 0
@@ -93,49 +88,54 @@ describe('sound and haptics engine', () => {
   })
 
   afterEach(() => {
-    _resetAudioContext()
     vi.restoreAllMocks()
   })
 
-  describe('beep', () => {
+  describe('the tone behind every cue', () => {
     it('does nothing when enabled is false', () => {
-      beep(false, 880, 0.15)
+      playTimerWarning(false)
       expect(audioContextInstances.length).toBe(0)
       expect(createdOscillators.length).toBe(0)
     })
 
     it('plays one audible tone that is started, stopped later, and routed to the speakers', () => {
-      beep(true, 1040, 0.12, 0.05)
+      playTimerWarning(true)
       expect(audioContextInstances.length).toBe(1)
       expect(createdOscillators.length).toBe(1)
 
       const osc = createdOscillators[0]
       const gain = createdGains[0]
-      expect(osc.frequency.value).toBe(1040)
+      expect(osc.frequency.value).toBe(660)
       expect(osc.connectedTo).toBe(gain)
       expect(gain.connectedTo).toBe(destination)
-      expect(osc.startedAt).toBeGreaterThanOrEqual(100 + 0.05)
+      expect(osc.startedAt).toBeGreaterThanOrEqual(100)
       expect(osc.stoppedAt).toBeGreaterThan(osc.startedAt)
     })
 
+    it('delays a later tone of a multi-tone cue by its offset', () => {
+      playTimerComplete(true)
+      const starts = createdOscillators.map(o => o.startedAt)
+      expect(starts).toEqual([100, 100.25, 100.5])
+    })
+
     it('resumes the context a browser creates suspended under its autoplay policy', () => {
-      beep(true, 880)
+      playTimerWarning(true)
       expect(resumedCount).toBe(1)
     })
 
     it('resumes a context once, not on every cue, while the browser keeps it running', () => {
-      beep(true, 880)
-      beep(true, 880)
-      beep(true, 880)
+      playTimerWarning(true)
+      playTimerWarning(true)
+      playTimerWarning(true)
       expect(resumedCount).toBe(1)
     })
 
     it('resumes the context again when the browser suspends it later, as iOS does after backgrounding', () => {
-      beep(true, 880)
+      playTimerWarning(true)
       const resumedFirst = resumedCount
       audioContextInstances[0].state = 'suspended'
 
-      beep(true, 880)
+      playTimerWarning(true)
       expect(resumedCount).toBe(resumedFirst + 1)
     })
 
@@ -145,7 +145,7 @@ describe('sound and haptics engine', () => {
           throw new Error('Audio disabled by policy')
         }
       }
-      expect(() => beep(true, 880)).not.toThrow()
+      expect(() => playTimerWarning(true)).not.toThrow()
     })
   })
 

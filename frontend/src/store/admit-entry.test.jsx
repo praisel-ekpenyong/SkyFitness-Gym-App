@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore, appStorage } from './useStore.js'
+import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF } from '../lib/profile/index.js'
-import { LOCAL_KEY, flush } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -32,11 +32,11 @@ beforeEach(() => {
   localStorage.clear()
   useStore.getState().replaceState(cloneDef())
   useStore.setState({ ready: false })
-  flush()
+  appStorage.flush()
 })
 
 afterEach(() => {
-  flush()
+  appStorage.flush()
 })
 
 describe('a Profile entering the store runs admit', () => {
