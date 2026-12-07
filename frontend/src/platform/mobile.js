@@ -1,5 +1,6 @@
 import { t } from '../lib/i18n-core.js'
 import { MOBILE as ENV_MOBILE } from '../lib/env.js'
+import { reminderDays } from '../lib/reminder-days.js'
 
 /** @typedef {import('../lib/types.js').Profile} Profile */
 
@@ -44,15 +45,13 @@ function reminderNotifications(S) {
   const r = S.reminder
   if (!r?.on) return null
   const [hour, minute] = (r.time || '08:00').split(':').map(Number)
-  return Object.entries(S.week || {})
-    .filter(([, rid]) => rid && (S.routines || []).some(x => x.id === rid))
-    .map(([day, rid]) => ({
-      id: 100 + Number(day),
-      title: t('Workout day'),
-      body: t('{0} is on the plan today — let’s go!', S.routines.find(x => x.id === rid).name),
-      // Capacitor weekdays are 1 (Sunday) … 7 (Saturday); S.week uses getDay() 0…6.
-      schedule: { on: { weekday: Number(day) + 1, hour, minute }, allowWhileIdle: true },
-    }))
+  return reminderDays(S).map(({ day, routine }) => ({
+    id: 100 + day,
+    title: t('Workout day'),
+    body: t('{0} is on the plan today — let’s go!', routine.name),
+    // Capacitor weekdays are 1 (Sunday) … 7 (Saturday); S.week uses getDay() 0…6.
+    schedule: { on: { weekday: day + 1, hour, minute }, allowWhileIdle: true },
+  }))
 }
 
 let scheduledKey = null

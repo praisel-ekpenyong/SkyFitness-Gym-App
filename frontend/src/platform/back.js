@@ -1,6 +1,5 @@
 // Capacitor's BridgeActivity does not handle back at all — without a JS listener the activity simply finishes.
 import { MOBILE } from './mobile.js'
-import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 
 export const EXIT_WINDOW = 2000
@@ -38,7 +37,7 @@ async function exitApp() {
  * @typedef {object} HardwareBackDeps
  * @property {(handler: (ev: { canGoBack?: boolean }) => void) => (() => void) | Promise<() => void>} [listen]
  * @property {() => void} [goBack]
- * @property {(msg: string) => void} [toast]
+ * @property {(msg: string) => void} toast
  * @property {() => void} [exit]
  * @property {() => number} [now]
  */
@@ -46,15 +45,15 @@ async function exitApp() {
 /**
  * The hardware-Back Adapter for the sheet-history Module. `install` takes the
  * Module's one Back handle and returns an idempotent disposer.
- * @param {HardwareBackDeps} [deps]
+ * @param {HardwareBackDeps} deps
  */
 export function createHardwareBackAdapter({
   listen = listenBackButton,
   goBack = () => window.history.back(),
-  toast = msg => useUI.getState().toast(msg),
+  toast,
   exit = exitApp,
   now = Date.now,
-} = {}) {
+}) {
   return {
     /**
      * @param {() => boolean} handle - the Module's Back handle
