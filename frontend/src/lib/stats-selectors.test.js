@@ -832,3 +832,49 @@ describe('an exercise with two Entries in one Workout', () => {
     expect(pickerOf(S)).toMatchObject({ current: 45, mode: 'time' })
   })
 })
+
+describe('the Stats counts read the Week reading', () => {
+  const MID_MONTH = new Date(2026, 6, 15, 12).getTime()
+  const at = (date, sets, id = 'w-' + date + '-' + sets.length) => ({
+    id, date, start: 1, end: 2, name: 'Push',
+    entries: [{ id: LIFT.id, sets }],
+  })
+
+  it('counts Active days as distinct Trained days, not Workouts', () => {
+    const S = profile()
+    S.workouts = [
+      at('2026-07-10', [doneSet(60, 5)], 'w-a'),
+      at('2026-07-10', [doneSet(62, 5)], 'w-b'),
+      at('2026-07-11', [doneSet(60, 5)], 'w-c'),
+    ]
+    const overview = selectStatsOverview(S, { now: MID_MONTH, catalogue })
+    expect(overview.counts.total).toBe(3)
+    expect(overview.counts.month).toBe(2)
+  })
+
+  it('a warm-up-only day is not an Active day', () => {
+    const S = profile()
+    S.workouts = [at('2026-07-10', [doneSet(20, 10, { phase: 'warmup' })])]
+    const overview = selectStatsOverview(S, { now: MID_MONTH, catalogue })
+    expect(overview.counts.month).toBe(0)
+  })
+
+  it('counts Weeks trained by the counted-week rule: a warm-up-only week does not count', () => {
+    const S = profile()
+    S.workouts = [
+      at('2026-07-14', [doneSet(60, 5)]),
+      at('2026-07-07', [doneSet(20, 10, { phase: 'warmup' })]),
+    ]
+    const overview = selectStatsOverview(S, { now: MID_MONTH, catalogue })
+    expect(overview.counts.weeks12).toBe(1)
+    expect(overview.counts.streak.current).toBe(1)
+  })
+
+  it('a warm-up-only current week leaves the streak uncounted', () => {
+    const S = profile()
+    S.workouts = [at('2026-07-14', [doneSet(20, 10, { phase: 'warmup' })])]
+    const overview = selectStatsOverview(S, { now: MID_MONTH, catalogue })
+    expect(overview.counts.weeks12).toBe(0)
+    expect(overview.counts.streak.current).toBe(0)
+  })
+})

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sortWorkouts } from './index.js'
+import { deleteWorkout } from './workouts.js'
 
 describe('the one Workout order', () => {
   it('sorts by date, then start, then original position', () => {
@@ -29,5 +30,40 @@ describe('the one Workout order', () => {
     expect(out.map(w => w.id)).toEqual(['a', 'c', 'b'])
     expect(sortWorkouts(null)).toEqual([])
     expect(sortWorkouts(undefined)).toEqual([])
+  })
+})
+
+describe('deleteWorkout — the Training log write seam', () => {
+  const S = () => ({
+    workouts: [
+      { id: 'w-1', date: '2026-01-05', prs: ['0025'], entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }] },
+      { id: 'w-2', date: '2026-01-06', prs: ['0047'], entries: [] },
+    ],
+    exWeights: { '0025': { weight: 100, date: '2026-01-05' } },
+  })
+
+  it('removes exactly the Workout with the id', () => {
+    const s = S()
+    expect(deleteWorkout(s, 'w-1')).toBe(true)
+    expect(s.workouts.map(w => w.id)).toEqual(['w-2'])
+  })
+
+  it('is a no-op for a stale id and says so', () => {
+    const s = S()
+    expect(deleteWorkout(s, 'w-gone')).toBe(false)
+    expect(s.workouts).toHaveLength(2)
+  })
+
+  it('never unremembers a Best: the suggestion stands after deleting its Workout', () => {
+    const s = S()
+    deleteWorkout(s, 'w-1')
+    expect(s.exWeights['0025']).toEqual({ weight: 100, date: '2026-01-05' })
+  })
+
+  it('leaves every other collection untouched', () => {
+    const s = S()
+    deleteWorkout(s, 'w-2')
+    expect(s.exWeights).toEqual({ '0025': { weight: 100, date: '2026-01-05' } })
+    expect(s.workouts[0].prs).toEqual(['0025'])
   })
 })

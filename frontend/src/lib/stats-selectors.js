@@ -11,11 +11,9 @@ import {
 } from './effort.js'
 import { plannedMode, loggedMode, isPerformed, isWorkSet, metricRowsForEntry } from './set-row.js'
 import { workoutTimestamp, isoOf, weekKey, monthKey, DAY_MS, parseDay } from './dates.js'
-import { trainedWeeks, effectiveRoutine } from './history.js'
-import { streakOf } from './streak.js'
 import { strengthExerciseRowsForMuscle } from './strength-exercises.js'
 import { volumeRangeOf, verdictOf } from './volume-ranges.js'
-import { REST } from './schedule.js'
+import { REST, rangeReading, routineReading, streakReading } from './schedule.js'
 import { strengthLevelsOf, strengthLevelOf } from './strength-level.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -197,7 +195,7 @@ function plannedLoadOf(S, today, muscleLookup, catalogue) {
   const day = parseDay(today)
   if (trainedToday) day.setDate(day.getDate() + 1)
   for (let iso = isoOf(day); weekKey(iso) === week; day.setDate(day.getDate() + 1), iso = isoOf(day)) {
-    const routine = effectiveRoutine(S, iso)
+    const routine = routineReading(S, iso).routine
     if (!routine) continue
     const ex = (routine.ex || []).map(c => withCatalogueEntry(c, muscleLookup))
     const load = loadOfRoutine({ ...routine, ex }, catalogue)
@@ -321,14 +319,17 @@ export function selectStatsOverview(S, opts) {
   }
   const exerciseIndex = index.toSorted((a, b) => b.current - a.current || a.name.localeCompare(b.name))
 
-  const streak = streakOf(S, now)
+  const streak = streakReading(S, now)
+  const monthStart = monthKey(today) + '-01'
+  const monthStartDay = parseDay(monthStart)
+  const month = rangeReading(S, monthStart, isoOf(new Date(monthStartDay.getFullYear(), monthStartDay.getMonth() + 1, 0)))
 
   return {
     now,
     exerciseIndex,
     bodyweightKg,
     bodyweight,
-    counts: { total: workouts.length, month: workouts.filter(w => monthKey(w) === monthKey(today)).length, streak: { current: streak.current, best: streak.best }, weeks12: trainedWeeks(S, now) },
+    counts: { total: workouts.length, month: month.trained, streak: { current: streak.current, best: streak.best }, weeks12: streak.weeks.slice(-12).filter(w => w.state === 'counted').length },
     workouts: { recent: [...workouts].reverse().slice(0, 6), forDay: /** @param {string} day */ day => workouts.filter(w => w.date === day) },
     scale,
     scaleName: scaleName(scale),

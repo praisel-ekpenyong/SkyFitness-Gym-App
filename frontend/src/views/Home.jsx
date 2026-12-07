@@ -1,22 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutine } from '../lib/history.js'
 import { activeWorkoutView } from '../lib/active-workout.js'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.js'
-import { dayReading } from '../lib/schedule.js'
+import { rangeReading, weekReading } from '../lib/schedule.js'
 import { summarizeWorkouts } from '../lib/workout-summary.js'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.js'
 import { fmtNum, fmtSigned, fmtVol, NBSP, durPart, exCount } from '../lib/format.js'
-import { fmtDate, todayISO, isoOf, weekKey, mondayIndexOf, DAYS, workoutTimestamp } from '../lib/dates.js'
+import { fmtDate, todayISO, isoOf, parseDay, mondayIndexOf, DAYS, workoutTimestamp } from '../lib/dates.js'
 import { exLine } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { catalogueOfProfile } from '../lib/catalogue.js'
 import { muscleName } from '../lib/muscles.js'
 import { loadOfRoutine, loadOfActive, rankOf } from '../lib/muscle-load.js'
 import { selectFatigue } from '../lib/stats-selectors.js'
-import { streakOf } from '../lib/streak.js'
 import { FATIGUE_LEVELS } from '../lib/recovery.js'
 import { weighInSheet, goalSheet } from '../sheets/bodyweight.jsx'
 import { dayOverrideSheet } from '../sheets/schedule.jsx'
@@ -65,38 +63,45 @@ export default function Home() {
   const [weekOffset, setWeekOffset] = useState(0)
 
   const today = new Date()
-  const routine = effectiveRoutine(S, todayISO())
-  const todayReading = dayReading(S, todayISO())
-  const todayOvr = todayReading.ovr
+  const week = weekReading(S, today.getTime())
+  const routine = week.today.routine
+  const todayOvr = week.today.overridden
   const latestEntry = latestWeighIn(S)
   const prevEntry = prevWeighIn(S)
   const delta = latestEntry && prevEntry ? latestEntry.weight - prevEntry.weight : null
 
   const monday = new Date(today); monday.setDate(today.getDate() - mondayIndexOf(today) + weekOffset * 7)
-  const doneToday = todayReading.status === 'done'
-  const streak = streakOf(S, today.getTime())
+  const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6)
+  const doneToday = week.today.status === 'trained'
+  const streak = week.streak
+  const shown = weekOffset === 0 ? week : rangeReading(S, isoOf(monday), isoOf(sunday))
 
-  const strip = []
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(monday); d.setDate(monday.getDate() + i)
-    const iso = isoOf(d)
-    const reading = dayReading(S, iso)
-    const done = reading.status === 'done'
-    const dotCls = reading.status
+  /** @type {Record<string, string>} */
+  const DOT = { trained: 'done', rescheduled: 'ovr', planned: 'plan', none: '' }
+  const strip = shown.days.map(reading => {
+    const d = parseDay(reading.iso)
+    const done = reading.status === 'trained'
+    const dotCls = DOT[reading.status]
     const dot = dotCls ? ' ' + dotCls : ''
-    strip.push(
-      <button key={i} className={'wday' + (iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
+    return (
+      <button key={reading.iso} className={'wday' + (reading.iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(reading.iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
         <div className="lbl">{t(DAYS[d.getDay()])}</div>
         <div className="num">{d.getDate()}</div>
         <div className={'dot' + dot} />
       </button>
     )
-  }
-  const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6)
+  })
   const wkLabel = weekOffset === 0 ? t('This week') : t('{0} {1} – {2} {3}', monday.getDate(), monday.toLocaleDateString(dateLocale(), { month: 'short' }), sunday.getDate(), sunday.toLocaleDateString(dateLocale(), { month: 'short' }))
 
-  const wThisWeek = S.workouts.filter(w => weekKey(w.date) === weekKey(todayISO())).length
-  const plannedPerWeek = Object.keys(S.week).filter(k => S.week[k]).length
+  const wThisWeek = shown.trained
+  const plannedPerWeek = shown.planned
+  const progressCopy = plannedPerWeek
+    ? t(weekOffset === 0 ? '{0} of {1} workouts this week' : '{0} of {1} workouts', wThisWeek, plannedPerWeek)
+    : (wThisWeek === 0
+      ? t(weekOffset === 0 ? 'No workouts this week' : 'No workouts')
+      : (wThisWeek === 1
+        ? t(weekOffset === 0 ? '1 workout this week' : '1 workout')
+        : t(weekOffset === 0 ? '{0} workouts this week' : '{0} workouts', wThisWeek)))
   const weighInPoints = weighIns(S).slice(-30).map(b => ({ t: workoutTimestamp(b), y: b.weight, date: b.date }))
 
   const displayName = (S.displayName || '').trim()
@@ -110,7 +115,7 @@ export default function Home() {
   const heroLoad = S.active ? loadOfActive(S.active, catalogue) : routine ? loadOfRoutine(routine, catalogue) : null
   const heroMuscles = heroLoad ? muscleNames(heroLoad) : ''
 
-  const todays = doneToday ? S.workouts.filter(w => w.date === todayISO()) : []
+  const todays = doneToday ? week.today.workouts : []
   const todaySum = summarizeWorkouts(S, todays)
   const lastSame = routine && !doneToday ? lastWorkoutInRoutine(S, routine.id) : null
   const planEx = !S.active && routine && !doneToday ? routine.ex : []
@@ -221,13 +226,7 @@ export default function Home() {
         <button type="button" className="card tappable week-progress" onClick={() => calendarSheet()} aria-label={t('Weekly progress and calendar')}>
           <div className="row between">
             <div className="grow">
-              <div className="wp-t">
-                {plannedPerWeek
-                  ? t('{0} of {1} workouts this week', wThisWeek, plannedPerWeek)
-                  : (wThisWeek === 0
-                    ? t('No workouts this week')
-                    : (wThisWeek === 1 ? t('1 workout this week') : t('{0} workouts this week', wThisWeek)))}
-              </div>
+              <div className="wp-t">{progressCopy}</div>
               {streak.current > 0 && <div className="muted small wp-streak">
                 {t('{0}-week streak', fmtNum(streak.current))}
               </div>}

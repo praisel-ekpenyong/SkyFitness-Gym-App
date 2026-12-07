@@ -4,7 +4,7 @@ import { nav } from '../platform/nav.js'
 import { useStore, actActive } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
+import { routineReading } from '../lib/schedule.js'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
 import { setLabel } from '../lib/set-label.js'
 import { stepEffort, capEffort, floorEffort } from '../lib/effort.js'
@@ -31,8 +31,9 @@ import { primaryMuscleName } from '../lib/muscles.js'
 
 function StartChooser() {
   const S = useStore(s => s.S)
-  const todayR = effectiveRoutine(S, todayISO())
-  const todayOvr = hasEffectiveOverride(S, todayISO())
+  const todayReading = routineReading(S, todayISO())
+  const todayR = todayReading.routine
+  const todayOvr = todayReading.override?.applied ?? false
   const others = S.routines.filter(r => r !== todayR)
   return <div className="narrow">
     <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} · {todayR ? t('today is {0}', todayR.name) : (S.routines.length ? t('rest day on your plan') : t('no plan yet'))}</div></div></div>
