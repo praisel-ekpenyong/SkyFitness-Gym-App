@@ -6,6 +6,7 @@
 .cols > section + section .sec-first { margin-top: 22px }
 .more-row { display: flex; justify-content: center; margin-top: 6px }
 .storage-banner { margin: 12px var(--pad) 0 }
+.import-progress { width: 100% }
 
 .wk-list { display: flex; flex-direction: column; gap: 3px }
 .wk-row {
