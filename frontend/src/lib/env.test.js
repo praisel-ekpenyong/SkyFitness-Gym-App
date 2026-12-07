@@ -1,11 +1,27 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { validateEnv } from './env.js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+async function loadEnv(vars = {}) {
+  vi.resetModules()
+  for (const [key, value] of Object.entries(vars)) vi.stubEnv(key, value)
+  const { MOBILE, IMG_BASE, GIF_BASE, BASE_URL } = await import('./env.js')
+  return { MOBILE, IMG_BASE, GIF_BASE, BASE_URL }
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('env seam validates every environment-gated behavior', () => {
-  it('defaults to web, local media, relative base when nothing is set', () => {
-    expect(validateEnv({})).toEqual({
+  it('defaults to web, local media, relative base when nothing is set', async () => {
+    const { MOBILE, IMG_BASE, GIF_BASE, BASE_URL } = await loadEnv({
+      VITE_MOBILE: '',
+      VITE_IMG_BASE: '',
+      VITE_GIF_BASE: '',
+      BASE_URL: '',
+    })
+    expect({ mobile: MOBILE, imgBase: IMG_BASE, gifBase: GIF_BASE, baseUrl: BASE_URL }).toEqual({
       mobile: false,
       imgBase: 'media/images/',
       gifBase: 'media/videos/',
@@ -13,26 +29,26 @@ describe('env seam validates every environment-gated behavior', () => {
     })
   })
 
-  it('enables the mobile shell only on the exact VITE_MOBILE=1 build flag', () => {
-    expect(validateEnv({ VITE_MOBILE: '1' }).mobile).toBe(true)
-    expect(validateEnv({ VITE_MOBILE: '0' }).mobile).toBe(false)
-    expect(validateEnv({ VITE_MOBILE: 'true' }).mobile).toBe(false)
-    expect(validateEnv({}).mobile).toBe(false)
+  it('enables the mobile shell only on the exact VITE_MOBILE=1 build flag', async () => {
+    expect((await loadEnv({ VITE_MOBILE: '1' })).MOBILE).toBe(true)
+    expect((await loadEnv({ VITE_MOBILE: '0' })).MOBILE).toBe(false)
+    expect((await loadEnv({ VITE_MOBILE: 'true' })).MOBILE).toBe(false)
+    expect((await loadEnv({ VITE_MOBILE: '' })).MOBILE).toBe(false)
   })
 
-  it('normalizes media bases to a trailing slash and falls back on empty values', () => {
-    expect(validateEnv({ VITE_IMG_BASE: 'custom/img' }).imgBase).toBe('custom/img/')
-    expect(validateEnv({ VITE_IMG_BASE: 'custom/img/' }).imgBase).toBe('custom/img/')
-    expect(validateEnv({ VITE_IMG_BASE: '' }).imgBase).toBe('media/images/')
-    expect(validateEnv({ VITE_GIF_BASE: 'custom/vid' }).gifBase).toBe('custom/vid/')
-    expect(validateEnv({ VITE_GIF_BASE: '' }).gifBase).toBe('media/videos/')
+  it('normalizes media bases to a trailing slash and falls back on empty values', async () => {
+    expect((await loadEnv({ VITE_IMG_BASE: 'custom/img' })).IMG_BASE).toBe('custom/img/')
+    expect((await loadEnv({ VITE_IMG_BASE: 'custom/img/' })).IMG_BASE).toBe('custom/img/')
+    expect((await loadEnv({ VITE_IMG_BASE: '' })).IMG_BASE).toBe('media/images/')
+    expect((await loadEnv({ VITE_GIF_BASE: 'custom/vid' })).GIF_BASE).toBe('custom/vid/')
+    expect((await loadEnv({ VITE_GIF_BASE: '' })).GIF_BASE).toBe('media/videos/')
   })
 
-  it('keeps deploy subpath scope correct via BASE_URL with a trailing slash', () => {
-    expect(validateEnv({}).baseUrl).toBe('./')
-    expect(validateEnv({ BASE_URL: '/' }).baseUrl).toBe('/')
-    expect(validateEnv({ BASE_URL: '/sky/' }).baseUrl).toBe('/sky/')
-    expect(validateEnv({ BASE_URL: '/sky' }).baseUrl).toBe('/sky/')
+  it('keeps deploy subpath scope correct via BASE_URL with a trailing slash', async () => {
+    expect((await loadEnv({ BASE_URL: '' })).BASE_URL).toBe('./')
+    expect((await loadEnv({ BASE_URL: '/' })).BASE_URL).toBe('/')
+    expect((await loadEnv({ BASE_URL: '/sky/' })).BASE_URL).toBe('/sky/')
+    expect((await loadEnv({ BASE_URL: '/sky' })).BASE_URL).toBe('/sky/')
   })
 
   it('is documented by a tracked example covering every variable', () => {

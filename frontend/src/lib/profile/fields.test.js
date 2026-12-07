@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { admit, normalizeState, SCHEMA_VERSION } from './index.js'
+import { normalizeState, SCHEMA_VERSION } from './index.js'
+
+const admit = raw => normalizeState(raw, NOW)
 import { PROFILE_CLEAN } from './fields.js'
 
 const NOW = new Date(2026, 0, 15, 12).getTime()

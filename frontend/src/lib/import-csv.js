@@ -222,7 +222,7 @@ const aliasIndex = () => {
 }
 
 /** @param {string} name @param {Catalogue} catalogue - Where an alias's exercise must exist. @returns {string | null} */
-export function matchExercise(name, catalogue) {
+function matchExercise(name, catalogue) {
   const idx = buildIndex()
   const w = wordsOf(name)
   if (!w.length) return null
@@ -326,7 +326,7 @@ const toKm = (v, unit) => num(v) * (KM[String(unit || 'km').toLowerCase().trim()
  * @param {{ unit?: Unit }} [options]
  * @returns {ParsedWorkoutsImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
  */
-export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
+function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   const rows = parseCSV(text)
   if (rows.length < 2) return { error: 'empty' }
   const map = mapHeader(rows[0])
@@ -620,7 +620,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
  * @param {{ unit?: Unit }} [options]
  * @returns {ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
  */
-export function parseBodyweight(text, { unit = 'kg' } = {}) {
+function parseBodyweight(text, { unit = 'kg' } = {}) {
   const s = String(text)
   if (s.includes('HKQuantityTypeIdentifierBodyMass')) {
     const parser = createAppleHealthBodyweightParser({ unit })

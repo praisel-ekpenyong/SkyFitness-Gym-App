@@ -34,7 +34,7 @@ function nonEmpty(value) {
  * @param {Record<string, unknown>} [raw={}] - Raw key-value map from the build and process environment; defaults to empty.
  * @returns {ValidatedEnv} Validated mobile, media-base, base-URL, and dev seed-plan fields with defaults applied.
  */
-export function validateEnv(raw = {}) {
+function validateEnv(raw = {}) {
   const mobile = raw.VITE_MOBILE === '1'
   const imgBase = withSlash(raw.VITE_IMG_BASE, 'media/images/')
   const gifBase = withSlash(raw.VITE_GIF_BASE, 'media/videos/')
@@ -55,7 +55,7 @@ function readRawEnv() {
   return { ...proc, ...meta }
 }
 
-export const env = validateEnv(readRawEnv())
+const env = validateEnv(readRawEnv())
 
 export const MOBILE = env.mobile
 export const IMG_BASE = env.imgBase

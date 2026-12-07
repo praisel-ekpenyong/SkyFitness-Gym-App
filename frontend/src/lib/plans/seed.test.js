@@ -1,8 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { seedPlanInto } from './seed.js'
-import { validateEnv } from '../env.js'
 
 const empty = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('dev seed plan', () => {
   it('preloads the named plan into an empty profile without mutating it', () => {
@@ -24,9 +27,15 @@ describe('dev seed plan', () => {
     expect(seedPlanInto(S, undefined)).toBe(S)
   })
 
-  it('reads VITE_SEED_PLAN only outside production builds', () => {
-    expect(validateEnv({ VITE_SEED_PLAN: 'hypertrophy-5day' }).seedPlan).toBe('hypertrophy-5day')
-    expect(validateEnv({ VITE_SEED_PLAN: 'hypertrophy-5day', PROD: true }).seedPlan).toBeUndefined()
-    expect(validateEnv({}).seedPlan).toBeUndefined()
+  it('reads VITE_SEED_PLAN only outside production builds', async () => {
+    const loadSeedPlan = async (vars) => {
+      vi.resetModules()
+      for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v)
+      const { SEED_PLAN } = await import('../env.js')
+      return SEED_PLAN
+    }
+    expect(await loadSeedPlan({ VITE_SEED_PLAN: 'hypertrophy-5day' })).toBe('hypertrophy-5day')
+    expect(await loadSeedPlan({ VITE_SEED_PLAN: 'hypertrophy-5day', PROD: 'true' })).toBeUndefined()
+    expect(await loadSeedPlan({ VITE_SEED_PLAN: '' })).toBeUndefined()
   })
 })

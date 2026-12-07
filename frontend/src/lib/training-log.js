@@ -429,7 +429,7 @@ function timelineFor(workouts, unit) {
  *   One per exercise in Entry order. `set` is the Workout's own Set (null for a legacy top weight, with r 0);
  *   `w`, `prev` and `est` are in the Profile's unit, `prev` the earlier Best (load) or best estimate (e1rm).
  */
-export function records(S, workout) {
+function records(S, workout) {
   const workouts = logOf(S)
   if (!workouts || !workout) return []
   const unit = profileUnit(S)

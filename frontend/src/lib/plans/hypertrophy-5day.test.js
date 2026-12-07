@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hypertrophyPlanBundle, applyHypertrophyPlan, REST_COMPOUND } from './hypertrophy-5day.js'
-import { parsePlan } from '../plan-share.js'
+import { applyHypertrophyPlan, REST_COMPOUND } from './hypertrophy-5day.js'
 import { catalogueOf } from '../catalogue.js'
 import { primaryMuscleOf, secondaryMusclesOf } from '../muscles.js'
 import { policyFor, nextPrescription } from '../progression.js'
@@ -10,32 +9,40 @@ import { act } from '../active-workout.js'
 const fresh = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
 
 describe('5-day hypertrophy bundle', () => {
-  it('is a valid Plan file that drops no exercise', () => {
-    const parsed = parsePlan(hypertrophyPlanBundle(), catalogueOf([]))
-    expect(parsed.dropped).toBe(0)
-    expect(parsed.routineCount).toBe(5)
-    expect(parsed.scheduledDays).toBe(5)
+  const applied = () => {
+    const S = fresh()
+    applyHypertrophyPlan(S)
+    return S
+  }
+
+  it('loads 5 routines and 5 scheduled days without dropping any exercise', () => {
+    const S = applied()
+    expect(S.routines).toHaveLength(5)
+    expect(Object.keys(S.week)).toHaveLength(5)
+    const catalogue = catalogueOf(S.customEx)
+    S.routines.flatMap(r => r.ex).forEach(e => expect(catalogue.get(e.id), e.id).toBeDefined())
   })
 
   it('totals 94 working sets a week, as the plan does from week 4 on', () => {
-    const perDay = hypertrophyPlanBundle().routines.map(r => r.ex.reduce((n, e) => n + e.sets, 0))
+    const perDay = applied().routines.map(r => r.ex.reduce((n, e) => n + e.sets, 0))
     expect(perDay).toEqual([20, 18, 16, 20, 20])
   })
 
   it('states the plan’s own numbers wherever Sky’s differ, so the engine can progress them', () => {
-    const exOf = (rid, id) => hypertrophyPlanBundle().routines.find(r => r.id === rid).ex.find(e => e.id === id)
-    expect(exOf('push', '0025')).toMatchObject({ sets: 3, repsMin: 6, reps: 7 })
-    expect(exOf('push', '0025').notes).toMatch(/Plan: 3 × 6–8, up once set 1 reaches 8/)
-    expect(exOf('upper', '0178')).toMatchObject({ sets: 3, repsMin: 9, reps: 15 })
-    expect(exOf('upper', '0178').notes).toMatch(/Plan: 3 × 10–15/)
-    expect(exOf('pull', '0178')).toMatchObject({ sets: 3, repsMin: 9, reps: 14 })
-    expect(exOf('pull', '0178').notes).toMatch(/Plan: 3 × 10–15/)
+    const S = applied()
+    const exOf = (name, id) => S.routines.find(r => r.name === name).ex.find(e => e.id === id)
+    expect(exOf('Push', '0025')).toMatchObject({ sets: 3, repsMin: 6, reps: 7 })
+    expect(exOf('Push', '0025').notes).toMatch(/Plan: 3 × 6–8, up once set 1 reaches 8/)
+    expect(exOf('Upper', '0178')).toMatchObject({ sets: 3, repsMin: 9, reps: 15 })
+    expect(exOf('Upper', '0178').notes).toMatch(/Plan: 3 × 10–15/)
+    expect(exOf('Pull', '0178')).toMatchObject({ sets: 3, repsMin: 9, reps: 14 })
+    expect(exOf('Pull', '0178').notes).toMatch(/Plan: 3 × 10–15/)
   })
 
   it('ships no personal data: no starting weight and no name', () => {
-    const bundle = hypertrophyPlanBundle()
-    bundle.routines.flatMap(r => r.ex).forEach(e => expect(e.weight || 0, e.id).toBe(0))
-    expect(JSON.stringify(bundle)).not.toMatch(/james/i)
+    const S = applied()
+    S.routines.flatMap(r => r.ex).forEach(e => expect(e.weight || 0, e.id).toBe(0))
+    expect(JSON.stringify(S)).not.toMatch(/james/i)
   })
 
   it('keeps every loaded exercise out of the bodyweight carve-out, so a different top starts a new stream', () => {
@@ -52,20 +59,21 @@ describe('5-day hypertrophy bundle', () => {
   })
 
   it('keeps every note inside the 500-character cap', () => {
-    hypertrophyPlanBundle().routines.flatMap(r => r.ex).forEach(e => expect(e.notes.length).toBeLessThanOrEqual(500))
+    applied().routines.flatMap(r => r.ex).forEach(e => expect(e.notes.length).toBeLessThanOrEqual(500))
   })
 
   it('states the total-reps target the plan sets for each isolation', () => {
-    const notesOf = (rid, i) => hypertrophyPlanBundle().routines.find(r => r.id === rid).ex[i].notes
-    expect(notesOf('upper', 5)).toMatch(/total reps reach 38/)
-    expect(notesOf('push', 4)).toMatch(/total reps reach 40/)
-    expect(notesOf('pull', 3)).toMatch(/total reps reach 41/)
-    expect(notesOf('pull', 6)).toMatch(/total reps reach 22/)
-    expect(notesOf('legs', 4)).toMatch(/total reps reach 50/)
+    const S = applied()
+    const notesOf = (name, i) => S.routines.find(r => r.name === name).ex[i].notes
+    expect(notesOf('Upper', 5)).toMatch(/total reps reach 38/)
+    expect(notesOf('Push', 4)).toMatch(/total reps reach 40/)
+    expect(notesOf('Pull', 3)).toMatch(/total reps reach 41/)
+    expect(notesOf('Pull', 6)).toMatch(/total reps reach 22/)
+    expect(notesOf('Legs', 4)).toMatch(/total reps reach 50/)
   })
 
   it('logs unilateral work as both legs together, at twice the per-leg range', () => {
-    const split = hypertrophyPlanBundle().routines.find(r => r.id === 'lower').ex[2]
+    const split = applied().routines.find(r => r.name === 'Lower').ex[2]
     expect(split).toMatchObject({ side: true, reps: 24, repsMin: 16 })
   })
 })
@@ -124,7 +132,6 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('declares kg and loads into a lb Profile with lb increments', () => {
-    expect(hypertrophyPlanBundle().unit).toBe('kg')
     const kg = fresh()
     applyHypertrophyPlan(kg)
     const lb = { ...fresh(), unit: 'lb' }

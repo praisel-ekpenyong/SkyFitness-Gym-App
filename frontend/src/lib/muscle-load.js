@@ -24,7 +24,7 @@ import {
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 /** @param {Array<{ id?: string, ex?: MuscleSource, sets?: number }>} items @param {Catalogue} catalogue @returns {Record<string, number>} */
-export function loadOf(items, catalogue) {
+function loadOf(items, catalogue) {
   /** @type {Record<string, number>} */
   const load = {}
   items.forEach(item => {
