@@ -228,7 +228,7 @@ function summarize(exportsByFile, usageByFile) {
 }
 
 function analyze(root) {
-  const libDir = join(root, 'src', 'lib') + sep
+  const trackedDirs = ['lib', 'platform'].map(dir => join(root, 'src', dir) + sep)
   const exportsByFile = new Map()
   const usageByFile = new Map()
 
@@ -237,12 +237,12 @@ function analyze(root) {
     const isTest = TEST_FILE.test(file) || rel.startsWith('src/test/')
     const program = parseFile(file)
 
-    if (file.startsWith(libDir) && !isTest) exportsByFile.set(rel, collectExports(program))
+    if (trackedDirs.some(dir => file.startsWith(dir)) && !isTest) exportsByFile.set(rel, collectExports(program))
 
     const usages = [...staticImportsOf(program), ...collectDynamicImports(program)]
     for (const { spec, names, star } of usages) {
       const target = resolveImport(file, spec)
-      if (target?.startsWith(libDir)) {
+      if (target && trackedDirs.some(dir => target.startsWith(dir))) {
         recordUsage(usageByFile, toPosix(relative(root, target)), isTest, names, star)
       }
     }

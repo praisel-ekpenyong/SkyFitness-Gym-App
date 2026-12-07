@@ -38,6 +38,29 @@
       "FATIGUE_MIN_REF_FLOOR",
       "FATIGUE_MIN_WORKOUTS",
       "FATIGUE_REF_VOLUME"
+    ],
+    "src/platform/back.js": [
+      "EXIT_WINDOW"
+    ],
+    "src/platform/mobile.js": [
+      "nativeSave"
+    ],
+    "src/platform/sound.js": [
+      "_resetAudioContext",
+      "beep"
+    ],
+    "src/platform/storage.js": [
+      "LOCAL_KEY",
+      "PERSIST_ASKED_KEY",
+      "createStorage",
+      "flush",
+      "idbSave",
+      "pickNewest",
+      "save"
+    ],
+    "src/platform/wakelock.js": [
+      "releaseWakeLock",
+      "requestWakeLock"
     ]
   },
   "unimported": {
@@ -101,6 +124,14 @@
     ],
     "src/lib/units.js": [
       "LB_TO_KG"
+    ],
+    "src/platform/storage.js": [
+      "BACKUP_NAG_MS",
+      "idbLoad",
+      "idbSink",
+      "isMirrorFailing",
+      "isStorageBlocked",
+      "load"
     ]
   }
 }
