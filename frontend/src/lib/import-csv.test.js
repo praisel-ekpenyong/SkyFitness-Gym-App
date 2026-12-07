@@ -266,6 +266,30 @@ describe('mergeImport bodyweight skip rule', () => {
 describe('importPreview — the totalling dry-run', () => {
   const workoutParsed = () => parseWorkoutCSV(CSV, builtIns, { unit: 'kg' })
 
+  it('reuses an imported custom exercise so the same file skips while changed Workouts still import', () => {
+    const csv = 'Date,Exercise,Weight,Reps\n2026-08-08,Zzx Qqq Custom Lift,80,5'
+    const S = { unit: 'kg', workouts: [], customEx: [] }
+
+    const first = parseWorkoutCSV(csv, catalogueOf(S.customEx), { unit: S.unit })
+    expect(mergeImport(S, first)).toEqual({ added: 1, skipped: 0 })
+    expect(S.customEx).toHaveLength(1)
+    const customId = S.customEx[0].id
+
+    const repeated = parseWorkoutCSV(csv, catalogueOf(S.customEx), { unit: S.unit })
+    expect(repeated.workouts[0].entries[0].id).toBe(customId)
+    expect(importPreview(S, repeated)).toEqual({ added: 0, skipped: 1 })
+    expect(mergeImport(S, repeated)).toEqual({ added: 0, skipped: 1 })
+    expect(S.workouts).toHaveLength(1)
+    expect(S.customEx).toHaveLength(1)
+
+    const changed = parseWorkoutCSV(csv.replace(',80,5', ',85,5'), catalogueOf(S.customEx), { unit: S.unit })
+    expect(changed.workouts[0].entries[0].id).toBe(customId)
+    expect(importPreview(S, changed)).toEqual({ added: 1, skipped: 0 })
+    expect(mergeImport(S, changed)).toEqual({ added: 1, skipped: 0 })
+    expect(S.workouts).toHaveLength(2)
+    expect(S.customEx).toHaveLength(1)
+  })
+
   it('reports exactly what mergeImport will return, without writing (workouts)', () => {
     const S0 = { workouts: [], customEx: [] }
     const preview = importPreview(S0, workoutParsed())
@@ -295,6 +319,18 @@ describe('importPreview — the totalling dry-run', () => {
     expect(mergeImport(S, parsed)).toEqual({ added: 1, skipped: 0 })
     expect(S.workouts).toHaveLength(2)
     expect(S.workouts[0]).toBe(existing)
+  })
+
+  it('keeps nested entry ids significant when checking exact Workout duplicates', () => {
+    const parsed = workoutParsed()
+    const existing = {
+      ...parsed.workouts[0],
+      id: 'existing-id',
+      entries: parsed.workouts[0].entries.map(entry => ({ ...entry, id: 'different-entry-id' })),
+    }
+
+    expect(importPreview({ workouts: [existing], customEx: [] }, parsed))
+      .toEqual({ added: 1, skipped: 0 })
   })
 
   it('delegates the bodyweight branch and matches mergeImport there too', () => {

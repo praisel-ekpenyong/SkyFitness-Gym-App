@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, within } from '@testing-library/dom'
 import { DEF } from '../lib/profile/index.js'
+import { catalogueOf } from '../lib/catalogue.js'
+import { mergeImport, parseWorkoutCSV } from '../lib/import-csv.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { importFromApp } from './import.jsx'
@@ -86,6 +88,20 @@ describe('import file preview flow', () => {
 
     expect(useStore.getState().S.workouts).toHaveLength(1)
     expect(useStore.getState().S.workouts[0].entries[0].sets[0]).toMatchObject({ w: 80, r: 5 })
+  })
+
+  it('previews the number of duplicate Workouts that will be skipped', async () => {
+    const text = 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5'
+    const existing = { ...useStore.getState().S, workouts: [], customEx: [] }
+    mergeImport(existing, parseWorkoutCSV(text, catalogueOf(existing.customEx), { unit: existing.unit }))
+    useStore.getState().replaceState(existing)
+
+    await act(async () => { await importFromApp(fileWithText(text)) })
+
+    const sheet = useUI.getState().sheets.at(-1)
+    await renderSheet(sheet)
+    expect(within(container).getByRole('status').textContent)
+      .toBe('1 duplicate Workout will be skipped.')
   })
 
   it('reports a parse failure and discards records parsed before it', async () => {
