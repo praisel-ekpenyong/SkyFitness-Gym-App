@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueOf, exerciseFor } from './catalogue.js'
+import { catalogueOfProfile, exerciseFor, catalogueOf } from './catalogue.js'
 import { EXDB, EXIDX } from './exercises.js'
 
 const BUILT_IN = EXDB[0].id
 const custom = (id, extra = {}) => ({ id, n: `Mine ${id}`, bp: 'chest', tg: 'pectorals', eq: 'barbell', custom: true, ...extra })
+
+describe('catalogueOfProfile', () => {
+  it('reads the Catalogue from a Profile without the caller naming customEx', () => {
+    const profile = { customEx: [custom('c1')] }
+    expect(catalogueOfProfile(profile)).toBe(catalogueOf(profile.customEx))
+    expect(catalogueOfProfile(profile).get('c1')?.n).toBe('Mine c1')
+  })
+
+  it('gives the built-ins alone for a nullish Profile or one without customs', () => {
+    expect(catalogueOfProfile(null)).toBe(catalogueOf(null))
+    expect(catalogueOfProfile(undefined)).toBe(catalogueOfProfile(null))
+    expect(catalogueOfProfile({})).toBe(catalogueOfProfile(null))
+    expect(catalogueOfProfile({ customEx: 'broken' })).toBe(catalogueOfProfile(null))
+    expect(catalogueOfProfile(null).has(BUILT_IN)).toBe(true)
+  })
+})
 
 describe('catalogueOf', () => {
   it('is memoized on the customEx reference', () => {

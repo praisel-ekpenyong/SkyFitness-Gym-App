@@ -1,7 +1,7 @@
 import { supersetGroups } from './supersetFlow.js'
 import { sessionProgress } from './session-progress.js'
 import { isWarmupRow, workSets, doneWorkSets, isPerformed, plannedMode, columnsFor } from './set-row.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { effortOf } from './effort.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { best, lastExerciseWorkout } from './training-log.js'
@@ -43,7 +43,7 @@ export function activeWorkoutView(active) {
 export function activeEntriesView(S) {
   if (!S?.active?.entries?.length) return []
   const entries = S.active.entries
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const unit = profileUnit(S)
   const effort = effortOf(S)
   const prospective = readProspectivePrescription(S.active, S)

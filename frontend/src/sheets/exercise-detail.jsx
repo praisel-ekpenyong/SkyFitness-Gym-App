@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 import { fmtVol, sentenceCase } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
 import { WEIGHT_NUDGE } from '../lib/units.js'
@@ -27,7 +28,7 @@ function OneRM({ ex }) {
   const [w, setW] = useState(best ? best.w : bestOf(st, ex.id) || 20)
   const [r, setR] = useState(best ? best.r : 5)
   const est = estimate1RM(w, r)
-  if (catalogueOf(st.customEx).isBodyweight(ex) && !best) return null
+  if (catalogueOfProfile(st).isBodyweight(ex) && !best) return null
   return <>
     <h4 className="sec">{t('Estimated 1RM')}</h4>
     {best && <div className="onerm-now">
@@ -63,7 +64,7 @@ export function ExerciseDetail({ ex, close }) {
   const strength = strengthLevelOf(st, ex.id, Date.now())
   const favs = st.favorites || []
   const isFav = favs.includes(ex.id)
-  const catalogue = catalogueOf(st.customEx)
+  const catalogue = useCatalogue()
   const isCardioEx = catalogue.isCardio(ex)
   const primary = primaryMuscleOf(ex)
   const primaryName = primary ? muscleName(primary) : null
