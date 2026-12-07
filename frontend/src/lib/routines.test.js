@@ -282,6 +282,32 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([['0025', 'ss-3'], ['0027', 'ss-3']])
     })
 
+    it('purges a custom exercise from every Routine and leaves valid superset groups in each', () => {
+      S.customEx = [{ id: 'c-1', name: 'Custom Fly', bodyPart: 'chest', target: 'pectorals' }]
+      S.routines = [
+        {
+          id: 'r-1', name: 'A', emoji: '💪',
+          ex: [
+            { id: 'c-1', sets: 3, reps: 10, weight: 20, sg: 'sg-1' },
+            { id: '0025', sets: 3, reps: 8, weight: 60, sg: 'sg-1' },
+          ],
+        },
+        {
+          id: 'r-2', name: 'B', emoji: '🏋️',
+          ex: [
+            { id: '0026', sets: 3, reps: 10, weight: 50, sg: 'sg-2' },
+            { id: 'c-1', sets: 3, reps: 10, weight: 20, sg: 'sg-2' },
+            { id: '0027', sets: 3, reps: 10, weight: 40, sg: 'sg-2' },
+          ],
+        },
+      ]
+
+      const res = actRoutine(S, { type: 'purgeExercise', exId: 'c-1' })
+      expect(res.ok).toBe(true)
+      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([['0025', undefined]])
+      expect(S.routines[1].ex.map(e => [e.id, e.sg])).toEqual([['0026', 'sg-2'], ['0027', 'sg-2']])
+    })
+
     it('refuses without an exercise id and changes nothing', () => {
       const before = JSON.stringify(S)
       expect(actRoutine(S, { type: 'purgeExercise' }).ok).toBe(false)
@@ -339,6 +365,19 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(S.routines[0].ex[1].sg).toBe('sg-0-1')
     })
 
+    it('dissolves an orphaned superset tag introduced on replaceExercise', () => {
+      const res = actRoutine(S, {
+        type: 'replaceExercise',
+        routineId: 'r-push',
+        index: 0,
+        exId: '0028',
+        target: { sg: 'sg-lone' },
+      })
+      expect(res.ok).toBe(true)
+      expect(S.routines[0].ex[0].sg).toBeUndefined()
+      expect(res.result.sg).toBeUndefined()
+    })
+
     it('sanitizes any new notes provided during replacement', () => {
       actRoutine(S, {
         type: 'replaceExercise',
@@ -393,6 +432,20 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(S.routines[0].ex.every(e => typeof e.rowId === 'string' && e.rowId)).toBe(true)
       expect(S.routines[0].ex).not.toBe(syncedEx)
       expect(S.routines[0].ex[0]).not.toBe(syncedEx[0])
+    })
+
+    it('dissolves lone or split superset tags on syncedEx', () => {
+      const syncedEx = [
+        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', sg: 's1' },
+        { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
+        { id: '0027', sets: 3, reps: 10, weight: 40, mode: 'reps', sg: 's1' },
+        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', sg: 's2' },
+        { id: '0029', sets: 3, reps: 10, weight: 20, mode: 'reps', sg: 's2' },
+      ]
+
+      const res = actRoutine(S, { type: 'syncFromWorkout', routineId: 'r-push', syncedEx })
+      expect(res.ok).toBe(true)
+      expect(S.routines[0].ex.map(e => e.sg)).toEqual([undefined, undefined, undefined, 's2', 's2'])
     })
 
     it('returns { ok: false } for unknown routine or non-array syncedEx or missing state', () => {
