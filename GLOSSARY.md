@@ -34,7 +34,7 @@ Replacing the profile with factory defaults wholesale — Restore with no backup
 _Avoid_: wipe cache, clear data, factory reset (Android OS action)
 
 **Import**:
-Bringing partial or outside data in (shared plan files, CSV histories from FitNotes/Strong/Hevy, Apple Health weigh-ins). Imports merge rather than replace — existing routines gain new IDs and existing days win, so importing never duplicates a workout.
+Bringing partial or outside data into a Profile (shared plan files, CSV histories from FitNotes/Strong/Hevy, Apple Health weigh-ins). Imports merge rather than replace: imported Routines get new IDs, a Workout is skipped only when that same Workout is already present, and an existing Weigh-in for a date wins.
 _Avoid_: sync
 
 **Static build**:

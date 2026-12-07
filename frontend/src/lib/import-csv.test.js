@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseWorkoutCSV, parseBodyweight, mergeImport, importPreview } from './import-csv.js'
+import { parseWorkoutCSV, parseBodyweight, createAppleHealthBodyweightParser, mergeImport, importPreview } from './import-csv.js'
 import { best, e1rmSeries, tonnage } from './training-log.js'
 import { act } from './active-workout.js'
 import { admit } from './profile/index.js'
@@ -89,6 +89,64 @@ describe('CSV import enters through admit and the one Workout order', () => {
     }
     mergeImport(S, parsed)
     expect(S.workouts.map(w => w.id)).toEqual(['earlier', 'existing', 'later', 'same-day-first', 'same-day-second'])
+  })
+})
+
+describe('CSV import groups rows into source Workouts', () => {
+  it('keeps sessions with different start times on the same date separate', () => {
+    const parsed = parseWorkoutCSV([
+      'Date,Workout Name,Exercise,Weight,Reps',
+      '2026-08-08 09:00,Morning,Bench Press,80,5',
+      '2026-08-08 09:00,Morning,Squat,100,5',
+      '2026-08-08 17:30,Evening,Bench Press,90,5',
+    ].join('\n'), builtIns, { unit: 'kg' })
+
+    expect(parsed.workouts).toHaveLength(2)
+    expect(parsed.workouts.map(w => w.name)).toEqual(['Morning', 'Evening'])
+    expect(parsed.workouts.map(w => new Date(w.start).getHours())).toEqual([9, 17])
+    expect(parsed.workouts.map(w => w.entries.length)).toEqual([2, 1])
+  })
+
+  it('uses the full source timestamp when sessions start within the same minute', () => {
+    const parsed = parseWorkoutCSV([
+      'title,start_time,exercise_title,set_index,weight_kg,reps',
+      'Morning,"2026-08-08 09:00:12",Bench Press,0,80,5',
+      'Morning,"2026-08-08 09:00:48",Squat,0,100,5',
+    ].join('\n'), builtIns, { unit: 'kg' })
+
+    expect(parsed.workouts).toHaveLength(2)
+    expect(parsed.workouts.map(w => new Date(w.start).getSeconds())).toEqual([12, 48])
+  })
+
+  it('uses a separate Start Time column when the Date column has no time', () => {
+    const parsed = parseWorkoutCSV([
+      'Date,Start Time,Workout Name,Exercise,Weight,Reps',
+      '2026-08-08,09:00,Same Day,Bench Press,80,5',
+      '2026-08-08,17:30,Same Day,Squat,100,5',
+    ].join('\n'), builtIns, { unit: 'kg' })
+
+    expect(parsed.workouts).toHaveLength(2)
+    expect(parsed.workouts.map(w => new Date(w.start).getHours())).toEqual([9, 17])
+  })
+
+  it('groups untimed rows by workout name, or by date when no name is available', () => {
+    const named = parseWorkoutCSV([
+      'Date,Workout Name,Exercise,Weight,Reps',
+      '2026-08-08,Push Day,Bench Press,80,5',
+      '2026-08-08, Push   Day ,Squat,100,5',
+      '2026-08-08,Leg Day,Deadlift,120,5',
+    ].join('\n'), builtIns, { unit: 'kg' })
+    expect(named.workouts).toHaveLength(2)
+    expect(named.workouts.map(w => w.name)).toEqual(['Push Day', 'Leg Day'])
+    expect(named.workouts.map(w => w.entries.length)).toEqual([2, 1])
+
+    const dateOnly = parseWorkoutCSV([
+      'Date,Exercise,Weight,Reps',
+      '2026-08-08,Bench Press,80,5',
+      '2026-08-08,Squat,100,5',
+    ].join('\n'), builtIns, { unit: 'kg' })
+    expect(dateOnly.workouts).toHaveLength(1)
+    expect(dateOnly.workouts[0].entries).toHaveLength(2)
   })
 })
 
@@ -208,6 +266,30 @@ describe('mergeImport bodyweight skip rule', () => {
 describe('importPreview — the totalling dry-run', () => {
   const workoutParsed = () => parseWorkoutCSV(CSV, builtIns, { unit: 'kg' })
 
+  it('reuses an imported custom exercise so the same file skips while changed Workouts still import', () => {
+    const csv = 'Date,Exercise,Weight,Reps\n2026-08-08,Zzx Qqq Custom Lift,80,5'
+    const S = { unit: 'kg', workouts: [], customEx: [] }
+
+    const first = parseWorkoutCSV(csv, catalogueOf(S.customEx), { unit: S.unit })
+    expect(mergeImport(S, first)).toEqual({ added: 1, skipped: 0 })
+    expect(S.customEx).toHaveLength(1)
+    const customId = S.customEx[0].id
+
+    const repeated = parseWorkoutCSV(csv, catalogueOf(S.customEx), { unit: S.unit })
+    expect(repeated.workouts[0].entries[0].id).toBe(customId)
+    expect(importPreview(S, repeated)).toEqual({ added: 0, skipped: 1 })
+    expect(mergeImport(S, repeated)).toEqual({ added: 0, skipped: 1 })
+    expect(S.workouts).toHaveLength(1)
+    expect(S.customEx).toHaveLength(1)
+
+    const changed = parseWorkoutCSV(csv.replace(',80,5', ',85,5'), catalogueOf(S.customEx), { unit: S.unit })
+    expect(changed.workouts[0].entries[0].id).toBe(customId)
+    expect(importPreview(S, changed)).toEqual({ added: 1, skipped: 0 })
+    expect(mergeImport(S, changed)).toEqual({ added: 1, skipped: 0 })
+    expect(S.workouts).toHaveLength(2)
+    expect(S.customEx).toHaveLength(1)
+  })
+
   it('reports exactly what mergeImport will return, without writing (workouts)', () => {
     const S0 = { workouts: [], customEx: [] }
     const preview = importPreview(S0, workoutParsed())
@@ -218,9 +300,37 @@ describe('importPreview — the totalling dry-run', () => {
     expect(preview).toEqual(merged)
   })
 
-  it('counts already-logged days as skipped when re-importing the same file', () => {
-    const S = { workouts: [{ d: '2026-08-08', entries: [] }] }
-    expect(importPreview(S, workoutParsed())).toEqual({ added: 0, skipped: 1 })
+  it('counts exact normalized Workouts as skipped even when their generated ids differ', () => {
+    const parsed = workoutParsed()
+    const existing = { ...parsed.workouts[0], id: 'existing-id' }
+    const S = { workouts: [existing], customEx: [] }
+
+    expect(importPreview(S, parsed)).toEqual({ added: 0, skipped: 1 })
+    expect(mergeImport(S, parsed)).toEqual({ added: 0, skipped: 1 })
+    expect(S.workouts).toEqual([existing])
+  })
+
+  it('adds a non-identical Workout even when the date already has a Workout', () => {
+    const parsed = workoutParsed()
+    const existing = { ...parsed.workouts[0], id: 'existing', name: 'Earlier session' }
+    const S = { workouts: [existing], customEx: [] }
+
+    expect(importPreview(S, parsed)).toEqual({ added: 1, skipped: 0 })
+    expect(mergeImport(S, parsed)).toEqual({ added: 1, skipped: 0 })
+    expect(S.workouts).toHaveLength(2)
+    expect(S.workouts[0]).toBe(existing)
+  })
+
+  it('keeps nested entry ids significant when checking exact Workout duplicates', () => {
+    const parsed = workoutParsed()
+    const existing = {
+      ...parsed.workouts[0],
+      id: 'existing-id',
+      entries: parsed.workouts[0].entries.map(entry => ({ ...entry, id: 'different-entry-id' })),
+    }
+
+    expect(importPreview({ workouts: [existing], customEx: [] }, parsed))
+      .toEqual({ added: 1, skipped: 0 })
   })
 
   it('delegates the bodyweight branch and matches mergeImport there too', () => {
@@ -340,6 +450,24 @@ describe('lb weigh-in import converts like normalizeWeight', () => {
     const set = res.workouts[0].entries[0].sets[0]
     expect(set.w).toBe(normalizeWeight(176.4, 'lb', 'kg'))
     expect(set.w).toBe(80)
+  })
+})
+
+describe('streamed Apple Health bodyweight parsing', () => {
+  it('parses records split across chunks without needing the full XML document', () => {
+    const parser = createAppleHealthBodyweightParser({ unit: 'kg' })
+    parser.write('<HealthData><Record type="HKQuantityTypeIdentifierBodyMass" unit="lb" startDate="2026-01-05 08:00:')
+    parser.write('00 +0000" value="176.4"/><Record type="HKQuantityTypeIdentifierBodyMass" unit="lb" startDate="2026-01-06 08:00:00 +0000" value="180"/></HealthData>')
+
+    expect(parser.finish()).toMatchObject({
+      kind: 'bodyweight',
+      bodyweight: [
+        { d: '2026-01-05', w: 80 },
+        { d: '2026-01-06', w: 81.6 },
+      ],
+      from: '2026-01-05',
+      to: '2026-01-06',
+    })
   })
 })
 
