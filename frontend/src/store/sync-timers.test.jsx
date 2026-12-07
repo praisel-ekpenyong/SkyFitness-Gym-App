@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from './useStore.js'
 import { useUI } from './useUI.js'
 import { DEF } from '../lib/profile/index.js'
-import { __setSinksForTests, __setLocalWriteForTests, flush, LOCAL_KEY } from '../platform/storage.js'
+import { flush, LOCAL_KEY } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -21,8 +21,6 @@ const TIMERS = {
 
 beforeEach(() => {
   localStorage.clear()
-  __setSinksForTests([{ id: 'fake', read: async () => null, write: () => {} }])
-  __setLocalWriteForTests()
   useStore.getState().replaceState({ ...cloneDef(), active: active('w1') })
   flush()
 })
@@ -30,8 +28,6 @@ beforeEach(() => {
 afterEach(() => {
   useUI.getState().stopRest()
   useUI.getState().stopWork()
-  __setSinksForTests()
-  __setLocalWriteForTests()
   flush()
 })
 

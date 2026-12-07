@@ -1,10 +1,25 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  pickNewest, backupDue, LOCAL_KEY, loadLocal, save, flush, load,
-  registerSink, __setSinksForTests, __setLocalWriteForTests, __resetStorageBlockedForTests,
-  isStorageBlocked, onStorageSync, isMirrorFailing, persistOnFirstKeep, PERSIST_ASKED_KEY, idbSave, __resetMirrorFailuresForTests
+  pickNewest, backupDue, LOCAL_KEY, loadLocal, createStorage,
+  onStorageSync, persistOnFirstKeep, PERSIST_ASKED_KEY, idbSave,
 } from './storage.js'
+
+// Each test builds its own storage; `denyWith` makes its localStorage write throw until lifted.
+let storage
+let writeImpl = null
+const use = (sinks) => {
+  writeImpl = null
+  storage = createStorage({ sinks, localWrite: (key, value) => (writeImpl || ((k, v) => localStorage.setItem(k, v)))(key, value) })
+}
+const denyWith = (message, name) => { writeImpl = () => { throw new DOMException(message, name) } }
+const liftDenial = () => { writeImpl = null }
+const save = snapshot => storage.save(snapshot)
+const flush = () => storage.flush()
+const load = args => storage.load(args)
+const registerSink = sink => storage.registerSink(sink)
+const isStorageBlocked = () => storage.isStorageBlocked()
+const isMirrorFailing = () => storage.isMirrorFailing()
 
 const copy = (ts, workouts = ['w1']) => ({ ts, state: { _ts: ts, workouts } })
 
@@ -84,9 +99,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   writes = []
   sink = { id: 'fake', read: async () => null, write: x => writes.push(x) }
-  __setSinksForTests([sink])
-  __setLocalWriteForTests()
-  __resetStorageBlockedForTests()
+  use([sink])
 })
 
 afterEach(() => { vi.useRealTimers() })
@@ -123,7 +136,7 @@ describe('save / flush', () => {
   })
 
   it('registerSink adds a mirror alongside the default IndexedDB sink', () => {
-    __setSinksForTests()
+    use()
     const extra = { id: 'extra', read: async () => null, write: x => writes.push(x) }
     registerSink(extra)
     save({ n: 4 })
@@ -132,13 +145,12 @@ describe('save / flush', () => {
   })
 
   it('survives a storage quota exceeded exception and still drains to sinks', () => {
-    // per-instance stubbing of the frozen happy-dom Storage never lands.
-    __setLocalWriteForTests(() => { throw new DOMException('Quota exceeded', 'QuotaExceededError') })
+    denyWith('Quota exceeded', 'QuotaExceededError')
     expect(() => save({ n: 5 })).not.toThrow()
     expect(writes).toEqual([])
     vi.advanceTimersByTime(800)
     expect(writes).toEqual([{ n: 5 }])
-    __setLocalWriteForTests()
+    liftDenial()
     save({ n: 6 })
     expect(JSON.parse(localStorage.getItem(LOCAL_KEY)).n).toBe(6)
     flush()
@@ -146,18 +158,18 @@ describe('save / flush', () => {
   })
 
   it('flush() still drains after a quota-blocked save', () => {
-    __setLocalWriteForTests(() => { throw new DOMException('NS_ERROR_DOM_QUOTA_REACHED', 'QuotaExceededError') })
+    denyWith('NS_ERROR_DOM_QUOTA_REACHED', 'QuotaExceededError')
     expect(() => save({ n: 7 })).not.toThrow()
     expect(() => flush()).not.toThrow()
     expect(writes).toEqual([{ n: 7 }])
-    __setLocalWriteForTests()
+    liftDenial()
   })
 
   it('a security denial degrades the same way and reports blocked until a write lands', () => {
-    __setLocalWriteForTests(() => { throw new DOMException('denied', 'SecurityError') })
+    denyWith('denied', 'SecurityError')
     expect(save({ n: 8 })).toBe(false)
     expect(isStorageBlocked()).toBe(true)
-    __setLocalWriteForTests()
+    liftDenial()
     expect(save({ n: 9 })).toBe(true)
     expect(isStorageBlocked()).toBe(false)
     flush()
@@ -173,7 +185,7 @@ describe('load (web boot protocol)', () => {
 
   it('swaps in a strictly fresher mirror, overlaid, without seeding anything', async () => {
     const read = vi.fn(async () => ({ _ts: 200, workouts: ['mirror'] }))
-    __setSinksForTests([{ id: 'idb', read, write: x => writes.push(x) }])
+    use([{ id: 'idb', read, write: x => writes.push(x) }])
     localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 100 }))
     const out = await load(bootArgs({ _ts: 100 }, true))
     expect(out).toEqual({ _ts: 200, workouts: ['mirror'], overlaid: true })
@@ -189,7 +201,7 @@ describe('load (web boot protocol)', () => {
   it('keeps the running state on a tie and seeds the absent mirror with it, timestamp intact', async () => {
     const read = vi.fn(async () => null)
     const write = vi.fn()
-    __setSinksForTests([{ id: 'idb', read, write }])
+    use([{ id: 'idb', read, write }])
     localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 100 }))
     const running = { _ts: 100, workouts: ['kept'] }
     const out = await load(bootArgs(running, true))
@@ -201,7 +213,7 @@ describe('load (web boot protocol)', () => {
   it('an older mirror neither swaps nor seeds — the mirror already exists', async () => {
     const read = vi.fn(async () => ({ _ts: 50 }))
     const write = vi.fn()
-    __setSinksForTests([{ id: 'idb', read, write }])
+    use([{ id: 'idb', read, write }])
     const running = { _ts: 100, workouts: ['kept'] }
     const out = await load(bootArgs(running, true))
     expect(out).toBeNull()
@@ -211,7 +223,7 @@ describe('load (web boot protocol)', () => {
   it('a fresh install swaps nothing and seeds nothing', async () => {
     const read = vi.fn(async () => null)
     const write = vi.fn()
-    __setSinksForTests([{ id: 'idb', read, write }])
+    use([{ id: 'idb', read, write }])
     const out = await load(bootArgs({ _ts: undefined }, false))
     expect(out).toBeNull()
     expect(write).not.toHaveBeenCalled()
@@ -219,7 +231,7 @@ describe('load (web boot protocol)', () => {
 
   it('an empty running profile adopts any stored copy that has data', async () => {
     const read = vi.fn(async () => ({ _ts: 5, workouts: ['recovered'] }))
-    __setSinksForTests([{ id: 'idb', read, write: x => writes.push(x) }])
+    use([{ id: 'idb', read, write: x => writes.push(x) }])
     const out = await load(bootArgs({ _ts: undefined }, false))
     expect(out).toEqual({ _ts: 5, workouts: ['recovered'], overlaid: true })
   })
@@ -247,7 +259,7 @@ describe('mirror write failures', () => {
 
   it('a rejected mirror write is reported, a later success clears it, and localStorage state is untouched', async () => {
     let fail = true
-    __setSinksForTests([{ id: 'idb', read: async () => null, write: async () => { if (fail) throw new Error('boom') } }])
+    use([{ id: 'idb', read: async () => null, write: async () => { if (fail) throw new Error('boom') } }])
     save({ n: 1 }); flush()
     await vi.advanceTimersByTimeAsync(0)
     expect(isMirrorFailing()).toBe(true)
@@ -259,10 +271,10 @@ describe('mirror write failures', () => {
   })
 
   it('a synchronously throwing mirror is reported too', () => {
-    __setSinksForTests([{ id: 'idb', read: async () => null, write: () => { throw new Error('boom') } }])
+    use([{ id: 'idb', read: async () => null, write: () => { throw new Error('boom') } }])
     save({ n: 3 }); flush()
     expect(isMirrorFailing()).toBe(true)
-    __setSinksForTests([])
+    use([])
     save({ n: 4 }); flush()
   })
 })
@@ -332,19 +344,19 @@ describe('persistOnFirstKeep', () => {
 })
 
 describe('mirror failure edge cases', () => {
-  beforeEach(() => { vi.useRealTimers(); __resetMirrorFailuresForTests(); __setSinksForTests() })
+  beforeEach(() => { vi.useRealTimers(); use() })
 
   it('a failed boot seed is recorded, not an unhandled rejection', async () => {
     localStorage.clear()
     const unhandled = vi.fn()
     process.on('unhandledRejection', unhandled)
-    __setSinksForTests([{ id: 'idb', read: async () => null, write: async () => { throw new Error('seed') } }])
+    use([{ id: 'idb', read: async () => null, write: async () => { throw new Error('seed') } }])
     await load({ running: { _ts: 5, workouts: ['w'] }, hasData: () => true, overlay: x => x })
     await new Promise(r => setTimeout(r, 10))
     process.off('unhandledRejection', unhandled)
     expect(unhandled).not.toHaveBeenCalled()
     expect(isMirrorFailing()).toBe(true)
-    __setSinksForTests()
+    use()
   })
 
   it('idbSave rejects when IndexedDB is unavailable so the drain counts it as failed', async () => {
