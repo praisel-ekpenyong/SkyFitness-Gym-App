@@ -11,7 +11,7 @@ import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
 import { Button, Switch, Segmented, SelectRow, Row, TextArea, Stepper } from '../components/ui.jsx'
 import { primaryMuscleName } from '../lib/muscles.js'
-import { policyFor, defaultIncrement, defaultBottomReps, POLICIES_FOR, MAX_BW_SETS } from '../lib/progression.js'
+import { policyFor, policyHasRepRange, defaultIncrement, defaultBottomReps, POLICIES_FOR, MAX_BW_SETS } from '../lib/progression.js'
 import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.js'
 import { confirmSheet } from './confirm.jsx'
 import { customExSheet } from './custom-exercise.jsx'
@@ -38,7 +38,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
     {active !== 'off' && <div className="row cfgrow cfg-note">
       <Stepper label={mode === 'time' ? t('Step (seconds)') : t('Step ({0})', unit)} value={inc}
         step={mode === 'time' ? 5 : PLATE_STEP[sanitizeUnit(unit)]} decimal={mode !== 'time'} onChange={v => setC(x => ({ ...x, inc: v }))} />
-      {active === 'double' && <Stepper label={t('Reps from')} value={c.repsMin || Math.max(1, defaultBottomReps(c.reps || ROW_DEFAULTS.reps.reps))}
+      {policyHasRepRange(active) && <Stepper label={t('Reps from')} value={c.repsMin || Math.max(1, defaultBottomReps(c.reps || ROW_DEFAULTS.reps.reps))}
         step={1} decimal={false} onChange={v => setC(x => ({ ...x, repsMin: v }))} />}
     </div>}
   </>

@@ -17,7 +17,7 @@ function strengthFromAge(ageMs) {
 }
 
 /** @param {MuscleSource | null | undefined} entry @param {Catalogue} catalogue */
-export function primaryMuscleOf(entry, catalogue) {
+function primaryMuscleOf(entry, catalogue) {
   const weights = muscleWeightsOf(entry, catalogue)
   let best = /** @type {{ slug: string, weight: number } | null} */ (null)
   for (const [slug, weight] of Object.entries(weights)) {

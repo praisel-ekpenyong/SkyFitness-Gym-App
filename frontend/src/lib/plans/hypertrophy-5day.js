@@ -146,7 +146,7 @@ const WEEK = { 1: 'upper', 2: 'lower', 4: 'push', 5: 'pull', 6: 'legs' }
  *
  * @returns {{ sky_plan: number, name: string, unit: Unit, week: Record<string, string>, routines: Routine[], customEx: CustomExercise[] }} A fresh bundle; callers may mutate it.
  */
-export function hypertrophyPlanBundle() {
+function hypertrophyPlanBundle() {
   return structuredClone({ sky_plan: 1, name: '5-day hypertrophy', unit: /** @type {Unit} */ ('kg'), week: WEEK, routines: ROUTINES, customEx: CUSTOM })
 }
 

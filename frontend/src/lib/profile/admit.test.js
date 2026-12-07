@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { admit } from './index.js'
+import { freshProfile, normalizeState } from './index.js'
 
+const NOW = Date.UTC(2026, 0, 5)
+const admit = raw => normalizeState(raw, NOW)
 
-describe('admit', () => {
-  it('throws on a non-record payload instead of returning it unchanged', () => {
+describe('normalizeState (admit)', () => {
+  it('returns a fresh Profile on a non-record payload instead of returning it unchanged', () => {
     for (const raw of [null, 'x', 5, []]) {
-      expect(() => admit(raw), `admit(${JSON.stringify(raw)})`).toThrow(Error)
+      expect(normalizeState(raw, NOW), `normalizeState(${JSON.stringify(raw)})`).toEqual(freshProfile())
     }
   })
 

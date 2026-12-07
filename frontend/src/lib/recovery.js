@@ -377,32 +377,6 @@ export function strengthOf(workouts, now, catalogue, opts = {}) {
 }
 
 /**
- * @param {Workout[]} workouts
- * @param {number} now
- * @param {Catalogue} catalogue
- * @param {RecoveryOpts} [opts={}]
- * @returns {string[]}
- */
-export function fatiguedMuscles(workouts, now, catalogue, opts = {}) {
-  return Object.entries(fatigueOf(workouts, now, catalogue, opts))
-    .filter(([, value]) => value > FATIGUE_THRESHOLD_FATIGUED)
-    .map(([slug]) => slug)
-}
-
-/**
- * @param {Workout[]} workouts
- * @param {number} now
- * @param {Catalogue} catalogue
- * @param {RecoveryOpts} [opts={}]
- * @returns {string[]}
- */
-export function detrainedMuscles(workouts, now, catalogue, opts = {}) {
-  return Object.entries(strengthOf(workouts, now, catalogue, opts))
-    .filter(([, value]) => value < 1)
-    .map(([slug]) => slug)
-}
-
-/**
  * @param {number | null | undefined} value
  * @returns {'ready' | 'recovering' | 'fatigued'}
  */

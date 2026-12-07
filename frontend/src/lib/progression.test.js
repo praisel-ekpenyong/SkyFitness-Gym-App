@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  readWorkout, workoutsFor, stallCount, nextPrescription, applyPrescription,
+  readWorkout, nextPrescription, applyPrescription,
   policyFor, defaultIncrement, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS,
   policyHasRepRange,
 } from './progression.js'
@@ -79,13 +79,14 @@ describe('readWorkout', () => {
   })
 })
 
-describe('stallCount', () => {
+describe('stall counting through nextPrescription', () => {
+  const cfg = { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear' }
   it('counts consecutive misses back from the most recent session', () => {
-    expect(stallCount([{ hit: true }, { hit: true }])).toBe(0)
-    expect(stallCount([{ hit: true }, { hit: false }])).toBe(1)
-    expect(stallCount([{ hit: false }, { hit: false }, { hit: false }])).toBe(3)
-    expect(stallCount([{ hit: false }, { hit: true }, { hit: false }])).toBe(1)
-    expect(stallCount([])).toBe(0)
+    expect(nextPrescription(hist(LIFT, [[60, 5, 5, 5], [60, 5, 5, 5]]), cfg).kind).toBe('up')
+    expect(nextPrescription(hist(LIFT, [[60, 5, 5, 5], [60, 5, 5, 3]]), cfg).kind).toBe('hold')
+    expect(nextPrescription(hist(LIFT, [[60, 5, 5, 3], [60, 5, 5, 3], [60, 5, 5, 3]]), cfg).kind).toBe('deload')
+    expect(nextPrescription(hist(LIFT, [[60, 5, 5, 3], [60, 5, 5, 5], [60, 5, 5, 3]]), cfg).kind).toBe('hold')
+    expect(nextPrescription(hist(LIFT, []), cfg).kind).toBe('first')
   })
 })
 
@@ -583,7 +584,9 @@ describe('policy "off"', () => {
   })
 })
 
-describe('workoutsFor', () => {
+describe('history lookup through nextPrescription', () => {
+  const cfg = { id: LIFT, sets: 1, reps: 5, weight: 60, prog: 'linear' }
+
   it('judges a finished Entry with zero performed Work sets as a Miss, not as absent', () => {
     const S = {
       unit: 'kg',
@@ -593,30 +596,24 @@ describe('workoutsFor', () => {
         { d: '2026-01-03', entries: [{ id: 'other', target: {}, sets: [{ w: 20, r: 5, done: true }] }] }
       ]
     }
-    const sessions = workoutsFor(S, LIFT)
-    expect(sessions.map(s => s.d)).toEqual(['2026-01-01', '2026-01-02'])
-    expect(sessions[0].hit).toBe(true)
-    expect(sessions[1].hit).toBe(false)
+    expect(nextPrescription(S, cfg)).toMatchObject({ kind: 'hold', weight: 60 })
   })
 
   it('reads a legacy entry that has no target without crashing', () => {
     const S = { unit: 'kg', workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 60, r: 5, done: true }] }] }] }
-    expect(workoutsFor(S, LIFT)).toHaveLength(1)
+    expect(() => nextPrescription(S, cfg)).not.toThrow()
+    expect(nextPrescription(S, cfg).kind).toBe('up')
   })
 
   it('defensively handles nullish workouts and entries without throwing', () => {
     const S1 = { unit: 'kg', workouts: null }
-    expect(() => workoutsFor(S1, LIFT)).not.toThrow()
-    expect(workoutsFor(S1, LIFT)).toEqual([])
+    expect(nextPrescription(S1, cfg).kind).toBe('first')
     const S2 = { unit: 'kg', workouts: [{ d: '2026-01-01', entries: null }, { d: '2026-01-02' }] }
-    expect(() => workoutsFor(S2, LIFT)).not.toThrow()
-    expect(workoutsFor(S2, LIFT)).toEqual([])
+    expect(nextPrescription(S2, cfg).kind).toBe('first')
     const S3 = { unit: 'kg', workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: null }] }] }
-    expect(() => workoutsFor(S3, LIFT)).not.toThrow()
-    expect(workoutsFor(S3, LIFT)).toEqual([])
+    expect(nextPrescription(S3, cfg).kind).toBe('first')
     const S4 = { unit: 'kg' }
-    expect(() => workoutsFor(S4, LIFT)).not.toThrow()
-    expect(workoutsFor(S4, LIFT)).toEqual([])
+    expect(nextPrescription(S4, cfg).kind).toBe('first')
   })
 
   it('normalizes historical session set weights to active profile unit (ADR 0031)', () => {
@@ -626,12 +623,10 @@ describe('workoutsFor', () => {
         { d: '2026-01-01', unit: 'lb', entries: [{ id: LIFT, target: { sets: 1, reps: 5 }, sets: [{ w: 100, r: 5, done: true }] }] },
       ]
     }
-    const sessions = workoutsFor(S, LIFT)
-    expect(sessions[0].weight).toBe(45.4)
+    expect(nextPrescription(S, { ...cfg, weight: 45, inc: 2.5 })).toMatchObject({ kind: 'up', weight: 47.9 })
 
     const Slb = { ...S, unit: 'lb' }
-    const sessionsLb = workoutsFor(Slb, LIFT)
-    expect(sessionsLb[0].weight).toBe(100)
+    expect(nextPrescription(Slb, { ...cfg, weight: 100, inc: 5 })).toMatchObject({ kind: 'up', weight: 105 })
   })
 
   it('evaluates progressive overload smoothly across unit preferences', () => {
