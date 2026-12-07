@@ -20,7 +20,7 @@ const keyOf = id => (typeof id === 'string' || typeof id === 'number' ? String(i
 
 /**
  * Gives each custom exercise whose id is a built-in one a new id, and moves every reference in the
- * Profile with it: favourites, legacy `exWeights`, Routine exercises, the Entries of the Active
+ * Profile with it: favourites, Routine exercises, the Entries of the Active
  * workout and of finished Workouts, and a finished Workout's legacy `prs`. Only exercise ids change
  * (ADR 0027).
  * @param {Record<string, unknown>} S - A Profile record; it and everything in it are left unmodified.
@@ -62,8 +62,7 @@ export function renameClashingCustomIds(S) {
     return next
   }
 
-  /** @type {Record<string, unknown>} */
-  const out = {
+  return {
     ...S,
     customEx,
     favorites: mapArray(S.favorites, idFor),
@@ -71,8 +70,4 @@ export function renameClashingCustomIds(S) {
     active: withNewWorkoutIds(S.active),
     workouts: mapArray(S.workouts, withNewWorkoutIds),
   }
-  if (isRecord(S.exWeights)) {
-    out.exWeights = Object.fromEntries(Object.entries(S.exWeights).map(([id, v]) => [idFor(id), v]))
-  }
-  return out
 }

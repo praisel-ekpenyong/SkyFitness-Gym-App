@@ -31,7 +31,7 @@ Every function takes the Profile first (`(S, exId)` or `(S, workout)`) and answe
 - **Tonnage** is load × reps of performed Work sets.
 - **Last session** is the latest Workout with a performed Work set of the exercise. Its Sets span every Entry of the exercise, and its Sets and Target are in `S.unit`.
 
-Nothing else remembers these readings. New Workouts write neither `exWeights` (a heaviest-ever cache) nor `prs` (Records stamped at finish), and nothing reads them. Old Profiles keep both, unread; Restore carries `exWeights` as a legacy key. Where progression used the all-time `exWeights` hint (ADR 0011), it reads Best.
+Nothing else remembers these readings. New Workouts write neither `exWeights` (a heaviest-ever cache) nor `prs` (Records stamped at finish), and nothing reads them. Old Profiles keep `prs`, unread. `admit` drops `exWeights` (ADR 0027, 2026-12-07 amendment), and Restore no longer carries it. Where progression used the all-time `exWeights` hint (ADR 0011), it reads Best.
 
 The Epley formula (`estimate1RM` in `lib/onerm.js`, refused above 12 reps) also serves where a typed weight and rep count are estimated, as in the catalogue calculator. Fatigue keeps its own stimulus formula, which adds body weight.
 

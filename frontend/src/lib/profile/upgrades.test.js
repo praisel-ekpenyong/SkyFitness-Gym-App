@@ -134,3 +134,53 @@ describe('the restore path and the schema version', () => {
     expect(normalizeState(clean, Date.now()).workouts).toEqual(backup.workouts)
   })
 })
+
+describe('the 1 → 2 step: old set keys and the dead exWeights cache', () => {
+  const v1 = () => ({
+    schemaVersion: 1,
+    unit: 'kg',
+    exWeights: { '0025': { w: 100, d: '2026-01-01' } },
+    workouts: [{
+      id: 'w1', d: '2026-01-02', start: 2,
+      entries: [{ id: '0025', sets: [{ w: 60, reps: 8, done: true }, { w: 0, seconds: 45, done: true }] }],
+    }],
+    active: { id: 'a1', d: '2026-01-03', start: 3, entries: [{ id: '0025', sets: [{ w: 60, reps: 5 }] }] },
+    routines: [],
+  })
+
+  it('renames reps to r and seconds to sec in finished Workouts and the Active workout, values untouched', () => {
+    const out = admit(v1())
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION)
+    expect(out.workouts[0].entries[0].sets).toEqual([{ w: 60, r: 8, done: true }, { w: 0, sec: 45, done: true }])
+    expect(out.active.entries[0].sets[0]).toMatchObject({ w: 60, r: 5 })
+    expect(out.active.entries[0].sets[0]).not.toHaveProperty('reps')
+  })
+
+  it('keeps the current key when a row carries both', () => {
+    const raw = v1()
+    raw.workouts[0].entries[0].sets = [{ w: 60, r: 10, reps: 8 }, { w: 0, sec: 50, seconds: 45 }]
+    expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ w: 60, r: 10 }, { w: 0, sec: 50 }])
+  })
+
+  it('leaves a Profile with no old keys as the same objects', () => {
+    const raw = { ...v1(), schemaVersion: 1, exWeights: undefined }
+    raw.workouts[0].entries[0].sets = [{ w: 60, r: 8 }]
+    delete raw.active
+    const out = admit(raw)
+    expect(out.workouts[0].entries[0].sets).toBe(raw.workouts[0].entries[0].sets)
+  })
+
+  it('drops exWeights and is idempotent', () => {
+    const out = admit(v1())
+    expect(out).not.toHaveProperty('exWeights')
+    expect(admit(out)).toEqual(out)
+  })
+
+  it('takes a version-0 Profile through both steps', () => {
+    const raw = { ...v1(), showRir: false }
+    delete raw.schemaVersion
+    const out = admit(raw)
+    expect(out.workouts[0].entries[0].sets[0]).toEqual({ w: 60, r: 8, done: true })
+    expect(out).not.toHaveProperty('exWeights')
+  })
+})
