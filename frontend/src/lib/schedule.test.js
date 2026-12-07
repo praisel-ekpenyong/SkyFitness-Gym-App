@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { setDayOverride, clearDayOverride, assignWeekday, detachRoutine, dayStatus, dayReading, REST } from './schedule.js'
+import { setDayOverride, clearDayOverride, assignWeekday, detachRoutine, dayReading, REST } from './schedule.js'
 import { effectiveRoutineId, hasEffectiveOverride } from './history.js'
 
 const mkState = (over = {}) => ({
@@ -101,28 +101,7 @@ describe('detachRoutine', () => {
   it('reads a legacy rest value in the week map as unscheduled, never a plan dot', () => {
     const s = mkState({ week: { 5: 'rest' } })
     expect(effectiveRoutineId(s, '2026-10-16')).toBeNull()
-    expect(dayStatus({ trained: false, effId: effectiveRoutineId(s, '2026-10-16'), ovr: false })).toBe('')
-  })
-})
-
-describe('dayStatus', () => {
-  const rows = [
-    [{ trained: true, effId: 'r1', ovr: true }, 'done'],
-    [{ trained: true, effId: 'r1', ovr: false }, 'done'],
-    [{ trained: true, effId: null, ovr: false }, 'done'],
-    [{ trained: true, effId: null, ovr: true }, 'done'],
-    [{ trained: false, effId: 'r1', ovr: true }, 'ovr'],
-    [{ trained: false, effId: 'r1', ovr: false }, 'plan'],
-    [{ trained: false, effId: null, ovr: true }, ''],
-    [{ trained: false, effId: null, ovr: false }, ''],
-  ]
-  it.each(rows)('classifies %o as %s', (input, expected) => {
-    expect(dayStatus(input)).toBe(expected)
-  })
-
-  it('treats any trained hit as done regardless of the plan underneath', () => {
-    expect(dayStatus({ trained: 1, effId: null, ovr: false })).toBe('done')
-    expect(dayStatus({ trained: 0, effId: null, ovr: false })).toBe('')
+    expect(dayReading(s, '2026-10-16').status).toBe('')
   })
 })
 
@@ -147,6 +126,10 @@ describe('dayReading', () => {
   it('keeps a past missed day as plan, as before', () => {
     const s = mkState({ week: { 1: 'r1' } })
     expect(dayReading(s, '2020-01-06')).toEqual({ status: 'plan', effId: 'r1', ovr: false })
+  })
+  it('reads a trained day with no plan, or a Rest override, as done', () => {
+    const s = mkState({ dayPlan: { [day]: 'rest' }, workouts: [{ id: 'w1', d: day }] })
+    expect(dayReading(s, day)).toEqual({ status: 'done', effId: null, ovr: true })
   })
   it('reads an unscheduled day with no workouts list as blank', () => {
     expect(dayReading(mkState(), day)).toEqual({ status: '', effId: null, ovr: false })
