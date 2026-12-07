@@ -21,7 +21,7 @@ export function createModalsHost() {
       closeSheet: (/** @type {string} */ id) => useUI.getState().closeSheet(id),
     },
     history: createBrowserHistoryAdapter(),
-    back: createHardwareBackAdapter(),
+    back: createHardwareBackAdapter({ toast: msg => useUI.getState().toast(msg) }),
   }
 }
 
