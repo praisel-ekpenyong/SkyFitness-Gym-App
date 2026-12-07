@@ -1,7 +1,7 @@
 import { best1RM, latestWorkSetAt } from './training-log.js'
 import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.js'
 import { muscleWeightsOf } from './muscles.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { round1 } from './units.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -41,7 +41,7 @@ function exerciseName(entry, catalogue) {
  */
 export function strengthExerciseRowsForMuscle(S, now, slug) {
   const workouts = S?.workouts || []
-  const catalogue = catalogueOf(S?.customEx)
+  const catalogue = catalogueOfProfile(S)
   const seen = new Map()
   for (const workout of workouts) {
     for (const entry of workout.entries || []) {

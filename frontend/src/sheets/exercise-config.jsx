@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf } from '../lib/catalogue.js'
 import { fmtNum } from '../lib/format.js'
 import { PLATE_STEP, WEIGHT_NUDGE, sanitizeUnit } from '../lib/units.js'
 import { defaultConfig, ownRest, REST_CHOICES, cleanTarget } from '../lib/target-config.js'
@@ -21,7 +21,7 @@ import { customExSheet } from './custom-exercise.jsx'
 /** @typedef {import('../lib/types.js').Routine} Routine */
 
 function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
-  const catalogue = catalogueOf(useStore(s => s.S.customEx))
+  const catalogue = useCatalogue()
   const options = POLICIES_FOR[mode] || ['off']
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode)
@@ -54,7 +54,7 @@ function RestRow({ c, setC, profileRest }) {
 
 export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial, onReplace, actionLabel }) {
   const st = useStore(s => s.S)
-  const catalogue = catalogueOf(st.customEx)
+  const catalogue = useCatalogue()
   const cardio = catalogue.isCardio(ex.id)
   const [c, setC] = useState(() => {
     const base = existing || (initial ? { ...defaultConfig(ex.id, catalogue), ...initial } : defaultConfig(ex.id, catalogue))
