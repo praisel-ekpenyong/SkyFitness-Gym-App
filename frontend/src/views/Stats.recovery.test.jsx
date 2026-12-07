@@ -39,28 +39,25 @@ vi.mock('../sheets/volume.jsx', () => ({ volumeRangesSheet: vi.fn() }))
 vi.mock('../components/LineChart.jsx', () => ({ default: props => React.createElement('div', { 'data-chart-days': props.points.map(p => p.d).join(',') }) }))
 vi.mock('../components/Heatmap.jsx', () => ({ default: () => React.createElement('div') }))
 vi.mock('../components/Icon.jsx', () => ({ default: props => React.createElement('span', props) }))
-vi.mock('../components/BodyMap.jsx', async importOriginal => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    default: function BodyMapMock(props) {
-      mocks.maps.push(props)
-      React.useEffect(() => {
-        mocks.mapMounts += 1
-        return () => {}
-      }, [])
-      return React.createElement(
-        'div',
-        { 'data-body-map': true, 'data-selected-muscle': props.selected || '' },
-        React.createElement('button', {
-          'data-muscle': 'chest',
-          'aria-label': props.getA11yLabel ? props.getA11yLabel('chest', props.load?.chest) : 'Chest',
-          onClick: () => props.onMuscle?.('chest'),
-        }, 'Chest'),
-      )
-    },
-  }
-})
+vi.mock('../components/BodyMap.jsx', () => ({
+  default: function BodyMapMock(props) {
+    mocks.maps.push(props)
+    React.useEffect(() => {
+      mocks.mapMounts += 1
+      return () => {}
+    }, [])
+    return React.createElement(
+      'div',
+      { 'data-body-map': true, 'data-selected-muscle': props.selected || '' },
+      React.createElement('button', {
+        'data-muscle': 'chest',
+        'aria-label': props.getA11yLabel ? props.getA11yLabel('chest', props.load?.chest) : 'Chest',
+        onClick: () => props.onMuscle?.('chest'),
+      }, 'Chest'),
+    )
+  },
+  BodyMapLegend: () => React.createElement('div', { 'data-balance-legend': true }),
+}))
 
 let dom
 let root
