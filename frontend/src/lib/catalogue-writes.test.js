@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toggleFavorite, deleteCustomEx, upsertCustomEx } from './catalogue-writes.js'
+import { toggleFavorite, deleteCustomEx, upsertCustomEx, isUsedByActiveWorkout } from './catalogue-writes.js'
 
 const custom = () => ({ id: 'ex-fly', n: 'Homemade fly', bp: 'chest', custom: true })
 
@@ -190,5 +190,14 @@ describe("upsertCustomEx — the form's store write", () => {
     expect(Array.isArray(S.customEx)).toBe(true)
     expect(S.customEx[0].bp).toBe('cardio')
     expect(res).toBe(S.customEx[0].id)
+  })
+})
+
+describe('isUsedByActiveWorkout', () => {
+  it('is true only when the Active workout has an entry for the exercise', () => {
+    const S = { active: { entries: [{ id: 'a' }] } }
+    expect(isUsedByActiveWorkout(S, 'a')).toBe(true)
+    expect(isUsedByActiveWorkout(S, 'b')).toBe(false)
+    expect(isUsedByActiveWorkout({ active: null }, 'a')).toBe(false)
   })
 })

@@ -246,17 +246,17 @@ export function selectFatigue(S, now) {
 /**
  * Compute overview stats for the Stats view.
  * @param {Profile | null | undefined} S
- * @param {{ now?: number, catalogue?: Catalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }} [opts={}]
+ * @param {{ now: number, catalogue?: Catalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }} opts
  */
-export function selectStatsOverview(S, opts = {}) {
-  const now = requireNow('selectStatsOverview', opts?.now)
-  const catalogue = opts?.catalogue ?? catalogueOf(S?.customEx)
+export function selectStatsOverview(S, opts) {
+  const now = requireNow('selectStatsOverview', opts.now)
+  const catalogue = opts.catalogue ?? catalogueOf(S?.customEx)
   const lookup = recordLookupOf(S, catalogue)
   const muscleLookup = muscleLookupOf(S, lookup)
-  const muscleDays = opts?.muscleDays ?? 30
-  const effortDays = opts?.effortDays ?? 90
-  const hardRequested = !!opts?.hardOnly
-  const bodyweightKg = resolveBodyweightKg(S, opts?.bodyweightKg)
+  const muscleDays = opts.muscleDays ?? 30
+  const effortDays = opts.effortDays ?? 90
+  const hardRequested = !!opts.hardOnly
+  const bodyweightKg = resolveBodyweightKg(S, opts.bodyweightKg)
   const workouts = S?.workouts || []
   const attributed = projectWorkouts(workouts, muscleLookup)
 
