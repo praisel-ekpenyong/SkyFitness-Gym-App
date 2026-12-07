@@ -43,7 +43,7 @@ export const mgOf = ex => (ex?.mg && !removedBy(ex).has(muscleKey(ex.mg)) ? ex.m
  * @param {CustomExercise} e - Catalogue exercise.
  * @returns {CustomExercise} The same exercise, or a copy with the name repaired.
  */
-const withRepairedName = e => (e.n?.includes('в°') ? { ...e, n: e.n.replaceAll('в°', '°') } : e)
+const withRepairedName = e => (e.name?.includes('в°') ? { ...e, name: e.name.replaceAll('в°', '°') } : e)
 
 /**
  * The built-in exercises by id, curated. Frozen: custom exercises live only in a Catalogue derived
@@ -60,7 +60,7 @@ export const EXIDX = Object.freeze(Object.fromEntries(EXDB.map(withRepairedName)
   }
   return [e.id, withShoulderHeads(e)]
 })))
-export const BODYPARTS = [...new Set(EXDB.map(e => e.bp))].sort()
+export const BODYPARTS = [...new Set(EXDB.map(e => e.bodyPart))].sort()
 
 /**
  * Distinct equipment tags in `list`, ordered by descending frequency then alphabetically.
@@ -77,7 +77,7 @@ export function equipmentOf(list) {
 /** @param {CustomExercise | Partial<Entry> | Target | null | undefined} ex @returns {boolean} */
 export const isCardio = ex => {
   if (!ex) return false
-  if ('bp' in ex && ex.bp === 'cardio') return true
+  if ('bodyPart' in ex && ex.bodyPart === 'cardio') return true
   const tg = String('tg' in ex ? ex.tg || '' : '').toLowerCase().trim()
   return tg === 'cardio' || tg === 'cardiovascular system'
 }

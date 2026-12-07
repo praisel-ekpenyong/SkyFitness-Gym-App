@@ -19,7 +19,7 @@ function newerProfile(ts) {
     schemaVersion: SCHEMA_VERSION + 1,
     unit: 'kg',
     routines: [],
-    workouts: [{ id: 'w-newer', d: '2026-01-01', start: 1, end: 2, name: 'Push', entries: [] }],
+    workouts: [{ id: 'w-newer', date: '2026-01-01', start: 1, end: 2, name: 'Push', entries: [] }],
   }
 }
 
@@ -119,11 +119,11 @@ describe('Restore', () => {
     const { restoreFromBackup } = await import('./restore.js')
     restoreFromBackup({
       routines: [],
-      workouts: [{ id: 'w', d: '2026-01-01', start: 1, entries: [{ id: 'e', sets: [{ warmup: true, w: 20 }] }] }],
+      workouts: [{ id: 'w', date: '2026-01-01', start: 1, entries: [{ id: 'e', sets: [{ warmup: true, weight: 20 }] }] }],
     })
     const S = useStore.getState().S
     expect(S.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(S.workouts[0].entries[0].sets[0]).toEqual({ w: 20, phase: 'warmup' })
+    expect(S.workouts[0].entries[0].sets[0]).toEqual({ weight: 20, phase: 'warmup' })
   })
 })
 

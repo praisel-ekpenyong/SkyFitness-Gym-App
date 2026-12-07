@@ -36,7 +36,7 @@ const CHANGED = () => t('The workout changed. Try again.')
 
 export function startFlow(routineId) {
   const weighed = latestWeighIn(useStore.getState().S)
-  if (weighed && weighed.d === todayISO()) return beginWorkout(routineId, weighed.w)
+  if (weighed && weighed.date === todayISO()) return beginWorkout(routineId, weighed.weight)
   weighInSheet({ required: true, onDone: bw => beginWorkout(routineId, bw) })
 }
 /**
@@ -58,7 +58,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
   const st = useStore(s => s.S)
   const A = st.active
   const entry = A?.entries?.[entryIdx]
-  const ex = entry && (catalogueOfProfile(st).get(entry.id) || { n: entry.id })
+  const ex = entry && (catalogueOfProfile(st).get(entry.id) || { name: entry.id })
   const [val, setVal] = useState(entry?.notes || '')
   useEffect(() => { if (!entry) close() }, [!entry, close])
 
@@ -73,7 +73,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
   const clear = () => send('')
 
   return <>
-    <h3>{t('Note')} · {ex.n}</h3>
+    <h3>{t('Note')} · {ex.name}</h3>
     <TextArea
       autoFocus
       aria-label={t('Exercise note')}
@@ -177,7 +177,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
 
   return <div className="finish">
     <h3 className="finish-title">{t('Workout logged')}</h3>
-    <div className="finish-kicker">{[w.name, fmtDate(w.d, true)].filter(Boolean).join(' · ')}</div>
+    <div className="finish-kicker">{[w.name, fmtDate(w.date, true)].filter(Boolean).join(' · ')}</div>
     <div ref={measureFigure} className={'tiles finish-kpis' + (tight ? ' tight' : '')}>
       <div className="tile"><div className="l">{t('Duration')}</div><div className="v">
         {fmtDurParts(sum.durationMs ?? 0).map(([n, u], i) => <Fragment key={i}>{i > 0 && ' '}{n}<span className="u">{u}</span></Fragment>)}

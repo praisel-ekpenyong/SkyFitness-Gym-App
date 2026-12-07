@@ -13,7 +13,7 @@ const blankProfile = () => ({
 
 const withActive = (entries, extra = {}) => ({
   ...blankProfile(),
-  active: { id: 'a1', d: '2026-08-24', start: 1000, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', cur: 0, entries, ...extra },
+  active: { id: 'a1', date: '2026-08-24', start: 1000, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', cur: 0, entries, ...extra },
 })
 const BW_EXERCISE = EXDB.find(e => e.eq === 'body weight').id
 const types = res => res.effects.map(e => e.type)
@@ -73,7 +73,7 @@ describe('beginning a workout', () => {
 
 describe('adding an Exercise', () => {
   it('adds a catalogue exercise and a custom exercise from the Profile', () => {
-    const customEx = [{ id: 'c-custom', n: 'Custom lift', custom: true }]
+    const customEx = [{ id: 'c-custom', name: 'Custom lift', custom: true }]
     const S = { ...withActive([]), customEx }
     expect(act(S, { type: 'addExercise', exId: '0025' }).ok).toBe(true)
     expect(act(S, { type: 'addExercise', exId: 'c-custom' }).ok).toBe(true)
@@ -97,19 +97,19 @@ describe('adding an Exercise', () => {
     const S = blankProfile()
     S.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8, weight: 50, prog: 'linear', inc: 2.5 }] }]
     S.workouts = [
-      { d: '2026-08-10', entries: [{ id: '0025', sets: [{ w: 50, r: 8, done: true }, { w: 50, r: 8, done: true }, { w: 50, r: 8, done: true }], target: { sets: 3, reps: 8, weight: 50, prog: 'linear', inc: 2.5 } }] },
+      { date: '2026-08-10', entries: [{ id: '0025', sets: [{ weight: 50, r: 8, done: true }, { weight: 50, r: 8, done: true }, { weight: 50, r: 8, done: true }], target: { sets: 3, reps: 8, weight: 50, prog: 'linear', inc: 2.5 } }] },
     ]
     S.active = { id: 'a1', routineId: 'r1', entries: [], cur: 0 }
     const { result: entry } = act(S, { type: 'addExercise', exId: '0025', target: { sets: 3, reps: 8, weight: 50, prog: 'linear', inc: 2.5 } })
     expect(S.active.entries).toEqual([entry])
     expect(S.active.cur).toBe(0)
-    expect(entry.sets[0].w).toBe(52.5)
+    expect(entry.sets[0].weight).toBe(52.5)
 
     const free = blankProfile()
-    free.workouts = [{ d: '2026-08-10', entries: [{ id: '0025', sets: [{ w: 60, r: 10, done: true }] }] }]
+    free.workouts = [{ date: '2026-08-10', entries: [{ id: '0025', sets: [{ weight: 60, r: 10, done: true }] }] }]
     free.active = { id: 'a2', routineId: null, entries: [], cur: 0 }
     const { result: freeEntry } = act(free, { type: 'addExercise', exId: '0025', target: { sets: 2 } })
-    expect(freeEntry.sets[0].w).toBe(60)
+    expect(freeEntry.sets[0].weight).toBe(60)
     expect(freeEntry.sets[0].r).toBe(10)
   })
 
@@ -120,7 +120,7 @@ describe('adding an Exercise', () => {
     expect(entry.target).toEqual({ sets: 3, reps: 10, weight: 60 })
     expect(entry.plan).toBeNull()
     expect(entry.sets).toHaveLength(3)
-    expect(entry.sets[0]).toMatchObject({ w: 60, r: 10 })
+    expect(entry.sets[0]).toMatchObject({ weight: 60, r: 10 })
   })
 
   it('always starts an added Exercise with no note', () => {
@@ -139,9 +139,9 @@ describe('each duplicate slot is pre-filled from its own past sets (#283)', () =
   const ID = '0025'
   const target = (weight, reps, more) => ({ id: ID, sets: 1, reps, weight, prog: 'off', ...more })
   /** One logged slot: a single performed set at its Target. */
-  const logged = (weight, reps, more) => ({ id: ID, target: target(weight, reps, more), sets: [{ w: weight, r: reps, done: true }] })
+  const logged = (weight, reps, more) => ({ id: ID, target: target(weight, reps, more), sets: [{ weight: weight, r: reps, done: true }] })
   const workoutOf = (entries, i = 0) => ({
-    id: 'w' + i, d: '2026-06-0' + (i + 1), start: 0, end: 1, routineId: 'r1', name: 'Push', bw: null, unit: 'kg', entries,
+    id: 'w' + i, date: '2026-06-0' + (i + 1), start: 0, end: 1, routineId: 'r1', name: 'Push', bw: null, unit: 'kg', entries,
   })
   const routineOf = (targets, ...log) => ({
     ...blankProfile(),
@@ -149,7 +149,7 @@ describe('each duplicate slot is pre-filled from its own past sets (#283)', () =
     workouts: log.map(workoutOf),
   })
   /** Each slot's rows as [weight, reps]. */
-  const rows = entries => entries.map(e => e.sets.map(s => [s.w, s.r]))
+  const rows = entries => entries.map(e => e.sets.map(s => [s.weight, s.r]))
   const begun = S => {
     act(S, { type: 'begin', routineId: 'r1' })
     return rows(S.active.entries)
@@ -217,7 +217,7 @@ describe('each duplicate slot is pre-filled from its own past sets (#283)', () =
   })
 
   it('lets a lone slot carry the other Work sets when its own Entry holds only warm-ups', () => {
-    const warmedUp = { ...logged(60, 10), sets: [{ w: 20, r: 10, done: true, phase: 'warmup' }] }
+    const warmedUp = { ...logged(60, 10), sets: [{ weight: 20, r: 10, done: true, phase: 'warmup' }] }
     expect(begun(routineOf([target(60, 10)], [warmedUp, logged(100, 5)]))).toEqual([[[100, 5]]])
   })
 
@@ -237,7 +237,7 @@ describe('each duplicate slot is pre-filled from its own past sets (#283)', () =
   })
 
   it('pre-fills a replaced Entry from the slot it takes', () => {
-    const missed = { ...logged(100, 5), sets: [{ w: 100, r: 4, done: true }] }
+    const missed = { ...logged(100, 5), sets: [{ weight: 100, r: 4, done: true }] }
     const S = routineOf([target(100, 5), target(100, 5)], [logged(100, 5), missed])
     begun(S)
     act(S, { type: 'replaceExercise', entry: 1, exId: ID, target: target(100, 5) })
@@ -263,15 +263,15 @@ describe('each duplicate slot is pre-filled from its own past sets (#283)', () =
 
 describe('editing sets', () => {
   it('cascades a weight change forward, never back', () => {
-    const S = withActive([{ id: 'ex1', sets: [{ w: 50, r: 8, done: true }, { w: 50, r: 8, done: false }, { w: 50, r: 8, done: false }] }])
-    expect(act(S, { type: 'editSet', entry: 0, set: 1, field: 'w', value: 55 }).ok).toBe(true)
-    expect(S.active.entries[0].sets.map(s => s.w)).toEqual([50, 55, 55])
+    const S = withActive([{ id: 'ex1', sets: [{ weight: 50, r: 8, done: true }, { weight: 50, r: 8, done: false }, { weight: 50, r: 8, done: false }] }])
+    expect(act(S, { type: 'editSet', entry: 0, set: 1, field: 'weight', value: 55 }).ok).toBe(true)
+    expect(S.active.entries[0].sets.map(s => s.weight)).toEqual([50, 55, 55])
   })
 
   it('adds a set like the last, puts a warm-up first, and keeps one set at least', () => {
-    const S = withActive([{ id: 'ex1', target: { reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, done: false }] }])
+    const S = withActive([{ id: 'ex1', target: { reps: 8, weight: 60 }, sets: [{ weight: 60, r: 8, done: false }] }])
     act(S, { type: 'addSet', entry: 0 })
-    expect(S.active.entries[0].sets[1].w).toBe(60)
+    expect(S.active.entries[0].sets[1].weight).toBe(60)
     act(S, { type: 'addWarmup', entry: 0 })
     expect(S.active.entries[0].sets).toHaveLength(3)
     expect(S.active.entries[0].sets[0]).toMatchObject({ phase: 'warmup' })
@@ -283,12 +283,12 @@ describe('editing sets', () => {
 })
 
 describe('toggling a set', () => {
-  const work = (done = false, w = 80) => ({ w, r: 5, done })
-  const warm = () => ({ w: 40, r: 5, done: false, phase: 'warmup' })
+  const work = (done = false, w = 80) => ({ weight: w, r: 5, done })
+  const warm = () => ({ weight: 40, r: 5, done: false, phase: 'warmup' })
   const loaded = (id, sets, extra = {}) => ({ id, target: { reps: 5, weight: 80 }, sets, ...extra })
   const cardio = id => ({ id, target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] })
   const timed = id => ({ id, target: { mode: 'time', sec: 45 }, sets: [{ sec: 45, done: false }] })
-  const bodyweight = id => ({ id, target: { mode: 'reps', reps: 10, bodyweight: true }, sets: [{ w: 0, r: 10, done: false }] })
+  const bodyweight = id => ({ id, target: { mode: 'reps', reps: 10, bodyweight: true }, sets: [{ weight: 0, r: 10, done: false }] })
   const toggle = (S, entry, set) => types(act(S, { type: 'toggle', entry, set }))
 
   it('rests after every set but the last, and on the last asks for the finish sheet and stops the rest', () => {
@@ -374,27 +374,27 @@ describe('toggling a set', () => {
   })
 
   it('moves to the Superset partner mid-round, without resting', () => {
-    const S = withActive([loaded('ex1', [work(), work()], { sg: 's1' }), loaded('ex2', [work()], { sg: 's1' })])
+    const S = withActive([loaded('ex1', [work(), work()], { group: 's1' }), loaded('ex2', [work()], { group: 's1' })])
     expect(toggle(S, 0, 0)).toEqual(['sound:set'])
     expect(S.active.cur).toBe(1)
   })
 
   it('ends a Superset round on the last member with work left, skipping a spent short one', () => {
-    const S = withActive([loaded('a', [work(true), work(), work()], { sg: 's1' }), loaded('b', [work(true)], { sg: 's1' })])
+    const S = withActive([loaded('a', [work(true), work(), work()], { group: 's1' }), loaded('b', [work(true)], { group: 's1' })])
     expect(toggle(S, 0, 1)).toEqual(['sound:set', 'rest:start'])
     expect(S.active.cur).toBe(0)
   })
 
   it('wraps a Superset round back to the first member with work left', () => {
-    const S = withActive([loaded('a', [work(true), work(), work()], { sg: 's1' }), loaded('b', [work()], { sg: 's1' })], { cur: 1 })
+    const S = withActive([loaded('a', [work(true), work(), work()], { group: 's1' }), loaded('b', [work()], { group: 's1' })], { cur: 1 })
     expect(toggle(S, 1, 0)).toEqual(['sound:set', 'rest:start'])
     expect(S.active.cur).toBe(0)
   })
 
   it('rests after a finished Superset and stays on it when another exercise follows', () => {
     const S = withActive([
-      loaded('a', [work(true), work(true), work(true)], { sg: 's1' }),
-      loaded('b', [work(true), work(true), work()], { sg: 's1' }),
+      loaded('a', [work(true), work(true), work(true)], { group: 's1' }),
+      loaded('b', [work(true), work(true), work()], { group: 's1' }),
       loaded('c', [work(), work(), work()]),
     ], { cur: 1 })
     expect(toggle(S, 1, 2)).toEqual(['sound:set', 'rest:stop', 'rest:start'])
@@ -403,7 +403,7 @@ describe('toggling a set', () => {
   })
 
   it('asks for the finish sheet, with no rest, when the last Step is a Superset', () => {
-    const S = withActive([loaded('a', [work(true)], { sg: 's1' }), loaded('b', [work()], { sg: 's1' })], { cur: 1 })
+    const S = withActive([loaded('a', [work(true)], { group: 's1' }), loaded('b', [work()], { group: 's1' })], { cur: 1 })
     expect(toggle(S, 1, 0)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
     expect(S.active.cur).toBe(1)
   })
@@ -411,8 +411,8 @@ describe('toggling a set', () => {
   it('keeps the Superset flow right after an exercise before it is removed', () => {
     const S = withActive([
       loaded('warm', [work(true), work(true)]),
-      loaded('bench', [work(), work()], { sg: 'g1' }),
-      loaded('row', [work(), work()], { sg: 'g1' }),
+      loaded('bench', [work(), work()], { group: 'g1' }),
+      loaded('row', [work(), work()], { group: 'g1' }),
     ], { cur: 1 })
     act(S, { type: 'removeExercise', entry: 0 })
     expect(S.active.cur).toBe(0)
@@ -431,7 +431,7 @@ describe('toggling a set', () => {
 })
 
 describe('the Rest duration after a set', () => {
-  const work = (done = false) => ({ w: 80, r: 5, done })
+  const work = (done = false) => ({ weight: 80, r: 5, done })
   const lift = (id, sets, rest, extra = {}) => ({ id, target: { reps: 5, weight: 80, ...(rest ? { rest } : {}) }, sets, ...extra })
   const restOf = res => res.effects.find(e => e.type === 'rest:start')
   const tick = (S, entry, set) => restOf(act(S, { type: 'toggle', entry, set }))
@@ -463,14 +463,14 @@ describe('the Rest duration after a set', () => {
       [null, 45, 90],
       [null, null, undefined],
     ]) {
-      const S = withActive([lift('a', [work(), work()], a, { sg: 's1' }), lift('b', [work(), work()], b, { sg: 's1' })], { cur: 1 })
+      const S = withActive([lift('a', [work(), work()], a, { group: 's1' }), lift('b', [work(), work()], b, { group: 's1' })], { cur: 1 })
       act(S, { type: 'toggle', entry: 0, set: 0 })
       expect(tick(S, 1, 0)?.sec, `${a}+${b}`).toBe(sec)
     }
   })
 
   it('keeps the same Superset rest whichever member ends the round', () => {
-    const S = withActive([lift('a', [work(true), work(), work()], 150, { sg: 's1' }), lift('b', [work(true)], 60, { sg: 's1' })])
+    const S = withActive([lift('a', [work(true), work(), work()], 150, { group: 's1' }), lift('b', [work(true)], 60, { group: 's1' })])
     expect(tick(S, 0, 1)).toEqual({ type: 'rest:start', sec: 150 })
   })
 
@@ -493,7 +493,7 @@ describe('the Rest duration after a set', () => {
 })
 
 describe('the next Step (the Next key)', () => {
-  const work = (done = false) => ({ w: 80, r: 5, done })
+  const work = (done = false) => ({ weight: 80, r: 5, done })
   const loaded = (id, sets, extra = {}) => ({ id, target: { reps: 5, weight: 80 }, sets, ...extra })
   const nextOf = S => activeWorkoutView(S.active).nextStep?.entries[0] ?? null
 
@@ -515,7 +515,7 @@ describe('the next Step (the Next key)', () => {
 
   it('reads the same after a bodyweight, timed or cardio Entry', () => {
     for (const first of [
-      { id: 'ex-bw', target: { mode: 'reps', reps: 10, bodyweight: true }, sets: [{ w: 0, r: 10, done: false }] },
+      { id: 'ex-bw', target: { mode: 'reps', reps: 10, bodyweight: true }, sets: [{ weight: 0, r: 10, done: false }] },
       { id: 'ex-timed', target: { mode: 'time', sec: 45 }, sets: [{ sec: 45, done: false }] },
       { id: 'ex-cardio', target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] },
     ]) {
@@ -526,7 +526,7 @@ describe('the next Step (the Next key)', () => {
   })
 
   it('is not held back by an unticked warm-up', () => {
-    const S = withActive([loaded('ex1', [{ w: 40, r: 5, done: false, phase: 'warmup' }, work(), work()]), loaded('ex2', [work()])])
+    const S = withActive([loaded('ex1', [{ weight: 40, r: 5, done: false, phase: 'warmup' }, work(), work()]), loaded('ex2', [work()])])
     act(S, { type: 'toggle', entry: 0, set: 1 })
     act(S, { type: 'toggle', entry: 0, set: 2 })
     expect(nextOf(S)).toBe(1)
@@ -534,8 +534,8 @@ describe('the next Step (the Next key)', () => {
 
   it('shows once for a Superset, after its last Work set, naming the next Step\'s first Entry', () => {
     const S = withActive([
-      loaded('ex1', [work()], { sg: 'sg-0-1' }), loaded('ex2', [work()], { sg: 'sg-0-1' }),
-      loaded('ex3', [work()], { sg: 'sg-2-3' }), loaded('ex4', [work()], { sg: 'sg-2-3' }),
+      loaded('ex1', [work()], { group: 'sg-0-1' }), loaded('ex2', [work()], { group: 'sg-0-1' }),
+      loaded('ex3', [work()], { group: 'sg-2-3' }), loaded('ex4', [work()], { group: 'sg-2-3' }),
     ])
     act(S, { type: 'toggle', entry: 0, set: 0 })
     expect(S.active.cur).toBe(1)
@@ -567,22 +567,22 @@ describe('moving around', () => {
 })
 
 describe('removing an Exercise', () => {
-  const plain = id => ({ id, sets: [{ w: 0, r: 1, done: false }] })
+  const plain = id => ({ id, sets: [{ weight: 0, r: 1, done: false }] })
 
   it('dissolves a Superset left with one member and keeps the cursor in range', () => {
-    const S = withActive([{ ...plain('ex1'), sg: 'sg-1' }, { ...plain('ex2'), sg: 'sg-1' }, plain('ex3')], { cur: 2 })
+    const S = withActive([{ ...plain('ex1'), group: 'sg-1' }, { ...plain('ex2'), group: 'sg-1' }, plain('ex3')], { cur: 2 })
     expect(act(S, { type: 'removeExercise', entry: 0 }).ok).toBe(true)
     expect(ids(S)).toEqual(['ex2', 'ex3'])
-    expect(S.active.entries[0].sg).toBeUndefined()
+    expect(S.active.entries[0].group).toBeUndefined()
     expect(S.active.cur).toBe(1)
   })
 
   it('keeps the cursor on the current exercise when an earlier one goes', () => {
-    const S = withActive([{ ...plain('a'), sg: 'g1' }, { ...plain('b'), sg: 'g1' }, plain('c')], { cur: 1 })
+    const S = withActive([{ ...plain('a'), group: 'g1' }, { ...plain('b'), group: 'g1' }, plain('c')], { cur: 1 })
     act(S, { type: 'removeExercise', entry: 0 })
     expect(ids(S)).toEqual(['b', 'c'])
     expect(S.active.cur).toBe(0)
-    expect(S.active.entries[0].sg).toBeUndefined()
+    expect(S.active.entries[0].group).toBeUndefined()
 
     const T = withActive([plain('a'), plain('b'), plain('c')], { cur: 2 })
     act(T, { type: 'removeExercise', entry: 0 })
@@ -590,21 +590,21 @@ describe('removing an Exercise', () => {
   })
 
   it('dissolves the Superset when its later member goes', () => {
-    const S = withActive([{ ...plain('a'), sg: 'g1' }, { ...plain('b'), sg: 'g1' }, plain('c')])
+    const S = withActive([{ ...plain('a'), group: 'g1' }, { ...plain('b'), group: 'g1' }, plain('c')])
     act(S, { type: 'removeExercise', entry: 1 })
     expect(ids(S)).toEqual(['a', 'c'])
-    expect(S.active.entries[0].sg).toBeUndefined()
+    expect(S.active.entries[0].group).toBeUndefined()
   })
 
   it('preserves valid superset groups while dissolving a lone sg tag on removeExercise', () => {
     const S = withActive([
-      { ...plain('a'), sg: 'g1' },
-      { ...plain('b'), sg: 'g1' },
-      { ...plain('c'), sg: 'g2' },
-      { ...plain('d'), sg: 'g2' },
+      { ...plain('a'), group: 'g1' },
+      { ...plain('b'), group: 'g1' },
+      { ...plain('c'), group: 'g2' },
+      { ...plain('d'), group: 'g2' },
     ])
     expect(act(S, { type: 'removeExercise', entry: 0 }).ok).toBe(true)
-    expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([
+    expect(S.active.entries.map(e => [e.id, e.group])).toEqual([
       ['b', undefined],
       ['c', 'g2'],
       ['d', 'g2'],
@@ -624,9 +624,9 @@ describe('replacing an Exercise', () => {
 
   it('replaces in place and moves the cursor to it', () => {
     const S = withActive([
-      { id: 'ex0', sets: [{ w: 40, r: 10, done: true }] },
-      { id: 'ex1', sets: [{ w: 50, r: 8, done: true }] },
-      { id: 'ex2', sets: [{ w: 60, r: 6, done: false }] },
+      { id: 'ex0', sets: [{ weight: 40, r: 10, done: true }] },
+      { id: 'ex1', sets: [{ weight: 50, r: 8, done: true }] },
+      { id: 'ex2', sets: [{ weight: 60, r: 6, done: false }] },
     ])
     expect(replace(S, 1, '0025', { sets: 3, reps: 8, weight: 70 }).ok).toBe(true)
     expect(ids(S)).toEqual(['ex0', '0025', 'ex2'])
@@ -634,21 +634,21 @@ describe('replacing an Exercise', () => {
   })
 
   it('takes over the outgoing Superset group, and has none when the outgoing had none', () => {
-    const S = withActive([{ id: 'ex0', sg: 'sg-pair-1', sets: [] }, { id: 'ex1', sg: 'sg-pair-1', sets: [] }, { id: 'ex2', sets: [] }])
+    const S = withActive([{ id: 'ex0', group: 'sg-pair-1', sets: [] }, { id: 'ex1', group: 'sg-pair-1', sets: [] }, { id: 'ex2', sets: [] }])
     replace(S, 0, '0025', { sets: 2 })
-    expect(S.active.entries[0].sg).toBe('sg-pair-1')
+    expect(S.active.entries[0].group).toBe('sg-pair-1')
     replace(S, 2, '0026', { sets: 2 })
-    expect(S.active.entries[2].sg).toBeUndefined()
+    expect(S.active.entries[2].group).toBeUndefined()
   })
 
   it('dissolves an orphaned Superset tag on the replaced Entry', () => {
-    const S = withActive([{ id: 'ex0', sg: 'sg-lone', sets: [] }, { id: 'ex1', sets: [] }])
+    const S = withActive([{ id: 'ex0', group: 'sg-lone', sets: [] }, { id: 'ex1', sets: [] }])
     replace(S, 0, '0025', { sets: 2 })
-    expect(S.active.entries[0].sg).toBeUndefined()
+    expect(S.active.entries[0].group).toBeUndefined()
   })
 
   it('carries none of the outgoing Entry\'s progress flags', () => {
-    const S = withActive([{ id: 'ex0', asked: true, hw: 3, topW: 85, sets: [{ w: 85, r: 5, done: true }] }])
+    const S = withActive([{ id: 'ex0', asked: true, hw: 3, topW: 85, sets: [{ weight: 85, r: 5, done: true }] }])
     replace(S, 0, '0025', { sets: 3, reps: 10, weight: 60 })
     expect(S.active.entries[0].asked).toBeUndefined()
     expect(S.active.entries[0].hw).toBeUndefined()
@@ -659,26 +659,26 @@ describe('replacing an Exercise', () => {
     const S = blankProfile()
     S.routines = [{ id: 'r1', name: 'Push', ex: [{ id: 'old-lift', sets: 3, reps: 8, weight: 40 }, { id: '0025', sets: 3, reps: 8, weight: 50, prog: 'linear', inc: 2.5 }] }]
     S.workouts = [{
-      d: '2026-08-10', routineId: 'r1',
-      entries: [{ id: '0025', sets: [{ w: 50, r: 8, done: true }, { w: 50, r: 8, done: true }, { w: 50, r: 8, done: true }], target: { sets: 3, reps: 8, weight: 50, prog: 'linear', inc: 2.5 } }],
+      date: '2026-08-10', routineId: 'r1',
+      entries: [{ id: '0025', sets: [{ weight: 50, r: 8, done: true }, { weight: 50, r: 8, done: true }, { weight: 50, r: 8, done: true }], target: { sets: 3, reps: 8, weight: 50, prog: 'linear', inc: 2.5 } }],
     }]
-    S.active = { id: 'a1', routineId: 'r1', cur: 0, entries: [{ id: 'old-lift', sets: [{ w: 40, r: 8, done: true }] }] }
+    S.active = { id: 'a1', routineId: 'r1', cur: 0, entries: [{ id: 'old-lift', sets: [{ weight: 40, r: 8, done: true }] }] }
     const routineSnapshot = clone(S.routines)
     replace(S, 0, '0025', { sets: 3, reps: 8, weight: 50, prog: 'linear', inc: 2.5 })
     const replaced = S.active.entries[0]
     expect(replaced.id).toBe('0025')
     expect(replaced.plan.kind).toBe('up')
-    expect(replaced.sets[0].w).toBe(52.5)
+    expect(replaced.sets[0].weight).toBe(52.5)
     expect(S.routines).toEqual(routineSnapshot)
   })
 
   it('seeds a Freestyle workout\'s replacement from history, with no Prescription', () => {
     const S = blankProfile()
-    S.workouts = [{ d: '2026-08-10', entries: [{ id: '0025', sets: [{ w: 65, r: 10, done: true }, { w: 65, r: 10, done: true }] }] }]
-    S.active = { id: 'a2', routineId: null, cur: 0, entries: [{ id: 'other', sets: [{ w: 20, r: 12, done: false }] }] }
+    S.workouts = [{ date: '2026-08-10', entries: [{ id: '0025', sets: [{ weight: 65, r: 10, done: true }, { weight: 65, r: 10, done: true }] }] }]
+    S.active = { id: 'a2', routineId: null, cur: 0, entries: [{ id: 'other', sets: [{ weight: 20, r: 12, done: false }] }] }
     replace(S, 0, '0025', { sets: 2 })
     expect(S.active.entries[0].plan).toBeNull()
-    expect(S.active.entries[0].sets[0]).toMatchObject({ w: 65, r: 10 })
+    expect(S.active.entries[0].sets[0]).toMatchObject({ weight: 65, r: 10 })
   })
 
   it('refuses a missing Entry, a missing exercise or a missing Active workout', () => {
@@ -692,7 +692,7 @@ describe('replacing an Exercise', () => {
   })
 
   it('drops the outgoing note, and keeps a note typed for the replacement', () => {
-    const noted = () => withActive([{ id: '0025', notes: 'Old note', target: { sets: 3, reps: 8, weight: 80, notes: 'Old note' }, sets: [{ w: 80, r: 8, done: true }] }])
+    const noted = () => withActive([{ id: '0025', notes: 'Old note', target: { sets: 3, reps: 8, weight: 80, notes: 'Old note' }, sets: [{ weight: 80, r: 8, done: true }] }])
     const S = noted()
     replace(S, 0, '0027', { sets: 3, reps: 12, weight: 20 })
     expect(S.active.entries[0].notes).toBeUndefined()
@@ -745,23 +745,23 @@ describe('reordering Exercises', () => {
   })
 
   it('keeps a Superset through a swap inside it, and dissolves it when a move splits it', () => {
-    const S = withActive([{ id: 'bench', sg: 'sg-pair' }, { id: 'row', sg: 'sg-pair' }, { id: 'squat' }])
+    const S = withActive([{ id: 'bench', group: 'sg-pair' }, { id: 'row', group: 'sg-pair' }, { id: 'squat' }])
     move(S, 0, 1)
-    expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([['row', 'sg-pair'], ['bench', 'sg-pair'], ['squat', undefined]])
+    expect(S.active.entries.map(e => [e.id, e.group])).toEqual([['row', 'sg-pair'], ['bench', 'sg-pair'], ['squat', undefined]])
     move(S, 1, 1)
-    expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([['row', undefined], ['squat', undefined], ['bench', undefined]])
+    expect(S.active.entries.map(e => [e.id, e.group])).toEqual([['row', undefined], ['squat', undefined], ['bench', undefined]])
   })
 
   it('preserves adjacent superset groups while dissolving split sg tags on moveExercise', () => {
     const S = withActive([
-      { id: 'a', sg: 'g1' },
-      { id: 'b', sg: 'g1' },
+      { id: 'a', group: 'g1' },
+      { id: 'b', group: 'g1' },
       { id: 'x' },
-      { id: 'c', sg: 'g2' },
-      { id: 'd', sg: 'g2' },
+      { id: 'c', group: 'g2' },
+      { id: 'd', group: 'g2' },
     ])
     expect(act(S, { type: 'moveExercise', entry: 3, dir: 1 }).ok).toBe(true)
-    expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([
+    expect(S.active.entries.map(e => [e.id, e.group])).toEqual([
       ['a', 'g1'],
       ['b', 'g1'],
       ['x', undefined],
@@ -769,7 +769,7 @@ describe('reordering Exercises', () => {
       ['c', 'g2'],
     ])
     expect(act(S, { type: 'moveExercise', entry: 1, dir: 1 }).ok).toBe(true)
-    expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([
+    expect(S.active.entries.map(e => [e.id, e.group])).toEqual([
       ['a', undefined],
       ['x', undefined],
       ['b', undefined],
@@ -781,9 +781,9 @@ describe('reordering Exercises', () => {
   it('carries performed sets and every Entry field along unchanged', () => {
     const entry0 = {
       id: '0025', asked: true, hw: 2, topW: 80, target: { sets: 3, reps: 8, weight: 80 },
-      sets: [{ w: 80, r: 8, done: true, phase: 'work', rir: 2 }, { w: 80, r: 8, done: true, phase: 'work', rir: 1 }, { w: 80, r: 6, done: false, phase: 'work' }],
+      sets: [{ weight: 80, r: 8, done: true, phase: 'work', rir: 2 }, { weight: 80, r: 8, done: true, phase: 'work', rir: 1 }, { weight: 80, r: 6, done: false, phase: 'work' }],
     }
-    const entry1 = { id: '0043', target: { sets: 2, reps: 10, weight: 100 }, sets: [{ w: 100, r: 10, done: false, phase: 'work' }, { w: 100, r: 10, done: false, phase: 'work' }] }
+    const entry1 = { id: '0043', target: { sets: 2, reps: 10, weight: 100 }, sets: [{ weight: 100, r: 10, done: false, phase: 'work' }, { weight: 100, r: 10, done: false, phase: 'work' }] }
     const S = withActive([clone(entry0), clone(entry1)])
     move(S, 0, 1)
     expect(S.active.entries).toEqual([entry1, entry0])
@@ -792,7 +792,7 @@ describe('reordering Exercises', () => {
 
 describe('exercise notes', () => {
   it('edits the session note without touching the Routine note it started from', () => {
-    const S = withActive([{ id: '0025', notes: 'Initial note', target: { sets: 3, reps: 8, weight: 80, notes: 'Baseline routine note' }, sets: [{ w: 80, r: 8, done: false }] }])
+    const S = withActive([{ id: '0025', notes: 'Initial note', target: { sets: 3, reps: 8, weight: 80, notes: 'Baseline routine note' }, sets: [{ weight: 80, r: 8, done: false }] }])
     expect(act(S, { type: 'note', entry: 0, text: '  Adjusted seat to pin 6  ' }).ok).toBe(true)
     expect(S.active.entries[0].notes).toBe('Adjusted seat to pin 6')
     expect(S.active.entries[0].target.notes).toBe('Baseline routine note')
@@ -807,30 +807,30 @@ describe('exercise notes', () => {
 describe('finishing a workout', () => {
   it('logs the Workout, finds Records (a first session is none), writes no Records list or weight cache, and ends the Active workout', () => {
     const S = withActive([
-      { id: 'ex1', sets: [{ w: 90, r: 5, done: true }], target: { sets: 1, reps: 5 }, topW: 90 },
-      { id: 'ex2', sets: [{ w: 40, r: 10, done: true }], target: { sets: 1, reps: 10 } },
+      { id: 'ex1', sets: [{ weight: 90, r: 5, done: true }], target: { sets: 1, reps: 5 }, topW: 90 },
+      { id: 'ex2', sets: [{ weight: 40, r: 10, done: true }], target: { sets: 1, reps: 10 } },
     ])
-    S.workouts = [{ d: '2026-08-10', start: 1, entries: [{ id: 'ex1', sets: [{ w: 80, r: 5, done: true }] }] }]
-    S.exWeights = { old: { w: 5, d: '2026-01-01' } }
+    S.workouts = [{ date: '2026-08-10', start: 1, entries: [{ id: 'ex1', sets: [{ weight: 80, r: 5, done: true }] }] }]
+    S.exWeights = { old: { weight: 5, date: '2026-01-01' } }
     const { result } = act(S, { type: 'finish' })
     expect(result.prs).toEqual(['ex1'])
     expect(S.workouts).toHaveLength(2)
     expect(S.active).toBeNull()
     expect(result.workout.unit).toBe('kg')
-    expect(S.exWeights).toEqual({ old: { w: 5, d: '2026-01-01' } })
+    expect(S.exWeights).toEqual({ old: { weight: 5, date: '2026-01-01' } })
     expect('prs' in result.workout).toBe(false)
     expect(result.workout.vol).toBeUndefined()
     expect(tonnage({ unit: 'kg' }, result.workout)).toBe(90 * 5 + 40 * 10)
   })
 
   it('lands the finished Workout in the Training log order: date, then start', () => {
-    const S = withActive([{ id: 'ex1', sets: [{ w: 90, r: 5, done: true }], target: { sets: 1, reps: 5 } }], {
-      id: 'active-early', d: '2026-08-10', start: 500,
+    const S = withActive([{ id: 'ex1', sets: [{ weight: 90, r: 5, done: true }], target: { sets: 1, reps: 5 } }], {
+      id: 'active-early', date: '2026-08-10', start: 500,
     })
     S.workouts = [
-      { id: 'next-day', d: '2026-08-11', start: 1, entries: [] },
-      { id: 'same-day-late', d: '2026-08-10', start: 900, entries: [] },
-      { id: 'previous-day', d: '2026-08-09', start: 1, entries: [] },
+      { id: 'next-day', date: '2026-08-11', start: 1, entries: [] },
+      { id: 'same-day-late', date: '2026-08-10', start: 900, entries: [] },
+      { id: 'previous-day', date: '2026-08-09', start: 1, entries: [] },
     ]
     act(S, { type: 'finish' })
     expect(S.workouts.map(w => w.id)).toEqual(['previous-day', 'active-early', 'same-day-late', 'next-day'])
@@ -838,22 +838,22 @@ describe('finishing a workout', () => {
 
   it('logs the Workout record and leaves out Entries with nothing performed', () => {
     const S = withActive([
-      { id: '0025', sets: [{ done: true, w: 60, r: 8 }], topW: 60, target: { sets: 1, reps: 8 } },
-      { id: 'empty', sets: [{ done: false, w: 0, r: 0 }] },
-    ], { id: 'active-1', d: '2026-08-08', routineId: 'routine-1', name: 'Push', bw: 80 })
+      { id: '0025', sets: [{ done: true, weight: 60, r: 8 }], topW: 60, target: { sets: 1, reps: 8 } },
+      { id: 'empty', sets: [{ done: false, weight: 0, r: 0 }] },
+    ], { id: 'active-1', date: '2026-08-08', routineId: 'routine-1', name: 'Push', bw: 80 })
     const w = finished(S)
     expect(w).toEqual({
-      id: 'active-1', d: '2026-08-08', start: 1000, end: w.end, routineId: 'routine-1', name: 'Push', bw: 80,
+      id: 'active-1', date: '2026-08-08', start: 1000, end: w.end, routineId: 'routine-1', name: 'Push', bw: 80,
       unit: 'kg',
-      entries: [{ id: '0025', plan: { kind: 'up', weight: 62.5 }, sets: [{ done: true, w: 60, r: 8 }], target: { sets: 1, reps: 8 } }],
+      entries: [{ id: '0025', plan: { kind: 'up', weight: 62.5 }, sets: [{ done: true, weight: 60, r: 8 }], target: { sets: 1, reps: 8 } }],
     })
     expect(typeof w.end).toBe('number')
   })
 
   it('writes no topW, even for a resumed Entry that carries one', () => {
     const w = finished(withActive([
-      { id: 'new', sets: [{ done: true, w: 60, r: 8 }] },
-      { id: 'legacy', sets: [{ done: true, w: 60, r: 8 }], topW: 65 },
+      { id: 'new', sets: [{ done: true, weight: 60, r: 8 }] },
+      { id: 'legacy', sets: [{ done: true, weight: 60, r: 8 }], topW: 65 },
     ]))
     expect('topW' in w.entries[0]).toBe(false)
     expect('topW' in w.entries[1]).toBe(false)
@@ -861,18 +861,18 @@ describe('finishing a workout', () => {
 
   it('keeps a muscle snapshot of a custom exercise, and none of a catalogue one', () => {
     const w = finished({ ...withActive([
-      { id: '0025', sets: [{ done: true, w: 60, r: 8 }] },
-      { id: 'c-custom', sets: [{ done: true, w: 20, r: 8 }] },
-    ]), customEx: [{ id: 'c-custom', n: 'Custom lift', custom: true }] })
+      { id: '0025', sets: [{ done: true, weight: 60, r: 8 }] },
+      { id: 'c-custom', sets: [{ done: true, weight: 20, r: 8 }] },
+    ]), customEx: [{ id: 'c-custom', name: 'Custom lift', custom: true }] })
     expect(w.entries[0]).not.toHaveProperty('muscleSnapshot')
-    expect(w.entries[1].muscleSnapshot).toMatchObject({ n: 'Custom lift' })
+    expect(w.entries[1].muscleSnapshot).toMatchObject({ name: 'Custom lift' })
   })
 
   it('keeps each Entry note, trimmed, and none for a blank one', () => {
     const w = finished(withActive([
-      { id: '0025', notes: '  Right shoulder felt tight on set 2  ', sets: [{ done: true, w: 80, r: 8 }] },
-      { id: '0026', notes: '   ', sets: [{ done: true, w: 50, r: 10 }] },
-      { id: '0027', sets: [{ done: true, w: 20, r: 12 }] },
+      { id: '0025', notes: '  Right shoulder felt tight on set 2  ', sets: [{ done: true, weight: 80, r: 8 }] },
+      { id: '0026', notes: '   ', sets: [{ done: true, weight: 50, r: 10 }] },
+      { id: '0027', sets: [{ done: true, weight: 20, r: 12 }] },
     ]))
     expect(w.entries[0].notes).toBe('Right shoulder felt tight on set 2')
     expect(w.entries[1]).not.toHaveProperty('notes')
@@ -881,13 +881,13 @@ describe('finishing a workout', () => {
 
   describe('Routine sync', () => {
     const pushDay = ex => [{ id: 'routine-push', name: 'Push Day', ex }]
-    const fromRoutine = (routineId, entries) => withActive(entries, { id: 'active-1', d: '2026-10-29', routineId, name: 'Push Day' })
-    const fiveSets = n => Array.from({ length: n }, () => ({ w: 80, r: 5, done: true }))
+    const fromRoutine = (routineId, entries) => withActive(entries, { id: 'active-1', date: '2026-10-29', routineId, name: 'Push Day' })
+    const fiveSets = n => Array.from({ length: n }, () => ({ weight: 80, r: 5, done: true }))
 
     it('carries the diff when the session changed its Routine', () => {
       const S = fromRoutine('routine-push', [
         { id: '0025', sets: fiveSets(4), target: { sets: 3, reps: 5 } },
-        { id: '0026', sets: [{ w: 30, r: 10, done: true }], target: { sets: 1, reps: 10 } },
+        { id: '0026', sets: [{ weight: 30, r: 10, done: true }], target: { sets: 1, reps: 10 } },
       ])
       S.routines = pushDay([{ id: '0025', sets: 3 }])
       const { routineSync } = act(S, { type: 'finish' }).result
@@ -912,12 +912,12 @@ describe('finishing a workout', () => {
 
     it('reports a new Superset and an unlinked one as change items naming their members', () => {
       const S = fromRoutine('routine-push', [
-        { id: '0025', sg: 'a', sets: fiveSets(3), target: { sets: 3 } },
-        { id: '0026', sg: 'a', sets: fiveSets(3), target: { sets: 3 } },
+        { id: '0025', group: 'a', sets: fiveSets(3), target: { sets: 3 } },
+        { id: '0026', group: 'a', sets: fiveSets(3), target: { sets: 3 } },
         { id: '0027', sets: fiveSets(3), target: { sets: 3 } },
         { id: '0028', sets: fiveSets(3), target: { sets: 3 } },
       ])
-      S.routines = pushDay([{ id: '0025', sets: 3 }, { id: '0026', sets: 3 }, { id: '0027', sg: 'b', sets: 3 }, { id: '0028', sg: 'b', sets: 3 }])
+      S.routines = pushDay([{ id: '0025', sets: 3 }, { id: '0026', sets: 3 }, { id: '0027', group: 'b', sets: 3 }, { id: '0028', group: 'b', sets: 3 }])
       expect(act(S, { type: 'finish' }).result.routineSync.changes).toEqual([
         { kind: 'superset', ids: ['0025', '0026'] },
         { kind: 'unlinkedSuperset', ids: ['0027', '0028'] },
@@ -944,14 +944,14 @@ describe('finishing a workout', () => {
 })
 
 describe('activeWorkoutView', () => {
-  const work = (done = false) => ({ w: 50, r: 8, done })
-  const warm = (done = false) => ({ w: 20, r: 8, done, phase: 'warmup' })
+  const work = (done = false) => ({ weight: 50, r: 8, done })
+  const warm = (done = false) => ({ weight: 20, r: 8, done, phase: 'warmup' })
   const entry = (id, sets, extra = {}) => ({ id, target: { reps: 8, weight: 50 }, sets, ...extra })
 
   it('reads a Superset as one Step', () => {
     const view = activeWorkoutView({
       cur: 1,
-      entries: [entry('a', [work()]), entry('b', [work()], { sg: 's1' }), entry('c', [work()], { sg: 's1' }), entry('d', [work()])],
+      entries: [entry('a', [work()]), entry('b', [work()], { group: 's1' }), entry('c', [work()], { group: 's1' }), entry('d', [work()])],
     })
     expect(view.steps.map(s => s.entries)).toEqual([[0], [1, 2], [3]])
     expect(view.stepIdx).toBe(1)
@@ -961,7 +961,7 @@ describe('activeWorkoutView', () => {
   it('offers the next Step only once every Work set of the current Step is performed', () => {
     const active = {
       cur: 0,
-      entries: [entry('a', [work(true), work()]), entry('b', [work()], { sg: 's1' }), entry('c', [work()], { sg: 's1' })],
+      entries: [entry('a', [work(true), work()]), entry('b', [work()], { group: 's1' }), entry('c', [work()], { group: 's1' })],
     }
     expect(activeWorkoutView(active).nextStep).toBe(null)
     active.entries[0].sets[1].done = true
@@ -983,7 +983,7 @@ describe('activeWorkoutView', () => {
   })
 
   it('disables Prev on the first Step and Next on the last, moving by Step', () => {
-    const entries = [entry('a', [work()]), entry('b', [work()], { sg: 's1' }), entry('c', [work()], { sg: 's1' })]
+    const entries = [entry('a', [work()]), entry('b', [work()], { group: 's1' }), entry('c', [work()], { group: 's1' })]
     const first = activeWorkoutView({ cur: 0, entries })
     expect(first.canPrev).toBe(false)
     expect(first.canNext).toBe(true)
@@ -1024,9 +1024,9 @@ describe('activeWorkoutView', () => {
 })
 
 describe('act', () => {
-  const work = (done = false) => ({ w: 50, r: 8, done })
+  const work = (done = false) => ({ weight: 50, r: 8, done })
   const entry = (id, sets, extra = {}) => ({ id, target: { reps: 8, weight: 50 }, sets, ...extra })
-  const profile = (entries, cur = 0) => ({ unit: 'kg', routines: [], workouts: [], active: { id: 'a1', d: '2026-11-16', start: 1, name: 'Push', cur, entries } })
+  const profile = (entries, cur = 0) => ({ unit: 'kg', routines: [], workouts: [], active: { id: 'a1', date: '2026-11-16', start: 1, name: 'Push', cur, entries } })
   const types = res => res.effects.map(e => e.type)
 
   it('rests after a lone set while Work sets are left, and plays the set sound', () => {
@@ -1038,7 +1038,7 @@ describe('act', () => {
   })
 
   it('rests after a Superset round, moving to the first Entry again', () => {
-    const S = profile([entry('a', [work(), work()], { sg: 's1' }), entry('b', [work(), work()], { sg: 's1' }), entry('c', [work()])])
+    const S = profile([entry('a', [work(), work()], { group: 's1' }), entry('b', [work(), work()], { group: 's1' }), entry('c', [work()])])
     expect(types(act(S, { type: 'toggle', entry: 0, set: 0 }))).toEqual(['sound:set'])
     expect(S.active.cur).toBe(1)
     expect(types(act(S, { type: 'toggle', entry: 1, set: 0 }))).toEqual(['sound:set', 'rest:start'])
@@ -1120,7 +1120,7 @@ describe('act', () => {
   })
 
   it('moves Prev and Next by Step, landing on the first Entry of a Superset', () => {
-    const S = profile([entry('a', [work()]), entry('b', [work()], { sg: 's1' }), entry('c', [work()], { sg: 's1' }), entry('d', [work()])])
+    const S = profile([entry('a', [work()]), entry('b', [work()], { group: 's1' }), entry('c', [work()], { group: 's1' }), entry('d', [work()])])
     expect(act(S, { type: 'next' }).ok).toBe(true)
     expect(S.active.cur).toBe(1)
     act(S, { type: 'next' })
@@ -1266,7 +1266,7 @@ describe('act', () => {
     })
 
     describe('when Entries shift mid-hold', () => {
-      const lift = id => ({ id, target: { sets: 1, reps: 5 }, sets: [{ w: 50, r: 5, done: false }] })
+      const lift = id => ({ id, target: { sets: 1, reps: 5 }, sets: [{ weight: 50, r: 5, done: false }] })
       const untouched = S => S.active.entries.every(e => e.sets.every(s => !s.done))
 
       it('logs nothing when the held Entry is moved', () => {
@@ -1333,7 +1333,7 @@ describe('act', () => {
   })
 })
 
-const workSet = (done = false) => ({ w: 50, r: 8, done })
+const workSet = (done = false) => ({ weight: 50, r: 8, done })
 const liftEntry = (id, sets, target = {}) => ({ id, target: { reps: 8, weight: 50, ...target }, sets })
 
 describe('a refused command', () => {
@@ -1346,7 +1346,7 @@ describe('a refused command', () => {
     ['discard with no workout', blankProfile, { type: 'discard' }],
     ['finish with no workout', blankProfile, { type: 'finish' }],
     ['toggle a missing set', live, { type: 'toggle', entry: 0, set: 9 }],
-    ['editSet on a missing set', live, { type: 'editSet', entry: 0, set: 9, field: 'w', value: 60 }],
+    ['editSet on a missing set', live, { type: 'editSet', entry: 0, set: 9, field: 'weight', value: 60 }],
     ['addSet to a missing Entry', live, { type: 'addSet', entry: 9 }],
     ['removeSet of the only set', live, { type: 'removeSet', entry: 1 }],
     ['addWarmup to a missing Entry', live, { type: 'addWarmup', entry: 9 }],
@@ -1392,7 +1392,7 @@ describe('act checks the Entry and Set a command names, once', () => {
     goTo: { type: 'goTo', entry: 0 },
     toggle: { type: 'toggle', entry: 0, set: 0 },
     startHold: { type: 'startHold', entry: 0, set: 0 },
-    editSet: { type: 'editSet', entry: 0, set: 0, field: 'w', value: 60 },
+    editSet: { type: 'editSet', entry: 0, set: 0, field: 'weight', value: 60 },
     addSet: { type: 'addSet', entry: 0 },
     removeSet: { type: 'removeSet', entry: 0, set: 0 },
     addWarmup: { type: 'addWarmup', entry: 0 },
@@ -1445,7 +1445,7 @@ describe('effects stay small and plain', () => {
     ['discard', live, { type: 'discard' }],
     ['finish', live, { type: 'finish' }],
     ['toggle', live, { type: 'toggle', entry: 0, set: 1 }],
-    ['editSet', live, { type: 'editSet', entry: 0, set: 1, field: 'w', value: 60 }],
+    ['editSet', live, { type: 'editSet', entry: 0, set: 1, field: 'weight', value: 60 }],
     ['addSet', live, { type: 'addSet', entry: 0 }],
     ['removeSet', live, { type: 'removeSet', entry: 0 }],
     ['addWarmup', live, { type: 'addWarmup', entry: 0 }],
@@ -1506,19 +1506,19 @@ describe('activeEntriesView', () => {
   it('returns per-Entry exercise, mode, columns, last workout, best and prospective reading for a reps Entry', () => {
     const S = blankProfile()
     S.workouts = [{
-      d: '2026-08-10',
+      date: '2026-08-10',
       entries: [{
         id: '0025',
-        sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }],
+        sets: [{ weight: 60, r: 8, done: true }, { weight: 60, r: 8, done: true }],
         target: { sets: 2, reps: 8, weight: 60 },
       }],
     }]
     S.active = {
-      id: 'a1', d: '2026-08-24', start: 1000, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', cur: 0,
+      id: 'a1', date: '2026-08-24', start: 1000, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', cur: 0,
       entries: [{
         id: '0025',
         target: { id: '0025', sets: 2, reps: 8, weight: 60, prog: 'linear', inc: 2.5 },
-        sets: [{ id: 1, w: 60, r: 8, done: true }, { id: 2, w: 60, r: 8, done: true }],
+        sets: [{ id: 1, weight: 60, r: 8, done: true }, { id: 2, weight: 60, r: 8, done: true }],
       }],
     }
     const views = activeEntriesView(S)
@@ -1527,9 +1527,9 @@ describe('activeEntriesView', () => {
     expect(v.entry).toBe(S.active.entries[0])
     expect(v.ex.id).toBe('0025')
     expect(v.mode).toBe('reps')
-    expect(v.columns.col1.f).toBe('w')
+    expect(v.columns.col1.f).toBe('weight')
     expect(v.columns.col2?.f).toBe('r')
-    expect(v.last?.d).toBe('2026-08-10')
+    expect(v.last?.date).toBe('2026-08-10')
     expect(v.best).toBe(60)
     expect(v.unit).toBe('kg')
     expect(v.reading?.id).toBe('0025')
@@ -1552,15 +1552,15 @@ describe('activeEntriesView', () => {
 
   it('handles timed and cardio Entries, forcing cardio best to 0', () => {
     const S = withActive([
-      { id: '0001', target: { id: '0001', mode: 'time', sec: 45, sets: 1, prog: 'time', inc: 5 }, sets: [{ id: 1, w: 0, sec: 45, done: true }] },
+      { id: '0001', target: { id: '0001', mode: 'time', sec: 45, sets: 1, prog: 'time', inc: 5 }, sets: [{ id: 1, weight: 0, sec: 45, done: true }] },
       { id: 'ex-cardio', target: { id: 'ex-cardio', mode: 'cardio', min: 20, speed: 8 }, sets: [{ id: 2, min: 20, speed: 8, done: false }] },
     ])
     S.workouts = [
       {
-        d: '2026-08-10',
+        date: '2026-08-10',
         entries: [
-          { id: '0001', target: { mode: 'time', sec: 45 }, sets: [{ w: 10, sec: 45, done: true }] },
-          { id: 'ex-cardio', target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ w: 15, min: 20, speed: 8, done: true }] },
+          { id: '0001', target: { mode: 'time', sec: 45 }, sets: [{ weight: 10, sec: 45, done: true }] },
+          { id: 'ex-cardio', target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ weight: 15, min: 20, speed: 8, done: true }] },
         ],
       },
     ]
@@ -1568,21 +1568,21 @@ describe('activeEntriesView', () => {
     expect(timed.mode).toBe('time')
     expect(timed.columns.col1.f).toBe('sec')
     expect(timed.columns.col2).toBeNull()
-    expect(timed.last?.d).toBe('2026-08-10')
+    expect(timed.last?.date).toBe('2026-08-10')
     expect(timed.reading?.id).toBe('0001')
 
     expect(cardio.mode).toBe('cardio')
     expect(cardio.columns.col1.f).toBe('min')
     expect(cardio.columns.col2?.f).toBe('speed')
     expect(cardio.best).toBe(0)
-    expect(cardio.last?.d).toBe('2026-08-10')
+    expect(cardio.last?.date).toBe('2026-08-10')
     expect(cardio.reading?.id).toBe('ex-cardio')
   })
 
   it('returns one slice per Entry in order for a superset and an exercise with no history', () => {
     const S = withActive([
-      { id: '0025', sg: 1, target: { id: '0025', sets: 2, reps: 8, weight: 50 }, sets: [{ id: 1, w: 50, r: 8, done: false }] },
-      { id: '0043', sg: 1, target: { id: '0043', sets: 2, reps: 10, weight: 30 }, sets: [{ id: 2, w: 30, r: 10, done: false }] },
+      { id: '0025', group: 1, target: { id: '0025', sets: 2, reps: 8, weight: 50 }, sets: [{ id: 1, weight: 50, r: 8, done: false }] },
+      { id: '0043', group: 1, target: { id: '0043', sets: 2, reps: 10, weight: 30 }, sets: [{ id: 2, weight: 30, r: 10, done: false }] },
     ])
     const views = activeEntriesView(S)
     expect(views).toHaveLength(2)

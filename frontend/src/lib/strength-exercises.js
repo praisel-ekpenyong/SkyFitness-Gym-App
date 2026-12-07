@@ -29,9 +29,9 @@ function primaryMuscleOf(entry, catalogue) {
 /** @param {Entry | null | undefined} entry @param {Catalogue} catalogue */
 function exerciseName(entry, catalogue) {
   const ex = entry && typeof entry === 'object' ? catalogue.get(entry.id) : null
-  if (ex?.n) return ex.n
-  if (entry?.muscleSnapshot?.n) return entry.muscleSnapshot.n
-  return entry && typeof entry === 'object' && 'n' in entry && entry.n ? entry.n : null
+  if (ex?.name) return ex.name
+  if (entry?.muscleSnapshot?.name) return entry.muscleSnapshot.name
+  return entry && typeof entry === 'object' && 'name' in entry && entry.name ? entry.name : null
 }
 
 /**
@@ -60,7 +60,7 @@ export function strengthExerciseRowsForMuscle(S, now, slug) {
         weight,
         primary: primary ? primary.slug : null,
         est: best.est,
-        estDate: best.d,
+        estDate: best.date,
         decay,
         current: round1(best.est * decay),
       })

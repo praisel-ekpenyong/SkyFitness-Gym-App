@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { streakOf } from './streak.js'
 import { weekKey } from './dates.js'
 
-const trained = d => ({ id: `w-${d}`, d, entries: [{ id: 'lift', sets: [{ done: true, w: 60, r: 5 }] }] })
-const warmupOnly = d => ({ id: `w-${d}`, d, entries: [{ id: 'lift', sets: [{ done: true, phase: 'warmup', w: 20, r: 10 }] }] })
-const uncheckedOnly = d => ({ id: `w-${d}`, d, entries: [{ id: 'lift', sets: [{ done: false, w: 60, r: 5 }] }] })
+const trained = d => ({ id: `w-${d}`, date: d, entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] })
+const warmupOnly = d => ({ id: `w-${d}`, date: d, entries: [{ id: 'lift', sets: [{ done: true, phase: 'warmup', weight: 20, r: 10 }] }] })
+const uncheckedOnly = d => ({ id: `w-${d}`, date: d, entries: [{ id: 'lift', sets: [{ done: false, weight: 60, r: 5 }] }] })
 const on = (...dates) => dates.map(trained)
 const at = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
 const key = iso => weekKey(iso)
@@ -90,10 +90,10 @@ describe('streakOf', () => {
   })
 
   it('a workout with a malformed day key never counts and never stretches the walk', () => {
-    const S = { workouts: [...on('2026-06-22', '2026-06-29'), { ...trained('x'), d: 'garbage' }, { ...trained('y'), d: undefined }] }
+    const S = { workouts: [...on('2026-06-22', '2026-06-29'), { ...trained('x'), date: 'garbage' }, { ...trained('y'), date: undefined }] }
     const r = streakOf(S, at(2026, 7, 1))
     expect(r.current).toBe(2)
     expect(Object.keys(r.weeks)).toEqual([key('2026-06-22'), key('2026-06-29')])
-    expect(streakOf({ workouts: [{ ...trained('z'), d: '2026-1-5' }] }, at(2026, 7, 1))).toEqual({ current: 0, best: 0, thisWeekCounted: false, weeks: {} })
+    expect(streakOf({ workouts: [{ ...trained('z'), date: '2026-1-5' }] }, at(2026, 7, 1))).toEqual({ current: 0, best: 0, thisWeekCounted: false, weeks: {} })
   })
 })

@@ -7,8 +7,8 @@ import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
 
-const BARBELL_BENCH = EXDB.find(e => e.bp === 'chest' && e.eq === 'barbell')?.id || '0025'
-const CARDIO = EXDB.find(e => e.bp === 'cardio')?.id || '2330'
+const BARBELL_BENCH = EXDB.find(e => e.bodyPart === 'chest' && e.eq === 'barbell')?.id || '0025'
+const CARDIO = EXDB.find(e => e.bodyPart === 'cardio')?.id || '2330'
 const BW = EXDB.find(e => e.eq === 'body weight')?.id || '0047'
 
 describe('format utility module', () => {
@@ -203,16 +203,16 @@ describe('format utility module', () => {
 
   describe('setLabel and exLine', () => {
     it('setLabel formats reps, bodyweight, timed, and cardio sets', () => {
-      expect(setLabel(BARBELL_BENCH, { w: 80, r: 10 }, builtIns)).toBe('80×10')
-      expect(setLabel(BW, { w: 0, r: 15 }, builtIns, { bodyweight: true })).toBe('15')
-      expect(setLabel(BW, { w: 10, r: 12 }, builtIns, { bodyweight: true })).toBe('+10 × 12')
-      expect(setLabel(BARBELL_BENCH, { sec: 45, w: 0 }, builtIns, { mode: 'time' })).toBe('0:45')
+      expect(setLabel(BARBELL_BENCH, { weight: 80, r: 10 }, builtIns)).toBe('80×10')
+      expect(setLabel(BW, { weight: 0, r: 15 }, builtIns, { bodyweight: true })).toBe('15')
+      expect(setLabel(BW, { weight: 10, r: 12 }, builtIns, { bodyweight: true })).toBe('+10 × 12')
+      expect(setLabel(BARBELL_BENCH, { sec: 45, weight: 0 }, builtIns, { mode: 'time' })).toBe('0:45')
       expect(setLabel(CARDIO, { min: 20, speed: 10 }, builtIns)).toBe('20 min @ 10 km/h')
     })
 
     it('setLabel appends RIR or RPE effort tags', () => {
-      expect(setLabel(BARBELL_BENCH, { w: 100, r: 5, rir: 2 }, builtIns)).toBe('100×5 (RIR 2)')
-      expect(setLabel(BARBELL_BENCH, { w: 100, r: 5, rpe: 8.5 }, builtIns)).toBe('100×5 (RPE 8.5)')
+      expect(setLabel(BARBELL_BENCH, { weight: 100, r: 5, rir: 2 }, builtIns)).toBe('100×5 (RIR 2)')
+      expect(setLabel(BARBELL_BENCH, { weight: 100, r: 5, rpe: 8.5 }, builtIns)).toBe('100×5 (RPE 8.5)')
     })
 
     it('exLine formats planned routine exercise lines', () => {

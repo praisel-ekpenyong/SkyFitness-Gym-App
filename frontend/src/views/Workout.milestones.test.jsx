@@ -44,7 +44,7 @@ describe('Workout milestone badges', () => {
     const slot = (reps, w, inc) => ({
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps, weight: w, prog: 'linear', sets: 1, inc },
-      sets: [{ r: reps, w, done: false }]
+      sets: [{ r: reps, weight: w, done: false }]
     })
     view = renderWorkout([slot(5, 100, 2.5), slot(10, 60, 5)], { cur })
 
@@ -58,8 +58,8 @@ describe('Workout milestone badges', () => {
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
       sets: [
-        { r: 5, w: 60, done: false },
-        { r: 5, w: 60, done: false },
+        { r: 5, weight: 60, done: false },
+        { r: 5, weight: 60, done: false },
       ]
     }
     view = renderWorkout([entry])
@@ -71,7 +71,7 @@ describe('Workout milestone badges', () => {
     expect(labelOf(0)).toBe('5/5 reps')
     expect(badgeOf(1)).toBeNull()
     expect(useStore.getState().S.active.entries[0].sets[1].r).toBe(5)
-    expect(useStore.getState().S.active.entries[0].sets[1].w).toBe(60)
+    expect(useStore.getState().S.active.entries[0].sets[1].weight).toBe(60)
   })
 
   it('displays an inline milestone badge when checking off a timed hold set meeting target seconds', () => {
@@ -96,9 +96,9 @@ describe('Workout milestone badges', () => {
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
       sets: [
-        { r: 5, w: 20, done: false, phase: 'warmup' },
-        { r: 5, w: 60, done: false },
-        { r: 5, w: 60, done: false }
+        { r: 5, weight: 20, done: false, phase: 'warmup' },
+        { r: 5, weight: 60, done: false },
+        { r: 5, weight: 60, done: false }
       ]
     }
     view = renderWorkout([entry])
@@ -116,8 +116,8 @@ describe('Workout milestone badges', () => {
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear', sets: 2 },
       sets: [
-        { r: 5, w: 60, done: false },
-        { r: 5, w: 60, done: false }
+        { r: 5, weight: 60, done: false },
+        { r: 5, weight: 60, done: false }
       ]
     }
     view = renderWorkout([entry])
@@ -134,7 +134,7 @@ describe('Workout milestone badges', () => {
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
       sets: [
-        { r: 4, w: 60, done: false }
+        { r: 4, weight: 60, done: false }
       ]
     }
     view = renderWorkout([entry])
@@ -149,8 +149,8 @@ describe('Workout milestone badges', () => {
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps: 5, weight: 135, prog: 'linear', sets: 2, inc: 5 },
       sets: [
-        { r: 5, w: 135, done: false },
-        { r: 5, w: 135, done: false },
+        { r: 5, weight: 135, done: false },
+        { r: 5, weight: 135, done: false },
       ]
     }
     view = renderWorkout([entry])
@@ -170,8 +170,8 @@ describe('Workout milestone badges', () => {
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear', sets: 2 },
       sets: [
-        { r: 5, w: 60, done: false },
-        { r: 5, w: 60, done: false },
+        { r: 5, weight: 60, done: false },
+        { r: 5, weight: 60, done: false },
       ]
     }
     view = renderWorkout([entry])
@@ -182,7 +182,7 @@ describe('Workout milestone badges', () => {
           ...s.S,
           workouts: [{
             id: 'view-test',
-            d: '2026-08-10',
+            date: '2026-08-10',
             start: 0,
             end: 1,
             routineId: null,
@@ -192,7 +192,7 @@ describe('Workout milestone badges', () => {
             entries: [{
               id: 'barbell-bench-press',
               target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear', sets: 2 },
-              sets: [{ r: 3, w: 60, done: true }, { r: 3, w: 60, done: true }]
+              sets: [{ r: 3, weight: 60, done: true }, { r: 3, weight: 60, done: true }]
             }]
           }]
         }
@@ -210,7 +210,7 @@ describe('Workout milestone badges', () => {
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
       sets: [
-        { r: 5, w: 60, done: true }
+        { r: 5, weight: 60, done: true }
       ]
     }
     view = renderWorkout([entry])
@@ -227,7 +227,7 @@ describe('Workout milestone badges', () => {
       id: 'barbell-bench-press',
       target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
       sets: [
-        { r: 5, w: 60, done: true }
+        { r: 5, weight: 60, done: true }
       ]
     }
     view = renderWorkout([entry])
@@ -246,9 +246,9 @@ describe('Workout milestone badges', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 3 },
         sets: [
-          { r: 12, w: 14, done: false },
-          { r: 12, w: 14, done: false },
-          { r: 12, w: 14, done: false }
+          { r: 12, weight: 14, done: false },
+          { r: 12, weight: 14, done: false },
+          { r: 12, weight: 14, done: false }
         ]
       }
       view = renderWorkout([entry])
@@ -286,8 +286,8 @@ describe('Workout milestone badges', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
         sets: [
-          { r: 9, w: 14, done: false },
-          { r: 9, w: 14, done: false }
+          { r: 9, weight: 14, done: false },
+          { r: 9, weight: 14, done: false }
         ]
       }
       view = renderWorkout([entry])
@@ -299,12 +299,12 @@ describe('Workout milestone badges', () => {
             workouts: [
               {
                 id: 'w-prev',
-                d: '2026-08-10',
+                date: '2026-08-10',
                 entries: [
                   {
                     id: 'dumbbell-curl',
                     target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
-                    sets: [{ r: 8, w: 14, done: true }, { r: 8, w: 14, done: true }]
+                    sets: [{ r: 8, weight: 14, done: true }, { r: 8, weight: 14, done: true }]
                   }
                 ]
               }
@@ -325,9 +325,9 @@ describe('Workout milestone badges', () => {
         id: 'dumbbell-curl',
         target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
         sets: [
-          { r: 12, w: 6, done: false, phase: 'warmup' },
-          { r: 12, w: 14, done: false },
-          { r: 12, w: 14, done: false }
+          { r: 12, weight: 6, done: false, phase: 'warmup' },
+          { r: 12, weight: 14, done: false },
+          { r: 12, weight: 14, done: false }
         ]
       }
       view = renderWorkout([entry])
@@ -349,9 +349,9 @@ describe('Workout milestone badges', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 },
         sets: [
-          { r: 5, w: 60, done: false },
-          { r: 5, w: 60, done: false },
-          { r: 8, w: 60, done: false }
+          { r: 5, weight: 60, done: false },
+          { r: 5, weight: 60, done: false },
+          { r: 8, weight: 60, done: false }
         ]
       }
       view = renderWorkout([entry])
@@ -383,9 +383,9 @@ describe('Workout milestone badges', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 2 },
         sets: [
-          { r: 10, w: 20, done: false, phase: 'warmup' },
-          { r: 5, w: 60, done: false },
-          { r: 8, w: 60, done: false }
+          { r: 10, weight: 20, done: false, phase: 'warmup' },
+          { r: 5, weight: 60, done: false },
+          { r: 8, weight: 60, done: false }
         ]
       }
       view = renderWorkout([entry])
@@ -409,7 +409,7 @@ describe('Workout milestone badges', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
         plan: { kind: 'up', why: ['Every rep last time — 2.5 kg more.', 2.5, 'kg'] },
-        sets: [{ r: 5, w: 62.5, done: false }]
+        sets: [{ r: 5, weight: 62.5, done: false }]
       }
       view = renderWorkout([entry])
       expect(lineWith(/Every rep last time/).classList.contains('up'), 'a rise is told apart by colour alone').toBe(true)
@@ -424,7 +424,7 @@ describe('Workout milestone badges', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
         plan: { kind, why },
-        sets: [{ r: 5, w: 60, done: false }]
+        sets: [{ r: 5, weight: 60, done: false }]
       }])
       expect(lineWith(text).classList.contains('up')).toBe(false)
     })
@@ -434,7 +434,7 @@ describe('Workout milestone badges', () => {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'off' },
         plan: { kind: 'off', why: ['No automatic progression'] },
-        sets: [{ r: 5, w: 60, done: false }]
+        sets: [{ r: 5, weight: 60, done: false }]
       }
       view = renderWorkout([entry])
       expect(screen().queryByText(/No automatic progression/)).toBeNull()

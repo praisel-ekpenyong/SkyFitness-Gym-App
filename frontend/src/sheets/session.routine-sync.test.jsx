@@ -54,11 +54,11 @@ afterEach(async () => {
 describe('FinishSummary Routine Sync UI Integration', () => {
   const dummyWorkout = {
     id: 'w-1',
-    d: '2026-10-29',
+    date: '2026-10-29',
     start: 1000,
     end: 2000,
     entries: [
-      { id: '0025', sets: [{ w: 80, r: 5, done: true }] },
+      { id: '0025', sets: [{ weight: 80, r: 5, done: true }] },
     ],
   }
 
@@ -173,7 +173,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
         ...useStore.getState().S,
         active: {
           id: 'active-1',
-          d: '2026-10-29',
+          date: '2026-10-29',
           start: 1000,
           routineId: 'routine-push',
           name: 'Push Day',
@@ -184,10 +184,10 @@ describe('FinishSummary Routine Sync UI Integration', () => {
             {
               id: '0025',
               sets: [
-                { w: 80, r: 5, done: true },
-                { w: 80, r: 5, done: true },
-                { w: 80, r: 5, done: true },
-                { w: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
               ],
               target: { sets: 3, reps: 5 },
             },
@@ -248,7 +248,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
         exWeights: {},
         active: {
           id: 'active-1',
-          d: '2026-10-29',
+          date: '2026-10-29',
           start: 1000,
           routineId: 'routine-push',
           name: 'Push Day',
@@ -260,9 +260,9 @@ describe('FinishSummary Routine Sync UI Integration', () => {
               id: '0025',
               notes: 'Seat height 6, pin 8',
               sets: [
-                { w: 80, r: 5, done: true },
-                { w: 80, r: 5, done: true },
-                { w: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
               ],
               target: { sets: 3, reps: 5, notes: 'Seat height 6, pin 8' },
             },
@@ -320,7 +320,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
         exWeights: {},
         active: {
           id: 'active-1',
-          d: '2026-10-29',
+          date: '2026-10-29',
           start: 1000,
           routineId: 'routine-push',
           name: 'Push Day',
@@ -331,9 +331,9 @@ describe('FinishSummary Routine Sync UI Integration', () => {
             {
               id: '0025',
               sets: [
-                { w: 80, r: 5, done: true },
-                { w: 80, r: 5, done: true },
-                { w: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
+                { weight: 80, r: 5, done: true },
               ],
               target: { sets: 3, reps: 5 },
             },

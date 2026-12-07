@@ -7,16 +7,16 @@ import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
 
-const BARBELL_BENCH = EXDB.find(e => e.bp === 'chest' && e.eq === 'barbell')?.id || '0025'
+const BARBELL_BENCH = EXDB.find(e => e.bodyPart === 'chest' && e.eq === 'barbell')?.id || '0025'
 const PUSH_UP = EXDB.find(e => e.eq === 'body weight')?.id || '0047'
-const CARDIO = EXDB.find(e => e.bp === 'cardio')?.id || '2330'
+const CARDIO = EXDB.find(e => e.bodyPart === 'cardio')?.id || '2330'
 
 describe('plan-share engine', () => {
   describe('buildPlanBundle', () => {
     const every = {
       sets: 3, reps: 8, repsMin: 6, repsMax: 12, side: true, weight: 20, sec: 30, min: 15, speed: 9,
-      prog: 'double', inc: 5, bodyweight: true, rest: 90, sg: 'sg-1', notes: 'slow',
-      rowId: 'row-1', name: 'Shown', n: 'Frozen',
+      prog: 'double', inc: 5, bodyweight: true, rest: 90, group: 'sg-1', notes: 'slow',
+      rowId: 'row-1', name: 'Shown',
     }
     const exported = target => buildPlanBundle({ routines: [{ id: 'r1', name: 'A', ex: [target] }] }).routines[0].ex[0]
     const common = { sets: 3, bodyweight: true, rest: 90, sg: 'sg-1', notes: 'slow' }
@@ -47,14 +47,14 @@ describe('plan-share engine', () => {
             prog: 'linear',
             ex: [
               { id: BARBELL_BENCH, sets: 3, reps: 10, weight: 60, prog: 'linear', inc: 2.5 },
-              { id: 'custom-1', sets: 3, sec: 45, mode: 'time', sg: 'sg-1' },
+              { id: 'custom-1', sets: 3, sec: 45, mode: 'time', group: 'sg-1' },
               { id: PUSH_UP, sets: 3, reps: 16, side: true, bodyweight: true },
             ],
           },
         ],
         customEx: [
-          { id: 'custom-1', n: 'Special Plank', bp: 'waist', tg: 'abs', sm: ['obliques'], desc: 'Hold tight', eq: 'custom', custom: true },
-          { id: 'custom-unreferenced', n: 'Ignored', bp: 'legs' },
+          { id: 'custom-1', name: 'Special Plank', bodyPart: 'waist', tg: 'abs', sm: ['obliques'], desc: 'Hold tight', eq: 'custom', custom: true },
+          { id: 'custom-unreferenced', name: 'Ignored', bodyPart: 'legs' },
         ],
         week: {
           1: 'r1',
@@ -75,7 +75,8 @@ describe('plan-share engine', () => {
 
       expect(bundle.customEx.length).toBe(1)
       expect(bundle.customEx[0].id).toBe('custom-1')
-      expect(bundle.customEx[0].n).toBe('Special Plank')
+      expect(bundle.customEx[0]).toMatchObject({ n: 'Special Plank', bp: 'waist' })
+      expect(bundle.customEx[0]).not.toHaveProperty('name')
       expect(bundle.customEx[0].tg).toBe('abs')
       expect(bundle.customEx[0].sm).toEqual(['obliques'])
 
@@ -113,9 +114,9 @@ describe('plan-share engine', () => {
       const S = {
         routines: [{ id: 'r1', name: 'Back Day', ex: [{ id: 'custom-str', sets: 3, reps: 10 }] }],
         customEx: [
-          { id: 'custom-str', n: 'String Sm Lift', bp: 'back', tg: 'lats', sm: 'upper-back', eq: 'custom', custom: true },
-          { id: 'custom-arr', n: 'Array Sm Lift', bp: 'back', tg: 'upper-back', sm: ['lats'], eq: 'custom', custom: true },
-          { id: 'custom-empty', n: 'No Sm Lift', bp: 'chest', sm: '', eq: 'custom', custom: true },
+          { id: 'custom-str', name: 'String Sm Lift', bodyPart: 'back', tg: 'lats', sm: 'upper-back', eq: 'custom', custom: true },
+          { id: 'custom-arr', name: 'Array Sm Lift', bodyPart: 'back', tg: 'upper-back', sm: ['lats'], eq: 'custom', custom: true },
+          { id: 'custom-empty', name: 'No Sm Lift', bodyPart: 'chest', sm: '', eq: 'custom', custom: true },
         ],
         week: { 1: 'r1' },
       }
@@ -181,6 +182,16 @@ describe('plan-share engine', () => {
       expect(() => parsePlan({ sky_plan: 1, routines: 'not-an-array' }, builtIns)).toThrow(/Sky plan file/)
     })
 
+    it('reads the stored key names of a Plan file as in-memory names', () => {
+      const parsed = parsePlan({
+        sky_plan: 1,
+        routines: [{ id: 'r1', name: 'A', ex: [{ id: BARBELL_BENCH, sets: 3, sg: 'sg-1' }, { id: 'c1', sets: 3, sg: 'sg-1' }] }],
+        customEx: [{ id: 'c1', n: 'Cable fly', bp: 'chest' }],
+      }, builtIns)
+      expect(parsed.routines[0].ex.map(e => e.group)).toEqual(['sg-1', 'sg-1'])
+      expect(parsed.customEx[0]).toMatchObject({ name: 'Cable fly', bodyPart: 'chest' })
+    })
+
     it('filters out unresolvable exercise IDs and records dropped count', () => {
       const raw = JSON.stringify({
         sky_plan: 1,
@@ -216,7 +227,7 @@ describe('plan-share engine', () => {
     it('merges routines with fresh IDs and deduplicates identical custom exercises', () => {
       const state = {
         routines: [{ id: 'existing-r1', name: 'Existing Routine', ex: [] }],
-        customEx: [{ id: 'existing-c1', n: 'Plate Pinch', bp: 'forearms' }],
+        customEx: [{ id: 'existing-c1', name: 'Plate Pinch', bodyPart: 'forearms' }],
         week: { 1: 'existing-r1' },
       }
 
@@ -233,8 +244,8 @@ describe('plan-share engine', () => {
           },
         ],
         customEx: [
-          { id: 'foreign-c1', n: 'plate pinch', bp: 'forearms' },
-          { id: 'foreign-c2', n: 'Towel Pull Up', bp: 'back', tg: 'upper-back', sm: ['forearm', 'biceps'] },
+          { id: 'foreign-c1', name: 'plate pinch', bodyPart: 'forearms' },
+          { id: 'foreign-c2', name: 'Towel Pull Up', bodyPart: 'back', tg: 'upper-back', sm: ['forearm', 'biceps'] },
         ],
         week: { 2: 'foreign-r1' },
       }
@@ -246,7 +257,7 @@ describe('plan-share engine', () => {
       expect(state.routines[1].name).toBe('Grip Strength')
 
       expect(state.customEx.length).toBe(2)
-      const addedCustom = state.customEx.find(c => c.n === 'Towel Pull Up')
+      const addedCustom = state.customEx.find(c => c.name === 'Towel Pull Up')
       expect(addedCustom).toBeDefined()
       expect(addedCustom.tg).toBe('upper-back')
       expect(addedCustom.sm).toEqual(['forearm', 'biceps'])
@@ -300,7 +311,7 @@ describe('plan-share engine', () => {
       const bundle = {
         name: 'String Sm Import',
         routines: [{ id: 'foreign-r1', name: 'Imported', ex: [{ id: 'foreign-c1', sets: 3, reps: 10 }] }],
-        customEx: [{ id: 'foreign-c1', n: 'String Sm Import', bp: 'back', tg: 'lats', sm: 'upper-back' }],
+        customEx: [{ id: 'foreign-c1', name: 'String Sm Import', bodyPart: 'back', tg: 'lats', sm: 'upper-back' }],
         week: { 1: 'foreign-r1' },
       }
       mergePlan(state, bundle, { schedule: false })
@@ -310,7 +321,7 @@ describe('plan-share engine', () => {
       const bundle2 = {
         name: 'Array Sm Import',
         routines: [{ id: 'foreign-r1', name: 'Imported', ex: [{ id: 'foreign-c2', sets: 3 }] }],
-        customEx: [{ id: 'foreign-c2', n: 'Array Sm Import', bp: 'back', tg: 'upper-back', sm: ['lats', 'biceps'] }],
+        customEx: [{ id: 'foreign-c2', name: 'Array Sm Import', bodyPart: 'back', tg: 'upper-back', sm: ['lats', 'biceps'] }],
         week: {},
       }
       mergePlan(state2, bundle2, { schedule: false })
@@ -437,8 +448,8 @@ describe('plan-share engine', () => {
             id: 'r1',
             name: 'Chest & Back Superset',
             ex: [
-              { id: BARBELL_BENCH, sets: 3, reps: 10, weight: 80, sg: 'sg-1' },
-              { id: PUSH_UP, sets: 3, reps: 16, side: true, sg: 'sg-1' },
+              { id: BARBELL_BENCH, sets: 3, reps: 10, weight: 80, group: 'sg-1' },
+              { id: PUSH_UP, sets: 3, reps: 16, side: true, group: 'sg-1' },
               { id: CARDIO, sets: 1, min: 20, speed: 10 },
               { id: 'gone', sets: 1, reps: 5 },
             ],
@@ -455,7 +466,7 @@ describe('plan-share engine', () => {
       expect(plan.routines).toHaveLength(1)
       const [r] = plan.routines
       expect(r.groups.map(g => g.length)).toEqual([2, 1, 1])
-      expect(r.groups[1][0]).toEqual({ name: builtIns.get(CARDIO).n, part: '', line: '20 min @ 10 km/h' })
+      expect(r.groups[1][0]).toEqual({ name: builtIns.get(CARDIO).name, part: '', line: '20 min @ 10 km/h' })
       expect(r.groups[2][0].name).toBe('Unknown exercise')
     })
 

@@ -3,10 +3,10 @@ import { queryCatalogue } from './catalogue-query.js'
 
 const exercise = (id, name, muscle, equipment, secondary = []) => ({
   id,
-  n: name,
+  name: name,
   tg: muscle,
   sm: secondary,
-  bp: muscle === 'cardio' ? 'cardio' : 'chest',
+  bodyPart: muscle === 'cardio' ? 'cardio' : 'chest',
   eq: equipment,
   custom: true,
 })
@@ -395,7 +395,7 @@ describe('Catalogue query', () => {
       customEx: [],
       favorites: ['0043'],
       routines: [{ id: 'r', ex: [{ id: '0025' }] }],
-      workouts: [{ d: '2026-01-01', entries: [{ id: '0025', sets: [] }] }],
+      workouts: [{ date: '2026-01-01', entries: [{ id: '0025', sets: [] }] }],
     }
     const ids = queryCatalogue({ profile, scope: { kind: 'all' }, ownFirst: true }).rows.map(r => r.exercise.id)
     expect(ids.slice(0, 2)).toEqual(['0043', '0025'])

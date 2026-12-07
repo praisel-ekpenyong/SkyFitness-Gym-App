@@ -14,7 +14,7 @@ function exercise(id, sets, extra = {}) {
   return {
     id,
     target: { mode: 'reps', reps: 5, weight: 60, bodyweight: false },
-    sets: sets.map(done => ({ w: 60, r: 5, done })),
+    sets: sets.map(done => ({ weight: 60, r: 5, done })),
     ...extra,
   }
 }
@@ -45,9 +45,9 @@ describe('header and finish button share one progress reading', () => {
       id: '0025',
       target: { mode: 'reps', reps: 5, weight: 100, bodyweight: false },
       sets: [
-        { w: 40, r: 5, done: false, phase: 'warmup' },
-        { w: 100, r: 8, done: true },
-        { w: 100, r: 8, done: true },
+        { weight: 40, r: 5, done: false, phase: 'warmup' },
+        { weight: 100, r: 8, done: true },
+        { weight: 100, r: 8, done: true },
       ],
     }])
 

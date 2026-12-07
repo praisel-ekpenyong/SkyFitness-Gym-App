@@ -39,7 +39,7 @@ afterEach(async () => {
 function trainedWeeksAgo(n) {
   const d = new Date(todayISO() + 'T12:00:00')
   d.setDate(d.getDate() - 7 * n)
-  return { id: `w-${n}`, d: isoOf(d), name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, w: 60, r: 5 }] }] }
+  return { id: `w-${n}`, date: isoOf(d), name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] }
 }
 
 function kpi(label) {

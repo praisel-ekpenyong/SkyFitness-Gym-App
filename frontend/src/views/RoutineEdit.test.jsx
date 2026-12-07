@@ -41,14 +41,14 @@ beforeEach(() => {
       name: 'Push Day',
       icon: '💪',
       ex: [
-        { id: '0001', sets: 4, reps: 10, weight: 20, mode: 'reps', sg: 'sg-0-1' },
-        { id: '0002', sets: 4, reps: 12, weight: 15, mode: 'reps', sg: 'sg-0-1' },
+        { id: '0001', sets: 4, reps: 10, weight: 20, mode: 'reps', group: 'sg-0-1' },
+        { id: '0002', sets: 4, reps: 12, weight: 15, mode: 'reps', group: 'sg-0-1' },
         { id: '0003', sets: 3, reps: 8, weight: 50, mode: 'reps' },
       ],
     },
   ]
   st.exWeights = {
-    '0028': { w: 65 },
+    '0028': { weight: 65 },
   }
   st.workouts = [
     {
@@ -58,7 +58,7 @@ beforeEach(() => {
         {
           id: '0028',
           target: { sets: 3, reps: 8, weight: 65, mode: 'reps' },
-          sets: [{ w: 65, r: 8, done: true }],
+          sets: [{ weight: 65, r: 8, done: true }],
         },
       ],
     },
@@ -110,7 +110,7 @@ describe('RoutineEdit exercise config', () => {
     tapInSheet('Save')
 
     expect(openSheets()).toEqual([])
-    expect(routine().ex[0]).toEqual({ id: '0001', sg: 'sg-0-1', sets: 3, mode: 'reps', reps: 10, weight: 20, rowId: expect.any(String) })
+    expect(routine().ex[0]).toEqual({ id: '0001', group: 'sg-0-1', sets: 3, mode: 'reps', reps: 10, weight: 20, rowId: expect.any(String) })
   })
 
   it('Remove from routine asks first, then takes only that exercise out', async () => {
@@ -162,8 +162,8 @@ describe('RoutineEdit exercise replacement', () => {
     tapInSheet('Add to routine')
 
     expect(routine().ex).toHaveLength(3)
-    expect(routine().ex[0]).toEqual({ id: '0028', sg: 'sg-0-1', sets: 4, reps: 8, weight: 65, mode: 'reps', rowId: expect.any(String) })
-    expect(routine().ex[1]).toMatchObject({ id: '0002', sg: 'sg-0-1' })
+    expect(routine().ex[0]).toEqual({ id: '0028', group: 'sg-0-1', sets: 4, reps: 8, weight: 65, mode: 'reps', rowId: expect.any(String) })
+    expect(routine().ex[1]).toMatchObject({ id: '0002', group: 'sg-0-1' })
     expect(routine().ex[2].id).toBe('0003')
     expect(routine().ex[2]).not.toHaveProperty('sg')
     expect(openSheets()).toEqual([])
@@ -243,11 +243,11 @@ describe('RoutineEdit exercise replacement', () => {
       }],
       workouts: [{
         id: 'w-dup',
-        d: '2026-10-01',
+        date: '2026-10-01',
         routineId: 'r-test-1',
         entries: [
-          { id: '0025', target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
-          { id: '0025', target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+          { id: '0025', target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ weight: 100, r: 5, done: true }] },
+          { id: '0025', target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ weight: 60, r: 10, done: true }] },
         ],
       }],
     })
@@ -367,8 +367,8 @@ describe('RoutineEdit reordering and superset pairing', () => {
     })
 
     const r = useStore.getState().S.routines.find(x => x.id === 'r-test-1')
-    expect(r.ex[1].sg).toBeDefined()
-    expect(r.ex[2].sg).toBe(r.ex[1].sg)
+    expect(r.ex[1].group).toBeDefined()
+    expect(r.ex[2].group).toBe(r.ex[1].group)
   })
 })
 
@@ -416,13 +416,13 @@ describe('RoutineEdit round trip: pick, save, read the routine', () => {
     await act(async () => { root.render(<RoutineEdit />) })
 
     await act(async () => { linkButtons()[1].click() })
-    const sg = routine().ex[1].sg
+    const sg = routine().ex[1].group
     expect(sg).toBeTruthy()
-    expect(routine().ex[2].sg).toBe(sg)
+    expect(routine().ex[2].group).toBe(sg)
     expect(linkButtons()[1].getAttribute('aria-pressed')).toBe('true')
 
     await act(async () => { linkButtons()[1].click() })
     expect(routine().ex[2]).not.toHaveProperty('sg')
-    expect(routine().ex.map(e => e.sg)).toEqual(['sg-0-1', 'sg-0-1', undefined])
+    expect(routine().ex.map(e => e.group)).toEqual(['sg-0-1', 'sg-0-1', undefined])
   })
 })

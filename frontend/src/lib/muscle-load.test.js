@@ -6,43 +6,43 @@ const builtIns = catalogueOf([])
 
 describe('loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
   it('aggregates weighted sets across items through loadOfRoutine and loadOfWorkouts', () => {
-    const legacyBack = { id: 'c-back', n: 'Old Pull', bp: 'back' }
+    const legacyBack = { id: 'c-back', name: 'Old Pull', bodyPart: 'back' }
     expect(loadOfRoutine({ id: 'r', ex: [{ id: 'c-back', ...legacyBack, sets: 2 }] }, builtIns)).toEqual({
       lats: 1.0,
       'upper-back': 0.7,
       'lower-back': 0.3,
     })
-    expect(loadOfWorkouts([{ entries: [{ id: '0025', sets: [{ done: false, phase: 'work', w: 60, r: 8 }] }] }], builtIns)).toEqual({})
+    expect(loadOfWorkouts([{ entries: [{ id: '0025', sets: [{ done: false, phase: 'work', weight: 60, r: 8 }] }] }], builtIns)).toEqual({})
   })
 
   it('excludes warm-up sets and respects optional set picker in loadOfWorkouts', () => {
     const w = {
       id: 'w1',
-      d: '2026-08-01',
+      date: '2026-08-01',
       start: Date.UTC(2026, 7, 1, 10),
       unit: 'kg',
       entries: [{
         id: '0025',
         sets: [
-          { done: true, phase: 'warmup', w: 20, r: 8 },
-          { done: true, phase: 'work', w: 60, r: 8 },
-          { done: true, phase: 'work', w: 80, r: 5 },
-          { done: false, phase: 'work', w: 80, r: 5 },
+          { done: true, phase: 'warmup', weight: 20, r: 8 },
+          { done: true, phase: 'work', weight: 60, r: 8 },
+          { done: true, phase: 'work', weight: 80, r: 5 },
+          { done: false, phase: 'work', weight: 80, r: 5 },
         ],
       }],
     }
     expect(loadOfWorkouts([w], builtIns, null).chest).toBe(2)
-    expect(loadOfWorkouts([w], builtIns, s => s.w >= 80).chest).toBe(1)
+    expect(loadOfWorkouts([w], builtIns, s => s.weight >= 80).chest).toBe(1)
   })
 
   it('reinterprets historic 2-way back snapshots live in loadOfWorkouts', () => {
-    const staleSnapshot = { n: 'Old Back Lift', bp: 'back', muscleWeights: { 'upper-back': 0.75, 'lower-back': 0.25 } }
+    const staleSnapshot = { name: 'Old Back Lift', bodyPart: 'back', muscleWeights: { 'upper-back': 0.75, 'lower-back': 0.25 } }
     const histW = {
       id: 'w-hist',
-      d: '2026-01-01',
+      date: '2026-01-01',
       start: Date.UTC(2026, 0, 1, 10),
       unit: 'kg',
-      entries: [{ id: 'c-old', sets: [{ done: true, w: 50, r: 10 }, { done: true, w: 50, r: 10 }], muscleSnapshot: staleSnapshot }],
+      entries: [{ id: 'c-old', sets: [{ done: true, weight: 50, r: 10 }, { done: true, weight: 50, r: 10 }], muscleSnapshot: staleSnapshot }],
     }
     const load = loadOfWorkouts([histW], builtIns, null)
     expect(load.lats).toBeCloseTo(1.0, 5)
@@ -63,9 +63,9 @@ describe('loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
       entries: [{
         id: '0025',
         sets: [
-          { done: true, phase: 'warmup', w: 20, r: 8 },
-          { done: true, w: 60, r: 8 },
-          { done: false, w: 60, r: 8 },
+          { done: true, phase: 'warmup', weight: 20, r: 8 },
+          { done: true, weight: 60, r: 8 },
+          { done: false, weight: 60, r: 8 },
         ],
       }],
     }
@@ -76,14 +76,14 @@ describe('loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
 
 describe('lastTrainedByMuscle', () => {
   const at = d => Date.parse(d + 'T12:00:00Z')
-  const wk = (d, entries) => ({ d, start: at(d), entries })
+  const wk = (d, entries) => ({ date: d, start: at(d), entries })
 
   it('records the latest performed-work-set timestamp per muscle', () => {
-    const customs = catalogueOf([{ id: 'c-map', n: 'Map Lift', tg: 'biceps' }])
+    const customs = catalogueOf([{ id: 'c-map', name: 'Map Lift', tg: 'biceps' }])
     const map = lastTrainedByMuscle([
-      wk('2026-02-01', [{ id: 'c-map', sets: [{ done: true, w: 20, r: 10 }] }]),
-      wk('2026-02-08', [{ id: 'c-map', sets: [{ done: true, phase: 'warmup', w: 5, r: 10 }] }]),
-      wk('2026-02-15', [{ id: 'c-map', sets: [{ done: false, w: 20, r: 10 }] }]),
+      wk('2026-02-01', [{ id: 'c-map', sets: [{ done: true, weight: 20, r: 10 }] }]),
+      wk('2026-02-08', [{ id: 'c-map', sets: [{ done: true, phase: 'warmup', weight: 5, r: 10 }] }]),
+      wk('2026-02-15', [{ id: 'c-map', sets: [{ done: false, weight: 20, r: 10 }] }]),
     ], customs)
     expect(map).toEqual({ biceps: at('2026-02-01') })
     expect(lastTrainedByMuscle([], customs)).toEqual({})
@@ -92,8 +92,8 @@ describe('lastTrainedByMuscle', () => {
 
   it('counts performed bodyweight and timed rows with no load as trained', () => {
     const customs = catalogueOf([
-      { id: 'c-bw', n: 'Push-up', tg: 'chest' },
-      { id: 'c-timed', n: 'Plank', tg: 'abs' },
+      { id: 'c-bw', name: 'Push-up', tg: 'chest' },
+      { id: 'c-timed', name: 'Plank', tg: 'abs' },
     ])
     const map = lastTrainedByMuscle([
       wk('2026-03-01', [{ id: 'c-bw', sets: [{ done: true, r: 12 }] }]),
@@ -103,9 +103,9 @@ describe('lastTrainedByMuscle', () => {
   })
 
   it('counts a deleted custom through its snapshot instead of dropping the entry', () => {
-    const trained = { id: 'c-gone', sets: [{ done: true, w: 20, r: 10 }], muscleSnapshot: { muscleWeights: { chest: 1 } } }
+    const trained = { id: 'c-gone', sets: [{ done: true, weight: 20, r: 10 }], muscleSnapshot: { muscleWeights: { chest: 1 } } }
     expect(lastTrainedByMuscle([wk('2026-02-01', [trained])], builtIns)).toEqual({ chest: at('2026-02-01') })
-    const untouched = { ...trained, sets: [{ done: false, w: 20, r: 10 }] }
+    const untouched = { ...trained, sets: [{ done: false, weight: 20, r: 10 }] }
     expect(lastTrainedByMuscle([wk('2026-02-01', [untouched])], builtIns)).toEqual({})
   })
 })
@@ -150,9 +150,9 @@ describe('sessionMuscleDistribution', () => {
         {
           id: '0025',
           sets: [
-            { w: 80, r: 8, done: true },
-            { w: 80, r: 8, done: true },
-            { w: 80, r: 8, done: true },
+            { weight: 80, r: 8, done: true },
+            { weight: 80, r: 8, done: true },
+            { weight: 80, r: 8, done: true },
           ],
         },
       ],
@@ -201,10 +201,10 @@ describe('sessionMuscleDistribution', () => {
         {
           id: '0025',
           sets: [
-            { w: 40, r: 10, done: true, phase: 'warmup' },
-            { w: 60, r: 5, done: true, phase: 'warmup' },
-            { w: 80, r: 8, done: true },
-            { w: 80, r: 8, done: false },
+            { weight: 40, r: 10, done: true, phase: 'warmup' },
+            { weight: 60, r: 5, done: true, phase: 'warmup' },
+            { weight: 80, r: 8, done: true },
+            { weight: 80, r: 8, done: false },
           ],
         },
       ],
@@ -231,8 +231,8 @@ describe('sessionMuscleDistribution', () => {
         {
           id: '0025',
           sets: [
-            { w: 40, r: 10, done: true, phase: 'warmup' },
-            { w: 80, r: 8, done: false },
+            { weight: 40, r: 10, done: true, phase: 'warmup' },
+            { weight: 80, r: 8, done: false },
           ],
         },
       ],
@@ -246,16 +246,16 @@ describe('sessionMuscleDistribution', () => {
         {
           id: '0025',
           sets: [
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
+            { weight: 100, r: 5, done: true },
+            { weight: 100, r: 5, done: true },
+            { weight: 100, r: 5, done: true },
           ],
         },
         {
           id: '0018',
           sets: [
-            { w: 20, r: 10, done: true },
-            { w: 20, r: 10, done: true },
+            { weight: 20, r: 10, done: true },
+            { weight: 20, r: 10, done: true },
           ],
         },
       ],
@@ -283,9 +283,9 @@ describe('sessionMuscleDistribution', () => {
         {
           id: '0025',
           sets: [
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
+            { weight: 100, r: 5, done: true },
+            { weight: 100, r: 5, done: true },
+            { weight: 100, r: 5, done: true },
           ],
         },
       ],
@@ -300,12 +300,12 @@ describe('sessionMuscleDistribution', () => {
       entries: [
         {
           id: 'custom-arms',
-          n: 'Arm Blast',
+          name: 'Arm Blast',
           muscleWeights: { biceps: 0.5, triceps: 0.5 },
           sets: [
-            { w: 20, r: 10, done: true },
-            { w: 20, r: 10, done: true },
-            { w: 20, r: 10, done: true },
+            { weight: 20, r: 10, done: true },
+            { weight: 20, r: 10, done: true },
+            { weight: 20, r: 10, done: true },
           ],
         },
       ],

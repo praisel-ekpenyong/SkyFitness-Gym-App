@@ -24,15 +24,15 @@ const linear = 'Add load every session while form stays clean; switch to double 
  * @type {CustomExercise[]}
  */
 const CUSTOM = [
-  { id: 'hyp-bayesian-curl', n: 'Bayesian cable curl', bp: 'upper arms', eq: 'cable', tg: 'biceps', sm: ['forearm'],
+  { id: 'hyp-bayesian-curl', name: 'Bayesian cable curl', bodyPart: 'upper arms', eq: 'cable', tg: 'biceps', sm: ['forearm'],
     desc: 'Face away from a low pulley, arm drawn behind the body, and curl with the shoulder extended.' },
-  { id: 'hyp-incline-db-leg-curl', n: 'Incline lying dumbbell leg curl', bp: 'upper legs', eq: 'dumbbell', tg: 'hamstring', sm: ['calves'],
+  { id: 'hyp-incline-db-leg-curl', name: 'Incline lying dumbbell leg curl', bodyPart: 'upper legs', eq: 'dumbbell', tg: 'hamstring', sm: ['calves'],
     desc: 'Lie face down on an incline bench with a dumbbell held between the feet and curl it up.' },
-  { id: 'hyp-heel-elevated-db-squat', n: 'Heel-elevated dumbbell squat', bp: 'upper legs', eq: 'dumbbell', tg: 'quadriceps', sm: ['gluteal', 'adductors'],
+  { id: 'hyp-heel-elevated-db-squat', name: 'Heel-elevated dumbbell squat', bodyPart: 'upper legs', eq: 'dumbbell', tg: 'quadriceps', sm: ['gluteal', 'adductors'],
     desc: 'Heels on a plate, dumbbells at the sides, knees travelling forward into a deep squat.' },
-  { id: 'hyp-db-sumo-squat', n: 'Deep dumbbell sumo squat', bp: 'upper legs', eq: 'dumbbell', tg: 'adductors', sm: ['gluteal', 'quadriceps'],
+  { id: 'hyp-db-sumo-squat', name: 'Deep dumbbell sumo squat', bodyPart: 'upper legs', eq: 'dumbbell', tg: 'adductors', sm: ['gluteal', 'quadriceps'],
     desc: 'Wide stance with feet on plates, one dumbbell hanging between the legs, sitting below the plates.' },
-  { id: 'hyp-twin-d-pulldown', n: 'Twin D-handle lat pulldown', bp: 'back', eq: 'cable', tg: 'lats', sm: ['biceps', 'upper-back'],
+  { id: 'hyp-twin-d-pulldown', name: 'Twin D-handle lat pulldown', bodyPart: 'back', eq: 'cable', tg: 'lats', sm: ['biceps', 'upper-back'],
     desc: 'Lat pulldown with a separate D-handle in each hand, pulling the elbows down to the sides.' },
 ]
 

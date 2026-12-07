@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { nav } from '../platform/nav.js'
 import { useStore, hasData } from '../store/useStore.js'
-import { DEF, validateBackup } from '../lib/profile/index.js'
+import { DEF, validateBackup, toStoredProfile } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { ACCENT_KEYS } from '../lib/format.js'
 import { ACCENT_HEX } from '../components/accent-colors.js'
@@ -39,7 +39,7 @@ export default function Settings() {
     update(s => { switchUnit(s, v) })
   }
   const doExport = async () => {
-    const json = JSON.stringify(S, null, 2)
+    const json = JSON.stringify(toStoredProfile(S), null, 2)
     const name = 'sky-backup-' + todayISO() + '.json'
     if (await saveJsonFile(name, json) === 'failed') return
     toast(t('Backup exported'))

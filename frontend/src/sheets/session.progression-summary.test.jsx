@@ -57,9 +57,9 @@ describe('FinishSummary Progression Summary', () => {
     const slot = (reps, weight) => ({
       id: '0025',
       target: { sets: 1, reps, weight, prog: 'linear' },
-      sets: [{ w: weight, r: reps, done: true }],
+      sets: [{ weight: weight, r: reps, done: true }],
     })
-    const w = { id: 'w-twice', d: '2026-10-30', start: 1000, end: 2000, routineId: 'routine-push', entries: [slot(5, 100), slot(10, 60)] }
+    const w = { id: 'w-twice', date: '2026-10-30', start: 1000, end: 2000, routineId: 'routine-push', entries: [slot(5, 100), slot(10, 60)] }
 
     await act(async () => {
       root.render(<FinishSummary w={w} prs={[]} close={vi.fn()} />)
@@ -72,7 +72,7 @@ describe('FinishSummary Progression Summary', () => {
   it('renders dedicated Progression section between Records and BodyMap when trained exercises exist', async () => {
     const w = {
       id: 'w-1',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       routineId: 'routine-push',
@@ -81,9 +81,9 @@ describe('FinishSummary Progression Summary', () => {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
           sets: [
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
           ],
         },
       ],
@@ -110,7 +110,7 @@ describe('FinishSummary Progression Summary', () => {
   it('excludes exercises with zero performed work sets from the progression summary', async () => {
     const w = {
       id: 'w-1',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       routineId: 'routine-push',
@@ -119,15 +119,15 @@ describe('FinishSummary Progression Summary', () => {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
           sets: [
-            { w: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
           ],
         },
         {
           id: '0047',
           target: { sets: 3, reps: 12, repsMin: 8, weight: 24, prog: 'double' },
           sets: [
-            { w: 24, r: 10, done: false },
-            { w: 24, r: 10, done: false },
+            { weight: 24, r: 10, done: false },
+            { weight: 24, r: 10, done: false },
           ],
         },
       ],
@@ -146,7 +146,7 @@ describe('FinishSummary Progression Summary', () => {
   it('omits the progression summary section entirely when no exercises have performed work sets', async () => {
     const w = {
       id: 'w-1',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       entries: [
@@ -154,8 +154,8 @@ describe('FinishSummary Progression Summary', () => {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 60 },
           sets: [
-            { w: 60, r: 5, done: false },
-            { w: 60, r: 5, done: false },
+            { weight: 60, r: 5, done: false },
+            { weight: 60, r: 5, done: false },
           ],
         },
       ],
@@ -172,7 +172,7 @@ describe('FinishSummary Progression Summary', () => {
   it('highlights load increases (kind === up) with old and new working loads and advance indicator', async () => {
     const w = {
       id: 'w-1',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       routineId: 'routine-push',
@@ -181,9 +181,9 @@ describe('FinishSummary Progression Summary', () => {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
           sets: [
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
           ],
         },
       ],
@@ -214,7 +214,7 @@ describe('FinishSummary Progression Summary', () => {
   it('displays next target rep aim for double progression rep climb', async () => {
     const w = {
       id: 'w-1',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       routineId: 'routine-push',
@@ -223,9 +223,9 @@ describe('FinishSummary Progression Summary', () => {
           id: '0047',
           target: { sets: 3, reps: 12, repsMin: 8, weight: 24, prog: 'double' },
           sets: [
-            { w: 24, r: 9, done: true },
-            { w: 24, r: 9, done: true },
-            { w: 24, r: 9, done: true },
+            { weight: 24, r: 9, done: true },
+            { weight: 24, r: 9, done: true },
+            { weight: 24, r: 9, done: true },
           ],
         },
       ],
@@ -246,23 +246,23 @@ describe('FinishSummary Progression Summary', () => {
     const priorWorkouts = [
       {
         id: 'w-prev-1',
-        d: '2026-10-20',
+        date: '2026-10-20',
         entries: [
           {
             id: '0025',
             target: { sets: 3, reps: 5, weight: 100, prog: 'linear' },
-            sets: [{ w: 100, r: 3, done: true }],
+            sets: [{ weight: 100, r: 3, done: true }],
           },
         ],
       },
       {
         id: 'w-prev-2',
-        d: '2026-10-25',
+        date: '2026-10-25',
         entries: [
           {
             id: '0025',
             target: { sets: 3, reps: 5, weight: 100, prog: 'linear' },
-            sets: [{ w: 100, r: 3, done: true }],
+            sets: [{ weight: 100, r: 3, done: true }],
           },
         ],
       },
@@ -277,14 +277,14 @@ describe('FinishSummary Progression Summary', () => {
 
     const w = {
       id: 'w-current',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       entries: [
         {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 100, prog: 'linear' },
-          sets: [{ w: 100, r: 3, done: true }],
+          sets: [{ weight: 100, r: 3, done: true }],
         },
       ],
     }
@@ -312,7 +312,7 @@ describe('FinishSummary Progression Summary', () => {
   it('displays double progression drop with down arrow and neutral styling', async () => {
     const w = {
       id: 'w-drop',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       routineId: 'routine-push',
@@ -321,9 +321,9 @@ describe('FinishSummary Progression Summary', () => {
           id: '0047',
           target: { sets: 3, reps: 12, repsMin: 8, weight: 24, prog: 'double', inc: 2 },
           sets: [
-            { w: 24, r: 6, done: true },
-            { w: 24, r: 6, done: true },
-            { w: 24, r: 5, done: true },
+            { weight: 24, r: 6, done: true },
+            { weight: 24, r: 6, done: true },
+            { weight: 24, r: 5, done: true },
           ],
         },
       ],
@@ -347,7 +347,7 @@ describe('FinishSummary Progression Summary', () => {
   it('displays constructive volume consolidation context on hold', async () => {
     const w = {
       id: 'w-1',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       entries: [
@@ -355,7 +355,7 @@ describe('FinishSummary Progression Summary', () => {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
           sets: [
-            { w: 60, r: 4, done: true },
+            { weight: 60, r: 4, done: true },
           ],
         },
       ],
@@ -373,7 +373,7 @@ describe('FinishSummary Progression Summary', () => {
   it('renders multiple trained exercises with clean accessible labels and badges', async () => {
     const w = {
       id: 'w-1',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       routineId: 'routine-push',
@@ -382,18 +382,18 @@ describe('FinishSummary Progression Summary', () => {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
           sets: [
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
           ],
         },
         {
           id: '0047',
           target: { sets: 3, reps: 12, repsMin: 8, weight: 24, prog: 'double' },
           sets: [
-            { w: 24, r: 9, done: true },
-            { w: 24, r: 9, done: true },
-            { w: 24, r: 9, done: true },
+            { weight: 24, r: 9, done: true },
+            { weight: 24, r: 9, done: true },
+            { weight: 24, r: 9, done: true },
           ],
         },
       ],
@@ -416,7 +416,7 @@ describe('FinishSummary Progression Summary', () => {
   it('highlights Greyskull LP double weight increment on doubling AMRAP target reps', async () => {
     const w = {
       id: 'w-1',
-      d: '2026-10-30',
+      date: '2026-10-30',
       start: 1000,
       end: 2000,
       entries: [
@@ -424,9 +424,9 @@ describe('FinishSummary Progression Summary', () => {
           id: '0025',
           target: { sets: 3, reps: 5, weight: 60, prog: 'greyskull' },
           sets: [
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 5, done: true },
-            { w: 60, r: 10, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 5, done: true },
+            { weight: 60, r: 10, done: true },
           ],
         },
       ],
@@ -449,7 +449,7 @@ describe('FinishSummary Progression Summary', () => {
         ...useStore.getState().S,
         active: {
           id: 'active-1',
-          d: '2026-10-30',
+          date: '2026-10-30',
           start: 1000,
           routineId: 'routine-push',
           name: 'Push Day',
@@ -460,9 +460,9 @@ describe('FinishSummary Progression Summary', () => {
             {
               id: '0025',
               sets: [
-                { w: 60, r: 5, done: true },
-                { w: 60, r: 5, done: true },
-                { w: 60, r: 5, done: true },
+                { weight: 60, r: 5, done: true },
+                { weight: 60, r: 5, done: true },
+                { weight: 60, r: 5, done: true },
               ],
               target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
             },
@@ -497,15 +497,15 @@ describe('FinishSummary tiles', () => {
 
   it('shows each figure with a small unit and no repeated word', async () => {
     const w = {
-      id: 'w-tiles', d: '2026-10-30', start: 0, end: 66 * 60000, routineId: 'routine-push',
+      id: 'w-tiles', date: '2026-10-30', start: 0, end: 66 * 60000, routineId: 'routine-push',
       entries: [{
         id: '0025',
         target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
         sets: [
-          { w: 40, r: 5, done: true, phase: 'warmup' },
-          { w: 140, r: 5, done: true },
-          { w: 140, r: 5, done: true },
-          { w: 140, r: 5, done: true },
+          { weight: 40, r: 5, done: true, phase: 'warmup' },
+          { weight: 140, r: 5, done: true },
+          { weight: 140, r: 5, done: true },
+          { weight: 140, r: 5, done: true },
         ],
       }],
     }

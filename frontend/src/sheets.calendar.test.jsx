@@ -9,7 +9,7 @@ import { useUI } from './store/useUI.js'
 import { MONTHS_LONG } from './lib/dates.js'
 
 const NOW = new Date(2026, 6, 1, 12)
-const trained = d => ({ id: `w-${d}`, d, name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, w: 60, r: 5 }] }] })
+const trained = d => ({ id: `w-${d}`, date: d, name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] })
 const HISTORY = ['2026-05-11', '2026-05-18', '2026-05-25', '2026-06-01', '2026-06-15'].map(trained)
 
 let container

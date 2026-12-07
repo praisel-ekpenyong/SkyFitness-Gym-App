@@ -20,7 +20,7 @@ export function streakOf(S, now) {
   const counted = new Set()
   for (const w of S?.workouts || []) {
     if (!(w.entries || []).some(hasWorkSet)) continue
-    counted.add(mondayOf(w.d))
+    counted.add(mondayOf(w.date))
   }
   const currentMonday = mondayOf(isoOf(new Date(now)))
   /** @type {Record<string, WeekStreakEntry>} */

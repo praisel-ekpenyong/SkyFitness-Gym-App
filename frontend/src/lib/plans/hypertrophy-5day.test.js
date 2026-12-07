@@ -52,8 +52,8 @@ describe('5-day hypertrophy bundle', () => {
     expect(loaded.length).toBeGreaterThan(30)
     loaded.forEach(({ r, cfg }) => {
       const other = { ...cfg, reps: cfg.reps + 1 }
-      const entry = { id: cfg.id, target: other, sets: [{ w: 20, r: other.reps, done: true }] }
-      const logged = { ...S, workouts: [{ id: 'w1', d: '2026-11-02', routineId: r.id, entries: [entry] }] }
+      const entry = { id: cfg.id, target: other, sets: [{ weight: 20, r: other.reps, done: true }] }
+      const logged = { ...S, workouts: [{ id: 'w1', date: '2026-11-02', routineId: r.id, entries: [entry] }] }
       expect(nextPrescription(logged, cfg, r).kind, `${r.name} ${cfg.id}`).toBe('first')
     })
   })
@@ -90,7 +90,7 @@ describe('applyHypertrophyPlan', () => {
     const S = fresh()
     applyHypertrophyPlan(S)
     expect(S.customEx).toHaveLength(5)
-    const byName = n => S.customEx.find(c => c.n === n)
+    const byName = n => S.customEx.find(c => c.name === n)
     expect(primaryMuscleOf(byName('Deep dumbbell sumo squat'))).toBe('adductors')
     expect(secondaryMusclesOf(byName('Twin D-handle lat pulldown'))).toEqual(['biceps', 'upper-back'])
     S.routines.flatMap(r => r.ex).forEach(e => expect(catalogueOf(S.customEx).get(e.id), e.id).toBeDefined())

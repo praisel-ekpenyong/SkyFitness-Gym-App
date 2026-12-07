@@ -174,7 +174,7 @@ function buildIndex() {
   if (INDEX) return INDEX
   INDEX = { exact: new Map(), all: [] }
   EXDB.forEach(e => {
-    const w = wordsOf(e.n)
+    const w = wordsOf(e.name)
     const k = w.slice().sort().join(' ')
     if (INDEX && !INDEX.exact.has(k)) INDEX.exact.set(k, e.id)
     INDEX?.all.push({ id: e.id, set: new Set(w), n: w.length })
@@ -344,7 +344,7 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   const unmatched = new Set()
   const customByName = new Map(catalogue.all()
     .filter(exercise => exercise.custom || exercise.eq === 'custom')
-    .map(exercise => [normalizedExerciseName(exercise.n), exercise.id]))
+    .map(exercise => [normalizedExerciseName(exercise.name), exercise.id]))
   let sets = 0, skipped = 0, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
   let sawLb = false, sawKg = false
 
@@ -395,8 +395,8 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       let c = created.get(key)
       if (!c) {
         c = customExRecord({
-          id: 'im' + uid(), n: name.toLowerCase(), tg: '', desc: '',
-          bp: CATEGORY_BP[cell(r, 'category').toLowerCase()] || (km || (mins && !reps) ? 'cardio' : 'upper legs'),
+          id: 'im' + uid(), name: name.toLowerCase(), tg: '', desc: '',
+          bodyPart: CATEGORY_BP[cell(r, 'category').toLowerCase()] || (km || (mins && !reps) ? 'cardio' : 'upper legs'),
         })
         created.set(key, c)
         unmatched.add(name)
@@ -408,7 +408,7 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
     /** @type {SetRow & { u?: string }} */
     const set = isCardio
       ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
-      : { w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
+      : { weight: w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
     if (!isCardio) {
       const rir = effortNum(cell(r, 'rir'), 'rir')
       const rpe = rir == null ? effortNum(cell(r, 'rpe'), 'rpe') : null
@@ -444,10 +444,10 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   const toKg = x => normalizeWeight(x, 'lb', 'kg')
   /** @param {number} x @returns {number} */
   const toLb = x => normalizeWeight(x, 'kg', 'lb')
-  /** @param {{ w?: number, u?: string }} s @returns {number} */
+  /** @param {{ weight?: number, u?: string }} s @returns {number} */
   const convRow = s => {
     const u = s.u || fileUnit
-    const w = s.w ?? 0
+    const w = s.weight ?? 0
     if (!u || u === unit) return w
     return u === 'lb' ? toKg(w) : toLb(w)
   }
@@ -458,7 +458,7 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
     const d = workout.d
     /** @type {Entry[]} */
     const entries = [...(workout?.ex.entries() ?? [])].map(([id, ss]) => {
-      const conv2 = ss.map(({ u, ...s }) => (s.w !== undefined ? { ...s, w: convRow({ ...s, u }) } : s))
+      const conv2 = ss.map(({ u, ...s }) => (s.weight !== undefined ? { ...s, weight: convRow({ ...s, u }) } : s))
       const note = workout?.exNotes?.get(id)
       return { id, sets: conv2, target: null, ...(note ? { notes: note } : {}) }
     })
@@ -467,11 +467,11 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
     const end = workout?.end != null ? midnight + workout.end : start
     /** @type {Workout} */
     const w = {
-      id: 'iw' + uid(), d, start, end: end > start ? end : start,
+      id: 'iw' + uid(), date: d, start, end: end > start ? end : start,
       routineId: null, name: workout?.name || 'Imported', bw: null, entries,
     }
     return w
-  }).toSorted((a, b) => a.d.localeCompare(b.d) || a.start - b.start)
+  }).toSorted((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
 
   return {
     kind: 'workouts', source, workouts, customEx: [...created.values()],
@@ -502,7 +502,7 @@ function finishBodyweight(out, fileUnit, unit) {
     kind: 'bodyweight', source: 'Apple Health',
     bodyweight: dates.map(d => {
       const item = out.get(d)
-      return { d, w: conv(item?.w ?? 0), t: item?.t || parseDay(d).getTime() }
+      return { date: d, weight: conv(item?.w ?? 0), t: item?.t || parseDay(d).getTime() }
     }),
     fileUnit, converted, from: dates[0], to: dates[dates.length - 1],
   }

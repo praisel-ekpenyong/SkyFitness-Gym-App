@@ -23,7 +23,7 @@ describe('custom-exercise reader compatibility', () => {
   it('resolves a plan-share-built record passed through mergePlan', () => {
     const s = { customEx: [], routines: [], week: {} }
     mergePlan(s, {
-      customEx: [{ id: 'share1', n: 'Shared Press', bp: 'chest', tg: 'chest', sm: 'triceps', desc: 'Shared desc', eq: 'custom' }],
+      customEx: [{ id: 'share1', name: 'Shared Press', bodyPart: 'chest', tg: 'chest', sm: 'triceps', desc: 'Shared desc', eq: 'custom' }],
       routines: [],
       week: {},
     })
@@ -36,7 +36,7 @@ describe('custom-exercise reader compatibility', () => {
 
   it('resolves a catalogue-form-built record with its always-array sm', () => {
     const rec = {
-      id: 'ctest1', n: 'Bulgarian Split Squat', bp: 'upper legs',
+      id: 'ctest1', name: 'Bulgarian Split Squat', bodyPart: 'upper legs',
       tg: 'quadriceps', sm: ['hamstring'], desc: '', eq: 'custom', custom: true,
     }
 

@@ -108,7 +108,7 @@ describe('detachRoutine', () => {
 describe('dayReading', () => {
   const day = '2026-10-16'
   it('reads a trained day as done, keeping the plan underneath', () => {
-    const s = mkState({ week: { 5: 'r1' }, workouts: [{ id: 'w1', d: day }] })
+    const s = mkState({ week: { 5: 'r1' }, workouts: [{ id: 'w1', date: day }] })
     expect(dayReading(s, day)).toEqual({ status: 'done', effId: 'r1', ovr: false })
   })
   it('reads an untrained scheduled day as plan', () => {
@@ -128,7 +128,7 @@ describe('dayReading', () => {
     expect(dayReading(s, '2020-01-06')).toEqual({ status: 'plan', effId: 'r1', ovr: false })
   })
   it('reads a trained day with no plan, or a Rest override, as done', () => {
-    const s = mkState({ dayPlan: { [day]: 'rest' }, workouts: [{ id: 'w1', d: day }] })
+    const s = mkState({ dayPlan: { [day]: 'rest' }, workouts: [{ id: 'w1', date: day }] })
     expect(dayReading(s, day)).toEqual({ status: 'done', effId: null, ovr: true })
   })
   it('reads an unscheduled day with no workouts list as blank', () => {

@@ -4,6 +4,7 @@ import { DEF } from './def.js'
 import { isRecord, cloneProfile } from './plain.js'
 import { sortWorkouts } from './workouts.js'
 import { renameClashingCustomIds } from './custom-ids.js'
+import { toInMemoryProfile } from './keys.js'
 import { NewerProfileError, SCHEMA_VERSION, schemaVersionOf, upgrade } from './upgrades.js'
 
 /** @typedef {import('../types.js').Profile} Profile */
@@ -103,7 +104,7 @@ export function admit(raw) {
   const from = schemaVersionOf(raw)
   if (from > SCHEMA_VERSION) throw new NewerProfileError(raw.schemaVersion)
   /** @type {Record<string, unknown>} */
-  const S = { ...renameClashingCustomIds(fillDefaults(upgrade(raw, from), DEF)), schemaVersion: SCHEMA_VERSION }
+  const S = { .../** @type {Record<string, unknown>} */ (toInMemoryProfile(renameClashingCustomIds(fillDefaults(upgrade(raw, from), DEF)))), schemaVersion: SCHEMA_VERSION }
   S.unit = sanitizeUnit(S.unit)
   if (Array.isArray(S.workouts)) S.workouts = sortWorkouts(S.workouts)
   if (isRecord(S.active)) S.active = structuredClone(S.active)

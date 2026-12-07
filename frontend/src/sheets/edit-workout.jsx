@@ -59,18 +59,18 @@ export function ReorderExercisesSheet({ close, send }) {
         return <div key={keys[idx]}>
           {supersetFirst.has(idx) && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
           <div className={'item' + (inSuperset.has(idx) ? ' in-ss' : '')}>
-            <button type="button" className="item-jump" aria-label={ex.n} onClick={() => select(idx)}>
+            <button type="button" className="item-jump" aria-label={ex.name} onClick={() => select(idx)}>
               <Thumb ex={ex} />
               <div className="grow">
-                <div className="tt capitalize">{ex.n}</div>
+                <div className="tt capitalize">{ex.name}</div>
                 <div className="ss">{total ? t('{0} sets', done + '/' + total) : ''}</div>
               </div>
             </button>
             <div className="item-move">
-              <button className="iconbtn" aria-label={t('Move {0} up', ex.n)} disabled={idx === 0} onClick={() => move(idx, -1)}>
+              <button className="iconbtn" aria-label={t('Move {0} up', ex.name)} disabled={idx === 0} onClick={() => move(idx, -1)}>
                 <Icon name="chevronUp" />
               </button>
-              <button className="iconbtn" aria-label={t('Move {0} down', ex.n)} disabled={idx === entries.length - 1} onClick={() => move(idx, 1)}>
+              <button className="iconbtn" aria-label={t('Move {0} down', ex.name)} disabled={idx === entries.length - 1} onClick={() => move(idx, 1)}>
                 <Icon name="chevronDown" />
               </button>
             </div>

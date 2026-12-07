@@ -113,16 +113,16 @@ describe('save / flush', () => {
   })
 
   it('drains the mirrors once, on the trailing edge, with the newest snapshot', () => {
-    save({ n: 1 })
+    save({ name: 1 })
     vi.advanceTimersByTime(300)
-    save({ n: 2 })
+    save({ name: 2 })
     expect(writes).toEqual([])
     vi.advanceTimersByTime(800)
-    expect(writes).toEqual([{ n: 2 }])
+    expect(writes).toEqual([{ name: 2 }])
   })
 
   it('flush() drains immediately and cannot double-drain', () => {
-    save({ n: 3 })
+    save({ name: 3 })
     flush()
     flush()
     expect(writes).toHaveLength(1)
@@ -139,38 +139,38 @@ describe('save / flush', () => {
     use()
     const extra = { id: 'extra', read: async () => null, write: x => writes.push(x) }
     registerSink(extra)
-    save({ n: 4 })
+    save({ name: 4 })
     flush()
-    expect(writes).toEqual([{ n: 4 }])
+    expect(writes).toEqual([{ name: 4 }])
   })
 
   it('survives a storage quota exceeded exception and still drains to sinks', () => {
     denyWith('Quota exceeded', 'QuotaExceededError')
-    expect(() => save({ n: 5 })).not.toThrow()
+    expect(() => save({ name: 5 })).not.toThrow()
     expect(writes).toEqual([])
     vi.advanceTimersByTime(800)
-    expect(writes).toEqual([{ n: 5 }])
+    expect(writes).toEqual([{ name: 5 }])
     liftDenial()
-    save({ n: 6 })
-    expect(JSON.parse(localStorage.getItem(LOCAL_KEY)).n).toBe(6)
+    save({ name: 6 })
+    expect(JSON.parse(localStorage.getItem(LOCAL_KEY)).name).toBe(6)
     flush()
     expect(writes).toHaveLength(2)
   })
 
   it('flush() still drains after a quota-blocked save', () => {
     denyWith('NS_ERROR_DOM_QUOTA_REACHED', 'QuotaExceededError')
-    expect(() => save({ n: 7 })).not.toThrow()
+    expect(() => save({ name: 7 })).not.toThrow()
     expect(() => flush()).not.toThrow()
-    expect(writes).toEqual([{ n: 7 }])
+    expect(writes).toEqual([{ name: 7 }])
     liftDenial()
   })
 
   it('a security denial degrades the same way and reports blocked until a write lands', () => {
     denyWith('denied', 'SecurityError')
-    expect(save({ n: 8 })).toBe(false)
+    expect(save({ name: 8 })).toBe(false)
     expect(isStorageBlocked()).toBe(true)
     liftDenial()
-    expect(save({ n: 9 })).toBe(true)
+    expect(save({ name: 9 })).toBe(true)
     expect(isStorageBlocked()).toBe(false)
     flush()
   })
@@ -260,22 +260,22 @@ describe('mirror write failures', () => {
   it('a rejected mirror write is reported, a later success clears it, and localStorage state is untouched', async () => {
     let fail = true
     use([{ id: 'idb', read: async () => null, write: async () => { if (fail) throw new Error('boom') } }])
-    save({ n: 1 }); flush()
+    save({ name: 1 }); flush()
     await vi.advanceTimersByTimeAsync(0)
     expect(isMirrorFailing()).toBe(true)
     expect(isStorageBlocked()).toBe(false)
     fail = false
-    save({ n: 2 }); flush()
+    save({ name: 2 }); flush()
     await vi.advanceTimersByTimeAsync(0)
     expect(isMirrorFailing()).toBe(false)
   })
 
   it('a synchronously throwing mirror is reported too', () => {
     use([{ id: 'idb', read: async () => null, write: () => { throw new Error('boom') } }])
-    save({ n: 3 }); flush()
+    save({ name: 3 }); flush()
     expect(isMirrorFailing()).toBe(true)
     use([])
-    save({ n: 4 }); flush()
+    save({ name: 4 }); flush()
   })
 })
 
@@ -360,6 +360,6 @@ describe('mirror failure edge cases', () => {
   })
 
   it('idbSave rejects when IndexedDB is unavailable so the drain counts it as failed', async () => {
-    await expect(idbSave({ n: 1 })).rejects.toThrow()
+    await expect(idbSave({ name: 1 })).rejects.toThrow()
   })
 })

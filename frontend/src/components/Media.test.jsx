@@ -29,13 +29,13 @@ afterEach(async () => {
 describe('Thumb component', () => {
   it('renders an icon when ex has no img', async () => {
     await act(async () => {
-      root.render(<Thumb ex={{ id: 'c1', n: 'Custom' }} />)
+      root.render(<Thumb ex={{ id: 'c1', name: 'Custom' }} />)
     })
     expect(container.querySelector('.thumb-x svg'), 'the no-image fallback must draw an icon, not just an empty box').toBeTruthy()
   })
 
   it('renders img with local path by default and falls back to CDN onError', async () => {
-    const ex = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg' }
+    const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg' }
     await act(async () => {
       root.render(<Thumb ex={ex} />)
     })
@@ -50,7 +50,7 @@ describe('Thumb component', () => {
   })
 
   it('shows the dumbbell tile and no image when the fallback fails too', async () => {
-    const ex = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg' }
+    const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg' }
     await act(async () => {
       root.render(<Thumb ex={ex} />)
     })
@@ -65,8 +65,8 @@ describe('Thumb component', () => {
   })
 
   it('resets fallback state when ex prop changes', async () => {
-    const ex1 = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg' }
-    const ex2 = { id: '0002', n: '45° side bend', img: '0002-3hQgomO.jpg' }
+    const ex1 = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg' }
+    const ex2 = { id: '0002', name: '45° side bend', img: '0002-3hQgomO.jpg' }
 
     await act(async () => {
       root.render(<Thumb ex={ex1} />)
@@ -87,13 +87,13 @@ describe('Thumb component', () => {
 describe('Media component', () => {
   it('returns null when ex has no gif', async () => {
     await act(async () => {
-      root.render(<Media ex={{ id: 'c1', n: 'Custom' }} />)
+      root.render(<Media ex={{ id: 'c1', name: 'Custom' }} />)
     })
     expect(container.querySelector('.exmedia')).toBeNull()
   })
 
   it('renders playing GIF with local path and falls back to CDN onError', async () => {
-    const ex = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+    const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
     await act(async () => {
       root.render(<Media ex={ex} />)
     })
@@ -108,7 +108,7 @@ describe('Media component', () => {
   })
 
   it('keeps showing the CDN copy once it loads after the bundled file fails', async () => {
-    const ex = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+    const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
     await act(async () => {
       root.render(<Media ex={ex} />)
     })
@@ -124,7 +124,7 @@ describe('Media component', () => {
   })
 
   it('shows the dumbbell tile and no image or alt text when the fallback fails too', async () => {
-    const ex = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+    const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
     await act(async () => {
       root.render(<Media ex={ex} />)
     })
@@ -136,11 +136,11 @@ describe('Media component', () => {
     })
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('.exmedia .thumb-x')).toBeTruthy()
-    expect(container.textContent).not.toContain(ex.n)
+    expect(container.textContent).not.toContain(ex.name)
   })
 
   it('tracks GIF and still image failure states independently', async () => {
-    const ex = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+    const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
     await act(async () => {
       root.render(<Media ex={ex} />)
     })
@@ -164,8 +164,8 @@ describe('Media component', () => {
   })
 
   it('resets failure state when ex prop changes', async () => {
-    const ex1 = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
-    const ex2 = { id: '0002', n: '45° side bend', img: '0002-3hQgomO.jpg', gif: '0002-3hQgomO.gif' }
+    const ex1 = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+    const ex2 = { id: '0002', name: '45° side bend', img: '0002-3hQgomO.jpg', gif: '0002-3hQgomO.gif' }
 
     await act(async () => {
       root.render(<Media ex={ex1} />)
@@ -183,8 +183,8 @@ describe('Media component', () => {
   })
 
   it('resets playing state to autoplay when ex prop changes', async () => {
-    const ex1 = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
-    const ex2 = { id: '0002', n: '45° side bend', img: '0002-3hQgomO.jpg', gif: '0002-3hQgomO.gif' }
+    const ex1 = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+    const ex2 = { id: '0002', name: '45° side bend', img: '0002-3hQgomO.jpg', gif: '0002-3hQgomO.gif' }
 
     await act(async () => {
       root.render(<Media ex={ex1} />)
@@ -205,7 +205,7 @@ describe('Media component', () => {
 
   it('Expand/Minimize key press is not swallowed by the play wrapper', async () => {
     useStore.getState().update(s => { s.gifSize = 'full' })
-    const ex = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+    const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
     await act(async () => { root.render(<Media ex={ex} minimizable />) })
     const toggle = container.querySelector('button.giftoggle')
     const key = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })

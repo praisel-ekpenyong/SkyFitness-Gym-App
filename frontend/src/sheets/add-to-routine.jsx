@@ -31,12 +31,12 @@ function AddToRoutine({ ex, close }) {
         exId: ex.id,
         target: cfg,
       })
-      useUI.getState().toast(t('“{0}” added to {1}', ex.n, routineName))
+      useUI.getState().toast(t('“{0}” added to {1}', ex.name, routineName))
       if (isNew && targetRoutineId) nav('/plan/r/' + targetRoutineId)
     }, routine: isNew ? null : st.routines.find(x => x.id === rid) })
   }
   return <>
-    <h3>{t('Add “{0}”', ex.n)}</h3>
+    <h3>{t('Add “{0}”', ex.name)}</h3>
     <div className="sheet-sub">{t('Pick a routine — sets, reps and weight come next.')}</div>
     <div className="list">
       {st.routines.map(r => <div key={r.id} className="item" onClick={() => pick(r.id)}>

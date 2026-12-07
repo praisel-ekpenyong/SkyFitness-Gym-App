@@ -47,7 +47,7 @@ export function WorkoutDetail({ w, close }) {
     <>
       <h3>{w.name}</h3>
       <div className="sheet-sub">
-        {[fmtDate(w.d, true), ...durPart(sum.durationMs), fmtVol(sum.tonnage, st.unit), ...(bwThen ? [fmtVol(bwThen, st.unit)] : [])].join(' · ')}
+        {[fmtDate(w.date, true), ...durPart(sum.durationMs), fmtVol(sum.tonnage, st.unit), ...(bwThen ? [fmtVol(bwThen, st.unit)] : [])].join(' · ')}
       </div>
       {w.entries.map((e, i) => {
         const ex = catalogue.get(e.id)
@@ -133,10 +133,10 @@ export function Calendar({ start, close }) {
   const streak = streakOf(st, Date.now())
   const y = cur.getFullYear(), mo = cur.getMonth()
   const byDay = {}
-  st.workouts.forEach(w => (byDay[w.d] = byDay[w.d] || []).push(w))
+  st.workouts.forEach(w => (byDay[w.date] = byDay[w.date] || []).push(w))
   const startOffset = mondayIndexOf(new Date(y, mo, 1))
   const daysIn = new Date(y, mo + 1, 0).getDate()
-  const monthWs = st.workouts.filter(w => w.d.startsWith(monthKey(isoOf(cur))))
+  const monthWs = st.workouts.filter(w => w.date.startsWith(monthKey(isoOf(cur))))
   const month = summarizeWorkouts(st, monthWs)
   const cells = []
   for (let i = 0; i < startOffset; i++) cells.push(<div key={'e' + i} />)
@@ -307,8 +307,8 @@ export function RecapSheet({ start, close }) {
                   const name = catalogue.name({ id: p.id })
                   return (
                     <div key={p.id + '-' + i} className="lrow">
-                      <div className="lrow-m"><div className="lrow-t capitalize">{name}</div><div className="lrow-s nocap">{fmtVol(p.est, st.unit)} · {fmtNum(p.w)} × {p.r}</div></div>
-                      <div className="lrow-v nocap">{fmtDate(p.d, true)}</div>
+                      <div className="lrow-m"><div className="lrow-t capitalize">{name}</div><div className="lrow-s nocap">{fmtVol(p.est, st.unit)} · {fmtNum(p.weight)} × {p.r}</div></div>
+                      <div className="lrow-v nocap">{fmtDate(p.date, true)}</div>
                     </div>
                   )
                 })}
@@ -343,7 +343,7 @@ export function WorkoutRow({ w, onClick }) {
       className="item"
       role="button"
       tabIndex={0}
-      aria-label={t('{0}, {1}, {2}', w.name, fmtDate(w.d, true), t('{0} sets', fmtNum(sum.workSets)))}
+      aria-label={t('{0}, {1}, {2}', w.name, fmtDate(w.date, true), t('{0} sets', fmtNum(sum.workSets)))}
       onClick={onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (onClick) onClick() } }}
     >
@@ -351,7 +351,7 @@ export function WorkoutRow({ w, onClick }) {
       <div className="grow">
         <div className="tt">{w.name}</div>
         <div className="ss">
-          {[fmtDate(w.d, true), ...durPart(sum.durationMs), t('{0} sets', fmtNum(sum.workSets)), fmtVol(sum.tonnage, st.unit)].join(' · ')}
+          {[fmtDate(w.date, true), ...durPart(sum.durationMs), t('{0} sets', fmtNum(sum.workSets)), fmtVol(sum.tonnage, st.unit)].join(' · ')}
         </div>
       </div>
       {recordCount > 0 && <span className="pr"><Icon name="trophy" />{t(recordCount === 1 ? '{0} record' : '{0} records', fmtNum(recordCount))}</span>}

@@ -25,7 +25,7 @@ const effortTail = s => {
 export function setLabel(id, s, catalogue, cfg) {
   const c = cfg || { id }
   const mode = plannedMode(c, catalogue)
-  const w = Number(s.w)
+  const w = Number(s.weight)
   if (mode === 'cardio') return `${s.min || 0} min @ ${fmtNum(s.speed || 0)} km/h`
   if (mode === 'time') return fmtSec(Number(s.sec) || 0) + (w > 0 ? ` · ${fmtNum(w)}` : '')
   const reps = s.r || 0
@@ -33,5 +33,5 @@ export function setLabel(id, s, catalogue, cfg) {
     const load = w > 0 ? `${fmtSigned(w)} × ` : ''
     return `${load}${reps}` + effortTail(s)
   }
-  return `${fmtNum(s.w || 0)}×${reps}` + effortTail(s)
+  return `${fmtNum(s.weight || 0)}×${reps}` + effortTail(s)
 }

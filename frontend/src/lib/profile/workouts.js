@@ -16,8 +16,8 @@ function startOf(workout) {
  * @returns {number}
  */
 function compareWorkouts(a, b) {
-  const da = String(a?.d ?? '')
-  const db = String(b?.d ?? '')
+  const da = String(a?.date ?? '')
+  const db = String(b?.date ?? '')
   if (da < db) return -1
   if (da > db) return 1
   return startOf(a) - startOf(b)

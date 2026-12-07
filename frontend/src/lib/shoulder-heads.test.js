@@ -39,20 +39,20 @@ describe('shoulder heads at the muscle lookup', () => {
   })
 
   it('reads a legacy custom "Shoulders" primary as front 1, side 0.4, rear 0.4', () => {
-    const custom = { id: 'c-press', n: 'My press', tg: 'deltoids', sm: ['triceps'] }
+    const custom = { id: 'c-press', name: 'My press', tg: 'deltoids', sm: ['triceps'] }
     expect(musclesOf(custom)).toEqual({ 'front-delts': 1, 'side-delts': 0.4, 'rear-delts': 0.4, triceps: 0.4 })
     expect(primaryMuscleOf(custom)).toBe('front-delts')
     expect(secondaryMusclesOf(custom)).toEqual(['side-delts', 'rear-delts', 'triceps'])
   })
 
   it('reads a legacy custom "Shoulders" secondary as front 0.4', () => {
-    const custom = { id: 'c-dip', n: 'My dip', tg: 'chest', sm: ['deltoids', 'triceps'] }
+    const custom = { id: 'c-dip', name: 'My dip', tg: 'chest', sm: ['deltoids', 'triceps'] }
     expect(musclesOf(custom)).toEqual({ chest: 1, 'front-delts': 0.4, triceps: 0.4 })
     expect(secondaryMusclesOf(custom)).toEqual(['front-delts', 'triceps'])
   })
 
   it('reads an old workout snapshot of a Shoulders custom without rewriting it', () => {
-    const entry = { id: 'c-gone', muscleSnapshot: { n: 'Old press', muscleWeights: { deltoids: 1, triceps: 0.4 } } }
+    const entry = { id: 'c-gone', muscleSnapshot: { name: 'Old press', muscleWeights: { deltoids: 1, triceps: 0.4 } } }
     const before = JSON.stringify(entry)
     expect(musclesOf(entry)).toEqual({ 'front-delts': 1, 'side-delts': 0.4, 'rear-delts': 0.4, triceps: 0.4 })
     expect(musclesOf({ muscleWeights: { chest: 1, deltoids: 0.4 } })).toEqual({ chest: 1, 'front-delts': 0.4 })
@@ -60,12 +60,12 @@ describe('shoulder heads at the muscle lookup', () => {
   })
 
   it('keeps the head a new custom exercise names', () => {
-    const custom = { id: 'c-raise', n: 'My raise', tg: 'side-delts', sm: ['rear-delts'] }
+    const custom = { id: 'c-raise', name: 'My raise', tg: 'side-delts', sm: ['rear-delts'] }
     expect(musclesOf(custom)).toEqual({ 'side-delts': 1, 'rear-delts': 0.4 })
   })
 
   it('lists the heads in the session muscle distribution', () => {
-    const done = { done: true, w: 10, r: 10 }
+    const done = { done: true, weight: 10, r: 10 }
     const dist = sessionMuscleDistribution({ entries: [{ id: '0334', sets: [done, done, done] }] }, builtIns)
     expect(dist.map(m => [m.name, m.effectiveSets])).toEqual([['Side delts', 3], ['Traps', 1.2]])
   })

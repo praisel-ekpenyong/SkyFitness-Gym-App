@@ -1,28 +1,28 @@
 import { describe, it, expect } from 'vitest'
 import { toggleFavorite, deleteCustomEx, upsertCustomEx, isUsedByActiveWorkout } from './catalogue-writes.js'
 
-const custom = () => ({ id: 'ex-fly', n: 'Homemade fly', bp: 'chest', custom: true })
+const custom = () => ({ id: 'ex-fly', name: 'Homemade fly', bodyPart: 'chest', custom: true })
 
 const baseState = () => ({
   workouts: [
     {
-      d: '2026-01-04',
+      date: '2026-01-04',
       entries: [
-        { id: '0025', sets: [{ w: 60, r: 8, done: true }] },
-        { id: 'ex-fly', sets: [{ w: 0, r: 12, done: true }] }
+        { id: '0025', sets: [{ weight: 60, r: 8, done: true }] },
+        { id: 'ex-fly', sets: [{ weight: 0, r: 12, done: true }] }
       ]
     },
     {
-      d: '2026-01-10',
-      entries: [{ id: 'ex-fly', sets: [{ w: 5, r: 10, done: true }], n: 'old stale name', muscleSnapshot: { n: 'keep me' } }]
+      date: '2026-01-10',
+      entries: [{ id: 'ex-fly', sets: [{ weight: 5, r: 10, done: true }], name: 'old stale name', muscleSnapshot: { name: 'keep me' } }]
     }
   ],
-  customEx: [custom(), { id: 'ex-row', n: 'Row custom', bp: 'back', custom: true }],
+  customEx: [custom(), { id: 'ex-row', name: 'Row custom', bodyPart: 'back', custom: true }],
   routines: [
     { id: 'r-push', ex: [{ id: '0025' }, { id: 'ex-fly' }] },
-    { id: 'r-pair', ex: [{ id: '0047', sg: 'ss-1' }, { id: 'ex-fly', sg: 'ss-1' }, { id: '0085' }] }
+    { id: 'r-pair', ex: [{ id: '0047', group: 'ss-1' }, { id: 'ex-fly', group: 'ss-1' }, { id: '0085' }] }
   ],
-  exWeights: { 'ex-fly': { w: 22.5, d: '2026-01-10' }, '0025': { w: 100 } },
+  exWeights: { 'ex-fly': { weight: 22.5, date: '2026-01-10' }, '0025': { weight: 100 } },
   favorites: ['ex-fly', '0025'],
   week: { 1: 'r-push', 3: 'r-pair' },
   dayPlan: { '2026-01-12': 'r-pair' }
@@ -51,15 +51,15 @@ describe('toggleFavorite', () => {
 describe('deleteCustomEx — the delete cascade', () => {
   it('leaves a finished Workout\'s name and muscles as trained when a renamed exercise is deleted', () => {
     const S = baseState()
-    const trained = { id: 'ex-fly', sets: [{ w: 5, r: 10, done: true }], muscleSnapshot: { n: 'Cable fly', bp: 'chest', muscleWeights: { chest: 1 } } }
-    S.workouts.push({ d: '2026-01-11', entries: [trained] })
+    const trained = { id: 'ex-fly', sets: [{ weight: 5, r: 10, done: true }], muscleSnapshot: { name: 'Cable fly', bodyPart: 'chest', muscleWeights: { chest: 1 } } }
+    S.workouts.push({ date: '2026-01-11', entries: [trained] })
     const before = structuredClone(trained)
 
-    const res = deleteCustomEx(S, { ...custom(), n: 'Renamed fly', tg: 'lats' })
+    const res = deleteCustomEx(S, { ...custom(), name: 'Renamed fly', tg: 'lats' })
 
     expect(res).toEqual({ ok: true, reason: null })
     expect(S.workouts[2].entries[0]).toEqual(before)
-    expect(S.workouts[1].entries[0]).toEqual({ id: 'ex-fly', sets: [{ w: 5, r: 10, done: true }], n: 'old stale name', muscleSnapshot: { n: 'keep me' } })
+    expect(S.workouts[1].entries[0]).toEqual({ id: 'ex-fly', sets: [{ weight: 5, r: 10, done: true }], name: 'old stale name', muscleSnapshot: { name: 'keep me' } })
   })
 
   it('gives an Entry with no name of any kind the exercise\'s name, and no muscle snapshot', () => {
@@ -67,16 +67,16 @@ describe('deleteCustomEx — the delete cascade', () => {
     deleteCustomEx(S, custom())
 
     const unnamed = S.workouts[0].entries.find(e => e.id === 'ex-fly')
-    expect(unnamed.n).toBe('Homemade fly')
+    expect(unnamed.name).toBe('Homemade fly')
     expect(unnamed).not.toHaveProperty('muscleSnapshot')
   })
 
   it('keeps an Entry\'s own name when it has no frozen name', () => {
     const S = baseState()
-    S.workouts[0].entries[1].n = 'Fly as logged'
+    S.workouts[0].entries[1].name = 'Fly as logged'
     deleteCustomEx(S, custom())
 
-    expect(S.workouts[0].entries[1].n).toBe('Fly as logged')
+    expect(S.workouts[0].entries[1].name).toBe('Fly as logged')
   })
 
   it('sweeps the exercise out of customEx, each routine and favorites, and leaves the legacy exWeights alone', () => {
@@ -96,7 +96,7 @@ describe('deleteCustomEx — the delete cascade', () => {
 
     expect(r.ex[0]).toEqual({ id: '0047' })
     expect(r.ex[1].id).toBe('0085')
-    expect(r.ex.some(e => e.sg)).toBe(false)
+    expect(r.ex.some(e => e.group)).toBe(false)
   })
 
   it('leaves the schedule untouched when a routine loses the entry', () => {
@@ -108,7 +108,7 @@ describe('deleteCustomEx — the delete cascade', () => {
 
   it('refuses while the Active workout holds the exercise and mutates nothing', () => {
     const S = baseState()
-    S.active = { entries: [{ id: '0025' }, { id: 'ex-fly', sets: [{ w: 0, r: 12, done: false }] }] }
+    S.active = { entries: [{ id: '0025' }, { id: 'ex-fly', sets: [{ weight: 0, r: 12, done: false }] }] }
     const before = JSON.stringify(S)
     const res = deleteCustomEx(S, custom())
 
@@ -129,47 +129,47 @@ describe("upsertCustomEx — the form's store write", () => {
   it('edits the found entry in place, touching exactly the five fields', () => {
     const S = {
       customEx: [
-        { id: 'ex-c', n: 'Old name', tg: 'chest', sm: ['triceps'], bp: 'chest', desc: 'old', eq: 'custom', custom: true },
-        { id: 'ex-other', n: 'Untouched', tg: 'abs', sm: [], bp: 'waist', eq: 'custom', custom: true }
+        { id: 'ex-c', name: 'Old name', tg: 'chest', sm: ['triceps'], bodyPart: 'chest', desc: 'old', eq: 'custom', custom: true },
+        { id: 'ex-other', name: 'Untouched', tg: 'abs', sm: [], bodyPart: 'waist', eq: 'custom', custom: true }
       ]
     }
     const entry = S.customEx[0]
-    const res = upsertCustomEx(S, { id: 'ex-c', n: 'New name', tg: 'abs', sm: ['obliques'], desc: 'cues' })
+    const res = upsertCustomEx(S, { id: 'ex-c', name: 'New name', tg: 'abs', sm: ['obliques'], desc: 'cues' })
 
     expect(res).toBe('ex-c')
     expect(S.customEx[0]).toBe(entry)
-    expect(entry.n).toBe('New name')
+    expect(entry.name).toBe('New name')
     expect(entry.tg).toBe('abs')
     expect(entry.sm).toEqual(['obliques'])
     expect(entry.desc).toBe('cues')
-    expect(entry.bp).toBe('waist')
+    expect(entry.bodyPart).toBe('waist')
     expect(entry.eq).toBe('custom')
     expect(entry.custom).toBe(true)
-    expect(S.customEx[1]).toEqual({ id: 'ex-other', n: 'Untouched', tg: 'abs', sm: [], bp: 'waist', eq: 'custom', custom: true })
+    expect(S.customEx[1]).toEqual({ id: 'ex-other', name: 'Untouched', tg: 'abs', sm: [], bodyPart: 'waist', eq: 'custom', custom: true })
     expect(S.customEx).toHaveLength(2)
   })
 
   it('writes nothing for a stale id (entry already deleted elsewhere)', () => {
-    const S = { customEx: [{ id: 'ex-other', n: 'Stays', tg: 'abs', sm: [], bp: 'waist', eq: 'custom', custom: true }] }
+    const S = { customEx: [{ id: 'ex-other', name: 'Stays', tg: 'abs', sm: [], bodyPart: 'waist', eq: 'custom', custom: true }] }
     const before = JSON.stringify(S)
-    const res = upsertCustomEx(S, { id: 'ex-gone', n: 'Whatever', tg: 'chest', sm: [], desc: '' })
+    const res = upsertCustomEx(S, { id: 'ex-gone', name: 'Whatever', tg: 'chest', sm: [], desc: '' })
 
     expect(JSON.stringify(S)).toBe(before)
     expect(res).toBe('ex-gone')
   })
 
   it('appends the exact record shape on create and returns the fresh id', () => {
-    const S = { customEx: [{ id: 'ex-c', n: 'Existing custom', tg: 'chest', sm: [], bp: 'chest', eq: 'custom', custom: true }] }
-    const res = upsertCustomEx(S, { id: null, n: 'Nordic curl', tg: 'hamstring', sm: ['gluteal'], desc: 'slow eccentric' })
+    const S = { customEx: [{ id: 'ex-c', name: 'Existing custom', tg: 'chest', sm: [], bodyPart: 'chest', eq: 'custom', custom: true }] }
+    const res = upsertCustomEx(S, { id: null, name: 'Nordic curl', tg: 'hamstring', sm: ['gluteal'], desc: 'slow eccentric' })
 
     expect(S.customEx).toHaveLength(2)
     const created = S.customEx[1]
-    expect(created.n).toBe('Nordic curl')
+    expect(created.name).toBe('Nordic curl')
     expect(created.tg).toBe('hamstring')
     expect(created.sm).toEqual(['gluteal'])
     expect(created.desc).toBe('slow eccentric')
     expect(created.id).toMatch(/^c./)
-    expect(created.bp).toBe('upper legs')
+    expect(created.bodyPart).toBe('upper legs')
     expect(created.eq).toBe('custom')
     expect(created.custom).toBe(true)
     expect(res).toBe(created.id)
@@ -177,18 +177,18 @@ describe("upsertCustomEx — the form's store write", () => {
 
   it('mints a fresh id per create, never reusing one', () => {
     const S = { customEx: [] }
-    const a = upsertCustomEx(S, { id: null, n: 'One', tg: 'chest', sm: [], desc: '' })
-    const b = upsertCustomEx(S, { id: null, n: 'Two', tg: 'chest', sm: [], desc: '' })
+    const a = upsertCustomEx(S, { id: null, name: 'One', tg: 'chest', sm: [], desc: '' })
+    const b = upsertCustomEx(S, { id: null, name: 'Two', tg: 'chest', sm: [], desc: '' })
     expect(a).not.toBe(b)
     expect(S.customEx.map(x => x.id)).toEqual([a, b])
   })
 
   it('creates when there is no customEx list yet — a hand-made state cannot break the save', () => {
     const S = {}
-    const res = upsertCustomEx(S, { id: null, n: 'First ever', tg: 'cardio', sm: [], desc: '' })
+    const res = upsertCustomEx(S, { id: null, name: 'First ever', tg: 'cardio', sm: [], desc: '' })
 
     expect(Array.isArray(S.customEx)).toBe(true)
-    expect(S.customEx[0].bp).toBe('cardio')
+    expect(S.customEx[0].bodyPart).toBe('cardio')
     expect(res).toBe(S.customEx[0].id)
   })
 })

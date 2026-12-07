@@ -14,10 +14,10 @@ const { DEF } = await import('../lib/profile/index.js')
 const { useUI } = await import('./useUI.js')
 const { playSetComplete, playWorkoutComplete, playTimerWarning, playTimerComplete } = await import('../platform/sound.js')
 
-const work = (done = false) => ({ w: 50, r: 8, done })
+const work = (done = false) => ({ weight: 50, r: 8, done })
 const entry = (id, sets, extra = {}) => ({ id, target: { reps: 8, weight: 50 }, sets, ...extra })
 const withActive = (entries, extra = {}) => useStore.setState({
-  S: { ...DEF, restSec: 75, sound: true, ...extra, active: { id: 'a1', d: '2026-11-16', start: 1, name: 'Push', cur: 0, entries } },
+  S: { ...DEF, restSec: 75, sound: true, ...extra, active: { id: 'a1', date: '2026-11-16', start: 1, name: 'Push', cur: 0, entries } },
 })
 
 describe('store.act runs the effects', () => {

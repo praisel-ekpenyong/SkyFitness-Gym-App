@@ -5,7 +5,7 @@ const { useStore } = await import('./useStore.js')
 const { DEF } = await import('../lib/profile/index.js')
 const { save } = await import('../platform/storage.js')
 
-const done = { id: 'w0', d: '2026-11-01', name: 'Push', entries: [{ id: 'a', sets: [{ w: 50, r: 8, done: true }] }] }
+const done = { id: 'w0', date: '2026-11-01', name: 'Push', entries: [{ id: 'a', sets: [{ weight: 50, r: 8, done: true }] }] }
 
 describe('update copies only what changed', () => {
   it('ticking a Set keeps S.workouts the same array', () => {
@@ -13,7 +13,7 @@ describe('update copies only what changed', () => {
       S: {
         ...DEF,
         workouts: [done],
-        active: { id: 'a1', d: '2026-11-16', start: 1, name: 'Push', cur: 0, entries: [{ id: 'a', target: { reps: 8, weight: 50 }, sets: [{ w: 50, r: 8, done: false }, { w: 50, r: 8, done: false }] }] },
+        active: { id: 'a1', date: '2026-11-16', start: 1, name: 'Push', cur: 0, entries: [{ id: 'a', target: { reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: false }, { weight: 50, r: 8, done: false }] }] },
       },
     })
     const before = useStore.getState().S
@@ -54,9 +54,9 @@ describe('act results outlive the update', () => {
       S: {
         ...DEF,
         routines: [{ id: 'r1', name: 'Push', ex: [{ id: 'a', sets: 3, reps: 8, weight: 50 }] }],
-        active: { id: 'a1', d: '2026-11-16', start: 1, name: 'Push', routineId: 'r1', cur: 0, entries: [
-          { id: 'a', target: { sets: 3, reps: 8, weight: 50 }, sets: [{ w: 50, r: 8, done: true }] },
-          { id: 'b', target: { sets: 3, reps: 10, weight: 20 }, sets: [{ w: 20, r: 10, done: true }] },
+        active: { id: 'a1', date: '2026-11-16', start: 1, name: 'Push', routineId: 'r1', cur: 0, entries: [
+          { id: 'a', target: { sets: 3, reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: true }] },
+          { id: 'b', target: { sets: 3, reps: 10, weight: 20 }, sets: [{ weight: 20, r: 10, done: true }] },
         ] },
       },
     })

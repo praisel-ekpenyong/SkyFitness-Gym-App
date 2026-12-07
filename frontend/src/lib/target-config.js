@@ -33,7 +33,7 @@ const FIELD_MODES = {
   mode: EVERY_MODE,
   bodyweight: EVERY_MODE,
   rest: EVERY_MODE,
-  sg: EVERY_MODE,
+  group: EVERY_MODE,
   notes: EVERY_MODE,
   reps: ['reps'],
   repsMin: ['reps'],
@@ -47,7 +47,6 @@ const FIELD_MODES = {
   speed: ['cardio'],
   rowId: [],
   name: [],
-  n: [],
 }
 
 /**
@@ -244,7 +243,7 @@ function buildTimeSets(n, cfg, prevAt, seedWeightOnly) {
   for (let i = 0; i < n; i++) {
     const prev = prevAt(i)
     const usable = prev && (prev.sec ?? 0) > 0 ? prev : null
-    const carried = seedWeightOnly && usable ? { w: usable.w } : usable
+    const carried = seedWeightOnly && usable ? { weight: usable.weight } : usable
     sets.push(makeRow('time', cfg, { prev: carried }))
   }
   return sets
@@ -266,7 +265,7 @@ function buildRepsSets({ n, cfg, prevAt, bestWeight, preferLast, seedWeightOnly 
   for (let i = 0; i < n; i++) {
     const prev = prevAt(i)
     const usable = prev && (prev.r ?? 0) > 0 ? prev : null
-    const w = preferLast && usable ? usable.w : (bestWeight > 0 ? bestWeight : (usable ? usable.w : cfg.weight))
+    const w = preferLast && usable ? usable.weight : (bestWeight > 0 ? bestWeight : (usable ? usable.weight : cfg.weight))
     const r = seedWeightOnly ? cfg.reps : (usable ? usable.r : cfg.reps)
     sets.push(makeRow('reps', { ...cfg, reps: r, weight: w }, { prev: null }))
   }

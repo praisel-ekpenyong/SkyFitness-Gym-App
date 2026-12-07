@@ -32,7 +32,7 @@ function scoreExerciseMatch(exercise, tokens, rawQuery = '') {
   if (!tokenList || tokenList.length === 0) return 0
 
   const ctx = exerciseContext(exercise)
-  const titleLower = String(exercise.n || '').toLowerCase()
+  const titleLower = String(exercise.name || '').toLowerCase()
 
   let matchedTokenCount = 0
   let titleMatchCount = 0
@@ -141,7 +141,7 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
 function compareChosenUsage(a, b, usage) {
   const usageDiff = (usage[b.id] || 0) - (usage[a.id] || 0)
   if (usageDiff !== 0) return usageDiff
-  return String(a.n || '').localeCompare(String(b.n || ''))
+  return String(a.name || '').localeCompare(String(b.name || ''))
 }
 
 /** @type {WeakMap<Workout[], Record<string, number>>} */

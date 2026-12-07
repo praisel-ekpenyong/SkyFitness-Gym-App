@@ -59,13 +59,13 @@ export function ExercisePicker({ onPick }) {
       {f.slice(0, shown).map(row => {
         const e = row.exercise
         const primary = row.primaryMuscle
-        const primaryLabel = (primary && muscleName(primary)) || e.tg || e.bp
+        const primaryLabel = (primary && muscleName(primary)) || e.tg || e.bodyPart
         const secondaryMuscle = row.secondaryMatch
-        return <div key={e.id} className="item" role="button" tabIndex={0} aria-label={e.n} onClick={() => onPick(e)}
+        return <div key={e.id} className="item" role="button" tabIndex={0} aria-label={e.name} onClick={() => onPick(e)}
           onKeyDown={ev => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); onPick(e) } }}>
           <Thumb ex={e} />
           <div className="grow">
-            <div className="tt capitalize">{e.n}</div>
+            <div className="tt capitalize">{e.name}</div>
             <div className="ss">
               {sentenceCase(t(primaryLabel))} · {sentenceCase(t(e.eq))}
               {secondaryMuscle && <span className="tag inline-tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}

@@ -88,7 +88,7 @@ export function entryUnit(entry, workout, fallback) {
  * @returns {number}
  */
 export function resolveSetWeight(set, entry, workout, targetUnit) {
-  const w = Number(set?.w)
+  const w = Number(set?.weight)
   if (!Number.isFinite(w) || w <= 0) return 0
   const rawUnit = set?.unit ?? entryUnit(entry, workout, targetUnit)
   return normalizeWeight(w, rawUnit, targetUnit)
@@ -171,10 +171,10 @@ export function targetIn(cfg, from, to) {
  * @returns {SetRow} `set` itself when nothing changes, else a converted copy.
  */
 export function setIn(set, from, to) {
-  if (!set || !isLoad(set.w)) return set
+  if (!set || !isLoad(set.weight)) return set
   const own = set.unit ?? from
   if (sameUnit(own, to)) return set
-  return { ...set, w: normalizeWeight(set.w, own, to), ...(set.unit != null ? { unit: sanitizeUnit(to) } : {}) }
+  return { ...set, weight: normalizeWeight(set.weight, own, to), ...(set.unit != null ? { unit: sanitizeUnit(to) } : {}) }
 }
 
 /**
