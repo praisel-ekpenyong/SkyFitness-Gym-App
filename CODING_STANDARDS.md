@@ -832,6 +832,22 @@ recovery, catalogue search, volume). `lib/` must never import from `store/`,
 DOM or browser APIs. Exception: none.
 **Runs:** `frontend/src/lib/purity.test.js`.
 
+### `lib/` holds no styling
+
+`lib/` returns the data a screen or a printout shows, never its markup or CSS.
+No string or template in a non-test `lib/` file holds a CSS custom property
+(`var(--`) or a hex colour (`#abc`, `#aabbcc`, `#aabbccdd`). Styling lives in
+`styles/`, `components/`, or the `platform/` print edge
+(`platform/plan-print-document.js` builds the printed Plan from
+`planPrintData` in `lib/plan-share.js`). Exception: none. `lib/body-paths.js`
+is scanned like every other file; its SVG path strings carry no colour.
+**Why:** `lib/plan-share.js` built the whole print document, CSS and all,
+inside `lib/` (#335). The import and global checks above read code, not
+strings, so they could not see it.
+**Runs:** `frontend/src/lib/purity.test.js` scans the strings and templates
+(not the comments) of every non-test `lib/` file, and fails on a planted
+`var(--x)` or `#aabbcc`.
+
 ### Platform adapters never import the store
 
 `platform/` never imports `store/`. An adapter takes what it needs (state, a
