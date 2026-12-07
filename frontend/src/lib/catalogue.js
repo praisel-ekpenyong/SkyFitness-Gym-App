@@ -4,6 +4,7 @@ import { t } from './i18n-core.js'
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Target} Target */
+/** @typedef {Partial<Omit<Entry, 'sets'> & Omit<Target, 'sets'>>} Named - An Entry or Routine target read for its name. */
 
 /** The built-in exercises in catalogue order. @type {CustomExercise[]} */
 const BUILT_IN = EXDB.map(e => EXIDX[e.id])
@@ -13,7 +14,7 @@ const BUILT_IN = EXDB.map(e => EXIDX[e.id])
  * @property {(id: unknown) => CustomExercise | undefined} get - The exercise with this id; a custom one shadows a built-in of the same id.
  * @property {(id: string) => CustomExercise} getOrUnknown - `get(id)`, else an Unknown exercise carrying this id (`missing: true`).
  * @property {(id: unknown) => boolean} has - True when `get(id)` finds an exercise.
- * @property {(entry: string | Partial<Entry> | Partial<Target> | null | undefined) => string} name - Display name. A bare id (or nothing) that is missing reads "Unknown exercise"; an object that is missing reads its own id.
+ * @property {(entry: string | Named | null | undefined) => string} name - Display name. A bare id (or nothing) that is missing reads "Unknown exercise"; an object that is missing reads its own id.
  * @property {(idOrExercise: string | CustomExercise | Partial<Entry> | Target | null | undefined) => boolean} isCardio
  * @property {(idOrExercise: string | CustomExercise | null | undefined) => boolean} isBodyweight
  * @property {() => CustomExercise[]} all - Custom exercises first, then the built-in ones.
@@ -27,10 +28,10 @@ const BUILT_IN = EXDB.map(e => EXIDX[e.id])
 const unknownExercise = id =>
   ({ id, n: t('Unknown exercise'), bp: '', tg: '', eq: '', sm: [], st: [], missing: true })
 
-/** @param {any} own @returns {CustomExercise | undefined} */
+/** @param {Named} own @returns {CustomExercise | undefined} */
 const embeddedOf = own => (own.exercise && typeof own.exercise === 'object' ? own.exercise : undefined)
 
-/** The name an entry or routine target carries itself: frozen, then its own, then its target's. @param {any} own @returns {string} */
+/** The name an entry or routine target carries itself: frozen, then its own, then its target's. @param {Named} own @returns {string} */
 const statedName = own => own.muscleSnapshot?.n || own.n || own.name || own.target?.name || own.target?.n || ''
 
 /** @param {CustomExercise[]} customEx @returns {Catalogue} */
@@ -43,14 +44,12 @@ function build(customEx) {
   const get = id => (typeof id === 'string' ? index.get(id) : undefined)
   /** @type {Catalogue['has']} */
   const has = id => get(id) !== undefined
-  const resolve = (/** @type {any} */ idOrEx) => (typeof idOrEx === 'string' ? get(idOrEx) : idOrEx)
 
   /** @type {Catalogue['name']} */
   const name = entry => {
     if (typeof entry === 'string' || entry == null) return get(entry)?.n ?? t('Unknown exercise')
-    const own = /** @type {any} */ (entry)
-    const live = (get(own.id) || embeddedOf(own))?.n
-    return statedName(own) || live || (typeof own.id === 'string' ? own.id : '')
+    const live = (get(entry.id) || embeddedOf(entry))?.n
+    return statedName(entry) || live || (typeof entry.id === 'string' ? entry.id : '')
   }
 
   return {
@@ -58,8 +57,8 @@ function build(customEx) {
     getOrUnknown: id => get(id) ?? unknownExercise(id),
     has,
     name,
-    isCardio: idOrEx => isCardio(resolve(idOrEx)),
-    isBodyweight: idOrEx => isBodyweightEq(resolve(idOrEx)),
+    isCardio: idOrEx => isCardio(typeof idOrEx === 'string' ? get(idOrEx) : idOrEx),
+    isBodyweight: idOrEx => isBodyweightEq(typeof idOrEx === 'string' ? get(idOrEx) : idOrEx),
     all: () => [...customEx, ...BUILT_IN.map(e => index.get(e.id) ?? e)],
   }
 }
