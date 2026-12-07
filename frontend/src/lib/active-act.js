@@ -13,6 +13,7 @@ import { activeWorkoutView } from './session-view.js'
 import { setsDone, isEntryIndex, liveActive } from './session-progress.js'
 import { ROW_DEFAULTS } from './set-row.js'
 import { catalogueOf } from './catalogue.js'
+import { cleanupSg } from './supersetFlow.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Target} Target */
@@ -238,5 +239,7 @@ export function act(S, command) {
   if (!COMMANDS[command?.type]) throw new Error(`Unknown Active workout command: ${command?.type}`)
   if (!pinHolds(S, 'pin' in command ? command.pin : undefined)) return refused()
   if (!namesLiveTarget(S, command)) return refused()
-  return run(S, command)
+  const res = run(S, command)
+  if (res.ok && S.active?.entries) cleanupSg(S.active.entries)
+  return res
 }

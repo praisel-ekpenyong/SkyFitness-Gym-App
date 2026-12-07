@@ -38,7 +38,7 @@ const refused = () => ({ ok: false })
  * the tests and corrupt state in the app.
  * @template T @param {T} [result] @returns {{ ok: true, result?: T }}
  */
-const applied = result => (result !== undefined ? { ok: true, result: structuredClone(result) } : { ok: true })
+const applied = result => (result !== undefined ? { ok: true, result } : { ok: true })
 
 /**
  * @param {Profile} S
@@ -75,7 +75,6 @@ function importRoutine(S, command) {
   const src = command.routine || {}
   const catalogue = catalogueOf(S.customEx)
   const ex = (Array.isArray(src.ex) ? src.ex : []).map(e => routineRow(e.id ?? '', catalogue, e))
-  cleanupSg(ex)
   /** @type {Routine} */
   const routine = {
     id: uid(),
@@ -168,14 +167,13 @@ function removeExercise(S, command) {
   const idx = command.index
   if (typeof idx !== 'number' || idx < 0 || idx >= r.ex.length) return refused()
   r.ex.splice(idx, 1)
-  cleanupSg(r.ex)
   return applied()
 }
 
 /** @param {Profile} S @param {RoutineCommand} command */
 function purgeExercise(S, command) {
   if (!command.exId) return refused()
-  ;(S?.routines || []).forEach(r => { r.ex = (r.ex || []).filter(e => e.id !== command.exId); cleanupSg(r.ex) })
+  ;(S?.routines || []).forEach(r => { r.ex = (r.ex || []).filter(e => e.id !== command.exId) })
   return applied()
 }
 
@@ -190,7 +188,6 @@ function moveExercise(S, command) {
   if (idx < 0 || idx >= r.ex.length || targetIdx < 0 || targetIdx >= r.ex.length) return refused()
   const next = [...r.ex]
   ;[next[idx], next[targetIdx]] = [next[targetIdx], next[idx]]
-  cleanupSg(next)
   r.ex = next
   return applied()
 }
@@ -244,7 +241,6 @@ function replaceExercise(S, command) {
   next.rowId = oldEntry?.rowId || uid()
 
   r.ex[idx] = next
-  cleanupSg(r.ex)
   return applied(next)
 }
 
@@ -264,7 +260,6 @@ function toggleSuperset(S, command) {
   } else {
     r.ex = pairAdjacent(r.ex, first, second)
   }
-  cleanupSg(r.ex)
   return applied()
 }
 
@@ -298,7 +293,18 @@ const COMMANDS = {
 export function actRoutine(S, command) {
   const run = COMMANDS[command?.type]
   if (!run) throw new Error(`Unknown Routine command: ${command?.type}`)
-  return run(S, command)
+  const res = run(S, command)
+  if (!res.ok) return res
+  if (command.type === 'purgeExercise') {
+    ;(S?.routines || []).forEach(r => cleanupSg(r?.ex))
+  } else {
+    const resultId = res.result && typeof res.result === 'object' && 'id' in res.result && typeof res.result.id === 'string'
+      ? res.result.id
+      : undefined
+    const r = findRoutine(S, command.routineId ?? resultId)
+    if (r) cleanupSg(r.ex)
+  }
+  return res.result !== undefined ? { ok: true, result: structuredClone(res.result) } : { ok: true }
 }
 
 /**
