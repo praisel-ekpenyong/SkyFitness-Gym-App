@@ -133,7 +133,7 @@ The one session currently in progress. At most one exists; it survives closing t
 
 **Workout**:
 A finished, dated training session in the Training log: entries and a Session body weight.
-_Avoid_: session (fine in prose, never as the noun for the record)
+_Avoid_: session (fine in prose, never as the noun for the record). In code, "session" appears only inside GLOSSARY terms that contain it (Session progress, Session body weight, Session boundary, Session muscle distribution); elsewhere code says Workout or Active workout. A ratchet counts the rest (`frontend/scripts/check-session-names.mjs`).
 
 **Training log**:
 Every finished Workout in the Profile, in date order, and the only source of Best, Records, last session, Tonnage, an Entry's result in its Mode, and the Estimated 1RM series. Loads are read in the Profile's unit, and nothing about these readings is remembered outside the log.
@@ -172,7 +172,7 @@ _Avoid_: counting warm-ups as sets; a separate count per screen.
 Adding an exercise to a workout without a routine; seeded from the last time it was trained, not generic defaults. When the workout already holds the exercise, the new slot's rows come from its own past sets, else from the Target entered (see Progression stream). The Target suggested on adding still reads the whole last session.
 
 **Superset**:
-Adjacent entries paired to be trained back-to-back. Pairing is positional: reorder or unlink and the group dissolves.
+Adjacent entries paired to be trained back-to-back. Pairing is positional: reorder or unlink and the group dissolves. Code calls the grouping `group`, never `unit` (unit means kg/lb).
 _Avoid_: circuit, giant set
 
 **Step**:
@@ -204,7 +204,7 @@ The ongoing series of Weigh-ins on Home, read against a Goal weight.
 _Avoid_: bw (on a workout that spelling means the Session body weight)
 
 **Session body weight**:
-The body weight stamped on one Workout, giving bodyweight-exercise loads their context.
+The body weight stamped on one Workout, giving bodyweight-exercise loads their context. Code calls it `bw` (the stored key); the bodyweight-exercise flag is `bodyweight` in code, never `bw`.
 _Avoid_: weigh-in (that is a Body-weight log entry)
 
 **Goal weight**:
@@ -260,7 +260,7 @@ The concrete next target a policy produces — weight/reps/seconds/sets — toge
 _Avoid_: suggestion
 
 **Prescription record**:
-The resolved Prescription frozen onto a finished Entry as `plan` (`kind`, `weight`, `reps`, `sec`, `sets`), so later sessions can see what was actually asked. Entries written before it existed derive the same reading from their Target and sets.
+The resolved Prescription frozen onto a finished Entry as `plan` (`kind`, `weight`, `reps`, `sec`, `sets`). The stored key stays `plan`; code calls it `prescriptionRecord`. Later sessions can see what was actually asked. Entries written before it existed derive the same reading from their Target and sets.
 _Avoid_: storing a stall counter
 
 **Prospective Prescription**:
