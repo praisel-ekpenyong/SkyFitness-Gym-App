@@ -258,6 +258,22 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(actRoutine(S, { type: 'removeExercise', routineId: 'r-push', index: -1 }).ok).toBe(false)
       expect(actRoutine(S, { type: 'removeExercise', routineId: 'r-push', index: 10 }).ok).toBe(false)
     })
+
+    it('preserves valid superset groups while dissolving a lone sg tag', () => {
+      S.routines[0].ex = [
+        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', sg: 'g1' },
+        { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps', sg: 'g1' },
+        { id: '0027', sets: 3, reps: 10, weight: 40, mode: 'reps', sg: 'g2' },
+        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', sg: 'g2' },
+      ]
+      const res = actRoutine(S, { type: 'removeExercise', routineId: 'r-push', index: 0 })
+      expect(res.ok).toBe(true)
+      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([
+        ['0026', undefined],
+        ['0027', 'g2'],
+        ['0028', 'g2'],
+      ])
+    })
   })
 
   describe('actRoutine: purgeExercise', () => {
@@ -338,6 +354,32 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 0, dir: -1 }).ok).toBe(false)
       expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 2, dir: 1 }).ok).toBe(false)
       expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 5, dir: 1 }).ok).toBe(false)
+    })
+
+    it('preserves valid superset groups while dissolving split or lone sg tags', () => {
+      S.routines[0].ex = [
+        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', sg: 'g1' },
+        { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps', sg: 'g1' },
+        { id: '0027', sets: 3, reps: 10, weight: 40, mode: 'reps' },
+        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', sg: 'g2' },
+        { id: '0029', sets: 3, reps: 10, weight: 20, mode: 'reps', sg: 'g2' },
+      ]
+      expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 3, dir: 1 }).ok).toBe(true)
+      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([
+        ['0025', 'g1'],
+        ['0026', 'g1'],
+        ['0027', undefined],
+        ['0029', 'g2'],
+        ['0028', 'g2'],
+      ])
+      expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 1, dir: 1 }).ok).toBe(true)
+      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([
+        ['0025', undefined],
+        ['0027', undefined],
+        ['0026', undefined],
+        ['0029', 'g2'],
+        ['0028', 'g2'],
+      ])
     })
   })
 

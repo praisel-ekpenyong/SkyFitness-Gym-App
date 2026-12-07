@@ -298,7 +298,10 @@ export function actRoutine(S, command) {
   if (command.type === 'purgeExercise') {
     ;(S?.routines || []).forEach(r => cleanupSg(r?.ex))
   } else {
-    const r = findRoutine(S, command.routineId ?? (/** @type {Routine | undefined} */ (res.result))?.id)
+    const resultId = res.result && typeof res.result === 'object' && 'id' in res.result && typeof res.result.id === 'string'
+      ? res.result.id
+      : undefined
+    const r = findRoutine(S, command.routineId ?? resultId)
     if (r) cleanupSg(r.ex)
   }
   return res.result !== undefined ? { ok: true, result: structuredClone(res.result) } : { ok: true }
