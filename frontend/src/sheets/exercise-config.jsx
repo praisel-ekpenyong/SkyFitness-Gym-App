@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { fmtNum } from '../lib/format.js'
 import { PLATE_STEP, WEIGHT_NUDGE, sanitizeUnit } from '../lib/units.js'
-import { defaultConfig, ownRest, REST_CHOICES, pickTargetFields } from '../lib/workout-model.js'
+import { defaultConfig, ownRest, REST_CHOICES, cleanTarget } from '../lib/workout-model.js'
 import { isBodyweight, isPerSide, sideReps } from '../lib/set-row.js'
 import { plannedMode, ROW_DEFAULTS } from '../lib/set-row.js'
 import { t } from '../lib/i18n.js'
@@ -52,20 +52,6 @@ function RestRow({ c, setC, profileRest }) {
     options={[{ value: '', label: t('Default ({0})', t('{0}s', profileRest)) }, ...choices.map(v => ({ value: v, label: t('{0}s', v) }))]} />
 }
 
-/**
- * The number in a field, or null when the field holds none.
- * @param {unknown} v
- * @returns {number | null}
- */
-const typedNumber = v => v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v)
-/**
- * A count shown on screen: a 0 saves as 1, the nearest valid value; only a missing one takes `fallback`.
- * @param {unknown} v
- * @param {number} fallback
- * @returns {number}
- */
-const countOr = (v, fallback) => { const n = typedNumber(v); return n === null ? fallback : Math.max(1, Math.round(n)) }
-
 export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial, onReplace, actionLabel }) {
   const st = useStore(s => s.S)
   const catalogue = catalogueOf(st.customEx)
@@ -83,29 +69,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
   const setMode = m => setC(x => ({ ...defaultConfig(ex.id, catalogue, m), ...x, mode: m }))
   const save = () => {
     close()
-    const sets = countOr(c.sets, cardio ? 1 : 3)
-    const typed = countOr(c.reps, ROW_DEFAULTS.reps.reps)
-    const reps = perSide ? Math.ceil(typed / 2) * 2 : typed
-    const weight = Math.max(0, c.weight || 0)
-    const double = mode === 'reps' && policyFor({ ...c, id: ex.id }, routine, 'reps') === 'double'
-    const trimmedNotes = typeof c.notes === 'string' ? c.notes.trim().slice(0, 500) : ''
-    onSave(pickTargetFields({
-      sets,
-      mode: cardio ? undefined : mode,
-      min: countOr(c.min, ROW_DEFAULTS.cardio.min),
-      speed: Math.max(0, typedNumber(c.speed) ?? ROW_DEFAULTS.cardio.speed),
-      sec: countOr(c.sec, ROW_DEFAULTS.time.sec),
-      reps,
-      weight,
-      side: perSide || undefined,
-      bodyweight: !cardio && bodyweight !== catalogue.isBodyweight(ex.id) ? bodyweight : undefined,
-      prog: c.prog || undefined,
-      inc: c.inc > 0 ? c.inc : undefined,
-      repsMin: double ? Math.min(reps, Math.max(1, Math.round(c.repsMin) || Math.max(1, defaultBottomReps(reps)))) : undefined,
-      repsMax: bodyweight && !(weight > 0) && c.repsMax > 0 ? Math.max(reps, Math.round(c.repsMax)) : undefined,
-      rest: ownRest(c),
-      notes: trimmedNotes || undefined,
-    }, mode))
+    onSave(cleanTarget({ ...c, id: ex.id }, mode, catalogue, routine))
   }
   return <>
     <h3>{ex.n}</h3>
