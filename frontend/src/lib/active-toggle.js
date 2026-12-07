@@ -3,7 +3,7 @@ import { ownRest } from './target-config.js'
 import { plannedMode, isWorkSet, doneWorkSets } from './set-row.js'
 import { setProgressHighWater, supersetFlowStep } from './supersetFlow.js'
 import { stepOf } from './session-view.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Entry} Entry */
@@ -41,7 +41,7 @@ export function toggleActiveSet(S, entryIdx, setIdx) {
   set.done = !set.done
   const checked = set.done
 
-  const mode = plannedMode(entry, catalogueOf(S.customEx))
+  const mode = plannedMode(entry, catalogueOfProfile(S))
   const cardioEntry = mode === 'cardio'
   const timedEntry = mode === 'time'
 

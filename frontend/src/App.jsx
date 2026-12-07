@@ -3,7 +3,7 @@ import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'r
 import { useStore } from './store/useStore.js'
 import { ACCENT_KEYS } from './lib/format.js'
 import { todayISO } from './lib/dates.js'
-import { catalogueOf } from './lib/catalogue.js'
+import { catalogueOfProfile } from './lib/catalogue.js'
 import { t } from './lib/i18n.js'
 import { setNav } from './platform/nav.js'
 import { useWakeLock } from './platform/wakelock.js'
@@ -40,7 +40,7 @@ function applyPrefs(theme, accent) {
 const warmExerciseArt = () => import('./platform/media-warm.js')
   .then(m => {
     const { S } = useStore.getState()
-    return m.warmArt(m.exercisesToWarm(S, todayISO()), catalogueOf(S.customEx))
+    return m.warmArt(m.exercisesToWarm(S, todayISO()), catalogueOfProfile(S))
   })
   .catch(() => {})
 
