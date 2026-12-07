@@ -62,9 +62,11 @@ export function ImportSummary({ parsed, close }) {
         </div>
       )}
       {have > 0 && (
-        <div className="dim-note small dim">
-          {t('{0} days already have data here and will be left alone.', fmtNum(have))}
-        </div>
+        <output className="dim-note small dim">
+          {isBW
+            ? t('{0} existing weigh-ins will be left unchanged.', fmtNum(have))
+            : t('{0} duplicate {1} will be skipped.', fmtNum(have), have === 1 ? 'Workout' : 'Workouts')}
+        </output>
       )}
       {!isBW && (parsed.rirSets + parsed.rpeSets) > 0 && (
         <div className="dim-note small dim">

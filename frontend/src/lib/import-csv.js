@@ -163,6 +163,8 @@ function wordsOf(name) {
 }
 /** @param {string} name @returns {string} */
 const keyOf = name => wordsOf(name).sort().join(' ')
+/** @param {string} name @returns {string} */
+const normalizedExerciseName = name => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')
 
 /** @type {{ exact: Map<string, string>, all: Array<{ id: string, set: Set<string>, n: number }> } | null} */
 let INDEX = null
@@ -338,6 +340,9 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   const created = new Map()
   /** @type {Set<string>} */
   const unmatched = new Set()
+  const customByName = new Map(catalogue.all()
+    .filter(exercise => exercise.custom || exercise.eq === 'custom')
+    .map(exercise => [normalizedExerciseName(exercise.n), exercise.id]))
   let sets = 0, skipped = 0, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
   let sawLb = false, sawKg = false
 
@@ -379,7 +384,10 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
 
     const key = keyOf(name)
     let id = resolved.get(key)
-    if (id === undefined) { id = matchExercise(name, catalogue); resolved.set(key, id) }
+    if (id === undefined) {
+      id = customByName.get(normalizedExerciseName(name)) || matchExercise(name, catalogue)
+      resolved.set(key, id)
+    }
     if (id) matched++
     else {
       let c = created.get(key)
@@ -447,21 +455,21 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   const converted = (!!fileUnit && fileUnit !== unit) || mixedUnits
 
   const dates = [...new Set([...byWorkout.values()].map(workout => workout.d))].sort()
-  const workouts = [...byWorkout.values()].map(day => {
-    const d = day.d
+  const workouts = [...byWorkout.values()].map(workout => {
+    const d = workout.d
     /** @type {Entry[]} */
-    const entries = [...(day?.ex.entries() ?? [])].map(([id, ss]) => {
+    const entries = [...(workout?.ex.entries() ?? [])].map(([id, ss]) => {
       const conv2 = ss.map(({ u, ...s }) => (s.w !== undefined ? { ...s, w: convRow({ ...s, u }) } : s))
-      const note = day?.exNotes?.get(id)
+      const note = workout?.exNotes?.get(id)
       return { id, sets: conv2, target: null, ...(note ? { notes: note } : {}) }
     })
     const midnight = new Date(parseDay(d).setHours(0, 0, 0, 0)).getTime()
-    const start = day?.start != null ? midnight + day.start : parseDay(d).getTime()
-    const end = day?.end != null ? midnight + day.end : start
+    const start = workout?.start != null ? midnight + workout.start : parseDay(d).getTime()
+    const end = workout?.end != null ? midnight + workout.end : start
     /** @type {Workout} */
     const w = {
       id: 'iw' + uid(), d, start, end: end > start ? end : start,
-      routineId: null, name: day?.name || 'Imported', bw: null, entries,
+      routineId: null, name: workout?.name || 'Imported', bw: null, entries,
     }
     return w
   }).toSorted((a, b) => a.d.localeCompare(b.d) || a.start - b.start)
