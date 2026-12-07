@@ -72,7 +72,7 @@ function Elapsed({ start }) {
  * @param {boolean} [props.arrived]
  * @param {import('react').ReactNode} [props.restKey]
  * @param {(i: number) => void} props.onToggle
- * @param {(i: number, f: string, v: any) => void} props.onField
+ * @param {(i: number, f: string, v: number | null | undefined) => void} props.onField
  * @param {() => void} props.onAddSet
  * @param {() => void} props.onRemoveSet
  * @param {() => void} props.onAddWarmup

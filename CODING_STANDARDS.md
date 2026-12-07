@@ -102,8 +102,9 @@ in a file oxlint lints (fixture: `check-lint-baseline.test.mjs`). The decisions 
 ## Configuration
 
 Read every environment variable in `validateEnv`
-([`frontend/src/lib/env.js`](./frontend/src/lib/env.js)). Callers use
-`env.imgBase`, never `import.meta.env` inside a feature branch. An optional
+([`frontend/src/lib/env.js`](./frontend/src/lib/env.js)). Callers use its
+named exports (`IMG_BASE`, `GIF_BASE`, `BASE_URL`, `MOBILE`, `SEED_PLAN`),
+never `import.meta.env` inside a feature branch. An optional
 variable has its default in `validateEnv`: a missing `VITE_IMG_BASE` is
 `media/images/`. A variable with no safe default throws from `validateEnv` at
 load, and the message names the variable. Profile preferences (`restSec`,
