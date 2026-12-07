@@ -56,3 +56,7 @@ The Context line saying ESLint runs "in CI and the pre-commit hook" is supersede
 ## Amendment 2026-12-06: test-only `lib/` exports are ratcheted per symbol
 
 `frontend/scripts/check-test-only-exports.mjs` (in `npm run lint`, fixture `frontend/scripts/check-test-only-exports.test.mjs`) departs from the `{ path: { count, reason } }` custom-check allowlist format above and ratchets `frontend/test-only-exports-baseline.json` as `{ testOnly, unimported }`, each a `{ path: string[] }` of exported symbol names per `src/lib/` file (`unimported`: exports no file imports, added 2026-12-07). Like the selector amendment above, a per-file count would let a file fix one test-only export and add a new one without failing; keying on symbol names catches any new test-only export and fails when a recorded symbol gains a non-test caller or disappears. `npm run lint:exports:baseline` lowers it and never adds an entry.
+
+## Amendment 2026-12-07: platform exports join the symbol ratchet
+
+The checker now scans exports from both `src/lib/` and `src/platform/`. The initial platform baseline records 13 existing test-only exports in five files and six unimported exports in one file; the entries are pre-existing debt, not permission to add more. `npm run lint:exports:baseline` only lowers these entries, and the platform baseline is expected to shrink.
