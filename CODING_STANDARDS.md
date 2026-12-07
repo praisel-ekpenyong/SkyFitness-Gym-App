@@ -140,6 +140,19 @@ A refused command returns `{ ok: false, effects: [] }`. Callers branch on `ok`.
 An unknown `command.type` throws from `act`. A `hold:start` with no `send`
 throws from `runEffects`.
 
+### A command sent after a sheet waits on the user carries a pin
+
+A sheet that names an Entry by position and then waits on the lifter (a confirm,
+a picker, a config form, a typed note) sends its command with `pin: pinOf(active,
+entry)`, taken when the flow starts. `act` refuses a pinned command whose workout
+id or layout counter no longer matches and changes nothing. The sheet closes and
+toasts "The workout changed. Try again." Commands sent at once, or reading live
+state (remove exercise, edit-workout moves, Discard), stay unpinned.
+
+**Runs:** `frontend/src/views/Workout.pin.test.jsx` refuses each sheet-launched
+command (`replaceExercise`, `note`) after the layout moves; `act`'s side is
+covered in `frontend/src/lib/active-workout.test.js`.
+
 ### Effects stay inside their boundary
 
 `lib/` returns effects and never performs them. `runEffects` is the only store

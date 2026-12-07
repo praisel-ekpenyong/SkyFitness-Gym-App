@@ -17,6 +17,7 @@ import { catalogueOf } from './catalogue.js'
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./active-sets.js').HoldRef} HoldRef */
+/** @typedef {{ workout: string, layout: number, entry: number }} Pin */
 /** @typedef {{ type: string, [key: string]: unknown }} Effect */
 /**
  * @typedef {{
@@ -28,6 +29,7 @@ import { catalogueOf } from './catalogue.js'
  *   field?: 'w' | 'r' | 'sec' | 'min' | 'speed' | 'rir' | 'rpe',
  *   value?: number | null,
  *   ref?: HoldRef,
+ *   pin?: Pin,
  *   elapsed?: number,
  *   exId?: string,
  *   target?: Partial<Target>,
@@ -37,6 +39,17 @@ import { catalogueOf } from './catalogue.js'
  *   second?: number,
  * }} ActiveCommand
  */
+
+/**
+ * Pins an Entry position to the Active workout's current layout, for a command sent after a sheet waits on the lifter.
+ * @param {import('./types.js').ActiveWorkout | null | undefined} active
+ * @param {number} entry
+ * @returns {Pin | undefined}
+ */
+export const pinOf = (active, entry) => active ? { workout: active.id, layout: active.layout || 0, entry } : undefined
+
+/** @param {Profile} S @param {Pin | undefined} pin */
+const pinHolds = (S, pin) => !pin || (!!S.active && S.active.id === pin.workout && (S.active.layout || 0) === pin.layout)
 
 /** @param {string} type @param {Record<string, unknown> | null} [extra] @returns {Effect} */
 const effect = (type, extra) => (extra ? { type, ...extra } : { type })
@@ -156,5 +169,6 @@ const COMMANDS = {
 export function act(S, command) {
   const run = COMMANDS[command?.type]
   if (!run) throw new Error(`Unknown Active workout command: ${command?.type}`)
+  if (!pinHolds(S, command.pin)) return refused()
   return run(S, command)
 }
