@@ -45,8 +45,8 @@ import { BODY_PARTS } from './body-parts.js'
  */
 
 /**
- * A policy's judgement: the Prescription and the facts it was decided on, so the Milestone cue
- * reads what the policy decided instead of deriving it again (ADR 0018, 0037).
+ * A policy's judgement: the Prescription and the facts it was decided on, which the Milestone cue
+ * reads (ADR 0018, 0037).
  * `step` is the load or hold added by an advance, as delivered (ADR 0011); `progress` is the
  * Rep progress or hold-aim progress a hold at the same working value records.
  * @typedef {{ prescription: Prescription, step: number, progress: number }} Judgement
@@ -800,8 +800,8 @@ function greyskullPrescription({ policy, inc, unit, cfg, readings, last, deloadA
 
 /**
  * Judge the next Prescription for `cfg` in `routine` from the Profile's log: the Prescription and
- * the step and progress the policy decided it on. The Prospective Prescription reads this, so the
- * Milestone cue never derives a second judgement (ADR 0018, 0037).
+ * the step and progress the policy decided it on. The Prospective Prescription reads this
+ * judgement (ADR 0018, 0037).
  * @param {Partial<Profile>} S
  * @param {Target} cfg
  * @param {Routine | null | undefined} [routine]
@@ -1199,7 +1199,7 @@ export function policyHasRepRange(policy) {
  *
  * @param {Entry} entry - Active workout entry containing `{ target, sets, id? }` and its Prescription record.
  * @param {number} setIdx - Zero-based index of the set in `entry.sets`.
- * @param {{ state?: Profile | null, reading?: PolicyReading | null }} [context] - This Entry's reading from the Prospective Prescription seam. The policy and the judgement come from that reading, never from a second Active stub.
+ * @param {{ state?: Profile | null, reading?: PolicyReading | null }} [context] - This Entry's reading from the Prospective Prescription seam, carrying the policy and judgement.
  * @returns {{ kind: string, label: string, reps?: number, targetReps?: number, sec?: number, targetSec?: number, step?: number, bonusReps?: number, inc?: number, unit?: Unit } | null} Milestone descriptor `{ kind, label, ... }` or null if no milestone.
  */
 export function evaluateSetMilestone(entry, setIdx, context = {}) {
@@ -1231,9 +1231,8 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
 /** @typedef {import('./types.js').ProspectiveReadingLike & { judged: ReturnType<typeof readWorkout> }} ProspectiveReadingLike */
 
 /**
- * Evaluate a completed Entry against the one Prospective Prescription reading, returning a
- * progression descriptor. No as-if-finished Workout, fixed future date, placeholder id or second
- * Prescription judgement is constructed here (ADR 0037).
+ * Evaluate a completed Entry against its Prospective Prescription reading, returning a progression
+ * descriptor (ADR 0037).
  *
  * @param {Entry} entry Completed workout entry.
  * @param {Partial<Profile> | null | undefined} state Store state S.
@@ -1275,9 +1274,8 @@ function evaluateWorkoutProgression(entry, state, reading) {
 }
 
 /**
- * Derives progression descriptors for all trained exercises in a completed workout from the one
- * Prospective Prescription reading. The finished Workout is recognised by id, never appended as a
- * second stand-in (ADR 0037).
+ * Derive progression descriptors for all trained exercises in a completed Workout from the
+ * Prospective Prescription readings, matching the finished Workout by id (ADR 0037).
  *
  * @param {Workout | null | undefined} workout Completed workout.
  * @param {Partial<Profile> | null | undefined} state Store state S.
