@@ -39,7 +39,7 @@ const sheetOf = Component => () => useUI.getState().openSheet(close => <Componen
 
 const OPENERS = {
   weighInSheet: { renders: 'WeighInSheet', open: () => weighInSheet() },
-  requiredBwSheet: { renders: 'WeighInSheet', open: () => weighInSheet({ required: true }) },
+  requiredWeighInSheet: { renders: 'WeighInSheet', open: () => weighInSheet({ required: true }) },
   goalSheet: { renders: 'GoalSheet', open: goalSheet },
   dayOverrideSheet: { renders: 'DayOverride', open: () => dayOverrideSheet('2026-02-16') },
   dayAssignSheet: { renders: 'DayAssign', open: () => dayAssignSheet(1) },

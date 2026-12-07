@@ -6,7 +6,7 @@ Status: Accepted, 2026-11-19. Supersedes 0006 and 0023.
 
 `lib/active-workout.js` is the Active workout's interface. It exports two things: `act` changes the Active workout, and `activeWorkoutView` reads it.
 
-The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.js`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetUnits` stay public in `lib/supersetFlow.js`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.js` (ADR 0014).
+The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.js`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetGroups` stay public in `lib/supersetFlow.js`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.js` (ADR 0014).
 
 ### `act(S, command)`
 

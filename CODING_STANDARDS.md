@@ -171,7 +171,7 @@ and not the same object as, the stored node. Other commands' results are not che
 ### Effects stay inside their boundary
 
 `lib/` returns effects and never performs them. `runEffects` is the only store
-code that touches `useUI`. A view sends commands and renders `sessionView`.
+code that touches `useUI`. A view sends commands and renders `activeWorkoutView`.
 
 **Runs:** `frontend/src/lib/purity.test.js`, and the closed-set guard test
 `frontend/src/effect-types.test.js`.
@@ -201,7 +201,7 @@ the file when it is split. A disable comment is never the way out.
 
 **Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->43 functions in 30 files<!-- /ratchet --> are over the bar today. The worst is
 `evaluateSetMilestone` in `lib/progression.js` (83, line 521), then
-`evaluateSessionProgression` (74), `parseWorkoutCSV` in `lib/import-csv.js`
+`evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.js`
 (66) and `Home.jsx` (62). A function that size has branches no test reaches.
 **Runs:** oxlint `eslint/complexity` at error (`max: 15`, `variant: 'modified'`),
 tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->43 hits in 30 files<!-- /ratchet --> sit in
@@ -820,7 +820,7 @@ sheets and components, and their attribute text (`aria-label`, `title`,
 
 Every `lib/` module is a **deep module**: a small **interface** over a hidden implementation. Tests cross the **seam** and nothing else. A test-only export is a **seam leak**. A module that only re-exports is a **middle man**. Exception: none.
 
-**Why:** `lib/active-workout.js` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `sessionView`.
+**Why:** `lib/active-workout.js` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
 
 **Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`). Its <!-- ratchet: test-only-exports-baseline.json#* -->46 hits in 23 files<!-- /ratchet --> sit in `frontend/test-only-exports-baseline.json` and may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
 

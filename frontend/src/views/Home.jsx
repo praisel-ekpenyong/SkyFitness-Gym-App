@@ -67,9 +67,9 @@ export default function Home() {
   const routine = effectiveRoutine(S, todayISO())
   const todayReading = dayReading(S, todayISO())
   const todayOvr = todayReading.ovr
-  const latest = latestWeighIn(S)
-  const prev = prevWeighIn(S)
-  const delta = latest && prev ? latest.w - prev.w : null
+  const latestWeigh = latestWeighIn(S)
+  const prevWeigh = prevWeighIn(S)
+  const delta = latestWeigh && prevWeigh ? latestWeigh.w - prevWeigh.w : null
 
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + weekOffset * 7)
   const doneToday = todayReading.status === 'done'
@@ -251,19 +251,19 @@ export default function Home() {
               <Button size="sm" icon="plus" onClick={() => weighInSheet()}>{t('Log')}</Button>
             </div>
           </div>
-          {latest ? <>
+          {latestWeigh ? <>
             <div className="bw-read-row">
-              <div className="fig bw-fig">{fmtNum(latest.w)}<span className="u"> {S.unit}</span></div>
+              <div className="fig bw-fig">{fmtNum(latestWeigh.w)}<span className="u"> {S.unit}</span></div>
               {!!delta && (
-                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, latest.w, delta), delta) }}>
+                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, latestWeigh.w, delta), delta) }}>
                   {fmtSigned(delta)}{NBSP}{S.unit}
                 </span>
               )}
-              <span className="dim small bw-when">{fmtDate(latest.d, true)}</span>
+              <span className="dim small bw-when">{fmtDate(latestWeigh.d, true)}</span>
             </div>
             {S.targetW && (
               <div className="goal-row">
-                {t('Goal')} {fmtVol(S.targetW, S.unit)} · {Math.abs(S.targetW - latest.w) < 0.05 ? t('reached!') : t(S.targetW > latest.w ? '{0} to gain' : '{0} to lose', fmtVol(Math.abs(S.targetW - latest.w), S.unit))}
+                {t('Goal')} {fmtVol(S.targetW, S.unit)} · {Math.abs(S.targetW - latestWeigh.w) < 0.05 ? t('reached!') : t(S.targetW > latestWeigh.w ? '{0} to gain' : '{0} to lose', fmtVol(Math.abs(S.targetW - latestWeigh.w), S.unit))}
               </div>
             )}
             <div className="chart bw-chart"><LineChart points={weighInPoints} h={120} unit={S.unit} goal={S.targetW} /></div>
