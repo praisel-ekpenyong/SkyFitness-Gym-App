@@ -1,6 +1,6 @@
 
 import { catalogueOf } from './catalogue.js'
-import { cleanNote, ownRest, pickTargetFields } from './workout-model.js'
+import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './workout-model.js'
 import { plannedMode } from './set-row.js'
 import { uid, exCount, exLine } from './format.js'
 import { todayISO, DAYN } from './dates.js'
@@ -109,6 +109,7 @@ export function parsePlan(raw, catalogue) {
  * @returns {{ routines: number }}
  */
 export function mergePlan(s, bundle, { schedule } = {}) {
+  const catalogue = catalogueOf(s.customEx)
   s.customEx = s.customEx || []
   const unit = sanitizeUnit(s.unit)
   const fileUnit = bundle.unit || unit
@@ -124,7 +125,11 @@ export function mergePlan(s, bundle, { schedule } = {}) {
   /** @type {Record<string, string>} */
   const ridMap = {}
   bundle.routines.forEach(r => {
-    const ex = (r.ex || []).map(e => ({ ...targetIn(e, fileUnit, unit), id: (e.id && exIdMap[e.id]) || e.id }))
+    const ex = (r.ex || []).map(e => {
+      const target = targetIn(e, fileUnit, unit)
+      const id = (e.id && exIdMap[e.id]) || e.id || ''
+      return { ...cleanTarget({ ...target, id }, plannedMode({ ...target, id }, catalogue), catalogue, r), id, ...(target.sg ? { sg: target.sg } : {}) }
+    })
     const { result } = actRoutine(s, { type: 'import', routine: { name: r.name || t('Shared routine'), emoji: r.emoji, prog: r.prog, ex } })
     if (result?.id) ridMap[r.id] = result.id
   })
