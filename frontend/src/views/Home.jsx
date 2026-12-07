@@ -12,7 +12,7 @@ import { fmtNum, fmtSigned, fmtVol, NBSP, durPart, exCount } from '../lib/format
 import { fmtDate, todayISO, isoOf, weekKey, mondayIndexOf, DAYS, workoutTimestamp } from '../lib/dates.js'
 import { exLine } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 import { muscleName } from '../lib/muscles.js'
 import { loadOfRoutine, loadOfActive, rankOf } from '../lib/muscle-load.js'
 import { selectFatigue } from '../lib/stats-selectors.js'
@@ -106,7 +106,7 @@ export default function Home() {
   const heroStatus = S.active ? 'active' : (routine ? (doneToday ? 'done' : 'scheduled') : 'rest')
   const heroName = S.active ? S.active.name : (routine ? routine.name : t('Rest day'))
   const heroFit = fitName(heroName, NAME_LAYOUTS.hero)
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const heroLoad = S.active ? loadOfActive(S.active, catalogue) : routine ? loadOfRoutine(routine, catalogue) : null
   const heroMuscles = heroLoad ? muscleNames(heroLoad) : ''
 

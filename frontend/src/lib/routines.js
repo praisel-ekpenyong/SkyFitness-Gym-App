@@ -5,7 +5,7 @@ import { uid } from './format.js'
 import { DEFAULT_GLYPH } from './glyphs.js'
 import { t } from './i18n.js'
 import { syncRoutineFromWorkout } from './routine-sync.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Routine} Routine */
@@ -73,7 +73,7 @@ function create(S, command) {
 function importRoutine(S, command) {
   if (!S || !Array.isArray(S.routines)) return refused()
   const src = command.routine || {}
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const ex = (Array.isArray(src.ex) ? src.ex : []).map(e => routineRow(e.id ?? '', catalogue, e))
   /** @type {Routine} */
   const routine = {
@@ -152,7 +152,7 @@ function routineRow(exId, catalogue, rawTarget) {
 function addExercise(S, command) {
   const r = findRoutine(S, command.routineId)
   const exId = command.exId || ''
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   if (!r || !catalogue.has(exId)) return refused()
   const entry = routineRow(exId, catalogue, command.target)
   r.ex ??= []
@@ -223,7 +223,7 @@ function replaceExercise(S, command) {
   const idx = command.index
   if (typeof idx !== 'number' || idx < 0 || idx >= r.ex.length) return refused()
 
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const exId = replaceableExId(command.exId, r.ex[idx]?.id, catalogue)
   if (!exId) return refused()
 
