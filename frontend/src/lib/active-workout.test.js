@@ -1556,7 +1556,13 @@ describe('activeEntriesView', () => {
       { id: 'ex-cardio', target: { id: 'ex-cardio', mode: 'cardio', min: 20, speed: 8 }, sets: [{ id: 2, min: 20, speed: 8, done: false }] },
     ])
     S.workouts = [
-      { d: '2026-08-10', entries: [{ id: '0001', target: { mode: 'time', sec: 45 }, sets: [{ w: 10, sec: 45, done: true }] }] },
+      {
+        d: '2026-08-10',
+        entries: [
+          { id: '0001', target: { mode: 'time', sec: 45 }, sets: [{ w: 10, sec: 45, done: true }] },
+          { id: 'ex-cardio', target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ w: 15, min: 20, speed: 8, done: true }] },
+        ],
+      },
     ]
     const [timed, cardio] = activeEntriesView(S)
     expect(timed.mode).toBe('time')
@@ -1569,7 +1575,7 @@ describe('activeEntriesView', () => {
     expect(cardio.columns.col1.f).toBe('min')
     expect(cardio.columns.col2?.f).toBe('speed')
     expect(cardio.best).toBe(0)
-    expect(cardio.last).toBeNull()
+    expect(cardio.last?.d).toBe('2026-08-10')
     expect(cardio.reading?.id).toBe('ex-cardio')
   })
 
