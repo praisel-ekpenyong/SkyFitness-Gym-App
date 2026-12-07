@@ -1,6 +1,8 @@
 
 /** @typedef {import('./types.js').Profile} Profile */
 
+import { effectiveRoutineId, hasEffectiveOverride } from './history.js'
+
 export const REST = 'rest'
 
 /** @param {unknown} day @returns {day is number} */
@@ -63,9 +65,22 @@ export function detachRoutine(s, routineId) {
  * @param {{ trained?: boolean, effId?: string | null, ovr?: boolean }} status
  * @returns {'done' | 'ovr' | 'plan' | ''}
  */
-export function dayStatus({ trained, effId, ovr }) {
+function dayStatus({ trained, effId, ovr }) {
   if (trained) return 'done'
   if (ovr && effId) return 'ovr'
   if (effId) return 'plan'
   return ''
+}
+
+/**
+ * One reading of a calendar day: its marker status, the effective Routine id and whether a Day override applies.
+ * @param {Profile | null | undefined} S
+ * @param {string} iso
+ * @returns {{ status: 'done' | 'ovr' | 'plan' | '', effId: string | null, ovr: boolean }}
+ */
+export function dayReading(S, iso) {
+  const effId = effectiveRoutineId(S, iso)
+  const ovr = hasEffectiveOverride(S, iso)
+  const trained = (S?.workouts || []).some(w => w.d === iso)
+  return { status: dayStatus({ trained, effId, ovr }), effId, ovr }
 }
