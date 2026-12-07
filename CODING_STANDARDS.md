@@ -597,7 +597,7 @@ selector. Exception: an array built in the same function.
 **Why:** `lib/strength-exercises.js` (line 56) and `lib/profile/workouts.js`
 (line 24) sort in place.
 **Runs:** oxlint `unicorn/no-array-sort` and `unicorn/no-array-reverse` at error.
-<!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->20 hits in 12 files<!-- /ratchet --> and
+<!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->19 hits in 11 files<!-- /ratchet --> and
 <!-- ratchet: lint-baseline.json#unicorn/no-array-reverse -->5 hits in 4 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may
 only fall. None were autofixed.
 
@@ -772,10 +772,10 @@ the rule is stated; the other sections point here.
 **Why:** a default hides the clock from every caller that omits it, and tests run
 on wall time without saying so. `streakOf(S, today = Date.now())` even names a
 millisecond value `today`. Seven reads sat outside the two owners: four were
-defaults (`lib/active-finish.js`, `lib/history.js`, `lib/streak.js`,
-`lib/profile/normalize.js`), one a bare `Date.now()` inside a filter
-(`lib/effort.js`). Those five are fixed: the caller passes `now`. Two remain in
-`lib/active-finish.js` and `lib/active-session.js`, baselined.
+defaults (in `lib/active-finish.js`, `lib/profile/normalize.js`, and the
+then-separate streak and history modules), one a bare `Date.now()` inside a
+filter (`lib/effort.js`). Those five are fixed: the caller passes `now`. Two
+remain in `lib/active-finish.js` and `lib/active-session.js`, baselined.
 **Runs:** oxlint `eslint/no-restricted-properties` (`Date.now`), in an
 `overrides` block for `src/lib/**` with the two owner files and tests excluded,
 and ESLint `no-restricted-syntax`
