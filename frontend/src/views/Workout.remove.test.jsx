@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { entry, resetViewTestState, renderWorkout, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
+import { topSheet } from '../test/sheet-host.jsx'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
@@ -69,6 +71,29 @@ describe('removing an exercise from the screen', () => {
   it('hides the remove control for an empty freestyle session', () => {
     view = renderWorkout([])
     expect(removeButton()).toBeUndefined()
+  })
+
+  it('asks which Entry to remove from a superset, then confirms with the performed-sets warning', () => {
+    view = renderWorkoutApp([
+      { ...entry('1001', [{ w: 0, r: 1, done: true }]), sg: 'g1' },
+      { ...entry('1002'), sg: 'g1' },
+    ])
+
+    const remove = removeButton()
+    act(() => { remove.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+
+    const chooser = topSheet()
+    expect(chooser.textContent).toContain('Which exercise in this superset do you want to remove?')
+    expect(within(chooser).getByRole('button', { name: 'band single leg split squat' })).toBeTruthy()
+
+    act(() => { within(chooser).getByRole('button', { name: 'band single leg split squat' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+
+    const dialog = document.querySelector('[role="alertdialog"]')
+    expect(dialog.textContent).toContain('The sets you logged for this exercise in this session will be lost.')
+    expect(useStore.getState().S.active.entries).toHaveLength(2)
+
+    act(() => { [...dialog.querySelectorAll('button')].find(b => b.textContent.trim() === 'Remove').dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual(['1002'])
   })
 })
 
