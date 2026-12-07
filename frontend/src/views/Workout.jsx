@@ -27,6 +27,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import { plannedMode, isWarmupRow, columnsFor, isPerSide, sideReps } from '../lib/set-row.js'
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
+import { prescriptionRecordOf } from '../lib/prescription-record.js'
 import { primaryMuscleName } from '../lib/muscles.js'
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
@@ -78,7 +79,8 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const timed = mode === 'time'
   const last = lastSession(S, entry.id)
   const best = cardio ? 0 : bestOf(S, entry.id)
-  const plan = entry.plan
+  const prescription = prescriptionRecordOf(entry)
+  const why = prescription && 'why' in prescription ? prescription.why : null
   const cfg = { ...(entry.target || {}), id: entry.id }
   const { col1, col2, col3 } = columnsFor(entry, catalogue, { unit: S.unit, effort: effortOf(S) })
 
@@ -150,9 +152,9 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
       </div>
     </div>
     {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.d)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
-    {plan && plan.why && plan.kind !== 'off' && <div className={'progline' + progressClass(plan)}>
-      <Icon name={prescriptionIcon(plan, { workoutView: true })} />
-      <span>{t(...plan.why)}</span>
+    {prescription && why && prescription.kind !== 'off' && <div className={'progline' + progressClass(prescription)}>
+      <Icon name={prescriptionIcon(prescription, { workoutView: true })} />
+      <span>{t(...why)}</span>
     </div>}
     {entry.notes && (
       <div className="exnote" role="button" tabIndex={0} aria-label={t('Edit note')} onClick={() => exerciseNoteSheet(entryIdx)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') exerciseNoteSheet(entryIdx) }}>

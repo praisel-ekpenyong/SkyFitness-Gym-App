@@ -7,6 +7,7 @@ import { t } from './i18n.js'
 import { cleanupSg } from './supersetFlow.js'
 import { catalogueOf } from './catalogue.js'
 import { profileUnit } from './units.js'
+import { writePrescriptionRecord } from './prescription-record.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
@@ -19,14 +20,14 @@ import { profileUnit } from './units.js'
  * @param {Profile} S
  * @param {Target} cfg
  * @param {string | null | undefined} routineId
- * @param {Prescription} plan
+ * @param {Prescription} prescription
  * @param {import('./progression.js').Slot} slot
  * @returns {SetRow[]}
  */
-function seedSets(S, cfg, routineId, plan, slot) {
+function seedSets(S, cfg, routineId, prescription, slot) {
   return buildSets(S, cfg, {
     routineId,
-    seedWeightOnly: plan.kind === 'first',
+    seedWeightOnly: prescription.kind === 'first',
     pick: prefillPick(S, cfg, routineId, slot),
   })
 }
@@ -43,12 +44,12 @@ export function createActiveSession(S, routineId, bw) {
   const targets = routine ? routine.ex : []
   const entries = targets.map((cfg, index) => {
     const slot = { targets, index }
-    const plan = nextPrescription(S, cfg, routine, slot)
-    const sets = applyPrescription(seedSets(S, cfg, routine?.id, plan, slot), plan).map(withSetId)
+    const prescription = nextPrescription(S, cfg, routine, slot)
+    const sets = applyPrescription(seedSets(S, cfg, routine?.id, prescription, slot), prescription).map(withSetId)
     /** @type {Target} */
     const target = { ...cfg }
     /** @type {Entry} */
-    const entry = { id: cfg.id ?? '', sg: cfg.sg, target, plan, sets }
+    const entry = writePrescriptionRecord({ id: cfg.id ?? '', sg: cfg.sg, target, sets }, prescription)
     const note = cleanNote(cfg.notes)
     if (note) {
       entry.notes = note
@@ -120,15 +121,15 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   const freestyle = !S?.active?.routineId
   const full = { ...defaultConfig(exId, catalogueOf(S?.customEx)), ...targetCfg, id: exId }
   const slot = activeSlot(S, { ...targetCfg, id: exId }, index)
-  const plan = freestyle ? null : nextPrescription(S, full, routine, slot)
-  const baseSets = plan
-    ? seedSets(S, full, S?.active?.routineId, plan, slot)
+  const prescription = freestyle ? null : nextPrescription(S, full, routine, slot)
+  const baseSets = prescription
+    ? seedSets(S, full, S?.active?.routineId, prescription, slot)
     : buildSets(S, full, { preferLast: true, pick: prefillPick(S, full, null, slot) })
-  const sets = (freestyle ? baseSets : applyPrescription(baseSets, plan)).map(withSetId)
+  const sets = (freestyle ? baseSets : applyPrescription(baseSets, prescription)).map(withSetId)
   /** @type {Partial<Target>} */
   const target = { ...targetCfg }
   /** @type {Entry} */
-  const entry = { id: exId, target, plan, sets }
+  const entry = writePrescriptionRecord({ id: exId, target, sets }, prescription)
   const note = cleanNote(targetCfg.notes)
   if (note) {
     entry.notes = note

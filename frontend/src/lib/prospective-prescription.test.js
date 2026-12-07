@@ -63,7 +63,7 @@ describe('readProspectivePrescription', () => {
 
     expect(reading.prescription.kind).toBe('up')
     expect(reading.prescription.weight).toBe(62.5)
-    expect(reading.plan).toEqual({ kind: 'up', weight: 62.5 })
+    expect(reading.prescriptionRecord).toEqual({ kind: 'up', weight: 62.5 })
     expect(reading.step).toBe(2.5)
   })
 
@@ -127,8 +127,8 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     const workout = finishActive(S)
 
-    expect(reading.plan(0)).toEqual({ kind: 'up', weight: 62.5 })
-    expect(workout.entries[0].plan).toEqual(reading.plan(0))
+    expect(reading.prescriptionRecord(0)).toEqual({ kind: 'up', weight: 62.5 })
+    expect(workout.entries[0].plan).toEqual(reading.prescriptionRecord(0))
   })
 
   it('records a Deload consistently with the reading', () => {
@@ -143,8 +143,8 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     const workout = finishActive(S)
 
-    expect(reading.plan(0).kind).toBe('deload')
-    expect(workout.entries[0].plan).toEqual(reading.plan(0))
+    expect(reading.prescriptionRecord(0).kind).toBe('deload')
+    expect(workout.entries[0].plan).toEqual(reading.prescriptionRecord(0))
   })
 
   it('reads the finished Workout by id and the Active unit for the summary', () => {
