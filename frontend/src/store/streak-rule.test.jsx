@@ -5,7 +5,7 @@ import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
 import { restoreFromBackup, resetProfile } from './restore.js'
 import { buildPlanBundle } from '../lib/plan-share.js'
-import { streakOf } from '../lib/streak.js'
+import { streakReading } from '../lib/schedule.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -44,12 +44,12 @@ describe('legacy streakRule', () => {
     const workouts = ['2026-06-01', '2026-06-08', '2026-06-22'].map(trained)
     const today = new Date(2026, 5, 24, 12).getTime()
     restoreFromBackup({ ...cloneDef(), workouts, routines: [] })
-    const plain = streakOf(useStore.getState().S, today)
+    const plain = streakReading(useStore.getState().S, today)
 
     restoreFromBackup({ ...cloneDef(), workouts, routines: [], streakRule: 'generous' })
     const S = useStore.getState().S
     expect(S.streakRule).toBe('generous')
-    expect(streakOf(S, today)).toEqual(plain)
+    expect(streakReading(S, today)).toEqual(plain)
     appStorage.flush()
     expect(JSON.parse(localStorage.getItem(LOCAL_KEY)).streakRule).toBe('generous')
   })

@@ -50,3 +50,4 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0038](0038-custom-exercises-live-only-in-the-profiles-catalogue.md) | Custom exercises live only in the Profile's catalogue | Accepted |
 | [0039](0039-workout-imports-preserve-same-day-sessions.md) | Workout imports preserve distinct same-day sessions | Accepted |
 | [0040](0040-one-muscle-attribution.md) | One muscle attribution for every reading | Accepted |
+| [0041](0041-the-week-reading.md) | The Week reading is one module behind four readings | Accepted |
