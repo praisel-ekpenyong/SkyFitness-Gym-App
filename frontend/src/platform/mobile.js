@@ -43,57 +43,40 @@ function reminderNotifications(S) {
   }))
 }
 
-/**
- * Builds an isolated reminder syncer with its own debounce key.
- * @returns {(S: Profile, interactive?: boolean) => Promise<boolean>}
- */
-export function createReminderSync() {
-  let scheduledKey = null
-
-  /**
-   * Schedules the weekly workout-day reminders on native builds. Web builds never call it: the Capacitor
-   * web plugin cannot schedule a repeating notification and would show every one of them at once.
-   * @param {Profile} S - The Profile.
-   * @param {boolean} [interactive=false] - True when the lifter just switched the reminder on, so permission may be asked.
-   * @returns {Promise<boolean>} False when permission is missing or scheduling failed.
-   */
-  return async function syncReminder(S, interactive = false) {
-    const notifications = reminderNotifications(S)
-    const key = JSON.stringify(notifications)
-    if (!interactive && key === scheduledKey) return true
-    scheduledKey = null
-    try {
-      const { LocalNotifications } = await import('@capacitor/local-notifications')
-      await LocalNotifications.cancel({ notifications: [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: 100 + d })) }).catch(() => {})
-      if (!notifications) { scheduledKey = key; return true }
-      let perm = await LocalNotifications.checkPermissions()
-      if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()
-      if (perm.display !== 'granted') return false
-      if (notifications.length) await LocalNotifications.schedule({ notifications })
-      scheduledKey = key
-      return true
-    } catch (e) { return false }
-  }
-}
-
-export const syncReminder = createReminderSync()
+let scheduledKey = null
 
 /**
- * Storage sink factory that mirrors snapshots to the app's private file and keeps workout reminders synced;
- * rejects only when the file write fails. Tests inject an isolated syncer.
- * @param {(S: Profile, interactive?: boolean) => Promise<boolean>} [sync]
+ * Schedules the weekly workout-day reminders on native builds. Web builds never call it: the Capacitor
+ * web plugin cannot schedule a repeating notification and would show every one of them at once.
+ * @param {Profile} S - The Profile.
+ * @param {boolean} [interactive=false] - True when the lifter just switched the reminder on, so permission may be asked.
+ * @returns {Promise<boolean>} False when permission is missing or scheduling failed.
  */
-export function createNativeSink(sync = syncReminder) {
-  return {
-    id: 'native',
-    async write(state) {
-      const [saved] = await Promise.allSettled([nativeSave(state), sync(state)])
-      if (saved.status === 'rejected') throw saved.reason
-    },
-  }
+export async function syncReminder(S, interactive = false) {
+  const notifications = reminderNotifications(S)
+  const key = JSON.stringify(notifications)
+  if (!interactive && key === scheduledKey) return true
+  scheduledKey = null
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications')
+    await LocalNotifications.cancel({ notifications: [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: 100 + d })) }).catch(() => {})
+    if (!notifications) { scheduledKey = key; return true }
+    let perm = await LocalNotifications.checkPermissions()
+    if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()
+    if (perm.display !== 'granted') return false
+    if (notifications.length) await LocalNotifications.schedule({ notifications })
+    scheduledKey = key
+    return true
+  } catch (e) { return false }
 }
 
-export const nativeSink = createNativeSink()
+export const nativeSink = {
+  id: 'native',
+  async write(state) {
+    const [saved] = await Promise.allSettled([nativeSave(state), syncReminder(state)])
+    if (saved.status === 'rejected') throw saved.reason
+  },
+}
 
 export async function shareExport(json, filename) {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
