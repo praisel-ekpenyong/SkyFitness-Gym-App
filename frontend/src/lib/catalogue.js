@@ -81,6 +81,14 @@ export function catalogueOf(customEx) {
 }
 
 /**
+ * The exercises Sky knows for a Profile. The one way for app code to read the Catalogue, so callers
+ * never name where it comes from.
+ * @param {{ customEx?: CustomExercise[] } | null | undefined} profile - A Profile; nullish, or one without a custom list, means none.
+ * @returns {Catalogue}
+ */
+export const catalogueOfProfile = profile => catalogueOf(Array.isArray(profile?.customEx) ? profile.customEx : null)
+
+/**
  * The exercise an Entry (or exercise-like object) stands for: the catalogue's, else the Entry's
  * embedded exercise, else the Entry itself.
  * @param {Entry | Partial<Entry> | CustomExercise | Target | null | undefined} entry

@@ -5,7 +5,7 @@ import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
 import { todayISO } from './dates.js'
 import { t } from './i18n.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { profileUnit } from './units.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -112,7 +112,7 @@ function activeSlot(S, target, index) {
 export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   const routine = S?.active?.routineId ? (S.routines || []).find(r => r.id === S.active?.routineId) : null
   const freestyle = !S?.active?.routineId
-  const full = { ...defaultConfig(exId, catalogueOf(S?.customEx)), ...targetCfg, id: exId }
+  const full = { ...defaultConfig(exId, catalogueOfProfile(S)), ...targetCfg, id: exId }
   const slot = activeSlot(S, { ...targetCfg, id: exId }, index)
   const prescription = freestyle ? null : nextPrescription(S, full, routine, slot)
   const baseSets = prescription
