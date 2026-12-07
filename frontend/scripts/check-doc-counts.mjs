@@ -46,7 +46,7 @@ function expectedOf(source, key, data) {
     return { hits: data[key].count, files: 1, scalar: false }
   }
   if (source === 'test-only-exports-baseline.json') {
-    const entries = Object.values(data).filter(Array.isArray)
+    const entries = Object.values(data.testOnly ?? {}).filter(Array.isArray)
     if (!entries.length) return null
     return { hits: entries.reduce((n, list) => n + list.length, 0), files: entries.length, scalar: false }
   }

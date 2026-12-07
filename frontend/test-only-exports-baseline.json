@@ -1,89 +1,167 @@
 {
-  "src/lib/active-finish.js": [
-    "buildCompletedWorkout"
-  ],
-  "src/lib/catalogue-query.js": [
-    "scoreExerciseMatch"
-  ],
-  "src/lib/dates.js": [
-    "mondayIndexOf"
-  ],
-  "src/lib/effort.js": [
-    "MIN_RATED"
-  ],
-  "src/lib/env.js": [
-    "validateEnv"
-  ],
-  "src/lib/exercise-search.js": [
-    "SEARCH_STOP_WORDS"
-  ],
-  "src/lib/exercises.js": [
-    "BODYPARTS",
-    "CATALOGUE_CURATIONS"
-  ],
-  "src/lib/import-csv.js": [
-    "matchExercise",
-    "parseBodyweight",
-    "parseWorkoutCSV"
-  ],
-  "src/lib/muscles.js": [
-    "loadOf",
-    "musclesOf"
-  ],
-  "src/lib/name-fit.js": [
-    "NAME_MEDIA"
-  ],
-  "src/lib/onerm.js": [
-    "FORMULAS"
-  ],
-  "src/lib/plans/hypertrophy-5day.js": [
-    "REST_COMPOUND",
-    "hypertrophyPlanBundle"
-  ],
-  "src/lib/plans/scenarios.js": [
-    "entriesOf",
-    "generateHistory"
-  ],
-  "src/lib/plates.js": [
-    "BAR_WEIGHT"
-  ],
-  "src/lib/profile/fields.js": [
-    "PROFILE_CLEAN"
-  ],
-  "src/lib/profile/index.js": [
-    "RESTORE_TOP_KEYS",
-    "SCHEMA_VERSION",
-    "admit"
-  ],
-  "src/lib/progression.js": [
-    "DELOAD_AFTER",
-    "MIN_TIME_SEC",
-    "evaluateWorkoutProgression",
-    "reduceLoad",
-    "workoutsFor",
-    "stallCount"
-  ],
-  "src/lib/recovery.js": [
-    "FATIGUE_HALF_LIFE_MS",
-    "FATIGUE_MIN_REF_FLOOR",
-    "FATIGUE_MIN_WORKOUTS",
-    "FATIGUE_REF_VOLUME",
-    "detrainedMuscles",
-    "fatiguedMuscles"
-  ],
-  "src/lib/schedule.js": [
-    "clearDayOverride"
-  ],
-  "src/lib/starter.js": [
-    "starterRoutines"
-  ],
-  "src/lib/strength-exercises.js": [
-    "primaryMuscleOf"
-  ],
-  "src/lib/training-log.js": [
-    "records"
-  ],
-  "src/lib/units.js": [
-    "convertIncrement"
-  ]
+  "testOnly": {
+    "src/lib/active-finish.js": [
+      "buildCompletedWorkout"
+    ],
+    "src/lib/catalogue-query.js": [
+      "scoreExerciseMatch"
+    ],
+    "src/lib/dates.js": [
+      "mondayIndexOf"
+    ],
+    "src/lib/effort.js": [
+      "MIN_RATED"
+    ],
+    "src/lib/env.js": [
+      "validateEnv"
+    ],
+    "src/lib/exercise-search.js": [
+      "SEARCH_STOP_WORDS"
+    ],
+    "src/lib/exercises.js": [
+      "BODYPARTS",
+      "CATALOGUE_CURATIONS"
+    ],
+    "src/lib/import-csv.js": [
+      "matchExercise",
+      "parseBodyweight",
+      "parseWorkoutCSV"
+    ],
+    "src/lib/muscles.js": [
+      "loadOf",
+      "musclesOf"
+    ],
+    "src/lib/name-fit.js": [
+      "NAME_MEDIA"
+    ],
+    "src/lib/onerm.js": [
+      "FORMULAS"
+    ],
+    "src/lib/plans/hypertrophy-5day.js": [
+      "REST_COMPOUND",
+      "hypertrophyPlanBundle"
+    ],
+    "src/lib/plans/scenarios.js": [
+      "entriesOf",
+      "generateHistory"
+    ],
+    "src/lib/plates.js": [
+      "BAR_WEIGHT"
+    ],
+    "src/lib/profile/fields.js": [
+      "PROFILE_CLEAN"
+    ],
+    "src/lib/profile/index.js": [
+      "RESTORE_TOP_KEYS",
+      "SCHEMA_VERSION",
+      "admit"
+    ],
+    "src/lib/progression.js": [
+      "DELOAD_AFTER",
+      "MIN_TIME_SEC",
+      "evaluateWorkoutProgression",
+      "reduceLoad",
+      "stallCount",
+      "workoutsFor"
+    ],
+    "src/lib/recovery.js": [
+      "FATIGUE_HALF_LIFE_MS",
+      "FATIGUE_MIN_REF_FLOOR",
+      "FATIGUE_MIN_WORKOUTS",
+      "FATIGUE_REF_VOLUME",
+      "detrainedMuscles",
+      "fatiguedMuscles"
+    ],
+    "src/lib/schedule.js": [
+      "clearDayOverride"
+    ],
+    "src/lib/starter.js": [
+      "starterRoutines"
+    ],
+    "src/lib/strength-exercises.js": [
+      "primaryMuscleOf"
+    ],
+    "src/lib/training-log.js": [
+      "records"
+    ],
+    "src/lib/units.js": [
+      "convertIncrement"
+    ]
+  },
+  "unimported": {
+    "src/lib/active-session.js": [
+      "buildActiveEntry"
+    ],
+    "src/lib/effort.js": [
+      "BUCKETS"
+    ],
+    "src/lib/env.js": [
+      "env"
+    ],
+    "src/lib/format.js": [
+      "MINUS"
+    ],
+    "src/lib/import-csv.js": [
+      "detectSource",
+      "parseCSV",
+      "parseWhen"
+    ],
+    "src/lib/muscles.js": [
+      "DELT_HEADS",
+      "SHOULDERS",
+      "hasExplicitMuscleMetadata",
+      "isPlainShoulders",
+      "matchesMuscleGroups",
+      "muscleGroupsOf",
+      "normalizeMuscleGroups"
+    ],
+    "src/lib/name-fit.js": [
+      "wordEm"
+    ],
+    "src/lib/onerm.js": [
+      "DEFAULT_FORMULA"
+    ],
+    "src/lib/plans/hypertrophy-5day.js": [
+      "REST_ISO"
+    ],
+    "src/lib/plans/seed.js": [
+      "SEED_PLANS"
+    ],
+    "src/lib/profile/upgrades.js": [
+      "UPGRADES"
+    ],
+    "src/lib/recap.js": [
+      "prevMonthKey"
+    ],
+    "src/lib/recovery-view.js": [
+      "FATIGUE_STATES",
+      "fatigueStateOf"
+    ],
+    "src/lib/recovery.js": [
+      "BODYWEIGHT_REF_LOAD",
+      "CARDIO_TONNAGE_PER_MIN"
+    ],
+    "src/lib/routine-sync.js": [
+      "detectStructuralChanges",
+      "detectSupersetChanges"
+    ],
+    "src/lib/sex.js": [
+      "SEXES"
+    ],
+    "src/lib/shoulder-heads.js": [
+      "ASSIST_DELT_HEAD_BY_TARGET",
+      "ASSIST_DELT_HEAD_IDS",
+      "DEFAULT_ASSIST_DELT_HEAD",
+      "PRIMARY_DELT_HEAD_IDS"
+    ],
+    "src/lib/strength-level.js": [
+      "STRENGTH_STANDARDS"
+    ],
+    "src/lib/supersetFlow.js": [
+      "groupOf"
+    ],
+    "src/lib/units.js": [
+      "LB_TO_KG"
+    ]
+  }
 }
