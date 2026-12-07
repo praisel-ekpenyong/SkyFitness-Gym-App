@@ -1,6 +1,7 @@
 
 import { bodypartForMuscle } from './muscles.js'
 import { actRoutine } from './routines.js'
+import { customExRecord } from './custom-ex-record.js'
 import { uid } from './format.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -53,6 +54,6 @@ export function upsertCustomEx(S, draft) {
     return draft.id
   }
   const id = 'c' + uid()
-  S.customEx = [...(S.customEx || []), { id, n: draft.n, bp, tg: draft.tg, sm: draft.sm, desc: draft.desc, eq: 'custom', custom: true }]
+  S.customEx = [...(S.customEx || []), customExRecord({ id, n: draft.n, bp, tg: draft.tg, sm: draft.sm, desc: draft.desc })]
   return id
 }

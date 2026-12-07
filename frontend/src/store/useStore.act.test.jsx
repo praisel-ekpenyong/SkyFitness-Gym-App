@@ -43,9 +43,24 @@ describe('store.act runs the effects', () => {
     withActive([entry('a', [work(), work()])])
     useUI.getState().startRest(60, () => true)
     useStore.getState().act({ type: 'toggle', entry: 0, set: 0 })
-    const last = useStore.getState().act({ type: 'toggle', entry: 0, set: 1 })
+    const last = useStore.getState().act({ type: 'toggle', entry: 0, set: 1 }, () => {})
     expect(last.effects.map(e => e.type)).toContain('open-finish')
     expect(useUI.getState().timer).toBe(null)
+  })
+
+  it('throws naming open-finish when the last set is ticked without a sender', () => {
+    withActive([entry('a', [work()])])
+    expect(() => useStore.getState().act({ type: 'toggle', entry: 0, set: 0 })).toThrow(/open-finish/)
+  })
+
+  it('still runs the commands that cannot produce open-finish without a sender', () => {
+    withActive([entry('a', [work(true)])])
+    const act = c => useStore.getState().act(c)
+    expect(() => act({ type: 'note', entry: 0, text: 'x' })).not.toThrow()
+    expect(() => act({ type: 'finish' })).not.toThrow()
+    useStore.setState({ S: { ...DEF, active: null } })
+    expect(() => act({ type: 'begin', name: 'Push', entries: [entry('a', [work()])] })).not.toThrow()
+    expect(() => act({ type: 'discard' })).not.toThrow()
   })
 
   it('shows a notice as a toast', () => {
