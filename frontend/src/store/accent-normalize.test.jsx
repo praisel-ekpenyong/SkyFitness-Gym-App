@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, createStore } from './useStore.js'
-import { fakeStorage } from '../test/fake-storage.js'
+import { useStore, createStore, appStorage } from './useStore.js'
+import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
 import { useUI } from './useUI.js'
-import { flush, LOCAL_KEY } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -18,11 +17,11 @@ beforeEach(() => {
   useStore.getState().replaceState(cloneDef())
   useStore.setState({ storageBlocked: false, ready: false })
   useUI.setState({ toastMsg: '' })
-  flush()
+  appStorage.flush()
 })
 
 afterEach(() => {
-  flush()
+  appStorage.flush()
 })
 
 describe('a retired accent reads as lime', () => {

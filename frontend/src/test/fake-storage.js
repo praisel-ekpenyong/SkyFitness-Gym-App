@@ -1,5 +1,8 @@
 import { createStorage } from '../platform/storage.js'
 
+/** The localStorage key a saved Profile lives under. A literal on purpose: renaming it would strand every lifter's saved log. */
+export const LOCAL_KEY = 'gym_state_v1'
+
 /**
  * A storage over one fake mirror, so a test owns its sink and shares no storage state with other tests.
  * @param {{ read?: () => Promise<any> }} [options] - What the mirror reads back at boot; nothing by default.

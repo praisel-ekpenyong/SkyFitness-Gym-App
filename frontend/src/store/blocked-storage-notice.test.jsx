@@ -12,7 +12,7 @@ vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-m
 vi.mock('../platform/storage.js', async orig => {
   const actual = await orig()
   const denied = () => { throw new DOMException('denied', 'SecurityError') }
-  return { ...actual, storage: actual.createStorage({ sinks: [], localWrite: denied }) }
+  return { ...actual, createStorage: () => actual.createStorage({ sinks: [], localWrite: denied }) }
 })
 
 beforeEach(() => {

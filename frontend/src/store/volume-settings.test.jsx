@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore, appStorage } from './useStore.js'
+import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
 import { useUI } from './useUI.js'
-import { flush, LOCAL_KEY } from '../platform/storage.js'
 import { selectStatsOverview } from '../lib/stats-selectors.js'
 import { switchTrainingStyle, setVolumeRange } from '../lib/volume-ranges.js'
 import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
@@ -26,11 +26,11 @@ beforeEach(() => {
   localStorage.clear()
   useStore.getState().replaceState(cloneDef())
   useUI.setState({ toastMsg: '' })
-  flush()
+  appStorage.flush()
 })
 
 afterEach(() => {
-  flush()
+  appStorage.flush()
 })
 
 describe('volume settings travel with the Profile', () => {
@@ -50,7 +50,7 @@ describe('volume settings travel with the Profile', () => {
     expect(ranges()).toEqual(before)
     expect(ranges().chest).toEqual({ range: [6, 12], edited: true })
     expect(ranges().lats).toEqual({ range: [14, 26], edited: false })
-    flush()
+    appStorage.flush()
     const persisted = JSON.parse(localStorage.getItem(LOCAL_KEY))
     expect(persisted.trainingStyle).toBe('high')
     expect(persisted.volumeRanges).toEqual({ chest: [6, 12] })
