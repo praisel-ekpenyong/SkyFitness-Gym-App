@@ -40,7 +40,7 @@ const scenes = {
     await p.locator('.tile').nth(3).click(); await snap(p,'sheet-bw',false); await p.keyboard.press('Escape'); await p.waitForTimeout(250)
     await go(p,'/plan/r/push',800); await p.locator('.list .item').first().click(); await p.waitForTimeout(500); await snap(p,'sheet-config',false); await c.close() },
   async variants(){ const v=JSON.parse(JSON.stringify(seed)); v.effort='rir';
-    v.routines.push({id:'mix',name:'Upper Body Hypertrophy',emoji:'arm',ex:[{id:'0025',sets:3,reps:8,weight:60,sg:'a'},{id:'0027',sets:3,reps:8,weight:50,sg:'a'},{id:'0662',sets:3,reps:12,weight:0},{id:'3544',sets:3,mode:'time',sec:45,weight:0,bodyweight:true},{id:'3672',sets:1,min:20,speed:9}]}); v.week[1]='mix'
+    v.routines.push({id:'mix',name:'Upper Body Hypertrophy',icon:'arm',ex:[{id:'0025',sets:3,reps:8,weight:60,sg:'a'},{id:'0027',sets:3,reps:8,weight:50,sg:'a'},{id:'0662',sets:3,reps:12,weight:0},{id:'3544',sets:3,mode:'time',sec:45,weight:0,bodyweight:true},{id:'3672',sets:1,min:20,speed:9}]}); v.week[1]='mix'
     const {c,p}=await ctx(v); await go(p,'/home',800); await snap(p,'long-name',false)
     await go(p,'/plan',800); await p.locator('.rt-list').scrollIntoViewIfNeeded(); await snap(p,'long-name-plan',false); await go(p,'/home',800)
     await clickT(p,/Start workout/); await p.waitForTimeout(300); await clickT(p,/Save (&|and) start workout/); await p.waitForTimeout(900); await snap(p,'superset')

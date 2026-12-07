@@ -44,7 +44,7 @@ function StartChooser() {
     {others.length > 0 && <><h2 className="sec">{t('Other routines')}</h2>
       <div className="list">{others.map(r => <div key={r.id} className="item pad" role="button" tabIndex={0} onClick={() => startFlow(r.id)}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startFlow(r.id) } }}>
-        <span className="lrow-i"><Icon name={glyphOf(r.emoji, ICON_NAMES)} /></span>
+        <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
         <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
         <span className="tag">{t('Start')}</span></div>)}</div></>}
     <div className="gap12" />

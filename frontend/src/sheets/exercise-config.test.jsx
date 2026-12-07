@@ -525,7 +525,7 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
 
   let mounts = 0
   async function openEntry(ex, stored) {
-    useStore.getState().update(s => { s.routines = [{ ...s.routines.find(r => r.id === 'r-rt'), id: 'r-rt', name: 'Push', emoji: '💪', ex: [{ id: ex.id, ...stored }] }] })
+    useStore.getState().update(s => { s.routines = [{ ...s.routines.find(r => r.id === 'r-rt'), id: 'r-rt', name: 'Push', icon: '💪', ex: [{ id: ex.id, ...stored }] }] })
     const onSave = cfg => useStore.getState().actRoutine({ type: 'replaceExercise', routineId: 'r-rt', index: 0, exId: ex.id, target: cfg })
     await act(async () => { root.render(<ExConfig key={mounts++} ex={ex} existing={entry()} routine={routine()} onSave={onSave} close={vi.fn()} />) })
   }

@@ -53,15 +53,15 @@ export const seedStorage = (ctx, state) => ctx.addInitScript(s => {
 }, state)
 
 const SPEC = {
-  push: { name: 'Push Day', emoji: 'barbell', ex: [['0025', 4, 8, 80], ['0047', 3, 10, 24], ['0426', 3, 10, 40], ['0334', 3, 12, 10], ['0241', 3, 12, 25], ['0251', 3, 10, 0]] },
-  pull: { name: 'Pull Day', emoji: 'pullup', ex: [['2330', 4, 10, 50], ['0027', 4, 8, 70], ['1323', 3, 10, 45], ['0031', 3, 10, 30], ['0313', 3, 12, 12]] },
-  legs: { name: 'Leg Day', emoji: 'legs', ex: [['0043', 4, 8, 100], ['0085', 3, 10, 80], ['0739', 3, 12, 60], ['0585', 3, 12, 40], ['0586', 3, 12, 35], ['0605', 4, 15, 50]] },
+  push: { name: 'Push Day', icon: 'barbell', ex: [['0025', 4, 8, 80], ['0047', 3, 10, 24], ['0426', 3, 10, 40], ['0334', 3, 12, 10], ['0241', 3, 12, 25], ['0251', 3, 10, 0]] },
+  pull: { name: 'Pull Day', icon: 'pullup', ex: [['2330', 4, 10, 50], ['0027', 4, 8, 70], ['1323', 3, 10, 45], ['0031', 3, 10, 30], ['0313', 3, 12, 12]] },
+  legs: { name: 'Leg Day', icon: 'legs', ex: [['0043', 4, 8, 100], ['0085', 3, 10, 80], ['0739', 3, 12, 60], ['0585', 3, 12, 40], ['0586', 3, 12, 35], ['0605', 4, 15, 50]] },
 }
 const pad = n => String(n).padStart(2, '0')
 const iso = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
 
 export function buildSeed({ today = '2026-11-09', theme = 'dark' } = {}) {
-  const routines = Object.entries(SPEC).map(([id, r]) => ({ id, name: r.name, emoji: r.emoji, prog: 'linear', ex: r.ex.map(([eid, sets, reps, w]) => ({ id: eid, sets, reps, weight: w + 15 })) }))
+  const routines = Object.entries(SPEC).map(([id, r]) => ({ id, name: r.name, icon: r.icon, prog: 'linear', ex: r.ex.map(([eid, sets, reps, w]) => ({ id: eid, sets, reps, weight: w + 15 })) }))
   const base = new Date(todayMs(today)); base.setUTCHours(12, 0, 0, 0)
   const workouts = [], bodyweight = []
   let n = 0

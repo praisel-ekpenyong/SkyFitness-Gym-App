@@ -30,7 +30,7 @@ function DayOverride({ iso, close }) {
       <div className="list">
         {st.routines.map(r => (
           <div key={r.id} className="item" onClick={() => set(r.id)}>
-            <span className="lrow-i"><Icon name={glyphOf(r.emoji, ICON_NAMES)} /></span>
+            <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
             <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
             {effId === r.id && <Icon name="check" />}
           </div>
@@ -67,7 +67,7 @@ function DayAssign({ day, close }) {
         </div>
         {st.routines.map(r => (
           <div key={r.id} className="item" onClick={() => set(r.id)}>
-            <span className="lrow-i"><Icon name={glyphOf(r.emoji, ICON_NAMES)} /></span>
+            <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
             <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
             {st.week[day] === r.id && <Icon name="check" />}
           </div>

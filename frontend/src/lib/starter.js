@@ -13,7 +13,7 @@ const SPEC = [
 
 /** @returns {Partial<Routine>[]} The starter Routines as `import` takes them. */
 const starterRoutines = () =>
-  SPEC.map(([name, emoji, list]) => ({ name, emoji, ex: list.map(([id, sets, reps]) => ({ id, sets, reps, weight: 0 })) }))
+  SPEC.map(([name, icon, list]) => ({ name, icon, ex: list.map(([id, sets, reps]) => ({ id, sets, reps, weight: 0 })) }))
 
 /**
  * @param {Profile} S

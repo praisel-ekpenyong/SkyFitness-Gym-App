@@ -43,7 +43,7 @@ export default function RoutineEdit() {
         <input className="input rt-title d" defaultValue={r.name} aria-label={t('Routine name')} placeholder={t('Routine name')}
           onChange={e => actRoutine({ type: 'rename', routineId: id, name: e.target.value.trim() || t('Routine') })} />
       </div>
-      <button className="btn sm plain hdr-act" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => actRoutine({ type: 'setGlyph', routineId: id, emoji: g }))}><Icon name={glyphOf(r.emoji, ICON_NAMES)} />{t('Icon')}</button>
+      <button className="btn sm plain hdr-act" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.icon, g => actRoutine({ type: 'setGlyph', routineId: id, icon: g }))}><Icon name={glyphOf(r.icon, ICON_NAMES)} />{t('Icon')}</button>
     </div>
 
     {view.entries.length > 0 && (() => {

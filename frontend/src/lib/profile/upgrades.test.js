@@ -199,3 +199,33 @@ describe('the 1 → 2 step: old set keys and the dead exWeights cache', () => {
     expect(out).not.toHaveProperty('exWeights')
   })
 })
+
+describe('the 2 → 3 step: Routine emoji becomes icon', () => {
+  it('moves routine.emoji to routine.icon and removes emoji, preserving legacy emoji values', () => {
+    const raw = {
+      schemaVersion: 2,
+      routines: [
+        { id: 'r1', name: 'Push', emoji: '💪', ex: [] },
+        { id: 'r2', name: 'Pull', emoji: 'pullup', ex: [] },
+      ],
+    }
+    const out = admit(raw)
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION)
+    expect(out.schemaVersion).toBeGreaterThanOrEqual(3)
+    expect(out.routines[0]).toEqual({ id: 'r1', name: 'Push', icon: '💪', ex: [] })
+    expect(out.routines[0]).not.toHaveProperty('emoji')
+    expect(out.routines[1]).toEqual({ id: 'r2', name: 'Pull', icon: 'pullup', ex: [] })
+    expect(out.routines[1]).not.toHaveProperty('emoji')
+    expect(raw.routines[0].emoji).toBe('💪')
+  })
+
+  it('keeps icon when a routine carries both icon and emoji, and removes emoji', () => {
+    const raw = {
+      schemaVersion: 2,
+      routines: [{ id: 'r1', name: 'Push', icon: 'barbell', emoji: '💪', ex: [] }],
+    }
+    const out = admit(raw)
+    expect(out.routines[0]).toEqual({ id: 'r1', name: 'Push', icon: 'barbell', ex: [] })
+    expect(out.routines[0]).not.toHaveProperty('emoji')
+  })
+})
