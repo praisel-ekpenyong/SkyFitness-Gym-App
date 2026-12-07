@@ -1,7 +1,7 @@
 import { plannedMode, makeRow, insertWarmupRow, removeRowAt, cascadeWeight, workSets, isWarmupRow } from './set-row.js'
 import { pairAdjacent, unpairSuperset, canPair } from './supersetFlow.js'
 import { uid } from './format.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { liveActive } from './session-progress.js'
 
 /** @typedef {import('./types.js').SetRow} SetRow */
@@ -77,7 +77,7 @@ export function updateActiveSetField(S, entryIdx, setIdx, field, value) {
 export function addActiveSet(S, entryIdx) {
   const entry = liveActive(S).entries[entryIdx]
   const l = entry.sets[entry.sets.length - 1] || null
-  const m = plannedMode(entry, catalogueOf(S.customEx))
+  const m = plannedMode(entry, catalogueOfProfile(S))
   entry.sets.push(withSetId(makeRow(m, entry.target || {}, { prev: l })))
 }
 
@@ -97,7 +97,7 @@ export function removeActiveSet(S, entryIdx, setIdx = null) {
 /** @param {Profile} S @param {number} entryIdx */
 export function addActiveWarmup(S, entryIdx) {
   const entry = liveActive(S).entries[entryIdx]
-  const m = plannedMode(entry, catalogueOf(S.customEx))
+  const m = plannedMode(entry, catalogueOfProfile(S))
   entry.sets = insertWarmupRow(entry.sets, m, entry.target || {}).map(withSetId)
 }
 
