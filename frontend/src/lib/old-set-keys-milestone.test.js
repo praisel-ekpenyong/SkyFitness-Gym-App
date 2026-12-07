@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { admit } from './profile/admit.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 
@@ -64,8 +64,12 @@ function cues(old) {
 }
 
 describe('Milestone cues from old reps/seconds sets', () => {
-  const fromNew = cues(false)
-  const fromOld = cues(true)
+  /** @type {ReturnType<typeof cues>} */ let fromNew
+  /** @type {ReturnType<typeof cues>} */ let fromOld
+  beforeAll(() => {
+    fromNew = cues(false)
+    fromOld = cues(true)
+  })
 
   it('reads the same cue through admit as the Profile written with r/sec', () => {
     expect(fromOld).toEqual(fromNew)
@@ -74,8 +78,9 @@ describe('Milestone cues from old reps/seconds sets', () => {
   it('does so with real cues, not a pair of nulls', () => {
     // Linear: the last planned Set unlocks the next load.
     expect(fromOld[0][1]).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
-    // Double progression and add-time give a cue for every performed Set read from the renamed keys.
-    expect(fromOld[1].every(c => c !== null)).toBe(true)
+    // Double progression reads its reps from the renamed key; add-time reads its seconds.
+    expect(fromOld[1][0]).toMatchObject({ kind: 'hit', label: '12/12 reps · On track' })
+    expect(fromOld[1][1]).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
     expect(fromOld[2][0]).toMatchObject({ label: '50s hold' })
     expect(fromOld[2][1]).toMatchObject({ label: expect.stringContaining('+5s unlocked next session') })
   })
