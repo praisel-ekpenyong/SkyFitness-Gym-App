@@ -7,7 +7,7 @@ import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
 
 function DisplayNameSheet({ close }) {
-  const st = useStore.getState().S
+  const st = useStore(s => s.S)
   const [v, setV] = useState(st.displayName || '')
   const clean = sanitizeDisplayName(v)
   const canSave = clean !== null
@@ -59,7 +59,7 @@ function ClearFieldButton({ show, label, onClick }) {
 }
 
 function SexSheet({ close }) {
-  const st = useStore.getState().S
+  const st = useStore(s => s.S)
   const choose = value => setProfileField(close, 'sex', value, value ? t('Sex saved') : t('Sex cleared'))
   return (
     <>
@@ -77,7 +77,7 @@ function SexSheet({ close }) {
 export const sexSheet = () => useUI.getState().openSheet(close => <SexSheet close={close} />)
 
 function BirthYearSheet({ close }) {
-  const st = useStore.getState().S
+  const st = useStore(s => s.S)
   const [v, setV] = useState(st.birthYear ? String(st.birthYear) : '')
   const clean = /^\d{4}$/.test(v) ? cleanBirthYear(Number(v), Date.now()) : null
   const future = /^\d{4}$/.test(v) && Number(v) > new Date(Date.now()).getFullYear()

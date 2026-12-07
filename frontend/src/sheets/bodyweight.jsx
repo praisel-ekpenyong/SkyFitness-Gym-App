@@ -116,7 +116,7 @@ export function weighInSheet(opts = {}) {
 }
 
 function GoalSheet({ close }) {
-  const st = useStore.getState().S
+  const st = useStore(s => s.S)
   const latest = latestWeighIn(st)
   const [v, setV] = useState(st.targetW || (latest ? latest.w : 70))
   return (
