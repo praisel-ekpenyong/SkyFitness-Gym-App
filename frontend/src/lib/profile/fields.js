@@ -5,6 +5,7 @@ import { sanitizeUnit } from '../units.js'
 import { ACCENT_KEYS } from '../format.js'
 import { trainingStyleOf, cleanVolumeRanges } from '../volume-ranges.js'
 import { DEF } from './def.js'
+import { sanitizeDisplayName } from './display-name.js'
 
 /** @typedef {import('../types.js').Profile} Profile */
 
@@ -27,7 +28,7 @@ export const PROFILE_CLEAN = {
   restSec: value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEF.restSec),
   theme: value => (value === 'light' ? 'light' : DEF.theme),
   accent: value => (typeof value === 'string' && ACCENT_KEYS.includes(value) ? value : DEF.accent),
-  displayName: value => (typeof value === 'string' ? value : null),
+  displayName: value => (typeof value === 'string' ? sanitizeDisplayName(value) : null),
   sex: value => cleanSex(value),
   birthYear: (value, now) => cleanBirthYear(value, now),
   trainingStyle: value => trainingStyleOf({ trainingStyle: value }),

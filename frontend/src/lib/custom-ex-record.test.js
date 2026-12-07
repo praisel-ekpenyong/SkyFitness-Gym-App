@@ -21,7 +21,7 @@ describe('customExRecord', () => {
 
 describe('Plan file round trip', () => {
   it('keeps every Custom exercise field, eq and custom included', () => {
-    const original = { id: 'c1', n: 'Zercher', bp: 'upper legs', tg: 'quadriceps', sm: ['gluteal'], desc: 'Bar in elbows', eq: 'custom', custom: true }
+    const original = { id: 'c1', n: 'Zercher', bp: 'upper legs', tg: 'quadriceps', sm: ['gluteal'], desc: 'Bar in elbows', eq: 'barbell', custom: true }
     const S = { routines: [{ id: 'r1', name: 'A', ex: [{ id: 'c1', sets: 3, reps: 5 }] }], customEx: [original], week: {} }
     const parsed = parsePlan(JSON.stringify(buildPlanBundle(S, 'p')))
     const into = { routines: [], week: {}, customEx: [] }
