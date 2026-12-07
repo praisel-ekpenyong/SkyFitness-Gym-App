@@ -2,7 +2,7 @@ import { DEF } from './def.js'
 
 const NOT_RESTORED = new Set(['active'])
 
-const LEGACY_RESTORE_KEYS = ['exWeights', 'streakRule', 'showRir']
+const LEGACY_RESTORE_KEYS = ['streakRule', 'showRir']
 
 /** The top-level keys a Restore copies, derived from DEF so a new key needs no second list. */
 export const RESTORE_TOP_KEYS = [

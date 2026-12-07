@@ -2,7 +2,7 @@
 
 Status: Accepted, 2026-11-18. Implemented 2026-11-18 in PR #40 (`.scratch/architecture-review-2026-11/issues/05`).
 Amended 2026-11-18 with a schema version and nested defaults (below), and 2026-12-06 for clashing custom
-exercise ids (below). Extends the 2026-11-15 reshape decision that
+exercise ids and 2026-12-07 for the 1 → 2 step (below). Extends the 2026-11-15 reshape decision that
 picked `admit` as the base.
 
 ## Context
@@ -45,7 +45,7 @@ existing Profiles.
    and stamps the current one. A step still changes shapes only, never values. `DEF` holds the current version, so
    a fresh Profile needs no upgrade.
 2. **Nothing is overlaid on `DEF` before `admit`.** `normalizeState` and Restore hand `admit` the payload as stored,
-   so a missing version is never hidden by `DEF`'s. Restore carries `showRir` as a legacy key, like `exWeights`,
+   so a missing version is never hidden by `DEF`'s. Restore carries `showRir` as a legacy key (as it did `exWeights`, until the 2026-12-07 amendment),
    so a pre-effort backup reaches the 0 → 1 step and restores with `effort: 'rir'`, as it would at boot.
 3. **`admit` fills absent fields from `DEF` at any depth.** A field the stored Profile lacks, at the top or inside a
    nested default such as `reminder`, takes `DEF`'s value. A stored value, null or falsy included, is never
@@ -101,7 +101,7 @@ Issue #291. A custom exercise whose id is a built-in exercise's id replaced the 
 the next registration deleted it. Sky never creates such an id; it takes an edited or foreign file.
 
 1. `admit` gives that custom exercise a new id and rewrites every reference to the old id in the same Profile:
-   favourites, the legacy `exWeights` keys, Routine exercises, the Entries (with their `target` and legacy
+   favourites, the legacy `exWeights` keys (dropped by the 2026-12-07 amendment), Routine exercises, the Entries (with their `target` and legacy
    embedded `exercise`) of the Active workout and of finished Workouts, and a finished Workout's legacy `prs`
    (`lib/profile/custom-ids.js`). A numeric id and its string form are the same id. Every such
    reference showed the custom exercise, so the lifter sees what they saw and the built-in comes back.
@@ -110,3 +110,17 @@ the next registration deleted it. Sky never creates such an id; it takes an edit
    workouts are immutable" (`CODING_STANDARDS.md`).
 3. It is not an upgrade step: a clash can arrive in a Profile at any schema version, so it runs on every admission
    and `SCHEMA_VERSION` stays. A Profile with no clash is left as it was, and a second admission finds none.
+
+### Amendment 2026-12-07: the 1 → 2 step renames old set keys and drops `exWeights`
+
+Issue #372. Old set rows carried `reps` and `seconds`, which progression's Milestone read through a fallback, and old
+Profiles kept an `exWeights` cache nothing reads (ADR 0031).
+
+1. **Step 1 → 2** (`SCHEMA_VERSION` is 2) renames `reps` to `r` and `seconds` to `sec` on every set row of the
+   finished Workouts and the Active workout. When a row has both keys, the current one wins and the old one is
+   dropped. Values are untouched. A Profile with no old keys keeps its Workout, Entry and set objects.
+2. **The step removes `exWeights`.** Restore no longer carries it, and the custom-exercise id rewrite no longer
+   touches it. A shape change that loses a dead cache, not a value anyone read.
+3. **Dead readers are gone:** progression's `legacySetField` fallback and its plumbing into the rep count and the
+   time Milestone.
+4. **Not in this step:** `topW` stays a legacy reading (ADR 0031), and the Routine `emoji` field is its own issue.

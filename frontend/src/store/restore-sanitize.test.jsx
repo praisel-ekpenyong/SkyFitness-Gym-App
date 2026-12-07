@@ -103,7 +103,7 @@ describe('Restore skips bad Entries', () => {
 })
 
 describe('Restore of an old backup carrying exWeights and stamped prs', () => {
-  it('loads, shows the same Best and Records as a backup without them, and keeps both fields unchanged in storage', async () => {
+  it('loads, shows the same Best and Records as a backup without them, drops exWeights and keeps prs unchanged in storage', async () => {
     const { restoreFromBackup } = await import('./restore.js')
     const { best, loadRecords } = await import('../lib/training-log.js')
     const wk = (id, d, w, extra = {}) => ({ id, d, start: 1, end: 2, name: 'Push', entries: [{ id: '0025', sets: [{ w, r: 5, done: true }] }], ...extra })
@@ -120,11 +120,11 @@ describe('Restore of an old backup carrying exWeights and stamped prs', () => {
     expect(best(S, '0025')).toBe(expected.best)
     expect(best(S, '0025')).toBe(110)
     expect(loadRecords(S, S.workouts[1])).toEqual(expected.records)
-    expect(S.exWeights).toEqual(legacyCache)
+    expect(S).not.toHaveProperty('exWeights')
     expect(S.workouts.map(w => w.prs)).toEqual([['0025'], ['zzz']])
     flush()
     const persisted = JSON.parse(localStorage.getItem(LOCAL_KEY))
-    expect(persisted.exWeights).toEqual(legacyCache)
+    expect(persisted).not.toHaveProperty('exWeights')
     expect(persisted.workouts.map(w => w.prs)).toEqual([['0025'], ['zzz']])
   })
 })
@@ -183,9 +183,8 @@ describe('Reset replaces the Profile through the Restore path', () => {
 })
 
 describe('Restore keeps every DEF key and puts the Training log in order', () => {
-  it('copies every DEF key except the Active workout, plus the legacy exWeights and streakRule', async () => {
+  it('copies every DEF key except the Active workout, plus the legacy streakRule', async () => {
     const { restoreFromBackup } = await import('./restore.js')
-    const legacyCache = { '0025': { w: 999, d: '2026-01-01', unit: 'kg' } }
     const backup = {
       schemaVersion: DEF.schemaVersion,
       unit: 'lb', restSec: 45, sound: false, keepAwake: false, theme: 'light', accent: 'sky',
@@ -202,7 +201,6 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
       effort: 'rpe', lastExport: 1234, displayName: 'Sky',
       sex: 'female', birthYear: 1990,
       trainingStyle: 'high', volumeRanges: { chest: [5, 12] }, streakRule: 'strict',
-      exWeights: legacyCache,
     }
 
     restoreFromBackup(backup)
@@ -214,7 +212,6 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
     }
     expect(S.routines.map(r => ({ ...r, ex: r.ex.map(({ rowId, ...e }) => e) })), 'DEF key routines').toEqual(backup.routines)
     expect(S.routines.every(r => r.ex.every(e => typeof e.rowId === 'string' && e.rowId))).toBe(true)
-    expect(S.exWeights).toEqual(legacyCache)
     expect(S.streakRule).toBe('strict')
   })
 
@@ -276,12 +273,12 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
 })
 
 describe('Normal load of a Profile carrying exWeights and stamped prs', () => {
-  it('keeps both unchanged through normalizeState', async () => {
+  it('drops exWeights and keeps prs unchanged through normalizeState', async () => {
     const { normalizeState } = await import('../lib/profile/index.js')
     const legacyCache = { '0025': { w: 999, d: '2026-01-01', unit: 'kg' } }
     const w = { id: 'w1', d: '2026-01-01', start: 1, end: 2, name: 'Push', prs: ['0025'], entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }] }
-    const S = normalizeState({ ...cloneDef(), exWeights: legacyCache, workouts: [w] }, Date.now())
-    expect(S.exWeights).toEqual(legacyCache)
+    const S = normalizeState({ ...cloneDef(), schemaVersion: 1, exWeights: legacyCache, workouts: [w] }, Date.now())
+    expect(S).not.toHaveProperty('exWeights')
     expect(S.workouts[0].prs).toEqual(['0025'])
   })
 })
