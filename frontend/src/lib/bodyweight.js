@@ -182,15 +182,14 @@ export function sessionBodyweight(S, workout) {
 }
 
 /**
- * Color token indicating whether a weight delta moves toward `targetW`.
+ * Whether a weight delta moves toward `targetW`. `neutral` when there is no delta or no goal.
  * @param {number | null | undefined} targetW
  * @param {number} currentW
  * @param {number} delta
- * @returns {string}
+ * @returns {'toward' | 'away' | 'neutral'}
  */
 export function deltaTowardGoal(targetW, currentW, delta) {
-  if (!delta) return 'var(--label-2)'
-  if (!targetW) return 'var(--label)'
+  if (!delta || !targetW) return 'neutral'
   const up = targetW > currentW
-  return (delta > 0) === up ? 'var(--acc-text)' : 'var(--red-text)'
+  return (delta > 0) === up ? 'toward' : 'away'
 }
