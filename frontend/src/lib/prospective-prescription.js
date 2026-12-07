@@ -48,7 +48,7 @@ import { catalogueOf } from './catalogue.js'
  *   Session boundary writes on the Entry at `entryIdx`.
  */
 
-/** Duration stays unknown mid-session: no placeholder clock and no fixed future date. */
+/** The value standing in for a Workout end that is not yet known. */
 const UNKNOWN_END = /** @type {number} */ (/** @type {unknown} */ (null))
 
 /**
@@ -165,7 +165,7 @@ export function readProspectivePrescription(active, profile) {
   const S = profile && typeof profile === 'object' ? profile : {}
   /** @type {ActiveWorkout} */
   const A = active && typeof active === 'object' ? active : EMPTY_ACTIVE
-  // Once the Session boundary has written this workout, read it instead of appending a stand-in.
+  // Prefer the Workout the Session boundary already wrote; otherwise derive one from the Active workout.
   const logged = active ? (S.workouts || []).find(w => w.id === A.id) : null
   const workout = logged || standInWorkout(A, S)
   const { finished, unit, routine } = judgingContext(S, workout, !!logged)
