@@ -11,6 +11,10 @@ import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
 import { runEffects } from './effects.js'
 
+// Auto-freeze is on in tests only. There it turns any mutation of a frozen state (a Component
+// editing a store node, a command returning a draft node) into a thrown error. In the app it
+// stays off: freezing deep-walks every produced state on every write, and the state is
+// persisted and re-hydrated constantly, so the cost buys nothing a test run has not caught.
 setAutoFreeze(import.meta.env.MODE === 'test')
 
 /** @param {unknown} raw */

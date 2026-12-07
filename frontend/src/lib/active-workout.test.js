@@ -80,6 +80,13 @@ describe('adding an Exercise', () => {
     expect(ids(S)).toEqual(['0025', 'c-custom'])
   })
 
+  it('returns a copy of the added Entry, never the node in the state', () => {
+    const S = withActive([])
+    const { result } = act(S, { type: 'addExercise', exId: '0025' })
+    expect(result).toEqual(S.active.entries[0])
+    expect(result).not.toBe(S.active.entries[0])
+  })
+
   it('gives a body-weight exercise a target with no bodyweight flag that only repeats the catalogue', () => {
     const S = withActive([])
     const { result: entry } = act(S, { type: 'addExercise', exId: BW_EXERCISE })
@@ -1107,7 +1114,7 @@ describe('act', () => {
     S.active.routineId = null
     const res = act(S, { type: 'addExercise', exId: '0025', target: { sets: 2 } })
     expect(res.ok).toBe(true)
-    expect(res.result).toBe(S.active.entries[1])
+    expect(res.result).toEqual(S.active.entries[1])
     expect(res.result.id).toBe('0025')
     expect(S.active.cur).toBe(1)
   })
