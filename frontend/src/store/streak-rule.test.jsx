@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from './useStore.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
-import { __setSinksForTests, __setLocalWriteForTests, flush, LOCAL_KEY } from '../platform/storage.js'
+import { flush, LOCAL_KEY } from '../platform/storage.js'
 import { restoreFromBackup, resetProfile } from './restore.js'
 import { buildPlanBundle } from '../lib/plan-share.js'
 import { streakOf } from '../lib/streak.js'
@@ -17,8 +17,6 @@ const trained = d => ({ id: `w-${d}`, d, start: 1, end: 2, name: 'Push', entries
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
-  __setSinksForTests([{ id: 'fake', read: async () => null, write: () => {} }])
-  __setLocalWriteForTests()
   useStore.getState().replaceState(cloneDef())
   useStore.setState({ storageBlocked: false })
   flush()
@@ -26,8 +24,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
-  __setSinksForTests()
-  __setLocalWriteForTests()
   flush()
 })
 

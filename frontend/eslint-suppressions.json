@@ -122,11 +122,6 @@
       "count": 31
     }
   },
-  "src/store/blocked-storage.test.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/store/newer-profile.test.jsx": {
     "no-restricted-syntax": {
       "count": 1

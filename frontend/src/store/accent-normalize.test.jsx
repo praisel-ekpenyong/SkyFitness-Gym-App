@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore, createStore } from './useStore.js'
+import { fakeStorage } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
 import { useUI } from './useUI.js'
-import { __setSinksForTests, __setLocalWriteForTests, flush, LOCAL_KEY } from '../platform/storage.js'
+import { flush, LOCAL_KEY } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -14,8 +15,6 @@ const KEPT = ['lime', 'sky', 'violet', 'pink', 'teal']
 
 beforeEach(() => {
   localStorage.clear()
-  __setSinksForTests([{ id: 'fake', read: async () => null, write: () => {} }])
-  __setLocalWriteForTests()
   useStore.getState().replaceState(cloneDef())
   useStore.setState({ storageBlocked: false, ready: false })
   useUI.setState({ toastMsg: '' })
@@ -23,8 +22,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  __setSinksForTests()
-  __setLocalWriteForTests()
   flush()
 })
 
@@ -63,9 +60,9 @@ describe('a retired accent reads as lime', () => {
 
   it('booting from a newer mirror copy that chose gold lands on lime', async () => {
     const mirror = { ...cloneDef(), accent: 'gold', bodyweight: [{ d: '2026-01-01', w: 80 }], _ts: Date.now() + 60_000 }
-    __setSinksForTests([{ id: 'fake', read: async () => mirror, write: () => {} }])
-    await useStore.getState().boot()
-    expect(useStore.getState().S.accent).toBe('lime')
+    const store = createStore(fakeStorage({ read: async () => mirror }).storage)
+    await store.getState().boot()
+    expect(store.getState().S.accent).toBe('lime')
     expect(mirror.accent).toBe('gold')
   })
 
