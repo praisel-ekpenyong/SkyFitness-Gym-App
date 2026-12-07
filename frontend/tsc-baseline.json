@@ -33,7 +33,7 @@
   "src/sheets/exercise-picker.jsx": 10,
   "src/sheets/history.jsx": 47,
   "src/sheets/import.jsx": 8,
-  "src/sheets/plan-tools.jsx": 19,
+  "src/sheets/plan-tools.jsx": 18,
   "src/sheets/profile.jsx": 23,
   "src/sheets/routine.jsx": 3,
   "src/sheets/schedule.jsx": 18,
@@ -46,7 +46,7 @@
   "src/views/Library.jsx": 9,
   "src/views/Plan.jsx": 4,
   "src/views/RoutineEdit.jsx": 13,
-  "src/views/Settings.jsx": 62,
+  "src/views/Settings.jsx": 60,
   "src/views/Stats.jsx": 71,
   "src/views/Workout.jsx": 102
 }
