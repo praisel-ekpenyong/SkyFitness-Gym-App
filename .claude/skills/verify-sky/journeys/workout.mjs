@@ -12,8 +12,13 @@ export default async ({ page, go, step, check, state, expect }) => {
   })
   await check('lands-on-workout', () => expect(page).toHaveURL(/#\/workout$/, { timeout: 3000 }))
 
-  // Second entry point: the nav's Start button reads Resume once a workout is running.
+  // Minimise, then come back through the nav's middle button, which reads Resume while a workout runs.
+  await step('minimise', async () => {
+    await page.getByRole('banner').getByRole('button', { name: 'Minimize workout' }).click()
+    await expect(page.getByRole('button', { name: 'Resume workout' })).toBeVisible()
+  })
   await step('resume-from-nav', () => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Resume' }).click())
+  await expect(page).toHaveURL(/#\/workout$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Push Day' })).toBeVisible()
   await expect(page.getByText('0/19 sets')).toBeVisible()
 

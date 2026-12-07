@@ -28,7 +28,7 @@ This folder is the maintained source for verifying Sky's user-facing behaviour. 
 
 ## Features
 
-- [Workout](./workout.md): start today's routine, weigh in, log sets, rest, finish, history. Journey `workout.mjs`.
+- [Workout](./workout.md): start today's routine, weigh in, log sets, rest, finish, history. Journeys `workout.mjs` and `workout-skip-weigh-in.mjs`.
 - [Body weight](./body-weight.md): log, replace same-day, delete, goal, chart. Journey `body-weight.mjs`.
 - [Plan and routines](./plan-routines.md): starter plans, new routine, add exercise, week schedule. Journey `plan-routines.mjs`.
 - [Exercise library](./exercise-library.md): search, filters, favourites, custom exercises. Journey `exercise-library.mjs`.

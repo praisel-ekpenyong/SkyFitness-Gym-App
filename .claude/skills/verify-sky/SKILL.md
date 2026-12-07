@@ -82,7 +82,7 @@ It kills only the pid recorded in `instance.json`, and only while that pid still
 
 ## Gotchas
 
-- Closing a sheet rewinds browser history, which can undo a navigation started from that sheet's button (`nav()` right after `close()`). Seen on 2026-12-07 on `main` 82e56bc and on production: "Save and start workout" lands back on Home, and "Delete everything" leaves you on Settings. `workout.mjs` and `backup.mjs` record these as failed `check`s on purpose (#356). Do not delete those checks to get a PASS; they pass once the bug is fixed.
+- Closing a sheet rewinds browser history. `nav()` is held until that rewind lands (#356, fixed in #362), so a button that closes its sheet and then navigates must end on the new route. The `lands-on-workout`, `reset-lands-on-home` and `discard-leaves-workout` checks guard this. If one fails, it is a regression of #356, not a flaky harness.
 - Seed before boot only. The app saves an empty profile if it boots with nothing in storage. Use `--seed` or `export const seed`, never `page.evaluate` writes, to set up a journey.
 - `toContainText` reads text with no spaces between elements, so "Volume" and "780 kg" become `Volume780 kg`. Use `/Volume\s*780\s*kg/`.
 - Hash navigation does not fire `load`, so `page.waitForURL` times out. Use `expect(page).toHaveURL(/#\/workout$/)`.
