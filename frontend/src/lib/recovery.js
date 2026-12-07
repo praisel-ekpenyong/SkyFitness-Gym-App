@@ -46,7 +46,7 @@ export const FATIGUE_THRESHOLD_READY = 0.25
 
 export const FATIGUE_THRESHOLD_FATIGUED = 0.5
 
-export const FATIGUE_STATES = Object.freeze({
+const FATIGUE_STATES = Object.freeze({
   READY: 'ready',
   RECOVERING: 'recovering',
   FATIGUED: 'fatigued',

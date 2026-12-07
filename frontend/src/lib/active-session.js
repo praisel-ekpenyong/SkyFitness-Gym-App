@@ -7,7 +7,6 @@ import { t } from './i18n.js'
 import { cleanupSg } from './supersetFlow.js'
 import { catalogueOf } from './catalogue.js'
 import { profileUnit } from './units.js'
-import { writePrescriptionRecord } from './prescription-record.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
@@ -49,7 +48,7 @@ export function createActiveWorkout(S, routineId, bw) {
     /** @type {Target} */
     const target = { ...cfg }
     /** @type {Entry} */
-    const entry = writePrescriptionRecord({ id: cfg.id ?? '', sg: cfg.sg, target, sets }, prescription)
+    const entry = { id: cfg.id ?? '', sg: cfg.sg, target, sets, plan: prescription }
     const note = cleanNote(cfg.notes)
     if (note) {
       entry.notes = note
@@ -129,7 +128,7 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   /** @type {Partial<Target>} */
   const target = { ...targetCfg }
   /** @type {Entry} */
-  const entry = writePrescriptionRecord({ id: exId, target, sets }, prescription)
+  const entry = { id: exId, target, sets, plan: prescription }
   const note = cleanNote(targetCfg.notes)
   if (note) {
     entry.notes = note
