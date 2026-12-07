@@ -5,7 +5,6 @@ import { ACCENTS } from './lib/format.js'
 import { todayISO } from './lib/dates.js'
 import { catalogueOf } from './lib/catalogue.js'
 import { t } from './lib/i18n.js'
-import { setLang, useLang } from './platform/i18n.js'
 import { setNav } from './platform/nav.js'
 import { useWakeLock } from './platform/wakelock.js'
 import { startFlow } from './sheets/session.jsx'
@@ -52,11 +51,9 @@ function Shell() {
   const ready = useStore(s => s.ready)
   const storageBlocked = useStore(s => s.storageBlocked)
   const newerProfile = useStore(s => s.newerProfile)
-  const langV = useLang()
   useEffect(() => { setNav(navigate) }, [navigate])
   useEffect(() => { applyPrefs(S.theme, S.accent) }, [S.theme, S.accent])
-  useEffect(() => { setLang() }, [])
-  useEffect(() => { document.documentElement.lang = 'en' }, [langV])
+  useEffect(() => { document.documentElement.lang = 'en' }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   useWakeLock(!!S.active && S.keepAwake !== false)
   useEffect(() => {

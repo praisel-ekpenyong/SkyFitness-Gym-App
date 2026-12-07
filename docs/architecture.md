@@ -118,7 +118,7 @@ Effective-set weights: target 1.0, synergist/secondary 0.4. Free-text muscle nam
 
 ## i18n & instructions
 
-Sky ships English only ([ADR 0003](adr/0003-english-only.md)). English strings are still wrapped in `t('literal')` and act as their own keys — `t()` passes them through (substituting `{0}`-style args), so re-introducing a language later remains a one-file change around `lib/i18n-core.js`. The old locale/instruction packs and their key-parity check scripts were deleted with ticket 05; exercise instructions always render from the catalogue's English `st` field via `instrFor()`.
+Sky ships English only ([ADR 0003](adr/0003-english-only.md)). English strings are still wrapped in `t('literal')` and act as their own keys — `t()` passes them through (substituting `{0}`-style args), so re-introducing a language later remains a one-file change around `lib/i18n.js`. The old locale/instruction packs and their key-parity check scripts were deleted with ticket 05; exercise instructions always render from the catalogue's English `st` field.
 
 ## Build, PWA, mobile shells
 
