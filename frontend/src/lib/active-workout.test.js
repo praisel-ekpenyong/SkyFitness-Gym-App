@@ -619,11 +619,17 @@ describe('replacing an Exercise', () => {
   })
 
   it('takes over the outgoing Superset group, and has none when the outgoing had none', () => {
-    const S = withActive([{ id: 'ex0', sg: 'sg-pair-1', sets: [] }, { id: 'ex1', sets: [] }])
+    const S = withActive([{ id: 'ex0', sg: 'sg-pair-1', sets: [] }, { id: 'ex1', sg: 'sg-pair-1', sets: [] }, { id: 'ex2', sets: [] }])
     replace(S, 0, '0025', { sets: 2 })
     expect(S.active.entries[0].sg).toBe('sg-pair-1')
-    replace(S, 1, '0026', { sets: 2 })
-    expect(S.active.entries[1].sg).toBeUndefined()
+    replace(S, 2, '0026', { sets: 2 })
+    expect(S.active.entries[2].sg).toBeUndefined()
+  })
+
+  it('dissolves an orphaned Superset tag on the replaced Entry', () => {
+    const S = withActive([{ id: 'ex0', sg: 'sg-lone', sets: [] }, { id: 'ex1', sets: [] }])
+    replace(S, 0, '0025', { sets: 2 })
+    expect(S.active.entries[0].sg).toBeUndefined()
   })
 
   it('carries none of the outgoing Entry\'s progress flags', () => {
