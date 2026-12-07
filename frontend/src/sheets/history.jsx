@@ -13,7 +13,7 @@ import { dayReading } from '../lib/schedule.js'
 import { monthRecap } from '../lib/recap.js'
 import { streakOf } from '../lib/streak.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
-import { loadOfWorkouts, MUSCLE_NAME } from '../lib/muscles.js'
+import { loadOfWorkouts, muscleName } from '../lib/muscles.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { Thumb } from '../components/Media.jsx'
@@ -90,7 +90,7 @@ export function WorkoutDetail({ w, close }) {
           onMuscle={m => setSelectedMuscle(s => s === m ? null : m)}
           getA11yLabel={slug => {
             const val = workoutLoad[slug]
-            const name = t(MUSCLE_NAME[slug] || slug)
+            const name = muscleName(slug)
             if (!val) return t('{0}, {1}', name, t('not trained'))
             const setsText = t('{0} effective sets', Number.isInteger(val) ? `${val}.0` : fmtNum(val))
             return t('{0}, {1}', name, setsText)

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { EXDB } from '../lib/exercises.js'
-import { FILTER_MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
+import { FILTER_MUSCLES, muscleName } from '../lib/muscles.js'
 import { queryCatalogue } from '../lib/catalogue-query.js'
 import { best as bestOf } from '../lib/training-log.js'
 import { fmtNum, sentenceCase } from '../lib/format.js'
@@ -48,7 +48,7 @@ export default function Library() {
     <div className="chips lib-chips">
       {favs.length > 0 && <button className={'chip chip-i' + (activeFilter === 'favorites' ? ' on' : '')} aria-pressed={activeFilter === 'favorites'} onClick={() => { setFilter('favorites'); setEq(''); setShown(40) }}><Icon name="starFill" />{t('Favorites')} ({fmtNum(favs.length)})</button>}
       <button className={'chip nocap' + (!activeFilter ? ' on' : '')} aria-pressed={!activeFilter} onClick={() => { setFilter(''); setEq(''); setShown(40) }}>{t('All')}</button>
-      {FILTER_MUSCLES.map(m => <button key={m} className={'chip nocap' + (activeFilter === m ? ' on' : '')} aria-pressed={activeFilter === m} onClick={() => { setFilter(m); setEq(''); setShown(40) }}>{sentenceCase(t(MUSCLE_NAME[m] || m))}</button>)}
+      {FILTER_MUSCLES.map(m => <button key={m} className={'chip nocap' + (activeFilter === m ? ' on' : '')} aria-pressed={activeFilter === m} onClick={() => { setFilter(m); setEq(''); setShown(40) }}>{sentenceCase(muscleName(m))}</button>)}
     </div>
     {eqOpts.length > 1 && <div className="chips lib-chips">
       <button className={'chip nocap' + (!eqOn ? ' on' : '')} aria-pressed={!eqOn} onClick={() => { setEq(''); setShown(40) }}>{t('Any equipment')}</button>
@@ -64,7 +64,7 @@ export default function Library() {
         const e = row.exercise
         const best = bestOf(S, e.id)
         const primary = row.primaryMuscle
-        const primaryLabel = (primary && MUSCLE_NAME[primary]) || e.tg || e.bp
+        const primaryLabel = (primary && muscleName(primary)) || e.tg || e.bp
         const secondaryMuscle = row.secondaryMatch
         return <div key={e.id} className="item ex-tile" role="button" tabIndex={0} aria-label={e.n} onClick={() => exerciseDetailSheet(e)}
           onKeyDown={ev => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); exerciseDetailSheet(e) } }}>
@@ -83,7 +83,7 @@ export default function Library() {
             <div className="tt capitalize">{e.n}</div>
             <div className="ss">
               {sentenceCase(t(primaryLabel))} · {sentenceCase(t(e.eq))}
-              {secondaryMuscle && <span className="tag">{t('Secondary: {0}', MUSCLE_NAME[secondaryMuscle] || secondaryMuscle)}</span>}
+              {secondaryMuscle && <span className="tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}
             </div>
           </div>
           <div className="ex-foot">
