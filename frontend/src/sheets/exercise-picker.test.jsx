@@ -36,7 +36,7 @@ describe('ExercisePicker favorites integration', () => {
     useStore.getState().update(s => {
       s.favorites = ['0001', '0002']
       s.routines = [
-        { id: 'r1', name: 'R1', emoji: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }
+        { id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }
       ]
     })
 
@@ -58,7 +58,7 @@ describe('ExercisePicker favorites integration', () => {
     useStore.getState().update(s => {
       s.favorites = []
       s.routines = [
-        { id: 'r1', name: 'R1', emoji: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }
+        { id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }
       ]
     })
 
@@ -158,7 +158,7 @@ describe('ExercisePicker canonical muscle filtering and search', () => {
   it('renders Favorites, Chosen and All, then muscle filter chips with literal labels in a fixed order', async () => {
     useStore.getState().update(s => {
       s.favorites = ['0001']
-      s.routines = [{ id: 'r1', name: 'R1', emoji: '💪', ex: [{ id: '0025', sets: 3, reps: 10 }] }]
+      s.routines = [{ id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0025', sets: 3, reps: 10 }] }]
     })
 
     await act(async () => {

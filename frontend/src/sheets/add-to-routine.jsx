@@ -40,7 +40,7 @@ function AddToRoutine({ ex, close }) {
     <div className="sheet-sub">{t('Pick a routine — sets, reps and weight come next.')}</div>
     <div className="list">
       {st.routines.map(r => <div key={r.id} className="item" onClick={() => pick(r.id)}>
-        <span className="lrow-i"><Icon name={glyphOf(r.emoji, ICON_NAMES)} /></span>
+        <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
         <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
         {r.ex.some(e => e.id === ex.id) && <span className="tag">{t('already in')}</span>}<Icon name="plus" className="chev" />
       </div>)}

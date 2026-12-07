@@ -17,7 +17,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
         {
           id: 'r-push',
           name: 'Push Day',
-          emoji: '💪',
+          icon: '💪',
           prog: 'double',
           ex: [
             { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', notes: 'Bench cue' },
@@ -32,23 +32,25 @@ describe('Routine Domain Module (lib/routines.js)', () => {
   })
 
   describe('actRoutine: create', () => {
-    it('creates a routine with unique ID, default localized name, default emoji, empty ex array and appends to S.routines', () => {
+    it('creates a routine with unique ID, default localized name, default icon, empty ex array and appends to S.routines', () => {
       const res = actRoutine(S, { type: 'create' })
       expect(res.ok).toBe(true)
       expect(res.result).toBeDefined()
       expect(res.result.id).toMatch(/^[a-z0-9_-]+$/i)
       expect(res.result.name).toBe(t('New routine'))
-      expect(res.result.emoji).toBe(DEFAULT_GLYPH)
+      expect(res.result.icon).toBe(DEFAULT_GLYPH)
+      expect(res.result).not.toHaveProperty('emoji')
       expect(res.result.ex).toEqual([])
       expect(S.routines).toHaveLength(2)
       expect(S.routines[1]).toEqual(res.result)
     })
 
-    it('respects custom name and emoji if provided', () => {
-      const res = actRoutine(S, { type: 'create', name: 'Leg Day', emoji: '🦵' })
+    it('respects custom name and icon if provided', () => {
+      const res = actRoutine(S, { type: 'create', name: 'Leg Day', icon: '🦵' })
       expect(res.ok).toBe(true)
       expect(res.result.name).toBe('Leg Day')
-      expect(res.result.emoji).toBe('🦵')
+      expect(res.result.icon).toBe('🦵')
+      expect(res.result).not.toHaveProperty('emoji')
       expect(S.routines[1].name).toBe('Leg Day')
     })
   })
@@ -85,14 +87,15 @@ describe('Routine Domain Module (lib/routines.js)', () => {
   })
 
   describe('actRoutine: setGlyph', () => {
-    it('updates routine emoji', () => {
-      const res = actRoutine(S, { type: 'setGlyph', routineId: 'r-push', emoji: '🔥' })
+    it('updates routine icon', () => {
+      const res = actRoutine(S, { type: 'setGlyph', routineId: 'r-push', icon: '🔥' })
       expect(res.ok).toBe(true)
-      expect(S.routines[0].emoji).toBe('🔥')
+      expect(S.routines[0].icon).toBe('🔥')
+      expect(S.routines[0]).not.toHaveProperty('emoji')
     })
 
     it('returns { ok: false } for unknown routineId', () => {
-      const res = actRoutine(S, { type: 'setGlyph', routineId: 'r-unknown', emoji: '🔥' })
+      const res = actRoutine(S, { type: 'setGlyph', routineId: 'r-unknown', icon: '🔥' })
       expect(res.ok).toBe(false)
     })
   })
@@ -197,14 +200,15 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     it('adds a whole Routine with a fresh id, keeping its name, glyph and progression style', () => {
       const res = actRoutine(S, {
         type: 'import',
-        routine: { id: 'foreign-id', name: 'Legs', emoji: 'legs', prog: 'linear', ex: [{ id: '0043', sets: 4, reps: 8 }] },
+        routine: { id: 'foreign-id', name: 'Legs', icon: 'legs', prog: 'linear', ex: [{ id: '0043', sets: 4, reps: 8 }] },
       })
       expect(res.ok).toBe(true)
       expect(S.routines).toHaveLength(2)
       expect(S.routines[1]).toEqual(res.result)
       expect(res.result.id).not.toBe('foreign-id')
       expect(res.result.id).not.toBe('r-push')
-      expect(res.result).toMatchObject({ name: 'Legs', emoji: 'legs', prog: 'linear' })
+      expect(res.result).toMatchObject({ name: 'Legs', icon: 'legs', prog: 'linear' })
+      expect(res.result).not.toHaveProperty('emoji')
     })
 
     it('builds each row the way addExercise builds one, with a fresh rowId', () => {
@@ -224,7 +228,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     })
 
     it('leaves out a progression style the Routine does not have', () => {
-      const res = actRoutine(S, { type: 'import', routine: { name: 'Plain', emoji: 'barbell', ex: [] } })
+      const res = actRoutine(S, { type: 'import', routine: { name: 'Plain', icon: 'barbell', ex: [] } })
       expect(res.result).not.toHaveProperty('prog')
       expect(res.result.ex).toEqual([])
     })
@@ -280,7 +284,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     it('removes the exercise from every Routine and unpairs the partner it leaves alone', () => {
       S.routines[0].ex[1].sg = 'ss-1'
       S.routines[0].ex[2].sg = 'ss-1'
-      S.routines.push({ id: 'r-pull', name: 'Pull', emoji: DEFAULT_GLYPH, ex: [{ id: '0027' }, { id: '0047' }, { id: '0027' }] })
+      S.routines.push({ id: 'r-pull', name: 'Pull', icon: DEFAULT_GLYPH, ex: [{ id: '0027' }, { id: '0047' }, { id: '0027' }] })
 
       const res = actRoutine(S, { type: 'purgeExercise', exId: '0027' })
 
@@ -302,14 +306,14 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       S.customEx = [{ id: 'c-1', name: 'Custom Fly', bodyPart: 'chest', target: 'pectorals' }]
       S.routines = [
         {
-          id: 'r-1', name: 'A', emoji: '💪',
+          id: 'r-1', name: 'A', icon: '💪',
           ex: [
             { id: 'c-1', sets: 3, reps: 10, weight: 20, sg: 'sg-1' },
             { id: '0025', sets: 3, reps: 8, weight: 60, sg: 'sg-1' },
           ],
         },
         {
-          id: 'r-2', name: 'B', emoji: '🏋️',
+          id: 'r-2', name: 'B', icon: '🏋️',
           ex: [
             { id: '0026', sets: 3, reps: 10, weight: 50, sg: 'sg-2' },
             { id: 'c-1', sets: 3, reps: 10, weight: 20, sg: 'sg-2' },
