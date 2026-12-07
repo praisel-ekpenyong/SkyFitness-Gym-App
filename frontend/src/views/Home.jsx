@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutine, effectiveRoutineId, hasEffectiveOverride } from '../lib/history.js'
+import { effectiveRoutine } from '../lib/history.js'
 import { sessionView } from '../lib/active-workout.js'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.js'
-import { dayStatus } from '../lib/schedule.js'
+import { dayReading } from '../lib/schedule.js'
 import { summarizeWorkouts } from '../lib/workout-summary.js'
+import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.js'
 import { fmtNum, fmtSigned, fmtVol, NBSP, durPart, exCount } from '../lib/format.js'
 import { fmtDate, todayISO, isoOf, weekKey, DAYS, workoutTimestamp } from '../lib/dates.js'
@@ -64,22 +65,23 @@ export default function Home() {
 
   const today = new Date()
   const routine = effectiveRoutine(S, todayISO())
-  const todayOvr = hasEffectiveOverride(S, todayISO())
+  const todayReading = dayReading(S, todayISO())
+  const todayOvr = todayReading.ovr
   const bw = latestWeighIn(S)
   const prevBW = prevWeighIn(S)
   const delta = bw && prevBW ? bw.w - prevBW.w : null
 
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + weekOffset * 7)
-  const doneDays = new Set(S.workouts.map(w => w.d))
-  const doneToday = doneDays.has(todayISO())
+  const doneToday = todayReading.status === 'done'
   const streak = streakOf(S, today.getTime())
 
   const strip = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday); d.setDate(monday.getDate() + i)
     const iso = isoOf(d)
-    const eff = effectiveRoutineId(S, iso), ovr = hasEffectiveOverride(S, iso), done = doneDays.has(iso)
-    const dotCls = dayStatus({ trained: done, effId: eff, ovr })
+    const reading = dayReading(S, iso)
+    const done = reading.status === 'done'
+    const dotCls = reading.status
     const dot = dotCls ? ' ' + dotCls : ''
     strip.push(
       <button key={i} className={'wday' + (iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
@@ -253,7 +255,7 @@ export default function Home() {
             <div className="bw-read-row">
               <div className="fig bw-fig">{fmtNum(bw.w)}<span className="u"> {S.unit}</span></div>
               {!!delta && (
-                <span className="delta-pill" style={{ color: deltaTowardGoal(S.targetW, bw.w, delta) }}>
+                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, bw.w, delta), delta) }}>
                   {fmtSigned(delta)}{NBSP}{S.unit}
                 </span>
               )}

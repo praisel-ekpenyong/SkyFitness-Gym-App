@@ -7,6 +7,7 @@ import { todayISO, DAYN } from './dates.js'
 import { t } from './i18n-core.js'
 import { sanitizeUnit, targetIn, profileUnit } from './units.js'
 import { actRoutine } from './routines.js'
+import { customExRecord } from './custom-ex-record.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Routine} Routine */
@@ -17,12 +18,6 @@ import { actRoutine } from './routines.js'
 
 const PLAN_FMT = 1
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
-
-/** @param {string[] | string | null | undefined} sm @returns {string[] | null} */
-function normalizeSm(sm) {
-  if (sm == null || sm === '') return null
-  return Array.isArray(sm) ? sm : [sm]
-}
 
 /** @param {Target} e @param {Catalogue} catalogue @returns {Target} */
 function cleanEx(e, catalogue) {
@@ -61,19 +56,7 @@ export function buildPlanBundle(S, name) {
   const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
   const customEx = (S.customEx || [])
     .filter(c => usedIds.has(c.id))
-    .map(c => {
-      const sm = normalizeSm(c.sm)
-      return {
-        id: c.id,
-        n: c.n,
-        bp: c.bp,
-        ...(c.tg ? { tg: c.tg } : {}),
-        ...(sm ? { sm } : {}),
-        ...(c.desc ? { desc: c.desc } : {}),
-        ...(c.eq ? { eq: c.eq } : {}),
-        ...(c.custom ? { custom: c.custom } : {}),
-      }
-    })
+    .map(c => customExRecord(c, { dropEmpty: true }))
   /** @type {Record<string, string>} */
   const week = {}
   WEEK_ORDER.forEach(d => { if (S.week?.[d]) week[d] = S.week[d] })
@@ -135,17 +118,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     if (same) { exIdMap[c.id] = same.id; return }
     const nid = uid()
     exIdMap[c.id] = nid
-    const sm = normalizeSm(c.sm)
-    s.customEx = [...s.customEx, {
-      id: nid,
-      n: c.n,
-      bp: c.bp,
-      ...(c.tg ? { tg: c.tg } : {}),
-      ...(sm ? { sm } : {}),
-      ...(c.desc ? { desc: c.desc } : {}),
-      eq: c.eq || 'custom',
-      custom: true,
-    }]
+    s.customEx = [...s.customEx, customExRecord({ ...c, id: nid }, { dropEmpty: true })]
   })
   /** @type {Record<string, string>} */
   const ridMap = {}

@@ -230,7 +230,7 @@ Reps are logged as the total across both sides; the split is derived for display
 _Avoid_: logging each side separately
 
 **Effort rating**:
-An optional per-set rating of closeness to failure. A set is rated on one scale and never rewritten onto the other; switching the setting changes only what future sets ask for. RPE 6–10 limits what can be entered in Sky, not what imported history may hold: an import keeps a lower RPE as logged.
+An optional per-set rating of closeness to failure. A set is rated on one scale and never rewritten onto the other; switching the setting changes only what future sets ask for. RPE 6–10 limits what can be entered in Sky, not what imported history may hold: an import keeps a lower RPE as logged, as long as it is above 0. An imported RPE of 0 or below counts as not logged and leaves the effort blank; an imported RIR below 0 does the same, while RIR 0 is a rating. Values above 10 cap at 10.
 
 **RIR / RPE**:
 The two effort scales. RIR counts reps left in the tank (0 = failure); RPE reads the same thing from the top (RPE 8 ≈ RIR 2). Aggregation happens in RIR because it has a true zero.

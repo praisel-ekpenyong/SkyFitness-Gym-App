@@ -13,10 +13,6 @@ import {
   weighInsPreview,
 } from './bodyweight.js'
 
-const TOWARD = 'var(--acc-text)'
-const AWAY = 'var(--red-text)'
-const NO_DELTA = 'var(--label-2)'
-const NO_GOAL = 'var(--label)'
 
 describe('recordWeighIn (sheet write rule: upsert)', () => {
   it('inserts out of order and keeps the log chronological', () => {
@@ -206,20 +202,20 @@ describe('canonical-kg reading', () => {
 
 describe('deltaTowardGoal (pure classifier)', () => {
   it('stays neutral without a delta or without a goal', () => {
-    expect(deltaTowardGoal(80, 70, 0)).toBe(NO_DELTA)
-    expect(deltaTowardGoal(80, 70, null)).toBe(NO_DELTA)
-    expect(deltaTowardGoal(80, 70, NaN)).toBe(NO_DELTA)
-    expect(deltaTowardGoal(null, 70, 1)).toBe(NO_GOAL)
-    expect(deltaTowardGoal(undefined, 70, -1)).toBe(NO_GOAL)
+    expect(deltaTowardGoal(80, 70, 0)).toBe('neutral')
+    expect(deltaTowardGoal(80, 70, null)).toBe('neutral')
+    expect(deltaTowardGoal(80, 70, NaN)).toBe('neutral')
+    expect(deltaTowardGoal(null, 70, 1)).toBe('neutral')
+    expect(deltaTowardGoal(undefined, 70, -1)).toBe('neutral')
   })
 
   it('judges movement against a gain goal', () => {
-    expect(deltaTowardGoal(80, 70, 1)).toBe(TOWARD)
-    expect(deltaTowardGoal(80, 70, -1)).toBe(AWAY)
+    expect(deltaTowardGoal(80, 70, 1)).toBe('toward')
+    expect(deltaTowardGoal(80, 70, -1)).toBe('away')
   })
 
   it('judges movement against a loss goal', () => {
-    expect(deltaTowardGoal(70, 80, -1)).toBe(TOWARD)
-    expect(deltaTowardGoal(70, 80, 1)).toBe(AWAY)
+    expect(deltaTowardGoal(70, 80, -1)).toBe('toward')
+    expect(deltaTowardGoal(70, 80, 1)).toBe('away')
   })
 })
