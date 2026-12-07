@@ -1,10 +1,10 @@
-import { cleanupSg, pairAdjacent, unpairSuperset, supersetUnits } from './supersetFlow.js'
+import { cleanupSg, pairAdjacent, unpairSuperset, supersetGroups } from './supersetFlow.js'
 import { detachRoutine } from './schedule.js'
 import { defaultConfig, cleanNote } from './workout-model.js'
 import { uid } from './format.js'
 import { DEFAULT_GLYPH } from './glyphs.js'
 import { t } from './i18n.js'
-import { syncRoutineFromSession } from './routine-sync.js'
+import { syncRoutineFromWorkout } from './routine-sync.js'
 import { catalogueOf } from './catalogue.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -269,8 +269,8 @@ function toggleSuperset(S, command) {
 }
 
 /** @param {Profile} S @param {RoutineCommand} command */
-function syncFromSession(S, command) {
-  return command.routineId && command.syncedEx && syncRoutineFromSession(S, command.routineId, command.syncedEx) ? applied() : refused()
+function syncFromWorkout(S, command) {
+  return command.routineId && command.syncedEx && syncRoutineFromWorkout(S, command.routineId, command.syncedEx) ? applied() : refused()
 }
 
 /** @type {Record<string, (S: Profile, command: RoutineCommand) => { ok: boolean, result?: Routine | Target }>} */
@@ -286,7 +286,7 @@ const COMMANDS = {
   moveExercise,
   replaceExercise,
   toggleSuperset,
-  syncFromSession,
+  syncFromWorkout,
   purgeExercise,
 }
 
@@ -307,14 +307,14 @@ export function actRoutine(S, command) {
  */
 export function routineView(routine) {
   const ex = Array.isArray(routine?.ex) ? routine.ex : []
-  const units = supersetUnits(ex)
-  const unitFirst = new Set(units.filter(u => u.length > 1).map(u => u[0]))
-  const supersetIndices = new Set(units.filter(u => u.length > 1).flat())
+  const groups = supersetGroups(ex)
+  const groupFirst = new Set(groups.filter(u => u.length > 1).map(u => u[0]))
+  const supersetIndices = new Set(groups.filter(u => u.length > 1).flat())
 
   const entries = ex.map((e, i) => {
     const isLinkedPrev = Boolean(i > 0 && e?.sg && ex[i - 1]?.sg === e.sg)
     const inSuperset = supersetIndices.has(i)
-    const isFirstInSuperset = unitFirst.has(i)
+    const isFirstInSuperset = groupFirst.has(i)
     const hasNote = Boolean(cleanNote(e?.notes))
     return {
       ...e,

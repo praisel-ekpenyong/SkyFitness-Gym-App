@@ -26,7 +26,7 @@ describe('test guardrail selectors', { timeout: 30000 }, () => {
   })
 
   it.each([
-    ['public active-workout.js seam', "import { act, sessionView } from './active-workout.js'\n"],
+    ['public active-workout.js seam', "import { act, activeWorkoutView } from './active-workout.js'\n"],
     ['explicit assertion instead of snapshot', "expect(view.textContent).toBe('Push')\n"],
   ])('passes %s in tests', async (_name, code) => {
     expect(await messages(code)).toHaveLength(0)

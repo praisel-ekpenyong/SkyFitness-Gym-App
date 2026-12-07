@@ -1,6 +1,6 @@
 # Working weight is read from the log
 
-Status: Accepted. Amended by [0031](0031-the-training-log-is-the-only-reading.md) (Best is read from the Training log) and [0032](0032-the-active-workout.md) (the "Next" key reads `sessionView`; `nextUnitTarget` is gone).
+Status: Accepted. Amended by [0031](0031-the-training-log-is-the-only-reading.md) (Best is read from the Training log) and [0032](0032-the-active-workout.md) (the "Next" key reads `activeWorkoutView`; `nextUnitTarget` is gone).
 
 ## Context
 
@@ -14,7 +14,7 @@ the only automatic move to the next exercise, and only loaded Entries had it (de
 ## Decision
 
 1. No sheet opens between Entries, in any Active workout, Freestyle included. The heaviest performed Work set is
-   recorded silently by the finish merge (`completeActiveSession` → `heaviestForEntry` → `mergeExWeight`), as it
+   recorded silently by the finish merge (`completeActiveWorkout` → `heaviestForEntry` → `mergeExWeight`), as it
    already was.
 2. When every Work set of the open Entry, or of its superset, is performed and another Entry follows, the set ladder
    ends in one key, "Next: <exercise>", naming the first Entry of the next Entry or superset. It reads the same for

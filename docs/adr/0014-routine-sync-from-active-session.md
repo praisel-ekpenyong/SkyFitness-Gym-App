@@ -1,6 +1,6 @@
 # Routine sync from completed active session
 
-Status: Accepted. Amended by [0015](0015-exercise-notes-and-routine-sync.md) (notes), [0029](0029-rest-duration-per-exercise.md) (`rest`), [0030](0030-routine-domain-behind-act-routine.md) (the store action is now `actRoutine` `syncFromSession`) and [0031](0031-the-training-log-is-the-only-reading.md) (Best, not `exWeights`, seeds working weights).
+Status: Accepted. Amended by [0015](0015-exercise-notes-and-routine-sync.md) (notes), [0029](0029-rest-duration-per-exercise.md) (`rest`), [0030](0030-routine-domain-behind-act-routine.md) (the store action is now `actRoutine` `syncFromWorkout`) and [0031](0031-the-training-log-is-the-only-reading.md) (Best, not `exWeights`, seeds working weights).
 
 ## Context
 
@@ -15,7 +15,7 @@ Introduce an opt-in **Routine sync** seam evaluated at session completion on the
    - Updates target set count to match performed work sets (`doneWorkSets(entry).length`).
    - Retains planned target set counts (`target.sets`) for unperformed or skipped exercises (zero performed sets), preventing single-session skips from deleting exercises from permanent routines.
    - Preserves exercise configuration (`mode`, `reps`, `sec`, `min`, `speed`, `prog`) while intentionally omitting session loads/weights, allowing the progression engine and the Training log (Best, per [0031](0031-the-training-log-is-the-only-reading.md)) to govern working weights.
-2. **Review & Store Seam**: `FinishSummary` displays an opt-in toggle switch (default: OFF) with a compact change summary directly above the primary dismissal button ("Nice!"). Tapping "Nice!" commits the updated exercise array to `S.routines` through the `actRoutine` command `syncFromSession` (per [0030](0030-routine-domain-behind-act-routine.md)) and emits a confirmation toast. If dismissed with the toggle off, the routine remains untouched.
+2. **Review & Store Seam**: `FinishSummary` displays an opt-in toggle switch (default: OFF) with a compact change summary directly above the primary dismissal button ("Nice!"). Tapping "Nice!" commits the updated exercise array to `S.routines` through the `actRoutine` command `syncFromWorkout` (per [0030](0030-routine-domain-behind-act-routine.md)) and emits a confirmation toast. If dismissed with the toggle off, the routine remains untouched.
 3. **Scope Bounds**: Freestyle sessions (`routineId == null`) and sessions with zero detected changes omit the toggle entirely.
 
 ## Consequences

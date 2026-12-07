@@ -8,8 +8,8 @@ import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
 import { freestyleConfig, defaultConfig } from '../lib/workout-model.js'
 import { setLabel } from '../lib/set-label.js'
 import { effortOf, stepEffort, capEffort, floorEffort } from '../lib/effort.js'
-import { sessionView } from '../lib/active-workout.js'
-import { best as bestOf, lastSession } from '../lib/training-log.js'
+import { activeWorkoutView } from '../lib/active-workout.js'
+import { best as bestOf, lastExerciseWorkout } from '../lib/training-log.js'
 import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.js'
 import { fmtDate, todayISO, DAYN } from '../lib/dates.js'
 import { t } from '../lib/i18n.js'
@@ -75,7 +75,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const mode = plannedMode(entry, catalogue)
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
-  const last = lastSession(S, entry.id)
+  const last = lastExerciseWorkout(S, entry.id)
   const best = cardio ? 0 : bestOf(S, entry.id)
   const plan = entry.plan
   const cfg = { ...(entry.target || {}), id: entry.id }
@@ -228,7 +228,7 @@ function ActiveWorkout() {
   const resting = useUI(s => !!s.timer)
   const holding = useUI(s => !!s.work)
   const A = S.active
-  const view = sessionView(A)
+  const view = activeWorkoutView(A)
   const { cur, steps, stepIdx, progress: prog } = view
   const step = view.step?.entries ?? []
   const isSuperset = step.length > 1

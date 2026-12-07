@@ -83,7 +83,7 @@ their roles.
   once. `rest:start` without `sec` uses that `restSec`. `sound:set` and
   `sound:finish` use that `sound`. The timer tick is the live read: `soundOn`
   calls `getS().sound` on each tick, so a sound toggle during the rest is heard.
-- **A view sends commands and renders `sessionView`.** It does not decide
+- **A view sends commands and renders `activeWorkoutView`.** It does not decide
   which set is next, whether the workout is complete, or how long to rest
   after a log. Those come back as the next Profile and the effect list.
 - **Don't swallow a failure or an effect.** `runEffects` does not catch

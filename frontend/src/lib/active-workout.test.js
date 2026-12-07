@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { tonnage } from './training-log.js'
 import { isWarmupRow } from './set-row.js'
 import { EXDB } from './exercises.js'
-import { sessionView, act, pinOf } from './active-workout.js'
+import { activeWorkoutView, act, pinOf } from './active-workout.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 
@@ -319,7 +319,7 @@ describe('toggling a set', () => {
 
   it('does not ask for the finish sheet when a warm-up is ticked on a last Step with no Work sets', () => {
     const S = withActive([loaded('ex1', [work(true)]), loaded('ex2', [warm()])], { cur: 1 })
-    expect(sessionView(S.active).step.total).toBe(0)
+    expect(activeWorkoutView(S.active).step.total).toBe(0)
     expect(toggle(S, 1, 0)).toEqual(['sound:set'])
   })
 
@@ -399,7 +399,7 @@ describe('toggling a set', () => {
     ], { cur: 1 })
     expect(toggle(S, 1, 2)).toEqual(['sound:set', 'rest:stop', 'rest:start'])
     expect(S.active.cur).toBe(1)
-    expect(sessionView(S.active).nextStep.entries).toEqual([2])
+    expect(activeWorkoutView(S.active).nextStep.entries).toEqual([2])
   })
 
   it('asks for the finish sheet, with no rest, when the last Step is a Superset', () => {
@@ -495,7 +495,7 @@ describe('the Rest duration after a set', () => {
 describe('the next Step (the Next key)', () => {
   const work = (done = false) => ({ w: 80, r: 5, done })
   const loaded = (id, sets, extra = {}) => ({ id, target: { reps: 5, weight: 80 }, sets, ...extra })
-  const nextOf = S => sessionView(S.active).nextStep?.entries[0] ?? null
+  const nextOf = S => activeWorkoutView(S.active).nextStep?.entries[0] ?? null
 
   it('appears once every Work set of the Step is performed, and goes on an uncheck', () => {
     const S = withActive([loaded('ex1', [work(), work()]), loaded('ex2', [work()])])
@@ -896,13 +896,13 @@ describe('finishing a workout', () => {
   })
 })
 
-describe('sessionView', () => {
+describe('activeWorkoutView', () => {
   const work = (done = false) => ({ w: 50, r: 8, done })
   const warm = (done = false) => ({ w: 20, r: 8, done, phase: 'warmup' })
   const entry = (id, sets, extra = {}) => ({ id, target: { reps: 8, weight: 50 }, sets, ...extra })
 
   it('reads a Superset as one Step', () => {
-    const view = sessionView({
+    const view = activeWorkoutView({
       cur: 1,
       entries: [entry('a', [work()]), entry('b', [work()], { sg: 's1' }), entry('c', [work()], { sg: 's1' }), entry('d', [work()])],
     })
@@ -916,18 +916,18 @@ describe('sessionView', () => {
       cur: 0,
       entries: [entry('a', [work(true), work()]), entry('b', [work()], { sg: 's1' }), entry('c', [work()], { sg: 's1' })],
     }
-    expect(sessionView(active).nextStep).toBe(null)
+    expect(activeWorkoutView(active).nextStep).toBe(null)
     active.entries[0].sets[1].done = true
-    expect(sessionView(active).nextStep.entries).toEqual([1, 2])
+    expect(activeWorkoutView(active).nextStep.entries).toEqual([1, 2])
   })
 
   it('offers no next Step after the last Step or for a Step with no Work sets', () => {
-    expect(sessionView({ cur: 1, entries: [entry('a', [work(true)]), entry('b', [work(true)])] }).nextStep).toBe(null)
-    expect(sessionView({ cur: 0, entries: [entry('a', [warm(true)]), entry('b', [work()])] }).nextStep).toBe(null)
+    expect(activeWorkoutView({ cur: 1, entries: [entry('a', [work(true)]), entry('b', [work(true)])] }).nextStep).toBe(null)
+    expect(activeWorkoutView({ cur: 0, entries: [entry('a', [warm(true)]), entry('b', [work()])] }).nextStep).toBe(null)
   })
 
   it('counts Work sets only, per Step and for the Session', () => {
-    const view = sessionView({
+    const view = activeWorkoutView({
       cur: 0,
       entries: [entry('a', [warm(true), work(true), work()]), entry('b', [warm(true), work(true)])],
     })
@@ -937,22 +937,22 @@ describe('sessionView', () => {
 
   it('disables Prev on the first Step and Next on the last, moving by Step', () => {
     const entries = [entry('a', [work()]), entry('b', [work()], { sg: 's1' }), entry('c', [work()], { sg: 's1' })]
-    const first = sessionView({ cur: 0, entries })
+    const first = activeWorkoutView({ cur: 0, entries })
     expect(first.canPrev).toBe(false)
     expect(first.canNext).toBe(true)
-    const last = sessionView({ cur: 1, entries })
+    const last = activeWorkoutView({ cur: 1, entries })
     expect(last.canPrev).toBe(true)
     expect(last.canNext).toBe(false)
-    expect(sessionView({ cur: 2, entries }).stepIdx).toBe(1)
+    expect(activeWorkoutView({ cur: 2, entries }).stepIdx).toBe(1)
   })
 
   it('marks each Entry that has any performed set, warm-ups included', () => {
-    const view = sessionView({ cur: 0, entries: [entry('a', [work()]), entry('b', [warm(true), work()]), entry('c', [work(true)])] })
+    const view = activeWorkoutView({ cur: 0, entries: [entry('a', [work()]), entry('b', [warm(true), work()]), entry('c', [work(true)])] })
     expect(view.hasPerformed).toEqual([false, true, true])
   })
 
   it('gates Finish: empty, warm-ups only, early, complete', () => {
-    const gate = entries => sessionView({ cur: 0, entries }).finishGate
+    const gate = entries => activeWorkoutView({ cur: 0, entries }).finishGate
     expect(gate([entry('a', [warm(), work()])])).toBe('empty')
     expect(gate([entry('a', [warm(true), work()])])).toBe('warmups-only')
     expect(gate([entry('a', [work(true), work()]), entry('b', [work()])])).toBe('early')
@@ -960,7 +960,7 @@ describe('sessionView', () => {
   })
 
   it('reads a Freestyle workout with no Entries as an empty view', () => {
-    const view = sessionView({ cur: 0, entries: [] })
+    const view = activeWorkoutView({ cur: 0, entries: [] })
     expect(view.steps).toEqual([])
     expect(view.step).toBe(null)
     expect(view.nextStep).toBe(null)
@@ -971,7 +971,7 @@ describe('sessionView', () => {
   })
 
   it('counts done/total Work sets per Entry for the reorder list', () => {
-    const view = sessionView({ cur: 0, entries: [entry('a', [warm(true), work(true), work()]), entry('b', [])] })
+    const view = activeWorkoutView({ cur: 0, entries: [entry('a', [warm(true), work(true), work()]), entry('b', [])] })
     expect(view.entryProgress).toEqual([{ done: 1, total: 2 }, { done: 0, total: 0 }])
   })
 })
@@ -1147,9 +1147,9 @@ describe('act', () => {
   it('pairs two Entries into one Step and unpairs them', () => {
     const S = profile([entry('a', [work()]), entry('b', [work()])])
     expect(act(S, { type: 'pair', first: 0, second: 1 }).ok).toBe(true)
-    expect(sessionView(S.active).steps.map(s => s.entries)).toEqual([[0, 1]])
+    expect(activeWorkoutView(S.active).steps.map(s => s.entries)).toEqual([[0, 1]])
     expect(act(S, { type: 'unpair', entry: 0 }).ok).toBe(true)
-    expect(sessionView(S.active).steps.map(s => s.entries)).toEqual([[0], [1]])
+    expect(activeWorkoutView(S.active).steps.map(s => s.entries)).toEqual([[0], [1]])
   })
   describe('timed holds', () => {
     const hold = (sec = 30) => ({ id: '0001', target: { mode: 'time', sec, sets: 2 }, sets: [{ sec, done: false }, { sec, done: false }] })

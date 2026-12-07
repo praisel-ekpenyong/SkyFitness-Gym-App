@@ -4,7 +4,7 @@ import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { latestWeighIn } from '../lib/bodyweight.js'
-import { sessionView, pinOf } from '../lib/active-workout.js'
+import { activeWorkoutView, pinOf } from '../lib/active-workout.js'
 import { seedForReplacement } from '../lib/workout-model.js'
 import { toTitleCase } from '../lib/routine-sync.js'
 import { catalogueOf } from '../lib/catalogue.js'
@@ -20,7 +20,7 @@ import BodyMap from '../components/BodyMap.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
 import { loadOfWorkouts, MUSCLE_NAME } from '../lib/muscles.js'
 import { confirmSheet } from './confirm.jsx'
-import { bwSheet } from './bodyweight.jsx'
+import { weighInSheet } from './bodyweight.jsx'
 import { exercisePicker } from './exercise-picker.jsx'
 import { exConfigSheet } from './exercise-config.jsx'
 import { S, ui, toast } from './store-helpers.js'
@@ -35,7 +35,7 @@ const CHANGED = () => t('The workout changed. Try again.')
 export function startFlow(routineId) {
   const weighed = latestWeighIn(useStore.getState().S)
   if (weighed && weighed.d === todayISO()) return beginWorkout(routineId, weighed.w)
-  bwSheet({ required: true, onDone: bw => beginWorkout(routineId, bw) })
+  weighInSheet({ required: true, onDone: bw => beginWorkout(routineId, bw) })
 }
 /**
  * Starts the session for a routine and navigates to the workout view.
@@ -166,7 +166,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
 
   const onDismiss = () => {
     if (syncChecked && routineSync?.routineId && routineSync?.syncedEx) {
-      useStore.getState().actRoutine({ type: 'syncFromSession', routineId: routineSync.routineId, syncedEx: routineSync.syncedEx })
+      useStore.getState().actRoutine({ type: 'syncFromWorkout', routineId: routineSync.routineId, syncedEx: routineSync.syncedEx })
       toast(t('Routine “{0}” updated', routineSync.routineName))
     }
     close()
@@ -272,7 +272,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
 export function finishWorkout() {
   const A = S().active
   if (!A) return
-  const { finishGate, progress: prog } = sessionView(A)
+  const { finishGate, progress: prog } = activeWorkoutView(A)
   if (finishGate === 'empty' || finishGate === 'warmups-only') {
     confirmSheet(finishGate === 'warmups-only'
       ? { title: t('Only warm-ups logged so far'), message: t('Only warm-up sets are ticked — finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: doFinishWorkout }
@@ -334,7 +334,7 @@ export function replaceActiveExerciseFlow(idx, send) {
     })
   }
 
-  if (sessionView(A).hasPerformed[idx]) {
+  if (activeWorkoutView(A).hasPerformed[idx]) {
     confirmSheet({
       title: t('Replace {0}?', catalogueOf(curS.customEx).name(entry.id)),
       message: t('The sets you logged for this exercise in this session will be lost.'),

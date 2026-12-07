@@ -9,7 +9,7 @@ Status: Accepted, 2026-11-18.
 1. **Schedule cascade leaks**: Deleting a routine required views to remember to call `detachRoutine(S, routineId)`. Omitting this left dangling routine IDs in `S.week` and `S.dayPlan`, corrupting the schedule.
 2. **Superset invariant leaks**: Moving, deleting, or pairing exercises required callers to manually import and run `cleanupSg(routine.ex)`. Omitting this broke positional superset groupings.
 3. **Obsolete cue leaks on replacement**: Substituting an exercise required manual note clearance to prevent old equipment cues and seat settings from carrying over to the replacement movement (ADR 0015).
-4. **Ad-hoc session synchronization**: Adopting in-gym workout changes back into the originating routine bypassed routine planning semantics, relying on a bespoke store mutation (`syncRoutineFromSession`).
+4. **Ad-hoc session synchronization**: Adopting in-gym workout changes back into the originating routine bypassed routine planning semantics, relying on a bespoke store mutation (`syncRoutineFromWorkout`).
 
 Ticket 12 had previously marked routine domain encapsulation as wontfix under the assumption that routines were simple array operations not warranting a dedicated domain module. Real gym usage proved this assumption invalid: routine mutations encompass schedule cascades, superset adjacency, target configuration defaulting, note clearance, and post-session synchronization.
 
@@ -29,7 +29,7 @@ Introduce `frontend/src/lib/routines.js` as the deep domain module encapsulating
    - `moveExercise`: Swaps entries at the specified index and direction, validating bounds, and normalizes supersets via `cleanupSg`.
    - `replaceExercise`: Substitutes or updates the exercise at the specified index (defaulting `exId` to the existing entry's ID if omitted), seeds `defaultConfig`, clears obsolete notes when not provided (ADR 0015), preserves superset membership, sanitizes replacement notes via `cleanNote`, and normalizes supersets via `cleanupSg` (folded `updateExercise` into `replaceExercise`, 2026-11-21).
    - `toggleSuperset`: Inspects adjacency between `index` and `index + 1`, toggles pairing, and normalizes supersets via `cleanupSg`.
-   - `syncFromSession`: Deep-clones the synchronized exercise array onto `routine.ex`, absorbing the previous `syncRoutineFromSession` action.
+   - `syncFromWorkout`: Deep-clones the synchronized exercise array onto `routine.ex`, absorbing the previous `syncRoutineFromWorkout` action.
    - Precondition checks: Gracefully returns `{ ok: false }` for missing routines or invalid indices. Throws an error on unrecognized command types.
 
 2. **`routineView(routine)`**: The companion read model projecting layout properties for presentation:
@@ -37,7 +37,7 @@ Introduce `frontend/src/lib/routines.js` as the deep domain module encapsulating
 
 3. **Store Integration**:
    - `useStore.js` exposes `actRoutine(command)` running `actRoutine(s, command)` inside `update(...)`.
-   - The bespoke `syncRoutineFromSession` action is removed from `useStore.js`.
+   - The bespoke `syncRoutineFromWorkout` action is removed from `useStore.js`.
 
 4. **Purity**:
    - `lib/routines.js` remains pure domain logic with zero imports of React, Zustand, Capacitor, or browser globals, verified by `purity.test.js`.

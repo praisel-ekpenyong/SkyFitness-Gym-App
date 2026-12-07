@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  readSession, sessionsFor, stallCount, nextPrescription, MIN_TIME_SEC
+  readWorkout, workoutsFor, stallCount, nextPrescription, MIN_TIME_SEC
 } from './progression.js'
 import { tonnage } from './training-log.js'
 import { fatigueOf } from './recovery.js'
@@ -33,7 +33,7 @@ describe('a finished Entry with zero performed Work sets is a Miss', () => {
   ])
 
   it('judges the untouched Entry as a Miss and grows the Stall by one', () => {
-    const sessions = sessionsFor(fallenApart, LIFT, LINEAR)
+    const sessions = workoutsFor(fallenApart, LIFT, LINEAR)
     expect(sessions).toHaveLength(1)
     expect(sessions[0].ok).toBe(false)
     expect(stallCount(sessions)).toBe(1)
@@ -51,7 +51,7 @@ describe('a finished Entry with zero performed Work sets is a Miss', () => {
       '2026-04-0' + i, TARGET_3X5,
       [unticked(60, 5), unticked(60, 5), unticked(60, 5)]
     )))
-    expect(stallCount(sessionsFor(S, LIFT, LINEAR))).toBe(3)
+    expect(stallCount(workoutsFor(S, LIFT, LINEAR))).toBe(3)
     const p = nextPrescription(S, LINEAR)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(55)
@@ -67,7 +67,7 @@ describe('a frozen Target and Prescription read in the Profile unit after a swit
   const LINEAR_LB = { ...LINEAR, weight: 132.3 }
 
   it('converts the session Target and Prescription weights', () => {
-    const [session] = sessionsFor(S, LIFT, LINEAR_LB)
+    const [session] = workoutsFor(S, LIFT, LINEAR_LB)
     expect(session.target.weight).toBe(132.3)
     expect(session.plan.weight).toBe(137.8)
   })
@@ -84,12 +84,12 @@ describe('unticked Warm-up sets never count as a Miss', () => {
     const S = stateWith([
       finishedWorkout('2026-04-01', TARGET_3X5, [warmupUnticked(20, 8), warmupUnticked(25, 6)])
     ])
-    expect(sessionsFor(S, LIFT, LINEAR)).toHaveLength(0)
+    expect(workoutsFor(S, LIFT, LINEAR)).toHaveLength(0)
     expect(nextPrescription(S, LINEAR).kind).toBe('first')
   })
 
   it('an unticked Warm-up set beside clean Work sets leaves the Hit intact', () => {
-    const s = readSession({
+    const s = readWorkout({
       id: LIFT, target: TARGET_3X5,
       sets: [warmupUnticked(20, 8), work(60, 5), work(60, 5), work(60, 5)]
     }, null, null, 'kg', builtIns)
@@ -103,7 +103,7 @@ describe('bonus Work sets never flip a Hit to a Miss', () => {
   ])
 
   it('judges only the first N planned Work sets, so the Hit stands', () => {
-    expect(readSession(cleanPlusBonus.workouts[0].entries[0], null, null, 'kg', builtIns).ok).toBe(true)
+    expect(readWorkout(cleanPlusBonus.workouts[0].entries[0], null, null, 'kg', builtIns).ok).toBe(true)
   })
 
   it('advances the Prescription from the planned work with a visible Hit outcome', () => {
@@ -204,7 +204,7 @@ describe('a Set stamped in another unit from its Entry', () => {
   it('reads the session weight from the row stamp, the Target from the Entry stamp', () => {
     const w = { ...finishedWorkout('2026-04-01', TARGET_3X5, [work(100, 5), work(100, 5), work(100, 5)].map(s => ({ ...s, unit: 'lb' }))), unit: 'kg' }
     w.entries[0].unit = 'kg'
-    const [session] = sessionsFor({ unit: 'kg', workouts: [w] }, LIFT, LINEAR)
+    const [session] = workoutsFor({ unit: 'kg', workouts: [w] }, LIFT, LINEAR)
     expect(session.weight).toBe(45.4)
     expect(session.target.weight).toBe(60)
   })

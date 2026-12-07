@@ -3,7 +3,7 @@ import { isPerformed } from './set-row.js'
 import { loadRecords, e1rmRecords } from './training-log.js'
 import { catalogueOf } from './catalogue.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
-import { diffRoutineWithSession } from './routine-sync.js'
+import { diffRoutineWithWorkout } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { profileUnit } from './units.js'
@@ -14,7 +14,7 @@ import { profileUnit } from './units.js'
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./types.js').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {ReturnType<typeof diffRoutineWithSession> & { routineId: string, routineName: string }} RoutineSync */
+/** @typedef {ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string }} RoutineSync */
 
 /**
  * Freeze an ActiveWorkout into a finished Workout record. The Prescription records come from the
@@ -67,14 +67,14 @@ export function buildCompletedWorkout(active, { end, unit, profile, snapshotFor 
  * @param {Profile} S
  * @returns {{ workout: Workout, prs: string[], e1prs: Array<{ id: string, est: number, w: number, r: number, prev: number }>, routineSync: RoutineSync | null } | null}
  */
-export function completeActiveSession(S) {
+export function completeActiveWorkout(S) {
   const A = S.active
   if (!A) return null
   let routineSync = null
   if (A.routineId && Array.isArray(S.routines)) {
     const routine = S.routines.find(r => r.id === A.routineId)
     if (routine) {
-      const diff = diffRoutineWithSession(routine, A)
+      const diff = diffRoutineWithWorkout(routine, A)
       if (diff?.hasDiff) {
         routineSync = {
           ...diff,
