@@ -7,7 +7,7 @@ import { WEIGHT_NUDGE } from '../lib/units.js'
 import { setLabel } from '../lib/set-label.js'
 import { best as bestOf, best1RM, lastSession } from '../lib/training-log.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
-import { t, instrFor } from '../lib/i18n.js'
+import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Stepper } from '../components/ui.jsx'
@@ -55,6 +55,8 @@ function OneRM({ ex }) {
  * @param {Function} close Closes the sheet.
  */
 export function ExerciseDetail({ ex, close }) {
+  /** @type {string[]} */
+  const steps = ex.st || []
   const st = useStore(s => s.S)
   const last = lastSession(st, ex.id)
   const best = bestOf(st, ex.id)
@@ -99,7 +101,7 @@ export function ExerciseDetail({ ex, close }) {
       <Button variant="danger" icon="trash" onClick={() => deleteCustomEx(ex, close)}>{t('Delete')}</Button>
     </div>}
     {!isCardioEx && <OneRM ex={ex} />}
-    {instrFor(ex).length > 0 && <><h4 className="sec">{t('How to')}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}
+    {steps.length > 0 && <><h4 className="sec">{t('How to')}</h4><ol className="steps-list">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol></>}
   </>
 }
 export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail ex={ex} close={close} />)

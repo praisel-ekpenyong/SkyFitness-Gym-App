@@ -1,4 +1,4 @@
-import { t, dateLocale } from './i18n-core.js'
+import { t, dateLocale } from './i18n.js'
 
 /** @typedef {import('./types.js').Unit} Unit */
 

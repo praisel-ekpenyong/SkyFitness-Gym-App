@@ -1,6 +1,6 @@
 import { WEIGHT_NUDGE } from './units.js'
 import { EFFORT } from './effort-scales.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n.js'
 
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./types.js').SetPhase} SetPhase */
