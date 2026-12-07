@@ -81,6 +81,13 @@ export const isEntryIndex = (entries, idx) =>
   Array.isArray(entries) && typeof idx === 'number' && Number.isInteger(idx) && idx >= 0 && idx < entries.length
 
 /**
+ * The Active workout of a Profile that `act` has already checked has one (ADR 0032).
+ * @param {import('./types.js').Profile} S
+ * @returns {import('./types.js').ActiveWorkout}
+ */
+export const liveActive = S => /** @type {import('./types.js').ActiveWorkout} */ (S.active)
+
+/**
  * Default Target configuration for an exercise id and optional mode.
  * @param {string} id
  * @param {Catalogue} catalogue - The exercises the id is looked up in when no mode is given.
