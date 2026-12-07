@@ -1,6 +1,6 @@
 import { catalogueOf } from './catalogue.js'
 import { best, lastExerciseWorkout, lastExerciseWorkoutInRoutine } from './training-log.js'
-import { replacementPick, slotTargets, policyFor, defaultBottomReps } from './progression.js'
+import { replacementPick, slotTargets, policyFor, policyHasRepRange, defaultBottomReps } from './progression.js'
 import { isEntryIndex } from './session-progress.js'
 import {
   plannedMode,
@@ -109,7 +109,7 @@ export function cleanTarget(cfg, mode, catalogue, routine) {
   const perSide = isPerSide(cfg)
   const reps = perSide ? Math.ceil(typed / 2) * 2 : typed
   const weight = Math.max(0, Number(cfg.weight) || 0)
-  const double = mode === 'reps' && policyFor(cfg, routine, 'reps') === 'double'
+  const hasRange = mode === 'reps' && policyHasRepRange(policyFor(cfg, routine, 'reps'))
   return pickTargetFields({
     sets: countOr(cfg.sets, cardio ? SETS_DEFAULTS.cardio : SETS_DEFAULTS.reps),
     mode: cardio ? undefined : mode,
@@ -122,7 +122,7 @@ export function cleanTarget(cfg, mode, catalogue, routine) {
     bodyweight: !cardio && bodyweight !== catalogue.isBodyweight(cfg.id) ? bodyweight : undefined,
     prog: cfg.prog || undefined,
     inc: positiveOrUndefined(cfg.inc),
-    repsMin: double ? bottomRepsWithin(cfg.repsMin, reps) : undefined,
+    repsMin: hasRange ? bottomRepsWithin(cfg.repsMin, reps) : undefined,
     repsMax: bodyweight && !(weight > 0) ? topRepsAtLeast(cfg.repsMax, reps) : undefined,
     rest: ownRest(cfg),
     notes: cleanNote(cfg.notes),
