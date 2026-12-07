@@ -1,9 +1,15 @@
 import { supersetGroups } from './supersetFlow.js'
 import { sessionProgress } from './session-progress.js'
-import { isWarmupRow, workSets, doneWorkSets, isPerformed } from './set-row.js'
+import { isWarmupRow, workSets, doneWorkSets, isPerformed, plannedMode, columnsFor } from './set-row.js'
+import { catalogueOf } from './catalogue.js'
+import { effortOf } from './effort.js'
+import { readProspectivePrescription } from './prospective-prescription.js'
+import { best, lastExerciseWorkout } from './training-log.js'
+import { profileUnit } from './units.js'
 
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
 /** @typedef {import('./types.js').Entry} Entry */
+/** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').SetRow} SetRow */
 
 /** @param {Entry | null | undefined} e @returns {SetRow[]} */
@@ -25,6 +31,37 @@ export function activeWorkoutView(active) {
   const canNext = stepIdx >= 0 && stepIdx < steps.length - 1
   const hasPerformed = entries.map(e => setsOf(e).some(isPerformed))
   return { steps, cur, stepIdx, step, nextStep, canPrev, canNext, progress, entryProgress, hasPerformed, finishGate: finishGate(entries, progress) }
+}
+
+/**
+ * Per-Entry read model for an Active workout: exercise, Mode, columns, last Workout, Best,
+ * Prospective Prescription reading, milestone lookup, and Profile unit.
+ * Runs `readProspectivePrescription` once for the whole Active workout.
+ *
+ * @param {Profile | null | undefined} S
+ */
+export function activeEntriesView(S) {
+  if (!S?.active?.entries?.length) return []
+  const entries = S.active.entries
+  const catalogue = catalogueOf(S.customEx)
+  const unit = profileUnit(S)
+  const effort = effortOf(S)
+  const prospective = readProspectivePrescription(S.active, S)
+  return entries.map((entry, entryIdx) => {
+    const ex = catalogue.getOrUnknown(entry.id)
+    const mode = plannedMode(entry, catalogue)
+    return {
+      entry,
+      ex,
+      mode,
+      columns: columnsFor(entry, catalogue, { unit, effort }),
+      last: lastExerciseWorkout(S, entry.id),
+      best: mode === 'cardio' ? 0 : best(S, entry.id),
+      reading: prospective.items[entryIdx] ?? null,
+      milestone: (/** @type {number} */ setIdx) => prospective.milestone(entryIdx, setIdx),
+      unit,
+    }
+  })
 }
 
 /**

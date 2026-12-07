@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { tonnage } from './training-log.js'
 import { isWarmupRow } from './set-row.js'
 import { EXDB } from './exercises.js'
-import { activeWorkoutView, act, pinOf } from './active-workout.js'
+import { activeWorkoutView, activeEntriesView, act, pinOf } from './active-workout.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 
@@ -1494,5 +1494,85 @@ describe('a pinned command', () => {
     expect(act(S, { type: 'replaceExercise', entry: 1, exId: '0027', pin: pinOf(S.active, 1) }).ok).toBe(true)
     expect(act(S, { type: 'note', entry: 0, text: 'b' }).ok).toBe(true)
     expect(S.active.entries[0].notes).toBe('b')
+  })
+})
+
+describe('activeEntriesView', () => {
+  it('returns [] when there is no Active workout', () => {
+    expect(activeEntriesView(null)).toEqual([])
+    expect(activeEntriesView(blankProfile())).toEqual([])
+  })
+
+  it('returns per-Entry exercise, mode, columns, last workout, best and prospective reading for a reps Entry', () => {
+    const S = blankProfile()
+    S.workouts = [{
+      d: '2026-08-10',
+      entries: [{
+        id: '0025',
+        sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: true }],
+        target: { sets: 2, reps: 8, weight: 60 },
+      }],
+    }]
+    S.active = {
+      id: 'a1', d: '2026-08-24', start: 1000, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', cur: 0,
+      entries: [{
+        id: '0025',
+        target: { id: '0025', sets: 2, reps: 8, weight: 60, prog: 'linear', inc: 2.5 },
+        sets: [{ id: 1, w: 60, r: 8, done: true }, { id: 2, w: 60, r: 8, done: true }],
+      }],
+    }
+    const views = activeEntriesView(S)
+    expect(views).toHaveLength(1)
+    const [v] = views
+    expect(v.entry).toBe(S.active.entries[0])
+    expect(v.ex.id).toBe('0025')
+    expect(v.mode).toBe('reps')
+    expect(v.columns.col1.f).toBe('w')
+    expect(v.columns.col2?.f).toBe('r')
+    expect(v.last?.d).toBe('2026-08-10')
+    expect(v.best).toBe(60)
+    expect(v.unit).toBe('kg')
+    expect(v.reading?.id).toBe('0025')
+    expect(typeof v.milestone).toBe('function')
+    expect(v.milestone(0)).toBeTruthy()
+  })
+
+  it('handles timed and cardio Entries, forcing cardio best to 0', () => {
+    const S = withActive([
+      { id: '0001', target: { id: '0001', mode: 'time', sec: 45, sets: 1, prog: 'time', inc: 5 }, sets: [{ id: 1, w: 0, sec: 45, done: true }] },
+      { id: 'ex-cardio', target: { id: 'ex-cardio', mode: 'cardio', min: 20, speed: 8 }, sets: [{ id: 2, min: 20, speed: 8, done: false }] },
+    ])
+    S.workouts = [
+      { d: '2026-08-10', entries: [{ id: '0001', target: { mode: 'time', sec: 45 }, sets: [{ w: 10, sec: 45, done: true }] }] },
+    ]
+    const [timed, cardio] = activeEntriesView(S)
+    expect(timed.mode).toBe('time')
+    expect(timed.columns.col1.f).toBe('sec')
+    expect(timed.columns.col2).toBeNull()
+    expect(timed.last?.d).toBe('2026-08-10')
+    expect(timed.reading?.id).toBe('0001')
+
+    expect(cardio.mode).toBe('cardio')
+    expect(cardio.columns.col1.f).toBe('min')
+    expect(cardio.columns.col2?.f).toBe('speed')
+    expect(cardio.best).toBe(0)
+    expect(cardio.last).toBeNull()
+    expect(cardio.reading?.id).toBe('ex-cardio')
+  })
+
+  it('returns one slice per Entry in order for a superset and an exercise with no history', () => {
+    const S = withActive([
+      { id: '0025', sg: 1, target: { id: '0025', sets: 2, reps: 8, weight: 50 }, sets: [{ id: 1, w: 50, r: 8, done: false }] },
+      { id: '0043', sg: 1, target: { id: '0043', sets: 2, reps: 10, weight: 30 }, sets: [{ id: 2, w: 30, r: 10, done: false }] },
+    ])
+    const views = activeEntriesView(S)
+    expect(views).toHaveLength(2)
+    expect(views.map(v => v.ex.id)).toEqual(['0025', '0043'])
+    expect(views[0].last).toBeNull()
+    expect(views[0].best).toBe(0)
+    expect(views[0].reading?.id).toBe('0025')
+    expect(views[1].last).toBeNull()
+    expect(views[1].best).toBe(0)
+    expect(views[1].reading?.id).toBe('0043')
   })
 })

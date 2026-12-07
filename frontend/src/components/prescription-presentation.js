@@ -2,6 +2,7 @@
  * How a Prescription and a progression policy are shown: icon names, style keys and interface
  * text. The progression engine in `lib/progression.js` judges; this module presents.
  */
+import { policyHasRepRange } from '../lib/progression.js'
 
 /** @typedef {import('../lib/types.js').ProgressionPolicy} ProgressionPolicy */
 /** @typedef {import('../lib/types.js').PrescriptionKind} PrescriptionKind */
@@ -43,7 +44,7 @@ export function prescriptionIcon(kindOrPrescription, options = {}) {
   if (options.workoutView) return 'lightbulb'
   const policy = options.policy ?? prescription?.policy
   const reps = options.reps ?? prescription?.reps
-  const isDoubleTarget = kind === 'hold' && policy === 'double' && reps != null
+  const isDoubleTarget = kind === 'hold' && policyHasRepRange(/** @type {ProgressionPolicy} */ (policy)) && reps != null
   return kind === 'first' || isDoubleTarget ? 'target' : 'check'
 }
 
