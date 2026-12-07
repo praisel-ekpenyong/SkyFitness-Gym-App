@@ -137,8 +137,8 @@ result.
 ### Failures stay on the result
 
 A refused command returns `{ ok: false, effects: [] }`. Callers branch on `ok`.
-An unknown `command.type` throws from `act`. A `hold:start` with no `send`
-throws from `runEffects`.
+An unknown `command.type` throws from `act`. A `hold:start` or `open-finish`
+with no `send` throws from `runEffects`.
 
 ### A command sent after a sheet waits on the user carries a pin
 

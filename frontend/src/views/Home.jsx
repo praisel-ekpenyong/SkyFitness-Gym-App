@@ -65,22 +65,23 @@ export default function Home() {
 
   const today = new Date()
   const routine = effectiveRoutine(S, todayISO())
-  const todayOvr = dayReading(S, todayISO()).ovr
+  const todayReading = dayReading(S, todayISO())
+  const todayOvr = todayReading.ovr
   const bw = latestWeighIn(S)
   const prevBW = prevWeighIn(S)
   const delta = bw && prevBW ? bw.w - prevBW.w : null
 
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + weekOffset * 7)
-  const doneDays = new Set(S.workouts.map(w => w.d))
-  const doneToday = doneDays.has(todayISO())
+  const doneToday = todayReading.status === 'done'
   const streak = streakOf(S, today.getTime())
 
   const strip = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday); d.setDate(monday.getDate() + i)
     const iso = isoOf(d)
-    const done = doneDays.has(iso)
-    const dotCls = dayReading(S, iso).status
+    const reading = dayReading(S, iso)
+    const done = reading.status === 'done'
+    const dotCls = reading.status
     const dot = dotCls ? ' ' + dotCls : ''
     strip.push(
       <button key={i} className={'wday' + (iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>

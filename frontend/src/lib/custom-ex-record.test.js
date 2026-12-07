@@ -3,8 +3,13 @@ import { customExRecord } from './custom-ex-record.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 
 describe('customExRecord', () => {
-  it('builds a clean record, dropping empty optional fields and stray keys', () => {
+  it('keeps an empty tg and desc the draft gives, and drops stray keys', () => {
     expect(customExRecord({ id: 'c1', n: 'Zercher', bp: 'upper legs', tg: '', sm: '', desc: '', junk: 1 }))
+      .toEqual({ id: 'c1', n: 'Zercher', bp: 'upper legs', tg: '', desc: '', eq: 'custom', custom: true })
+  })
+
+  it('drops empty tg and desc with dropEmpty', () => {
+    expect(customExRecord({ id: 'c1', n: 'Zercher', bp: 'upper legs', tg: '', sm: '', desc: '' }, { dropEmpty: true }))
       .toEqual({ id: 'c1', n: 'Zercher', bp: 'upper legs', eq: 'custom', custom: true })
   })
 
