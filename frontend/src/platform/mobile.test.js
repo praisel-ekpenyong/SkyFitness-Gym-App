@@ -34,7 +34,6 @@ vi.mock('@capacitor/filesystem', () => ({
   Encoding: { UTF8: 'utf8' },
 }))
 
-import { nativeSave, nativeSink, syncReminder, __resetReminderForTests } from './mobile.js'
 import { loadLocal, createStorage } from './storage.js'
 
 const profile = (reminder, week = { 1: 'r1', 4: 'r1' }) => ({
@@ -44,10 +43,17 @@ const profile = (reminder, week = { 1: 'r1', 4: 'r1' }) => ({
 })
 
 let storage
+let syncReminder
+let nativeSink
+let nativeSave
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules()
+  const mobile = await import('./mobile.js')
+  nativeSave = mobile.nativeSave
+  nativeSink = mobile.nativeSink
+  syncReminder = mobile.syncReminder
   localStorage.clear()
-  __resetReminderForTests()
   storage = createStorage({ sinks: [nativeSink] })
   plugin.permission = 'granted'
   plugin.scheduled = []

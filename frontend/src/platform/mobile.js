@@ -30,17 +30,6 @@ export async function nativeSave(state) {
   await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data: JSON.stringify(state), encoding: Encoding.UTF8 })
 }
 
-/**
- * Storage sink that mirrors snapshots to the app's private file and keeps workout reminders synced; rejects only when the file write fails.
- */
-export const nativeSink = {
-  id: 'native',
-  async write(state) {
-    const [saved] = await Promise.allSettled([nativeSave(state), syncReminder(state)])
-    if (saved.status === 'rejected') throw saved.reason
-  },
-}
-
 function reminderNotifications(S) {
   const r = S.reminder
   if (!r?.on) return null
@@ -55,10 +44,6 @@ function reminderNotifications(S) {
 }
 
 let scheduledKey = null
-
-export function __resetReminderForTests() {
-  scheduledKey = null
-}
 
 /**
  * Schedules the weekly workout-day reminders on native builds. Web builds never call it: the Capacitor
@@ -83,6 +68,14 @@ export async function syncReminder(S, interactive = false) {
     scheduledKey = key
     return true
   } catch (e) { return false }
+}
+
+export const nativeSink = {
+  id: 'native',
+  async write(state) {
+    const [saved] = await Promise.allSettled([nativeSave(state), syncReminder(state)])
+    if (saved.status === 'rejected') throw saved.reason
+  },
 }
 
 export async function shareExport(json, filename) {

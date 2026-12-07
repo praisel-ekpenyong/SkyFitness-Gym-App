@@ -18,7 +18,7 @@ import { catalogueOfProfile } from './catalogue.js'
  *   id?: string,
  *   routineId?: string,
  *   name?: string,
- *   emoji?: string,
+ *   icon?: string,
  *   prog?: ProgressionPolicy,
  *   exId?: string,
  *   target?: Partial<Target>,
@@ -57,7 +57,7 @@ function create(S, command) {
   const routine = {
     id: command.id || uid(),
     name: command.name || t('New routine'),
-    emoji: command.emoji || DEFAULT_GLYPH,
+    icon: command.icon || DEFAULT_GLYPH,
     ex: [],
   }
   S.routines.push(routine)
@@ -79,7 +79,7 @@ function importRoutine(S, command) {
   const routine = {
     id: uid(),
     name: src.name || t('New routine'),
-    emoji: src.emoji || DEFAULT_GLYPH,
+    icon: src.icon || DEFAULT_GLYPH,
     ...(src.prog ? { prog: src.prog } : {}),
     ex,
   }
@@ -109,7 +109,7 @@ function rename(S, command) {
 function setGlyph(S, command) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()
-  r.emoji = command.emoji ?? ''
+  r.icon = command.icon ?? ''
   return applied()
 }
 

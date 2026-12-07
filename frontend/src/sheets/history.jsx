@@ -335,7 +335,7 @@ export const recapSheet = (start) => useUI.getState().openSheet(close => <RecapS
 
 export function WorkoutRow({ w, onClick }) {
   const st = useStore(s => s.S)
-  const glyph = glyphOf((st.routines.find(r => r.id === w.routineId) || {}).emoji, ICON_NAMES)
+  const glyph = glyphOf((st.routines.find(r => r.id === w.routineId) || {}).icon, ICON_NAMES)
   const recordCount = loadRecords(st, w).length
   const sum = workoutSummary(st, w)
   return (

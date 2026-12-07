@@ -94,7 +94,7 @@ const comp = (id, sets, bottom, top, notes = '', extra = {}) =>
 
 /** @type {Routine[]} */
 const ROUTINES = [
-  { id: 'upper', name: 'Upper', emoji: 'figureStrength', ex: [
+  { id: 'upper', name: 'Upper', icon: 'figureStrength', ex: [
     comp('0025', 2, 5, 8),
     comp('0652', 2, 6, 10, 'Straps on, dumbbell held between the feet. Add load once both sets reach 10 clean reps.'),
     iso('0238', 2, 10, 15, 'Rope or bar, slight hip hinge, arms nearly straight, full overhead stretch.'),
@@ -104,7 +104,7 @@ const ROUTINES = [
     iso('0194', 3, 10, 15),
     iso('hyp-bayesian-curl', 3, 10, 15),
   ] },
-  { id: 'lower', name: 'Lower', emoji: 'legs', ex: [
+  { id: 'lower', name: 'Lower', icon: 'legs', ex: [
     lin('0043', 3, 5, 8, 'Full depth.'),
     lin('0085', 3, 6, 10, ''),
     perLeg('0410', 3, 8, 12, `Bulgarian split squat, rear foot on a bench, quad-focused. ${firstSet}`, { inc: 2.5, rest: 150 }),
@@ -112,14 +112,14 @@ const ROUTINES = [
     perLeg('0409', 4, 8, 12, `On a step. ${totalReps(40)}`, { inc: 2.5, rest: 90 }),
     iso('0175', 3, 10, 15),
   ] },
-  { id: 'push', name: 'Push', emoji: 'barbell', ex: [
+  { id: 'push', name: 'Push', icon: 'barbell', ex: [
     comp('0314', 3, 6, 8, 'Bench at about 30°.'),
     ex('0025', 3, 6, 7, 'double', `${COMPOUND} Plan: 3 × 6–8, up once set 1 reaches 8 and later sets stay in range. Sky goes up only when every set reaches the top, so the top here is 7.`),
     ex('0405', 2, 8, 12, 'double', firstSet, { rest: 150 }),
     iso('0178', 4, 10, 15),
     iso('0194', 4, 8, 12, 'If the elbow aches the next day, swap to a single-arm tucked extension.'),
   ] },
-  { id: 'pull', name: 'Pull', emoji: 'pullup', ex: [
+  { id: 'pull', name: 'Pull', icon: 'pullup', ex: [
     comp('hyp-twin-d-pulldown', 3, 6, 10),
     ex('0180', 3, 8, 12, 'double', `Elbows tucked. ${firstSet}`, { rest: 150 }),
     ex('0327', 3, 8, 12, 'double', `Chest supported on an incline bench, elbows flared. ${firstSet}`, { rest: 150 }),
@@ -128,7 +128,7 @@ const ROUTINES = [
     iso('0318', 3, 8, 12, 'Recline curl: arms hanging behind the body on an incline bench.'),
     iso('0313', 2, 10, 12, '', { rest: 90 }),
   ] },
-  { id: 'legs', name: 'Legs', emoji: 'dumbbell', ex: [
+  { id: 'legs', name: 'Legs', icon: 'dumbbell', ex: [
     comp('hyp-heel-elevated-db-squat', 4, 8, 12, 'Once the dumbbells max out, add reps instead of load.', { inc: 2.5 }),
     lin('0085', 2, 8, 12, 'Straps on.'),
     iso('hyp-db-sumo-squat', 3, 10, 20, 'Straps on.', { inc: 2.5 }),
