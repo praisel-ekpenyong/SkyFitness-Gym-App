@@ -43,7 +43,7 @@ describe('plan-share engine', () => {
           {
             id: 'r1',
             name: 'Push Day',
-            emoji: 'chest',
+            icon: 'chest',
             prog: 'linear',
             ex: [
               { id: BARBELL_BENCH, sets: 3, reps: 10, weight: 60, prog: 'linear', inc: 2.5 },
@@ -67,6 +67,8 @@ describe('plan-share engine', () => {
       expect(bundle.name).toBe('My PPL Plan')
       expect(bundle.routines.length).toBe(1)
       expect(bundle.routines[0].name).toBe('Push Day')
+      expect(bundle.routines[0].icon).toBe('chest')
+      expect(bundle.routines[0]).not.toHaveProperty('emoji')
       expect(bundle.routines[0].ex[1].mode).toBe('time')
       expect(bundle.routines[0].ex[1].sec).toBe(45)
       expect(bundle.routines[0].ex[2].side).toBe(true)
@@ -319,18 +321,40 @@ describe('plan-share engine', () => {
       const state = { unit: 'kg', routines: [], customEx: [], week: {} }
       const bundle = {
         unit: 'kg',
-        routines: [{ id: 'r1', name: 'Pull', emoji: 'pullup', prog: 'double', ex: [{ id: '0027', sets: 4, reps: 8 }, { id: '0031', sets: 3 }] }],
+        routines: [{ id: 'r1', name: 'Pull', icon: 'pullup', prog: 'double', ex: [{ id: '0027', sets: 4, reps: 8 }, { id: '0031', sets: 3 }] }],
         week: {},
         customEx: [],
       }
       mergePlan(state, bundle)
       const [routine] = state.routines
-      expect(routine).toMatchObject({ name: 'Pull', emoji: 'pullup', prog: 'double' })
+      expect(routine).toMatchObject({ name: 'Pull', icon: 'pullup', prog: 'double' })
+      expect(routine).not.toHaveProperty('emoji')
       const handBuilt = { routines: [{ id: 'h', name: 'H', ex: [] }] }
       bundle.routines[0].ex.forEach(({ id, ...target }) => actRoutine(handBuilt, { type: 'addExercise', routineId: 'h', exId: id, target: cleanTarget({ ...target, id }, 'reps', builtIns, bundle.routines[0]) }))
       const withoutRowId = ex => ex.map(({ rowId, ...rest }) => rest)
       expect(withoutRowId(routine.ex)).toEqual(withoutRowId(handBuilt.routines[0].ex))
       expect(routine.ex.every(e => typeof e.rowId === 'string' && e.rowId)).toBe(true)
+    })
+
+    it('imports legacy plan files that carry emoji instead of icon, and prefers icon when both exist', () => {
+      const legacyBundle = parsePlan({
+        sky_plan: 1,
+        routines: [
+          { id: 'r1', name: 'Legacy', emoji: 'pullup', ex: [{ id: BARBELL_BENCH, sets: 3, reps: 8 }] },
+          { id: 'r2', name: 'Both', icon: 'barbell', emoji: 'pullup', ex: [{ id: BARBELL_BENCH, sets: 3, reps: 8 }] },
+        ],
+      }, builtIns)
+      expect(legacyBundle.routines[0].icon).toBe('pullup')
+      expect(legacyBundle.routines[0]).not.toHaveProperty('emoji')
+      expect(legacyBundle.routines[1].icon).toBe('barbell')
+      expect(legacyBundle.routines[1]).not.toHaveProperty('emoji')
+
+      const state = { routines: [], customEx: [], week: {} }
+      mergePlan(state, legacyBundle)
+      expect(state.routines[0]).toMatchObject({ name: 'Legacy', icon: 'pullup' })
+      expect(state.routines[0]).not.toHaveProperty('emoji')
+      expect(state.routines[1]).toMatchObject({ name: 'Both', icon: 'barbell' })
+      expect(state.routines[1]).not.toHaveProperty('emoji')
     })
 
     it('cleans imported Targets the way the exercise-config sheet does', () => {

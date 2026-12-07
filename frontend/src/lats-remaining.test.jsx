@@ -226,7 +226,7 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
 
   it('full profile export preserves tg/sm with lats; plan import accepts lats slug and derives bp', async () => {
     const custom = { id: 'c-lats-1', n: 'Lat Machine Custom', bp: 'back', tg: 'lats', sm: ['upper-back'], eq: 'custom', custom: true }
-    const routine = { id: 'r1', name: 'Back Day', emoji: '💪', ex: [{ id: 'c-lats-1', sets: 3, reps: 10 }] }
+    const routine = { id: 'r1', name: 'Back Day', icon: '💪', ex: [{ id: 'c-lats-1', sets: 3, reps: 10 }] }
     useStore.getState().update(s => { s.customEx = [custom]; s.routines = [routine] })
     const exported = JSON.parse(JSON.stringify(useStore.getState().S))
     expect(exported.customEx.find(c => c.id === 'c-lats-1').tg).toBe('lats')
