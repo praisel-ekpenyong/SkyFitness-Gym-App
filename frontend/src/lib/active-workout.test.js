@@ -596,6 +596,21 @@ describe('removing an Exercise', () => {
     expect(S.active.entries[0].sg).toBeUndefined()
   })
 
+  it('preserves valid superset groups while dissolving a lone sg tag on removeExercise', () => {
+    const S = withActive([
+      { ...plain('a'), sg: 'g1' },
+      { ...plain('b'), sg: 'g1' },
+      { ...plain('c'), sg: 'g2' },
+      { ...plain('d'), sg: 'g2' },
+    ])
+    expect(act(S, { type: 'removeExercise', entry: 0 }).ok).toBe(true)
+    expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([
+      ['b', undefined],
+      ['c', 'g2'],
+      ['d', 'g2'],
+    ])
+  })
+
   it('leaves an empty, coherent workout when the last exercise goes', () => {
     const S = withActive([plain('a')])
     act(S, { type: 'removeExercise', entry: 0 })
@@ -619,11 +634,17 @@ describe('replacing an Exercise', () => {
   })
 
   it('takes over the outgoing Superset group, and has none when the outgoing had none', () => {
-    const S = withActive([{ id: 'ex0', sg: 'sg-pair-1', sets: [] }, { id: 'ex1', sets: [] }])
+    const S = withActive([{ id: 'ex0', sg: 'sg-pair-1', sets: [] }, { id: 'ex1', sg: 'sg-pair-1', sets: [] }, { id: 'ex2', sets: [] }])
     replace(S, 0, '0025', { sets: 2 })
     expect(S.active.entries[0].sg).toBe('sg-pair-1')
-    replace(S, 1, '0026', { sets: 2 })
-    expect(S.active.entries[1].sg).toBeUndefined()
+    replace(S, 2, '0026', { sets: 2 })
+    expect(S.active.entries[2].sg).toBeUndefined()
+  })
+
+  it('dissolves an orphaned Superset tag on the replaced Entry', () => {
+    const S = withActive([{ id: 'ex0', sg: 'sg-lone', sets: [] }, { id: 'ex1', sets: [] }])
+    replace(S, 0, '0025', { sets: 2 })
+    expect(S.active.entries[0].sg).toBeUndefined()
   })
 
   it('carries none of the outgoing Entry\'s progress flags', () => {
@@ -729,6 +750,32 @@ describe('reordering Exercises', () => {
     expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([['row', 'sg-pair'], ['bench', 'sg-pair'], ['squat', undefined]])
     move(S, 1, 1)
     expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([['row', undefined], ['squat', undefined], ['bench', undefined]])
+  })
+
+  it('preserves adjacent superset groups while dissolving split sg tags on moveExercise', () => {
+    const S = withActive([
+      { id: 'a', sg: 'g1' },
+      { id: 'b', sg: 'g1' },
+      { id: 'x' },
+      { id: 'c', sg: 'g2' },
+      { id: 'd', sg: 'g2' },
+    ])
+    expect(act(S, { type: 'moveExercise', entry: 3, dir: 1 }).ok).toBe(true)
+    expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([
+      ['a', 'g1'],
+      ['b', 'g1'],
+      ['x', undefined],
+      ['d', 'g2'],
+      ['c', 'g2'],
+    ])
+    expect(act(S, { type: 'moveExercise', entry: 1, dir: 1 }).ok).toBe(true)
+    expect(S.active.entries.map(e => [e.id, e.sg])).toEqual([
+      ['a', undefined],
+      ['x', undefined],
+      ['b', undefined],
+      ['d', 'g2'],
+      ['c', 'g2'],
+    ])
   })
 
   it('carries performed sets and every Entry field along unchanged', () => {

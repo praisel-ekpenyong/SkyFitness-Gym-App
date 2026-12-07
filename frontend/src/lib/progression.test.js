@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   readWorkout, workoutsFor, stallCount, nextPrescription, applyPrescription,
-  policyFor, defaultIncrement, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS
+  policyFor, defaultIncrement, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS,
+  policyHasRepRange,
 } from './progression.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
@@ -104,6 +105,15 @@ describe('policyFor', () => {
     expect(policyFor({ id: LIFT, mode: 'time', prog: 'greyskull' }, null, 'time')).toBe('off')
     expect(policyFor({ id: CARDIO, prog: 'linear' }, null, 'cardio')).toBe('off')
     expect(POLICIES_FOR.cardio).toEqual(['off'])
+  })
+})
+
+describe('policyHasRepRange', () => {
+  it('marks only double progression as carrying a rep range', () => {
+    expect(policyHasRepRange('double')).toBe(true)
+    for (const p of /** @type {const} */ (['off', 'linear', 'greyskull', 'time'])) {
+      expect(policyHasRepRange(p)).toBe(false)
+    }
   })
 })
 
