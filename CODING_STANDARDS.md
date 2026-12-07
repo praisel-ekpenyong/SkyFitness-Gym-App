@@ -822,7 +822,7 @@ Every `lib/` module is a **deep module**: a small **interface** over a hidden im
 
 **Why:** `lib/active-workout.js` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
 
-**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`). Its <!-- ratchet: test-only-exports-baseline.json#* -->46 hits in 23 files<!-- /ratchet --> sit in `frontend/test-only-exports-baseline.json` and may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
+**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`). Its <!-- ratchet: test-only-exports-baseline.json#* -->41 hits in 23 files<!-- /ratchet --> sit in `frontend/test-only-exports-baseline.json` and may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
 
 ### Pure training logic boundary
 
@@ -831,6 +831,22 @@ recovery, catalogue search, volume). `lib/` must never import from `store/`,
 `views/`, `sheets/`, `components/`, or `platform/`. It has zero knowledge of the
 DOM or browser APIs. Exception: none.
 **Runs:** `frontend/src/lib/purity.test.js`.
+
+### `lib/` holds no styling
+
+`lib/` returns the data a screen or a printout shows, never its markup or CSS.
+No string or template in a non-test `lib/` file holds a CSS custom property
+(`var(--`) or a hex colour (`#abc`, `#aabbcc`, `#aabbccdd`). Styling lives in
+`styles/`, `components/`, or the `platform/` print edge
+(`platform/plan-print-document.js` builds the printed Plan from
+`planPrintData` in `lib/plan-share.js`). Exception: none. `lib/body-paths.js`
+is scanned like every other file; its SVG path strings carry no colour.
+**Why:** `lib/plan-share.js` built the whole print document, CSS and all,
+inside `lib/` (#335). The import and global checks above read code, not
+strings, so they could not see it.
+**Runs:** `frontend/src/lib/purity.test.js` scans the strings and templates
+(not the comments) of every non-test `lib/` file, and fails on a planted
+`var(--x)` or `#aabbcc`.
 
 ### Platform adapters never import the store
 
@@ -984,7 +1000,7 @@ names every one:
 | tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in `.js`/`.jsx` files | tests joining `tsconfig.json` (last) |
 | oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->13 hits in 9 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->12 hits in 11 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits. Failing fixture: `check-lint-baseline.test.mjs` with a floating promise | `no-unsafe-*`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
-| `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->46 hits in 23 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-`lib/`-only exports |
+| `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->41 hits in 23 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-`lib/`-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |
 | Babel and CI | `babel-plugin-react-compiler` (done, #122), `@babel/core` pinned to 7.x with `scripts/compiler-coverage.test.mjs` guarding against silent compiler skips, `npm run test:fatigue-probe`, `npm run build`, and the `React Doctor` floor (`frontend/react-doctor-floor.json`, checked by `frontend/scripts/check-react-doctor-floor.mjs` with its failing fixture in `npm test`) | |
 | Doc count claims | `CODING_STANDARDS.md` and `docs/TESTING_STANDARDS.md`: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |

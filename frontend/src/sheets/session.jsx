@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore, actActive } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
@@ -29,6 +29,7 @@ import { S, ui, toast } from './store-helpers.js'
 /** @typedef {import('../lib/types.js').Entry} Entry */
 /** @typedef {import('../lib/types.js').Workout} Workout */
 /** @typedef {import('../lib/active-finish.js').RoutineSync} RoutineSync */
+/** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
 const CHANGED = () => t('The workout changed. Try again.')
 
@@ -41,10 +42,10 @@ export function startFlow(routineId) {
  * Starts the session for a routine and navigates to the workout view.
  *
  * @param {string} routineId Routine to start, if any.
- * @param {number} bw Weighed-in body weight, if any.
+ * @param {number | null} [bw] Weighed-in body weight, if any.
  */
 export function beginWorkout(routineId, bw) {
-  useStore.getState().act({ type: 'begin', routineId, bw })
+  actActive({ type: 'begin', routineId, bw })
   nav('/workout')
 }
 /**
@@ -64,7 +65,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
 
   /** @param {string} text */
   const send = text => {
-    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin }).ok && pin) toast(CHANGED())
+    if (!actActive({ type: 'note', entry: entryIdx, text, pin }).ok && pin) toast(CHANGED())
     close()
   }
   const save = () => send(val)
@@ -287,7 +288,7 @@ export function finishWorkout() {
   doFinishWorkout()
 }
 function doFinishWorkout() {
-  const { ok, result } = useStore.getState().act({ type: 'finish' })
+  const { ok, result } = actActive({ type: 'finish' })
   if (!ok) return
   const { workout: w, prs, e1prs, routineSync } = result
   ui().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })
@@ -301,7 +302,7 @@ function doFinishWorkout() {
  * picker and configuration sheet before committing the replacement in store.
  *
  * @param {number} idx - Index of the exercise entry in active workout entries.
- * @param {(command: Object) => *} send - The view's sender, so the replacement's effects run like any other command's.
+ * @param {(command: ActiveCommand) => { ok: boolean } | undefined} send - The view's sender, so the replacement's effects run like any other command's.
  */
 export function replaceActiveExerciseFlow(idx, send) {
   if (typeof send !== 'function') throw new TypeError('Replacing an exercise needs the view\'s sender')

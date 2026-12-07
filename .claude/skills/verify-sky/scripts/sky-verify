@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Launch, check and stop the Sky instance that verify-sky journeys drive.
+# Usage: sky-verify launch [--no-build] | doctor | journeys [<run-id>] | stop | port | where
+set -euo pipefail
+
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
+FRONTEND="$REPO/frontend"
+VDIR="$FRONTEND/.tmp/verify"
+INSTANCE="$VDIR/instance.json"
+LOG="$VDIR/server.log"
+
+# Run-sky's review port plus 700: stable per checkout, range 5900-6599, never the review server's port.
+port() {
+  if [[ -n "${SKY_VERIFY_PORT:-}" ]]; then echo "$SKY_VERIFY_PORT"; return; fi
+  echo $(( $(cd "$FRONTEND" && SKY_REVIEW_PORT= node scripts/review/port.mjs) + 700 ))
+}
+
+# A fingerprint of the source the build came from: HEAD plus any uncommitted change under frontend/.
+stamp() {
+  local dirty
+  dirty="$( { git -C "$REPO" diff HEAD -- frontend; git -C "$REPO" ls-files --others --exclude-standard -- frontend | xargs -r -I{} sha1sum "$REPO/{}"; } | sha1sum | cut -c1-12)"
+  echo "$(git -C "$REPO" rev-parse --short HEAD)+$dirty"
+}
+
+field() { node -e "const j=require(process.argv[1]); process.stdout.write(String(j[process.argv[2]] ?? ''))" "$INSTANCE" "$1"; }
+
+listener_pid() { { ss -ltnpH "sport = :$1" 2>/dev/null | grep -o "pid=[0-9]*" | head -1 | cut -d= -f2; } || true; }
+
+launch() {
+  local build=1; [[ "${1:-}" == "--no-build" ]] && build=0
+  mkdir -p "$VDIR"
+  local p; p="$(port)"
+  if [[ -f "$INSTANCE" ]] && kill -0 "$(field pid)" 2>/dev/null; then
+    echo "already running: pid $(field pid) on $(field base). Run 'sky-verify stop' first, or 'sky-verify doctor'." >&2; exit 1
+  fi
+  local owner; owner="$(listener_pid "$p")"
+  if [[ -n "$owner" ]]; then
+    echo "port $p is held by pid $owner, which this skill did not start. Set SKY_VERIFY_PORT=<free port>; never kill it." >&2; exit 1
+  fi
+  if (( build )); then
+    local src; src="$(stamp)"
+    (cd "$FRONTEND" && npm run -s build >"$VDIR/build.log" 2>&1) || { echo "build failed, see $VDIR/build.log" >&2; exit 1; }
+    echo "$src" >"$VDIR/dist.stamp"
+  fi
+  [[ -f "$FRONTEND/dist/index.html" ]] || { echo "no dist/ build; run without --no-build" >&2; exit 1; }
+  local built; built="$(cat "$VDIR/dist.stamp" 2>/dev/null || echo "unknown: dist/ was not built by sky-verify")"
+  nohup node "$FRONTEND/scripts/review/serve.mjs" --port="$p" >"$LOG" 2>&1 &
+  local pid=$!
+  for _ in $(seq 50); do curl -fsS -o /dev/null "http://127.0.0.1:$p/" 2>/dev/null && break; sleep 0.2; done
+  node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({pid:+process.argv[2], port:+process.argv[3], base:`http://127.0.0.1:${process.argv[3]}/`, built:process.argv[4], repo:process.argv[5], startedAt:new Date().toISOString()}, null, 2)+"\n")' \
+    "$INSTANCE" "$pid" "$p" "$built" "$REPO"
+  doctor
+}
+
+doctor() {
+  local ok=1 bad=()
+  [[ -f "$INSTANCE" ]] || { echo "DOCTOR FAIL: no instance ($INSTANCE). Run 'sky-verify launch'."; exit 1; }
+  local pid p base built; pid="$(field pid)"; p="$(field port)"; base="$(field base)"; built="$(field built)"
+  kill -0 "$pid" 2>/dev/null || bad+=("server pid $pid is not running")
+  [[ "$(listener_pid "$p")" == "$pid" ]] || bad+=("port $p is not held by our pid $pid (held by: $(listener_pid "$p" || true))")
+  local tmp; tmp="$(mktemp)"
+  if curl -fsS -D "$tmp.h" -o "$tmp" "$base" 2>/dev/null; then
+    cmp -s "$tmp" "$FRONTEND/dist/index.html" || bad+=("served index.html differs from this checkout's dist/index.html")
+    grep -qi '^content-security-policy:' "$tmp.h" || bad+=("no CSP header: not the review server")
+  else bad+=("GET $base failed"); fi
+  rm -f "$tmp" "$tmp.h"
+  local now; now="$(stamp)"
+  [[ "$built" == "$now" ]] || bad+=("build is stale: built from $built, source is now $now. Run 'sky-verify stop && sky-verify launch'")
+  if ((${#bad[@]} == 0)); then
+    node "$SKILL_DIR/scripts/drive.mjs" --boot-check >/dev/null 2>"$VDIR/boot-check.err" || bad+=("app did not boot to Home: $(tail -3 "$VDIR/boot-check.err" | tr '\n' ' ')")
+  fi
+  if ((${#bad[@]})); then printf 'DOCTOR FAIL: %s\n' "${bad[@]}"; exit 1; fi
+  echo "DOCTOR OK: pid $pid serves $FRONTEND/dist at $base, build $built, app boots to Home"
+}
+
+stop() {
+  [[ -f "$INSTANCE" ]] || { echo "nothing to stop"; return; }
+  local pid p; pid="$(field pid)"; p="$(field port)"
+  if [[ "$(listener_pid "$p")" == "$pid" ]]; then kill "$pid"; echo "stopped pid $pid (port $p)"
+  else echo "pid $pid no longer holds port $p; killed nothing"; fi
+  rm -f "$INSTANCE" "$LOG" "$VDIR/build.log" "$VDIR/boot-check.err"
+  echo "evidence kept in $VDIR/runs/"
+}
+
+journeys() {
+  local run="${1:-all-$(date -u +%Y%m%dT%H%M%SZ)}" fails=0
+  for j in "$SKILL_DIR"/journeys/*.mjs; do
+    node "$SKILL_DIR/scripts/drive.mjs" "$j" --run="$run" | tail -2 | head -1 || fails=$((fails + 1))
+  done
+  echo "evidence: $VDIR/runs/$run"
+  return $(( fails > 0 ))
+}
+
+case "${1:-}" in
+  launch) shift; launch "$@" ;;
+  doctor) doctor ;;
+  stop) stop ;;
+  journeys) shift; journeys "$@" ;;
+  port) port ;;
+  where) echo "$VDIR/runs" ;;
+  *) echo "usage: sky-verify launch [--no-build] | doctor | journeys [<run-id>] | stop | port | where" >&2; exit 2 ;;
+esac

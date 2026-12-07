@@ -1,4 +1,4 @@
-import { planPrintHTML } from '../lib/plan-share.js'
+import { planPrintHTML } from './plan-print-document.js'
 
 /** @typedef {import('../lib/types.js').Profile} Profile */
 

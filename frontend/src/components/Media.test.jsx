@@ -3,8 +3,11 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import Media, { Thumb } from './Media.jsx'
-import { cdnImgSrc, cdnGifSrc } from '../lib/exercises.js'
+import { CDN_IMG_BASE, CDN_GIF_BASE } from '../lib/media-cdn.js'
 import { useStore } from '../store/useStore.js'
+
+const cdnImgSrc = ex => CDN_IMG_BASE + ex.img
+const cdnGifSrc = ex => CDN_GIF_BASE + ex.gif
 
 let container
 let root

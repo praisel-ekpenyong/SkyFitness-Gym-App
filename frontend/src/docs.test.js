@@ -23,7 +23,7 @@ describe('ADRs', () => {
 
 const root = resolve(import.meta.dirname, '..', '..')
 
-const ALLOW = ['frontend/.tmp/review/', 'frontend/dist', 'frontend/dist/', 'frontend/public/media/']
+const ALLOW = ['frontend/.tmp/review/', 'frontend/.tmp/verify/', 'frontend/.tmp/verify/runs/', 'frontend/dist', 'frontend/dist/', 'frontend/public/media/']
 
 const HISTORICAL = new Set([
   'docs/adr/0004-dual-write-storage.md: lib/storage.js',
