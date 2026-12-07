@@ -85,7 +85,7 @@ The code wins; these are the facts on `main`.
 `views/Workout.jsx` previously imported `lib/prospective-prescription.js`, `lib/training-log.js`, `lib/set-row.js`, `lib/effort.js`, `lib/catalogue.js` and `lib/units.js` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.js` as `activeEntriesView(S)` keeps the Workout view behind one seam.
 
 - `activeEntriesView(S)` takes the Profile `S` (returning `[]` when `S.active` has no Entries) and returns one slice per Entry in `S.active.entries` order: `{ entry, ex, mode, columns, last, best, reading, milestone, unit }`.
-- It runs `readProspectivePrescription(S.active, S)` once for the whole Active workout (ADR 0037), resolves `ex` via `catalogueOf(S.customEx)` and `columns` via `columnsFor(entry, catalogue, { unit, effort })`, reads `last` (`lastExerciseWorkout(S, entry.id)`) and `best` (`0` for cardio, otherwise `best(S, entry.id)`), and binds `milestone(setIdx)` to `prospective.milestone(entryIdx, setIdx)`.
+- It runs `readProspectivePrescription(S.active, S)` once for the whole Active workout (ADR 0037), resolves `ex` via `catalogueOfProfile(S)` and `columns` via `columnsFor(entry, catalogue, { unit, effort })`, reads `last` (`lastExerciseWorkout(S, entry.id)`) and `best` (`0` for cardio, otherwise `best(S, entry.id)`), and binds `milestone(setIdx)` to `prospective.milestone(entryIdx, setIdx)`.
 - `activeWorkoutView(active)` remains the session- and Step-level read model; `activeEntriesView(S)` is the per-Entry read model alongside it.
 
 ## History

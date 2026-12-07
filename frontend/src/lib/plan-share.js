@@ -1,5 +1,5 @@
 
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './target-config.js'
 import { plannedMode } from './set-row.js'
 import { uid, exCount, exLine } from './format.js'
@@ -50,7 +50,7 @@ function cleanEx(e, catalogue) {
  * @param {string} [name]
  */
 export function buildPlanBundle(S, name) {
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const routines = (S.routines || []).map(r => ({
     id: r.id, name: r.name, icon: r.icon, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(e => cleanEx(e, catalogue))
   }))
@@ -114,7 +114,7 @@ export function parsePlan(raw, catalogue) {
  * @returns {{ routines: number }}
  */
 export function mergePlan(s, bundle, { schedule } = {}) {
-  const catalogue = catalogueOf(s.customEx)
+  const catalogue = catalogueOfProfile(s)
   s.customEx = s.customEx || []
   const unit = sanitizeUnit(s.unit)
   const fileUnit = bundle.unit || unit
@@ -165,7 +165,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
  */
 export function planPrintData(S, owner) {
   const unit = profileUnit(S)
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const week = WEEK_ORDER.map(d => {
     const r = S.routines.find(x => x.id === S.week?.[d])
     return { day: t(DAYN[d]), routine: r ? r.name : null }

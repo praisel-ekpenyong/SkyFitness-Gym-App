@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { nav } from '../platform/nav.js'
 import { useStore, actActive } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
 import { setLabel } from '../lib/set-label.js'
@@ -66,21 +66,14 @@ function Elapsed({ start }) {
  * @param {object} props
  * @param {number} props.entryIdx
  * @param {ReturnType<typeof activeEntriesView>[number]} props.entryView
- * @param {ReturnType<typeof catalogueOf>} props.catalogue
+ * @param {import('../lib/catalogue.js').Catalogue} props.catalogue
  * @param {boolean} [props.compact]
  * @param {boolean} [props.isCurrent]
  * @param {boolean} [props.arrived]
  * @param {import('react').ReactNode} [props.restKey]
- * @param {(i: number) => void} props.onToggle
- * @param {(i: number, f: string, v: number | null | undefined) => void} props.onField
- * @param {() => void} props.onAddSet
- * @param {() => void} props.onRemoveSet
- * @param {() => void} props.onAddWarmup
- * @param {(i: number) => void} props.onRemoveSetAt
- * @param {(i: number) => void} props.onStartTimed
- * @param {(idx: number) => void} props.onReplace
+ * @param {typeof send} props.send
  */
-function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = true, arrived = false, restKey = null, onToggle, onField, onAddSet, onRemoveSet, onAddWarmup, onRemoveSetAt, onStartTimed, onReplace }) {
+function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = true, arrived = false, restKey = null, send }) {
   const working = useUI(s => s.work)
   const holding = useUI(s => !!s.work)
   const { entry, ex, mode, columns, last, best, milestone, unit } = entryView
@@ -113,13 +106,14 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
   }, [anchor, entry.id, compact])
   const workTotal = entry.sets.filter(s => !isWarmupRow(s)).length
 
+  const setField = (i, field, value) => send({ type: 'editSet', entry: entryIdx, set: i, field, value })
   const bump = (s, i, col, dir) => {
-    if (col.eff) return onField(i, col.f, stepEffort(col.eff, s[col.f], dir))
-    onField(i, col.f, Math.max(0, Math.round(((s[col.f] || 0) + dir * col.step) * 100) / 100))
+    if (col.eff) return setField(i, col.f, stepEffort(col.eff, s[col.f], dir))
+    setField(i, col.f, Math.max(0, Math.round(((s[col.f] || 0) + dir * col.step) * 100) / 100))
   }
   const settleEffort = (s, i, col) => {
     const v = floorEffort(col.eff, s[col.f])
-    if (v !== s[col.f]) onField(i, col.f, v)
+    if (v !== s[col.f]) setField(i, col.f, v)
   }
   const cell = (s, i, col, cls, phaseNum, warm) => {
     const phasePrefix = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0}', phaseNum)
@@ -129,7 +123,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         <button className="stp-dec" aria-label={t('Decrease {0}', fieldLabel)} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>
         <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={s[col.f] ?? ''}
           aria-label={fieldLabel} placeholder={col.opt ? '—' : undefined}
-          onChange={v => onField(i, col.f, col.eff ? capEffort(col.eff, v) : v)}
+          onChange={v => setField(i, col.f, col.eff ? capEffort(col.eff, v) : v)}
           onBlur={col.eff ? () => settleEffort(s, i, col) : undefined} /><i>{col.unit}</i></span>
         <button className="stp-inc" aria-label={t('Increase {0}', fieldLabel)} onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>
       </div>
@@ -153,7 +147,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         {!entry.notes && (
           <Button size="xs" icon="clipboard" aria-label={t('Add note')} onClick={() => exerciseNoteSheet(entryIdx)}>{t('Note')}</Button>
         )}
-        <Button size="xs" icon="shuffle" aria-label={t('Replace exercise')} disabled={holding} onClick={() => onReplace(entryIdx)}>{t('Replace')}</Button>
+        <Button size="xs" icon="shuffle" aria-label={t('Replace exercise')} disabled={holding} onClick={() => replaceActiveExerciseFlow(entryIdx, send)}>{t('Replace')}</Button>
         <Button size="xs" icon="info" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}>{t('Details')}</Button>
         {restKey}
       </div>
@@ -192,10 +186,10 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
             {col3 && cell(s, i, col3, 'eff', phaseNum, warm)}
             {open && !cardio && loadsOnBar(ex.eq) && s.w > 0 && <Barbell weight={s.w} unit={unit} />}
             {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
-              onClick={() => onStartTimed(i)}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
+              onClick={() => send({ type: 'startHold', entry: entryIdx, set: i })}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
             {warm && <button className="iconbtn bare set-x" aria-label={t('Remove set')}
-              disabled={entry.sets.length <= 1 || !!working} onClick={() => onRemoveSetAt(i)}><Icon name="xmark" /></button>}
-            <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', phaseNum) : t('set {0}', phaseNum))} onChange={() => onToggle(i)}>
+              disabled={entry.sets.length <= 1 || !!working} onClick={() => send({ type: 'removeSet', entry: entryIdx, set: i })}><Icon name="xmark" /></button>}
+            <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', phaseNum) : t('set {0}', phaseNum))} onChange={() => send({ type: 'toggle', entry: entryIdx, set: i })}>
               {open && <span className="chk-l">{s.done ? t('Logged') : t('Log set')}</span>}
             </Check>
             {setMilestone && (
@@ -207,9 +201,9 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         </div>
       })}
       <div className="ladder-tools">
-        <Button size="sm" variant="ghost" icon="flame" onClick={onAddWarmup}>{t('Add warm-up set')}</Button>
-        <Button size="sm" variant="ghost" icon="minus" disabled={entry.sets.length <= 1} onClick={onRemoveSet}>{t('Remove set')}</Button>
-        <Button size="sm" variant="ghost" icon="plus" onClick={onAddSet}>{t('Add set')}</Button>
+        <Button size="sm" variant="ghost" icon="flame" onClick={() => send({ type: 'addWarmup', entry: entryIdx })}>{t('Add warm-up set')}</Button>
+        <Button size="sm" variant="ghost" icon="minus" disabled={entry.sets.length <= 1} onClick={() => send({ type: 'removeSet', entry: entryIdx })}>{t('Remove set')}</Button>
+        <Button size="sm" variant="ghost" icon="plus" onClick={() => send({ type: 'addSet', entry: entryIdx })}>{t('Add set')}</Button>
       </div>
     </div>
   </section>
@@ -233,7 +227,7 @@ function NextLabel({ name }) {
 
 function ActiveWorkout() {
   const S = useStore(s => s.S)
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = useCatalogue()
   const startRest = useUI(s => s.startRest)
   const resting = useUI(s => !!s.timer)
   const holding = useUI(s => !!s.work)
@@ -259,11 +253,6 @@ function ActiveWorkout() {
 
   const nextIdx = view.nextStep?.entries[0] ?? null
 
-  const setField = (idx, i, field, value) => send({ type: 'editSet', entry: idx, set: i, field, value })
-  const addSet = idx => send({ type: 'addSet', entry: idx })
-  const removeSet = idx => send({ type: 'removeSet', entry: idx })
-  const addWarmup = idx => send({ type: 'addWarmup', entry: idx })
-  const removeSetAt = (idx, i) => send({ type: 'removeSet', entry: idx, set: i })
   const pairAt = (first, second) => send({ type: 'pair', first, second })
   const unpairAt = idx => send({ type: 'unpair', entry: idx })
   const goTo = idx => send({ type: 'goTo', entry: idx })
@@ -327,10 +316,6 @@ function ActiveWorkout() {
       onRemove={removeExerciseSheet} />)
   }
 
-  const startTimed = (idx, i) => send({ type: 'startHold', entry: idx, set: i })
-
-  const toggle = (idx, i) => send({ type: 'toggle', entry: idx, set: i })
-
   const restKey = <Button size="xs" icon="timer" className="ex-rest" aria-label={t('Rest {0}', fmtSec(S.restSec))} disabled={resting || holding} onClick={() => startRest(S.restSec, () => useStore.getState().S.sound)}>
     {fmtSec(S.restSec)}
   </Button>
@@ -362,14 +347,11 @@ function ActiveWorkout() {
           </div>
           {step.map((idx, k) => <div key={idx} ref={el => { exRefs.current[idx] = el }} className="ss-ex" data-exidx={idx}>
             {k > 0 && <div className="ss-amp"><Icon name="plus" /></div>}
-            <ExerciseBlock entryIdx={idx} entryView={entryViews[idx]} catalogue={catalogue} compact isCurrent={idx === cur} restKey={k === 0 ? restKey : null}
-              onToggle={i => toggle(idx, i)} onField={(i, f, v) => setField(idx, i, f, v)} onAddSet={() => addSet(idx)} onRemoveSet={() => removeSet(idx)} onAddWarmup={() => addWarmup(idx)} onRemoveSetAt={i => removeSetAt(idx, i)} onStartTimed={i => startTimed(idx, i)}
-              onReplace={idx => replaceActiveExerciseFlow(idx, send)} />
+            <ExerciseBlock entryIdx={idx} entryView={entryViews[idx]} catalogue={catalogue} compact isCurrent={idx === cur} restKey={k === 0 ? restKey : null} send={send} />
           </div>)}
         </div>
       ) : (
-        <ExerciseBlock entryIdx={cur} entryView={entryViews[cur]} catalogue={catalogue} arrived={shown.moved} restKey={restKey} onToggle={i => toggle(cur, i)} onField={(i, f, v) => setField(cur, i, f, v)} onAddSet={() => addSet(cur)} onRemoveSet={() => removeSet(cur)} onAddWarmup={() => addWarmup(cur)} onRemoveSetAt={i => removeSetAt(cur, i)} onStartTimed={i => startTimed(cur, i)}
-          onReplace={idx => replaceActiveExerciseFlow(idx, send)} />
+        <ExerciseBlock entryIdx={cur} entryView={entryViews[cur]} catalogue={catalogue} arrived={shown.moved} restKey={restKey} send={send} />
       )}
       {nextIdx != null && <button className="btn primary wk-next" onClick={() => goTo(nextIdx)}>
         <NextLabel name={catalogue.name(A.entries[nextIdx].id)} /><Icon name="chevronRight" />

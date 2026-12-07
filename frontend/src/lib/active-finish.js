@@ -1,7 +1,7 @@
 import { assertClock } from './dates.js'
 import { isPerformed } from './set-row.js'
 import { loadRecords, e1rmRecords } from './training-log.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
 import { diffRoutineWithWorkout } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
@@ -84,7 +84,7 @@ export function completeActiveWorkout(S) {
     }
   }
 
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const w = buildCompletedWorkout(A, {
     end: Date.now(),
     unit: A.unit || profileUnit(S),
