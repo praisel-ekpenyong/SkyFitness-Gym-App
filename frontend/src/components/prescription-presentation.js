@@ -31,18 +31,18 @@ const ARROW_ICON = { up: 'arrowUp', deload: 'info', down: 'arrowDown' }
 /**
  * Maps a Prescription kind (up, down, deload, hold, first, off) to an icon name.
  *
- * @param {PrescriptionKind | Prescription | PrescriptionRecord | string} kindOrPlan Prescription kind string or prescription object.
+ * @param {PrescriptionKind | Prescription | PrescriptionRecord | string} kindOrPrescription Prescription kind string or prescription object.
  * @param {{ policy?: ProgressionPolicy, reps?: number, workoutView?: boolean }} [options] Optional { policy, reps, workoutView }.
  * @returns {string} Icon identifier.
  */
-export function prescriptionIcon(kindOrPlan, options = {}) {
-  const plan = typeof kindOrPlan === 'object' && kindOrPlan ? /** @type {Partial<Prescription>} */ (kindOrPlan) : null
-  const kind = plan ? plan.kind : kindOrPlan
+export function prescriptionIcon(kindOrPrescription, options = {}) {
+  const prescription = typeof kindOrPrescription === 'object' && kindOrPrescription ? /** @type {Partial<Prescription>} */ (kindOrPrescription) : null
+  const kind = prescription ? prescription.kind : kindOrPrescription
   const arrow = ARROW_ICON[/** @type {PrescriptionKind} */ (kind)]
   if (arrow) return arrow
   if (options.workoutView) return 'lightbulb'
-  const policy = options.policy ?? plan?.policy
-  const reps = options.reps ?? plan?.reps
+  const policy = options.policy ?? prescription?.policy
+  const reps = options.reps ?? prescription?.reps
   const isDoubleTarget = kind === 'hold' && policy === 'double' && reps != null
   return kind === 'first' || isDoubleTarget ? 'target' : 'check'
 }
@@ -50,22 +50,22 @@ export function prescriptionIcon(kindOrPlan, options = {}) {
 /**
  * Maps a Prescription kind or object to its presentation key ('progress' or 'plain'). Components map the key to a class.
  *
- * @param {PrescriptionKind | Prescription | PrescriptionRecord | string | null | undefined} kindOrPlan Prescription kind string or prescription object.
+ * @param {PrescriptionKind | Prescription | PrescriptionRecord | string | null | undefined} kindOrPrescription Prescription kind string or prescription object.
  * @returns {'progress' | 'plain'} Presentation key.
  */
-export function prescriptionStyle(kindOrPlan) {
-  const kind = typeof kindOrPlan === 'object' && kindOrPlan !== null ? kindOrPlan.kind : kindOrPlan
+export function prescriptionStyle(kindOrPrescription) {
+  const kind = typeof kindOrPrescription === 'object' && kindOrPrescription !== null ? kindOrPrescription.kind : kindOrPrescription
   return kind === 'up' ? 'progress' : 'plain'
 }
 
 /**
  * The class suffix a progress line takes for a Prescription: ' up' for a progress one, '' otherwise.
  *
- * @param {Parameters<typeof prescriptionStyle>[0]} kindOrPlan
+ * @param {Parameters<typeof prescriptionStyle>[0]} kindOrPrescription
  * @returns {' up' | ''}
  */
-export function progressClass(kindOrPlan) {
-  return prescriptionStyle(kindOrPlan) === 'progress' ? ' up' : ''
+export function progressClass(kindOrPrescription) {
+  return prescriptionStyle(kindOrPrescription) === 'progress' ? ' up' : ''
 }
 
 /**
