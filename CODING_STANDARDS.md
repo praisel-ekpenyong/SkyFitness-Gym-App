@@ -841,9 +841,11 @@ callback, a setting) by injection from its caller. Exception: none.
 ### One display name
 
 A display name is cleaned by `sanitizeDisplayName` in `lib/profile/display-name.js`,
-applied by `admit`. No other code trims or normalises a name itself. Exception: none.
+applied on the way in by the `displayName` cleaner in `PROFILE_CLEAN`
+(`lib/profile/fields.js`), which `normalizeState` runs, and by the Profile sheet on
+save. No other code trims or normalises a name itself. Exception: none.
 **Runs:** `frontend/src/lib/profile/display-name.test.js` asserts the sanitiser and
-`frontend/src/lib/profile/admit.test.js` that `admit` applies it.
+`frontend/src/lib/profile/fields.test.js` that the field cleaner and `normalizeState` apply it.
 
 ### Global APIs have one owner
 
