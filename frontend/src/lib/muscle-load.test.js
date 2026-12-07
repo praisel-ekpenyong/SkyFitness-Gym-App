@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { loadOf, loadOfWorkouts, loadOfRoutine, loadOfActive, lastTrainedByMuscle, levelsOf, rankOf, sessionMuscleDistribution } from './muscle-load.js'
+import { loadOfWorkouts, loadOfRoutine, loadOfActive, lastTrainedByMuscle, levelsOf, rankOf, sessionMuscleDistribution } from './muscle-load.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
 
-describe('loadOf, loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
-  it('aggregates weighted sets across items in loadOf', () => {
+describe('loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
+  it('aggregates weighted sets across items through loadOfRoutine and loadOfWorkouts', () => {
     const legacyBack = { id: 'c-back', n: 'Old Pull', bp: 'back' }
-    expect(loadOf([{ id: 'c-back', ex: legacyBack, sets: 2 }], builtIns)).toEqual({
+    expect(loadOfRoutine({ id: 'r', ex: [{ id: 'c-back', ...legacyBack, sets: 2 }] }, builtIns)).toEqual({
       lats: 1.0,
       'upper-back': 0.7,
       'lower-back': 0.3,
     })
-    expect(loadOf([{ id: '0025', sets: 0 }], builtIns)).toEqual({})
+    expect(loadOfWorkouts([{ entries: [{ id: '0025', sets: [{ done: false, phase: 'work', w: 60, r: 8 }] }] }], builtIns)).toEqual({})
   })
 
   it('excludes warm-up sets and respects optional set picker in loadOfWorkouts', () => {

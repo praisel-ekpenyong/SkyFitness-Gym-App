@@ -7,9 +7,8 @@ import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
 import { setLabel } from '../lib/set-label.js'
-import { effortOf, stepEffort, capEffort, floorEffort } from '../lib/effort.js'
-import { activeWorkoutView } from '../lib/active-workout.js'
-import { best as bestOf, lastExerciseWorkout } from '../lib/training-log.js'
+import { stepEffort, capEffort, floorEffort } from '../lib/effort.js'
+import { activeWorkoutView, activeEntriesView } from '../lib/active-workout.js'
 import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.js'
 import { fmtDate, todayISO, DAYN } from '../lib/dates.js'
 import { t } from '../lib/i18n.js'
@@ -24,9 +23,8 @@ import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.jsx'
 import { Button, Check, NumberField, dotted } from '../components/ui.jsx'
 import { glyphOf } from '../lib/glyphs.js'
-import { plannedMode, isWarmupRow, columnsFor, isPerSide, sideReps } from '../lib/set-row.js'
+import { isWarmupRow, isPerSide, sideReps } from '../lib/set-row.js'
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.js'
-import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { primaryMuscleName } from '../lib/muscles.js'
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
@@ -64,23 +62,34 @@ function Elapsed({ start }) {
   return <span>{t}</span>
 }
 
-function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, restKey = null, onToggle, onField, onAddSet, onRemoveSet, onAddWarmup, onRemoveSetAt, onStartTimed, onReplace }) {
-  const S = useStore(s => s.S)
+/**
+ * @param {object} props
+ * @param {number} props.entryIdx
+ * @param {ReturnType<typeof activeEntriesView>[number]} props.entryView
+ * @param {ReturnType<typeof catalogueOf>} props.catalogue
+ * @param {boolean} [props.compact]
+ * @param {boolean} [props.isCurrent]
+ * @param {boolean} [props.arrived]
+ * @param {import('react').ReactNode} [props.restKey]
+ * @param {(i: number) => void} props.onToggle
+ * @param {(i: number, f: string, v: number | null | undefined) => void} props.onField
+ * @param {() => void} props.onAddSet
+ * @param {() => void} props.onRemoveSet
+ * @param {() => void} props.onAddWarmup
+ * @param {(i: number) => void} props.onRemoveSetAt
+ * @param {(i: number) => void} props.onStartTimed
+ * @param {(idx: number) => void} props.onReplace
+ */
+function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = true, arrived = false, restKey = null, onToggle, onField, onAddSet, onRemoveSet, onAddWarmup, onRemoveSetAt, onStartTimed, onReplace }) {
   const working = useUI(s => s.work)
   const holding = useUI(s => !!s.work)
-  const entry = S.active.entries[entryIdx]
-  const prospective = readProspectivePrescription(S.active, S)
-  const catalogue = catalogueOf(S.customEx)
-  const ex = catalogue.getOrUnknown(entry.id)
-  const mode = plannedMode(entry, catalogue)
+  const { entry, ex, mode, columns, last, best, milestone, unit } = entryView
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
-  const last = lastExerciseWorkout(S, entry.id)
-  const best = cardio ? 0 : bestOf(S, entry.id)
   const prescription = entry?.plan ?? null
   const why = prescription && 'why' in prescription ? prescription.why : null
   const cfg = { ...(entry.target || {}), id: entry.id }
-  const { col1, col2, col3 } = columnsFor(entry, catalogue, { unit: S.unit, effort: effortOf(S) })
+  const { col1, col2, col3 } = columns
 
   const firstOpen = entry.sets.findIndex(s => !s.done)
   const place = entry.id + ':' + firstOpen
@@ -136,7 +145,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
           !cardio && !timed && isPerSide(cfg) && <span className="tag nocap">{t('{0} per side', fmtNum(sideReps(entry.sets.find(s => !s.done)?.r ?? entry.sets[0]?.r)))}</span>,
           muscleName && <span className="tag nocap">{sentenceCase(t(muscleName))}</span>,
           ex.eq && <span className="tag nocap">{sentenceCase(t(ex.eq))}</span>,
-          best > 0 && <span className="tag nocap ex-best">{t('Best')} {fmtVol(best, S.unit)}</span>,
+          best > 0 && <span className="tag nocap ex-best">{t('Best')} {fmtVol(best, unit)}</span>,
         ])}</div>
       </div>
       <Media ex={ex} key={entry.id} compact={compact} minimizable />
@@ -167,7 +176,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
         const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])
         const isFirstWarmup = warm && !warmBefore
         const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
-        const milestone = prospective.milestone(entryIdx, i)
+        const setMilestone = milestone(i)
         const open = i === openRow
         const rowName = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0} of {1}', phaseNum, workTotal)
         return <div key={s.id}>
@@ -181,7 +190,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
             {cell(s, i, col1, 'w', phaseNum, warm)}
             {col2 && cell(s, i, col2, 'r', phaseNum, warm)}
             {col3 && cell(s, i, col3, 'eff', phaseNum, warm)}
-            {open && !cardio && loadsOnBar(ex.eq) && s.w > 0 && <Barbell weight={s.w} unit={S.unit} />}
+            {open && !cardio && loadsOnBar(ex.eq) && s.w > 0 && <Barbell weight={s.w} unit={unit} />}
             {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
               onClick={() => onStartTimed(i)}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
             {warm && <button className="iconbtn bare set-x" aria-label={t('Remove set')}
@@ -189,9 +198,9 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
             <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', phaseNum) : t('set {0}', phaseNum))} onChange={() => onToggle(i)}>
               {open && <span className="chk-l">{s.done ? t('Logged') : t('Log set')}</span>}
             </Check>
-            {milestone && (
-              <span className="milestone-badge" role="status" aria-label={t('Milestone: {0}', milestone.label)}>
-                {milestone.label}
+            {setMilestone && (
+              <span className="milestone-badge" role="status" aria-label={t('Milestone: {0}', setMilestone.label)}>
+                {setMilestone.label}
               </span>
             )}
           </div>
@@ -230,6 +239,7 @@ function ActiveWorkout() {
   const holding = useUI(s => !!s.work)
   const A = S.active
   const view = activeWorkoutView(A)
+  const entryViews = activeEntriesView(S)
   const { cur, steps, stepIdx, progress: prog } = view
   const step = view.step?.entries ?? []
   const isSuperset = step.length > 1
@@ -352,13 +362,13 @@ function ActiveWorkout() {
           </div>
           {step.map((idx, k) => <div key={idx} ref={el => { exRefs.current[idx] = el }} className="ss-ex" data-exidx={idx}>
             {k > 0 && <div className="ss-amp"><Icon name="plus" /></div>}
-            <ExerciseBlock entryIdx={idx} compact isCurrent={idx === cur} restKey={k === 0 ? restKey : null}
+            <ExerciseBlock entryIdx={idx} entryView={entryViews[idx]} catalogue={catalogue} compact isCurrent={idx === cur} restKey={k === 0 ? restKey : null}
               onToggle={i => toggle(idx, i)} onField={(i, f, v) => setField(idx, i, f, v)} onAddSet={() => addSet(idx)} onRemoveSet={() => removeSet(idx)} onAddWarmup={() => addWarmup(idx)} onRemoveSetAt={i => removeSetAt(idx, i)} onStartTimed={i => startTimed(idx, i)}
               onReplace={idx => replaceActiveExerciseFlow(idx, send)} />
           </div>)}
         </div>
       ) : (
-        <ExerciseBlock entryIdx={cur} arrived={shown.moved} restKey={restKey} onToggle={i => toggle(cur, i)} onField={(i, f, v) => setField(cur, i, f, v)} onAddSet={() => addSet(cur)} onRemoveSet={() => removeSet(cur)} onAddWarmup={() => addWarmup(cur)} onRemoveSetAt={i => removeSetAt(cur, i)} onStartTimed={i => startTimed(cur, i)}
+        <ExerciseBlock entryIdx={cur} entryView={entryViews[cur]} catalogue={catalogue} arrived={shown.moved} restKey={restKey} onToggle={i => toggle(cur, i)} onField={(i, f, v) => setField(cur, i, f, v)} onAddSet={() => addSet(cur)} onRemoveSet={() => removeSet(cur)} onAddWarmup={() => addWarmup(cur)} onRemoveSetAt={i => removeSetAt(cur, i)} onStartTimed={i => startTimed(cur, i)}
           onReplace={idx => replaceActiveExerciseFlow(idx, send)} />
       )}
       {nextIdx != null && <button className="btn primary wk-next" onClick={() => goTo(nextIdx)}>

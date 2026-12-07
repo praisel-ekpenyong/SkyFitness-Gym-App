@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   evaluateSetMilestone,
-  evaluateWorkoutProgression,
   workoutProgressionItems
 } from './progression.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
@@ -48,7 +47,11 @@ const summary = (entry, state = { unit: 'kg', workouts: [] }) => {
     cur: 0, entries: [entry]
   }
   const reading = readProspectivePrescription(active, state)
-  return evaluateWorkoutProgression(entry, state, reading.items[0])
+  return workoutProgressionItems(
+    { id: 'w-summary', routineId: active.routineId, entries: [entry] },
+    state,
+    reading.items,
+  )[0] ?? null
 }
 
 describe('evaluateSetMilestone', () => {
@@ -1052,9 +1055,6 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
       target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
       sets: [{ w: 60, r: 5, done: true }]
     }
-    expect(() => evaluateWorkoutProgression(entry, baseState))
-      .toThrow(/evaluateWorkoutProgression requires a Prospective Prescription reading/)
-
     const workout = { id: 'w-legacy', routineId: 'r-push', entries: [entry] }
     expect(() => workoutProgressionItems(workout, baseState))
       .toThrow(/workoutProgressionItems requires a Prospective Prescription reading/)

@@ -14,20 +14,6 @@ export const FORMULAS = {
 export const DEFAULT_FORMULA = 'epley'
 
 /**
- * Invert the Epley formula to estimate reps possible at `w` for a target `e1rm`.
- *
- * @param {number} e1rm - Target or estimated 1RM.
- * @param {number} w - Working load (must be positive).
- * @returns {number|null} Estimated reps (unrounded, unclamped), or null when inputs are non-positive.
- */
-export function epleyReps(e1rm, w) {
-  const max = Number(e1rm)
-  const weight = Number(w)
-  if (!Number.isFinite(max) || !Number.isFinite(weight) || max <= 0 || weight <= 0) return null
-  return EPLEY_DIVISOR * (max / weight - 1)
-}
-
-/**
  * Epley estimate that clamps reps at REP_CAP instead of refusing them (unlike `estimate1RM`),
  * so recovery keeps high-rep sets intensity-weighted. The cap is intentional (docs/architecture.md, Recovery).
  * Unrounded; a single rep returns the load itself.

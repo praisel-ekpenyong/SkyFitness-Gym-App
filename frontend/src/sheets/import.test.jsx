@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, within } from '@testing-library/dom'
 import { DEF } from '../lib/profile/index.js'
 import { catalogueOf } from '../lib/catalogue.js'
-import { mergeImport, parseWorkoutCSV } from '../lib/import-csv.js'
+import { mergeImport, parseImport } from '../lib/import-csv.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { importFromApp } from './import.jsx'
@@ -93,7 +93,7 @@ describe('import file preview flow', () => {
   it('previews the number of duplicate Workouts that will be skipped', async () => {
     const text = 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5'
     const existing = { ...useStore.getState().S, workouts: [], customEx: [] }
-    mergeImport(existing, parseWorkoutCSV(text, catalogueOf(existing.customEx), { unit: existing.unit }))
+    mergeImport(existing, parseImport(text, catalogueOf(existing.customEx), { unit: existing.unit }))
     useStore.getState().replaceState(existing)
 
     await act(async () => { await importFromApp(fileWithText(text)) })

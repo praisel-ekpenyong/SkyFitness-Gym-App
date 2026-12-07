@@ -10,7 +10,6 @@ import {
   readSet,
   entryUnit,
   switchUnit,
-  convertIncrement,
   profileUnit,
 } from './units.js'
 
@@ -121,17 +120,17 @@ describe('units module', () => {
   })
 })
 
-describe('convertIncrement: a plate step, not a measured load (ADR 0028)', () => {
+describe('targetIn increment conversion: a plate step, not a measured load (ADR 0028)', () => {
   it.each([
     [2.5, 'kg', 'lb', 5], [1.25, 'kg', 'lb', 2.5], [5, 'kg', 'lb', 10], [10, 'kg', 'lb', 22.5],
     [5, 'lb', 'kg', 2.5], [10, 'lb', 'kg', 5], [2.5, 'lb', 'kg', 1.25],
-  ])('%s %s -> %s is %s', (inc, from, to, want) => expect(convertIncrement(inc, from, to)).toBe(want))
+  ])('%s %s -> %s is %s', (inc, from, to, want) => expect(targetIn({ id: 'bench', inc }, from, to).inc).toBe(want))
 
   it('never goes below one plate step, and leaves the same unit and a non-load alone', () => {
-    expect(convertIncrement(0.5, 'kg', 'lb')).toBe(2.5)
-    expect(convertIncrement(0.5, 'lb', 'kg')).toBe(1.25)
-    expect(convertIncrement(2.5, 'kg', 'kg')).toBe(2.5)
-    expect(convertIncrement(undefined, 'kg', 'lb')).toBe(undefined)
+    expect(targetIn({ id: 'bench', inc: 0.5 }, 'kg', 'lb').inc).toBe(2.5)
+    expect(targetIn({ id: 'bench', inc: 0.5 }, 'lb', 'kg').inc).toBe(1.25)
+    expect(targetIn({ id: 'bench', inc: 2.5 }, 'kg', 'kg').inc).toBe(2.5)
+    expect(targetIn({ id: 'bench', inc: undefined }, 'kg', 'lb').inc).toBe(undefined)
   })
 })
 
