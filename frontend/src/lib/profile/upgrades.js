@@ -25,14 +25,30 @@ function upgradeSet(set) {
 }
 
 /**
- * @param {unknown} sets
+ * Old rows carried `reps` and `seconds`; the Profile now stores `r` and `sec`. A current key that holds a value wins over its old one; a null or missing one takes the old value, as the old `??` read did.
+ * @param {unknown} set
  * @returns {unknown}
  */
-function upgradeSets(sets) {
+function renameSetKeys(set) {
+  if (!isRecord(set) || !('reps' in set || 'seconds' in set)) return set
+  const { reps, seconds, ...rest } = set
+  return {
+    ...rest,
+    ...('reps' in set && set.r == null ? { r: reps } : {}),
+    ...('seconds' in set && set.sec == null ? { sec: seconds } : {}),
+  }
+}
+
+/**
+ * @param {unknown} sets
+ * @param {(set: unknown) => unknown} upgradeRow
+ * @returns {unknown}
+ */
+function upgradeSets(sets, upgradeRow) {
   if (!Array.isArray(sets)) return sets
   let changed = false
   const upgraded = sets.map(set => {
-    const next = upgradeSet(set)
+    const next = upgradeRow(set)
     if (next !== set) changed = true
     return next
   })
@@ -41,14 +57,15 @@ function upgradeSets(sets) {
 
 /**
  * @param {unknown} entries
+ * @param {(set: unknown) => unknown} upgradeRow
  * @returns {unknown}
  */
-function upgradeEntries(entries) {
+function upgradeEntries(entries, upgradeRow) {
   if (!Array.isArray(entries)) return entries
   let changed = false
   const upgraded = entries.map(entry => {
     if (!isRecord(entry)) return entry
-    const sets = upgradeSets(entry.sets)
+    const sets = upgradeSets(entry.sets, upgradeRow)
     if (sets === entry.sets) return entry
     changed = true
     return { ...entry, sets }
@@ -58,11 +75,12 @@ function upgradeEntries(entries) {
 
 /**
  * @param {unknown} workout
+ * @param {(set: unknown) => unknown} upgradeRow
  * @returns {unknown}
  */
-function upgradeWorkout(workout) {
+function upgradeWorkout(workout, upgradeRow) {
   if (!isRecord(workout)) return workout
-  const entries = upgradeEntries(workout.entries)
+  const entries = upgradeEntries(workout.entries, upgradeRow)
   return entries === workout.entries ? workout : { ...workout, entries }
 }
 
@@ -75,13 +93,27 @@ function fromVersion0(raw) {
   /** @type {Record<string, unknown>} */
   const next = { ...raw, effort: sealEffort(raw) }
   delete next.showRir
-  if (Array.isArray(raw.workouts)) next.workouts = raw.workouts.map(upgradeWorkout)
-  if (isRecord(raw.active)) next.active = upgradeWorkout(raw.active)
+  if (Array.isArray(raw.workouts)) next.workouts = raw.workouts.map(w => upgradeWorkout(w, upgradeSet))
+  if (isRecord(raw.active)) next.active = upgradeWorkout(raw.active, upgradeSet)
+  return next
+}
+
+/**
+ * 1 → 2: set rows read `r` and `sec`, not `reps` and `seconds`; the unread `exWeights` cache is dropped.
+ * @param {Record<string, unknown>} raw
+ * @returns {Record<string, unknown>}
+ */
+function fromVersion1(raw) {
+  /** @type {Record<string, unknown>} */
+  const next = { ...raw }
+  delete next.exWeights
+  if (Array.isArray(raw.workouts)) next.workouts = raw.workouts.map(w => upgradeWorkout(w, renameSetKeys))
+  if (isRecord(raw.active)) next.active = upgradeWorkout(raw.active, renameSetKeys)
   return next
 }
 
 /** The upgrade steps in order: step `n` takes a version-`n` Profile to version `n + 1`. */
-export const UPGRADES = [fromVersion0]
+export const UPGRADES = [fromVersion0, fromVersion1]
 
 /** The schema version this build writes. A Profile with no `schemaVersion` is version 0. */
 export const SCHEMA_VERSION = UPGRADES.length
