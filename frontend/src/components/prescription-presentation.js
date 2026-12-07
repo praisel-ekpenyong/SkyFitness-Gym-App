@@ -59,6 +59,16 @@ export function prescriptionStyle(kindOrPlan) {
 }
 
 /**
+ * The class suffix a progress line takes for a Prescription: ' up' for a progress one, '' otherwise.
+ *
+ * @param {Parameters<typeof prescriptionStyle>[0]} kindOrPlan
+ * @returns {' up' | ''}
+ */
+export function progressClass(kindOrPlan) {
+  return prescriptionStyle(kindOrPlan) === 'progress' ? ' up' : ''
+}
+
+/**
  * The icon, policy name and aria label a session-summary progression row shows for a descriptor
  * from `evaluateSessionProgression`.
  *

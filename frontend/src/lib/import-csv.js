@@ -394,7 +394,7 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       let c = created.get(key)
       if (!c) {
         c = customExRecord({
-          id: 'im' + uid(), n: name.toLowerCase(),
+          id: 'im' + uid(), n: name.toLowerCase(), tg: '', desc: '',
           bp: CATEGORY_BP[cell(r, 'category').toLowerCase()] || (km || (mins && !reps) ? 'cardio' : 'upper legs'),
         })
         created.set(key, c)
