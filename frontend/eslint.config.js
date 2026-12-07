@@ -98,7 +98,7 @@ const noTestSnapshots = {
 }
 const noActiveInternalImports = {
   selector: ':matches(ImportDeclaration, ImportExpression)[source.value=/^\\..*active-(act|finish|session|sets|toggle)(\\.js)?$/]',
-  message: 'Import act and sessionView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md).',
+  message: 'Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md).',
 }
 
 const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS class or id (TESTING_STANDARDS.md). Give the control an aria-label or role in the component first.'

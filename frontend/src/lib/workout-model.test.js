@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { defaultConfig, buildSets, freestyleConfig, workSetsDone, hasWork, isExerciseDone, sessionProgress, seedForReplacement, cleanNote } from './workout-model.js'
-import { isBw, sideReps, repStep } from './set-row.js'
+import { isBodyweight, sideReps, repStep } from './set-row.js'
 import { plannedMode, cascadeWeight, insertWarmupRow, removeRowAt, isWorkSet, isPerformed, workSets, doneWorkSets } from './set-row.js'
 import { fmtSec, exLine } from './format.js'
 import { setLabel } from './set-label.js'
 import { effortOf, stepEffort, capEffort, floorEffort } from './effort.js'
-import { pairAdjacent, unpairSuperset, supersetUnits } from './supersetFlow.js'
+import { pairAdjacent, unpairSuperset, supersetGroups } from './supersetFlow.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 
@@ -237,20 +237,20 @@ describe('defaultConfig', () => {
     expect('bodyweight' in defaultConfig(LIFT, builtIns)).toBe(false)
   })
   it('still reads a body-weight exercise as body weight through the catalogue', () => {
-    expect(isBw({ id: BW, ...defaultConfig(BW, builtIns) }, builtIns)).toBe(true)
-    expect(isBw({ id: LIFT, ...defaultConfig(LIFT, builtIns) }, builtIns)).toBe(false)
+    expect(isBodyweight({ id: BW, ...defaultConfig(BW, builtIns) }, builtIns)).toBe(true)
+    expect(isBodyweight({ id: LIFT, ...defaultConfig(LIFT, builtIns) }, builtIns)).toBe(false)
   })
 })
 
 
-describe('isBw', () => {
+describe('isBodyweight', () => {
   it('defaults from the catalogue so an existing plan needs no flag', () => {
-    expect(isBw({ id: BW }, builtIns)).toBe(true)
-    expect(isBw({ id: LIFT }, builtIns)).toBe(false)
+    expect(isBodyweight({ id: BW }, builtIns)).toBe(true)
+    expect(isBodyweight({ id: LIFT }, builtIns)).toBe(false)
   })
   it('lets the config win in both directions — a belt on a dip, a flag on a machine', () => {
-    expect(isBw({ id: BW, bodyweight: false }, builtIns)).toBe(false)
-    expect(isBw({ id: LIFT, bodyweight: true }, builtIns)).toBe(true)
+    expect(isBodyweight({ id: BW, bodyweight: false }, builtIns)).toBe(false)
+    expect(isBodyweight({ id: LIFT, bodyweight: true }, builtIns)).toBe(true)
   })
 })
 
@@ -544,7 +544,7 @@ describe('superset editing', () => {
 
     expect(paired).toEqual([{ id: 'a' }, { id: 'b', sg: 'sg-new' }, { id: 'c', sg: 'sg-new' }])
     expect(entries).toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }])
-    expect(supersetUnits(paired)).toEqual([[0], [1, 2]])
+    expect(supersetGroups(paired)).toEqual([[0], [1, 2]])
   })
 
   it('merges both contiguous groups when their boundary entries are paired', () => {
@@ -856,7 +856,7 @@ describe('seedForReplacement', () => {
     }
     const res = seedForReplacement(S, BW, null, 3, null)
     expect(res).not.toHaveProperty('bodyweight')
-    expect(isBw({ ...res, id: BW }, builtIns)).toBe(true)
+    expect(isBodyweight({ ...res, id: BW }, builtIns)).toBe(true)
     expect(res.weight).toBe(0)
   })
 

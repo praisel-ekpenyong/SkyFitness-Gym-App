@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../sheets/bodyweight.jsx', () => ({ bwSheet: () => {}, goalSheet: () => {} }))
+vi.mock('../sheets/bodyweight.jsx', () => ({ weighInSheet: () => {}, goalSheet: () => {} }))
 vi.mock('../sheets/history.jsx', async importOriginal => {
   const actual = await importOriginal()
   return {

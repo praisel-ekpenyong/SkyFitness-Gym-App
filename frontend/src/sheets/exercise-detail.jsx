@@ -5,7 +5,7 @@ import { fmtVol, sentenceCase } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
 import { WEIGHT_NUDGE } from '../lib/units.js'
 import { setLabel } from '../lib/set-label.js'
-import { best as bestOf, best1RM, lastSession } from '../lib/training-log.js'
+import { best as bestOf, best1RM, lastExerciseWorkout } from '../lib/training-log.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
 import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
@@ -58,7 +58,7 @@ export function ExerciseDetail({ ex, close }) {
   /** @type {string[]} */
   const steps = ex.st || []
   const st = useStore(s => s.S)
-  const last = lastSession(st, ex.id)
+  const last = lastExerciseWorkout(st, ex.id)
   const best = bestOf(st, ex.id)
   const strength = strengthLevelOf(st, ex.id, Date.now())
   const favs = st.favorites || []

@@ -1,4 +1,4 @@
-import { supersetUnits } from './supersetFlow.js'
+import { supersetGroups } from './supersetFlow.js'
 import { sessionProgress } from './workout-model.js'
 import { isWarmupRow, workSets, doneWorkSets, isPerformed } from './set-row.js'
 
@@ -13,7 +13,7 @@ const setsOf = e => (Array.isArray(e?.sets) ? e.sets : [])
  * The one read model of an Active workout: its Steps, the cursor and Session progress.
  * @param {Pick<ActiveWorkout, 'entries'> & Partial<Pick<ActiveWorkout, 'cur'>> | null | undefined} active - The Active workout, or just its entries.
  */
-export function sessionView(active) {
+export function activeWorkoutView(active) {
   const entries = Array.isArray(active?.entries) ? active.entries : []
   const { steps, entryProgress } = readSteps(entries)
   const cur = Math.min(active?.cur ?? 0, Math.max(0, entries.length - 1))
@@ -33,17 +33,17 @@ export function sessionView(active) {
  */
 function readSteps(entries) {
   const entryProgress = entries.map(e => ({ done: doneWorkSets(e).length, total: workSets(e).length }))
-  const units = supersetUnits(entries)
-  const steps = units.map((idxs, k) => {
+  const groups = supersetGroups(entries)
+  const steps = groups.map((idxs, k) => {
     const done = idxs.reduce((n, i) => n + entryProgress[i].done, 0)
     const total = idxs.reduce((n, i) => n + entryProgress[i].total, 0)
-    return { entries: idxs, done, total, isDone: total > 0 && done === total, isLast: k === units.length - 1 }
+    return { entries: idxs, done, total, isDone: total > 0 && done === total, isLast: k === groups.length - 1 }
   })
   return { steps, entryProgress }
 }
 
 /**
- * The Step holding one Entry, read by the same rule as sessionView. Internal to the Active workout.
+ * The Step holding one Entry, read by the same rule as activeWorkoutView. Internal to the Active workout.
  * @param {Entry[] | null | undefined} entries
  * @param {number} entryIdx
  * @returns {{entries: number[], done: number, total: number, isDone: boolean, isLast: boolean}|null}

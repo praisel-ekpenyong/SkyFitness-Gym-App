@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pairAdjacent, unpairSuperset, supersetUnits } from './supersetFlow.js'
+import { pairAdjacent, unpairSuperset, supersetGroups } from './supersetFlow.js'
 
 describe('pairAdjacent / unpairSuperset', () => {
   it('pairs adjacent entries under one sg-{i}-{j} id without mutating the source', () => {
@@ -10,7 +10,7 @@ describe('pairAdjacent / unpairSuperset', () => {
     expect(paired[2].sg).toBe('sg-1-2')
     expect(paired[0].sg).toBeUndefined()
     expect(entries).toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }])
-    expect(supersetUnits(paired)).toEqual([[0], [1, 2]])
+    expect(supersetGroups(paired)).toEqual([[0], [1, 2]])
   })
 
   it('reuses the existing group id when one member is already paired', () => {

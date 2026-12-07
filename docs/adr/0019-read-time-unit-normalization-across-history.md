@@ -7,7 +7,7 @@ Status: Superseded by [0031](0031-the-training-log-is-the-only-reading.md).
 ADR 0017 established read-time unit normalization against `S.unit` specifically for estimated 1RM calculations, PR detection, and strength retention curves (`lib/onerm.js`). 
 
 However, set load normalization remained siloed inside `lib/onerm.js`. As a result:
-1. **Progression Stream Discontinuity**: In `lib/progression.js::sessionsFor`, raw set loads (`set.w`) were evaluated without checking `workout.unit` against active `S.unit`. Toggling the profile unit between kilograms and pounds resulted in a 2.2x load jump or a 0.45x load collapse in the next session's prescription, corrupting progressive overload runs.
+1. **Progression Stream Discontinuity**: In `lib/progression.js::workoutsFor`, raw set loads (`set.w`) were evaluated without checking `workout.unit` against active `S.unit`. Toggling the profile unit between kilograms and pounds resulted in a 2.2x load jump or a 0.45x load collapse in the next session's prescription, corrupting progressive overload runs.
 2. **Stats View Curve Divergence**: In `lib/stats-selectors.js::selectExerciseStats`, the "Top set" curve evaluated raw set weights (`bestWeightForEntry`) while the "Estimated 1RM" curve evaluated normalized weights, producing an artificial 2.2x step divergence on the same chart.
 3. **Recovery Model Math Duplication**: The recovery engine (`lib/recovery.js`) maintained duplicate private unit math (`toKilograms`), and `bodyweight.js` served as the awkward home for the shared `LB_TO_KG` conversion constant.
 
@@ -20,7 +20,7 @@ Establish a single, authoritative unit normalization seam at `frontend/src/lib/u
    - `normalizeWeight(weight, fromUnit, toUnit)`: Pure scalar conversion with 1-decimal rounding (`round1`) for cross-unit conversions.
    - Centralizes `LB_TO_KG` and case-insensitive unit token matching (`'lb'`, `'lbs'`, `'kg'`).
 2. **Progression Stream Parity**:
-   - `progression.js::sessionsFor` normalizes historical set loads against active profile unit `S.unit` during `readSession`.
+   - `progression.js::workoutsFor` normalizes historical set loads against active profile unit `S.unit` during `readWorkout`.
    - Progression policies (`linear`, `double`, `greyskull`, `time`) evaluate working loads and compute increments in the active profile's unit space, ensuring progressive overload is preserved across unit toggles without artificial deload cascades.
 3. **Workout Metrics & Selector Parity**:
    - `workout-model.js::bestWeightForEntry(entry, workout, targetUnit)` and `tonnageOf(workout, targetUnit)` accept unit context and evaluate normalized loads.

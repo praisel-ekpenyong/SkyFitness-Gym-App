@@ -56,12 +56,12 @@ const STYLE = `  @page { margin: 16mm 15mm; }
 
 /** @param {PrintedRoutine} r @returns {string} */
 function routineHTML(r) {
-  const rows = r.units.map(u => {
-    const items = u.map(e => {
+  const rows = r.groups.map(group => {
+    const items = group.map(e => {
       const part = e.part ? `<span class="part">${esc(e.part)}</span>` : ''
       return `<div class="ex"><div class="ex-n">${esc(e.name)}${part}</div><div class="ex-s">${esc(e.line)}</div></div>`
     }).join('')
-    return u.length > 1
+    return group.length > 1
       ? `<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div><div class="ss-items">${items}</div></div>`
       : items
   }).join('')

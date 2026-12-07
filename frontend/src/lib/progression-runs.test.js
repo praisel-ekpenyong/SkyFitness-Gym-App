@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  readSession, stallCount, nextPrescription, reduceLoad, DELOAD_AFTER, MIN_TIME_SEC
+  readWorkout, stallCount, nextPrescription, reduceLoad, DELOAD_AFTER, MIN_TIME_SEC
 } from './progression.js'
 import { act } from './active-workout.js'
 import { EXDB } from './exercises.js'
@@ -209,8 +209,8 @@ describe('double progression runs', () => {
     expect(p.why[0]).toMatch(/lightest load/i)
   })
 
-  it('keeps readSession.ok as "reached the Target top"', () => {
-    const s = readSession(session({ rows: rowsOf(40, 11) }).entries[0], null, null, 'kg', builtIns)
+  it('keeps readWorkout.ok as "reached the Target top"', () => {
+    const s = readWorkout(session({ rows: rowsOf(40, 11) }).entries[0], null, null, 'kg', builtIns)
     expect(s.ok).toBe(false)
     expect(s.low).toBe(11)
     expect(stallCount([s])).toBe(1)

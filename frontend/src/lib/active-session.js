@@ -39,7 +39,7 @@ function seedSets(S, cfg, routineId, prescription, slot) {
  * @param {number | null | undefined} bw
  * @returns {ActiveWorkout}
  */
-export function createActiveSession(S, routineId, bw) {
+export function createActiveWorkout(S, routineId, bw) {
   const routine = routineId ? (S.routines || []).find(r => r.id === routineId) : null
   const targets = routine ? routine.ex : []
   const entries = targets.map((cfg, index) => {
@@ -88,7 +88,7 @@ export function setActiveIndex(S, idx) {
  * @param {Profile} S
  * @returns {boolean}
  */
-export function discardActiveSession(S) {
+export function discardActiveWorkout(S) {
   if (!S) return false
   S.active = null
   return true

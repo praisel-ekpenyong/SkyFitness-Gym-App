@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutine } from '../lib/history.js'
-import { sessionView } from '../lib/active-workout.js'
+import { activeWorkoutView } from '../lib/active-workout.js'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.js'
 import { dayReading } from '../lib/schedule.js'
 import { summarizeWorkouts } from '../lib/workout-summary.js'
@@ -17,7 +17,7 @@ import { loadOfRoutine, loadOfActive, rankOf, MUSCLE_NAME } from '../lib/muscles
 import { selectFatigue } from '../lib/stats-selectors.js'
 import { streakOf } from '../lib/streak.js'
 import { FATIGUE_LEVELS } from '../lib/recovery-view.js'
-import { bwSheet, goalSheet } from '../sheets/bodyweight.jsx'
+import { weighInSheet, goalSheet } from '../sheets/bodyweight.jsx'
 import { dayOverrideSheet } from '../sheets/schedule.jsx'
 import { calendarSheet } from '../sheets/history.jsx'
 import { startFlow } from '../sheets/session.jsx'
@@ -67,9 +67,9 @@ export default function Home() {
   const routine = effectiveRoutine(S, todayISO())
   const todayReading = dayReading(S, todayISO())
   const todayOvr = todayReading.ovr
-  const bw = latestWeighIn(S)
-  const prevBW = prevWeighIn(S)
-  const delta = bw && prevBW ? bw.w - prevBW.w : null
+  const latestEntry = latestWeighIn(S)
+  const prevEntry = prevWeighIn(S)
+  const delta = latestEntry && prevEntry ? latestEntry.w - prevEntry.w : null
 
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + weekOffset * 7)
   const doneToday = todayReading.status === 'done'
@@ -96,7 +96,7 @@ export default function Home() {
 
   const wThisWeek = S.workouts.filter(w => weekKey(w.d) === weekKey(todayISO())).length
   const plannedPerWeek = Object.keys(S.week).filter(k => S.week[k]).length
-  const bwPoints = weighIns(S).slice(-30).map(b => ({ t: workoutTimestamp(b), y: b.w, d: b.d }))
+  const weighInPoints = weighIns(S).slice(-30).map(b => ({ t: workoutTimestamp(b), y: b.w, d: b.d }))
 
   const displayName = (S.displayName || '').trim()
   const hasName = !!displayName
@@ -148,7 +148,7 @@ export default function Home() {
               <h2 className={'home-hero-title d' + (heroFit.step === 'poster' ? '' : ' ' + heroFit.step)}>{heroName}</h2>
               <div className="home-hero-meta">
                 {S.active
-                  ? t('{0} sets logged', fmtNum(sessionView(S.active).progress.done))
+                  ? t('{0} sets logged', fmtNum(activeWorkoutView(S.active).progress.done))
                   : (routine
                     ? (routine.ex?.length ? exCount(routine.ex.length) : t("Today's routine"))
                     : t('Time to recover and rebuild'))}
@@ -248,25 +248,25 @@ export default function Home() {
               <Button size="sm" icon="target" aria-label={S.targetW ? t('Goal weight: {0} {1}', fmtNum(S.targetW), S.unit) : t('Set goal weight')} onClick={goalSheet}>
                 {S.targetW ? fmtNum(S.targetW) : t('Goal')}
               </Button>
-              <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
+              <Button size="sm" icon="plus" onClick={() => weighInSheet()}>{t('Log')}</Button>
             </div>
           </div>
-          {bw ? <>
+          {latestEntry ? <>
             <div className="bw-read-row">
-              <div className="fig bw-fig">{fmtNum(bw.w)}<span className="u"> {S.unit}</span></div>
+              <div className="fig bw-fig">{fmtNum(latestEntry.w)}<span className="u"> {S.unit}</span></div>
               {!!delta && (
-                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, bw.w, delta), delta) }}>
+                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, latestEntry.w, delta), delta) }}>
                   {fmtSigned(delta)}{NBSP}{S.unit}
                 </span>
               )}
-              <span className="dim small bw-when">{fmtDate(bw.d, true)}</span>
+              <span className="dim small bw-when">{fmtDate(latestEntry.d, true)}</span>
             </div>
             {S.targetW && (
               <div className="goal-row">
-                {t('Goal')} {fmtVol(S.targetW, S.unit)} · {Math.abs(S.targetW - bw.w) < 0.05 ? t('reached!') : t(S.targetW > bw.w ? '{0} to gain' : '{0} to lose', fmtVol(Math.abs(S.targetW - bw.w), S.unit))}
+                {t('Goal')} {fmtVol(S.targetW, S.unit)} · {Math.abs(S.targetW - latestEntry.w) < 0.05 ? t('reached!') : t(S.targetW > latestEntry.w ? '{0} to gain' : '{0} to lose', fmtVol(Math.abs(S.targetW - latestEntry.w), S.unit))}
               </div>
             )}
-            <div className="chart bw-chart"><LineChart points={bwPoints} h={120} unit={S.unit} goal={S.targetW} /></div>
+            <div className="chart bw-chart"><LineChart points={weighInPoints} h={120} unit={S.unit} goal={S.targetW} /></div>
           </> : <div className="muted small">{t('No entries yet — log your weight to start the curve. Sky also asks once a day, before your first workout.')}</div>}
         </section>
       </div>

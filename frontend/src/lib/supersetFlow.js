@@ -16,22 +16,22 @@ export function setProgressHighWater(entry, previous = 0) {
 
 /**
  * @param {Entry[]} entries
- * @param {number[]} unit
+ * @param {number[]} group
  * @param {number} fromIdx
- * @returns {{ unitDone: boolean, roundDone: boolean, nextIdx: number | null } | null}
+ * @returns {{ groupDone: boolean, roundDone: boolean, nextIdx: number | null } | null}
  */
-export function supersetFlowStep(entries, unit, fromIdx) {
-  if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length <= 1) return null
-  const pos = unit.indexOf(fromIdx)
+export function supersetFlowStep(entries, group, fromIdx) {
+  if (!Array.isArray(entries) || !Array.isArray(group) || group.length <= 1) return null
+  const pos = group.indexOf(fromIdx)
   if (pos < 0) return null
 
-  const unitDone = !unit.some(idx => hasWork(entries, idx))
-  if (unitDone) return { unitDone: true, roundDone: false, nextIdx: null }
+  const groupDone = !group.some(idx => hasWork(entries, idx))
+  if (groupDone) return { groupDone: true, roundDone: false, nextIdx: null }
 
-  const wrapped = [...unit.slice(pos + 1), ...unit.slice(0, pos + 1)]
+  const wrapped = [...group.slice(pos + 1), ...group.slice(0, pos + 1)]
   const nextIdx = wrapped.find(idx => hasWork(entries, idx)) ?? null
-  const roundDone = !unit.slice(pos + 1).some(idx => hasWork(entries, idx))
-  return { unitDone: false, roundDone, nextIdx }
+  const roundDone = !group.slice(pos + 1).some(idx => hasWork(entries, idx))
+  return { groupDone: false, roundDone, nextIdx }
 }
 
 /**
@@ -134,21 +134,21 @@ export function unpairSuperset(items, idx) {
  * @param {Array<Entry | Target> | null | undefined} items
  * @returns {number[][]}
  */
-export function supersetUnits(items) {
+export function supersetGroups(items) {
   if (!Array.isArray(items)) return []
   /** @type {number[][]} */
-  const units = []
+  const groups = []
   items.forEach((e, i) => {
     const prev = items[i - 1]
-    if (i > 0 && e.sg && prev && prev.sg && e.sg === prev.sg) units[units.length - 1].push(i)
-    else units.push([i])
+    if (i > 0 && e.sg && prev && prev.sg && e.sg === prev.sg) groups[groups.length - 1].push(i)
+    else groups.push([i])
   })
-  return units
+  return groups
 }
 
 /**
- * @param {number[][]} units
+ * @param {number[][]} groups
  * @param {number} idx
  * @returns {number[]}
  */
-export function unitOf(units, idx) { return (units || []).find(u => u.includes(idx)) || [idx] }
+export function groupOf(groups, idx) { return (groups || []).find(g => g.includes(idx)) || [idx] }

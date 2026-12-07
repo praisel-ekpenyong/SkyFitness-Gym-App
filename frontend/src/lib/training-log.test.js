@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { best, best1RM, e1rmByWorkout, e1rmRecords, e1rmSeries, metric, records, tonnage, lastSession, lastSessionInRoutine, latestWorkSetAt, lastWorkoutInRoutine } from './training-log.js'
+import { best, best1RM, e1rmByWorkout, e1rmRecords, e1rmSeries, metric, records, tonnage, lastExerciseWorkout, lastExerciseWorkoutInRoutine, latestWorkSetAt, lastWorkoutInRoutine } from './training-log.js'
 import { isoOf } from './dates.js'
 
 const lift = (sets, extra = {}) => ({ id: 'bench', sets, ...extra })
@@ -435,8 +435,8 @@ describe('Training log: last session', () => {
       at('2026-11-08', [lift([{ phase: 'warmup', done: true, w: 20 }, work(70), { ...work(80), done: false }], { target: { reps: 8 } })]),
       at('2026-11-09', [{ id: 'squat', sets: [work(100)] }]),
     ] }
-    expect(lastSession(S, 'bench')).toEqual({ d: '2026-11-08', sets: [work(70)], target: { reps: 8 } })
-    expect(lastSession(S, 'curl')).toBe(null)
+    expect(lastExerciseWorkout(S, 'bench')).toEqual({ d: '2026-11-08', sets: [work(70)], target: { reps: 8 } })
+    expect(lastExerciseWorkout(S, 'curl')).toBe(null)
   })
 
   it('skips a Workout where the exercise has no performed Work set', () => {
@@ -444,7 +444,7 @@ describe('Training log: last session', () => {
       at('2026-11-01', [lift([work(60)])]),
       at('2026-11-08', [lift([{ ...work(90), done: false }, { phase: 'warmup', done: true, w: 40 }])]),
     ] }
-    expect(lastSession(S, 'bench').d).toBe('2026-11-01')
+    expect(lastExerciseWorkout(S, 'bench').d).toBe('2026-11-01')
   })
 
   it('prefers the same Routine, and any Routine is the latest overall', () => {
@@ -452,10 +452,10 @@ describe('Training log: last session', () => {
       at('2026-11-01', [lift([work(60)])], { routineId: 'push' }),
       at('2026-11-08', [lift([work(70)])], { routineId: 'pull' }),
     ] }
-    expect(lastSession(S, 'bench').d).toBe('2026-11-08')
-    expect(lastSessionInRoutine(S, 'bench', 'push').d).toBe('2026-11-01')
-    expect(lastSessionInRoutine(S, 'bench', 'legs')).toBe(null)
-    expect(lastSessionInRoutine(S, 'bench', null).d).toBe('2026-11-08')
+    expect(lastExerciseWorkout(S, 'bench').d).toBe('2026-11-08')
+    expect(lastExerciseWorkoutInRoutine(S, 'bench', 'push').d).toBe('2026-11-01')
+    expect(lastExerciseWorkoutInRoutine(S, 'bench', 'legs')).toBe(null)
+    expect(lastExerciseWorkoutInRoutine(S, 'bench', null).d).toBe('2026-11-08')
   })
 
   it('orders Workouts on the same day by start time, not array order', () => {
@@ -463,7 +463,7 @@ describe('Training log: last session', () => {
       at('2026-11-08', [lift([work(80)])], { start: 2000 }),
       at('2026-11-08', [lift([work(60)])], { start: 1000 }),
     ] }
-    expect(lastSession(S, 'bench').sets).toEqual([work(80)])
+    expect(lastExerciseWorkout(S, 'bench').sets).toEqual([work(80)])
   })
 
   it('orders by date even when the array is not in date order', () => {
@@ -471,23 +471,23 @@ describe('Training log: last session', () => {
       at('2026-11-08', [lift([work(80)])]),
       at('2026-11-01', [lift([work(60)])]),
     ] }
-    expect(lastSession(S, 'bench').d).toBe('2026-11-08')
+    expect(lastExerciseWorkout(S, 'bench').d).toBe('2026-11-08')
   })
 
   it('reads sets and the Target in the Profile unit after a switch (ADR 0031)', () => {
     const workouts = [at('2026-11-08', [lift([work(100), { ...work(135), unit: 'lb' }], { target: { reps: 5, weight: 100, inc: 2.5 } })], { unit: 'kg' })]
-    expect(lastSession({ unit: 'lb', workouts }, 'bench')).toEqual({
+    expect(lastExerciseWorkout({ unit: 'lb', workouts }, 'bench')).toEqual({
       d: '2026-11-08',
       sets: [work(220.5), { ...work(135), unit: 'lb' }],
       target: { reps: 5, weight: 220.5, inc: 5 },
     })
-    expect(lastSessionInRoutine({ unit: 'lb', workouts }, 'bench', null).sets[0].w).toBe(220.5)
+    expect(lastExerciseWorkoutInRoutine({ unit: 'lb', workouts }, 'bench', null).sets[0].w).toBe(220.5)
   })
 
   it('returns the stored sets themselves when they are already in the Profile unit', () => {
     const sets = [work(100)]
     const S = { unit: 'kg', workouts: [at('2026-11-08', [lift(sets)], { unit: 'kg' })] }
-    expect(lastSession(S, 'bench').sets[0]).toBe(sets[0])
+    expect(lastExerciseWorkout(S, 'bench').sets[0]).toBe(sets[0])
   })
 })
 
@@ -548,22 +548,22 @@ describe('Training log: last Workout of a Routine', () => {
     const earlier = { d: '2026-11-08', start: 2000, routineId: 'push', entries: [lift([work(60)])] }
     const S = { unit: 'kg', workouts: reversed ? [edited, earlier] : [earlier, edited] }
     expect(lastWorkoutInRoutine(S, 'push').note).toBe('date edited forward')
-    expect(lastSession(S, 'bench').sets.map(s => s.w)).toEqual([70])
+    expect(lastExerciseWorkout(S, 'bench').sets.map(s => s.w)).toEqual([70])
   })
 })
 
 describe('Training log: an exercise in two Entries of one Workout', () => {
   const S = { unit: 'kg', workouts: [day('2026-11-01', [lift([work(60)]), lift([work(70, 3)])], 'kg')] }
 
-  it('lastSession and latestWorkSetAt agree, collecting performed Work sets across every Entry', () => {
+  it('lastExerciseWorkout and latestWorkSetAt agree, collecting performed Work sets across every Entry', () => {
     S.workouts[0].start = 5000
-    expect(lastSession(S, 'bench').sets.map(s => s.w)).toEqual([60, 70])
+    expect(lastExerciseWorkout(S, 'bench').sets.map(s => s.w)).toEqual([60, 70])
     expect(latestWorkSetAt(S, 'bench')).toBe(5000)
   })
 
   it('answers from the second Entry when the first holds no performed Work set', () => {
     const T = { unit: 'kg', workouts: [day('2026-11-01', [lift([{ w: 60, r: 5, done: false }]), lift([work(70)])])] }
-    expect(lastSession(T, 'bench').sets.map(s => s.w)).toEqual([70])
+    expect(lastExerciseWorkout(T, 'bench').sets.map(s => s.w)).toEqual([70])
     expect(latestWorkSetAt(T, 'bench')).not.toBeNull()
   })
 })
