@@ -1339,6 +1339,55 @@ describe('a refused command', () => {
   })
 })
 
+describe('act checks the Entry and Set a command names, once', () => {
+  const live = () => withActive([liftEntry('0025', [workSet(true), workSet()]), liftEntry('0026', [workSet(), workSet()])])
+  const commands = {
+    goTo: { type: 'goTo', entry: 0 },
+    toggle: { type: 'toggle', entry: 0, set: 0 },
+    startHold: { type: 'startHold', entry: 0, set: 0 },
+    editSet: { type: 'editSet', entry: 0, set: 0, field: 'w', value: 60 },
+    addSet: { type: 'addSet', entry: 0 },
+    removeSet: { type: 'removeSet', entry: 0, set: 0 },
+    addWarmup: { type: 'addWarmup', entry: 0 },
+    removeExercise: { type: 'removeExercise', entry: 0 },
+    replaceExercise: { type: 'replaceExercise', entry: 0, exId: '0027' },
+    moveExercise: { type: 'moveExercise', entry: 0, dir: 1 },
+    note: { type: 'note', entry: 0, text: 'cue' },
+    unpair: { type: 'unpair', entry: 0 },
+    pair: { type: 'pair', first: 0, second: 1 },
+  }
+  const refusals = (make, ...cmds) => cmds.map(command => {
+    const S = make()
+    return { S, before: structuredClone(S), res: act(S, command) }
+  })
+
+  it.each(Object.entries(commands))('%s with no Active workout is refused', (_, command) => {
+    for (const r of refusals(blankProfile, command)) expect([r.res, r.S]).toStrictEqual([{ ok: false, effects: [] }, r.before])
+  })
+
+  it.each(Object.entries(commands).filter(([type]) => type !== 'pair'))('%s on an out-of-range Entry is refused', (_, command) => {
+    for (const r of refusals(live, { ...command, entry: 2 }, { ...command, entry: -1 }, { ...command, entry: undefined })) {
+      expect([r.res, r.S]).toStrictEqual([{ ok: false, effects: [] }, r.before])
+    }
+  })
+
+  it('pair with an out-of-range Entry is refused', () => {
+    for (const r of refusals(live, { ...commands.pair, second: 2 }, { ...commands.pair, first: -1, second: 0 })) {
+      expect([r.res, r.S]).toStrictEqual([{ ok: false, effects: [] }, r.before])
+    }
+  })
+
+  it.each(['toggle', 'startHold', 'editSet'])('%s on an out-of-range Set is refused', type => {
+    for (const r of refusals(live, { ...commands[type], set: 2 }, { ...commands[type], set: -1 }, { ...commands[type], set: undefined })) {
+      expect([r.res, r.S]).toStrictEqual([{ ok: false, effects: [] }, r.before])
+    }
+  })
+
+  it.each(['discard', 'finish', 'addExercise', 'prev', 'next'])('%s with no Active workout is refused', type => {
+    for (const r of refusals(blankProfile, { type, exId: '0027' })) expect([r.res, r.S]).toStrictEqual([{ ok: false, effects: [] }, r.before])
+  })
+})
+
 describe('effects stay small and plain', () => {
   const hold = { id: '0001', target: { mode: 'time', sec: 30, sets: 2 }, sets: [{ sec: 30, done: false }, { sec: 30, done: false }] }
   const live = () => withActive([liftEntry('0025', [workSet(true), workSet()], { rest: 180 }), hold, liftEntry('0026', [workSet()])])

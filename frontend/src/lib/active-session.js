@@ -1,4 +1,4 @@
-import { buildSets, defaultConfig, cleanNote, isEntryIndex } from './workout-model.js'
+import { buildSets, defaultConfig, cleanNote, liveActive } from './workout-model.js'
 import { nextPrescription, slotTargets, prefillPick, applyPrescription } from './progression.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
@@ -76,22 +76,16 @@ export function createActiveWorkout(S, routineId, bw) {
 /**
  * @param {Profile} S
  * @param {number} idx
- * @returns {boolean}
  */
 export function setActiveIndex(S, idx) {
-  if (!S?.active || !isEntryIndex(S.active.entries, idx)) return false
-  S.active.cur = idx
-  return true
+  liveActive(S).cur = idx
 }
 
 /**
  * @param {Profile} S
- * @returns {boolean}
  */
 export function discardActiveWorkout(S) {
-  if (!S) return false
   S.active = null
-  return true
 }
 
 /**
@@ -145,36 +139,32 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
  * @param {Profile} S
  * @param {string} exId
  * @param {Partial<Target>} [targetCfg={}]
- * @returns {Entry | null}
+ * @returns {Entry}
  */
 export function addActiveExercise(S, exId, targetCfg = {}) {
-  if (!S?.active) return null
+  const A = liveActive(S)
   const cleanTarget = { ...targetCfg }
   delete cleanTarget.notes
   const entry = buildActiveEntry(S, exId, cleanTarget)
   delete entry.notes
   if (entry.target) delete entry.target.notes
-  if (!Array.isArray(S.active.entries)) S.active.entries = []
-  S.active.entries.push(entry)
-  S.active.cur = S.active.entries.length - 1
+  A.entries.push(entry)
+  A.cur = A.entries.length - 1
   return entry
 }
 
 /**
  * @param {Profile} S
  * @param {number} idx
- * @returns {boolean}
  */
 export function removeActiveExercise(S, idx) {
-  if (!S?.active || !Array.isArray(S.active.entries)) return false
-  if (idx < 0 || idx >= S.active.entries.length) return false
-  S.active.entries.splice(idx, 1)
-  cleanupSg(S.active.entries)
-  if (idx < S.active.cur) S.active.cur--
-  if (S.active.cur >= S.active.entries.length) {
-    S.active.cur = Math.max(0, S.active.entries.length - 1)
+  const A = liveActive(S)
+  A.entries.splice(idx, 1)
+  cleanupSg(A.entries)
+  if (idx < A.cur) A.cur--
+  if (A.cur >= A.entries.length) {
+    A.cur = Math.max(0, A.entries.length - 1)
   }
-  return true
 }
 
 /**
@@ -185,11 +175,10 @@ export function removeActiveExercise(S, idx) {
  * @returns {Entry | null}
  */
 export function replaceActiveExercise(S, idx, newExId, targetCfg = {}) {
-  if (!S?.active || !Array.isArray(S.active.entries)) return null
-  if (idx < 0 || idx >= S.active.entries.length) return null
   if (!newExId) return null
 
-  const oldEntry = S.active.entries[idx]
+  const A = liveActive(S)
+  const oldEntry = A.entries[idx]
   const note = cleanNote(targetCfg.notes)
   const cleanTarget = { ...targetCfg }
   if (note) {
@@ -209,8 +198,8 @@ export function replaceActiveExercise(S, idx, newExId, targetCfg = {}) {
     entry.sg = oldEntry.sg
   }
 
-  S.active.entries[idx] = entry
-  S.active.cur = Math.max(0, Math.min(idx, S.active.entries.length - 1))
+  A.entries[idx] = entry
+  A.cur = Math.max(0, Math.min(idx, A.entries.length - 1))
   return entry
 }
 
@@ -218,18 +207,15 @@ export function replaceActiveExercise(S, idx, newExId, targetCfg = {}) {
  * @param {Profile} S
  * @param {number} entryIdx
  * @param {string} noteText
- * @returns {boolean}
  */
 export function updateActiveExerciseNote(S, entryIdx, noteText) {
-  if (!S?.active?.entries?.[entryIdx]) return false
-  const entry = S.active.entries[entryIdx]
+  const entry = liveActive(S).entries[entryIdx]
   const clean = cleanNote(noteText)
   if (clean) {
     entry.notes = clean
   } else {
     delete entry.notes
   }
-  return true
 }
 
 /**
@@ -239,21 +225,19 @@ export function updateActiveExerciseNote(S, entryIdx, noteText) {
  * @returns {boolean}
  */
 export function moveActiveExercise(S, idx, dir) {
-  if (!S?.active || !Array.isArray(S.active.entries)) return false
-  if (!Number.isInteger(idx) || !Number.isInteger(dir)) return false
   if (dir !== -1 && dir !== 1) return false
+  const A = liveActive(S)
   const targetIdx = idx + dir
-  if (idx < 0 || idx >= S.active.entries.length) return false
-  if (targetIdx < 0 || targetIdx >= S.active.entries.length) return false
+  if (targetIdx < 0 || targetIdx >= A.entries.length) return false
 
-  const entries = S.active.entries
+  const entries = A.entries
   const temp = entries[idx]
   entries[idx] = entries[targetIdx]
   entries[targetIdx] = temp
 
   cleanupSg(entries)
 
-  S.active.cur = targetIdx
+  A.cur = targetIdx
 
   return true
 }
