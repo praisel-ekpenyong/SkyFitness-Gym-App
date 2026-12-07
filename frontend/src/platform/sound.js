@@ -21,7 +21,7 @@ function getAudioContext() {
  * @param {number} when - Delay in seconds after now; missing plays immediately.
  * @returns {void} Nothing; failures stay silent so a missed cue never breaks a set.
  */
-export function beep(enabled, freq, dur, when) {
+function beep(enabled, freq, dur, when) {
   if (!enabled) return
   try {
     const ctx = getAudioContext()
@@ -74,8 +74,4 @@ export function playWorkoutComplete(enabled) {
   beep(enabled, 880, 0.15)
   beep(enabled, 1100, 0.15, 0.18)
   beep(enabled, 1320, 0.3, 0.36)
-}
-
-export function _resetAudioContext() {
-  audioCtx = null
 }

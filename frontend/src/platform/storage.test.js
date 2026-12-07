@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import {
-  pickNewest, backupDue, LOCAL_KEY, loadLocal, createStorage,
-  onStorageSync, persistOnFirstKeep, PERSIST_ASKED_KEY, idbSave,
-} from './storage.js'
+import { backupDue, loadLocal, createStorage, onStorageSync, persistOnFirstKeep } from './storage.js'
+import { LOCAL_KEY } from '../test/fake-storage.js'
+
+// Persisted keys are literals on purpose: renaming either would strand saved data.
+const PERSIST_ASKED_KEY = 'sky_persist_asked'
 
 // Each test builds its own storage; `denyWith` makes its localStorage write throw until lifted.
 let storage
@@ -21,43 +22,45 @@ const registerSink = sink => storage.registerSink(sink)
 const isStorageBlocked = () => storage.isStorageBlocked()
 const isMirrorFailing = () => storage.isMirrorFailing()
 
-const copy = (ts, workouts = ['w1']) => ({ ts, state: { _ts: ts, workouts } })
+// Which stored copy a cold boot adopts, seen through load(): the running Profile is empty, so whatever wins is returned.
+describe('boot picks the newest stored copy', () => {
+  const boot = async (local, mirror) => {
+    localStorage.clear()
+    if (local) localStorage.setItem(LOCAL_KEY, JSON.stringify(local))
+    use([{ id: 'idb', read: async () => mirror, write: () => {} }])
+    return load({ running: {}, hasData: () => false, overlay: x => x })
+  }
 
-describe('pickNewest', () => {
-  it('lets the newer mirror win when it is fresher than localStorage', () => {
-    const local = copy(100)
-    const mirror = copy(200, ['w2'])
-    expect(pickNewest(local, mirror)).toBe(mirror.state)
+  it('lets the newer mirror win when it is fresher than localStorage', async () => {
+    const mirror = { _ts: 200, workouts: ['w2'] }
+    expect(await boot({ _ts: 100, workouts: ['w1'] }, mirror)).toEqual(mirror)
   })
 
-  it('keeps the localStorage copy when it is the fresher one', () => {
-    const local = copy(300, ['w1'])
-    const mirror = copy(200, ['w2'])
-    expect(pickNewest(local, mirror)).toBe(local.state)
+  it('keeps the localStorage copy when it is the fresher one', async () => {
+    const local = { _ts: 300, workouts: ['w1'] }
+    expect(await boot(local, { _ts: 200, workouts: ['w2'] })).toEqual(local)
   })
 
-  it('falls back to empty defaults (null) when neither storage has anything', () => {
-    expect(pickNewest(null, null)).toBeNull()
+  it('adopts nothing when neither storage has anything', async () => {
+    expect(await boot(null, null)).toBeNull()
   })
 
-  it('takes the only copy that exists', () => {
-    const local = copy(100)
-    const mirror = copy(200)
-    expect(pickNewest(local, null)).toBe(local.state)
-    expect(pickNewest(null, mirror)).toBe(mirror.state)
+  it('takes the only copy that exists', async () => {
+    const local = { _ts: 100, workouts: ['w1'] }
+    const mirror = { _ts: 200, workouts: ['w2'] }
+    expect(await boot(local, null)).toEqual(local)
+    expect(await boot(null, mirror)).toEqual(mirror)
   })
 
-  it('treats an unstamped side as no copy at all — an old pre-timestamp save cannot beat a stamped mirror', () => {
-    const unstamped = { ts: undefined, state: { workouts: ['w1'] } }
-    const mirror = copy(1, ['w2'])
-    expect(pickNewest(unstamped, mirror)).toBe(mirror.state)
-    expect(pickNewest(null, { ts: undefined, state: { workouts: ['w2'] } })).toBeNull()
+  it('treats an unstamped side as no copy at all — an old pre-timestamp save cannot beat a stamped mirror', async () => {
+    const mirror = { _ts: 1, workouts: ['w2'] }
+    expect(await boot({ workouts: ['w1'] }, mirror)).toEqual(mirror)
+    expect(await boot(null, { workouts: ['w2'] })).toBeNull()
   })
 
-  it('prefers the localStorage copy on a timestamp tie rather than swapping for nothing', () => {
-    const local = copy(100, ['w1'])
-    const mirror = copy(100, ['w2'])
-    expect(pickNewest(local, mirror)).toBe(local.state)
+  it('prefers the localStorage copy on a timestamp tie rather than swapping for nothing', async () => {
+    const local = { _ts: 100, workouts: ['w1'] }
+    expect(await boot(local, { _ts: 100, workouts: ['w2'] })).toEqual(local)
   })
 })
 
@@ -359,7 +362,11 @@ describe('mirror failure edge cases', () => {
     use()
   })
 
-  it('idbSave rejects when IndexedDB is unavailable so the drain counts it as failed', async () => {
-    await expect(idbSave({ n: 1 })).rejects.toThrow()
+  it('the default IndexedDB mirror counts as failed when IndexedDB is unavailable', async () => {
+    vi.stubGlobal('indexedDB', undefined)
+    delete globalThis.indexedDB
+    use()
+    save({ n: 1 }); flush()
+    await vi.waitFor(() => expect(isMirrorFailing()).toBe(true), { timeout: 200 })
   })
 })

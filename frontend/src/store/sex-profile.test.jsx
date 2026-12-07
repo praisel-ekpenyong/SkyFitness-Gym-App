@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore, appStorage } from './useStore.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
-import { flush } from '../platform/storage.js'
 import { restoreFromBackup, resetProfile } from './restore.js'
 import { buildPlanBundle } from '../lib/plan-share.js'
 
@@ -15,12 +14,12 @@ const cloneDef = () => JSON.parse(JSON.stringify(DEF))
 beforeEach(() => {
   localStorage.clear()
   useStore.getState().replaceState(cloneDef())
-  flush()
+  appStorage.flush()
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  flush()
+  appStorage.flush()
 })
 
 describe('sex survives Export and Restore', () => {
