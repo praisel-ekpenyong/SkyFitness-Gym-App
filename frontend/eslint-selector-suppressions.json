@@ -4,11 +4,6 @@
       "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
     }
   },
-  "src/components/Heatmap.jsx": {
-    "no-restricted-syntax": {
-      "Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7.": 1
-    }
-  },
   "src/lib/clock-args.test.js": {
     "no-restricted-syntax": {
       "Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md).": 1
@@ -47,16 +42,6 @@
   "src/lib/strength-level.js": {
     "no-restricted-syntax": {
       "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
-    }
-  },
-  "src/sheets/history.jsx": {
-    "no-restricted-syntax": {
-      "Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7.": 1
-    }
-  },
-  "src/views/Home.jsx": {
-    "no-restricted-syntax": {
-      "Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7.": 1
     }
   },
   "src/views/Plan.test.jsx": {

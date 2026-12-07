@@ -85,7 +85,7 @@ recorded count above the real count), so a fix has to lower the file too.
 | ESLint selectors | `frontend/eslint-selector-suppressions.json` (count per file, rule and selector message) | `npm run lint:selectors:baseline` (`frontend/scripts/check-eslint-selectors.mjs --write`), which lowers counts and never raises one |
 | oxlint | `frontend/lint-baseline.json` (count per file per rule, rule as oxlint reports it, e.g. `react-hooks/exhaustive-deps`) | `npm run lint:baseline` (`frontend/scripts/check-lint-baseline.mjs --write`), which lowers counts and never raises one |
 | Custom checks | `*-allowlist.json`, `{ "path": { "count": N, "reason": "..." } }` | by hand, with a reason |
-| Test-only `lib/` exports | `frontend/test-only-exports-baseline.json` (exported symbol names per file) | `npm run lint:exports:baseline` (`frontend/scripts/check-test-only-exports.mjs --write`), which lowers entries and never adds one |
+| Test-only `lib/` exports | `frontend/test-only-exports-baseline.json` (exported symbol names per file) | `npm run lint:exports:baseline` (`frontend/scripts/check-test-only-exports.mjs --write`), which lowers entries and never adds one (a baseline with no `unimported` section is seeded once) |
 | Disallowed "session" names | `frontend/session-names-baseline.json` (identifier count per file) | `npm run lint:session-names:baseline` (`frontend/scripts/check-session-names.mjs --write`), which lowers counts and never raises one |
 | tsc | `frontend/tsc-baseline.json` (error count per file) | `npm run typecheck:baseline` |
 
@@ -199,12 +199,12 @@ pure helpers or move decision trees into domain reducers. Exception: a function
 already over 15 sits in `frontend/lint-baseline.json`, may not grow, and leaves
 the file when it is split. A disable comment is never the way out.
 
-**Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->41 functions in 28 files<!-- /ratchet --> are over the bar today. The worst is
+**Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->40 functions in 28 files<!-- /ratchet --> are over the bar today. The worst is
 `evaluateSetMilestone` in `lib/progression.js` (83, line 521), then
 `evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.js`
 (66) and `Home.jsx` (62). A function that size has branches no test reaches.
 **Runs:** oxlint `eslint/complexity` at error (`max: 15`, `variant: 'modified'`),
-tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->41 hits in 28 files<!-- /ratchet --> sit in
+tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->40 hits in 28 files<!-- /ratchet --> sit in
 `frontend/lint-baseline.json` and may only fall. `scripts/review/audit.mjs` is
 the one added after the issue's count.
 
@@ -731,8 +731,7 @@ copies in `lib/import-csv.js` and `lib/bodyweight.js` are fixed);
 (<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10. -->11 hits in 8 files<!-- /ratchet --> outside `lib/units.js`);
 `(getDay() + 6) % 7`, selector
 `BinaryExpression[operator='%'][right.value=7][left.type='BinaryExpression'][left.operator='+'][left.right.value=6][left.left.callee.property.name='getDay']`
-(<!-- ratchet: eslint-selector-suppressions.json#Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7. -->3 hits in 3 files<!-- /ratchet --> outside `lib/dates.js`: `components/Heatmap.jsx`, `sheets/history.jsx`
-and `views/Home.jsx`). The `% 7` selector does not hit `padded.length % 7`
+(no hits outside `lib/dates.js`). The `% 7` selector does not hit `padded.length % 7`
 (`sheets/history.jsx`). Every hit is baselined in
 `frontend/eslint-suppressions.json`; `frontend/scripts/owner-selectors.test.mjs`
 pins each selector and its owner. Epley and the timestamp copies are judgement calls, no tooth;
@@ -822,7 +821,7 @@ Every `lib/` module is a **deep module**: a small **interface** over a hidden im
 
 **Why:** `lib/active-workout.js` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
 
-**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`). Its <!-- ratchet: test-only-exports-baseline.json#* -->40 hits in 23 files<!-- /ratchet --> sit in `frontend/test-only-exports-baseline.json` and may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
+**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->39 hits in 22 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
 
 ### Pure training logic boundary
 
@@ -1000,7 +999,7 @@ names every one:
 | tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in `.js`/`.jsx` files | tests joining `tsconfig.json` (last) |
 | oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->11 hits in 7 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits. Failing fixture: `check-lint-baseline.test.mjs` with a floating promise | `no-unsafe-*`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
-| `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->40 hits in 23 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-`lib/`-only exports |
+| `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->39 hits in 22 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-`lib/`-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |
 | Babel and CI | `babel-plugin-react-compiler` (done, #122), `@babel/core` pinned to 7.x with `scripts/compiler-coverage.test.mjs` guarding against silent compiler skips, `npm run test:fatigue-probe`, `npm run build`, and the `React Doctor` floor (`frontend/react-doctor-floor.json`, checked by `frontend/scripts/check-react-doctor-floor.mjs` with its failing fixture in `npm test`) | |
 | Doc count claims | `CODING_STANDARDS.md` and `docs/TESTING_STANDARDS.md`: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |

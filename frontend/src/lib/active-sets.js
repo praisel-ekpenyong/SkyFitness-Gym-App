@@ -1,7 +1,8 @@
 import { plannedMode, makeRow, insertWarmupRow, removeRowAt, cascadeWeight, workSets, isWarmupRow } from './set-row.js'
-import { pairAdjacent, unpairSuperset, canPair, canUnpair } from './supersetFlow.js'
+import { pairAdjacent, unpairSuperset, canPair } from './supersetFlow.js'
 import { uid } from './format.js'
 import { catalogueOf } from './catalogue.js'
+import { liveActive } from './session-progress.js'
 
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').SetField} SetField */
@@ -56,38 +57,34 @@ export function findHoldRow(active, ref) {
 }
 
 /**
+ * Callers pass an Entry and Set index that `act` has checked.
  * @param {Profile} S
  * @param {number} entryIdx
  * @param {number} setIdx
  * @param {SetField} field
  * @param {number | null | undefined} value
- * @returns {boolean}
  */
 export function updateActiveSetField(S, entryIdx, setIdx, field, value) {
-  const entry = S?.active?.entries?.[entryIdx]
-  if (!entry || !entry.sets?.[setIdx]) return false
+  const entry = liveActive(S).entries[entryIdx]
   if (value == null) delete entry.sets[setIdx][field]
   else entry.sets[setIdx][field] = value
   if (field === 'w') {
     entry.sets = cascadeWeight(entry.sets, setIdx, value)
   }
-  return true
 }
 
-/** @param {Profile} S @param {number} entryIdx @returns {boolean} */
+/** @param {Profile} S @param {number} entryIdx */
 export function addActiveSet(S, entryIdx) {
-  const entry = S?.active?.entries?.[entryIdx]
-  if (!entry) return false
+  const entry = liveActive(S).entries[entryIdx]
   const l = entry.sets[entry.sets.length - 1] || null
   const m = plannedMode(entry, catalogueOf(S.customEx))
   entry.sets.push(withSetId(makeRow(m, entry.target || {}, { prev: l })))
-  return true
 }
 
 /** @param {Profile} S @param {number} entryIdx @param {number | null} [setIdx=null] @returns {boolean} */
 export function removeActiveSet(S, entryIdx, setIdx = null) {
-  const entry = S?.active?.entries?.[entryIdx]
-  if (!entry || entry.sets.length <= 1) return false
+  const entry = liveActive(S).entries[entryIdx]
+  if (entry.sets.length <= 1) return false
   if (setIdx == null) {
     entry.sets.pop()
   } else {
@@ -97,25 +94,23 @@ export function removeActiveSet(S, entryIdx, setIdx = null) {
   return true
 }
 
-/** @param {Profile} S @param {number} entryIdx @returns {boolean} */
+/** @param {Profile} S @param {number} entryIdx */
 export function addActiveWarmup(S, entryIdx) {
-  const entry = S?.active?.entries?.[entryIdx]
-  if (!entry) return false
+  const entry = liveActive(S).entries[entryIdx]
   const m = plannedMode(entry, catalogueOf(S.customEx))
   entry.sets = insertWarmupRow(entry.sets, m, entry.target || {}).map(withSetId)
-  return true
 }
 
 /** @param {Profile} S @param {number} firstIdx @param {number} secondIdx @returns {boolean} */
 export function pairActiveSuperset(S, firstIdx, secondIdx) {
-  if (!S?.active || !canPair(S.active.entries, firstIdx, secondIdx)) return false
-  S.active.entries = pairAdjacent(S.active.entries, firstIdx, secondIdx)
+  const A = liveActive(S)
+  if (!canPair(A.entries, firstIdx, secondIdx)) return false
+  A.entries = pairAdjacent(A.entries, firstIdx, secondIdx)
   return true
 }
 
-/** @param {Profile} S @param {number} entryIdx @returns {boolean} */
+/** @param {Profile} S @param {number} entryIdx */
 export function unpairActiveSuperset(S, entryIdx) {
-  if (!S?.active || !canUnpair(S.active.entries, entryIdx)) return false
-  S.active.entries = unpairSuperset(S.active.entries, entryIdx)
-  return true
+  const A = liveActive(S)
+  A.entries = unpairSuperset(A.entries, entryIdx)
 }

@@ -85,7 +85,6 @@ export async function syncReminder(S, interactive = false) {
   } catch (e) { return false }
 }
 
-// WKWebView can't do blob-URL downloads, so the backup goes out through the OS share sheet
 export async function shareExport(json, filename) {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
   const { Share } = await import('@capacitor/share')

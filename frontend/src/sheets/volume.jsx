@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { Button, Segmented, Stepper, Section, Row } from '../components/ui.jsx'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { muscleName } from '../lib/muscles.js'
 import {
   STYLE_RANGES, TRAINING_STYLES, RANGED_MUSCLES, RANGE_MAX, trainingStyleOf, volumeRangeOf, validRangeEdit, hasRangeEdits,
   lowPinned, setVolumeRange, clearVolumeRanges, switchTrainingStyle, trainingStyleName,
@@ -36,7 +36,7 @@ export function RangeEditSheet({ slug, close }) {
     close()
   }
   return <>
-    <h3>{t(MUSCLE_NAME[slug])}</h3>
+    <h3>{muscleName(slug)}</h3>
     <div className="sheet-sub">{t('Effective sets a week. The {0} style gives {1} to {2}.', trainingStyleName(style), styleRange[0], styleRange[1])}</div>
     <div className="row cfgrow">
       {!pinned && <Stepper label={t('Low end')} value={low} step={1} decimal={false} onChange={v => setLow(capped(v))} />}
@@ -75,7 +75,7 @@ function VolumeRangesSheet() {
     <Section title={t('Muscles')} footer={t('Defaults follow Schoenfeld’s research: about 4 hard sets a week is enough to grow, and 10 to 20 brings most of the growth. The Pelland et al. meta-regression finds gains keep rising with more sets, at a slowing rate. Strength needs less. No studies count side or rear delts alone, so those ranges are a judgement call.')}>
       {RANGED_MUSCLES.map(slug => {
         const { range, edited } = volumeRangeOf(st, slug)
-        return <Row key={slug} title={t(MUSCLE_NAME[slug])} value={t('{0} to {1}', range[0], range[1])} accessory="chevron"
+        return <Row key={slug} title={muscleName(slug)} value={t('{0} to {1}', range[0], range[1])} accessory="chevron"
           onClick={() => useUI.getState().openSheet(close => <RangeEditSheet slug={slug} close={close} />)}>
           {edited && <span className="tag">{t('edited')}</span>}
         </Row>

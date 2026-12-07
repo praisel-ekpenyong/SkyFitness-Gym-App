@@ -43,9 +43,9 @@ export const STRENGTH_HALF_LIFE_MS = 2419200000
 
 export const STRENGTH_FLOOR = 0.5
 
-export const FATIGUE_THRESHOLD_READY = 0.25
+const FATIGUE_THRESHOLD_READY = 0.25
 
-export const FATIGUE_THRESHOLD_FATIGUED = 0.5
+const FATIGUE_THRESHOLD_FATIGUED = 0.5
 
 export const FATIGUE_LEVELS = [
   { at: 0, level: 0 },

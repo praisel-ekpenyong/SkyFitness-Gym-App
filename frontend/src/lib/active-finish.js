@@ -7,6 +7,7 @@ import { diffRoutineWithWorkout } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { profileUnit } from './units.js'
+import { cleanNote } from './target-config.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -35,10 +36,8 @@ export function buildCompletedWorkout(active, { end, unit, profile, snapshotFor 
       sets: entry.sets,
       target: entry.target || null,
     }
-    const note = typeof entry.notes === 'string' ? entry.notes.trim() : undefined
-    if (note) {
-      completed.notes = note.slice(0, 500)
-    }
+    const note = cleanNote(entry.notes)
+    if (note) completed.notes = note
     // ADR 0037: the reading guarantees the record; this boundary writes it.
     const prescriptionRecord = prospective.prescriptionRecord(i)
     if (prescriptionRecord) completed.plan = prescriptionRecord
