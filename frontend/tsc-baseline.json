@@ -20,7 +20,6 @@
   "src/main.jsx": 1,
   "src/platform/media-warm.js": 6,
   "src/platform/mobile.js": 7,
-  "src/platform/nav.js": 2,
   "src/platform/print-plan.js": 1,
   "src/platform/sound.js": 11,
   "src/platform/storage.js": 28,

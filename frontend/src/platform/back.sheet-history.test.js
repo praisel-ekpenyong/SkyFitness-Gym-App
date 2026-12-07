@@ -45,7 +45,12 @@ function harness(initial = [], { deferPops = false } = {}) {
     exit: () => { calls.exit++ },
     now: () => 1000,
   })
-  const dispose = createSheetHistory({ sheets: sheetsAdapter, history: historyAdapter, back: backAdapter })
+  const dispose = createSheetHistory({
+    sheets: sheetsAdapter,
+    history: historyAdapter,
+    back: backAdapter,
+    nav: { install: () => () => {} },
+  })
 
   return {
     calls,

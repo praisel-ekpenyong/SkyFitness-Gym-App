@@ -42,6 +42,7 @@ const host = {
       return () => { if (backHandle === handle) backHandle = null }
     },
   },
+  nav: { install: () => () => {} },
 }
 
 beforeEach(async () => {

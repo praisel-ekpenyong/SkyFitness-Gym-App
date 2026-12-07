@@ -3,6 +3,7 @@ import { useUI } from '../store/useUI.js'
 import { createSheetHistory } from '../platform/sheet-history.js'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.js'
 import { createHardwareBackAdapter } from '../platform/back.js'
+import { setNavGate } from '../platform/nav.js'
 
 /**
  * @param {(sheets: Array<{ id: string, locked?: boolean }>) => void} handler
@@ -12,7 +13,7 @@ const subscribeSheets = handler => useUI.subscribe((state, prev) => {
   if (state.sheets !== prev.sheets) handler(state.sheets)
 })
 
-// The three Adapters the Module installs against.
+// The four Adapters the Module installs against.
 export function createModalsHost() {
   return {
     sheets: {
@@ -22,6 +23,7 @@ export function createModalsHost() {
     },
     history: createBrowserHistoryAdapter(),
     back: createHardwareBackAdapter({ toast: msg => useUI.getState().toast(msg) }),
+    nav: { install: setNavGate },
   }
 }
 
