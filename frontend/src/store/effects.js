@@ -27,3 +27,10 @@ export function runEffects(effects, getS, send) {
     else if (e.type === 'notice' && NOTICE[e.notice]) ui.toast(NOTICE[e.notice]())
   }
 }
+
+/** Stops the rest and hold timers; for a Profile replaced under them. */
+export function stopTimers() {
+  const ui = useUI.getState()
+  ui.stopRest()
+  ui.stopWork()
+}
