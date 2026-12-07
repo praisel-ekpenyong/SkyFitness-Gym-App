@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import bodyPaths from './body-paths.js'
-import { MUSCLES, levelsOf } from './muscles.js'
+import { MUSCLES } from './muscles.js'
+import { levelsOf } from './muscle-load.js'
 
 describe('lats vs upper-back visual parity', () => {
   const assertIsolatedLevels = () => {

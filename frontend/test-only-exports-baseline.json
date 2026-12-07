@@ -26,9 +26,8 @@
     "parseBodyweight",
     "parseWorkoutCSV"
   ],
-  "src/lib/muscles.js": [
-    "loadOf",
-    "musclesOf"
+  "src/lib/muscle-load.js": [
+    "loadOf"
   ],
   "src/lib/name-fit.js": [
     "NAME_MEDIA"
@@ -60,8 +59,8 @@
     "MIN_TIME_SEC",
     "evaluateWorkoutProgression",
     "reduceLoad",
-    "workoutsFor",
-    "stallCount"
+    "stallCount",
+    "workoutsFor"
   ],
   "src/lib/recovery.js": [
     "FATIGUE_HALF_LIFE_MS",

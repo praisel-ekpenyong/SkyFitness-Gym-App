@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import bodyPaths from './body-paths.js'
-import { levelsOf } from './muscles.js'
+import { levelsOf } from './muscle-load.js'
 
 const OLD_DELTOIDS = {
   'male': {
