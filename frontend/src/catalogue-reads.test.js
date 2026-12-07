@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
 const HOMES = new Set(['lib/catalogue.js', 'store/useCatalogue.js'])
-const DERIVES = /catalogueOf\(.*customEx/
+const PRIMITIVE = /\bcatalogueOf\b/
 
 function appFiles(dir) {
   return readdirSync(dir).flatMap(name => {
@@ -16,12 +16,11 @@ function appFiles(dir) {
 }
 
 describe('reading the Catalogue', () => {
-  it('goes through useCatalogue or catalogueOfProfile, never catalogueOf on a customEx field', () => {
+  it('goes through useCatalogue or catalogueOfProfile; only the catalogue module and the hook name catalogueOf', () => {
     const offenders = appFiles(SRC)
       .map(file => relative(SRC, file))
       .filter(rel => !HOMES.has(rel))
-      .flatMap(rel => readFileSync(join(SRC, rel), 'utf8').split('\n')
-        .flatMap((line, i) => (DERIVES.test(line) ? [`${rel}:${i + 1}`] : [])))
+      .filter(rel => PRIMITIVE.test(readFileSync(join(SRC, rel), 'utf8')))
     expect(offenders).toEqual([])
   })
 })
