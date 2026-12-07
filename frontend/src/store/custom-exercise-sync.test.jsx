@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore, appStorage } from './useStore.js'
+import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from './useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { EXIDX } from '../lib/exercises.js'
 import { selectExerciseStats } from '../lib/stats-selectors.js'
 import { sessionMuscleDistribution } from '../lib/muscle-load.js'
-import { flush, LOCAL_KEY } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -24,11 +24,11 @@ beforeEach(() => {
   localStorage.clear()
   useStore.getState().replaceState({ ...cloneDef(), customEx: [custom('c-old', 'Old Fly')] })
   useUI.setState({ toastMsg: '' })
-  flush()
+  appStorage.flush()
 })
 
 afterEach(() => {
-  flush()
+  appStorage.flush()
 })
 
 describe('custom exercises after the Profile is replaced', () => {

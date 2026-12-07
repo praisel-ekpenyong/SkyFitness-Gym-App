@@ -2,7 +2,7 @@
 import { MOBILE } from './mobile.js'
 import { t } from '../lib/i18n.js'
 
-export const EXIT_WINDOW = 2000
+const EXIT_WINDOW = 2000
 
 async function capacitorApp() {
   const { App } = await import('@capacitor/app')

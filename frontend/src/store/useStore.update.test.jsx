@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 
-const { useStore } = await import('./useStore.js')
+const { useStore, appStorage } = await import('./useStore.js')
 const { DEF } = await import('../lib/profile/index.js')
-const { save } = await import('../platform/storage.js')
 
 const done = { id: 'w0', d: '2026-11-01', name: 'Push', entries: [{ id: 'a', sets: [{ w: 50, r: 8, done: true }] }] }
 
@@ -43,7 +42,7 @@ describe('update copies only what changed', () => {
 describe('save', () => {
   it('reads its argument and never writes to it', () => {
     const snap = Object.freeze({ ...DEF, _ts: 5 })
-    expect(() => save(snap)).not.toThrow()
+    expect(() => appStorage.save(snap)).not.toThrow()
     expect(snap._ts).toBe(5)
   })
 })
