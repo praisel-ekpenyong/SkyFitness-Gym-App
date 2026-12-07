@@ -1,6 +1,7 @@
 import { catalogueOf } from './catalogue.js'
 import { fatigueOf, strengthOf, fatigueStateOf } from './recovery.js'
-import { MUSCLES, loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscles.js'
+import { MUSCLES } from './muscles.js'
+import { loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscle-load.js'
 import { currentBodyweightKg, weighIns } from './bodyweight.js'
 import { readSet, round1, profileUnit } from './units.js'
 import { best1RM, e1rmSeries, loadRecords, metric } from './training-log.js'
