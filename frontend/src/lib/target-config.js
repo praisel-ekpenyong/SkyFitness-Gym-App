@@ -1,4 +1,4 @@
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { best, lastExerciseWorkout, lastExerciseWorkoutInRoutine } from './training-log.js'
 import { replacementPick, slotTargets, policyFor, policyHasRepRange, defaultBottomReps } from './progression.js'
 import { isEntryIndex } from './session-progress.js'
@@ -215,7 +215,7 @@ function replacementSlot(S, routineId, slot) {
  * @returns {Target}
  */
 export function seedForReplacement(S, exId, routineId, setsCount, slot) {
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const base = defaultConfig(exId, catalogue)
   const at = replacementSlot(S, routineId, slot)
   const pick = at ? replacementPick(S, exId, routineId, at) : undefined
@@ -285,7 +285,7 @@ export function buildSets(S, cfg, options = {}) {
   const routineId = options.routineId || null
   const last = lastExerciseWorkoutInRoutine(S, cfg.id, routineId, options.pick)
   const n = Math.max(1, cfg.sets || 1)
-  const mode = plannedMode(cfg, catalogueOf(S.customEx))
+  const mode = plannedMode(cfg, catalogueOfProfile(S))
   /** @param {number} i @returns {SetRow | null} */
   const prevAt = i => (last ? (last.sets[i] || last.sets[last.sets.length - 1]) : null)
 

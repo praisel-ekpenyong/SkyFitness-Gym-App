@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 import { exLine } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { routineView } from '../lib/routines.js'
@@ -33,7 +33,7 @@ export default function RoutineEdit() {
   const toggleLink = i => actRoutine({ type: 'toggleSuperset', routineId: id, index: i - 1 })
 
   const view = routineView(r)
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
 
   return <div className="narrow routine-edit">
     <h1 className="sr-only">{r.name}</h1>

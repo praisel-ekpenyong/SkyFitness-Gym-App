@@ -12,7 +12,7 @@ import { completeActiveWorkout } from './active-finish.js'
 import { activeWorkoutView } from './session-view.js'
 import { setsDone, isEntryIndex, liveActive } from './session-progress.js'
 import { ROW_DEFAULTS } from './set-row.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { cleanupSg } from './supersetFlow.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -113,7 +113,7 @@ function toggle(S, { entry, set }) {
 function startHold(S, { entry, set }) {
   const e = liveActive(S).entries[entry]
   const ref = holdRef(liveActive(S), entry, set)
-  return applied(true, [effect('hold:start', { sec: e.sets[set].sec || ROW_DEFAULTS.time.sec, label: catalogueOf(S.customEx).name(e.id), ref })])
+  return applied(true, [effect('hold:start', { sec: e.sets[set].sec || ROW_DEFAULTS.time.sec, label: catalogueOfProfile(S).name(e.id), ref })])
 }
 
 /**
@@ -139,7 +139,7 @@ function completeHold(S, { ref, elapsed = 0 }) {
 
 /** @param {Profile} S @param {CommandOf<'addExercise'>} payload */
 function addExercise(S, { exId = '', target }) {
-  if (!catalogueOf(S.customEx).has(exId)) return refused()
+  if (!catalogueOfProfile(S).has(exId)) return refused()
   const entry = addActiveExercise(S, exId, target)
   // A command's result is a fresh copy, never a node of the draft (see `applied` in routines.js).
   return { ok: true, effects: [], result: structuredClone(entry) }
