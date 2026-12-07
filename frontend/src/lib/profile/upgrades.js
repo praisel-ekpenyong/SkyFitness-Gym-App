@@ -112,8 +112,25 @@ function fromVersion1(raw) {
   return next
 }
 
+/**
+ * 2 → 3: Routine `emoji` becomes `icon`.
+ * @param {Record<string, unknown>} raw
+ * @returns {Record<string, unknown>}
+ */
+function fromVersion2(raw) {
+  if (!Array.isArray(raw.routines)) return raw
+  let changed = false
+  const routines = raw.routines.map(r => {
+    if (!isRecord(r) || !('emoji' in r)) return r
+    changed = true
+    const { emoji, ...rest } = r
+    return r.icon === undefined ? { ...rest, icon: emoji } : rest
+  })
+  return changed ? { ...raw, routines } : raw
+}
+
 /** The upgrade steps in order: step `n` takes a version-`n` Profile to version `n + 1`. */
-export const UPGRADES = [fromVersion0, fromVersion1]
+export const UPGRADES = [fromVersion0, fromVersion1, fromVersion2]
 
 /** The schema version this build writes. A Profile with no `schemaVersion` is version 0. */
 export const SCHEMA_VERSION = UPGRADES.length

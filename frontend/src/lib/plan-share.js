@@ -52,7 +52,7 @@ function cleanEx(e, catalogue) {
 export function buildPlanBundle(S, name) {
   const catalogue = catalogueOf(S.customEx)
   const routines = (S.routines || []).map(r => ({
-    id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(e => cleanEx(e, catalogue))
+    id: r.id, name: r.name, icon: r.icon, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(e => cleanEx(e, catalogue))
   }))
   const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
   const customEx = (S.customEx || [])
@@ -80,14 +80,19 @@ export function parsePlan(raw, catalogue) {
   const known = new Set(customEx.map(c => c.id))
   let dropped = 0
   /** @type {Routine[]} */
-  const routines = data.routines.filter((/** @type {Routine} */ r) => r && Array.isArray(r.ex)).map((/** @type {Routine} */ r) => ({
-    ...r,
-    ex: r.ex.filter(e => {
-      const ok = !!e && !!e.id && (known.has(e.id) || catalogue.has(e.id))
-      if (!ok) dropped++
-      return ok
-    })
-  }))
+  const routines = data.routines.filter((/** @type {Routine} */ r) => r && Array.isArray(r.ex)).map((/** @type {Routine & { emoji?: string }} */ r) => {
+    const { emoji, ...rest } = r
+    const icon = r.icon ?? emoji
+    return {
+      ...rest,
+      ...(icon !== undefined ? { icon } : {}),
+      ex: r.ex.filter(e => {
+        const ok = !!e && !!e.id && (known.has(e.id) || catalogue.has(e.id))
+        if (!ok) dropped++
+        return ok
+      })
+    }
+  })
   return {
     name: String(data.name || '').trim(),
     unit: typeof data.unit === 'string' ? sanitizeUnit(data.unit) : null,
@@ -124,14 +129,14 @@ export function mergePlan(s, bundle, { schedule } = {}) {
   })
   /** @type {Record<string, string>} */
   const ridMap = {}
-  bundle.routines.forEach(r => {
+  bundle.routines.forEach((/** @type {Routine & { emoji?: string }} */ r) => {
     const ex = (r.ex || []).map(e => {
       const target = targetIn(e, fileUnit, unit)
       const id = (e.id && exIdMap[e.id]) || e.id || ''
       const withId = { ...target, id }
       return { ...cleanTarget(withId, plannedMode(withId, catalogue), catalogue, r), id, ...(target.sg ? { sg: target.sg } : {}) }
     })
-    const { result } = actRoutine(s, { type: 'import', routine: { name: r.name || t('Shared routine'), emoji: r.emoji, prog: r.prog, ex } })
+    const { result } = actRoutine(s, { type: 'import', routine: { name: r.name || t('Shared routine'), icon: r.icon ?? r.emoji, prog: r.prog, ex } })
     if (result?.id) ridMap[r.id] = result.id
   })
   if (schedule) {
