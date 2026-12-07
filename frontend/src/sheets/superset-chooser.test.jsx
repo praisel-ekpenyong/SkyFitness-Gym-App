@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
+import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { entry, seedActiveWorkout } from '../test/view-harness.jsx'
 import { supersetEntryChooser } from './superset-chooser.jsx'
@@ -32,6 +33,17 @@ afterEach(() => {
 })
 
 describe('shared superset Entry chooser', () => {
+  it('still renders when the active workout ends while it is open', async () => {
+    seedActiveWorkout([entry('1001'), entry('1002')])
+    await act(async () => { root.render(<Modals />) })
+    await act(async () => {
+      supersetEntryChooser({ title: 'Replace exercise', prompt: 'Which exercise in this superset do you want to replace?', entryIndices: [0, 1], catalogue, onPick: vi.fn() })
+    })
+    await act(async () => { useStore.setState(st => ({ S: { ...st.S, active: null } })) })
+
+    expect(within(screen.getByRole('dialog')).getAllByRole('button').length).toBeGreaterThan(0)
+  })
+
   it('lists every Step Entry by Catalogue name and returns the chosen Entry index', async () => {
     seedActiveWorkout([entry('1001'), entry('1002')])
     const onPick = vi.fn()
