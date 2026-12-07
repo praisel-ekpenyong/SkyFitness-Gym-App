@@ -1,10 +1,10 @@
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { latestWeighIn } from '../lib/bodyweight.js'
-import { sessionView } from '../lib/active-workout.js'
+import { sessionView, pinOf } from '../lib/active-workout.js'
 import { seedForReplacement } from '../lib/workout-model.js'
 import { toTitleCase } from '../lib/routine-sync.js'
 import { catalogueOf } from '../lib/catalogue.js'
@@ -29,6 +29,8 @@ import { S, ui, toast } from './store-helpers.js'
 /** @typedef {import('../lib/types.js').Entry} Entry */
 /** @typedef {import('../lib/types.js').Workout} Workout */
 /** @typedef {import('../lib/active-finish.js').RoutineSync} RoutineSync */
+
+const CHANGED = () => t('The workout changed. Try again.')
 
 export function startFlow(routineId) {
   const weighed = latestWeighIn(useStore.getState().S)
@@ -57,19 +59,18 @@ export function ExerciseNoteSheet({ entryIdx, close }) {
   const entry = A?.entries?.[entryIdx]
   const ex = entry && (catalogueOf(st.customEx).get(entry.id) || { n: entry.id })
   const [val, setVal] = useState(entry?.notes || '')
+  const pin = useRef(pinOf(A, entryIdx))
   useEffect(() => { if (!entry) close() }, [!entry, close])
 
   if (!entry || !ex) return null
 
-  const save = () => {
-    useStore.getState().act({ type: 'note', entry: entryIdx, text: val })
+  /** @param {string} text */
+  const send = text => {
+    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin: pin.current }).ok && pin.current) toast(CHANGED())
     close()
   }
-
-  const clear = () => {
-    useStore.getState().act({ type: 'note', entry: entryIdx, text: '' })
-    close()
-  }
+  const save = () => send(val)
+  const clear = () => send('')
 
   return <>
     <h3>{t('Note')} · {ex.n}</h3>
@@ -308,6 +309,7 @@ export function replaceActiveExerciseFlow(idx, send) {
   if (!A) return
   const entry = A.entries?.[idx]
   if (!entry) return
+  const pin = pinOf(A, idx)
 
   const proceedToPicker = () => {
     if (useUI.getState().work) useUI.getState().stopWork()
@@ -322,7 +324,7 @@ export function replaceActiveExerciseFlow(idx, send) {
       exConfigSheet(newEx, {
         onSave: cfg => {
           picker.close()
-          send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg })
+          if (!send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg, pin })?.ok) toast(CHANGED())
         },
         routine,
         initial: seed,
