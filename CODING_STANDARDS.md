@@ -137,8 +137,21 @@ result.
 ### Failures stay on the result
 
 A refused command returns `{ ok: false, effects: [] }`. Callers branch on `ok`.
-An unknown `command.type` throws from `act`. A `hold:start` with no `send`
-throws from `runEffects`.
+An unknown `command.type` throws from `act`. A `hold:start` or `open-finish`
+with no `send` throws from `runEffects`.
+
+### A command sent after a sheet waits on the user carries a pin
+
+A sheet that names an Entry by position and then waits on the lifter (a confirm,
+a picker, a config form, a typed note) sends its command with `pin: pinOf(active,
+entry)`, taken when the flow starts. `act` refuses a pinned command whose workout
+id or layout counter no longer matches and changes nothing. The sheet closes and
+toasts "The workout changed. Try again." Commands sent at once, or reading live
+state (remove exercise, edit-workout moves, Discard), stay unpinned.
+
+**Runs:** `frontend/src/views/Workout.pin.test.jsx` refuses each sheet-launched
+command (`replaceExercise`, `note`) after the layout moves; `act`'s side is
+covered in `frontend/src/lib/active-workout.test.js`.
 
 ### Effects stay inside their boundary
 
@@ -374,6 +387,14 @@ mirrors to IndexedDB (`sky-state` database) via `platform/storage.js` on an
 Capacitor build additionally mirrors state to a native JSON file
 (`platform/mobile.js`).
 All debounced writes are immediately flushed on `visibilitychange -> hidden`.
+Exception: none.
+
+### Vocabulary renames keep an alias and an upgrade step
+
+Renaming a muscle slug or a body part (`BODY_PARTS` in `lib/body-parts.js`)
+means adding an alias for the old name and a Profile upgrade step that moves
+stored data over, never a bare rename. A bare rename silently drops a lifter's
+edited volume ranges, which are keyed by the old name.
 Exception: none.
 
 ### Default decides

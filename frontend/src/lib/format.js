@@ -67,7 +67,8 @@ export const exCount = n => t(n === 1 ? '{0} exercise' : '{0} exercises', n)
  */
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
-export const ACCENTS = { lime: '#a3e635', sky: '#5cb8ff', violet: '#b79cff', pink: '#ff6fa3', teal: '#3dd6c4' }
+/** The accent keys a profile may choose; components map them to colours. */
+export const ACCENT_KEYS = ['lime', 'sky', 'violet', 'pink', 'teal']
 
 /** @param {number} n */
 const clockText = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')

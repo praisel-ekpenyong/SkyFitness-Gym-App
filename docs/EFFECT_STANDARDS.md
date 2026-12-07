@@ -56,8 +56,9 @@ no longer matches a row, a begin while sets are already logged — returns
 Throwing is for a broken program, not a refused command:
 
 - An unknown `command.type` throws from `act`. That is a caller bug.
-- `hold:start` with no `send` throws from `runEffects`. A hold must be able
-  to send `completeHold` when its time is up. Swallowing that throw would
+- `hold:start` or `open-finish` with no `send` throws from `runEffects`. A hold
+  must be able to send `completeHold` when its time is up, and the view needs
+  the sender to open the Workout complete sheet. Swallowing that throw would
   start a timer that can never log the set.
 
 Don't wrap `act` in `try/catch` to mean "the lifter couldn't do that". The
