@@ -27,3 +27,7 @@ frontend/.impeccable/
 
 # Local tool state
 .taste-skill/
+
+# Editor settings and local audit notes
+.vscode/
+docs/audits/

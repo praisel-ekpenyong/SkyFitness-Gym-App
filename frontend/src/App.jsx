@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
-import { ACCENTS } from './lib/format.js'
+import { ACCENT_KEYS } from './lib/format.js'
 import { todayISO } from './lib/dates.js'
 import { catalogueOf } from './lib/catalogue.js'
 import { t } from './lib/i18n.js'
@@ -31,7 +31,7 @@ const Settings = lazy(() => import('./views/Settings.jsx'))
 function applyPrefs(theme, accent) {
   const de = document.documentElement
   de.dataset.theme = theme === 'light' ? 'light' : 'dark'
-  de.dataset.accent = Object.hasOwn(ACCENTS, accent) ? accent : 'lime'
+  de.dataset.accent = ACCENT_KEYS.includes(accent) ? accent : 'lime'
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.content = de.dataset.theme === 'light' ? '#f3f3f0' : '#0a0a09'
 }

@@ -9,7 +9,7 @@ import { flush, load, loadLocal, save, onStorageSync } from '../platform/storage
 import { normalizeState, freshProfile, isNewerProfile, NewerProfileError } from '../lib/profile/index.js'
 import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
-import { runEffects } from './effects.js'
+import { runEffects, stopTimers } from './effects.js'
 
 // Auto-freeze is on in tests only. There it turns any mutation of a frozen state (a Component
 // editing a store node, a command returning a draft node) into a thrown error. In the app it
@@ -50,7 +50,9 @@ export const useStore = create((set, get) => {
     const incomingTs = Number(incoming?._ts) || 0
     const currentTs = Number(current?._ts) || 0
     if (incomingTs > currentTs) {
-      set({ S: normalizeAtEdge(incoming) })
+      const next = normalizeAtEdge(incoming)
+      if (current.active && current.active.id !== next.active?.id) stopTimers()
+      set({ S: next })
     }
   })
 

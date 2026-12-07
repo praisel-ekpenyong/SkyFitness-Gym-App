@@ -4,6 +4,7 @@ import {
   POLICY_NAME,
   prescriptionIcon,
   prescriptionStyle,
+  progressClass,
   progressionPresentation
 } from './prescription-presentation.js'
 
@@ -35,21 +36,21 @@ describe('prescriptionIcon', () => {
 
 describe('prescriptionStyle', () => {
   it('returns "up" for up kind strings and objects', () => {
-    expect(prescriptionStyle('up')).toBe('up')
-    expect(prescriptionStyle({ kind: 'up' })).toBe('up')
+    expect(prescriptionStyle('up')).toBe('progress')
+    expect(prescriptionStyle({ kind: 'up' })).toBe('progress')
   })
 
   it('returns empty string for non-up kinds and objects', () => {
-    expect(prescriptionStyle('deload')).toBe('')
-    expect(prescriptionStyle('down')).toBe('')
-    expect(prescriptionStyle('hold')).toBe('')
-    expect(prescriptionStyle('first')).toBe('')
-    expect(prescriptionStyle('off')).toBe('')
-    expect(prescriptionStyle({ kind: 'deload' })).toBe('')
-    expect(prescriptionStyle({ kind: 'down' })).toBe('')
-    expect(prescriptionStyle({ kind: 'hold' })).toBe('')
-    expect(prescriptionStyle(null)).toBe('')
-    expect(prescriptionStyle(undefined)).toBe('')
+    expect(prescriptionStyle('deload')).toBe('plain')
+    expect(prescriptionStyle('down')).toBe('plain')
+    expect(prescriptionStyle('hold')).toBe('plain')
+    expect(prescriptionStyle('first')).toBe('plain')
+    expect(prescriptionStyle('off')).toBe('plain')
+    expect(prescriptionStyle({ kind: 'deload' })).toBe('plain')
+    expect(prescriptionStyle({ kind: 'down' })).toBe('plain')
+    expect(prescriptionStyle({ kind: 'hold' })).toBe('plain')
+    expect(prescriptionStyle(null)).toBe('plain')
+    expect(prescriptionStyle(undefined)).toBe('plain')
   })
 })
 
@@ -82,5 +83,13 @@ describe('progressionPresentation', () => {
   it('shows a deload as info and a drop as a down arrow', () => {
     expect(progressionPresentation({ exName: 'a', policy: 'linear', kind: 'deload', text: 'x' }).iconName).toBe('info')
     expect(progressionPresentation({ exName: 'a', policy: 'double', kind: 'down', text: 'x' }).iconName).toBe('arrowDown')
+  })
+})
+
+describe('progressClass', () => {
+  it('is the up class for a progress Prescription and empty otherwise', () => {
+    expect(progressClass({ kind: 'up' })).toBe(' up')
+    expect(progressClass('hold')).toBe('')
+    expect(progressClass(null)).toBe('')
   })
 })

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { tonnage } from './training-log.js'
 import { isWarmupRow } from './set-row.js'
 import { EXDB } from './exercises.js'
-import { sessionView, act } from './active-workout.js'
+import { sessionView, act, pinOf } from './active-workout.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 
@@ -1370,5 +1370,33 @@ describe('effects stay small and plain', () => {
     const res = act(S, typeof command === 'function' ? command(S) : command)
     expect(res.ok).toBe(true)
     expect(JSON.parse(JSON.stringify(res.effects))).toStrictEqual(res.effects)
+  })
+})
+
+describe('a pinned command', () => {
+  const two = () => withActive([liftEntry('0025', [workSet(true)]), liftEntry('0026', [workSet()])])
+
+  it('is refused, changing nothing, once the layout has moved', () => {
+    const S = two()
+    const pin = pinOf(S.active, 0)
+    act(S, { type: 'moveExercise', entry: 0, dir: 1 })
+    const before = clone(S)
+    expect(act(S, { type: 'replaceExercise', entry: 0, exId: '0027', pin }).ok).toBe(false)
+    expect(act(S, { type: 'note', entry: 0, text: 'x', pin }).ok).toBe(false)
+    expect(S).toEqual(before)
+  })
+
+  it('is refused when it names another workout', () => {
+    const S = two()
+    const pin = { ...pinOf(S.active, 0), workout: 'other' }
+    expect(act(S, { type: 'note', entry: 0, text: 'x', pin }).ok).toBe(false)
+  })
+
+  it('applies as usual while the layout holds, and without a pin', () => {
+    const S = two()
+    expect(act(S, { type: 'note', entry: 0, text: 'a', pin: pinOf(S.active, 0) }).ok).toBe(true)
+    expect(act(S, { type: 'replaceExercise', entry: 1, exId: '0027', pin: pinOf(S.active, 1) }).ok).toBe(true)
+    expect(act(S, { type: 'note', entry: 0, text: 'b' }).ok).toBe(true)
+    expect(S.active.entries[0].notes).toBe('b')
   })
 })
