@@ -2,7 +2,7 @@
 
 Status: Accepted, 2026-11-18. Implemented 2026-11-18 in PR #40 (`.scratch/architecture-review-2026-11/issues/05`).
 Amended 2026-11-18 with a schema version and nested defaults (below), and 2026-12-06 for clashing custom
-exercise ids, 2026-12-07 for the 1 → 2 step and 2026-12-07 for in-memory key names (below). Extends the 2026-11-15 reshape decision that
+exercise ids, 2026-12-07 for the 1 → 2 step, 2026-12-07 for in-memory key names and 2026-12-07 for the 2 → 3 step (below). Extends the 2026-11-15 reshape decision that
 picked `admit` as the base.
 
 ## Context
@@ -123,7 +123,7 @@ Profiles kept an `exWeights` cache nothing reads (ADR 0031).
    touches it. A shape change that loses a dead cache, not a value anyone read.
 3. **Dead readers are gone:** progression's `legacySetField` fallback and its plumbing into the rep count and the
    time Milestone.
-4. **Not in this step:** `topW` stays a legacy reading (ADR 0031), and the Routine `emoji` field is its own issue.
+4. **Not in this step:** `topW` stays a legacy reading (ADR 0031), and the Routine `emoji` field is renamed in the 2 → 3 step (the amendment below).
 
 ### Amendment 2026-12-07: `admit` gives five short stored keys their in-memory names
 
@@ -143,3 +143,13 @@ spelling. The disk keys stay; the names code reads change.
    Plan file; a Plan file import and a Restore come back in through the same map. Nothing else reads the disk form.
 4. **Still shape only.** No value changes. This extends the seam from shape upgrades to key names, and the
    same rule holds: nothing outside `admit` and the write edges knows the stored spelling.
+
+### Amendment 2026-12-07: the 2 → 3 step renames Routine `emoji` to `icon`
+
+Issue #392. The Routine field named `emoji` held an icon key, not an emoji, since the icon set replaced emoji.
+
+1. **Step 2 → 3** (`SCHEMA_VERSION` is 3) renames each Routine's `emoji` to `icon`. When a Routine has both keys,
+   `icon` wins and `emoji` is dropped. The value is untouched, so a legacy emoji stays an emoji in `icon`, and
+   `glyphOf` (`lib/glyphs.js`) still resolves it at read time. A Profile with no `emoji` key keeps its Routine objects.
+2. **Shape only.** No value changes, and the step does not touch other collections.
+3. **Older builds** read a Profile written by this one as a newer Sky and refuse it (`NewerProfileError`), as for any version raise.
