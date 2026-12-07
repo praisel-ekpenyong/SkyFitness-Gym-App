@@ -48,11 +48,11 @@ export function isExerciseDone(entry) {
   return !hasWork(entry)
 }
 
-/** @param {{ entries?: Entry[] } | null | undefined} A */
-export function sessionProgress(A) {
-  const entries = A?.entries || []
+/** @param {{ entries?: Entry[] } | null | undefined} active */
+export function sessionProgress(active) {
+  const entries = active?.entries || []
   const total = entries.reduce((n, e) => n + workSets(e).length, 0)
-  const done = workSetsDone(A)
+  const done = workSetsDone(active)
   const exDone = entries.filter(isExerciseDone).length
   const exTotal = entries.length
   return { done, total, remaining: total - done, exDone, exTotal, allDone: exTotal > 0 && exDone === exTotal }
