@@ -216,7 +216,7 @@ describe('import custom-exercise body-part fallback', () => {
     const rec = customs['zzx qqq mystery lift']
     expect(rec.bp).toBe('upper legs')
     expect(rec.n).toBe('zzx qqq mystery lift')
-    expect(rec.tg).toBe('')
+    expect(rec.tg).toBeUndefined()
     expect(rec.sm).toBeUndefined()
   })
 
@@ -490,8 +490,8 @@ describe('CSV import effort ratings', () => {
   const imported = (column, value) => parseWorkoutCSV(
     `Date,Exercise,Weight,Reps,${column}\n2026-08-08,Bench Press,80,5,${value}`, builtIns).workouts[0].entries[0].sets[0]
 
-  it('keeps an RPE below what Sky lets the lifter enter', () => {
-    expect(imported('RPE', 5).rpe).toBe(5)
+  it.each([5, 0.5])('keeps an RPE of %s, below what Sky lets the lifter enter', value => {
+    expect(imported('RPE', value).rpe).toBe(value)
   })
 
   it.each([['RPE', 'rpe'], ['RIR', 'rir']])('caps %s at the top of its scale', (column, field) => {
@@ -503,7 +503,7 @@ describe('CSV import effort ratings', () => {
     expect(imported('RPE', 0)).not.toHaveProperty('rpe')
   })
 
-  it.each([['RPE', -1], ['RIR', -1], ['RPE', 'hard'], ['RIR', 'hard']])('stores no rating for %s %s', (column, value) => {
+  it.each([['RPE', -1], ['RPE', -0.5], ['RIR', -1], ['RPE', 'hard'], ['RIR', 'hard']])('stores no rating for %s %s', (column, value) => {
     const set = imported(column, value)
     expect(set).not.toHaveProperty('rpe')
     expect(set).not.toHaveProperty('rir')
