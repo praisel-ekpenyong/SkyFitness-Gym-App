@@ -899,11 +899,6 @@ function unlockedCue(verdict, extra) {
   }
 }
 
-/** @param {SetRow} setRow @param {string} key @returns {unknown} */
-function legacySetField(setRow, key) {
-  return key in setRow ? /** @type {Record<string, unknown>} */ (setRow)[key] : undefined
-}
-
 /**
  * @typedef {Object} MilestoneContext
  * @property {SetRow} setRow
@@ -912,8 +907,6 @@ function legacySetField(setRow, key) {
  * @property {number} targetReps
  * @property {ReturnType<typeof prescribedOf>} prescribed
  * @property {PolicyReading} verdict
- * @property {unknown} legacySetReps
- * @property {unknown} legacySetSec
  */
 
 /**
@@ -948,8 +941,8 @@ function legacySetField(setRow, key) {
  */
 
 /** @param {MilestoneContext} ctx */
-function repCount({ setRow, targetReps, legacySetReps }) {
-  return targetReps > 0 ? Number(setRow.r ?? legacySetReps) || 0 : null
+function repCount({ setRow, targetReps }) {
+  return targetReps > 0 ? Number(setRow.r) || 0 : null
 }
 
 /**
@@ -974,10 +967,10 @@ function linearMilestone(ctx) {
 }
 
 /** @param {MilestoneContext} ctx */
-function timeMilestone({ setRow, workIdx, plannedCount, prescribed, verdict, legacySetSec }) {
+function timeMilestone({ setRow, workIdx, plannedCount, prescribed, verdict }) {
   const targetSec = prescribedSeconds(prescribed) || 0
   if (targetSec <= 0) return null
-  const sec = Number(setRow.sec ?? legacySetSec) || 0
+  const sec = Number(setRow.sec) || 0
   if (workIdx === plannedCount - 1) {
     const { prescription: p, progress, step } = verdict
     if (p.kind === 'up' && p.sec != null) {
@@ -1231,10 +1224,8 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
   const plannedCount = plannedSetCount(prescribed, target, workRows.length)
   const workIdx = workRows.indexOf(setRow)
   const targetReps = prescribedReps(prescribed, target)
-  const legacySetReps = legacySetField(setRow, 'reps')
-  const legacySetSec = legacySetField(setRow, 'seconds')
 
-  return spec.milestone({ setRow, workIdx, plannedCount, targetReps, prescribed, verdict, legacySetReps, legacySetSec })
+  return spec.milestone({ setRow, workIdx, plannedCount, targetReps, prescribed, verdict })
 }
 
 /** @typedef {import('./types.js').ProspectiveReadingLike & { judged: ReturnType<typeof readWorkout> }} ProspectiveReadingLike */

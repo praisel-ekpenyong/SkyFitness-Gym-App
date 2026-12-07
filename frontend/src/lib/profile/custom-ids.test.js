@@ -12,7 +12,6 @@ const clashing = () => ({
     { id: 'cmine', n: 'My row', bp: 'back', eq: 'custom', custom: true },
   ],
   favorites: [BUILT_IN, OTHER],
-  exWeights: { [BUILT_IN]: { w: 100 }, [OTHER]: { w: 50 } },
   routines: [{ id: 'r1', name: 'A', ex: [{ id: BUILT_IN, rowId: 'x', sets: 3 }, { id: OTHER, rowId: 'y', sets: 3 }] }],
   active: {
     id: 'a', entries: [{ id: BUILT_IN, target: { id: BUILT_IN, sets: 1 }, sets: [{ id: 's', done: false }] }],
@@ -37,7 +36,6 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
     expect(S.customEx[0]).toEqual({ ...raw.customEx[0], id })
     expect(S.customEx[1]).toEqual(raw.customEx[1])
     expect(S.favorites).toEqual([id, OTHER])
-    expect(S.exWeights).toEqual({ [id]: { w: 100 }, [OTHER]: { w: 50 } })
     expect(S.routines[0].ex.map(e => e.id)).toEqual([id, OTHER])
     expect(S.active.entries[0].id).toBe(id)
     expect(S.active.entries[0].target.id).toBe(id)
@@ -80,7 +78,6 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
     const id = S.customEx[0].id
     expect(id).not.toBe(BUILT_IN)
     expect(S.workouts[0].entries[0].id).toBe(id)
-    expect(S.exWeights[id]).toEqual({ w: 100 })
   })
 
   it('treats a numeric id as the clash it is, whichever type each reference uses', () => {

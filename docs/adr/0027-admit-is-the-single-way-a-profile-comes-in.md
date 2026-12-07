@@ -110,3 +110,17 @@ the next registration deleted it. Sky never creates such an id; it takes an edit
    workouts are immutable" (`CODING_STANDARDS.md`).
 3. It is not an upgrade step: a clash can arrive in a Profile at any schema version, so it runs on every admission
    and `SCHEMA_VERSION` stays. A Profile with no clash is left as it was, and a second admission finds none.
+
+### Amendment 2026-12-07: the 1 → 2 step renames old set keys and drops `exWeights`
+
+Issue #372. Old set rows carried `reps` and `seconds`, which progression's Milestone read through a fallback, and old
+Profiles kept an `exWeights` cache nothing reads (ADR 0031).
+
+1. **Step 1 → 2** (`SCHEMA_VERSION` is 2) renames `reps` to `r` and `seconds` to `sec` on every set row of the
+   finished Workouts and the Active workout. When a row has both keys, the current one wins and the old one is
+   dropped. Values are untouched. A Profile with no old keys keeps its Workout, Entry and set objects.
+2. **The step removes `exWeights`.** Restore no longer carries it, and the custom-exercise id rewrite no longer
+   touches it. A shape change that loses a dead cache, not a value anyone read.
+3. **Dead readers are gone:** progression's `legacySetField` fallback and its plumbing into the rep count and the
+   time Milestone.
+4. **Not in this step:** `topW` stays a legacy reading (ADR 0031), and the Routine `emoji` field is its own issue.
