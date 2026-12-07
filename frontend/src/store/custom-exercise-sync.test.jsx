@@ -44,7 +44,7 @@ describe('custom exercises after the Profile is replaced', () => {
   })
 
   it('a Restore shows the backup’s custom exercises and drops the old ones', async () => {
-    const { restoreFromBackup } = await import('../platform/restore.js')
+    const { restoreFromBackup } = await import('./restore.js')
     restoreFromBackup({ ...cloneDef(), customEx: [custom('c-backup', 'Backup Row')] })
 
     expect(shownCatalogue().name('c-backup')).toBe('Backup Row')
