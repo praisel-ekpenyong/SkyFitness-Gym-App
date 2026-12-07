@@ -87,7 +87,7 @@ h4.sec, .sec {
 .missed-banner .mchips { gap: 16px 6px; margin: 10px 0 6px }
 .mchip { font-size: var(--fs-meta); padding: 4px 8px; border-radius: var(--r-1); background: var(--surface-2); color: var(--label-2) }
 .mchip.miss { background: var(--surface-3); color: var(--label); cursor: pointer; position: relative; padding: 6px 10px }
-.mchip.miss::after { content: ''; position: absolute; inset: -8px 0 }
+.mchip.miss::after { content: ''; position: absolute; inset: -8px -1px }
 
 .empty { text-align: center; color: var(--label-2); padding: 40px 20px; font-size: var(--fs-body); line-height: 1.45 }
 .empty .ico { font-size: var(--fs-heading); color: var(--label-3); margin-bottom: 10px; display: flex; justify-content: center }
