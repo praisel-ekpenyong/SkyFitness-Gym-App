@@ -139,6 +139,11 @@
  */
 
 /**
+ * A SetRow key that holds a number the lifter logs (`w`, `r`, `sec`, `min`, `speed`, `rir`, `rpe`), read off SetRow so a new numeric field joins it.
+ * @typedef {{ [K in keyof SetRow]-?: NonNullable<SetRow[K]> extends number ? K : never }[keyof SetRow]} SetField
+ */
+
+/**
  * Muscle metadata frozen onto a finished Entry when a custom exercise is deleted or finished.
  * @typedef {Object} MuscleSnapshot
  * @property {string} [n]
