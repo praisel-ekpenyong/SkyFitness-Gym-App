@@ -106,6 +106,9 @@ describe('policyFor', () => {
     expect(policyFor({ id: CARDIO, prog: 'linear' }, null, 'cardio')).toBe('off')
     expect(POLICIES_FOR.cardio).toEqual(['off'])
   })
+})
+
+describe('policyHasRepRange', () => {
   it('marks only double progression as carrying a rep range', () => {
     expect(policyHasRepRange('double')).toBe(true)
     for (const p of /** @type {const} */ (['off', 'linear', 'greyskull', 'time'])) {

@@ -812,12 +812,10 @@ export function judgeNextPrescription(S, cfg, routine, slot) {
   const catalogue = catalogueOf(S.customEx)
   const mode = plannedMode(cfg, catalogue)
   const policy = policyFor(cfg, routine, mode)
+  if (policy === 'off') return POLICIES[policy].judge()
   const spec = POLICIES[policy]
   const unit = profileUnit(S)
   const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit, catalogue))
-  if (policy === 'off') {
-    return spec.judge({ policy, inc, unit, cfg, readings: [], last: /** @type {WorkoutReading} */ ({}), deloadAt: 0, w: 0 })
-  }
 
   const logged = cfg.id ? workoutsFor(S, cfg.id, cfg, slot) : []
   const readings = logged.filter(reading => inStream(reading, cfg, mode, catalogue))
@@ -950,20 +948,29 @@ function legacySetField(setRow, key) {
  */
 
 /** @param {MilestoneContext} ctx */
-function linearMilestone({ setRow, workIdx, plannedCount, targetReps, verdict, legacySetReps }) {
-  if (targetReps <= 0) return null
-  const reps = Number(setRow.r ?? legacySetReps) || 0
-  if (reps < targetReps) return null
+function repCount({ setRow, targetReps, legacySetReps }) {
+  return targetReps > 0 ? Number(setRow.r ?? legacySetReps) || 0 : null
+}
+
+/**
+ * @param {number} reps
+ * @param {number} targetReps
+ * @param {string} [label]
+ */
+function repHitCue(reps, targetReps, label = t('{0}/{1} reps', reps, targetReps)) {
+  return { kind: 'hit', label, reps, targetReps }
+}
+
+/** @param {MilestoneContext} ctx */
+function linearMilestone(ctx) {
+  const reps = repCount(ctx)
+  const { workIdx, plannedCount, targetReps, verdict } = ctx
+  if (reps === null || reps < targetReps) return null
   if (workIdx === plannedCount - 1) {
     const unlocked = unlockedCue(verdict, { reps, targetReps })
     if (unlocked) return unlocked
   }
-  return {
-    kind: 'hit',
-    label: t('{0}/{1} reps', reps, targetReps),
-    reps,
-    targetReps
-  }
+  return repHitCue(reps, targetReps)
 }
 
 /** @param {MilestoneContext} ctx */
@@ -1001,16 +1008,12 @@ function timeMilestone({ setRow, workIdx, plannedCount, prescribed, verdict, leg
 }
 
 /** @param {MilestoneContext} ctx */
-function doubleMilestone({ setRow, workIdx, plannedCount, targetReps, verdict, legacySetReps }) {
-  if (targetReps <= 0) return null
-  const reps = Number(setRow.r ?? legacySetReps) || 0
+function doubleMilestone(ctx) {
+  const reps = repCount(ctx)
+  if (reps === null) return null
+  const { workIdx, plannedCount, targetReps, verdict } = ctx
   if (workIdx >= 0 && workIdx < plannedCount - 1 && reps >= targetReps) {
-    return {
-      kind: 'hit',
-      label: t('{0}/{1} reps · On track', reps, targetReps),
-      reps,
-      targetReps
-    }
+    return repHitCue(reps, targetReps, t('{0}/{1} reps · On track', reps, targetReps))
   }
   if (workIdx === plannedCount - 1) {
     const unlocked = unlockedCue(verdict, { reps, targetReps })
@@ -1024,32 +1027,18 @@ function doubleMilestone({ setRow, workIdx, plannedCount, targetReps, verdict, l
         targetReps
       }
     }
-    if (reps >= targetReps) {
-      return {
-        kind: 'hit',
-        label: t('{0}/{1} reps', reps, targetReps),
-        reps,
-        targetReps
-      }
-    }
+    if (reps >= targetReps) return repHitCue(reps, targetReps)
   }
-  if (workIdx >= plannedCount && reps >= targetReps) {
-    return {
-      kind: 'hit',
-      label: t('{0}/{1} reps', reps, targetReps),
-      reps,
-      targetReps
-    }
-  }
+  if (workIdx >= plannedCount && reps >= targetReps) return repHitCue(reps, targetReps)
   return null
 }
 
 /** @param {MilestoneContext} ctx */
-function greyskullMilestone({ setRow, workIdx, plannedCount, targetReps, verdict, legacySetReps }) {
-  if (targetReps <= 0) return null
-  const reps = Number(setRow.r ?? legacySetReps) || 0
-  const isAMRAP = workIdx === plannedCount - 1
-  if (isAMRAP) {
+function greyskullMilestone(ctx) {
+  const reps = repCount(ctx)
+  if (reps === null) return null
+  const { workIdx, plannedCount, targetReps, verdict } = ctx
+  if (workIdx === plannedCount - 1) {
     const p = verdict.prescription
     if (p.kind === 'up' && Number(p.weight) > 0 && reps >= targetReps) {
       const bonus = reps - targetReps
@@ -1067,25 +1056,10 @@ function greyskullMilestone({ setRow, workIdx, plannedCount, targetReps, verdict
       return unlockedCue(verdict, { reps, targetReps })
     }
     if (p.kind === 'up' && reps >= targetReps) return unlockedCue(verdict, { reps, targetReps })
-    if (reps >= targetReps && verdict.judged.hit) {
-      return {
-        kind: 'hit',
-        label: t('{0}/{1} reps', reps, targetReps),
-        reps,
-        targetReps
-      }
-    }
+    if (reps >= targetReps && verdict.judged.hit) return repHitCue(reps, targetReps)
     return null
   }
-  if (reps >= targetReps) {
-    return {
-      kind: 'hit',
-      label: t('{0}/{1} reps', reps, targetReps),
-      reps,
-      targetReps
-    }
-  }
-  return null
+  return reps >= targetReps ? repHitCue(reps, targetReps) : null
 }
 
 /** @param {SummaryContext} ctx @returns {string} */
@@ -1100,19 +1074,27 @@ function repUpSummaryText({ p, unit, oldWeight, isLoadless }) {
   return t('Progress earned')
 }
 
+/** @param {Prescription} p @returns {string} */
+function baseSummaryText(p) {
+  return p.kind === 'first' ? t('First session baseline') : t('Targets stay where you set them')
+}
+
+/** @param {SummaryContext} ctx @returns {string} */
+function commonSummaryText({ p, unit, oldWeight }) {
+  if (p.kind === 'deload') return t('Deload to reset and rebuild')
+  if (p.kind === 'hold') return t('Hold at {0} {1} to solidify volume', fmtNum(p.weight ?? oldWeight), unit)
+  return baseSummaryText(p)
+}
+
 /** @param {SummaryContext} ctx @returns {string} */
 function repSummaryText(ctx) {
   const { p, unit, oldWeight, isLoadless } = ctx
   if (p.kind === 'up') return repUpSummaryText(ctx)
-  if (p.kind === 'deload') {
-    return p.weight != null ? t('Deload to {0} {1}', fmtNum(p.weight), unit) : t('Deload to reset and rebuild')
+  if (p.kind === 'deload' && p.weight != null) return t('Deload to {0} {1}', fmtNum(p.weight), unit)
+  if (p.kind === 'hold' && (isLoadless || oldWeight <= 0) && p.reps != null) {
+    return t('Hold at {0} reps to solidify volume', p.reps)
   }
-  if (p.kind === 'hold') {
-    if ((isLoadless || oldWeight <= 0) && p.reps != null) return t('Hold at {0} reps to solidify volume', p.reps)
-    return t('Hold at {0} {1} to solidify volume', fmtNum(p.weight ?? oldWeight), unit)
-  }
-  if (p.kind === 'first') return t('First session baseline')
-  return t('Targets stay where you set them')
+  return commonSummaryText(ctx)
 }
 
 /** @param {SummaryContext} ctx @returns {string} */
@@ -1133,7 +1115,8 @@ function doubleSummaryText(ctx) {
 }
 
 /** @param {SummaryContext} ctx @returns {string} */
-function timeSummaryText({ p, entry, unit, oldWeight }) {
+function timeSummaryText(ctx) {
+  const { p, entry } = ctx
   if (p.kind === 'up') {
     if (p.sec != null) {
       const oldSec = entry.target?.sec || 0
@@ -1143,30 +1126,23 @@ function timeSummaryText({ p, entry, unit, oldWeight }) {
     }
     return t('Progress earned')
   }
-  if (p.kind === 'deload') {
-    if (p.sec != null) return t('Deload to {0}s', p.sec)
-    return t('Deload to reset and rebuild')
-  }
-  if (p.kind === 'hold') {
-    if (p.sec != null) return t('Hold at {0}s to solidify volume', p.sec)
-    return t('Hold at {0} {1} to solidify volume', fmtNum(p.weight ?? oldWeight), unit)
-  }
-  if (p.kind === 'first') return t('First session baseline')
-  return t('Targets stay where you set them')
+  if (p.kind === 'deload' && p.sec != null) return t('Deload to {0}s', p.sec)
+  if (p.kind === 'hold' && p.sec != null) return t('Hold at {0}s to solidify volume', p.sec)
+  return commonSummaryText(ctx)
 }
 
 /**
  * Each Progression policy lives in one object: the Modes it applies to, its deload count,
  * whether a Target carries a rep range, its judgement, its Milestone cue, and its Progression
  * summary text. Public exports derive from this table.
- * @type {Record<ProgressionPolicy, PolicySpec>}
+ * @type {{ off: PolicySpec & { judge: () => Judgement }, linear: PolicySpec, greyskull: PolicySpec, double: PolicySpec, time: PolicySpec }}
  */
 const POLICIES = {
   off: {
     modes: ['reps', 'time', 'cardio'],
     judge: () => judgement({ policy: 'off', kind: 'off' }),
     milestone: () => null,
-    summaryText: ({ p }) => (p.kind === 'first' ? t('First session baseline') : t('Targets stay where you set them')),
+    summaryText: ({ p }) => baseSummaryText(p),
   },
   linear: {
     modes: ['reps'],
