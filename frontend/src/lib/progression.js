@@ -8,6 +8,7 @@ import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1, profile
 import { fmtNum, fmtSigned } from './format.js'
 import { t } from './i18n.js'
 import { BODY_PARTS } from './body-parts.js'
+import { prescriptionRecordOf } from './prescription-record.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -40,7 +41,7 @@ import { BODY_PARTS } from './body-parts.js'
  *   amrap?: number,
  *   d?: string,
  *   target?: Partial<Target> | null,
- *   plan?: PrescriptionRecord | Prescription | null,
+ *   prescriptionRecord?: PrescriptionRecord | Prescription | null,
  * }} SessionReading
  */
 
@@ -204,14 +205,14 @@ function inStream(session, cfg, mode, catalogue) {
 
 /** @param {SessionReading} session @param {number | undefined} fallback @returns {number} */
 const loadOf = (session, fallback) => {
-  const w = session.weight ?? session.plan?.weight ?? session.target?.weight
+  const w = session.weight ?? session.prescriptionRecord?.weight ?? session.target?.weight
   return typeof w === 'number' && Number.isFinite(w) ? w : (typeof fallback === 'number' && Number.isFinite(fallback) ? fallback : 0)
 }
 
 /** @param {SessionReading[]} sessions @returns {number} */
 function afterLastDeload(sessions) {
   for (let i = sessions.length - 1; i >= 0; i--) {
-    if (sessions[i].plan?.kind === 'deload') return i + 1
+    if (sessions[i].prescriptionRecord?.kind === 'deload') return i + 1
   }
   return 0
 }
@@ -236,7 +237,7 @@ function runStart(sessions, valueOf) {
  * @returns {SessionReading[]}
  */
 function linearRun(sessions, last, cfg) {
-  if (!last.plan) return sessions.slice(afterLastDeload(sessions))
+  if (!last.prescriptionRecord) return sessions.slice(afterLastDeload(sessions))
   const start = runStart(sessions, s => loadOf(s, cfg.weight))
   return sessions.slice(start > 0 ? start + 1 : start)
 }
@@ -274,24 +275,31 @@ function doubleNoProgress(sessions, start, range) {
   })
 }
 
-/** @param {Partial<Entry> | SessionReading | null | undefined} entry @returns {number | null} */
-function prescribedSeconds(entry) {
-  const plan = entry?.plan
-  if (plan && plan.kind !== 'first' && plan.kind !== 'off' && positive(plan.sec)) return positive(plan.sec)
-  return positive(entry?.target?.sec) ?? null
+/**
+ * What a Prescription asks, as a SessionReading carries it or `prescribedOf` reads it off an Entry.
+ * @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, goal?: number }} Prescribed
+ */
+
+/** @param {Partial<Entry> | null | undefined} entry @returns {Prescribed} */
+const prescribedOf = entry => ({ prescriptionRecord: prescriptionRecordOf(entry), target: entry?.target })
+
+/** @param {Prescribed} prescribed @returns {number | null} */
+function prescribedSeconds(prescribed) {
+  const record = prescribed.prescriptionRecord
+  if (record && record.kind !== 'first' && record.kind !== 'off' && positive(record.sec)) return positive(record.sec)
+  return positive(prescribed.target?.sec) ?? null
 }
 
 /**
- * The Prescription's rep target for an Entry or a SessionReading: the plan's reps, then the goal
- * (a SessionReading's `goal`, else the Target's reps), then the config's reps.
+ * The Prescription's rep target for an Entry or a SessionReading: the Prescription record's reps,
+ * then the goal (a SessionReading's `goal`, else the Target's reps), then the config's reps.
  * The Milestone cue judges against it too, so the two never disagree (ADR 0018).
- * @param {Partial<Entry> | SessionReading | null | undefined} entry
+ * @param {Prescribed} prescribed
  * @param {Partial<Target>} cfg
  * @returns {number}
  */
-function prescribedReps(entry, cfg) {
-  const goal = entry && 'goal' in entry ? entry.goal : undefined
-  return positive(entry?.plan?.reps) ?? positive(goal) ?? positive(entry?.target?.reps) ?? positive(cfg.reps) ?? 0
+function prescribedReps(prescribed, cfg) {
+  return positive(prescribed.prescriptionRecord?.reps) ?? positive(prescribed.goal) ?? positive(prescribed.target?.reps) ?? positive(cfg.reps) ?? 0
 }
 
 /** @param {SessionReading} session @param {Partial<Target>} cfg @returns {number} */
@@ -327,9 +335,9 @@ function timeNoProgress(sessions, start, cfg, inc) {
   })
 }
 
-/** @param {Entry | null | undefined} entry @param {Partial<Target>} target @param {number} fallbackCount @returns {number} */
-function plannedSetCount(entry, target, fallbackCount) {
-  return positive(entry?.plan?.sets) ?? positive(target.sets) ?? fallbackCount
+/** @param {Prescribed} prescribed @param {Partial<Target>} target @param {number} fallbackCount @returns {number} */
+function plannedSetCount(prescribed, target, fallbackCount) {
+  return positive(prescribed.prescriptionRecord?.sets) ?? positive(target.sets) ?? fallbackCount
 }
 
 /**
@@ -347,7 +355,7 @@ export function readSession(entry, fallback, workout, targetUnit, catalogue) {
   /** @type {Workout | ActiveWorkout | null} */
   const workoutContext = typeof workout === 'string' ? { id: '', d: '', start: 0, end: 0, routineId: null, name: '', bw: null, entries: [], unit: workout } : workout
   const sets = workSets(entry)
-  const planned = plannedSetCount(entry, target, sets.length)
+  const planned = plannedSetCount(prescribedOf(entry), target, sets.length)
   const judged = sets.slice(0, planned)
   const enough = sets.length >= planned
 
@@ -381,16 +389,16 @@ export function readSession(entry, fallback, workout, targetUnit, catalogue) {
 }
 
 /**
- * A frozen Prescription in the Profile unit (ADR 0031); the stored one is never rewritten.
- * @param {PrescriptionRecord | Prescription | null | undefined} plan
+ * A Prescription record in the Profile unit (ADR 0031); the stored one is never rewritten.
+ * @param {PrescriptionRecord | Prescription | null | undefined} record
  * @param {Unit} from
  * @param {Unit} to
  * @returns {PrescriptionRecord | Prescription | null | undefined}
  */
-function planIn(plan, from, to) {
-  if (!plan || typeof plan.weight !== 'number' || !Number.isFinite(plan.weight) || plan.weight === 0) return plan
-  const weight = normalizeWeight(plan.weight, from, to)
-  return weight === plan.weight ? plan : { ...plan, weight }
+function prescriptionRecordIn(record, from, to) {
+  if (!record || typeof record.weight !== 'number' || !Number.isFinite(record.weight) || record.weight === 0) return record
+  const weight = normalizeWeight(record.weight, from, to)
+  return weight === record.weight ? record : { ...record, weight }
 }
 
 /**
@@ -590,7 +598,7 @@ export function sessionsFor(S, exId, fallback, slot) {
         d: w.d,
         ...readSession(entry, fallback, w, targetUnit, catalogue),
         target: targetIn(entry.target || null, from, targetUnit),
-        plan: planIn(entry.plan || null, from, targetUnit),
+        prescriptionRecord: prescriptionRecordIn(prescriptionRecordOf(entry), from, targetUnit),
       })
     }
   })
@@ -609,7 +617,7 @@ export function stallCount(sessions) {
 
 /** @param {SessionReading} last @param {Partial<Target>} cfg @returns {number} */
 function workingLoad(last, cfg) {
-  return last.weight ?? last.plan?.weight ?? cfg.weight ?? 0
+  return last.weight ?? last.prescriptionRecord?.weight ?? cfg.weight ?? 0
 }
 
 /**
@@ -655,10 +663,10 @@ function timePrescription({ policy, cfg, inc, sessions, last, deloadAt }) {
  */
 function loadlessPrescription({ policy, cfg, last }) {
   const prescribed = prescribedReps(last, cfg)
-  const planSets = positive(last.plan?.sets)
+  const recordSets = positive(last.prescriptionRecord?.sets)
   const baseSets = cfg.sets == null ? null : Math.max(1, cfg.sets)
-  const workingSets = Math.max(1, planSets ?? baseSets ?? last.count ?? 1)
-  const carrySets = planSets != null ? { sets: workingSets } : {}
+  const workingSets = Math.max(1, recordSets ?? baseSets ?? last.count ?? 1)
+  const carrySets = recordSets != null ? { sets: workingSets } : {}
   const hit = prescribed > 0 && last.enough && last.low >= prescribed
   if (!hit) return judgement({ policy, kind: 'hold', weight: 0, reps: Math.max(1, prescribed), ...carrySets, why: ['Bodyweight — same target again until every set is clean.'] })
   const goal = Math.max(prescribed, last.low || 0)
@@ -908,7 +916,7 @@ function legacySetField(setRow, key) {
 /**
  * Evaluate whether a completed work set achieved a progression milestone.
  *
- * @param {Entry} entry - Active workout entry containing `{ target, sets, plan?, id? }`.
+ * @param {Entry} entry - Active workout entry containing `{ target, sets, id? }` and its Prescription record.
  * @param {number} setIdx - Zero-based index of the set in `entry.sets`.
  * @param {{ state?: Profile | null, reading?: PolicyReading | null }} [context] - This Entry's reading from the Prospective Prescription seam. The policy and the judgement come from that reading, never from a second Active stub.
  * @returns {{ kind: string, label: string, reps?: number, targetReps?: number, sec?: number, targetSec?: number, step?: number, bonusReps?: number, inc?: number, unit?: Unit } | null} Milestone descriptor `{ kind, label, ... }` or null if no milestone.
@@ -932,9 +940,10 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
   const verdictOf = () => verdict
 
   const workRows = entry.sets.filter(isWorkSet)
-  const plannedCount = plannedSetCount(entry, target, workRows.length)
+  const prescribed = prescribedOf(entry)
+  const plannedCount = plannedSetCount(prescribed, target, workRows.length)
   const workIdx = workRows.indexOf(setRow)
-  const targetReps = prescribedReps(entry, target)
+  const targetReps = prescribedReps(prescribed, target)
   const legacySetReps = legacySetField(setRow, 'reps')
   const legacySetSec = legacySetField(setRow, 'seconds')
 
@@ -958,7 +967,7 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
   }
 
   if (policy === 'time') {
-    const targetSec = prescribedSeconds(entry) || 0
+    const targetSec = prescribedSeconds(prescribed) || 0
     if (targetSec <= 0) return null
 
     const sec = Number(setRow.sec ?? legacySetSec) || 0

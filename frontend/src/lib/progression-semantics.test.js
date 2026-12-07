@@ -69,7 +69,7 @@ describe('a frozen Target and Prescription read in the Profile unit after a swit
   it('converts the session Target and Prescription weights', () => {
     const [session] = sessionsFor(S, LIFT, LINEAR_LB)
     expect(session.target.weight).toBe(132.3)
-    expect(session.plan.weight).toBe(137.8)
+    expect(session.prescriptionRecord.weight).toBe(137.8)
   })
 
   it('holds a fallen-apart Entry at its Prescription, in pounds', () => {
