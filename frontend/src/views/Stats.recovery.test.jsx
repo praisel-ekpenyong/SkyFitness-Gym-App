@@ -3,9 +3,10 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Window } from 'happy-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Stats from './Stats.jsx'
+import Stats, { FATIGUE_LEVELS, STRENGTH_LEVELS } from './Stats.jsx'
 import Modals from '../components/Modals.jsx'
 import { isoOf } from '../lib/dates.js'
+import { levelsOf } from '../lib/muscles.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
@@ -296,6 +297,14 @@ describe('Stats muscle recovery view runtime', () => {
       expect(recap).toContain(label)
     }
   })
+})
+
+it('maps fatigue and retained-strength scores into the display bands', () => {
+  const fatigue = levelsOf({ chest: 0.25, biceps: 0.5, triceps: 0.5001 }, FATIGUE_LEVELS)
+  const strength = levelsOf({ chest: 0.5, biceps: 0.9, triceps: 1 }, STRENGTH_LEVELS)
+
+  expect(fatigue).toMatchObject({ chest: 2, biceps: 3, triceps: 4 })
+  expect(strength).toMatchObject({ chest: 0, biceps: 3, triceps: 4 })
 })
 
 it('shows a Profile custom exercise and its available progress controls before global registration', async () => {
