@@ -25,13 +25,6 @@ function loadState(raw = loadLocal()) {
 
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
 
-export function sanitizeDisplayName(v) {
-  if (v == null) return null
-  const s = String(v).trim().replace(/\s+/g, ' ')
-  if (!s) return null
-  return s.slice(0, 24)
-}
-
 export const useStore = create((set, get) => {
   const initial = loadState()
 

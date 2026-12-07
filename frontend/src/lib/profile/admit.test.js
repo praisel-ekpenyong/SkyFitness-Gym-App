@@ -113,3 +113,11 @@ describe('admit', () => {
   })
 
 })
+
+describe('admit display name', () => {
+  it('cleans a restored display name with the one display-name rule', () => {
+    expect(admit({ displayName: '  Alex   Smith  ' }).displayName).toBe('Alex Smith')
+    expect(admit({ displayName: 'x'.repeat(40) }).displayName).toBe('x'.repeat(24))
+    expect(admit({ displayName: '   ' }).displayName).toBeNull()
+  })
+})
