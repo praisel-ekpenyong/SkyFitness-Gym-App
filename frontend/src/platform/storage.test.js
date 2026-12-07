@@ -363,6 +363,8 @@ describe('mirror failure edge cases', () => {
   })
 
   it('the default IndexedDB mirror counts as failed when IndexedDB is unavailable', async () => {
+    vi.stubGlobal('indexedDB', undefined)
+    delete globalThis.indexedDB
     use()
     save({ n: 1 }); flush()
     await vi.waitFor(() => expect(isMirrorFailing()).toBe(true), { timeout: 200 })
