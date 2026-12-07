@@ -1,4 +1,4 @@
-import { t } from './i18n-core.js'
+import { t } from './i18n.js'
 import { fmtNum } from './format.js'
 
 /**
