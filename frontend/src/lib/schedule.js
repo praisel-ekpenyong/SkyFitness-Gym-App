@@ -65,7 +65,7 @@ export function detachRoutine(s, routineId) {
  * @param {{ trained?: boolean, effId?: string | null, ovr?: boolean }} status
  * @returns {'done' | 'ovr' | 'plan' | ''}
  */
-export function dayStatus({ trained, effId, ovr }) {
+function dayStatus({ trained, effId, ovr }) {
   if (trained) return 'done'
   if (ovr && effId) return 'ovr'
   if (effId) return 'plan'
