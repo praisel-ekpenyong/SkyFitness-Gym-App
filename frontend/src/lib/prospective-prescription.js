@@ -7,7 +7,7 @@
  */
 import { evaluateSetMilestone, judgeNextPrescription, readSession, sessionProgressionItems, slotTargets } from './progression.js'
 import { defaultConfig } from './workout-model.js'
-import { freezePrescriptionRecord } from './prescription-record.js'
+import { freezePrescriptionRecord, prescriptionRecordOf, writePrescriptionRecord } from './prescription-record.js'
 import { sanitizeUnit } from './units.js'
 import { catalogueOf } from './catalogue.js'
 
@@ -28,7 +28,7 @@ import { catalogueOf } from './catalogue.js'
  * @property {string} d - The canonical Workout's day key.
  * @property {string | null} routineId - The canonical Workout's Routine id, the cue's policy source.
  * @property {Prescription} prescription - The one Progression judgement.
- * @property {PrescriptionRecord | null} plan - The frozen record the boundary would write next.
+ * @property {PrescriptionRecord | null} prescriptionRecord - The frozen record the boundary would write next.
  * @property {Unit} unit - The Active workout's unit.
  * @property {Target} cfg - The config the judgement used.
  * @property {ReturnType<typeof readSession>} judged - The one Hit rule's reading of this Entry.
@@ -45,7 +45,7 @@ import { catalogueOf } from './catalogue.js'
  *   The Milestone cue for one Set of the Entry at `entryIdx`, or null.
  * @property {() => ReturnType<typeof sessionProgressionItems>} progressionItems - The Progression
  *   summary: one descriptor per trained Entry.
- * @property {(entryIdx: number) => PrescriptionRecord | null} plan - The Prescription record the
+ * @property {(entryIdx: number) => PrescriptionRecord | null} prescriptionRecord - The Prescription record the
  *   Session boundary writes on the Entry at `entryIdx`.
  */
 
@@ -65,12 +65,8 @@ const EMPTY_ACTIVE = {
  * @param {Entry} entry
  * @returns {Entry}
  */
-function freezeEntryPlan(entry) {
-  const copy = { ...entry }
-  const plan = freezePrescriptionRecord(entry.plan)
-  if (plan) copy.plan = plan
-  else delete copy.plan
-  return copy
+function freezeEntryPrescriptionRecord(entry) {
+  return writePrescriptionRecord({ ...entry }, freezePrescriptionRecord(prescriptionRecordOf(entry)) ?? undefined)
 }
 
 /**
@@ -91,7 +87,7 @@ function standInWorkout(active, S) {
     name: active.name,
     bw: active.bw,
     unit: sanitizeUnit(active.unit || S.unit),
-    entries: active.entries.map(freezeEntryPlan)
+    entries: active.entries.map(freezeEntryPrescriptionRecord)
   }
 }
 
@@ -136,7 +132,7 @@ function readingFor(entry, finished, workout, routine, unit, slot) {
     unit,
     cfg,
     judged: readSession(entry, cfg, workout, unit, catalogue),
-    plan: freezePrescriptionRecord(prescription)
+    prescriptionRecord: freezePrescriptionRecord(prescription)
   }
 }
 
@@ -175,6 +171,6 @@ export function readProspectivePrescription(active, profile) {
       return reading ? evaluateSetMilestone(source[entryIdx], setIdx, { reading }) : null
     },
     progressionItems: () => sessionProgressionItems(workout, S, items),
-    plan: entryIdx => items[entryIdx]?.plan || null
+    prescriptionRecord: entryIdx => items[entryIdx]?.prescriptionRecord || null
   })
 }
