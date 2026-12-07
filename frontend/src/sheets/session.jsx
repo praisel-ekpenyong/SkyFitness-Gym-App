@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useStore, actActive } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
@@ -7,7 +8,7 @@ import { latestWeighIn } from '../lib/bodyweight.js'
 import { activeWorkoutView, pinOf } from '../lib/active-workout.js'
 import { seedForReplacement } from '../lib/target-config.js'
 import { toTitleCase } from '../lib/routine-sync.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 import { workSets } from '../lib/set-row.js'
 import { workoutSummary } from '../lib/workout-summary.js'
 import { progressClass, progressionPresentation } from '../components/prescription-presentation.js'
@@ -57,7 +58,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
   const st = useStore(s => s.S)
   const A = st.active
   const entry = A?.entries?.[entryIdx]
-  const ex = entry && (catalogueOf(st.customEx).get(entry.id) || { n: entry.id })
+  const ex = entry && (catalogueOfProfile(st).get(entry.id) || { n: entry.id })
   const [val, setVal] = useState(entry?.notes || '')
   useEffect(() => { if (!entry) close() }, [!entry, close])
 
@@ -155,7 +156,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const [selectedMuscle, setSelectedMuscle] = useState(null)
   // ADR 0037: derive progression items from the Prospective Prescription reading of the logged Workout.
   const progressionItems = readProspectivePrescription(w, st).progressionItems()
-  const catalogue = catalogueOf(st.customEx)
+  const catalogue = useCatalogue()
   const load = loadOfWorkouts([w], catalogue)
   const sum = workoutSummary(st, w)
   const warmUps = sum.warmups
@@ -337,7 +338,7 @@ export function replaceActiveExerciseFlow(idx, send) {
 
   if (activeWorkoutView(A).hasPerformed[idx]) {
     confirmSheet({
-      title: t('Replace {0}?', catalogueOf(curS.customEx).name(entry.id)),
+      title: t('Replace {0}?', catalogueOfProfile(curS).name(entry.id)),
       message: t('The sets you logged for this exercise in this session will be lost.'),
       confirmText: t('Replace'),
       danger: true,

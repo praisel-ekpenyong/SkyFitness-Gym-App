@@ -46,7 +46,7 @@ describe('deleteCustomEx cascading deletion', () => {
       s.favorites = ['0001', 'c123', '0002']
       s.exWeights = { c123: 25, '0001': 50 }
       s.routines = [
-        { id: 'r1', name: 'Arm Day', emoji: '💪', ex: [{ id: 'c123', sets: 3, reps: 10 }, { id: '0001', sets: 3, reps: 10 }] }
+        { id: 'r1', name: 'Arm Day', icon: '💪', ex: [{ id: 'c123', sets: 3, reps: 10 }, { id: '0001', sets: 3, reps: 10 }] }
       ]
     })
 

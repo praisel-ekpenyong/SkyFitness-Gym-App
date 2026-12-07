@@ -39,7 +39,7 @@ beforeEach(() => {
     {
       id: 'r-test-1',
       name: 'Push Day',
-      emoji: '💪',
+      icon: '💪',
       ex: [
         { id: '0001', sets: 4, reps: 10, weight: 20, mode: 'reps', sg: 'sg-0-1' },
         { id: '0002', sets: 4, reps: 12, weight: 15, mode: 'reps', sg: 'sg-0-1' },
@@ -406,10 +406,10 @@ describe('RoutineEdit round trip: pick, save, read the routine', () => {
     await act(async () => { root.render(<RoutineEdit />) })
 
     await pick(container, 'Pick an icon', 'Arm')
-    expect(routine().emoji).toBe('arm')
+    expect(routine().icon).toBe('arm')
 
     await pick(container, 'Pick an icon', 'Dumbbell')
-    expect(routine().emoji).toBe('dumbbell')
+    expect(routine().icon).toBe('dumbbell')
   })
 
   it('Superset with above pairs the two exercises, and a second tap stores no group on either', async () => {

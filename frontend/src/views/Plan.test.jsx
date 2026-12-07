@@ -33,7 +33,7 @@ describe('Plan week schedule', () => {
   const today = new Date().getDay()
   const other = (today + 2) % 7
   const seed = () => useStore.getState().update(s => {
-    s.routines = [{ id: 'push', name: 'Push Day', emoji: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }]
+    s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }]
     s.week = { [today]: 'push', [other]: 'push' }
   })
   const rowFor = d => [...container.querySelectorAll('.wk-row')].find(r => r.querySelector('.wk-day').textContent.startsWith(DAYN[d]))
@@ -84,7 +84,7 @@ describe('Plan with no Routines', () => {
   })
 
   it('keeps the Week schedule once a Routine exists', async () => {
-    useStore.getState().update(s => { s.routines = [{ id: 'push', name: 'Push Day', emoji: 'barbell', ex: [] }] })
+    useStore.getState().update(s => { s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [] }] })
     await act(async () => { root.render(<Plan />) })
 
     expect(container.querySelectorAll('.wk-row')).toHaveLength(7)
@@ -95,7 +95,7 @@ describe('Plan with no Routines', () => {
 describe('Plan Routine cards with long names', () => {
   const cardFor = async name => {
     useStore.getState().update(s => {
-      s.routines = [{ id: 'r', name, emoji: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }]
+      s.routines = [{ id: 'r', name, icon: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }]
       s.week = {}
     })
     await act(async () => { root.render(<Plan />) })

@@ -6,7 +6,7 @@
 // Apple Health is an XML dump, often hundreds of MB, and only its body-weight records are read here. parseBodyweight() scans for those without building a DOM.
 
 import { EXDB } from './exercises.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 import { uid } from './format.js'
 import { customExRecord } from './custom-ex-record.js'
 import { EFFORT } from './effort-scales.js'
@@ -726,7 +726,7 @@ export function mergeImport(S, parsed) {
   if (parsed.kind === 'bodyweight') return mergeWeighIns(S, parsed.bodyweight)
   const fresh = sortWorkouts(freshWorkouts(S, parsed))
   const used = new Set(fresh.flatMap(w => (w.entries || []).map(e => e.id)))
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const customs = parsed.customEx.filter(c => used.has(c.id) && !catalogue.has(c.id))
   S.customEx = [...(S.customEx || []), ...customs]
   S.workouts = sortWorkouts([...(S.workouts || []), ...fresh])

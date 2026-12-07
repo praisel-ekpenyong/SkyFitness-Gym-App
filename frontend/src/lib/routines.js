@@ -5,7 +5,7 @@ import { uid } from './format.js'
 import { DEFAULT_GLYPH } from './glyphs.js'
 import { t } from './i18n.js'
 import { syncRoutineFromWorkout } from './routine-sync.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Routine} Routine */
@@ -18,7 +18,7 @@ import { catalogueOf } from './catalogue.js'
  *   id?: string,
  *   routineId?: string,
  *   name?: string,
- *   emoji?: string,
+ *   icon?: string,
  *   prog?: ProgressionPolicy,
  *   exId?: string,
  *   target?: Partial<Target>,
@@ -57,7 +57,7 @@ function create(S, command) {
   const routine = {
     id: command.id || uid(),
     name: command.name || t('New routine'),
-    emoji: command.emoji || DEFAULT_GLYPH,
+    icon: command.icon || DEFAULT_GLYPH,
     ex: [],
   }
   S.routines.push(routine)
@@ -73,13 +73,13 @@ function create(S, command) {
 function importRoutine(S, command) {
   if (!S || !Array.isArray(S.routines)) return refused()
   const src = command.routine || {}
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const ex = (Array.isArray(src.ex) ? src.ex : []).map(e => routineRow(e.id ?? '', catalogue, e))
   /** @type {Routine} */
   const routine = {
     id: uid(),
     name: src.name || t('New routine'),
-    emoji: src.emoji || DEFAULT_GLYPH,
+    icon: src.icon || DEFAULT_GLYPH,
     ...(src.prog ? { prog: src.prog } : {}),
     ex,
   }
@@ -109,7 +109,7 @@ function rename(S, command) {
 function setGlyph(S, command) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()
-  r.emoji = command.emoji ?? ''
+  r.icon = command.icon ?? ''
   return applied()
 }
 
@@ -152,7 +152,7 @@ function routineRow(exId, catalogue, rawTarget) {
 function addExercise(S, command) {
   const r = findRoutine(S, command.routineId)
   const exId = command.exId || ''
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   if (!r || !catalogue.has(exId)) return refused()
   const entry = routineRow(exId, catalogue, command.target)
   r.ex ??= []
@@ -223,7 +223,7 @@ function replaceExercise(S, command) {
   const idx = command.index
   if (typeof idx !== 'number' || idx < 0 || idx >= r.ex.length) return refused()
 
-  const catalogue = catalogueOf(S.customEx)
+  const catalogue = catalogueOfProfile(S)
   const exId = replaceableExId(command.exId, r.ex[idx]?.id, catalogue)
   if (!exId) return refused()
 

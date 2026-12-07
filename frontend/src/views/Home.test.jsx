@@ -22,7 +22,7 @@ function routineWithEx(count, extra = {}) {
     sets: 3,
     ...extra,
   }))
-  return { id: 'r1', name: 'Push', emoji: 'pushup', ex }
+  return { id: 'r1', name: 'Push', icon: 'pushup', ex }
 }
 
 function weekdayFromISO(iso) {

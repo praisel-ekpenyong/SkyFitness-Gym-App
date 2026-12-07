@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtSigned, fmtVol, fmtDur, durPart } from '../lib/format.js'
 import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.js'
@@ -16,7 +17,6 @@ import { streakOf } from '../lib/streak.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
 import { muscleName } from '../lib/muscles.js'
 import { loadOfWorkouts } from '../lib/muscle-load.js'
-import { catalogueOf } from '../lib/catalogue.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { Thumb } from '../components/Media.jsx'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
@@ -38,7 +38,7 @@ import { dayOverrideSheet } from './schedule.jsx'
 export function WorkoutDetail({ w, close }) {
   const st = useStore(s => s.S)
   const [selectedMuscle, setSelectedMuscle] = useState(null)
-  const catalogue = catalogueOf(st.customEx)
+  const catalogue = useCatalogue()
   const workoutLoad = loadOfWorkouts([w], catalogue)
   const recordIds = loadRecords(st, w).map(r => r.id)
   const sum = workoutSummary(st, w)
@@ -230,7 +230,7 @@ export const calendarSheet = start => useUI.getState().openSheet(close => <Calen
 
 export function RecapSheet({ start, close }) {
   const st = useStore(s => s.S)
-  const catalogue = catalogueOf(st.customEx)
+  const catalogue = useCatalogue()
   const [cur, setCur] = useState(() => {
     const d = start ? new Date(monthKey(start) + '-01T12:00:00') : new Date()
     d.setDate(1)
@@ -335,7 +335,7 @@ export const recapSheet = (start) => useUI.getState().openSheet(close => <RecapS
 
 export function WorkoutRow({ w, onClick }) {
   const st = useStore(s => s.S)
-  const glyph = glyphOf((st.routines.find(r => r.id === w.routineId) || {}).emoji, ICON_NAMES)
+  const glyph = glyphOf((st.routines.find(r => r.id === w.routineId) || {}).icon, ICON_NAMES)
   const recordCount = loadRecords(st, w).length
   const sum = workoutSummary(st, w)
   return (
