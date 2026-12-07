@@ -116,7 +116,8 @@ function completeHold(S, { ref, elapsed = 0 }) {
 function addExercise(S, { exId = '', target }) {
   if (!catalogueOf(S.customEx).has(exId)) return refused()
   const entry = addActiveExercise(S, exId, target)
-  return entry ? { ok: true, effects: [], result: entry } : refused()
+  // A command's result is a fresh copy, never a node of the draft (see `applied` in routines.js).
+  return entry ? { ok: true, effects: [], result: structuredClone(entry) } : refused()
 }
 
 /** @param {Profile} S @param {ActiveCommand} payload */

@@ -39,7 +39,7 @@ afterEach(() => {
 
 describe('volume settings travel with the Profile', () => {
   it('a backup carries the training style and range edits through Restore', async () => {
-    const { restoreFromBackup, resetProfile } = await import('../platform/restore.js')
+    const { restoreFromBackup, resetProfile } = await import('./restore.js')
     useStore.getState().update(s => {
       s.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025' }] }]
       switchTrainingStyle(s, 'high')
@@ -61,7 +61,7 @@ describe('volume settings travel with the Profile', () => {
   })
 
   it('Reset returns Standard with no edits', async () => {
-    const { resetProfile } = await import('../platform/restore.js')
+    const { resetProfile } = await import('./restore.js')
     useStore.getState().update(s => { switchTrainingStyle(s, 'low'); setVolumeRange(s, 'biceps', [1, 5]) })
     resetProfile()
     const S = useStore.getState().S
@@ -86,7 +86,7 @@ describe('volume settings travel with the Profile', () => {
   })
 
   it('invalid stored ranges and styles are ignored on Restore and on load', async () => {
-    const { restoreFromBackup } = await import('../platform/restore.js')
+    const { restoreFromBackup } = await import('./restore.js')
     const junk = { trainingStyle: 'extreme', volumeRanges: { chest: [12, 8], lats: [3, 99], biceps: [2.5, 9], trapezius: [1, 4], calves: [5, 9] } }
     restoreFromBackup({ ...cloneDef(), ...junk })
     const r = ranges()
