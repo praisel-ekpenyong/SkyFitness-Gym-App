@@ -154,7 +154,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const st = useStore(s => s.S)
   const [syncChecked, setSyncChecked] = useState(false)
   const [selectedMuscle, setSelectedMuscle] = useState(null)
-  // ADR 0037: the logged Workout is read by id, so no second stand-in is appended.
+  // ADR 0037: derive progression items from the Prospective Prescription reading of the logged Workout.
   const progressionItems = readProspectivePrescription(w, st).progressionItems()
   const catalogue = useCatalogue()
   const load = loadOfWorkouts([w], catalogue)
