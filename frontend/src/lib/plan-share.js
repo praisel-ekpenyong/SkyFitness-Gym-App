@@ -137,10 +137,6 @@ export function mergePlan(s, bundle, { schedule } = {}) {
 }
 
 
-/** @param {unknown} str @returns {string} */
-const esc = str => String(str == null ? '' : str)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
 /** @param {Target[]} ex @returns {Target[][]} */
 function units(ex) {
   /** @type {Target[][]} */
@@ -153,105 +149,38 @@ function units(ex) {
   return out
 }
 
-/** @param {Routine} r @param {Unit} unit @param {Catalogue} catalogue @returns {string} */
-function routineHTML(r, unit, catalogue) {
-  const rows = units(r.ex).map(u => {
-    const items = u.map(e => {
-      const ex = catalogue.get(e.id)
-      const name = ex ? ex.n : t('Unknown exercise')
-      const part = ex && ex.bp && ex.bp !== 'cardio' ? `<span class="part">${esc(ex.bp)}</span>` : ''
-      return `<div class="ex"><div class="ex-n">${esc(name)}${part}</div><div class="ex-s">${esc(exLine(e, unit, catalogue))}</div></div>`
-    }).join('')
-    return u.length > 1
-      ? `<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div><div class="ss-items">${items}</div></div>`
-      : items
-  }).join('')
-  const count = exCount(r.ex.length)
-  return `<section class="routine">
-    <div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(count)}</span></div>
-    <div class="ex-list">${rows || `<div class="ex empty">${esc(t('No exercises yet.'))}</div>`}</div>
-  </section>`
-}
-
-/** @param {Profile} S @returns {string} */
-function weekHTML(S) {
-  const rows = WEEK_ORDER.map(d => {
-    const r = S.routines.find(x => x.id === S.week?.[d])
-    const val = r ? esc(r.name) : `<span class="rest">${esc(t('Rest'))}</span>`
-    return `<div class="w-row"><div class="w-day">${esc(t(DAYN[d]))}</div><div class="w-r">${val}</div></div>`
-  }).join('')
-  return `<div class="week">${rows}</div>`
-}
+/**
+ * @typedef {{ name: string, part: string, line: string }} PrintedExercise
+ * @typedef {{ name: string, count: string, units: PrintedExercise[][] }} PrintedRoutine
+ * @typedef {{ day: string, routine: string | null }} PrintedDay
+ * @typedef {{ owner: string, date: string, week: PrintedDay[], routines: PrintedRoutine[] }} PlanPrintData
+ */
 
 /**
- * Builds the full self-contained HTML document for the print and Save-as-PDF view.
+ * The content of the printed Plan: what the print and Save-as-PDF view shows, without markup.
  * @param {Profile} S - Profile state with `routines`, `week`, and `unit`; routines without exercises are omitted.
- * @param {string} [owner] - Owner name printed in the header; falsy omits the byline.
- * @returns {string} Complete standalone HTML page with inline styles.
+ * @param {string} [owner] - Owner name for the byline; falsy omits it.
+ * @returns {PlanPrintData} Week schedule rows Monday first (`routine` null on a rest day), and each
+ *   Routine's exercises grouped into units: a Superset is one unit of several exercises.
  */
-export function planPrintHTML(S, owner) {
+export function planPrintData(S, owner) {
   const unit = profileUnit(S)
   const catalogue = catalogueOf(S.customEx)
-  const routines = (S.routines || []).filter(r => r.ex && r.ex.length)
-  const body = routines.length
-    ? routines.map(r => routineHTML(r, unit, catalogue)).join('')
-    : `<p class="none">${esc(t('No routines yet.'))}</p>`
-  const sub = [owner, todayISO()].filter(Boolean).map(esc).join(' · ')
-  return `<!doctype html><html><head><meta charset="utf-8">
-<title>${esc(t('Weekly Training Plan'))}</title>
-<style>
-  @page { margin: 16mm 15mm; }
-  * { box-sizing: border-box; }
-  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body {
-    margin: 0; color: #16181d; background: #fff;
-    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-variant-numeric: tabular-nums;
-  }
-  .doc { max-width: 720px; margin: 0 auto; }
-  header { border-bottom: 2px solid #16181d; padding-bottom: 12px; margin-bottom: 20px; }
-  header .kicker { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #6a7a3a; font-weight: 600; }
-  header h1 { font-size: 27px; letter-spacing: -.02em; margin: 3px 0 0; }
-  header .sub { color: #6b7180; font-size: 13px; margin-top: 4px; }
-
-  h3.block { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #5a6272; margin: 0 0 8px; font-weight: 600; }
-
-  .week { border: 1px solid #e4e6ec; border-radius: 10px; overflow: hidden; margin-bottom: 26px; break-inside: avoid; page-break-inside: avoid; }
-  .w-row { display: flex; align-items: baseline; padding: 8px 14px; border-top: 1px solid #eef0f4; }
-  .w-row:first-child { border-top: 0; }
-  .w-day { width: 116px; font-weight: 600; color: #16181d; flex: none; }
-  .w-r { text-transform: capitalize; }
-  .rest, .w-r .rest { color: #5a6272; text-transform: none; }
-
-  .routine { break-inside: avoid; page-break-inside: avoid; margin-bottom: 20px; padding: 14px 16px; border: 1px solid #e4e6ec; border-radius: 12px; }
-  .r-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 1px solid #eef0f4; padding-bottom: 8px; margin-bottom: 8px; break-after: avoid; page-break-after: avoid; }
-  .r-head h2 { font-size: 18px; letter-spacing: -.01em; margin: 0; text-transform: capitalize; }
-  .r-count { font-size: 12px; color: #5a6272; white-space: nowrap; }
-
-  .ex-list { display: flex; flex-direction: column; }
-  .ex { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 0; break-inside: avoid; page-break-inside: avoid; }
-  .ex + .ex, .ss + .ex, .ex + .ss { border-top: 1px solid #f2f3f6; }
-  .ex-n { text-transform: capitalize; font-weight: 500; }
-  .ex-n .part { text-transform: capitalize; color: #5a6272; font-weight: 400; font-size: 12px; margin-left: 8px; }
-  .ex-s { color: #3d424e; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .ex.empty, .none { color: #5a6272; }
-
-  .ss { break-inside: avoid; page-break-inside: avoid; border: 1px solid #e4e6ec; border-radius: 8px; padding: 8px 12px; margin: 6px 0; background: #fafafc; }
-  .ss-tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #55662a; font-weight: 600; margin-bottom: 2px; }
-  .ss .ex:first-of-type { padding-top: 2px; }
-
-  footer { margin-top: 26px; padding-top: 10px; border-top: 1px solid #eef0f4; color: #5a6272; font-size: 11px; text-align: center; }
-</style></head>
-<body><div class="doc">
-  <header>
-    <div class="kicker">Sky</div>
-    <h1>${esc(t('Weekly Training Plan'))}</h1>
-    ${sub ? `<div class="sub">${sub}</div>` : ''}
-  </header>
-  <h3 class="block">${esc(t('Week schedule'))}</h3>
-  ${weekHTML(S)}
-  <h3 class="block">${esc(t('Routines'))}</h3>
-  ${body}
-  <footer>${esc(t('Made with Sky'))}</footer>
-</div></body></html>`
+  const week = WEEK_ORDER.map(d => {
+    const r = S.routines.find(x => x.id === S.week?.[d])
+    return { day: t(DAYN[d]), routine: r ? r.name : null }
+  })
+  const routines = (S.routines || []).filter(r => r.ex && r.ex.length).map(r => ({
+    name: r.name,
+    count: exCount(r.ex.length),
+    units: units(r.ex).map(u => u.map(e => {
+      const ex = catalogue.get(e.id)
+      return {
+        name: ex ? ex.n : t('Unknown exercise'),
+        part: ex && ex.bp && ex.bp !== 'cardio' ? ex.bp : '',
+        line: exLine(e, unit, catalogue)
+      }
+    }))
+  }))
+  return { owner: owner || '', date: todayISO(), week, routines }
 }
