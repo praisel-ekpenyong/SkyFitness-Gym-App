@@ -193,11 +193,15 @@ describe('hand-edited zero goals clamp to safe minimums', () => {
 
 describe('a Set stamped in another unit from its Entry', () => {
   it('reads the session weight from the row stamp, the Target from the Entry stamp', () => {
-    const w = { ...finishedWorkout('2026-04-01', TARGET_3X5, [work(100, 5), work(100, 5), work(100, 5)].map(s => ({ ...s, unit: 'lb' }))), unit: 'kg' }
+    const w = { ...finishedWorkout('2026-04-01', TARGET_3X5, [work(100, 5), work(100, 5), work(100, 5)].map(s => ({ ...s, unit: 'lb' }))), unit: 'lb' }
     w.entries[0].unit = 'kg'
     const session = readWorkout(w.entries[0], w.entries[0].unit, w.unit, 'kg', builtIns)
     expect(session.weight).toBe(45.4)
     expect(nextPrescription({ unit: 'kg', workouts: [w] }, LINEAR)).toMatchObject({ kind: 'up', weight: 47.9 })
+
+    const missed = { ...finishedWorkout('2026-04-01', TARGET_3X5, [unticked(100, 5), unticked(100, 5), unticked(100, 5)].map(s => ({ ...s, unit: 'lb' }))), unit: 'lb' }
+    missed.entries[0].unit = 'kg'
+    expect(nextPrescription({ unit: 'kg', workouts: [missed] }, LINEAR)).toMatchObject({ kind: 'hold', weight: 60 })
   })
 })
 
