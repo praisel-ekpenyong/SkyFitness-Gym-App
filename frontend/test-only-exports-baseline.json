@@ -5,9 +5,6 @@
   "src/lib/catalogue-query.js": [
     "scoreExerciseMatch"
   ],
-  "src/lib/dates.js": [
-    "mondayIndexOf"
-  ],
   "src/lib/effort.js": [
     "MIN_RATED"
   ],
@@ -60,8 +57,8 @@
     "MIN_TIME_SEC",
     "evaluateWorkoutProgression",
     "reduceLoad",
-    "workoutsFor",
-    "stallCount"
+    "stallCount",
+    "workoutsFor"
   ],
   "src/lib/recovery.js": [
     "FATIGUE_HALF_LIFE_MS",
