@@ -47,7 +47,23 @@ export const FATIGUE_THRESHOLD_READY = 0.25
 
 export const FATIGUE_THRESHOLD_FATIGUED = 0.5
 
-export const FATIGUE_STATES = Object.freeze({
+export const FATIGUE_LEVELS = [
+  { at: 0, level: 0 },
+  { at: 0.15, level: 1 },
+  { at: FATIGUE_THRESHOLD_READY, level: 2 },
+  { at: 0.4, level: 3 },
+  { at: FATIGUE_THRESHOLD_FATIGUED, level: 4, exclusive: true },
+]
+
+export const STRENGTH_LEVELS = [
+  { at: STRENGTH_FLOOR, level: 0 },
+  { at: 0.625, level: 1 },
+  { at: 0.75, level: 2 },
+  { at: 0.875, level: 3 },
+  { at: 1, level: 4 },
+]
+
+const FATIGUE_STATES = Object.freeze({
   READY: 'ready',
   RECOVERING: 'recovering',
   FATIGUED: 'fatigued',

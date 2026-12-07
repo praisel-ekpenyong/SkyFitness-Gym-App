@@ -1,4 +1,5 @@
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { effectiveRoutineId } from '../lib/history.js'
 import { setDayOverride, assignWeekday } from '../lib/schedule.js'
 import { exCount } from '../lib/format.js'
@@ -6,7 +7,6 @@ import { fmtDate, DAYN } from '../lib/dates.js'
 import { glyphOf } from '../lib/glyphs.js'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { t } from '../lib/i18n.js'
-import { update, ui, toast } from './store-helpers.js'
 
 function DayOverride({ iso, close }) {
   const st = useStore(s => s.S)
@@ -15,9 +15,9 @@ function DayOverride({ iso, close }) {
   const hasOvr = st.dayPlan[iso] !== undefined
   const effId = effectiveRoutineId(st, iso)
   const set = v => {
-    update(s => setDayOverride(s, iso, v))
+    useStore.getState().update(s => setDayOverride(s, iso, v))
     close()
-    toast(v === '' ? t('Back to weekly plan') : v === 'rest' ? t('{0} set to rest', fmtDate(iso)) : t('{0} planned for {1}', (st.routines.find(r => r.id === v) || {}).name, fmtDate(iso)))
+    useUI.getState().toast(v === '' ? t('Back to weekly plan') : v === 'rest' ? t('{0} set to rest', fmtDate(iso)) : t('{0} planned for {1}', (st.routines.find(r => r.id === v) || {}).name, fmtDate(iso)))
   }
   return (
     <>
@@ -51,11 +51,11 @@ function DayOverride({ iso, close }) {
   )
 }
 /** Opens the day-override sheet for the given date. */
-export const dayOverrideSheet = iso => ui().openSheet(close => <DayOverride iso={iso} close={close} />)
+export const dayOverrideSheet = iso => useUI.getState().openSheet(close => <DayOverride iso={iso} close={close} />)
 
 function DayAssign({ day, close }) {
   const st = useStore(s => s.S)
-  const set = v => { update(s => assignWeekday(s, day, v)); close() }
+  const set = v => { useStore.getState().update(s => assignWeekday(s, day, v)); close() }
   return (
     <>
       <h3>{t(DAYN[day])}</h3>
@@ -77,4 +77,4 @@ function DayAssign({ day, close }) {
   )
 }
 /** Opens the weekday routine assignment sheet for the given weekday index (0-6). */
-export const dayAssignSheet = day => ui().openSheet(close => <DayAssign day={day} close={close} />)
+export const dayAssignSheet = day => useUI.getState().openSheet(close => <DayAssign day={day} close={close} />)
