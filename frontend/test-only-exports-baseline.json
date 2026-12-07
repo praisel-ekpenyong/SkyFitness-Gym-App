@@ -58,15 +58,15 @@
   "src/lib/progression.js": [
     "DELOAD_AFTER",
     "MIN_TIME_SEC",
-    "evaluateSessionProgression",
+    "evaluateWorkoutProgression",
     "reduceLoad",
-    "sessionsFor",
+    "workoutsFor",
     "stallCount"
   ],
   "src/lib/recovery.js": [
     "FATIGUE_HALF_LIFE_MS",
     "FATIGUE_MIN_REF_FLOOR",
-    "FATIGUE_MIN_SESSIONS",
+    "FATIGUE_MIN_WORKOUTS",
     "FATIGUE_REF_VOLUME",
     "detrainedMuscles",
     "fatiguedMuscles"

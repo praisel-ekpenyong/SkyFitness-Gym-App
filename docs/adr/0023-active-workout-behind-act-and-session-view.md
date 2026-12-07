@@ -1,4 +1,4 @@
-# The Active workout is one module behind `act` and `sessionView`
+# The Active workout is one module behind `act` and `activeWorkoutView`
 
 Status: Superseded by [0032](0032-the-active-workout.md).
 
@@ -22,7 +22,7 @@ The Active workout is one module, `lib/active-workout.js`. Its interface has two
   - `startHold`, `completeHold`
 
   Commands never ask for confirmation. `begin` returns `ok: false` when an Active workout with performed sets already exists. `result` carries `finish`'s Workout, Records and Routine sync diff, and `addExercise`'s Entry.
-- **`sessionView(active)`** is the one read model. It returns:
+- **`activeWorkoutView(active)`** is the one read model. It returns:
   - the Steps, the current Step and the next Step
   - done/total per Step, Session progress, and whether Prev and Next are enabled
   - `hasPerformed` for each Entry
@@ -34,7 +34,7 @@ A hold is started with `startHold`, which returns an opaque ref inside the `hold
 
 The views only render and send commands. A sheet decides whether to ask "your logged sets will be lost" from `hasPerformed`, and chooses the finish wording from `finishGate`.
 
-`active-session`, `active-sets`, `active-toggle`, `active-finish` and the flow helpers in `supersetFlow` (`setProgressHighWater`, `supersetFlowStep`) stay as files, but they are internal. Tests import only `lib/active-workout.js`. Superset pairing and `supersetUnits` stay public in `supersetFlow`, because Routines use them too. `routine-sync` leaves the barrel and is its own module (ADR 0014).
+`active-session`, `active-sets`, `active-toggle`, `active-finish` and the flow helpers in `supersetFlow` (`setProgressHighWater`, `supersetFlowStep`) stay as files, but they are internal. Tests import only `lib/active-workout.js`. Superset pairing and `supersetGroups` stay public in `supersetFlow`, because Routines use them too. `routine-sync` leaves the barrel and is its own module (ADR 0014).
 
 ## Considered options
 
@@ -45,7 +45,7 @@ The views only render and send commands. A sheet decides whether to ask "your lo
 
 ## Consequences
 
-- Cursor, Session progress, finish-gate and hold rules are tested through `act` and `sessionView`, without React.
+- Cursor, Session progress, finish-gate and hold rules are tested through `act` and `activeWorkoutView`, without React.
 - Render tests keep only labels, aria, disabled state, and which command a click sends.
 - Adding a Step-level rule touches one module.
 

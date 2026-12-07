@@ -4,7 +4,7 @@ import { parsePlan } from '../plan-share.js'
 import { catalogueOf } from '../catalogue.js'
 import { primaryMuscleOf, secondaryMusclesOf } from '../muscles.js'
 import { policyFor, nextPrescription } from '../progression.js'
-import { isBw } from '../set-row.js'
+import { isBodyweight } from '../set-row.js'
 import { act } from '../active-workout.js'
 
 const fresh = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
@@ -41,7 +41,7 @@ describe('5-day hypertrophy bundle', () => {
   it('keeps every loaded exercise out of the bodyweight carve-out, so a different top starts a new stream', () => {
     const S = fresh()
     applyHypertrophyPlan(S)
-    const loaded = S.routines.flatMap(r => r.ex.filter(e => !isBw(e, catalogueOf(S.customEx))).map(cfg => ({ r, cfg })))
+    const loaded = S.routines.flatMap(r => r.ex.filter(e => !isBodyweight(e, catalogueOf(S.customEx))).map(cfg => ({ r, cfg })))
     expect(loaded.length).toBeGreaterThan(30)
     loaded.forEach(({ r, cfg }) => {
       const other = { ...cfg, reps: cfg.reps + 1 }

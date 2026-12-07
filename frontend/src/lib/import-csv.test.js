@@ -427,10 +427,10 @@ describe('date-only Apple Health weigh-in and CSV workout alignment', () => {
       '2026-03-10 08:30,75.5',
     ].join('\n')
     const parsed = parseBodyweight(ahCsv, { unit: 'kg' })
-    const bw = parsed.bodyweight[0]
-    const bwDate = new Date(bw.t)
-    expect(bwDate.getHours()).toBe(8)
-    expect(bwDate.getMinutes()).toBe(30)
+    const weighIn = parsed.bodyweight[0]
+    const weighInDate = new Date(weighIn.t)
+    expect(weighInDate.getHours()).toBe(8)
+    expect(weighInDate.getMinutes()).toBe(30)
   })
 })
 

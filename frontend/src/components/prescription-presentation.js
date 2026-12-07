@@ -70,7 +70,7 @@ export function progressClass(kindOrPrescription) {
 
 /**
  * The icon, policy name and aria label a session-summary progression row shows for a descriptor
- * from `evaluateSessionProgression`.
+ * from `evaluateWorkoutProgression`.
  *
  * @param {Pick<import('../lib/progression.js').ProgressionDescriptor, 'exName' | 'policy' | 'kind' | 'reps' | 'text'>} item
  * @returns {{ policyName: string, iconName: string, ariaLabel: string }}

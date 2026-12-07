@@ -1,6 +1,6 @@
 
 import { catalogueOf } from './catalogue.js'
-import { best, lastSession, lastSessionInRoutine } from './training-log.js'
+import { best, lastExerciseWorkout, lastExerciseWorkoutInRoutine } from './training-log.js'
 import { replacementPick, slotTargets } from './progression.js'
 import {
   plannedMode,
@@ -10,7 +10,7 @@ import {
   isPerformed,
   workSets,
   doneWorkSets,
-  isBw,
+  isBodyweight,
 } from './set-row.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -102,7 +102,7 @@ export function defaultConfig(id, catalogue, mode) {
  * @returns {Target} Copy of cfg overlaid with the last target, keeping cfg.id and at least one set.
  */
 export function freestyleConfig(S, cfg) {
-  const last = lastSession(S, cfg.id)
+  const last = lastExerciseWorkout(S, cfg.id)
   if (!last) return { ...cfg }
   return {
     ...cfg,
@@ -122,13 +122,13 @@ export function freestyleConfig(S, cfg) {
  */
 export function buildSets(S, cfg, options = {}) {
   const routineId = options.routineId || null
-  const last = lastSessionInRoutine(S, cfg.id, routineId, options.pick)
+  const last = lastExerciseWorkoutInRoutine(S, cfg.id, routineId, options.pick)
   const n = Math.max(1, cfg.sets || 1)
   const mode = plannedMode(cfg, catalogueOf(S.customEx))
   const preferLast = !!options.preferLast
   const seedWeightOnly = !!options.seedWeightOnly
   // Best spans every slot, so it seeds nothing for a slot with no history of its own.
-  const useExWeights = !routineId && (!!last || !lastSession(S, cfg.id))
+  const useExWeights = !routineId && (!!last || !lastExerciseWorkout(S, cfg.id))
   /** @type {SetRow[]} */
   const sets = []
   /** @param {number} i @returns {SetRow | null} */
@@ -244,13 +244,13 @@ export function seedForReplacement(S, exId, routineId, setsCount, slot) {
   const base = defaultConfig(exId, catalogue)
   const at = replacementSlot(S, routineId, slot)
   const pick = at ? replacementPick(S, exId, routineId, at) : undefined
-  const last = pick || routineId ? lastSessionInRoutine(S, exId, routineId, pick) : lastSession(S, exId)
+  const last = pick || routineId ? lastExerciseWorkoutInRoutine(S, exId, routineId, pick) : lastExerciseWorkout(S, exId)
   const duplicate = !!at && at.targets.some((target, i) => i !== at.index && target?.id === exId)
   const bestWeight = routineId || duplicate ? 0 : best(S, exId)
   const seed = {
     ...base,
     ...(last?.target || {}),
-    ...(bestWeight > 0 && !isBw({ id: exId }, catalogue) ? { weight: bestWeight } : {}),
+    ...(bestWeight > 0 && !isBodyweight({ id: exId }, catalogue) ? { weight: bestWeight } : {}),
     sets: setsCount ?? base.sets,
   }
   delete seed.notes
