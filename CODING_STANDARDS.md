@@ -85,7 +85,7 @@ recorded count above the real count), so a fix has to lower the file too.
 | ESLint selectors | `frontend/eslint-selector-suppressions.json` (count per file, rule and selector message) | `npm run lint:selectors:baseline` (`frontend/scripts/check-eslint-selectors.mjs --write`), which lowers counts and never raises one |
 | oxlint | `frontend/lint-baseline.json` (count per file per rule, rule as oxlint reports it, e.g. `react-hooks/exhaustive-deps`) | `npm run lint:baseline` (`frontend/scripts/check-lint-baseline.mjs --write`), which lowers counts and never raises one |
 | Custom checks | `*-allowlist.json`, `{ "path": { "count": N, "reason": "..." } }` | by hand, with a reason |
-| Test-only `lib/` exports | `frontend/test-only-exports-baseline.json` (exported symbol names per file) | `npm run lint:exports:baseline` (`frontend/scripts/check-test-only-exports.mjs --write`), which lowers entries and never adds one |
+| Test-only `lib/` exports | `frontend/test-only-exports-baseline.json` (exported symbol names per file) | `npm run lint:exports:baseline` (`frontend/scripts/check-test-only-exports.mjs --write`), which lowers entries and never adds one (a baseline with no `unimported` section is seeded once) |
 | Disallowed "session" names | `frontend/session-names-baseline.json` (identifier count per file) | `npm run lint:session-names:baseline` (`frontend/scripts/check-session-names.mjs --write`), which lowers counts and never raises one |
 | tsc | `frontend/tsc-baseline.json` (error count per file) | `npm run typecheck:baseline` |
 
@@ -822,7 +822,7 @@ Every `lib/` module is a **deep module**: a small **interface** over a hidden im
 
 **Why:** `lib/active-workout.js` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
 
-**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`). Its <!-- ratchet: test-only-exports-baseline.json#* -->41 hits in 23 files<!-- /ratchet --> sit in `frontend/test-only-exports-baseline.json` and may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
+**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->41 hits in 23 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-`lib/` coupling, and public object/type properties remain a **judgement call, no tooth**.
 
 ### Pure training logic boundary
 
