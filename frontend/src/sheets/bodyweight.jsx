@@ -108,7 +108,7 @@ function WeighInSheet({ required, onDone, close }) {
 /**
  * Opens the body-weight sheet; saving logs today's weigh-in.
  *
- * @param {{ required?: boolean, onDone?: (bw: number) => void }} [opts] Sheet options.
+ * @param {{ required?: boolean, onDone?: (w: number) => void }} [opts] Sheet options.
  */
 export function weighInSheet(opts = {}) {
   const h = ui().openSheet(close => <WeighInSheet {...opts} close={close} />, { locked: !!opts.required })

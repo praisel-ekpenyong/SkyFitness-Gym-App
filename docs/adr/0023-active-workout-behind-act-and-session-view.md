@@ -34,7 +34,7 @@ A hold is started with `startHold`, which returns an opaque ref inside the `hold
 
 The views only render and send commands. A sheet decides whether to ask "your logged sets will be lost" from `hasPerformed`, and chooses the finish wording from `finishGate`.
 
-`active-session`, `active-sets`, `active-toggle`, `active-finish` and the flow helpers in `supersetFlow` (`setProgressHighWater`, `supersetFlowStep`) stay as files, but they are internal. Tests import only `lib/active-workout.js`. Superset pairing and `supersetUnits` stay public in `supersetFlow`, because Routines use them too. `routine-sync` leaves the barrel and is its own module (ADR 0014).
+`active-session`, `active-sets`, `active-toggle`, `active-finish` and the flow helpers in `supersetFlow` (`setProgressHighWater`, `supersetFlowStep`) stay as files, but they are internal. Tests import only `lib/active-workout.js`. Superset pairing and `supersetGroups` stay public in `supersetFlow`, because Routines use them too. `routine-sync` leaves the barrel and is its own module (ADR 0014).
 
 ## Considered options
 

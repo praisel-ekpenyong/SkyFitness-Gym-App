@@ -8,6 +8,7 @@ import { t } from './i18n.js'
 import { sanitizeUnit, targetIn, profileUnit } from './units.js'
 import { actRoutine } from './routines.js'
 import { customExRecord } from './custom-ex-record.js'
+import { supersetGroups } from './supersetFlow.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Routine} Routine */
@@ -141,28 +142,17 @@ export function mergePlan(s, bundle, { schedule } = {}) {
 const esc = str => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-/** @param {Target[]} ex @returns {Target[][]} */
-function groups(ex) {
-  /** @type {Target[][]} */
-  const out = []
-  ex.forEach((e, i) => {
-    const prev = ex[i - 1]
-    if (i > 0 && e.sg && prev?.sg === e.sg) out[out.length - 1].push(e)
-    else out.push([e])
-  })
-  return out
-}
-
 /** @param {Routine} r @param {Unit} unit @param {Catalogue} catalogue @returns {string} */
 function routineHTML(r, unit, catalogue) {
-  const rows = groups(r.ex).map(u => {
-    const items = u.map(e => {
+  const rows = supersetGroups(r.ex).map(group => {
+    const items = group.map(i => {
+      const e = r.ex[i]
       const ex = catalogue.get(e.id)
       const name = ex ? ex.n : t('Unknown exercise')
       const part = ex && ex.bp && ex.bp !== 'cardio' ? `<span class="part">${esc(ex.bp)}</span>` : ''
       return `<div class="ex"><div class="ex-n">${esc(name)}${part}</div><div class="ex-s">${esc(exLine(e, unit, catalogue))}</div></div>`
     }).join('')
-    return u.length > 1
+    return group.length > 1
       ? `<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div><div class="ss-items">${items}</div></div>`
       : items
   }).join('')

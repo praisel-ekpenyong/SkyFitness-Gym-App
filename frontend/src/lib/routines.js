@@ -308,8 +308,8 @@ export function actRoutine(S, command) {
 export function routineView(routine) {
   const ex = Array.isArray(routine?.ex) ? routine.ex : []
   const groups = supersetGroups(ex)
-  const groupFirst = new Set(groups.filter(u => u.length > 1).map(u => u[0]))
-  const supersetIndices = new Set(groups.filter(u => u.length > 1).flat())
+  const groupFirst = new Set(groups.filter(g => g.length > 1).map(g => g[0]))
+  const supersetIndices = new Set(groups.filter(g => g.length > 1).flat())
 
   const entries = ex.map((e, i) => {
     const isLinkedPrev = Boolean(i > 0 && e?.sg && ex[i - 1]?.sg === e.sg)

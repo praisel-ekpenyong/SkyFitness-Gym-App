@@ -151,4 +151,4 @@ export function supersetGroups(items) {
  * @param {number} idx
  * @returns {number[]}
  */
-export function groupOf(groups, idx) { return (groups || []).find(u => u.includes(idx)) || [idx] }
+export function groupOf(groups, idx) { return (groups || []).find(g => g.includes(idx)) || [idx] }
