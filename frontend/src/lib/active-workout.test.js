@@ -1534,7 +1534,20 @@ describe('activeEntriesView', () => {
     expect(v.unit).toBe('kg')
     expect(v.reading?.id).toBe('0025')
     expect(typeof v.milestone).toBe('function')
-    expect(v.milestone(0)).toBeTruthy()
+    expect(v.milestone(0)).toEqual({
+      kind: 'hit',
+      label: '8/8 reps',
+      reps: 8,
+      targetReps: 8,
+    })
+    expect(v.milestone(1)).toEqual({
+      kind: 'unlocked',
+      label: 'All sets hit! +2.5 kg unlocked next session',
+      reps: 8,
+      targetReps: 8,
+      inc: 2.5,
+      unit: 'kg',
+    })
   })
 
   it('handles timed and cardio Entries, forcing cardio best to 0', () => {

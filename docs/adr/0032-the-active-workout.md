@@ -1,10 +1,10 @@
 # The Active workout is one module behind `act` and `activeWorkoutView`
 
-Status: Accepted, 2026-11-19. Supersedes 0006 and 0023.
+Status: Accepted, 2026-11-19. Supersedes 0006 and 0023. Amended 2026-12-07 with `activeEntriesView(S)` (below).
 
 ## Decision
 
-`lib/active-workout.js` is the Active workout's interface. It exports two things: `act` changes the Active workout, and `activeWorkoutView` reads it.
+`lib/active-workout.js` is the Active workout's interface. It exports `act` to change the Active workout, and `activeWorkoutView` and `activeEntriesView` (added in the 2026-12-07 amendment below) to read it.
 
 The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.js`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetGroups` stay public in `lib/supersetFlow.js`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.js` (ADR 0014).
 
@@ -76,8 +76,17 @@ The code wins; these are the facts on `main`.
 ## Consequences
 
 - Cursor, Session progress, finish-gate, rest and hold rules are tested through `act` and `activeWorkoutView`, without React.
+- Per-Entry Workout view assembly (columns, exercise lookup, last workout, Best, prospective reading and milestone lookup) is tested through `activeEntriesView(S)` in `lib/active-workout.test.js`, without React.
 - Render tests keep only labels, aria, disabled state, and which command a click sends.
 - A new Step-level rule touches one module.
+
+## Amendment 2026-12-07: `activeEntriesView(S)`
+
+`views/Workout.jsx` previously imported `lib/prospective-prescription.js`, `lib/training-log.js`, `lib/set-row.js`, `lib/effort.js`, `lib/catalogue.js` and `lib/units.js` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.js` as `activeEntriesView(S)` keeps the Workout view behind one seam.
+
+- `activeEntriesView(S)` takes the Profile `S` (returning `[]` when `S.active` has no Entries) and returns one slice per Entry in `S.active.entries` order: `{ entry, ex, mode, columns, last, best, reading, milestone, unit }`.
+- It runs `readProspectivePrescription(S.active, S)` once for the whole Active workout (ADR 0037), resolves `ex` via `catalogueOf(S.customEx)` and `columns` via `columnsFor(entry, catalogue, { unit, effort })`, reads `last` (`lastExerciseWorkout(S, entry.id)`) and `best` (`0` for cardio, otherwise `best(S, entry.id)`), and binds `milestone(setIdx)` to `prospective.milestone(entryIdx, setIdx)`.
+- `activeWorkoutView(active)` remains the session- and Step-level read model; `activeEntriesView(S)` is the per-Entry read model alongside it.
 
 ## History
 
