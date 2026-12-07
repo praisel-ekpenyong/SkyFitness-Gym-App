@@ -19,6 +19,7 @@ import { exConfigSheet } from '../sheets/exercise-config.jsx'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.jsx'
 import { confirmSheet } from '../sheets/confirm.jsx'
 import { ReorderExercisesSheet, EditWorkoutSheet } from '../sheets/edit-workout.jsx'
+import { supersetEntryChooser } from '../sheets/superset-chooser.jsx'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.jsx'
 import { Button, Check, NumberField, dotted } from '../components/ui.jsx'
@@ -273,35 +274,21 @@ function ActiveWorkout() {
   }
   const removeExerciseSheet = () => {
     if (step.length > 1) {
-      useUI.getState().openSheet(close => (
-        <div>
-          <h3>{t('Remove exercise')}</h3>
-          <div className="sheet-sub">{t('Which exercise in this superset do you want to remove?')}</div>
-          <div className="list">
-            {step.map(idx => <div key={idx} className="item" onClick={() => { close(); confirmRemoveExercise(idx) }}>
-              <div className="grow"><div className="tt">{catalogue.name(A.entries[idx]?.id)}</div></div>
-              <Icon name="chevronRight" />
-            </div>)}
-          </div>
-        </div>
-      ))
+      supersetEntryChooser({
+        title: t('Remove exercise'),
+        prompt: t('Which exercise in this superset do you want to remove?'),
+        entryIndices: step, catalogue, onPick: confirmRemoveExercise,
+      })
     } else confirmRemoveExercise(cur)
   }
 
   const replaceExerciseSheet = () => {
     if (step.length > 1) {
-      useUI.getState().openSheet(close => (
-        <div>
-          <h3>{t('Replace exercise')}</h3>
-          <div className="sheet-sub">{t('Which exercise in this superset do you want to replace?')}</div>
-          <div className="list">
-            {step.map(idx => <div key={idx} className="item" onClick={() => { close(); replaceActiveExerciseFlow(idx, send) }}>
-              <div className="grow"><div className="tt">{catalogue.name(A.entries[idx]?.id)}</div></div>
-              <Icon name="chevronRight" />
-            </div>)}
-          </div>
-        </div>
-      ))
+      supersetEntryChooser({
+        title: t('Replace exercise'),
+        prompt: t('Which exercise in this superset do you want to replace?'),
+        entryIndices: step, catalogue, onPick: idx => replaceActiveExerciseFlow(idx, send),
+      })
     } else replaceActiveExerciseFlow(cur, send)
   }
 
