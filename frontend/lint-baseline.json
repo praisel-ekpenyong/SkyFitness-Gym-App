@@ -244,9 +244,7 @@
   },
   "src/views/Settings.jsx": {
     "eslint/complexity": 1,
-    "jsx-a11y/prefer-tag-over-role": 1,
-    "typescript/no-floating-promises": 1,
-    "typescript/no-misused-promises": 1
+    "jsx-a11y/prefer-tag-over-role": 1
   },
   "src/views/Stats.jsx": {
     "eslint/complexity": 2,
@@ -258,9 +256,7 @@
     "eslint/complexity": 3,
     "jsx-a11y/click-events-have-key-events": 3,
     "jsx-a11y/no-static-element-interactions": 3,
-    "jsx-a11y/prefer-tag-over-role": 4,
-    "typescript/no-floating-promises": 1,
-    "typescript/no-misused-promises": 1
+    "jsx-a11y/prefer-tag-over-role": 4
   },
   "vite.config.js": {
     "eslint/no-restricted-globals": 1

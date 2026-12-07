@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { nav } from '../platform/nav.js'
 import { useStore, hasData } from '../store/useStore.js'
 import { DEF, validateBackup } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
@@ -23,7 +23,6 @@ import Mark from '../components/Mark.jsx'
 import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.jsx'
 
 export default function Settings() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
