@@ -106,7 +106,7 @@ describe('another tab', () => {
 
 describe('Restore', () => {
   it('refuses a newer backup with a clear message and changes nothing', async () => {
-    const { restoreFromBackup } = await import('../platform/restore.js')
+    const { restoreFromBackup } = await import('./restore.js')
     useStore.getState().update(s => { s.displayName = 'Mine' })
     const before = useStore.getState().S
     const onDisk = localStorage.getItem(LOCAL_KEY)
@@ -120,7 +120,7 @@ describe('Restore', () => {
   })
 
   it('upgrades a version-0 backup from 0 and stamps it', async () => {
-    const { restoreFromBackup } = await import('../platform/restore.js')
+    const { restoreFromBackup } = await import('./restore.js')
     restoreFromBackup({
       routines: [],
       workouts: [{ id: 'w', d: '2026-01-01', start: 1, entries: [{ id: 'e', sets: [{ warmup: true, w: 20 }] }] }],
