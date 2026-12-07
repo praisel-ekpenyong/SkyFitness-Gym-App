@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { strengthExerciseRowsForMuscle, primaryMuscleOf } from './strength-exercises.js'
-import { loadOfWorkouts } from './muscles.js'
+import { loadOfWorkouts } from './muscle-load.js'
 import { catalogueOf } from './catalogue.js'
 import { isoOf } from './dates.js'
 
