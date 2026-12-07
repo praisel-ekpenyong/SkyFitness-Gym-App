@@ -1,6 +1,5 @@
 import { uid } from '../format.js'
 import { sanitizeUnit } from '../units.js'
-import { sanitizeDisplayName } from './display-name.js'
 import { DEF } from './def.js'
 import { isRecord, cloneProfile } from './plain.js'
 import { sortWorkouts } from './workouts.js'
@@ -85,7 +84,7 @@ function stampProfileRows(S) {
  * on each Active set row and a missing rowId on each Routine row, stamps the current version and
  * puts Workouts in Training-log order.
  * Values are never rewritten except the stored unit, which is sanitized to a valid unit at the
- * boundary so every reader sees one, the display name, which gets the one display-name rule, and the exercise ids of a clash; `topW` and `asked` stay as
+ * boundary so every reader sees one, and the exercise ids of a clash; `topW` and `asked` stay as
  * stored (ADR 0031, ADR 0020). Finished Workouts in the log stay as stored, apart from those ids.
  * A CSV import adds parsed Workouts to the Profile the store already admitted; no raw Profile
  * crosses this boundary there.
@@ -106,7 +105,6 @@ export function admit(raw) {
   /** @type {Record<string, unknown>} */
   const S = { ...renameClashingCustomIds(fillDefaults(upgrade(raw, from), DEF)), schemaVersion: SCHEMA_VERSION }
   S.unit = sanitizeUnit(S.unit)
-  S.displayName = typeof S.displayName === 'string' ? sanitizeDisplayName(S.displayName) : null
   if (Array.isArray(S.workouts)) S.workouts = sortWorkouts(S.workouts)
   if (isRecord(S.active)) S.active = structuredClone(S.active)
   if (Array.isArray(S.routines)) S.routines = structuredClone(S.routines)
