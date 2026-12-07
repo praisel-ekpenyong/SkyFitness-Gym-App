@@ -25,7 +25,7 @@ export async function nativeLoad() {
  * @param {Profile} state - State snapshot persisted as JSON.
  * @returns {Promise<void>} Resolves once the file write completes; rejects when the write fails so the drain can record it.
  */
-export async function nativeSave(state) {
+async function nativeSave(state) {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
   await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data: JSON.stringify(state), encoding: Encoding.UTF8 })
 }

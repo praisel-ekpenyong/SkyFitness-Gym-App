@@ -5,7 +5,7 @@ import { DAY_MS } from '../lib/dates.js'
 
 /** @typedef {import('../lib/types.js').Profile} Profile */
 
-export const LOCAL_KEY = 'gym_state_v1'
+const LOCAL_KEY = 'gym_state_v1'
 
 /**
  * Reads the last synchronously saved snapshot from localStorage.
@@ -41,7 +41,7 @@ function openDB() {
  * Reads the newest mirrored snapshot from IndexedDB for the boot race.
  * @returns {Promise<Object|null>} Stored snapshot, or null when missing, unavailable, or unreadable.
  */
-export async function idbLoad() {
+async function idbLoad() {
   try {
     const db = await openDB()
     if (!db) return null
@@ -58,7 +58,7 @@ export async function idbLoad() {
  * @param {Profile} snapshot - Stamped state snapshot to mirror.
  * @returns {Promise<void>} Resolves once the mirror write completes; rejects when the write fails so the drain can record it.
  */
-export async function idbSave(snapshot) {
+async function idbSave(snapshot) {
   const db = await openDB()
   if (!db) throw new Error('IndexedDB unavailable')
   await new Promise((resolve, reject) => {
@@ -69,7 +69,7 @@ export async function idbSave(snapshot) {
   })
 }
 
-export const idbSink = { id: 'idb', read: idbLoad, write: idbSave }
+const idbSink = { id: 'idb', read: idbLoad, write: idbSave }
 
 const DRAIN_MS = 800
 
@@ -88,7 +88,7 @@ function isStorageDenied(e) {
 
 const defaultLocalWrite = (key, value) => localStorage.setItem(key, value)
 
-export function pickNewest(local, mirror) {
+function pickNewest(local, mirror) {
   const mts = mirror ? mirror.ts || 0 : 0
   if (mts && (!local || (local.ts || 0) < mts)) return mirror.state
   return local ? local.state : null
@@ -192,10 +192,6 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
   }
 }
 
-/** The app's storage. */
-export const storage = createStorage()
-export const { save, load, flush, registerSink, isMirrorFailing, isStorageBlocked } = storage
-
 /**
  * Asks the browser to keep this origin's storage out of eviction; never throws.
  * @param {StorageManager} [manager] - Defaults to navigator.storage; tests inject a fake.
@@ -207,7 +203,7 @@ async function requestPersistence(manager = globalThis.navigator?.storage) {
 }
 
 // Firefox prompts on every persist() call until the lifter ticks "Remember", so Sky asks once per device (ADR 0004).
-export const PERSIST_ASKED_KEY = 'sky_persist_asked'
+const PERSIST_ASKED_KEY = 'sky_persist_asked'
 
 async function requestPersistenceOnce(manager) {
   try {
@@ -235,7 +231,7 @@ export function persistOnFirstKeep(subscribe, manager, hasKeptMore) {
   })
 }
 
-export const BACKUP_NAG_MS = 14 * DAY_MS
+const BACKUP_NAG_MS = 14 * DAY_MS
 
 /**
  * Tells callers whether the backup reminder should show now.

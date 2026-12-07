@@ -5,7 +5,7 @@ import { localTZ } from '../lib/dates.js'
 import { MOBILE, syncReminder } from '../platform/mobile.js'
 import { SEED_PLAN } from '../lib/env.js'
 import { seedPlanInto } from '../lib/plans/seed.js'
-import { storage as appStorage, loadLocal, onStorageSync } from '../platform/storage.js'
+import { createStorage, loadLocal, onStorageSync } from '../platform/storage.js'
 import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStoredProfile } from '../lib/profile/index.js'
 import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
@@ -30,6 +30,9 @@ function loadState(raw = loadLocal()) {
 }
 
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
+
+/** The app's storage. */
+export const appStorage = createStorage()
 
 /**
  * Builds a store over one storage. The app uses the default instance, `useStore`; a test builds its own pair.

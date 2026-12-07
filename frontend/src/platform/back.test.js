@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { createHardwareBackAdapter, EXIT_WINDOW } from './back.js'
+import { createHardwareBackAdapter } from './back.js'
+
+// Two seconds to confirm exit; the tests sit well either side of it rather than on the boundary value.
+const INSIDE_WINDOW = 500
+const PAST_WINDOW = 10_000
 
 // The Adapter's seam is install(handle): it wires one native listener and hands the
 // Module's handle the press. Everything it does is observed through the injected
@@ -67,7 +71,7 @@ describe('hardware-Back Adapter install seam', () => {
     const h = harness({ consumed: true })
     h.press({ canGoBack: false })
     h.setConsumed(false)
-    h.tick(EXIT_WINDOW + 1)
+    h.tick(PAST_WINDOW)
     h.press({ canGoBack: false })
     expect(h.calls.exit).toBe(0)
     expect(h.calls.toasts).toHaveLength(1)
@@ -86,7 +90,7 @@ describe('hardware-Back Adapter install seam', () => {
     h.press({ canGoBack: false })
     expect(h.calls.toasts).toHaveLength(1)
     expect(h.calls.exit).toBe(0)
-    h.tick(EXIT_WINDOW - 1)
+    h.tick(INSIDE_WINDOW)
     h.press({ canGoBack: false })
     expect(h.calls.exit).toBe(1)
   })
@@ -94,7 +98,7 @@ describe('hardware-Back Adapter install seam', () => {
   it('re-arms rather than exiting once the window has passed', () => {
     const h = harness()
     h.press({ canGoBack: false })
-    h.tick(EXIT_WINDOW + 1)
+    h.tick(PAST_WINDOW)
     h.press({ canGoBack: false })
     expect(h.calls.exit).toBe(0)
     expect(h.calls.toasts).toHaveLength(2)

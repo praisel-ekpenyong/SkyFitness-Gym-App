@@ -17,7 +17,6 @@ export const mockMobile = (actual, overrides = {}) => ({
   ...stubFunctions(actual),
   MOBILE: false,
   nativeLoad: vi.fn(async () => null),
-  nativeSave: vi.fn(async () => {}),
   syncReminder: vi.fn(async () => true),
   shareExport: vi.fn(async () => {}),
   ...overrides,
