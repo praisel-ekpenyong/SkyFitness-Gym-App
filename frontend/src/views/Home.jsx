@@ -9,7 +9,7 @@ import { summarizeWorkouts } from '../lib/workout-summary.js'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.js'
 import { fmtNum, fmtSigned, fmtVol, NBSP, durPart, exCount } from '../lib/format.js'
-import { fmtDate, todayISO, isoOf, weekKey, DAYS, workoutTimestamp } from '../lib/dates.js'
+import { fmtDate, todayISO, isoOf, weekKey, mondayIndexOf, DAYS, workoutTimestamp } from '../lib/dates.js'
 import { exLine } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { catalogueOf } from '../lib/catalogue.js'
@@ -71,7 +71,7 @@ export default function Home() {
   const prevEntry = prevWeighIn(S)
   const delta = latestEntry && prevEntry ? latestEntry.w - prevEntry.w : null
 
-  const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + weekOffset * 7)
+  const monday = new Date(today); monday.setDate(today.getDate() - mondayIndexOf(today) + weekOffset * 7)
   const doneToday = todayReading.status === 'done'
   const streak = streakOf(S, today.getTime())
 

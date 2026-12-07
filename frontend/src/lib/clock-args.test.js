@@ -4,7 +4,7 @@ import { streakOf } from './streak.js'
 import { trainedWeeks } from './history.js'
 import { buildCompletedWorkout } from './active-finish.js'
 import { effortSummary, effortWeeks, effortHistogram } from './effort.js'
-import { assertClock, mondayIndexOf } from './dates.js'
+import { assertClock, mondayIndexOf, DAYS_MONDAY_FIRST, DAYS_MONDAY_FIRST_SHORT } from './dates.js'
 
 describe('clock arguments fail loudly', () => {
   const bad = [undefined, null, NaN, '2026-01-01', new Date(0)]
@@ -41,5 +41,12 @@ describe('mondayIndexOf', () => {
   it('is Monday-first', () => {
     expect(mondayIndexOf(new Date(2026, 0, 5, 12))).toBe(0)
     expect(mondayIndexOf(new Date(2026, 0, 11, 12))).toBe(6)
+  })
+})
+
+describe('Monday-first labels', () => {
+  it('lists weekday labels Monday first', () => {
+    expect(DAYS_MONDAY_FIRST).toEqual(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'])
+    expect(DAYS_MONDAY_FIRST_SHORT).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
   })
 })

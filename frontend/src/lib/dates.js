@@ -26,6 +26,13 @@ export const DAY_MS = 86400000
 
 export const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+
+/** Weekday indices (Sunday 0) in calendar column order, Monday first. */
+const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
+/** Two-letter weekday labels in Monday-first column order. */
+export const DAYS_MONDAY_FIRST = MONDAY_FIRST.map(i => DAYS[i])
+/** Three-letter weekday labels in Monday-first column order. */
+export const DAYS_MONDAY_FIRST_SHORT = MONDAY_FIRST.map(i => DAYN[i].slice(0, 3))
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
