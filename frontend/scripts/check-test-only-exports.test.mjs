@@ -47,6 +47,29 @@ describe('check-test-only-exports', () => {
     expect(r.out).not.toContain('add')
   })
 
+  it('flags test-only and unimported exports in src/platform/', () => {
+    project({
+      'src/platform/mobile.js': 'export const save = 1\nexport const helper = 2\nexport const orphan = 3\n',
+      'src/views/App.jsx': "import { save } from '../platform/mobile.js'\nvoid save\n",
+      'src/platform/mobile.test.js': "import { save, helper } from './mobile.js'\nvoid [save, helper]\n",
+    })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain("src/platform/mobile.js: export 'helper' is only imported by tests.")
+    expect(r.out).toContain("src/platform/mobile.js: export 'orphan' is imported by no file.")
+    expect(r.out).not.toContain("'save'")
+  })
+
+  it('does not add new platform exports to either baseline section', () => {
+    project({
+      'src/platform/mobile.js': 'export const helper = 1\nexport const orphan = 2\n',
+      'src/platform/mobile.test.js': "import { helper } from './mobile.js'\nvoid helper\n",
+    }, { testOnly: {}, unimported: {} })
+    const r = check('--write')
+    expect(r.code).toBe(1)
+    expect(baseline()).toEqual({ testOnly: {}, unimported: {} })
+  })
+
   it('passes when the baseline records the test-only exports', () => {
     project({
       'src/lib/math.js': 'export function add(a, b) { return a + b }\nexport function helper(x) { return x * 2 }\n',
