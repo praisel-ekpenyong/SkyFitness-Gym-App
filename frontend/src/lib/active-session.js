@@ -5,7 +5,6 @@ import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
 import { todayISO } from './dates.js'
 import { t } from './i18n.js'
-import { cleanupSg } from './supersetFlow.js'
 import { catalogueOf } from './catalogue.js'
 import { profileUnit } from './units.js'
 
@@ -160,7 +159,6 @@ export function addActiveExercise(S, exId, targetCfg = {}) {
 export function removeActiveExercise(S, idx) {
   const A = liveActive(S)
   A.entries.splice(idx, 1)
-  cleanupSg(A.entries)
   if (idx < A.cur) A.cur--
   if (A.cur >= A.entries.length) {
     A.cur = Math.max(0, A.entries.length - 1)
@@ -234,8 +232,6 @@ export function moveActiveExercise(S, idx, dir) {
   const temp = entries[idx]
   entries[idx] = entries[targetIdx]
   entries[targetIdx] = temp
-
-  cleanupSg(entries)
 
   A.cur = targetIdx
 
