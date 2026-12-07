@@ -216,7 +216,7 @@ describe('import custom-exercise body-part fallback', () => {
     const rec = customs['zzx qqq mystery lift']
     expect(rec.bp).toBe('upper legs')
     expect(rec.n).toBe('zzx qqq mystery lift')
-    expect(rec.tg).toBe('')
+    expect(rec.tg).toBeUndefined()
     expect(rec.sm).toBeUndefined()
   })
 

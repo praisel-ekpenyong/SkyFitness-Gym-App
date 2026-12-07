@@ -7,6 +7,7 @@ import {
 import { resolveSetWeight, normalizeWeight, targetIn, entryUnit, round1, profileUnit } from './units.js'
 import { fmtNum, fmtSigned } from './format.js'
 import { t } from './i18n.js'
+import { BODY_PARTS } from './body-parts.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -98,8 +99,6 @@ export const POLICIES_FOR = {
 export const DELOAD_AFTER = { linear: 3, greyskull: 1, double: 4, time: 3 }
 const DELOAD_FACTOR = 0.9
 
-const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
-
 /**
  * @param {string} exId
  * @param {Unit | string} unit
@@ -108,7 +107,7 @@ const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
  */
 export function defaultIncrement(exId, unit, catalogue) {
   const ex = catalogue.get(exId)
-  const heavy = ex && HEAVY_BP.includes(ex.bp)
+  const heavy = ex && BODY_PARTS[ex.bp]?.heavy
   if (unit === 'lb') return heavy ? 10 : 5
   return heavy ? 5 : 2.5
 }
