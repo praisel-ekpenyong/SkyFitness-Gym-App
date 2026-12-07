@@ -6,10 +6,10 @@ import { setLabel } from '../lib/set-label.js'
 import { readSet } from '../lib/units.js'
 import { sessionBodyweight } from '../lib/bodyweight.js'
 import { isWarmupRow, isWorkSet } from '../lib/set-row.js'
-import { effectiveRoutineId, hasEffectiveOverride, deleteWorkout } from '../lib/history.js'
+import { deleteWorkout } from '../lib/history.js'
 import { loadRecords } from '../lib/training-log.js'
 import { workoutSummary, summarizeWorkouts } from '../lib/workout-summary.js'
-import { dayStatus } from '../lib/schedule.js'
+import { dayReading } from '../lib/schedule.js'
 import { monthRecap } from '../lib/recap.js'
 import { streakOf } from '../lib/streak.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
@@ -141,8 +141,8 @@ export function Calendar({ start, close }) {
   for (let i = 0; i < startOffset; i++) cells.push(<div key={'e' + i} />)
   for (let d = 1; d <= daysIn; d++) {
     const iso = isoOf(new Date(y, mo, d))
-    const ws = byDay[iso], effId = effectiveRoutineId(st, iso), ovr = hasEffectiveOverride(st, iso)
-    const dotCls = dayStatus({ trained: ws, effId, ovr })
+    const ws = byDay[iso]
+    const dotCls = dayReading(st, iso).status
     cells.push(
       <button
         key={d}

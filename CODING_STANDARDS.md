@@ -389,6 +389,14 @@ Capacitor build additionally mirrors state to a native JSON file
 All debounced writes are immediately flushed on `visibilitychange -> hidden`.
 Exception: none.
 
+### Vocabulary renames keep an alias and an upgrade step
+
+Renaming a muscle slug or a body part (`BODY_PARTS` in `lib/body-parts.js`)
+means adding an alias for the old name and a Profile upgrade step that moves
+stored data over, never a bare rename. A bare rename silently drops a lifter's
+edited volume ranges, which are keyed by the old name.
+Exception: none.
+
 ### Default decides
 
 A control that offers a "Default" choice stores any other pick, even one equal to
