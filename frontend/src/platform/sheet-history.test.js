@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createSheetHistory } from './sheet-history.js'
 
 const sheet = (id, locked = false) => ({ id, locked })
@@ -6,12 +6,14 @@ const sheet = (id, locked = false) => ({ id, locked })
 // The Adapters are the seam: a sheets store that re-enters synchronously on close,
 // a browser history that fires its pop listener on rewind, and a hardware-Back
 // handle installed at attach time that can be fired by the test.
-function harness(initial = []) {
+function harness(initial = [], { deferPops = false } = {}) {
   let sheets = initial
   const sheetListeners = new Set()
   let popHandler = null
   let handle = null
   let backInstalls = 0
+  let queuedPops = 0
+  let gate = run => run()
   const calls = { push: [], rewind: [], close: [] }
 
   const emitSheets = () => {
@@ -36,6 +38,7 @@ function harness(initial = []) {
     push: () => calls.push.push('entry'),
     rewind: count => {
       calls.rewind.push(count)
+      if (deferPops) { queuedPops += 1; return }
       for (let i = 0; i < count; i++) popHandler?.()
     },
     onPop: listener => {
@@ -52,11 +55,20 @@ function harness(initial = []) {
     },
   }
 
-  const dispose = createSheetHistory({ sheets: sheetsAdapter, history: historyAdapter, back: backAdapter })
+  const navAdapter = {
+    install: g => {
+      gate = g
+      return () => { if (gate === g) gate = run => run() }
+    },
+  }
+
+  const dispose = createSheetHistory({ sheets: sheetsAdapter, history: historyAdapter, back: backAdapter, nav: navAdapter })
 
   return {
     calls,
     dispose,
+    navigate: run => gate(run),
+    landPops: () => { const n = queuedPops; queuedPops = 0; for (let i = 0; i < n; i++) popHandler?.() },
     handle: () => handle?.(),
     pop: () => popHandler?.(),
     openSheets: next => { sheets = next; emitSheets() },
@@ -139,5 +151,73 @@ describe('createSheetHistory attach seam', () => {
     other.openSheets([sheet('other')])
     other.pop()
     expect(other.calls.close).toEqual(['other'])
+  })
+})
+
+describe('navigation requested while a close rewind is pending', () => {
+  it('runs immediately when no rewind is pending', () => {
+    const h = harness([sheet('goal')])
+    const ran = []
+    h.navigate(() => ran.push('now'))
+    expect(ran).toEqual(['now'])
+  })
+
+  it('holds navigation until the rewind pop lands, so the pop cannot undo the new route', () => {
+    const h = harness([sheet('goal')], { deferPops: true })
+    h.closeSheet('goal')
+    expect(h.calls.rewind).toEqual([1])
+    const ran = []
+    h.navigate(() => ran.push('workout'))
+    expect(ran).toEqual([])
+    h.landPops()
+    expect(ran).toEqual(['workout'])
+  })
+
+  it('keeps requests in order and flushes them once', () => {
+    const h = harness([sheet('goal')], { deferPops: true })
+    h.closeSheet('goal')
+    const ran = []
+    h.navigate(() => ran.push('a'))
+    h.navigate(() => ran.push('b'))
+    h.landPops()
+    h.pop()
+    expect(ran).toEqual(['a', 'b'])
+  })
+
+  it('flushes held navigation on dispose rather than dropping it', () => {
+    const h = harness([sheet('goal')], { deferPops: true })
+    h.closeSheet('goal')
+    const ran = []
+    h.navigate(() => ran.push('a'))
+    h.dispose()
+    expect(ran).toEqual(['a'])
+  })
+
+  it('flushes after a timeout if the pop never arrives and clears the pending rewind', () => {
+    vi.useFakeTimers()
+    try {
+      const h = harness([sheet('goal')], { deferPops: true })
+      h.closeSheet('goal')
+      const ran = []
+      h.navigate(() => ran.push('a'))
+      expect(ran).toEqual([])
+      vi.advanceTimersByTime(1000)
+      expect(ran).toEqual(['a'])
+
+      h.navigate(() => ran.push('b'))
+      expect(ran).toEqual(['a', 'b'])
+      expect(h.handle()).toBe(false)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('holds navigation across a multi-sheet close rewind until its single pop lands', () => {
+    const h = harness([sheet('lower'), sheet('upper')], { deferPops: true })
+    h.openSheets([])
+    expect(h.calls.rewind).toEqual([2])
+    const ran = []
+    h.navigate(() => ran.push('workout'))
+    expect(ran).toEqual([])
+    h.landPops()
+    expect(ran).toEqual(['workout'])
   })
 })

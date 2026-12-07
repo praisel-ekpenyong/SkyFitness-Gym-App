@@ -56,4 +56,21 @@ describe('sheet history transitions', () => {
     expect(result.state.entries).toEqual([])
     expect(result.state.pendingProgrammaticPops).toBe(0)
   })
+
+  it('clears pending programmatic pops on rewind-timeout without dropping open entries', () => {
+    let result = open(createSheetHistoryState(), [sheet('lower'), sheet('upper')])
+    result = open(result.state, [sheet('lower')])
+    expect(isProgrammaticRewindPending(result.state)).toBe(true)
+
+    const timedOut = transitionSheetHistory(result.state, { type: 'rewind-timeout' })
+    expect(isProgrammaticRewindPending(timedOut.state)).toBe(false)
+    expect(timedOut.state.entries.map(e => e.sheetId)).toEqual(['lower'])
+    expect(consumesBack(timedOut.state)).toBe(true)
+    expect(timedOut.effects).toEqual([])
+
+    const noop = transitionSheetHistory(timedOut.state, { type: 'rewind-timeout' })
+    expect(noop.state.pendingProgrammaticPops).toBe(0)
+    expect(noop.state.entries.map(e => e.sheetId)).toEqual(['lower'])
+    expect(noop.effects).toEqual([])
+  })
 })
