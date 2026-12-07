@@ -38,7 +38,7 @@ Every stored number that is a load or a body weight, as of `main@c989468`.
 | Workout Entry `topW` | legacy log (ADR 0020) | the Workout's | missing Workout stamp filled | converted |
 | Weigh-in `w` (Body-weight log) | log | `unit`, new with this ADR | missing stamp filled | converted |
 | Active workout Sets, `target`, `plan`, `bw` | log in progress | `active.unit` | switch refused | as stored, always in `S.unit` |
-| `exWeights` | legacy, unread (ADR 0021) | none | untouched | not read |
+| `exWeights` | legacy, unread (ADR 0021); dropped by the 1 → 2 step (ADR 0027) | none | untouched | not read |
 | Plan file `routines[].ex[]` `weight`, `inc` | plan leaving the Profile | `unit`, new with this ADR | n/a | converted in place on import |
 | CSV and Apple Health imports | log | none; converted to `S.unit` when imported | stamp filled at the next switch | converted |
 | Backup restore | whole Profile with its own `unit` | consistent | n/a | n/a |

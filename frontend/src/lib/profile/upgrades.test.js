@@ -162,6 +162,12 @@ describe('the 1 → 2 step: old set keys and the dead exWeights cache', () => {
     expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ w: 60, r: 10 }, { w: 0, sec: 50 }])
   })
 
+  it('takes the old value when the current key is null, as the old read did', () => {
+    const raw = v1()
+    raw.workouts[0].entries[0].sets = [{ w: 60, r: null, reps: 8 }, { w: 0, sec: null, seconds: 45 }]
+    expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ w: 60, r: 8 }, { w: 0, sec: 45 }])
+  })
+
   it('leaves a Profile with no old keys as the same objects', () => {
     const raw = { ...v1(), schemaVersion: 1, exWeights: undefined }
     raw.workouts[0].entries[0].sets = [{ w: 60, r: 8 }]
@@ -181,6 +187,12 @@ describe('the 1 → 2 step: old set keys and the dead exWeights cache', () => {
     delete raw.schemaVersion
     const out = admit(raw)
     expect(out.workouts[0].entries[0].sets[0]).toEqual({ w: 60, r: 8, done: true })
+    expect(out).not.toHaveProperty('exWeights')
+  })
+
+  it('drops exWeights from a Profile with a clashing custom exercise id', () => {
+    const out = admit({ ...v1(), customEx: [{ id: '0025', n: 'Mine', bp: 'chest', eq: 'custom', custom: true }] })
+    expect(out.customEx[0].id).not.toBe('0025')
     expect(out).not.toHaveProperty('exWeights')
   })
 })
