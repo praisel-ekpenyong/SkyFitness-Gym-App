@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutine, effectiveRoutineId, hasEffectiveOverride } from '../lib/history.js'
+import { effectiveRoutine } from '../lib/history.js'
 import { sessionView } from '../lib/active-workout.js'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.js'
-import { dayStatus } from '../lib/schedule.js'
+import { dayReading } from '../lib/schedule.js'
 import { summarizeWorkouts } from '../lib/workout-summary.js'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.js'
 import { fmtNum, fmtSigned, fmtVol, NBSP, durPart, exCount } from '../lib/format.js'
@@ -64,7 +64,7 @@ export default function Home() {
 
   const today = new Date()
   const routine = effectiveRoutine(S, todayISO())
-  const todayOvr = hasEffectiveOverride(S, todayISO())
+  const todayOvr = dayReading(S, todayISO()).ovr
   const bw = latestWeighIn(S)
   const prevBW = prevWeighIn(S)
   const delta = bw && prevBW ? bw.w - prevBW.w : null
@@ -78,8 +78,8 @@ export default function Home() {
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday); d.setDate(monday.getDate() + i)
     const iso = isoOf(d)
-    const eff = effectiveRoutineId(S, iso), ovr = hasEffectiveOverride(S, iso), done = doneDays.has(iso)
-    const dotCls = dayStatus({ trained: done, effId: eff, ovr })
+    const done = doneDays.has(iso)
+    const dotCls = dayReading(S, iso).status
     const dot = dotCls ? ' ' + dotCls : ''
     strip.push(
       <button key={i} className={'wday' + (iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
