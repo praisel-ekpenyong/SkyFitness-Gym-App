@@ -6,7 +6,7 @@ import { MOBILE, syncReminder } from '../platform/mobile.js'
 import { SEED_PLAN } from '../lib/env.js'
 import { seedPlanInto } from '../lib/plans/seed.js'
 import { createStorage, loadLocal, onStorageSync } from '../platform/storage.js'
-import { normalizeState, freshProfile, isNewerProfile, NewerProfileError } from '../lib/profile/index.js'
+import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStoredProfile } from '../lib/profile/index.js'
 import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
 import { runEffects, stopTimers } from './effects.js'
@@ -45,7 +45,7 @@ export const createStore = (storage = appStorage) => create((set, get) => {
     if (get().newerProfile) return
     let blocked = false
     try {
-      blocked = storage.save(S) === false
+      blocked = storage.save(toStoredProfile(S)) === false
     } catch (e) {
       set({ S, storageBlocked: true })
       throw e

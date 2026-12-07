@@ -30,10 +30,10 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ex = () => catalogueOf([]).get('0025')
-const workout = { id: 'w1', d: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, entries: [] }
+const workout = { id: 'w1', date: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, entries: [] }
 
 const activeWorkout = () => useStore.getState().update(s => {
-  s.active = { id: 'a1', d: '2026-02-15', start: 1000, name: 'Push', cur: 0, entries: [{ id: '0025', target: { reps: 8, weight: 50 }, sets: [{ w: 50, r: 8, done: true }] }] }
+  s.active = { id: 'a1', date: '2026-02-15', start: 1000, name: 'Push', cur: 0, entries: [{ id: '0025', target: { reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: true }] }] }
 })
 const sheetOf = Component => () => useUI.getState().openSheet(close => <Component close={close} />)
 
@@ -67,7 +67,7 @@ const OPENERS = {
   importSummary: {
     renders: 'ImportSummary',
     open: () => useUI.getState().openSheet(close => <ImportSummary close={close}
-      parsed={{ kind: 'bodyweight', source: 'Test', from: '2026-02-01', to: '2026-02-02', bodyweight: [{ d: '2026-02-01', w: 80 }], workouts: [] }} />),
+      parsed={{ kind: 'bodyweight', source: 'Test', from: '2026-02-01', to: '2026-02-02', bodyweight: [{ date: '2026-02-01', weight: 80 }], workouts: [] }} />),
   },
   reorderExercisesSheet: { renders: 'ReorderExercisesSheet', open: () => { activeWorkout(); sheetOf(ReorderExercisesSheet)() } },
   editWorkoutSheet: {

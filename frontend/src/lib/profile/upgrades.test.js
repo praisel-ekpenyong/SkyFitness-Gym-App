@@ -13,8 +13,8 @@ const legacy = () => ({
   unit: 'lb',
   topW: { '0025': 100 },
   workouts: [{
-    id: 'w1', d: '2026-01-02', start: 2,
-    entries: [{ id: '0025', topW: 100, sets: [{ warmup: true, w: 40, r: 5, done: true }] }],
+    id: 'w1', date: '2026-01-02', start: 2,
+    entries: [{ id: '0025', topW: 100, sets: [{ warmup: true, weight: 40, r: 5, done: true }] }],
   }],
   routines: [],
 })
@@ -40,7 +40,7 @@ describe('Profile schema version', () => {
     expect(out.schemaVersion).toBe(SCHEMA_VERSION)
     expect(out.effort).toBe('rir')
     expect(out).not.toHaveProperty('showRir')
-    expect(out.workouts[0].entries[0].sets[0]).toEqual({ w: 40, r: 5, done: true, phase: 'warmup' })
+    expect(out.workouts[0].entries[0].sets[0]).toEqual({ weight: 40, r: 5, done: true, phase: 'warmup' })
     expect(out.unit).toBe('lb')
     expect(out.topW).toEqual({ '0025': 100 })
     expect(out.workouts[0].entries[0].topW).toBe(100)
@@ -49,10 +49,10 @@ describe('Profile schema version', () => {
   })
 
   it('never fills a missing unit stamp: only a unit switch does that (ADR 0031)', () => {
-    const raw = { ...legacy(), bodyweight: [{ d: '2026-01-01', w: 80, t: 1 }] }
+    const raw = { ...legacy(), bodyweight: [{ date: '2026-01-01', weight: 80, t: 1 }] }
     for (const out of [admit(raw), normalizeState(raw, Date.now()), admit(admit(raw))]) {
       expect(out.workouts[0]).not.toHaveProperty('unit')
-      expect(out.bodyweight[0]).toEqual({ d: '2026-01-01', w: 80, t: 1 })
+      expect(out.bodyweight[0]).toEqual({ date: '2026-01-01', weight: 80, t: 1 })
     }
   })
 
@@ -125,7 +125,7 @@ describe('the restore path and the schema version', () => {
     expect(clean).not.toHaveProperty('schemaVersion')
     const S = normalizeState(clean, Date.now())
     expect(S.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(S.workouts[0].entries[0].sets[0]).toEqual({ w: 40, r: 5, done: true, phase: 'warmup' })
+    expect(S.workouts[0].entries[0].sets[0]).toEqual({ weight: 40, r: 5, done: true, phase: 'warmup' })
     expect(S.effort).toBe('rir')
     expect(S).not.toHaveProperty('showRir')
   })
@@ -142,38 +142,38 @@ describe('the 1 → 2 step: old set keys and the dead exWeights cache', () => {
   const v1 = () => ({
     schemaVersion: 1,
     unit: 'kg',
-    exWeights: { '0025': { w: 100, d: '2026-01-01' } },
+    exWeights: { '0025': { weight: 100, date: '2026-01-01' } },
     workouts: [{
-      id: 'w1', d: '2026-01-02', start: 2,
-      entries: [{ id: '0025', sets: [{ w: 60, reps: 8, done: true }, { w: 0, seconds: 45, done: true }] }],
+      id: 'w1', date: '2026-01-02', start: 2,
+      entries: [{ id: '0025', sets: [{ weight: 60, reps: 8, done: true }, { weight: 0, seconds: 45, done: true }] }],
     }],
-    active: { id: 'a1', d: '2026-01-03', start: 3, entries: [{ id: '0025', sets: [{ w: 60, reps: 5 }] }] },
+    active: { id: 'a1', date: '2026-01-03', start: 3, entries: [{ id: '0025', sets: [{ weight: 60, reps: 5 }] }] },
     routines: [],
   })
 
   it('renames reps to r and seconds to sec in finished Workouts and the Active workout, values untouched', () => {
     const out = admit(v1())
     expect(out.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(out.workouts[0].entries[0].sets).toEqual([{ w: 60, r: 8, done: true }, { w: 0, sec: 45, done: true }])
-    expect(out.active.entries[0].sets[0]).toMatchObject({ w: 60, r: 5 })
+    expect(out.workouts[0].entries[0].sets).toEqual([{ weight: 60, r: 8, done: true }, { weight: 0, sec: 45, done: true }])
+    expect(out.active.entries[0].sets[0]).toMatchObject({ weight: 60, r: 5 })
     expect(out.active.entries[0].sets[0]).not.toHaveProperty('reps')
   })
 
   it('keeps the current key when a row carries both', () => {
     const raw = v1()
-    raw.workouts[0].entries[0].sets = [{ w: 60, r: 10, reps: 8 }, { w: 0, sec: 50, seconds: 45 }]
-    expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ w: 60, r: 10 }, { w: 0, sec: 50 }])
+    raw.workouts[0].entries[0].sets = [{ weight: 60, r: 10, reps: 8 }, { weight: 0, sec: 50, seconds: 45 }]
+    expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ weight: 60, r: 10 }, { weight: 0, sec: 50 }])
   })
 
   it('takes the old value when the current key is null, as the old read did', () => {
     const raw = v1()
-    raw.workouts[0].entries[0].sets = [{ w: 60, r: null, reps: 8 }, { w: 0, sec: null, seconds: 45 }]
-    expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ w: 60, r: 8 }, { w: 0, sec: 45 }])
+    raw.workouts[0].entries[0].sets = [{ weight: 60, r: null, reps: 8 }, { weight: 0, sec: null, seconds: 45 }]
+    expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ weight: 60, r: 8 }, { weight: 0, sec: 45 }])
   })
 
   it('leaves a Profile with no old keys as the same objects', () => {
     const raw = { ...v1(), schemaVersion: 1, exWeights: undefined }
-    raw.workouts[0].entries[0].sets = [{ w: 60, r: 8 }]
+    raw.workouts[0].entries[0].sets = [{ weight: 60, r: 8 }]
     delete raw.active
     const out = admit(raw)
     expect(out.workouts[0].entries[0].sets).toBe(raw.workouts[0].entries[0].sets)
@@ -189,12 +189,12 @@ describe('the 1 → 2 step: old set keys and the dead exWeights cache', () => {
     const raw = { ...v1(), showRir: false }
     delete raw.schemaVersion
     const out = admit(raw)
-    expect(out.workouts[0].entries[0].sets[0]).toEqual({ w: 60, r: 8, done: true })
+    expect(out.workouts[0].entries[0].sets[0]).toEqual({ weight: 60, r: 8, done: true })
     expect(out).not.toHaveProperty('exWeights')
   })
 
   it('drops exWeights from a Profile with a clashing custom exercise id', () => {
-    const out = admit({ ...v1(), customEx: [{ id: '0025', n: 'Mine', bp: 'chest', eq: 'custom', custom: true }] })
+    const out = admit({ ...v1(), customEx: [{ id: '0025', name: 'Mine', bodyPart: 'chest', eq: 'custom', custom: true }] })
     expect(out.customEx[0].id).not.toBe('0025')
     expect(out).not.toHaveProperty('exWeights')
   })

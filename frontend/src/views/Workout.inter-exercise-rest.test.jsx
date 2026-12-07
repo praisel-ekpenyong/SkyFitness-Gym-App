@@ -35,8 +35,8 @@ function click(button) {
 
 function setupAndCompleteFirstExercise() {
   view = renderWorkoutApp([
-    entry('1001', [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: false }]),
-    entry('1002', [{ w: 50, r: 5, done: false }]),
+    entry('1001', [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: false }]),
+    entry('1002', [{ weight: 50, r: 5, done: false }]),
   ])
 
   click(view.container.querySelectorAll('[role="checkbox"]')[1])
@@ -67,8 +67,8 @@ describe('inter-exercise auto-rest for solo exercises', () => {
     expect(next).toBeTruthy()
     expect(next.textContent).toMatch(/^Next: /)
     const name = next.querySelector('.capitalize')
-    expect(name?.textContent).toBe(catalogueOf([]).get('1002').n)
-    expect(next.textContent).toBe(`Next: ${catalogueOf([]).get('1002').n}`)
+    expect(name?.textContent).toBe(catalogueOf([]).get('1002').name)
+    expect(next.textContent).toBe(`Next: ${catalogueOf([]).get('1002').name}`)
     expect(position()).toBe('1 / 2')
 
     click(next)
@@ -82,7 +82,7 @@ describe('inter-exercise auto-rest for solo exercises', () => {
 
   it('performing the final set of the session last exercise suppresses rest, stops running rest, and opens workout complete sheet', () => {
     view = renderWorkoutApp([
-      entry('1001', [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: false }]),
+      entry('1001', [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: false }]),
       {
         ...entry('cardio-last', [{ min: 10, speed: 5, done: false }]),
         target: { mode: 'cardio', min: 10, speed: 5 },

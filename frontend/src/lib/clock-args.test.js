@@ -26,7 +26,7 @@ describe('clock arguments fail loudly', () => {
     })
   }
   it('trainedWeeks takes the clock before the window size', () => {
-    expect(trainedWeeks({ workouts: [{ d: '2026-01-05' }] }, new Date(2026, 0, 6).getTime(), 1)).toBe(1)
+    expect(trainedWeeks({ workouts: [{ date: '2026-01-05' }] }, new Date(2026, 0, 6).getTime(), 1)).toBe(1)
   })
   it('assertClock names the parameter', () => {
     expect(() => assertClock(undefined, 'end')).toThrow(/end/)

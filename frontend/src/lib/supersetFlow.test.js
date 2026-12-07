@@ -6,28 +6,28 @@ describe('pairAdjacent / unpairSuperset', () => {
     const entries = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
     const paired = pairAdjacent(entries, 1, 2)
 
-    expect(paired[1].sg).toBe('sg-1-2')
-    expect(paired[2].sg).toBe('sg-1-2')
-    expect(paired[0].sg).toBeUndefined()
+    expect(paired[1].group).toBe('sg-1-2')
+    expect(paired[2].group).toBe('sg-1-2')
+    expect(paired[0].group).toBeUndefined()
     expect(entries).toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }])
     expect(supersetGroups(paired)).toEqual([[0], [1, 2]])
   })
 
   it('reuses the existing group id when one member is already paired', () => {
-    const entries = [{ id: 'a', sg: 'sg-0-1' }, { id: 'b', sg: 'sg-0-1' }, { id: 'c' }]
+    const entries = [{ id: 'a', group: 'sg-0-1' }, { id: 'b', group: 'sg-0-1' }, { id: 'c' }]
     const paired = pairAdjacent(entries, 1, 2)
 
-    expect(paired.map(e => e.sg)).toEqual(['sg-0-1', 'sg-0-1', 'sg-0-1'])
+    expect(paired.map(e => e.group)).toEqual(['sg-0-1', 'sg-0-1', 'sg-0-1'])
   })
 
   it('unpairs one entry and prunes partners left without an adjacent mate', () => {
     const entries = [
-      { id: 'a', sg: 'sg-0-2' }, { id: 'b', sg: 'sg-0-2' }, { id: 'c', sg: 'sg-0-2' }
+      { id: 'a', group: 'sg-0-2' }, { id: 'b', group: 'sg-0-2' }, { id: 'c', group: 'sg-0-2' }
     ]
     const unpaired = unpairSuperset(entries, 1)
 
-    expect(unpaired.every(e => e.sg === undefined)).toBe(true)
-    expect(entries.map(e => e.sg)).toEqual(['sg-0-2', 'sg-0-2', 'sg-0-2'])
+    expect(unpaired.every(e => e.group === undefined)).toBe(true)
+    expect(entries.map(e => e.group)).toEqual(['sg-0-2', 'sg-0-2', 'sg-0-2'])
   })
 
   it('rejects a non-adjacent pairing request', () => {

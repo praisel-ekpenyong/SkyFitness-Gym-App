@@ -17,12 +17,12 @@ function installWorkout(ageMs) {
     ...DEF,
     workouts: [{
       id: 'band-check',
-      d: isoOf(new Date(start)),
+      date: isoOf(new Date(start)),
       start,
       unit: 'kg',
       entries: [{
         id: '1254',
-        sets: [{ done: true, w: 80, r: 8, rir: 2, unit: 'kg' }],
+        sets: [{ done: true, weight: 80, r: 8, rir: 2, unit: 'kg' }],
       }],
     }],
   }, now)

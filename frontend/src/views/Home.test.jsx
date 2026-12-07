@@ -196,11 +196,11 @@ describe('Home recovery map', () => {
       s.bodyweight = []
       s.workouts = [{
         id: 'w-bench',
-        d: todayISO(),
+        date: todayISO(),
         start,
         entries: [{
           id: '0025',
-          sets: Array.from({ length: 6 }, () => ({ done: true, w: 100, r: 5 })),
+          sets: Array.from({ length: 6 }, () => ({ done: true, weight: 100, r: 5 })),
         }],
       }]
     })
@@ -218,11 +218,11 @@ describe('Home recovery map', () => {
         s.bodyweight = []
         s.workouts = [{
           id: 'w-bench',
-          d: todayISO(),
+          date: todayISO(),
           start: Date.now(),
           entries: [{
             id: '0025',
-            sets: Array.from({ length: 6 }, () => ({ done: true, w: 100, r: 5 })),
+            sets: Array.from({ length: 6 }, () => ({ done: true, weight: 100, r: 5 })),
           }],
         }]
       })
@@ -294,7 +294,7 @@ describe('Home declarative weekly progress card (non-gamified PRODUCT.md voice)'
       s.routines = [routine]
       s.week = { [wd]: routine.id, [(wd + 2) % 7]: routine.id }
       s.dayPlan = {}
-      s.workouts = [{ d: today, name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, w: 60, r: 5 }] }] }]
+      s.workouts = [{ date: today, name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] }]
       s.active = null
       s.bodyweight = []
     })
@@ -321,7 +321,7 @@ describe('Home declarative weekly progress card (non-gamified PRODUCT.md voice)'
       return isoOf(d)
     }
     const workouts = [0, 1, 2, 3].map(n => ({
-      id: `w-${n}`, d: weeksAgo(n), name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, w: 60, r: 5 }] }],
+      id: `w-${n}`, date: weeksAgo(n), name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }],
     }))
     useStore.getState().update(s => {
       s.routines = [routine]
@@ -344,7 +344,7 @@ describe('Home declarative weekly progress card (non-gamified PRODUCT.md voice)'
     try {
       vi.setSystemTime(new Date(2026, 5, 28, 20))
       useStore.getState().update(s => {
-        s.workouts = [{ id: 'w1', d: '2026-06-15', name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, w: 60, r: 5 }] }] }]
+        s.workouts = [{ id: 'w1', date: '2026-06-15', name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] }]
       })
       await act(async () => { root.render(<Home />) })
       expect(container.querySelector('.wp-streak').textContent.trim()).toBe('1-week streak')
@@ -382,7 +382,7 @@ describe('Home declarative weekly progress card (non-gamified PRODUCT.md voice)'
       s.week = {}
       s.workouts = []
       s.active = null
-      s.bodyweight = [{ d: '2026-11-01', w: 83, t: 1 }, { d: '2026-11-07', w: 82.8, t: 2 }]
+      s.bodyweight = [{ date: '2026-11-01', weight: 83, t: 1 }, { date: '2026-11-07', weight: 82.8, t: 2 }]
     })
 
     await act(async () => { root.render(<Home />) })

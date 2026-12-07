@@ -9,6 +9,7 @@ import { sanitizeUnit, targetIn, profileUnit } from './units.js'
 import { actRoutine } from './routines.js'
 import { customExRecord } from './custom-ex-record.js'
 import { supersetGroups } from './supersetFlow.js'
+import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRoutines } from './profile/keys.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Routine} Routine */
@@ -37,7 +38,7 @@ function cleanEx(e, catalogue) {
   const rest = ownRest(o)
   if (rest != null) o.rest = rest
   else delete o.rest
-  if (!o.sg) delete o.sg
+  if (!o.group) delete o.group
   const notes = cleanNote(o.notes)
   if (notes) o.notes = notes
   else delete o.notes
@@ -61,7 +62,10 @@ export function buildPlanBundle(S, name) {
   /** @type {Record<string, string>} */
   const week = {}
   WEEK_ORDER.forEach(d => { if (S.week?.[d]) week[d] = S.week[d] })
-  return { sky_plan: PLAN_FMT, exported: todayISO(), name: name || '', unit: sanitizeUnit(S.unit), week, routines, customEx }
+  return {
+    sky_plan: PLAN_FMT, exported: todayISO(), name: name || '', unit: sanitizeUnit(S.unit), week,
+    routines: toStoredRoutines(routines), customEx: toStoredExercises(customEx),
+  }
 }
 
 /**
@@ -76,11 +80,11 @@ export function parsePlan(raw, catalogue) {
     throw new Error(t('this isn’t a Sky plan file'))
   }
   /** @type {CustomExercise[]} */
-  const customEx = (Array.isArray(data.customEx) ? data.customEx : []).filter((/** @type {CustomExercise} */ c) => c && c.id)
+  const customEx = toInMemoryExercises((Array.isArray(data.customEx) ? data.customEx : []).filter((/** @type {CustomExercise} */ c) => c && c.id))
   const known = new Set(customEx.map(c => c.id))
   let dropped = 0
   /** @type {Routine[]} */
-  const routines = data.routines.filter((/** @type {Routine} */ r) => r && Array.isArray(r.ex)).map((/** @type {Routine & { emoji?: string }} */ r) => {
+  const routines = toInMemoryRoutines(data.routines).filter((/** @type {Routine} */ r) => r && Array.isArray(r.ex)).map((/** @type {Routine & { emoji?: string }} */ r) => {
     const { emoji, ...rest } = r
     const icon = r.icon ?? emoji
     return {
@@ -121,7 +125,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
   /** @type {Record<string, string>} */
   const exIdMap = {}
   bundle.customEx.forEach(c => {
-    const same = s.customEx.find(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
+    const same = s.customEx.find(x => (x.name || '').toLowerCase() === (c.name || '').toLowerCase() && x.bodyPart === c.bodyPart)
     if (same) { exIdMap[c.id] = same.id; return }
     const nid = uid()
     exIdMap[c.id] = nid
@@ -134,7 +138,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
       const target = targetIn(e, fileUnit, unit)
       const id = (e.id && exIdMap[e.id]) || e.id || ''
       const withId = { ...target, id }
-      return { ...cleanTarget(withId, plannedMode(withId, catalogue), catalogue, r), id, ...(target.sg ? { sg: target.sg } : {}) }
+      return { ...cleanTarget(withId, plannedMode(withId, catalogue), catalogue, r), id, ...(target.group ? { group: target.group } : {}) }
     })
     const { result } = actRoutine(s, { type: 'import', routine: { name: r.name || t('Shared routine'), icon: r.icon ?? r.emoji, prog: r.prog, ex } })
     if (result?.id) ridMap[r.id] = result.id
@@ -177,8 +181,8 @@ export function planPrintData(S, owner) {
       const e = r.ex[i]
       const ex = catalogue.get(e.id)
       return {
-        name: ex ? ex.n : t('Unknown exercise'),
-        part: ex && ex.bp && ex.bp !== 'cardio' ? ex.bp : '',
+        name: ex ? ex.name : t('Unknown exercise'),
+        part: ex && ex.bodyPart && ex.bodyPart !== 'cardio' ? ex.bodyPart : '',
         line: exLine(e, unit, catalogue)
       }
     }))

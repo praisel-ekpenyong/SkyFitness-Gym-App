@@ -34,8 +34,8 @@ afterEach(async () => {
 describe('ExConfig and exConfigSheet onReplace support', () => {
   const sampleEx = {
     id: '0001',
-    n: '3/4 sit-up',
-    bp: 'waist',
+    name: '3/4 sit-up',
+    bodyPart: 'waist',
     tg: 'abs',
     eq: 'body weight',
   }
@@ -178,16 +178,16 @@ describe('ExConfig and exConfigSheet onReplace support', () => {
 describe('ExConfig notes and cues', () => {
   const sampleEx = {
     id: '0001',
-    n: '3/4 sit-up',
-    bp: 'waist',
+    name: '3/4 sit-up',
+    bodyPart: 'waist',
     tg: 'abs',
     eq: 'body weight',
   }
 
   const cardioEx = {
     id: 'c1',
-    n: 'Treadmill',
-    bp: 'cardio',
+    name: 'Treadmill',
+    bodyPart: 'cardio',
     tg: 'cardio',
     eq: 'machine',
   }
@@ -428,9 +428,9 @@ describe('ExConfig notes and cues', () => {
 
 
 
-const bench = { id: '0025', n: 'barbell bench press', bp: 'chest', tg: 'pectorals', eq: 'barbell' }
-const pushUp = { id: '0662', n: 'push-up', bp: 'chest', tg: 'pectorals', eq: 'body weight' }
-const steps = { id: '3672', n: 'back and forth step', bp: 'cardio', tg: 'cardio', eq: 'body weight' }
+const bench = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
+const pushUp = { id: '0662', name: 'push-up', bodyPart: 'chest', tg: 'pectorals', eq: 'body weight' }
+const steps = { id: '3672', name: 'back and forth step', bodyPart: 'cardio', tg: 'cardio', eq: 'body weight' }
 
 describe('ExConfig Rest duration', () => {
   const restRow = () => within(container).getByRole('button', { name: /^Rest duration/ })
@@ -752,7 +752,7 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
 })
 
 describe('Remove from routine confirms', () => {
-  const sampleEx = { id: '0001', n: '3/4 sit-up', bp: 'waist', tg: 'abs', eq: 'body weight' }
+  const sampleEx = { id: '0001', name: '3/4 sit-up', bodyPart: 'waist', tg: 'abs', eq: 'body weight' }
 
   it('leaves the routine in place until the danger confirm, then removes and closes', async () => {
     const onDelete = vi.fn()

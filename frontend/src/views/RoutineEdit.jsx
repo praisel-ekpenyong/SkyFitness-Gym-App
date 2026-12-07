@@ -96,7 +96,7 @@ export default function RoutineEdit() {
         }}>
           <Thumb ex={ex} />
           <div className="grow">
-            <div className="tt capitalize">{ex.n}</div>
+            <div className="tt capitalize">{ex.name}</div>
             <div className="ss">{exLine(item, S.unit, catalogue)}</div>
             {item.hasNote && <div className="small dim rt-note"><Icon name="clipboard" size={13} /><span>{item.notes}</span></div>}
           </div>

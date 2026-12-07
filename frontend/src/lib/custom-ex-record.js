@@ -6,7 +6,7 @@
  * import all go through it. `tg` and `desc` keep whatever the draft gives
  * (an empty string stays), except with `dropEmpty`, which Plan files use to
  * leave empty ones out.
- * @param {{ id: string, n: string, bp: string, tg?: string, sm?: string[] | string | null, desc?: string, eq?: string }} draft
+ * @param {{ id: string, name: string, bodyPart: string, tg?: string, sm?: string[] | string | null, desc?: string, eq?: string }} draft
  * @param {{ dropEmpty?: boolean }} [opts]
  * @returns {CustomExercise}
  */
@@ -15,8 +15,8 @@ export function customExRecord(draft, { dropEmpty = false } = {}) {
   const sm = draft.sm == null || draft.sm === '' ? null : Array.isArray(draft.sm) ? draft.sm : [draft.sm]
   return {
     id: draft.id,
-    n: draft.n,
-    bp: draft.bp,
+    name: draft.name,
+    bodyPart: draft.bodyPart,
     ...(keep(draft.tg) ? { tg: draft.tg } : {}),
     ...(sm ? { sm } : {}),
     ...(keep(draft.desc) ? { desc: draft.desc } : {}),

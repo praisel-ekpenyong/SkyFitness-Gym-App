@@ -8,20 +8,20 @@ import { catalogueOf } from './catalogue.js'
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 6, 1, 12)
 
-const SQUAT = { id: '0043', n: 'barbell full squat', bp: 'upper legs', eq: 'barbell', tg: 'glutes', mg: 'quadriceps', sm: [] }
-const BENCH_NOT_GRADED = { id: 'lift', n: 'Cable fly', bp: 'chest', tg: 'pectorals', sm: [], eq: 'cable' }
+const SQUAT = { id: '0043', name: 'barbell full squat', bodyPart: 'upper legs', eq: 'barbell', tg: 'glutes', mg: 'quadriceps', sm: [] }
+const BENCH_NOT_GRADED = { id: 'lift', name: 'Cable fly', bodyPart: 'chest', tg: 'pectorals', sm: [], eq: 'cable' }
 const catalogue = catalogueOf([SQUAT, BENCH_NOT_GRADED])
 
 const isoAgo = ageDays => isoOf(new Date(NOW - ageDays * DAY))
 const session = (id, ageDays, sets, extra = {}) => ({
   id: `w-${id}-${ageDays}`,
-  d: isoAgo(ageDays),
+  date: isoAgo(ageDays),
   start: NOW - ageDays * DAY,
   entries: [{ id, sets }],
   ...extra,
 })
-const single = (w, extra = {}) => ({ done: true, w, r: 1, ...extra })
-const weighIn = (ageDays, w) => ({ d: isoAgo(ageDays), w })
+const single = (w, extra = {}) => ({ done: true, weight: w, r: 1, ...extra })
+const weighIn = (ageDays, w) => ({ date: isoAgo(ageDays), weight: w })
 const profile = (over = {}) => ({
   unit: 'kg',
   sex: 'male',
@@ -201,10 +201,10 @@ describe('strength levels: read from the Training log', () => {
     const S = profile({
       bodyweight: [],
       workouts: [{
-        ...session(SQUAT.id, 10, [{ done: true, w: 100, r: 5 }], { bw: 80 }),
+        ...session(SQUAT.id, 10, [{ done: true, weight: 100, r: 5 }], { bw: 80 }),
         entries: [
-          { id: SQUAT.id, sets: [{ done: true, w: 100, r: 5 }] },
-          { id: '1461', sets: [{ done: true, w: 225, r: 3, unit: 'lb' }] },
+          { id: SQUAT.id, sets: [{ done: true, weight: 100, r: 5 }] },
+          { id: '1461', sets: [{ done: true, weight: 225, r: 3, unit: 'lb' }] },
         ],
       }],
     })
@@ -232,7 +232,7 @@ describe('strength levels: exercise stats', () => {
   })
 
   it('shows the squat level on any squat catalogue id', () => {
-    const HIGH_BAR = { ...SQUAT, id: '1461', n: 'barbell high bar squat' }
+    const HIGH_BAR = { ...SQUAT, id: '1461', name: 'barbell high bar squat' }
     const squatCatalogue = catalogueOf([HIGH_BAR, SQUAT, BENCH_NOT_GRADED])
     const S = profile({ workouts: [session(HIGH_BAR.id, 10, [single(120)], { bw: 80 })] })
     const stats = selectExerciseStats(S, HIGH_BAR.id, { now: NOW, catalogue: squatCatalogue })

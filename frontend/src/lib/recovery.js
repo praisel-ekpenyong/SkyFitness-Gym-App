@@ -178,7 +178,7 @@ function hasNumericField(obj, key) {
 function bodyweightConfigured(ex, catalogue, entry, set, workout, opts = {}) {
   const configured = bodyweightTarget(entry)
   if (configured !== null) return configured
-  const added = kgOf(set?.w, unitOf(set, entry?.target, entry, workout, opts))
+  const added = kgOf(set?.weight, unitOf(set, entry?.target, entry, workout, opts))
   const hasBodyweightContext = numeric(workout?.bw) !== null
     || hasNumericField(workout, 'bodyweight')
     || numeric(opts.bodyweightKg) !== null
@@ -198,7 +198,7 @@ function bodyweightConfigured(ex, catalogue, entry, set, workout, opts = {}) {
  */
 function loadKgFor(ex, catalogue, entry, set, workout, opts = {}) {
   const setUnit = unitOf(set, entry?.target, entry, workout, opts)
-  const addedKg = kgOf(set?.w, setUnit)
+  const addedKg = kgOf(set?.weight, setUnit)
   const loadUnit = hasUnitStamp(set, entry?.target, entry) ? setUnit : undefined
   return bodyweightConfigured(ex, catalogue, entry, set, workout, opts)
     ? bodyweightKgFor(workout, opts, loadUnit) + addedKg

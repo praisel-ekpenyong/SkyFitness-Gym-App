@@ -41,72 +41,72 @@ describe('normalizeState (admit)', () => {
   it('upgrades a legacy warm-up flag to the phase shape without touching values', () => {
     const raw = {
       unit: 'lb',
-      topW: { '0025': { w: 100 } },
+      topW: { '0025': { weight: 100 } },
       asked: true,
       workouts: [{
-        id: 'w1', d: '2026-01-02', start: 2,
+        id: 'w1', date: '2026-01-02', start: 2,
         entries: [{
           id: '0025', topW: 100, asked: true,
           sets: [
-            { warmup: true, w: 40, r: 5, done: true, topW: 55, asked: true },
-            { w: 60, r: 5, done: true },
+            { warmup: true, weight: 40, r: 5, done: true, topW: 55, asked: true },
+            { weight: 60, r: 5, done: true },
           ],
         }],
       }],
     }
     const out = admit(raw)
     expect(out.workouts[0].entries[0].sets).toEqual([
-      { w: 40, r: 5, done: true, topW: 55, asked: true, phase: 'warmup' },
-      { w: 60, r: 5, done: true },
+      { weight: 40, r: 5, done: true, topW: 55, asked: true, phase: 'warmup' },
+      { weight: 60, r: 5, done: true },
     ])
     expect(out.unit).toBe('lb')
-    expect(out.topW).toEqual({ '0025': { w: 100 } })
+    expect(out.topW).toEqual({ '0025': { weight: 100 } })
     expect(out.asked).toBe(true)
     expect(out.workouts[0].entries[0].topW).toBe(100)
     expect(out.workouts[0].entries[0].asked).toBe(true)
-    expect(raw.workouts[0].entries[0].sets[0]).toEqual({ warmup: true, w: 40, r: 5, done: true, topW: 55, asked: true })
+    expect(raw.workouts[0].entries[0].sets[0]).toEqual({ warmup: true, weight: 40, r: 5, done: true, topW: 55, asked: true })
   })
 
   it('keeps an explicit phase authoritative and still drops the legacy flag', () => {
-    const out = admit({ workouts: [{ d: '2026-01-01', start: 1, entries: [{ id: 'e', sets: [{ phase: 'work', warmup: true, w: 60 }] }] }] })
-    expect(out.workouts[0].entries[0].sets[0]).toEqual({ phase: 'work', w: 60 })
+    const out = admit({ workouts: [{ date: '2026-01-01', start: 1, entries: [{ id: 'e', sets: [{ phase: 'work', warmup: true, weight: 60 }] }] }] })
+    expect(out.workouts[0].entries[0].sets[0]).toEqual({ phase: 'work', weight: 60 })
   })
 
   it('upgrades the Active workout too', () => {
-    const out = admit({ active: { id: 'a1', d: '2026-01-01', entries: [{ id: 'e', sets: [{ warmup: true, w: 20 }] }] } })
+    const out = admit({ active: { id: 'a1', date: '2026-01-01', entries: [{ id: 'e', sets: [{ warmup: true, weight: 20 }] }] } })
     const set = out.active.entries[0].sets[0]
     expect(set.phase).toBe('warmup')
-    expect(set.w).toBe(20)
+    expect(set.weight).toBe(20)
     expect(set.id).toEqual(expect.any(String))
     expect(admit(out).active.entries[0].sets[0]).toEqual(set)
   })
 
   it('stamps missing ids on the Active session and Routine rows, and leaves finished Workouts as stored', () => {
     const raw = {
-      active: { id: 'a1', entries: [{ id: 'e', sets: [{ w: 40, r: 5, done: false }, { id: 'keep', w: 50, r: 5, done: false }] }] },
+      active: { id: 'a1', entries: [{ id: 'e', sets: [{ weight: 40, r: 5, done: false }, { id: 'keep', weight: 50, r: 5, done: false }] }] },
       routines: [{ id: 'r1', ex: [{ id: '0025', sets: 3 }, { id: '0026', sets: 2, rowId: 'row-keep' }] }],
-      workouts: [{ id: 'w1', d: '2026-01-02', start: 2, entries: [{ id: 'e', sets: [{ w: 60, r: 5, done: true }] }] }],
+      workouts: [{ id: 'w1', date: '2026-01-02', start: 2, entries: [{ id: 'e', sets: [{ weight: 60, r: 5, done: true }] }] }],
     }
     const out = admit(raw)
-    expect(out.active.entries[0].sets[0].w).toBe(40)
+    expect(out.active.entries[0].sets[0].weight).toBe(40)
     expect(out.active.entries[0].sets[0].id).toEqual(expect.any(String))
-    expect(out.active.entries[0].sets[1]).toEqual({ id: 'keep', w: 50, r: 5, done: false })
+    expect(out.active.entries[0].sets[1]).toEqual({ id: 'keep', weight: 50, r: 5, done: false })
     expect(out.routines[0].ex[0].sets).toBe(3)
     expect(out.routines[0].ex[0].rowId).toEqual(expect.any(String))
     expect(out.routines[0].ex[1].rowId).toBe('row-keep')
-    expect(out.workouts[0].entries[0].sets).toEqual([{ w: 60, r: 5, done: true }])
+    expect(out.workouts[0].entries[0].sets).toEqual([{ weight: 60, r: 5, done: true }])
     const again = admit(out)
     expect(again.active.entries[0].sets[0].id).toBe(out.active.entries[0].sets[0].id)
     expect(again.routines[0].ex[0].rowId).toBe(out.routines[0].ex[0].rowId)
-    expect(raw.active.entries[0].sets[0]).toEqual({ w: 40, r: 5, done: false })
+    expect(raw.active.entries[0].sets[0]).toEqual({ weight: 40, r: 5, done: false })
     expect(raw.routines[0].ex[0]).toEqual({ id: '0025', sets: 3 })
   })
 
   it('is idempotent', () => {
     const raw = {
       showRir: true, unit: 'kg', workouts: [{
-        d: '2026-01-02', start: 2,
-        entries: [{ id: 'e', sets: [{ warmup: true, w: 40, r: 5, done: true }] }],
+        date: '2026-01-02', start: 2,
+        entries: [{ id: 'e', sets: [{ warmup: true, weight: 40, r: 5, done: true }] }],
       }],
     }
     const once = admit(raw)

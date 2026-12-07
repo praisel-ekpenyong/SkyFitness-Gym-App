@@ -24,7 +24,7 @@ import { catalogueOfProfile } from './catalogue.js'
  * @typedef {Object} ProspectiveReading
  * @property {string} id - Exercise id. Not an Entry key: a Workout can hold an exercise twice.
  * @property {Entry} entry - The Entry in the canonical Workout.
- * @property {string} d - The canonical Workout's day key.
+ * @property {string} date - The canonical Workout's day key.
  * @property {string | null} routineId - The canonical Workout's Routine id, the cue's policy source.
  * @property {Prescription} prescription - The one Progression judgement.
  * @property {PrescriptionRecord | null} prescriptionRecord - The frozen record the boundary would write next.
@@ -67,7 +67,7 @@ function freezePrescriptionRecord(prescription) {
 
 /** @type {ActiveWorkout} */
 const EMPTY_ACTIVE = {
-  id: 'prospective-prescription', d: '', start: 0, routineId: null, name: '', bw: null,
+  id: 'prospective-prescription', date: '', start: 0, routineId: null, name: '', bw: null,
   unit: 'kg', cur: 0, entries: []
 }
 
@@ -97,7 +97,7 @@ function freezeEntryPrescriptionRecord(entry) {
 function standInWorkout(active, S) {
   return {
     id: active.id,
-    d: active.d,
+    date: active.date,
     start: active.start,
     end: UNKNOWN_END,
     routineId: active.routineId,
@@ -141,7 +141,7 @@ function readingFor(entry, finished, workout, routine, unit, slot) {
   return {
     id: entry.id,
     entry,
-    d: workout.d,
+    date: workout.date,
     routineId: workout.routineId,
     prescription,
     step,

@@ -102,7 +102,7 @@ describe('Ticket 03 — Library and Picker filters plus Exercise Detail presenta
     fireEvent.click(chipIn(container, 'Upper back'))
     expect(within(tileNamed(container, 'alternate lateral pulldown')).getByText(/Secondary: Upper back/)).toBeTruthy()
 
-    const custom = { id: 'c-test-latsec', n: 'Custom Row to Lats', bp: 'back', tg: 'upper-back', sm: ['lats'], eq: 'custom', custom: true }
+    const custom = { id: 'c-test-latsec', name: 'Custom Row to Lats', bodyPart: 'back', tg: 'upper-back', sm: ['lats'], eq: 'custom', custom: true }
     await act(async () => { useStore.getState().update(s => { s.customEx.push(custom) }) })
     fireEvent.click(chipIn(container, 'Lats'))
     expect(within(tileNamed(container, 'Custom Row to Lats')).getByText(/Secondary: Lats/)).toBeTruthy()
@@ -177,11 +177,11 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
     fireEvent.click(upperSec)
     const saveBtn = within(container).getByRole('button', { name: /Create exercise/ })
     fireEvent.click(saveBtn)
-    const created = useStore.getState().S.customEx.find(c => c.n === 'My Lat Pull Machine')
+    const created = useStore.getState().S.customEx.find(c => c.name === 'My Lat Pull Machine')
     expect(created).toBeTruthy()
     expect(created.tg).toBe('lats')
     expect(created.sm).toEqual(['upper-back'])
-    expect(created.bp).toBe('back')
+    expect(created.bodyPart).toBe('back')
     await act(async () => { root.unmount() })
     container.innerHTML = ''
     root = createRoot(container)
@@ -203,14 +203,14 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
     fireEvent.click(latsSec)
     const saveBtn = within(container).getByRole('button', { name: /Create exercise/ })
     fireEvent.click(saveBtn)
-    const created = useStore.getState().S.customEx.find(c => c.n === 'My Row Machine')
+    const created = useStore.getState().S.customEx.find(c => c.name === 'My Row Machine')
     expect(created.tg).toBe('upper-back')
     expect(created.sm).toEqual(['lats'])
-    expect(created.bp).toBe('back')
+    expect(created.bodyPart).toBe('back')
   })
 
   it('legacy custom with only bp:back resolves via 3-way fallback and appears under both filters', async () => {
-    const legacy = { id: 'c-legacy-back', n: 'Old Back Lift', bp: 'back', eq: 'custom', custom: true }
+    const legacy = { id: 'c-legacy-back', name: 'Old Back Lift', bodyPart: 'back', eq: 'custom', custom: true }
     useStore.getState().update(s => { s.customEx = [legacy] })
     expect(primaryMuscleOf(liveEx('c-legacy-back'))).toBe('lats')
     expect(secondaryMusclesOf(liveEx('c-legacy-back'))).toEqual(['upper-back', 'lower-back'])
@@ -225,7 +225,7 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
   })
 
   it('full profile export preserves tg/sm with lats; plan import accepts lats slug and derives bp', async () => {
-    const custom = { id: 'c-lats-1', n: 'Lat Machine Custom', bp: 'back', tg: 'lats', sm: ['upper-back'], eq: 'custom', custom: true }
+    const custom = { id: 'c-lats-1', name: 'Lat Machine Custom', bodyPart: 'back', tg: 'lats', sm: ['upper-back'], eq: 'custom', custom: true }
     const routine = { id: 'r1', name: 'Back Day', icon: '💪', ex: [{ id: 'c-lats-1', sets: 3, reps: 10 }] }
     useStore.getState().update(s => { s.customEx = [custom]; s.routines = [routine] })
     const exported = JSON.parse(JSON.stringify(useStore.getState().S))
@@ -253,12 +253,12 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
 describe('Ticket 05 — Stats Muscle Balance integration', () => {
   it('derives separate effective-sets buckets for lats and upper-back via loadOf and shades via levelsOf', async () => {
     const latW = logged({
-      id: 'w-lat', d: '2026-08-20', start: Date.now() - 86400000, routineId: null, name: 'Lat Day', bw: 80,
-      entries: [{ id: '0007', sets: [{ done: true, w: 50, r: 10 }, { done: true, w: 50, r: 10 }] }]
+      id: 'w-lat', date: '2026-08-20', start: Date.now() - 86400000, routineId: null, name: 'Lat Day', bw: 80,
+      entries: [{ id: '0007', sets: [{ done: true, weight: 50, r: 10 }, { done: true, weight: 50, r: 10 }] }]
     })
     const rowW = logged({
-      id: 'w-row', d: '2026-08-21', start: Date.now() - 3600000, routineId: null, name: 'Row Day', bw: 80,
-      entries: [{ id: '0027', sets: [{ done: true, w: 60, r: 10 }, { done: true, w: 60, r: 10 }] }]
+      id: 'w-row', date: '2026-08-21', start: Date.now() - 3600000, routineId: null, name: 'Row Day', bw: 80,
+      entries: [{ id: '0027', sets: [{ done: true, weight: 60, r: 10 }, { done: true, weight: 60, r: 10 }] }]
     })
     const latLoad = loadOfWorkouts([latW], builtIns, null)
     expect(latLoad.lats).toBeCloseTo(2, 5)
@@ -280,10 +280,10 @@ describe('Ticket 05 — Stats Muscle Balance integration', () => {
 
   it('historic workouts reinterpret live under new split (no migration) - long-term balance reflects precise model', () => {
     const histW = {
-      id: 'w-hist', d: '2026-01-01', start: Date.UTC(2026, 0, 1, 10), unit: 'kg',
-      entries: [{ id: 'c-legacy-hist', sets: [{ done: true, w: 50, r: 10 }, { done: true, w: 50, r: 10 }] }],
+      id: 'w-hist', date: '2026-01-01', start: Date.UTC(2026, 0, 1, 10), unit: 'kg',
+      entries: [{ id: 'c-legacy-hist', sets: [{ done: true, weight: 50, r: 10 }, { done: true, weight: 50, r: 10 }] }],
     }
-    useStore.getState().update(s => { s.customEx = [{ id: 'c-legacy-hist', n: 'Old Back Lift Hist', bp: 'back', eq: 'custom', custom: true }] })
+    useStore.getState().update(s => { s.customEx = [{ id: 'c-legacy-hist', name: 'Old Back Lift Hist', bodyPart: 'back', eq: 'custom', custom: true }] })
     const load = loadOfWorkouts([histW], catalogueOf(useStore.getState().S.customEx), null)
     expect(load.lats).toBeCloseTo(1.0, 5)
     expect(load['upper-back']).toBeCloseTo(0.7, 5)

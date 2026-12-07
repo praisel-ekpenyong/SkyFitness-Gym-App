@@ -64,9 +64,9 @@ export default function Library() {
         const e = row.exercise
         const best = bestOf(S, e.id)
         const primary = row.primaryMuscle
-        const primaryLabel = (primary && muscleName(primary)) || e.tg || e.bp
+        const primaryLabel = (primary && muscleName(primary)) || e.tg || e.bodyPart
         const secondaryMuscle = row.secondaryMatch
-        return <div key={e.id} className="item ex-tile" role="button" tabIndex={0} aria-label={e.n} onClick={() => exerciseDetailSheet(e)}
+        return <div key={e.id} className="item ex-tile" role="button" tabIndex={0} aria-label={e.name} onClick={() => exerciseDetailSheet(e)}
           onKeyDown={ev => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); exerciseDetailSheet(e) } }}>
           <Thumb ex={e} />
           <button
@@ -80,7 +80,7 @@ export default function Library() {
             <Icon name={row.favorite ? 'starFill' : 'star'} />
           </button>
           <div className="grow">
-            <div className="tt capitalize">{e.n}</div>
+            <div className="tt capitalize">{e.name}</div>
             <div className="ss">
               {sentenceCase(t(primaryLabel))} · {sentenceCase(t(e.eq))}
               {secondaryMuscle && <span className="tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}

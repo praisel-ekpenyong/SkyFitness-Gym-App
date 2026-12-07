@@ -68,7 +68,7 @@ export function updateActiveSetField(S, entryIdx, setIdx, field, value) {
   const entry = liveActive(S).entries[entryIdx]
   if (value == null) delete entry.sets[setIdx][field]
   else entry.sets[setIdx][field] = value
-  if (field === 'w') {
+  if (field === 'weight') {
     entry.sets = cascadeWeight(entry.sets, setIdx, value)
   }
 }

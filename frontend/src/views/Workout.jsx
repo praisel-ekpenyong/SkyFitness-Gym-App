@@ -19,6 +19,7 @@ import { exConfigSheet } from '../sheets/exercise-config.jsx'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.jsx'
 import { confirmSheet } from '../sheets/confirm.jsx'
 import { ReorderExercisesSheet, EditWorkoutSheet } from '../sheets/edit-workout.jsx'
+import { supersetEntryChooser } from '../sheets/superset-chooser.jsx'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.jsx'
 import { Button, Check, NumberField, dotted } from '../components/ui.jsx'
@@ -133,7 +134,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
   return <section className={'exblock' + (compact ? ' compact' : '')}>
     <div className="exhead">
       <div className="exhead-t">
-        <h2 className={'d' + (ex.n.length > 26 ? ' long' : '')}>{ex.n}</h2>
+        <h2 className={'d' + (ex.name.length > 26 ? ' long' : '')}>{ex.name}</h2>
         <div className="extags small muted">{dotted([
           cardio && <span className="tag">{t('Cardio')}</span>,
           !cardio && !timed && isPerSide(cfg) && <span className="tag nocap">{t('{0} per side', fmtNum(sideReps(entry.sets.find(s => !s.done)?.r ?? entry.sets[0]?.r)))}</span>,
@@ -152,7 +153,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         {restKey}
       </div>
     </div>
-    {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.d)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
+    {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.date)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
     {prescription && why && prescription.kind !== 'off' && <div className={'progline' + progressClass(prescription)}>
       <Icon name={prescriptionIcon(prescription, { workoutView: true })} />
       <span>{t(...why)}</span>
@@ -184,7 +185,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
             {cell(s, i, col1, 'w', phaseNum, warm)}
             {col2 && cell(s, i, col2, 'r', phaseNum, warm)}
             {col3 && cell(s, i, col3, 'eff', phaseNum, warm)}
-            {open && !cardio && loadsOnBar(ex.eq) && s.w > 0 && <Barbell weight={s.w} unit={unit} />}
+            {open && !cardio && loadsOnBar(ex.eq) && s.weight > 0 && <Barbell weight={s.weight} unit={unit} />}
             {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
               onClick={() => send({ type: 'startHold', entry: entryIdx, set: i })}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
             {warm && <button className="iconbtn bare set-x" aria-label={t('Remove set')}
@@ -273,35 +274,21 @@ function ActiveWorkout() {
   }
   const removeExerciseSheet = () => {
     if (step.length > 1) {
-      useUI.getState().openSheet(close => (
-        <div>
-          <h3>{t('Remove exercise')}</h3>
-          <div className="sheet-sub">{t('Which exercise in this superset do you want to remove?')}</div>
-          <div className="list">
-            {step.map(idx => <div key={idx} className="item" onClick={() => { close(); confirmRemoveExercise(idx) }}>
-              <div className="grow"><div className="tt">{catalogue.name(A.entries[idx]?.id)}</div></div>
-              <Icon name="chevronRight" />
-            </div>)}
-          </div>
-        </div>
-      ))
+      supersetEntryChooser({
+        title: t('Remove exercise'),
+        prompt: t('Which exercise in this superset do you want to remove?'),
+        entryIndices: step, catalogue, onPick: confirmRemoveExercise,
+      })
     } else confirmRemoveExercise(cur)
   }
 
   const replaceExerciseSheet = () => {
     if (step.length > 1) {
-      useUI.getState().openSheet(close => (
-        <div>
-          <h3>{t('Replace exercise')}</h3>
-          <div className="sheet-sub">{t('Which exercise in this superset do you want to replace?')}</div>
-          <div className="list">
-            {step.map(idx => <div key={idx} className="item" onClick={() => { close(); replaceActiveExerciseFlow(idx, send) }}>
-              <div className="grow"><div className="tt">{catalogue.name(A.entries[idx]?.id)}</div></div>
-              <Icon name="chevronRight" />
-            </div>)}
-          </div>
-        </div>
-      ))
+      supersetEntryChooser({
+        title: t('Replace exercise'),
+        prompt: t('Which exercise in this superset do you want to replace?'),
+        entryIndices: step, catalogue, onPick: idx => replaceActiveExerciseFlow(idx, send),
+      })
     } else replaceActiveExerciseFlow(cur, send)
   }
 

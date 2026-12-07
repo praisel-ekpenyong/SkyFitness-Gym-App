@@ -9,7 +9,7 @@ vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mo
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
-const active = id => ({ id, d: '2026-01-01', start: 1, routineId: null, entries: [{ id: 'bench', sets: [] }] })
+const active = id => ({ id, date: '2026-01-01', start: 1, routineId: null, entries: [{ id: 'bench', sets: [] }] })
 const otherTabWrites = profile =>
   window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: JSON.stringify(profile) }))
 const newer = active => ({ ...cloneDef(), active, _ts: Date.now() + 60_000 })

@@ -12,7 +12,7 @@ vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-m
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
-const trained = d => ({ id: `w-${d}`, d, start: 1, end: 2, name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, w: 60, r: 5 }] }] })
+const trained = d => ({ id: `w-${d}`, date: d, start: 1, end: 2, name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] })
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true

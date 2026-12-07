@@ -7,25 +7,25 @@ describe('diffRoutineWithWorkout', () => {
   const ex3 = { id: '0027', name: 'Cable Flyes', sets: 3, reps: 12, weight: 15, mode: 'reps' }
 
   const makeEntry = (cfg, doneSetsCount, opts = {}) => {
-    const { warmups = 0, targetOverrides = {}, setsOverrides = null, sg = undefined } = opts
+    const { warmups = 0, targetOverrides = {}, setsOverrides = null, group = undefined } = opts
     const target = { ...cfg, ...targetOverrides }
     let sets = []
     if (setsOverrides) {
       sets = setsOverrides
     } else {
       for (let i = 0; i < warmups; i++) {
-        sets.push({ w: (target.weight || 20) * 0.5, r: target.reps || 10, done: true, phase: 'warmup' })
+        sets.push({ weight: (target.weight || 20) * 0.5, r: target.reps || 10, done: true, phase: 'warmup' })
       }
       for (let i = 0; i < doneSetsCount; i++) {
-        sets.push({ w: target.weight || 50, r: target.reps || 8, done: true, phase: 'work' })
+        sets.push({ weight: target.weight || 50, r: target.reps || 8, done: true, phase: 'work' })
       }
       const remaining = Math.max(0, (target.sets || 3) - doneSetsCount)
       for (let i = 0; i < remaining; i++) {
-        sets.push({ w: target.weight || 50, r: target.reps || 8, done: false, phase: 'work' })
+        sets.push({ weight: target.weight || 50, r: target.reps || 8, done: false, phase: 'work' })
       }
     }
     const entry = { id: cfg.id, target, sets }
-    if (sg !== undefined) entry.sg = sg
+    if (group !== undefined) entry.group = group
     if ('notes' in opts) {
       if (opts.notes !== undefined) entry.notes = opts.notes
     } else if (cfg.notes !== undefined) {
@@ -163,20 +163,20 @@ describe('diffRoutineWithWorkout', () => {
       const session = {
         id: 's1',
         routineId: 'r1',
-        entries: [makeEntry(ex1, 3, { sg: 'sg-1' }), makeEntry(ex2, 3, { sg: 'sg-1' })],
+        entries: [makeEntry(ex1, 3, { group: 'sg-1' }), makeEntry(ex2, 3, { group: 'sg-1' })],
       }
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'superset', ids: ['0025', '0026'] })
-      expect(res.syncedEx[0].sg).toBe('sg-1')
-      expect(res.syncedEx[1].sg).toBe('sg-1')
+      expect(res.syncedEx[0].group).toBe('sg-1')
+      expect(res.syncedEx[1].group).toBe('sg-1')
     })
 
     it('detects unpaired supersets in session', () => {
       const routine = {
         id: 'r1',
         name: 'Push',
-        ex: [{ ...ex1, sg: 'sg-1' }, { ...ex2, sg: 'sg-1' }],
+        ex: [{ ...ex1, group: 'sg-1' }, { ...ex2, group: 'sg-1' }],
       }
       const session = {
         id: 's1',
@@ -186,27 +186,27 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'unlinkedSuperset', ids: ['0025', '0026'] })
-      expect(res.syncedEx[0].sg).toBeUndefined()
-      expect(res.syncedEx[1].sg).toBeUndefined()
+      expect(res.syncedEx[0].group).toBeUndefined()
+      expect(res.syncedEx[1].group).toBeUndefined()
     })
 
     it('preserves superset without false diff when an exercise within it was replaced', () => {
       const routine = {
         id: 'r1',
         name: 'Push',
-        ex: [{ ...ex1, sg: 'sg-1' }, { ...ex2, sg: 'sg-1' }],
+        ex: [{ ...ex1, group: 'sg-1' }, { ...ex2, group: 'sg-1' }],
       }
       const session = {
         id: 's1',
         routineId: 'r1',
-        entries: [makeEntry(ex1, 3, { sg: 'sg-1' }), makeEntry(ex3, 3, { sg: 'sg-1' })],
+        entries: [makeEntry(ex1, 3, { group: 'sg-1' }), makeEntry(ex3, 3, { group: 'sg-1' })],
       }
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'replaced', ids: ['0026', '0027'] })
       expect(res.changes.filter(c => c.kind === 'superset' || c.kind === 'unlinkedSuperset')).toHaveLength(0)
-      expect(res.syncedEx[0].sg).toBe('sg-1')
-      expect(res.syncedEx[1].sg).toBe('sg-1')
+      expect(res.syncedEx[0].group).toBe('sg-1')
+      expect(res.syncedEx[1].group).toBe('sg-1')
     })
   })
 
@@ -303,9 +303,9 @@ describe('diffRoutineWithWorkout', () => {
           id: timedEx.id,
           target: { ...timedEx },
           sets: [
-            { sec: 75, w: 20, done: true, phase: 'work' },
-            { sec: 80, w: 25, done: true, phase: 'work' },
-            { sec: 80, w: 25, done: true, phase: 'work' },
+            { sec: 75, weight: 20, done: true, phase: 'work' },
+            { sec: 80, weight: 25, done: true, phase: 'work' },
+            { sec: 80, weight: 25, done: true, phase: 'work' },
           ],
         }],
       }

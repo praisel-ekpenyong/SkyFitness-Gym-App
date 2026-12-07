@@ -33,8 +33,8 @@ afterEach(async () => {
 describe('ExerciseDetail sheet favorite starring', () => {
   const sampleEx = {
     id: '0001',
-    n: '3/4 sit-up',
-    bp: 'waist',
+    name: '3/4 sit-up',
+    bodyPart: 'waist',
     tg: 'abs',
     eq: 'body weight',
     img: '0001-2gPfomN.jpg',
@@ -84,14 +84,14 @@ describe('ExerciseDetail sheet favorite starring', () => {
 describe('ExerciseDetail strength line', () => {
   const DAY = 24 * 60 * 60 * 1000
   const isoAgo = ageDays => isoOf(new Date(Date.now() - ageDays * DAY))
-  const bench = { id: '0025', n: 'Bench press', bp: 'chest', tg: 'pectorals', eq: 'barbell', img: '', gif: '' }
-  const cable = { id: '0001', n: '3/4 sit-up', bp: 'waist', tg: 'abs', eq: 'body weight', img: '', gif: '' }
+  const bench = { id: '0025', name: 'Bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', img: '', gif: '' }
+  const cable = { id: '0001', name: '3/4 sit-up', bodyPart: 'waist', tg: 'abs', eq: 'body weight', img: '', gif: '' }
 
   it('shows the strength level under Best for a graded lift', async () => {
     useStore.getState().update(s => {
       s.sex = 'male'
-      s.bodyweight = [{ d: isoAgo(5), w: 80 }]
-      s.workouts = [{ id: 'w1', d: isoAgo(10), start: Date.now() - 10 * DAY, entries: [{ id: '0025', sets: [{ done: true, w: 80, r: 1 }] }], bw: 80 }]
+      s.bodyweight = [{ date: isoAgo(5), weight: 80 }]
+      s.workouts = [{ id: 'w1', date: isoAgo(10), start: Date.now() - 10 * DAY, entries: [{ id: '0025', sets: [{ done: true, weight: 80, r: 1 }] }], bw: 80 }]
     })
 
     await act(async () => {
@@ -104,7 +104,7 @@ describe('ExerciseDetail strength line', () => {
   it('shows no strength line for an ungraded exercise', async () => {
     useStore.getState().update(s => {
       s.sex = 'male'
-      s.bodyweight = [{ d: isoAgo(5), w: 80 }]
+      s.bodyweight = [{ date: isoAgo(5), weight: 80 }]
     })
 
     await act(async () => {
@@ -119,8 +119,8 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
   it('displays Primary and Secondary tags for compound movements', async () => {
     const benchEx = {
       id: '0025',
-      n: 'barbell bench press',
-      bp: 'chest',
+      name: 'barbell bench press',
+      bodyPart: 'chest',
       tg: 'pectorals',
       sm: ['shoulders', 'triceps'],
       eq: 'barbell',
@@ -140,8 +140,8 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
   it('displays Cardio for cardio exercises without secondary tags', async () => {
     const cardioEx = {
       id: '1160',
-      n: 'stationary bike walk',
-      bp: 'cardio',
+      name: 'stationary bike walk',
+      bodyPart: 'cardio',
       tg: 'cardiovascular system',
       eq: 'leverage machine',
     }
@@ -157,8 +157,8 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
   it('displays Primary and Secondary tags for custom exercises', async () => {
     const customEx = {
       id: 'c-101',
-      n: 'Hammer Preacher Curl',
-      bp: 'upper arms',
+      name: 'Hammer Preacher Curl',
+      bodyPart: 'upper arms',
       tg: 'biceps',
       sm: ['forearm'],
       eq: 'custom',
@@ -175,8 +175,8 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
   it('displays Primary and Secondary tags for legacy custom exercises via bodypart fallbacks', async () => {
     const legacyEx = {
       id: 'c-legacy-legs',
-      n: 'Old Squat Variation',
-      bp: 'upper legs',
+      name: 'Old Squat Variation',
+      bodyPart: 'upper legs',
       eq: 'custom',
       custom: true,
     }
@@ -192,8 +192,8 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
   it('displays only Primary and Equipment tags for pure isolation exercises without secondaries', async () => {
     const isolationEx = {
       id: 'c-curl',
-      n: 'dumbbell bicep curl',
-      bp: 'upper arms',
+      name: 'dumbbell bicep curl',
+      bodyPart: 'upper arms',
       tg: 'biceps',
       sm: [],
       eq: 'dumbbell',
@@ -210,8 +210,8 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
   it('displays dedicated Cardio tag and equipment for custom cardio exercises', async () => {
     const customCardio = {
       id: 'c-treadmill',
-      n: 'Sprint Intervals',
-      bp: 'cardio',
+      name: 'Sprint Intervals',
+      bodyPart: 'cardio',
       tg: 'cardio',
       sm: [],
       eq: 'custom',

@@ -67,7 +67,7 @@ export function effectiveRoutine(S, iso) {
 export function trainedWeeks(S, now, n = 12) {
   assertClock(now)
   if (!S?.workouts?.length) return 0
-  const weeks = new Set(S.workouts.map(w => weekKey(w.d)))
+  const weeks = new Set(S.workouts.map(w => weekKey(w.date)))
   const cur = new Date(now)
   let count = 0
   for (let i = 0; i < n; i++) {

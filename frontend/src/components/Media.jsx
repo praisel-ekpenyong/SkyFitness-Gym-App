@@ -49,7 +49,7 @@ export default function Media({ ex, id, compact, minimizable }) {
     >
       {!currentSrc
         ? <div className="thumb-x ex-art"><Icon name="dumbbell" /></div>
-        : <img className="ex-art" loading="lazy" decoding="async" crossOrigin="anonymous" width={size} height={size} src={currentSrc} onError={handleError} alt={ex.n} />}
+        : <img className="ex-art" loading="lazy" decoding="async" crossOrigin="anonymous" width={size} height={size} src={currentSrc} onError={handleError} alt={ex.name} />}
       {minimizable && (
         <button className="giftoggle" onClick={toggleSize} aria-label={mini ? t('Expand') : t('Minimize')}>
           <Icon name={mini ? 'expand' : 'minimize'} />

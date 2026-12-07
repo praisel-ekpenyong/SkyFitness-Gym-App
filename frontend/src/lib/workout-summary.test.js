@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { workoutSummary, summarizeWorkouts } from './workout-summary.js'
 
 const S = { unit: 'kg', workouts: [] }
-const set = (w, r, extra = {}) => ({ w, r, done: true, ...extra })
+const set = (w, r, extra = {}) => ({ weight: w, r, done: true, ...extra })
 const warmup = (w, r) => set(w, r, { phase: 'warmup' })
-const workout = ({ entries, ...times }) => ({ id: 'w', d: '2026-11-16', start: 0, end: 60 * 60000, ...times, entries })
+const workout = ({ entries, ...times }) => ({ id: 'w', date: '2026-11-16', start: 0, end: 60 * 60000, ...times, entries })
 
 describe('workoutSummary', () => {
   it('counts Work sets and warm-ups apart, and leaves warm-ups out of Tonnage', () => {

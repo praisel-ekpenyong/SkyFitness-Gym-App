@@ -37,7 +37,7 @@ export function isUsedByActiveWorkout(S, id) {
 export function deleteCustomEx(S, ex) {
   if (isUsedByActiveWorkout(S, ex.id)) return { ok: false, reason: 'active' }
   ;(S.workouts || []).forEach(w => (w.entries || []).forEach(e => {
-    if (e.id === ex.id && !e.muscleSnapshot?.n && !e.n) e.n = ex.n
+    if (e.id === ex.id && !e.muscleSnapshot?.name && !e.name) e.name = ex.name
   }))
   S.customEx = (S.customEx || []).filter(x => x.id !== ex.id)
   actRoutine(S, { type: 'purgeExercise', exId: ex.id })
@@ -47,7 +47,7 @@ export function deleteCustomEx(S, ex) {
 
 /**
  * @param {Profile} S
- * @param {{ id?: string, n: string, tg?: string, sm?: string[], desc?: string }} draft
+ * @param {{ id?: string, name: string, tg?: string, sm?: string[], desc?: string }} draft
  * @returns {string}
  */
 export function upsertCustomEx(S, draft) {
@@ -55,7 +55,7 @@ export function upsertCustomEx(S, draft) {
   if (draft.id) {
     const entry = (S.customEx || []).find(x => x.id === draft.id)
     if (entry) {
-      const rec = customExRecord({ ...entry, n: draft.n, bp: draft.tg ? bp : entry.bp, tg: draft.tg, sm: draft.sm, desc: draft.desc })
+      const rec = customExRecord({ ...entry, name: draft.name, bodyPart: draft.tg ? bp : entry.bodyPart, tg: draft.tg, sm: draft.sm, desc: draft.desc })
       delete entry.tg
       delete entry.sm
       delete entry.desc
@@ -64,6 +64,6 @@ export function upsertCustomEx(S, draft) {
     return draft.id
   }
   const id = 'c' + uid()
-  S.customEx = [...(S.customEx || []), customExRecord({ id, n: draft.n, bp, tg: draft.tg, sm: draft.sm, desc: draft.desc })]
+  S.customEx = [...(S.customEx || []), customExRecord({ id, name: draft.name, bodyPart: bp, tg: draft.tg, sm: draft.sm, desc: draft.desc })]
   return id
 }

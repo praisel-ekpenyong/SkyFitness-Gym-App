@@ -14,12 +14,12 @@ function legacyProfile(ts) {
     _ts: ts,
     unit: 'kg',
     workouts: [{
-      id: 'w-legacy', d: '2026-01-01', start: 1, end: 2, name: 'Push',
+      id: 'w-legacy', date: '2026-01-01', start: 1, end: 2, name: 'Push',
       entries: [{
         id: '0025',
         sets: [
-          { warmup: true, w: 40, r: 5, done: true },
-          { w: 60, r: 5, done: true },
+          { warmup: true, weight: 40, r: 5, done: true },
+          { weight: 60, r: 5, done: true },
         ],
       }],
     }],
@@ -45,7 +45,7 @@ describe('a Profile entering the store runs admit', () => {
 
     await useStore.getState().boot()
 
-    expect(firstSet()).toEqual({ w: 40, r: 5, done: true, phase: 'warmup' })
+    expect(firstSet()).toEqual({ weight: 40, r: 5, done: true, phase: 'warmup' })
     expect(firstSet().warmup).toBeUndefined()
   })
 
@@ -54,7 +54,7 @@ describe('a Profile entering the store runs admit', () => {
 
     window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: JSON.stringify(legacyProfile(2)) }))
 
-    expect(firstSet()).toEqual({ w: 40, r: 5, done: true, phase: 'warmup' })
+    expect(firstSet()).toEqual({ weight: 40, r: 5, done: true, phase: 'warmup' })
     expect(firstSet().warmup).toBeUndefined()
   })
 })

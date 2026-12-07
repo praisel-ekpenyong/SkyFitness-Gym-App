@@ -70,7 +70,7 @@ export default function Home() {
   const todayOvr = todayReading.ovr
   const latestEntry = latestWeighIn(S)
   const prevEntry = prevWeighIn(S)
-  const delta = latestEntry && prevEntry ? latestEntry.w - prevEntry.w : null
+  const delta = latestEntry && prevEntry ? latestEntry.weight - prevEntry.weight : null
 
   const monday = new Date(today); monday.setDate(today.getDate() - mondayIndexOf(today) + weekOffset * 7)
   const doneToday = todayReading.status === 'done'
@@ -95,9 +95,9 @@ export default function Home() {
   const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6)
   const wkLabel = weekOffset === 0 ? t('This week') : t('{0} {1} – {2} {3}', monday.getDate(), monday.toLocaleDateString(dateLocale(), { month: 'short' }), sunday.getDate(), sunday.toLocaleDateString(dateLocale(), { month: 'short' }))
 
-  const wThisWeek = S.workouts.filter(w => weekKey(w.d) === weekKey(todayISO())).length
+  const wThisWeek = S.workouts.filter(w => weekKey(w.date) === weekKey(todayISO())).length
   const plannedPerWeek = Object.keys(S.week).filter(k => S.week[k]).length
-  const weighInPoints = weighIns(S).slice(-30).map(b => ({ t: workoutTimestamp(b), y: b.w, d: b.d }))
+  const weighInPoints = weighIns(S).slice(-30).map(b => ({ t: workoutTimestamp(b), y: b.weight, date: b.date }))
 
   const displayName = (S.displayName || '').trim()
   const hasName = !!displayName
@@ -110,7 +110,7 @@ export default function Home() {
   const heroLoad = S.active ? loadOfActive(S.active, catalogue) : routine ? loadOfRoutine(routine, catalogue) : null
   const heroMuscles = heroLoad ? muscleNames(heroLoad) : ''
 
-  const todays = doneToday ? S.workouts.filter(w => w.d === todayISO()) : []
+  const todays = doneToday ? S.workouts.filter(w => w.date === todayISO()) : []
   const todaySum = summarizeWorkouts(S, todays)
   const lastSame = routine && !doneToday ? lastWorkoutInRoutine(S, routine.id) : null
   const planEx = !S.active && routine && !doneToday ? routine.ex : []
@@ -158,7 +158,7 @@ export default function Home() {
               {doneToday && !S.active && <div className="home-hero-note">
                 {[...durPart(todaySum.durationMs), t('{0} sets', fmtNum(todaySum.workSets)), fmtVol(todaySum.tonnage, S.unit)].join(' · ')}
               </div>}
-              {lastSame && <div className="home-hero-note dim">{t('Last time')} {fmtDate(lastSame.d)} · {fmtVol(tonnage(S, lastSame), S.unit)}</div>}
+              {lastSame && <div className="home-hero-note dim">{t('Last time')} {fmtDate(lastSame.date)} · {fmtVol(tonnage(S, lastSame), S.unit)}</div>}
             </div>
             {heroLoad
               ? <div className="home-hero-map"><BodyMap load={heroLoad} body={S.body} /></div>
@@ -191,11 +191,11 @@ export default function Home() {
           <div className="list">
             {planEx.slice(0, 4).map((e, i) => {
               const ex = catalogue.getOrUnknown(e.id)
-              return <div key={i} className="item" role="button" tabIndex={0} aria-label={ex.n}
+              return <div key={i} className="item" role="button" tabIndex={0} aria-label={ex.name}
                 onClick={() => exerciseDetailSheet(ex)}
                 onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); exerciseDetailSheet(ex) } }}>
                 <Thumb ex={ex} />
-                <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss">{exLine(e, S.unit, catalogue)}</div></div>
+                <div className="grow"><div className="tt capitalize">{ex.name}</div><div className="ss">{exLine(e, S.unit, catalogue)}</div></div>
               </div>
             })}
           </div>
@@ -254,17 +254,17 @@ export default function Home() {
           </div>
           {latestEntry ? <>
             <div className="bw-read-row">
-              <div className="fig bw-fig">{fmtNum(latestEntry.w)}<span className="u"> {S.unit}</span></div>
+              <div className="fig bw-fig">{fmtNum(latestEntry.weight)}<span className="u"> {S.unit}</span></div>
               {!!delta && (
-                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, latestEntry.w, delta), delta) }}>
+                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, latestEntry.weight, delta), delta) }}>
                   {fmtSigned(delta)}{NBSP}{S.unit}
                 </span>
               )}
-              <span className="dim small bw-when">{fmtDate(latestEntry.d, true)}</span>
+              <span className="dim small bw-when">{fmtDate(latestEntry.date, true)}</span>
             </div>
             {S.targetW && (
               <div className="goal-row">
-                {t('Goal')} {fmtVol(S.targetW, S.unit)} · {Math.abs(S.targetW - latestEntry.w) < 0.05 ? t('reached!') : t(S.targetW > latestEntry.w ? '{0} to gain' : '{0} to lose', fmtVol(Math.abs(S.targetW - latestEntry.w), S.unit))}
+                {t('Goal')} {fmtVol(S.targetW, S.unit)} · {Math.abs(S.targetW - latestEntry.weight) < 0.05 ? t('reached!') : t(S.targetW > latestEntry.weight ? '{0} to gain' : '{0} to lose', fmtVol(Math.abs(S.targetW - latestEntry.weight), S.unit))}
               </div>
             )}
             <div className="chart bw-chart"><LineChart points={weighInPoints} h={120} unit={S.unit} goal={S.targetW} /></div>

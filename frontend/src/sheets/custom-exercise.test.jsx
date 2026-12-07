@@ -34,8 +34,8 @@ describe('deleteCustomEx cascading deletion', () => {
   it('removes custom exercise ID from favorites, customEx, and routines, leaving legacy exWeights alone', async () => {
     const customEx = {
       id: 'c123',
-      n: 'My Custom Curl',
-      bp: 'arms',
+      name: 'My Custom Curl',
+      bodyPart: 'arms',
       tg: '',
       eq: 'custom',
       custom: true
@@ -144,10 +144,10 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     const state = useStore.getState().S
     expect(state.customEx.length).toBe(1)
     const created = state.customEx[0]
-    expect(created.n).toBe('Incline Hammer Curl')
+    expect(created.name).toBe('Incline Hammer Curl')
     expect(created.tg).toBe('biceps')
     expect(created.sm).toEqual(['forearm', 'upper-back'])
-    expect(created.bp).toBe('upper arms')
+    expect(created.bodyPart).toBe('upper arms')
     expect(created.desc).toBe('Strict form, palms facing each other')
     expect(created.eq).toBe('custom')
     expect(created.custom).toBe(true)
@@ -210,18 +210,18 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     fireEvent.click(saveBtn)
 
     const state = useStore.getState().S
-    const created = state.customEx.find(c => c.n === 'Rowing Machine Sprint')
+    const created = state.customEx.find(c => c.name === 'Rowing Machine Sprint')
     expect(created).toBeTruthy()
     expect(created.tg).toBe('cardio')
     expect(created.sm).toEqual([])
-    expect(created.bp).toBe('cardio')
+    expect(created.bodyPart).toBe('cardio')
   })
 
   it('pre-fills primary and secondary muscles when editing an existing custom exercise', async () => {
     const existing = {
       id: 'c-test-99',
-      n: 'My Custom Deadlift',
-      bp: 'back',
+      name: 'My Custom Deadlift',
+      bodyPart: 'back',
       tg: 'lower-back',
       sm: ['gluteal', 'hamstring'],
       desc: 'Neutral grip handles',
@@ -264,11 +264,11 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     const updated = useStore.getState().S.customEx.find(c => c.id === 'c-test-99')
     expect(updated.tg).toBe('lower-back')
     expect(updated.sm).toEqual(['gluteal', 'quadriceps'])
-    expect(updated.bp).toBe('back')
+    expect(updated.bodyPart).toBe('back')
   })
 
   it('keeps a legacy plain Shoulders custom exercise as stored when only its name changes', async () => {
-    const legacy = { id: 'c-legacy-sh', n: 'Old press', bp: 'shoulders', tg: 'Shoulders', sm: ['triceps', 'deltoids'], desc: '', eq: 'custom', custom: true }
+    const legacy = { id: 'c-legacy-sh', name: 'Old press', bodyPart: 'shoulders', tg: 'Shoulders', sm: ['triceps', 'deltoids'], desc: '', eq: 'custom', custom: true }
     useStore.getState().update(s => { s.customEx = [{ ...legacy, sm: [...legacy.sm] }] })
 
     await act(async () => {
@@ -279,13 +279,13 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     fireEvent.click(primaryAction(container))
 
     const updated = useStore.getState().S.customEx.find(c => c.id === 'c-legacy-sh')
-    expect(updated.n).toBe('Old overhead press')
+    expect(updated.name).toBe('Old overhead press')
     expect(updated.tg).toBe('Shoulders')
     expect(updated.sm).toEqual(['triceps', 'deltoids'])
   })
 
   it('saves the picked heads once the lifter changes a legacy Shoulders exercise\'s muscles', async () => {
-    const legacy = { id: 'c-legacy-sh2', n: 'Old raise', bp: 'shoulders', tg: 'shoulders', sm: [], desc: '', eq: 'custom', custom: true }
+    const legacy = { id: 'c-legacy-sh2', name: 'Old raise', bodyPart: 'shoulders', tg: 'shoulders', sm: [], desc: '', eq: 'custom', custom: true }
     useStore.getState().update(s => { s.customEx = [{ ...legacy, sm: [] }] })
 
     await act(async () => {
@@ -301,7 +301,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
   })
 
   it('keeps a bodypart-only legacy custom exercise reading from its bodypart when saved untouched', async () => {
-    const legacy = { id: 'c-legacy-bp', n: 'Old leg machine', bp: 'upper legs', desc: '', eq: 'custom', custom: true }
+    const legacy = { id: 'c-legacy-bp', name: 'Old leg machine', bodyPart: 'upper legs', desc: '', eq: 'custom', custom: true }
     useStore.getState().update(s => { s.customEx = [{ ...legacy }] })
 
     await act(async () => {
@@ -311,14 +311,14 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
     const updated = useStore.getState().S.customEx.find(c => c.id === 'c-legacy-bp')
     expect(updated.tg).toBeUndefined()
-    expect(updated.bp).toBe('upper legs')
+    expect(updated.bodyPart).toBe('upper legs')
   })
 
   it('pre-fills primary muscle from bodypart fallback when editing legacy custom exercise without explicit tg/sm', async () => {
     const legacyEx = {
       id: 'c-legacy-1',
-      n: 'Old School Pushup',
-      bp: 'chest',
+      name: 'Old School Pushup',
+      bodyPart: 'chest',
       desc: '',
       eq: 'custom',
       custom: true,
@@ -343,8 +343,8 @@ describe('CustomExForm canonical muscle selection and editing', () => {
   it('pre-fills primary and secondary muscles from multi-muscle bodypart fallback when editing legacy custom exercise', async () => {
     const legacyLegEx = {
       id: 'c-legacy-legs-2',
-      n: 'Old Leg Extension',
-      bp: 'upper legs',
+      name: 'Old Leg Extension',
+      bodyPart: 'upper legs',
       desc: 'Machine seat position 3',
       eq: 'custom',
       custom: true,
@@ -380,12 +380,12 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     const updated = useStore.getState().S.customEx.find(c => c.id === 'c-legacy-legs-2')
     expect(updated.tg).toBe('quadriceps')
     expect(updated.sm).toEqual(['hamstring', 'adductors'])
-    expect(updated.bp).toBe('upper legs')
+    expect(updated.bodyPart).toBe('upper legs')
   })
 
   it('validates input and prevents saving when name or primary muscle is missing, or name is duplicate', async () => {
     useStore.getState().update(s => {
-      s.customEx = [{ id: 'c-existing', n: 'Existing Move', bp: 'chest', tg: 'chest', sm: [], custom: true }]
+      s.customEx = [{ id: 'c-existing', name: 'Existing Move', bodyPart: 'chest', tg: 'chest', sm: [], custom: true }]
     })
 
     await act(async () => {

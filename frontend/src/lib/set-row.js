@@ -271,8 +271,8 @@ function makeCardioRow(target, prev, base) {
  */
 function makeTimeRow(target, prev, base) {
   const sec = prev?.sec ?? target.sec ?? ROW_DEFAULTS.time.sec
-  const w = prev?.w ?? target.weight ?? ROW_DEFAULTS.time.weight
-  return { sec, w, ...base }
+  const w = prev?.weight ?? target.weight ?? ROW_DEFAULTS.time.weight
+  return { sec, weight: w, ...base }
 }
 
 /**
@@ -282,9 +282,9 @@ function makeTimeRow(target, prev, base) {
  * @returns {SetRow}
  */
 function makeRepsRow(target, prev, base) {
-  const w = prev?.w ?? target.weight ?? ROW_DEFAULTS.reps.weight
+  const w = prev?.weight ?? target.weight ?? ROW_DEFAULTS.reps.weight
   const r = prev?.r ?? target.reps ?? ROW_DEFAULTS.reps.reps
-  return { w, r, ...base }
+  return { weight: w, r, ...base }
 }
 
 /**
@@ -316,8 +316,8 @@ export function cascadeWeight(rows, from, value) {
   for (let j = from + 1; j < next.length; j++) {
     if (isWarmupRow(next[j]) === warm && !isPerformed(next[j])) {
       next[j] = { ...next[j] }
-      if (value == null) delete next[j].w
-      else next[j].w = value
+      if (value == null) delete next[j].weight
+      else next[j].weight = value
     }
   }
   return next
@@ -369,9 +369,9 @@ export function columnsFor(entry, catalogue, { unit, effort }) {
   const mode = plannedMode(entry, catalogue)
   const cfg = { ...(entry.target || {}), id: entry.id }
   const bodyweight = mode !== 'cardio' && isBodyweight(cfg, catalogue)
-  const added = bodyweight && entry.sets.some(s => (s.w ?? 0) > 0)
+  const added = bodyweight && entry.sets.some(s => (s.weight ?? 0) > 0)
   /** @type {RowColumn} */
-  const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bodyweight ? t('Added ({0})', unit) : t('Weight ({0})', unit), unit }
+  const loadCol = { f: 'weight', step: WEIGHT_NUDGE, dec: true, hd: bodyweight ? t('Added ({0})', unit) : t('Weight ({0})', unit), unit }
   /** @type {RowColumn} */
   const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps'), unit: t('reps') }
   const loadless = bodyweight && !added

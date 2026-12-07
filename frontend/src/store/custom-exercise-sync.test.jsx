@@ -13,7 +13,7 @@ vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mo
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
-const custom = (id, n) => ({ id, n, bp: 'chest', tg: 'pectorals', eq: 'cable', sm: [], st: [] })
+const custom = (id, n) => ({ id, name: n, bodyPart: 'chest', tg: 'pectorals', eq: 'cable', sm: [], st: [] })
 const shownCatalogue = () => catalogueOf(useStore.getState().S.customEx)
 
 /** Another tab writes this Profile to local storage. */
@@ -57,8 +57,8 @@ describe('custom exercises after the Profile is replaced', () => {
 
   it('gives a lib/ reading of one Profile the same answer whether or not the store has loaded another', () => {
     const NOW = Date.UTC(2026, 6, 1, 12)
-    const done = { done: true, w: 20, r: 10 }
-    const workout = { d: '2026-07-01', start: NOW, entries: [{ id: 'c-mine', sets: [done] }, { id: 'c-theirs', sets: [done] }] }
+    const done = { done: true, weight: 20, r: 10 }
+    const workout = { date: '2026-07-01', start: NOW, entries: [{ id: 'c-mine', sets: [done] }, { id: 'c-theirs', sets: [done] }] }
     const lifter = { ...cloneDef(), customEx: [custom('c-mine', 'Mine Fly')], workouts: [workout] }
     const read = () => ({
       mine: selectExerciseStats(lifter, 'c-mine', { now: NOW })?.name,

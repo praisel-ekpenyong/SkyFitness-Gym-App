@@ -81,6 +81,6 @@ function dayStatus({ trained, effId, ovr }) {
 export function dayReading(S, iso) {
   const effId = effectiveRoutineId(S, iso)
   const ovr = hasEffectiveOverride(S, iso)
-  const trained = (S?.workouts || []).some(w => w.d === iso)
+  const trained = (S?.workouts || []).some(w => w.date === iso)
   return { status: dayStatus({ trained, effId, ovr }), effId, ovr }
 }

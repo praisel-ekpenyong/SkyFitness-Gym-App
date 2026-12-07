@@ -15,11 +15,11 @@ import { workoutTimestamp } from './dates.js'
 /**
  * @typedef {{ workout: Workout, sets: SetRow[], target: Target | Partial<Target> | null, unit: Unit | null }} RawWorkoutSlot
  * @typedef {{ any: RawWorkoutSlot | null, byRoutine: Map<string, RawWorkoutSlot>, latest: Workout | null }} ExWorkoutSlots
- * @typedef {{ d: string, sets: SetRow[], target: Partial<Target> | null }} PublicWorkout
- * @typedef {{ load: number, loadSet: SetRow | null, est: number, estSet: { set: SetRow, w: number } | null }} ExWorkoutSummary
- * @typedef {{ pos: number, d: string, start: number, load: number, est: number }} TimelinePoint
+ * @typedef {{ date: string, sets: SetRow[], target: Partial<Target> | null }} PublicWorkout
+ * @typedef {{ load: number, loadSet: SetRow | null, est: number, estSet: { set: SetRow, weight: number } | null }} ExWorkoutSummary
+ * @typedef {{ pos: number, date: string, start: number, load: number, est: number }} TimelinePoint
  * @typedef {{ load: number, est: number, seen: boolean }} RunningBest
- * @typedef {{ id: string, kind: 'load' | 'e1rm', set: SetRow | null, w: number, r: number, est: number, prev: number }} WorkoutRecord
+ * @typedef {{ id: string, kind: 'load' | 'e1rm', set: SetRow | null, weight: number, r: number, est: number, prev: number }} WorkoutRecord
  */
 
 /** @type {WeakMap<Workout[], Map<Unit, Map<string, number>>>} */
@@ -165,8 +165,8 @@ const startOf = workout => {
 /** @param {Workout} a @param {Workout | null | undefined} b @returns {boolean} */
 const isLater = (a, b) => {
   if (!b) return true
-  const da = String(a.d ?? '')
-  const db = String(b.d ?? '')
+  const da = String(a.date ?? '')
+  const db = String(b.date ?? '')
   if (da !== db) return da > db
   return startOf(a) >= startOf(b)
 }
@@ -234,7 +234,7 @@ function publicWorkout(slot, unit) {
   const from = slot.unit ?? unit
   const read = slot.sets.map(set => setIn(set, from, unit))
   const sets = read.every((set, i) => set === slot.sets[i]) ? slot.sets : read
-  return { d: slot.workout.d, sets, target: targetIn(slot.target, from, unit) }
+  return { date: slot.workout.date, sets, target: targetIn(slot.target, from, unit) }
 }
 
 /**
@@ -361,7 +361,7 @@ function summarize(workout, unit) {
       const w = resolveSetWeight(set, entry, workout, unit)
       if (w > setTop) { setTop = w; topSet = set }
       const est = estimate1RM(w, set.r)
-      if (est != null && round1(est) > cur.est) { cur.est = round1(est); cur.estSet = { set, w } }
+      if (est != null && round1(est) > cur.est) { cur.est = round1(est); cur.estSet = { set, weight: w } }
     }
     const load = round1(bestOfEntry(entry, workout, unit))
     if (load > cur.load) { cur.load = load; cur.loadSet = load > round1(setTop) ? null : topSet }
@@ -370,8 +370,8 @@ function summarize(workout, unit) {
   return byEx
 }
 
-/** @param {{ pos: number, d: string, start: number }} a @param {{ pos: number, d: string, start: number }} b @returns {number} */
-const cmpPoint = (a, b) => (a.d !== b.d ? (a.d < b.d ? -1 : 1) : a.start !== b.start ? a.start - b.start : a.pos - b.pos)
+/** @param {{ pos: number, date: string, start: number }} a @param {{ pos: number, date: string, start: number }} b @returns {number} */
+const cmpPoint = (a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.start !== b.start ? a.start - b.start : a.pos - b.pos)
 
 /**
  * Per exercise, points in (date, start, position) order with the running best before each, so a Workout reads its history by binary search.
@@ -393,7 +393,7 @@ function timelineFor(workouts, unit) {
       for (const [id, top] of sums[pos]) {
         let list = points.get(id)
         if (!list) points.set(id, list = [])
-        list.push({ pos, d: String(workout?.d || ''), start: startOf(workout), load: top.load, est: top.est })
+        list.push({ pos, date: String(workout?.date || ''), start: startOf(workout), load: top.load, est: top.est })
       }
     })
     /** @type {Map<string, { list: TimelinePoint[], before: RunningBest[] }>} */
@@ -427,7 +427,7 @@ function timelineFor(workouts, unit) {
  * @param {Workout | null | undefined} workout
  * @returns {WorkoutRecord[]}
  *   One per exercise in Entry order. `set` is the Workout's own Set (null for a legacy top weight, with r 0);
- *   `w`, `prev` and `est` are in the Profile's unit, `prev` the earlier Best (load) or best estimate (e1rm).
+ *   `weight`, `prev` and `est` are in the Profile's unit, `prev` the earlier Best (load) or best estimate (e1rm).
  */
 function records(S, workout) {
   const workouts = logOf(S)
@@ -436,7 +436,7 @@ function records(S, workout) {
   const { byEx, ids } = timelineFor(workouts, unit)
   const found = workouts.indexOf(workout)
   const at = found >= 0 ? found : ids.get(workout.id) ?? Infinity
-  const target = { d: String(workout.d || ''), start: startOf(workout), pos: at }
+  const target = { date: String(workout.date || ''), start: startOf(workout), pos: at }
   /** @type {WorkoutRecord[]} */
   const out = []
   for (const [id, now] of summarize(workout, unit)) {
@@ -453,10 +453,10 @@ function records(S, workout) {
     if (!seen) continue
     if (now.load > load) {
       const set = now.loadSet
-      out.push({ id, kind: 'load', set, w: set ? round1(resolveSetWeight(set, workoutEntryOf(workout, id, set), workout, unit)) : now.load, r: set ? Math.round(Number(set.r) || 0) : 0, est: 0, prev: load })
+      out.push({ id, kind: 'load', set, weight: set ? round1(resolveSetWeight(set, workoutEntryOf(workout, id, set), workout, unit)) : now.load, r: set ? Math.round(Number(set.r) || 0) : 0, est: 0, prev: load })
     } else if (now.est > est && now.estSet) {
-      const { set, w } = now.estSet
-      out.push({ id, kind: 'e1rm', set, w: round1(w), r: Math.round(Number(set.r)), est: now.est, prev: est })
+      const { set, weight: w } = now.estSet
+      out.push({ id, kind: 'e1rm', set, weight: round1(w), r: Math.round(Number(set.r)), est: now.est, prev: est })
     }
   }
   return out
@@ -468,13 +468,13 @@ function records(S, workout) {
  *
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
- * @returns {Array<{workout: Workout, t: number, d: string, y: number, w: number, r: number}>}
+ * @returns {Array<{workout: Workout, t: number, date: string, y: number, weight: number, r: number}>}
  */
 export function e1rmByWorkout(S, exId) {
   const workouts = logOf(S)
   if (!workouts || !exId) return []
   const sums = summariesFor(workouts, profileUnit(S))
-  /** @type {Array<{workout: Workout, t: number, d: string, y: number, w: number, r: number}>} */
+  /** @type {Array<{workout: Workout, t: number, date: string, y: number, weight: number, r: number}>} */
   const points = []
   workouts.forEach((workout, i) => {
     const top = sums[i].get(exId)
@@ -482,9 +482,9 @@ export function e1rmByWorkout(S, exId) {
     points.push({
       workout,
       t: workoutTimestamp(workout),
-      d: workout.d,
+      date: workout.date,
       y: top.est,
-      w: round1(top.estSet.w),
+      weight: round1(top.estSet.weight),
       r: Math.round(Number(top.estSet.set.r)),
     })
   })
@@ -494,12 +494,12 @@ export function e1rmByWorkout(S, exId) {
 /**
  * Estimated 1RM series: one point per Workout with an estimable performed Work set of the exercise,
  * in Profile Workout order. `y` is the estimate Records already use for that Workout, across every
- * Entry. `w` and `r` are the Set behind it, `t` and `d` the Workout's. Loads are in the Profile's unit.
+ * Entry. `weight` and `r` are the Set behind it, `t` and `date` the Workout's. Loads are in the Profile's unit.
  * A hold or a cardio Entry with no reps adds no point.
  *
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
- * @returns {Array<{t: number, d: string, y: number, w: number, r: number}>}
+ * @returns {Array<{t: number, date: string, y: number, weight: number, r: number}>}
  */
 export function e1rmSeries(S, exId) {
   return e1rmByWorkout(S, exId).map(({ workout, ...point }) => point)
@@ -507,17 +507,17 @@ export function e1rmSeries(S, exId) {
 
 /**
  * Standing Estimated 1RM: the series point with the greatest `y`, or null when none exists.
- * A tie keeps the earlier point. `{ est, w, r, d, t }` uses the Profile's unit.
+ * A tie keeps the earlier point. `{ est, weight, r, date, t }` uses the Profile's unit.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
- * @returns {{ est: number, w: number, r: number, d: string, t: number } | null}
+ * @returns {{ est: number, weight: number, r: number, date: string, t: number } | null}
  */
 export function best1RM(S, exId) {
-  /** @type {{ est: number, w: number, r: number, d: string, t: number } | null} */
+  /** @type {{ est: number, weight: number, r: number, date: string, t: number } | null} */
   let standing = null
   for (const point of e1rmSeries(S, exId)) {
     if (!standing || point.y > standing.est) {
-      standing = { est: point.y, w: point.w, r: point.r, d: point.d, t: point.t }
+      standing = { est: point.y, weight: point.weight, r: point.r, date: point.date, t: point.t }
     }
   }
   return standing
@@ -532,13 +532,13 @@ export function best1RM(S, exId) {
 export const loadRecords = (S, workout) => records(S, workout).filter(r => r.kind === 'load')
 
 /**
- * The Estimated 1RM Records of a Workout, as {id, est, w, r, prev}.
+ * The Estimated 1RM Records of a Workout, as {id, est, weight, r, prev}.
  * @param {Profile | null | undefined} S
  * @param {Workout | null | undefined} workout
- * @returns {Array<{ id: string, est: number, w: number, r: number, prev: number }>}
+ * @returns {Array<{ id: string, est: number, weight: number, r: number, prev: number }>}
  */
 export const e1rmRecords = (S, workout) =>
-  records(S, workout).filter(r => r.kind === 'e1rm').map(({ id, est, w, r, prev }) => ({ id, est, w, r, prev }))
+  records(S, workout).filter(r => r.kind === 'e1rm').map(({ id, est, weight: w, r, prev }) => ({ id, est, weight: w, r, prev }))
 
 /**
  * @param {Workout} workout

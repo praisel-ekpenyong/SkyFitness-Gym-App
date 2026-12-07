@@ -14,7 +14,7 @@ const normalizeAtEdge = raw => normalizeState(raw, Date.now())
 const clone = value => JSON.parse(JSON.stringify(value))
 
 
-export const entry = (id, sets = [{ w: 0, r: 1, done: false }]) => ({
+export const entry = (id, sets = [{ weight: 0, r: 1, done: false }]) => ({
   id,
   target: { sets: sets.length, reps: 1 },
   sets,
@@ -34,7 +34,7 @@ export function seedActiveWorkout(entries, { cur = 0, start = Date.now() } = {})
   S.active = entries
     ? {
         id: 'view-test',
-        d: '2026-08-11',
+        date: '2026-08-11',
         name: 'View test',
         start,
         routineId: null,

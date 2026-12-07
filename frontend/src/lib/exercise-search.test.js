@@ -75,12 +75,12 @@ describe('tokenized catalogue search & normalization', () => {
     expect(matchesExerciseSearch(bench, 'bench triceps')).toBe(true)
     expect(matchesExerciseSearch(bench, 'bench deltoids')).toBe(true)
 
-    const pushupEx = { id: 'c-pu', n: 'Close-Grip Push-Up', tg: 'chest', bp: 'chest', eq: 'body weight' }
+    const pushupEx = { id: 'c-pu', name: 'Close-Grip Push-Up', tg: 'chest', bodyPart: 'chest', eq: 'body weight' }
     expect(matchesExerciseSearch(pushupEx, 'push up')).toBe(true)
     expect(matchesExerciseSearch(pushupEx, 'push-up')).toBe(true)
     expect(matchesExerciseSearch(pushupEx, 'close grip push up')).toBe(true)
 
-    const spacePushup = { id: 'c-pu2', n: 'Push Up', tg: 'chest', bp: 'chest', eq: 'body weight' }
+    const spacePushup = { id: 'c-pu2', name: 'Push Up', tg: 'chest', bodyPart: 'chest', eq: 'body weight' }
     expect(matchesExerciseSearch(spacePushup, 'push-up')).toBe(true)
     expect(matchesExerciseSearch(spacePushup, 'push up')).toBe(true)
 
@@ -88,10 +88,10 @@ describe('tokenized catalogue search & normalization', () => {
     expect(matchesExerciseSearch(bench, 'unrelated bench')).toBe(true)
     expect(matchesExerciseSearch(bench, 'unrelated squat')).toBe(false)
 
-    const bandCurl = { id: 'c-bc', n: 'Band Bicep Curl', tg: 'biceps', eq: 'band' }
+    const bandCurl = { id: 'c-bc', name: 'Band Bicep Curl', tg: 'biceps', eq: 'band' }
     expect(matchesExerciseSearch(bandCurl, 'curls with band')).toBe(true)
 
-    const withDesc = { id: 'c-desc', n: 'Custom Lift', tg: 'chest', bp: 'chest', desc: 'Keep elbows tucked' }
+    const withDesc = { id: 'c-desc', name: 'Custom Lift', tg: 'chest', bodyPart: 'chest', desc: 'Keep elbows tucked' }
     expect(matchesExerciseSearch(withDesc, 'elbows')).toBe(true)
     expect(matchesExerciseSearch(withDesc, 'tucked')).toBe(true)
   })

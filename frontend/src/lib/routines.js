@@ -209,7 +209,7 @@ function replaceableExId(requested, current, catalogue) {
  * Replaces an exercise at the specified index or updates its configuration in-place.
  *
  * Passing the same `exId` or omitting it performs an in-place configuration update
- * (updating targets and notes over the exercise's default seed, and preserving `sg`).
+ * (updating targets and notes over the exercise's default seed, and preserving `group`).
  * An explicit `exId` must name a known exercise; omitting it keeps the entry's
  * current id even when that exercise is no longer in the index.
  *
@@ -235,8 +235,8 @@ function replaceExercise(S, command) {
   const next = { id: exId, ...defaults, ...target }
   if (note) next.notes = note
 
-  if (oldEntry?.sg != null && target.sg === undefined) {
-    next.sg = oldEntry.sg
+  if (oldEntry?.group != null && target.group === undefined) {
+    next.group = oldEntry.group
   }
   next.rowId = oldEntry?.rowId || uid()
 
@@ -255,7 +255,7 @@ function toggleSuperset(S, command) {
 
   const cur = r.ex[first]
   const next = r.ex[second]
-  if (cur.sg && next.sg && cur.sg === next.sg) {
+  if (cur.group && next.group && cur.group === next.group) {
     r.ex = unpairSuperset(r.ex, second)
   } else {
     r.ex = pairAdjacent(r.ex, first, second)
@@ -318,7 +318,7 @@ export function routineView(routine) {
   const supersetIndices = new Set(groups.filter(g => g.length > 1).flat())
 
   const entries = ex.map((e, i) => {
-    const isLinkedPrev = Boolean(i > 0 && e?.sg && ex[i - 1]?.sg === e.sg)
+    const isLinkedPrev = Boolean(i > 0 && e?.group && ex[i - 1]?.group === e.group)
     const inSuperset = supersetIndices.has(i)
     const isFirstInSuperset = groupFirst.has(i)
     const hasNote = Boolean(cleanNote(e?.notes))

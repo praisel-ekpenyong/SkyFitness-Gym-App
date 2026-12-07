@@ -9,18 +9,18 @@ import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
 
-const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp)).id
-const HEAVY = EXDB.find(e => e.bp === 'upper legs').id
-const CARDIO = EXDB.find(e => e.bp === 'cardio').id
+const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bodyPart)).id
+const HEAVY = EXDB.find(e => e.bodyPart === 'upper legs').id
+const CARDIO = EXDB.find(e => e.bodyPart === 'cardio').id
 
 const hist = (id, rows, target) => ({
   unit: 'kg',
   workouts: rows.map((row, i) => ({
-    d: '2026-01-0' + (i + 1),
+    date: '2026-01-0' + (i + 1),
     entries: [{
       id,
       target: target || { sets: 3, reps: 5, weight: row[0] },
-      sets: row.slice(1).map(r => (r === null ? { w: row[0], r: 0, done: false } : { w: row[0], r, done: true }))
+      sets: row.slice(1).map(r => (r === null ? { weight: row[0], r: 0, done: false } : { weight: row[0], r, done: true }))
     }]
   }))
 })
@@ -28,7 +28,7 @@ const hist = (id, rows, target) => ({
 describe('readWorkout', () => {
   const T = { sets: 3, reps: 5 }
   it('counts a session where every set made its reps as a hit', () => {
-    const s = readWorkout({ id: LIFT, target: T, sets: [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }, { w: 60, r: 6, done: true }] }, null, null, 'kg', builtIns)
+    const s = readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 6, done: true }] }, null, null, 'kg', builtIns)
     expect(s.hit).toBe(true)
     expect(s.weight).toBe(60)
     expect(s.amrap).toBe(6)
@@ -36,25 +36,25 @@ describe('readWorkout', () => {
   })
 
   it('counts short reps as a miss even when the set was checked off', () => {
-    expect(readWorkout({ id: LIFT, target: T, sets: [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }, { w: 60, r: 3, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
+    expect(readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 3, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
   })
 
   it('counts an unchecked set as a miss — it was not performed', () => {
-    const s = readWorkout({ id: LIFT, target: T, sets: [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }, { w: 60, r: 0, done: false }] }, null, null, 'kg', builtIns)
+    const s = readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 0, done: false }] }, null, null, 'kg', builtIns)
     expect(s.hit).toBe(false)
     expect(s.weight).toBe(60)
   })
 
   it('counts fewer sets than prescribed as a miss', () => {
-    expect(readWorkout({ id: LIFT, target: T, sets: [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
+    expect(readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
   })
 
   it('refuses to call a session a hit when nothing was prescribed', () => {
-    expect(readWorkout({ id: LIFT, target: {}, sets: [{ w: 60, r: 5, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
+    expect(readWorkout({ id: LIFT, target: {}, sets: [{ weight: 60, r: 5, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
   })
 
   it('reads a timed session by the hold, not by reps', () => {
-    const s = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, w: 0, done: true }, { sec: 50, w: 0, done: true }] }, null, null, 'kg', builtIns)
+    const s = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 0, done: true }, { sec: 50, weight: 0, done: true }] }, null, null, 'kg', builtIns)
     expect(s.mode).toBe('time')
     expect(s.hit).toBe(true)
     expect(s.best).toBe(50)
@@ -62,19 +62,19 @@ describe('readWorkout', () => {
   })
 
   it('normalizes set weight against target unit (ADR 0031)', () => {
-    const s1 = readWorkout({ id: LIFT, target: T, sets: [{ w: 100, r: 5, done: true, unit: 'lb' }] }, null, null, 'kg', builtIns)
+    const s1 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true, unit: 'lb' }] }, null, null, 'kg', builtIns)
     expect(s1.weight).toBe(45.4)
 
-    const s2 = readWorkout({ id: LIFT, target: T, sets: [{ w: 100, r: 5, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns)
+    const s2 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns)
     expect(s2.weight).toBe(45.4)
 
-    const s3 = readWorkout({ id: LIFT, target: T, sets: [{ w: 45.4, r: 5, done: true }] }, null, { unit: 'kg' }, 'lb', builtIns)
+    const s3 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 45.4, r: 5, done: true }] }, null, { unit: 'kg' }, 'lb', builtIns)
     expect(s3.weight).toBe(100.1)
 
-    const s4 = readWorkout({ id: LIFT, target: T, sets: [{ w: 100, r: 5, done: true }] }, null, 'lb', 'kg', builtIns)
+    const s4 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true }] }, null, 'lb', 'kg', builtIns)
     expect(s4.weight).toBe(45.4)
 
-    const s5 = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, w: 100, done: true }] }, null, 'lb', 'kg', builtIns)
+    const s5 = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 100, done: true }] }, null, 'lb', 'kg', builtIns)
     expect(s5.weight).toBe(45.4)
   })
 })
@@ -224,7 +224,7 @@ describe('bodyweight exercises', () => {
   })
 
   it('progresses in reps after a clean 0 kg session even when the plan still has a weight', () => {
-    const S = { workouts: [{ entries: [{ id: LIFT, sets: [{ w: 0, r: 1, done: true }] }] }] }
+    const S = { workouts: [{ entries: [{ id: LIFT, sets: [{ weight: 0, r: 1, done: true }] }] }] }
     const p = nextPrescription(S, { id: LIFT, weight: 20, reps: 1 })
     expect(p.kind).toBe('up')
     expect(p.weight).toBe(0)
@@ -232,7 +232,7 @@ describe('bodyweight exercises', () => {
   })
 
   it('holds a short 0 kg session at 0 even when the target weight is higher', () => {
-    const S = { workouts: [{ entries: [{ id: LIFT, sets: [{ w: 0, r: 1, done: true }] }] }] }
+    const S = { workouts: [{ entries: [{ id: LIFT, sets: [{ weight: 0, r: 1, done: true }] }] }] }
     const p = nextPrescription(S, { id: LIFT, weight: 20, reps: 5 })
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(0)
@@ -241,7 +241,7 @@ describe('bodyweight exercises', () => {
 
   it('progresses from the heavier performed set when another set was 0 kg', () => {
     const S = { workouts: [{ entries: [{ id: LIFT, target: { sets: 2, reps: 5 }, sets: [
-      { w: 0, r: 5, done: true }, { w: 20, r: 5, done: true }
+      { weight: 0, r: 5, done: true }, { weight: 20, r: 5, done: true }
     ] }] }] }
     const p = nextPrescription(S, { id: LIFT, weight: 20, reps: 5, sets: 2, inc: 2.5 })
     expect(p.kind).toBe('up')
@@ -249,7 +249,7 @@ describe('bodyweight exercises', () => {
   })
 
   it('holds at the target weight when no work set was performed', () => {
-    const S = { workouts: [{ entries: [{ id: LIFT, sets: [{ w: 0, r: 5, done: false }] }] }] }
+    const S = { workouts: [{ entries: [{ id: LIFT, sets: [{ weight: 0, r: 5, done: false }] }] }] }
     const p = nextPrescription(S, { id: LIFT, weight: 20, reps: 5, sets: 1 })
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(20)
@@ -542,8 +542,8 @@ describe('timed progression', () => {
   const timeHist = rows => ({
     unit: 'kg',
     workouts: rows.map((row, i) => ({
-      d: '2026-02-0' + (i + 1),
-      entries: [{ id: LIFT, target: T, sets: row.map(sec => ({ sec, w: 0, done: true })) }]
+      date: '2026-02-0' + (i + 1),
+      entries: [{ id: LIFT, target: T, sets: row.map(sec => ({ sec, weight: 0, done: true })) }]
     }))
   })
 
@@ -591,16 +591,16 @@ describe('history lookup through nextPrescription', () => {
     const S = {
       unit: 'kg',
       workouts: [
-        { d: '2026-01-01', entries: [{ id: LIFT, target: { sets: 1, reps: 5 }, sets: [{ w: 60, r: 5, done: true }] }] },
-        { d: '2026-01-02', entries: [{ id: LIFT, target: { sets: 1, reps: 5 }, sets: [{ w: 60, r: 0, done: false }] }] },
-        { d: '2026-01-03', entries: [{ id: 'other', target: {}, sets: [{ w: 20, r: 5, done: true }] }] }
+        { date: '2026-01-01', entries: [{ id: LIFT, target: { sets: 1, reps: 5 }, sets: [{ weight: 60, r: 5, done: true }] }] },
+        { date: '2026-01-02', entries: [{ id: LIFT, target: { sets: 1, reps: 5 }, sets: [{ weight: 60, r: 0, done: false }] }] },
+        { date: '2026-01-03', entries: [{ id: 'other', target: {}, sets: [{ weight: 20, r: 5, done: true }] }] }
       ]
     }
     expect(nextPrescription(S, cfg)).toMatchObject({ kind: 'hold', weight: 60 })
   })
 
   it('reads a legacy entry that has no target without crashing', () => {
-    const S = { unit: 'kg', workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 60, r: 5, done: true }] }] }] }
+    const S = { unit: 'kg', workouts: [{ date: '2026-01-01', entries: [{ id: LIFT, sets: [{ weight: 60, r: 5, done: true }] }] }] }
     expect(() => nextPrescription(S, cfg)).not.toThrow()
     expect(nextPrescription(S, cfg).kind).toBe('up')
   })
@@ -608,9 +608,9 @@ describe('history lookup through nextPrescription', () => {
   it('defensively handles nullish workouts and entries without throwing', () => {
     const S1 = { unit: 'kg', workouts: null }
     expect(nextPrescription(S1, cfg).kind).toBe('first')
-    const S2 = { unit: 'kg', workouts: [{ d: '2026-01-01', entries: null }, { d: '2026-01-02' }] }
+    const S2 = { unit: 'kg', workouts: [{ date: '2026-01-01', entries: null }, { date: '2026-01-02' }] }
     expect(nextPrescription(S2, cfg).kind).toBe('first')
-    const S3 = { unit: 'kg', workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: null }] }] }
+    const S3 = { unit: 'kg', workouts: [{ date: '2026-01-01', entries: [{ id: LIFT, sets: null }] }] }
     expect(nextPrescription(S3, cfg).kind).toBe('first')
     const S4 = { unit: 'kg' }
     expect(nextPrescription(S4, cfg).kind).toBe('first')
@@ -620,7 +620,7 @@ describe('history lookup through nextPrescription', () => {
     const S = {
       unit: 'kg',
       workouts: [
-        { d: '2026-01-01', unit: 'lb', entries: [{ id: LIFT, target: { sets: 1, reps: 5 }, sets: [{ w: 100, r: 5, done: true }] }] },
+        { date: '2026-01-01', unit: 'lb', entries: [{ id: LIFT, target: { sets: 1, reps: 5 }, sets: [{ weight: 100, r: 5, done: true }] }] },
       ]
     }
     expect(nextPrescription(S, { ...cfg, weight: 45, inc: 2.5 })).toMatchObject({ kind: 'up', weight: 47.9 })
@@ -633,7 +633,7 @@ describe('history lookup through nextPrescription', () => {
     const S = {
       unit: 'kg',
       workouts: [
-        { d: '2026-01-01', unit: 'lb', entries: [{ id: LIFT, target: { sets: 3, reps: 5 }, sets: [{ w: 100, r: 5, done: true }, { w: 100, r: 5, done: true }, { w: 100, r: 5, done: true }] }] }
+        { date: '2026-01-01', unit: 'lb', entries: [{ id: LIFT, target: { sets: 3, reps: 5 }, sets: [{ weight: 100, r: 5, done: true }, { weight: 100, r: 5, done: true }, { weight: 100, r: 5, done: true }] }] }
       ]
     }
     const cfg = { id: LIFT, sets: 3, reps: 5, weight: 45, prog: 'linear', inc: 2.5 }
@@ -647,8 +647,8 @@ describe('history logged before targets were recorded', () => {
   const legacy = rows => ({
     unit: 'kg',
     workouts: rows.map((row, i) => ({
-      d: '2026-03-' + String(i + 1).padStart(2, '0'),
-      entries: [{ id: LIFT, sets: row.slice(1).map(r => ({ w: row[0], r, done: true })) }]
+      date: '2026-03-' + String(i + 1).padStart(2, '0'),
+      entries: [{ id: LIFT, sets: row.slice(1).map(r => ({ weight: row[0], r, done: true })) }]
     }))
   })
   const cfg = { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear' }
@@ -675,16 +675,16 @@ describe('history logged before targets were recorded', () => {
 })
 
 describe('applyPrescription', () => {
-  const sets = [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: false }]
+  const sets = [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: false }]
 
   it('rewrites only what the policy decided, and only unlogged sets', () => {
     const out = applyPrescription(sets, { kind: 'up', weight: 62.5 })
-    expect(out[0]).toEqual({ w: 60, r: 5, done: true })
-    expect(out[1]).toEqual({ w: 62.5, r: 5, done: false })
+    expect(out[0]).toEqual({ weight: 60, r: 5, done: true })
+    expect(out[1]).toEqual({ weight: 62.5, r: 5, done: false })
   })
 
   it('sets reps too when the policy has an opinion about them', () => {
-    expect(applyPrescription(sets, { kind: 'up', weight: 42.5, reps: 8 })[1]).toEqual({ w: 42.5, r: 8, done: false })
+    expect(applyPrescription(sets, { kind: 'up', weight: 42.5, reps: 8 })[1]).toEqual({ weight: 42.5, r: 8, done: false })
   })
 
   it('touches nothing for "off" or a first session', () => {
@@ -694,15 +694,15 @@ describe('applyPrescription', () => {
   })
 
   it('adjusts a timed set without inventing a weight', () => {
-    const timed = [{ sec: 45, w: 0, done: false }]
-    expect(applyPrescription(timed, { kind: 'up', sec: 50 })).toEqual([{ sec: 50, w: 0, done: false }])
+    const timed = [{ sec: 45, weight: 0, done: false }]
+    expect(applyPrescription(timed, { kind: 'up', sec: 50 })).toEqual([{ sec: 50, weight: 0, done: false }])
   })
 
   it('grows the list when the policy added a set (issue #33)', () => {
-    const three = [{ w: 0, r: 10, done: false }, { w: 0, r: 10, done: false }, { w: 0, r: 10, done: false }]
+    const three = [{ weight: 0, r: 10, done: false }, { weight: 0, r: 10, done: false }, { weight: 0, r: 10, done: false }]
     const out = applyPrescription(three, { kind: 'up', weight: 0, reps: 10, sets: 4 })
     expect(out).toHaveLength(4)
-    expect(out[3]).toEqual({ w: 0, r: 10, done: false })
+    expect(out[3]).toEqual({ weight: 0, r: 10, done: false })
   })
 
   it('never shrinks a session that has already logged sets', () => {
@@ -714,9 +714,9 @@ describe('applyPrescription', () => {
 describe('warm-up rows in session reads (round 3)', () => {
   it('readWorkout ignores warm-up rows for reps, count, weakest and hit', () => {
     const s = readWorkout({ id: LIFT, target: { sets: 2, reps: 5, mode: 'reps' }, sets: [
-      { w: 20, r: 8, done: true, phase: 'warmup' },
-      { w: 60, r: 5, done: true },
-      { w: 60, r: 6, done: true },
+      { weight: 20, r: 8, done: true, phase: 'warmup' },
+      { weight: 60, r: 5, done: true },
+      { weight: 60, r: 6, done: true },
     ] }, null, null, 'kg', builtIns)
     expect(s.count).toBe(2)
     expect(s.weakest).toBe(5)
@@ -736,8 +736,8 @@ describe('warm-up rows in session reads (round 3)', () => {
 
   it('reads the phase as authoritative', () => {
     const s = readWorkout({ id: LIFT, target: { sets: 1, reps: 5 }, sets: [
-      { phase: 'warmup', w: 120, r: 20, done: true },
-      { phase: 'work', w: 60, r: 5, done: true },
+      { phase: 'warmup', weight: 120, r: 20, done: true },
+      { phase: 'work', weight: 60, r: 5, done: true },
     ] }, null, null, 'kg', builtIns)
     expect(s.count).toBe(1)
     expect(s.weight).toBe(60)
@@ -749,32 +749,32 @@ describe('warm-up rows in session reads (round 3)', () => {
 describe('applyPrescription never touches warm-up rows (round 3)', () => {
   it('leaves a done warm-up exactly as logged', () => {
     const sets = [
-      { w: 20, r: 8, done: true, phase: 'warmup' },
-      { w: 60, r: 5, done: true },
-      { w: 60, r: 5, done: false },
+      { weight: 20, r: 8, done: true, phase: 'warmup' },
+      { weight: 60, r: 5, done: true },
+      { weight: 60, r: 5, done: false },
     ]
     const out = applyPrescription(sets, { kind: 'up', weight: 62.5, reps: 5 })
-    expect(out[0]).toEqual({ w: 20, r: 8, done: true, phase: 'warmup' })
-    expect(out[1]).toEqual({ w: 60, r: 5, done: true })
-    expect(out[2]).toEqual({ w: 62.5, r: 5, done: false })
+    expect(out[0]).toEqual({ weight: 20, r: 8, done: true, phase: 'warmup' })
+    expect(out[1]).toEqual({ weight: 60, r: 5, done: true })
+    expect(out[2]).toEqual({ weight: 62.5, r: 5, done: false })
   })
 
   it('grows the work rows, not the warm-up rows, when the policy adds sets', () => {
     const sets = [
-      { w: 20, r: 8, done: true, phase: 'warmup' },
-      { w: 60, r: 5, done: true },
-      { w: 60, r: 5, done: false },
+      { weight: 20, r: 8, done: true, phase: 'warmup' },
+      { weight: 60, r: 5, done: true },
+      { weight: 60, r: 5, done: false },
     ]
     const out = applyPrescription(sets, { kind: 'up', weight: 62.5, reps: 5, sets: 4 })
     expect(out.filter(s => s.phase !== 'warmup')).toHaveLength(4)
     expect(out.filter(s => s.phase === 'warmup')).toHaveLength(1)
-    expect(out[0]).toEqual({ w: 20, r: 8, done: true, phase: 'warmup' })
+    expect(out[0]).toEqual({ weight: 20, r: 8, done: true, phase: 'warmup' })
   })
 
   it('an all-warm-up entry terminates and stays untouched', () => {
     const sets = [
-      { w: 20, r: 8, done: true, phase: 'warmup' },
-      { w: 25, r: 6, done: true, phase: 'warmup' },
+      { weight: 20, r: 8, done: true, phase: 'warmup' },
+      { weight: 25, r: 6, done: true, phase: 'warmup' },
     ]
     const out = applyPrescription(sets, { kind: 'up', weight: 62.5, reps: 5, sets: 4 })
     expect(out).toEqual(sets)

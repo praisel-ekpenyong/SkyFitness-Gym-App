@@ -48,7 +48,7 @@ export function createActiveWorkout(S, routineId, bw) {
     /** @type {Target} */
     const target = { ...cfg }
     /** @type {Entry} */
-    const entry = { id: cfg.id ?? '', sg: cfg.sg, target, sets, plan: prescription }
+    const entry = { id: cfg.id ?? '', group: cfg.group, target, sets, plan: prescription }
     const note = cleanNote(cfg.notes)
     if (note) {
       entry.notes = note
@@ -61,7 +61,7 @@ export function createActiveWorkout(S, routineId, bw) {
   })
   return {
     id: uid(),
-    d: todayISO(),
+    date: todayISO(),
     start: Date.now(),
     routineId: routine ? routine.id : null,
     name: routine ? routine.name : t('Freestyle'),
@@ -192,8 +192,8 @@ export function replaceActiveExercise(S, idx, newExId, targetCfg = {}) {
     delete entry.notes
     if (entry.target) delete entry.target.notes
   }
-  if (oldEntry && oldEntry.sg != null) {
-    entry.sg = oldEntry.sg
+  if (oldEntry && oldEntry.group != null) {
+    entry.group = oldEntry.group
   }
 
   A.entries[idx] = entry

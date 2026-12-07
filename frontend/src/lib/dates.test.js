@@ -20,8 +20,8 @@ describe('dates: date-only workoutTimestamp and parseDay', () => {
     const d = '2026-03-10'
     const expected = new Date('2026-03-10T12:00:00').getTime()
     const utcMidnight = Date.UTC(2026, 2, 10, 0, 0, 0)
-    expect(workoutTimestamp({ d })).toBe(expected)
-    expect(workoutTimestamp({ d })).not.toBe(utcMidnight)
+    expect(workoutTimestamp({ date: d })).toBe(expected)
+    expect(workoutTimestamp({ date: d })).not.toBe(utcMidnight)
   })
 
   it('parseDay parses a day key into a Date at local noon', () => {

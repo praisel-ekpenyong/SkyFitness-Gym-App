@@ -47,17 +47,17 @@ describe('RecapSheet', () => {
       s.workouts = [
         {
           id: 'w-jan',
-          d: '2026-01-15',
+          date: '2026-01-15',
           start: 1000,
           end: 1000 + 40 * 60000,
-          entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }],
+          entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
         },
         {
           id: 'w-feb',
-          d: '2026-02-15',
+          date: '2026-02-15',
           start: 2000,
           end: 2000 + 50 * 60000,
-          entries: [{ id: '0025', sets: [{ w: 110, r: 5, done: true }] }],
+          entries: [{ id: '0025', sets: [{ weight: 110, r: 5, done: true }] }],
         },
       ]
     })
@@ -89,8 +89,8 @@ describe('RecapSheet', () => {
   describe('delta badges', () => {
     const twoMonths = () => useStore.getState().update(s => {
       const w = (id, d, kg) => ({
-        id, d, start: 1000, end: 1000 + 45 * 60000,
-        entries: [{ id: '0025', sets: [{ w: kg, r: 5, done: true }, { w: kg, r: 5, done: true }] }],
+        id, date: d, start: 1000, end: 1000 + 45 * 60000,
+        entries: [{ id: '0025', sets: [{ weight: kg, r: 5, done: true }, { weight: kg, r: 5, done: true }] }],
       })
       s.workouts = [
         w('o1', '2026-10-02', 100), w('o2', '2026-10-09', 100), w('o3', '2026-10-16', 100),
@@ -144,9 +144,9 @@ describe('finishWorkout confirmation', () => {
   it('finishes straight away when only an unticked warm-up remains', async () => {
     useStore.getState().update(s => {
       s.active = activeWith([
-        { w: 40, r: 5, done: false, phase: 'warmup' },
-        { w: 100, r: 8, done: true },
-        { w: 100, r: 8, done: true },
+        { weight: 40, r: 5, done: false, phase: 'warmup' },
+        { weight: 100, r: 8, done: true },
+        { weight: 100, r: 8, done: true },
       ])
     })
 
@@ -159,8 +159,8 @@ describe('finishWorkout confirmation', () => {
   it('asks honestly when only warm-ups are ticked', async () => {
     useStore.getState().update(s => {
       s.active = activeWith([
-        { w: 40, r: 5, done: true, phase: 'warmup' },
-        { w: 100, r: 8, done: false },
+        { weight: 40, r: 5, done: true, phase: 'warmup' },
+        { weight: 100, r: 8, done: false },
       ])
     })
 
@@ -179,9 +179,9 @@ describe('finishWorkout confirmation', () => {
       s.active = {
         id: 'active', name: 'Test workout', start: Date.now(), cur: 0,
         entries: [
-          { id: '0025', target: { mode: 'reps', reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] },
-          { id: '0047', target: { mode: 'reps', reps: 5, weight: 40 }, sets: [{ w: 40, r: 5, done: false }, { w: 40, r: 5, done: false }] },
-          { id: '0426', target: { mode: 'reps', reps: 5, weight: 40 }, sets: [{ w: 40, r: 5, done: false }] },
+          { id: '0025', target: { mode: 'reps', reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: true }] },
+          { id: '0047', target: { mode: 'reps', reps: 5, weight: 40 }, sets: [{ weight: 40, r: 5, done: false }, { weight: 40, r: 5, done: false }] },
+          { id: '0426', target: { mode: 'reps', reps: 5, weight: 40 }, sets: [{ weight: 40, r: 5, done: false }] },
         ],
       }
     })
@@ -206,7 +206,7 @@ describe('weigh-in', () => {
   const field = () => screen().getByRole('textbox', { name: /^Body weight/ })
 
   it('has two step keys that say their step, and no row of step chips', async () => {
-    useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ d: '2026-01-01', w: 82.8, t: 1 }] })
+    useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ date: '2026-01-01', weight: 82.8, t: 1 }] })
     await openRequired(vi.fn())
 
     const down = screen().getByRole('button', { name: 'Decrease by 0.1 kg' })
@@ -219,7 +219,7 @@ describe('weigh-in', () => {
   })
 
   it('takes a typed figure', async () => {
-    useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ d: '2026-01-01', w: 82.8, t: 1 }] })
+    useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ date: '2026-01-01', weight: 82.8, t: 1 }] })
     const onDone = vi.fn()
     await openRequired(onDone)
 
@@ -228,11 +228,11 @@ describe('weigh-in', () => {
     fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
 
     expect(onDone).toHaveBeenCalledWith(81.4)
-    expect(useStore.getState().S.bodyweight.at(-1).w).toBe(81.4)
+    expect(useStore.getState().S.bodyweight.at(-1).weight).toBe(81.4)
   })
 
   it('holds a typed figure to the same range as the step keys once the field is left', async () => {
-    useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ d: '2026-01-01', w: 82.8, t: 1 }] })
+    useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ date: '2026-01-01', weight: 82.8, t: 1 }] })
     await openRequired(vi.fn())
 
     typeInto(field(), '8280')
@@ -245,7 +245,7 @@ describe('weigh-in', () => {
   })
 
   it('saves a typed figure inside the range even when Save is pressed without leaving the field', async () => {
-    useStore.getState().update(s => { s.unit = 'lb'; s.bodyweight = [{ d: '2026-01-01', w: 182, t: 1 }] })
+    useStore.getState().update(s => { s.unit = 'lb'; s.bodyweight = [{ date: '2026-01-01', weight: 182, t: 1 }] })
     const onDone = vi.fn()
     await openRequired(onDone)
 
@@ -253,18 +253,18 @@ describe('weigh-in', () => {
     fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
 
     expect(onDone).toHaveBeenCalledWith(660)
-    expect(useStore.getState().S.bodyweight.at(-1).w).toBe(660)
+    expect(useStore.getState().S.bodyweight.at(-1).weight).toBe(660)
   })
 })
 
 describe('Record badges', () => {
   const recordWorkout = (w47 = 60) => ({
-    id: 'w-rec', name: 'Push Day', d: '2026-03-01', start: 1000, end: 4000,
-    entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }, { id: '0047', sets: [{ w: w47, r: 8, done: true }] }],
+    id: 'w-rec', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000,
+    entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }, { id: '0047', sets: [{ weight: w47, r: 8, done: true }] }],
   })
   const earlier = {
-    id: 'w-old', name: 'Push Day', d: '2026-02-01', start: 500, end: 900,
-    entries: [{ id: '0025', sets: [{ w: 90, r: 5, done: true }] }, { id: '0047', sets: [{ w: 60, r: 8, done: true }] }],
+    id: 'w-old', name: 'Push Day', date: '2026-02-01', start: 500, end: 900,
+    entries: [{ id: '0025', sets: [{ weight: 90, r: 5, done: true }] }, { id: '0047', sets: [{ weight: 60, r: 8, done: true }] }],
   }
   const logged = w => useStore.getState().update(s => { s.workouts = [earlier, w] })
 
@@ -299,8 +299,8 @@ describe('Record badges', () => {
 describe('Workout detail sheet after a unit switch (ADR 0031)', () => {
   it('shows a kg Workout in pounds: Session body weight and every set', async () => {
     const w = {
-      id: 'w-kg', name: 'Push Day', d: '2026-03-01', start: 1000, end: 4000, unit: 'kg', bw: 80,
-      entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }],
+      id: 'w-kg', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000, unit: 'kg', bw: 80,
+      entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
     }
     useStore.getState().update(s => { s.unit = 'lb'; s.workouts = [w] })
     await act(async () => { workoutDetailSheet(w) })
@@ -314,8 +314,8 @@ describe('Workout detail sheet after a unit switch (ADR 0031)', () => {
 describe('WorkoutRow', () => {
   it('counts Work sets only, never a performed warm-up', async () => {
     const w = {
-      id: 'w-warm', name: 'Push Day', d: '2026-03-01', start: 0, end: 60 * 60000,
-      entries: [{ id: '0025', sets: [{ w: 20, r: 10, done: true, phase: 'warmup' }, { w: 40, r: 5, done: true, phase: 'warmup' }, { w: 95, r: 8, done: true }, { w: 95, r: 8, done: true }] }],
+      id: 'w-warm', name: 'Push Day', date: '2026-03-01', start: 0, end: 60 * 60000,
+      entries: [{ id: '0025', sets: [{ weight: 20, r: 10, done: true, phase: 'warmup' }, { weight: 40, r: 5, done: true, phase: 'warmup' }, { weight: 95, r: 8, done: true }, { weight: 95, r: 8, done: true }] }],
     }
     useStore.getState().update(s => { s.workouts = [w] })
     await act(async () => { root.render(<WorkoutRow w={w} onClick={vi.fn()} />) })
@@ -329,14 +329,14 @@ describe('WorkoutDetail', () => {
     const workout = {
       id: 'w-lb-row',
       name: 'Push Day',
-      d: '2026-03-01',
+      date: '2026-03-01',
       unit: 'kg',
       start: 1000,
       end: 4000,
       entries: [{
         id: '0025',
         unit: 'kg',
-        sets: [{ w: 100, r: 5, done: true, unit: 'lb' }],
+        sets: [{ weight: 100, r: 5, done: true, unit: 'lb' }],
       }],
     }
 
@@ -356,18 +356,18 @@ describe('WorkoutDetail', () => {
     const workout = {
       id: 'w-1',
       name: 'Push Day',
-      d: '2026-03-01',
+      date: '2026-03-01',
       start: 1000,
       end: 4000,
       entries: [
         {
           id: '0025',
-          sets: [{ w: 80, r: 8, done: true }],
+          sets: [{ weight: 80, r: 8, done: true }],
           notes: 'Right shoulder felt tight on set 2',
         },
         {
           id: '0047',
-          sets: [{ w: 0, r: 15, done: true }],
+          sets: [{ weight: 0, r: 15, done: true }],
         },
       ],
     }
@@ -391,32 +391,32 @@ describe('WorkoutDetail', () => {
     const workout = {
       id: 'w-warm',
       name: 'Push Day',
-      d: '2026-03-01',
+      date: '2026-03-01',
       start: 1000,
       end: 4000,
       entries: [
         {
           id: '0025',
           sets: [
-            { w: 20, r: 10, done: true, phase: 'warmup' },
-            { w: 40, r: 5, done: true, phase: 'warmup' },
-            { w: 45, r: 5, done: false, phase: 'warmup' },
-            { w: 95, r: 8, done: true },
-            { w: 95, r: 8, done: true },
-            { w: 95, r: 8, done: false },
+            { weight: 20, r: 10, done: true, phase: 'warmup' },
+            { weight: 40, r: 5, done: true, phase: 'warmup' },
+            { weight: 45, r: 5, done: false, phase: 'warmup' },
+            { weight: 95, r: 8, done: true },
+            { weight: 95, r: 8, done: true },
+            { weight: 95, r: 8, done: false },
           ],
         },
         {
           id: '0047',
-          sets: [{ w: 60, r: 10, done: true }],
+          sets: [{ weight: 60, r: 10, done: true }],
         },
         {
           id: '0026',
-          sets: [{ w: 20, r: 10, done: true, phase: 'warmup' }],
+          sets: [{ weight: 20, r: 10, done: true, phase: 'warmup' }],
         },
         {
           id: '0027',
-          sets: [{ w: 20, r: 10, done: false, phase: 'warmup' }, { w: 80, r: 5, done: false }],
+          sets: [{ weight: 20, r: 10, done: false, phase: 'warmup' }, { weight: 80, r: 5, done: false }],
         },
       ],
     }
@@ -444,15 +444,15 @@ describe('WorkoutDetail', () => {
     const workout = {
       id: 'w-2',
       name: 'Push Day',
-      d: '2026-03-01',
+      date: '2026-03-01',
       start: 1000,
       end: 4000,
       entries: [
         {
           id: '0025',
           sets: [
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
+            { weight: 100, r: 5, done: true },
+            { weight: 100, r: 5, done: true },
           ],
         },
       ],
@@ -494,7 +494,7 @@ describe('destructive confirms', () => {
   const button = name => screen().getByRole('button', { name })
 
   it('deletes a weigh-in only after confirm, and leaves the log sheet open', async () => {
-    useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ d: '2026-01-01', w: 80, t: 1 }, { d: '2026-01-02', w: 81, t: 2 }] })
+    useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ date: '2026-01-01', weight: 80, t: 1 }, { date: '2026-01-02', weight: 81, t: 2 }] })
     weighInSheet()
     const log = useUI.getState().sheets.at(-1)
     const closeLog = vi.fn()
@@ -517,7 +517,7 @@ describe('destructive confirms', () => {
   })
 
   it('clears the goal only after confirm, then toasts and closes', async () => {
-    useStore.getState().update(s => { s.unit = 'kg'; s.targetW = 75; s.bodyweight = [{ d: '2026-01-01', w: 80, t: 1 }] })
+    useStore.getState().update(s => { s.unit = 'kg'; s.targetW = 75; s.bodyweight = [{ date: '2026-01-01', weight: 80, t: 1 }] })
     goalSheet()
     const goal = useUI.getState().sheets.at(-1)
     const closeGoal = vi.fn()

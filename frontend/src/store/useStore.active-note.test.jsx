@@ -16,7 +16,7 @@ describe('useStore.act note', () => {
             {
               id: '0025',
               target: { sets: 3, reps: 5 },
-              sets: [{ w: 60, r: 5, done: false }],
+              sets: [{ weight: 60, r: 5, done: false }],
             },
           ],
         },
