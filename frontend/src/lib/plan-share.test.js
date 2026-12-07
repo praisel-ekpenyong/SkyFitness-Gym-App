@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildPlanBundle, parsePlan, mergePlan, planPrintHTML } from './plan-share.js'
+import { buildPlanBundle, parsePlan, mergePlan, planPrintData } from './plan-share.js'
 import { EXDB } from './exercises.js'
 import { actRoutine } from './routines.js'
 import { catalogueOf } from './catalogue.js'
@@ -396,8 +396,8 @@ describe('plan-share engine', () => {
     })
   })
 
-  describe('planPrintHTML', () => {
-    it('generates a self-contained HTML document with supersets and pagination styling', () => {
+  describe('planPrintData', () => {
+    it('lists the week Monday first and groups a Superset into one unit', () => {
       const S = {
         unit: 'kg',
         routines: [
@@ -408,25 +408,27 @@ describe('plan-share engine', () => {
               { id: BARBELL_BENCH, sets: 3, reps: 10, weight: 80, sg: 'sg-1' },
               { id: PUSH_UP, sets: 3, reps: 16, side: true, sg: 'sg-1' },
               { id: CARDIO, sets: 1, min: 20, speed: 10 },
+              { id: 'gone', sets: 1, reps: 5 },
             ],
           },
+          { id: 'r2', name: 'Empty', ex: [] },
         ],
-        week: { 1: 'r1' },
+        week: { 1: 'r1', 0: 'r1' },
       }
 
-      const html = planPrintHTML(S, 'Alex')
-      expect(html).toContain('<!doctype html>')
-      expect(html).toContain('Weekly Training Plan')
-      expect(html).toContain('Chest &amp; Back Superset')
-      expect(html).toContain('page-break-inside: avoid')
-      expect(html).toContain('Superset')
-      expect(html).toContain('20 min @ 10 km/h')
-      expect(html).toContain('Alex')
+      const plan = planPrintData(S, 'Alex')
+      expect(plan.owner).toBe('Alex')
+      expect(plan.week.map(d => d.day)).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
+      expect(plan.week.map(d => d.routine)).toEqual(['Chest & Back Superset', null, null, null, null, null, 'Chest & Back Superset'])
+      expect(plan.routines).toHaveLength(1)
+      const [r] = plan.routines
+      expect(r.units.map(u => u.length)).toEqual([2, 1, 1])
+      expect(r.units[1][0]).toEqual({ name: builtIns.get(CARDIO).n, part: '', line: '20 min @ 10 km/h' })
+      expect(r.units[2][0].name).toBe('Unknown exercise')
     })
 
-    it('renders placeholder when no routines exist', () => {
-      const html = planPrintHTML({ routines: [] })
-      expect(html).toContain('No routines yet.')
+    it('has no byline owner and no routines for an empty Profile', () => {
+      expect(planPrintData({ routines: [] })).toMatchObject({ owner: '', routines: [] })
     })
   })
 })
