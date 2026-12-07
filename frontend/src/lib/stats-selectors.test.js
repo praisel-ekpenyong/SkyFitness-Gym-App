@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { selectStatsOverview, selectExerciseStats, selectFatigue } from './stats-selectors.js'
 import { STRENGTH_FLOOR } from './recovery.js'
 import { toScale } from './effort.js'
-import { isoOf } from './dates.js'
+import { isoOf, parseDay } from './dates.js'
 import { catalogueOf } from './catalogue.js'
 import { switchTrainingStyle, setVolumeRange, clearVolumeRanges } from './volume-ranges.js'
 
@@ -862,12 +862,48 @@ describe('the Stats counts read the Week reading', () => {
   it('counts Weeks trained by the counted-week rule: a warm-up-only week does not count', () => {
     const S = profile()
     S.workouts = [
-      at('2026-07-14', [doneSet(60, 5)]),
+      at('2026-06-16', [doneSet(60, 5)]),
+      at('2026-06-30', [doneSet(60, 5)]),
       at('2026-07-07', [doneSet(20, 10, { phase: 'warmup' })]),
+      at('2026-07-14', [doneSet(60, 5)]),
     ]
     const overview = selectStatsOverview(S, { now: MID_MONTH, catalogue })
-    expect(overview.counts.weeks12).toBe(1)
+    expect(overview.counts.weeks12).toBe(3)
     expect(overview.counts.streak.current).toBe(1)
+  })
+
+  it('counts at most the last 12 weeks', () => {
+    const S = profile()
+    const mondays = [
+      '2026-07-13', '2026-07-06', '2026-06-29', '2026-06-22', '2026-06-15', '2026-06-08', '2026-06-01',
+      '2026-05-25', '2026-05-18', '2026-05-11', '2026-05-04', '2026-04-27', '2026-04-20', '2026-04-13',
+    ]
+    S.workouts = mondays.map(monday => {
+      const d = parseDay(monday)
+      d.setDate(d.getDate() + 1)
+      return at(isoOf(d), [doneSet(60, 5)])
+    })
+    const overview = selectStatsOverview(S, { now: MID_MONTH, catalogue })
+    expect(overview.counts.streak.current).toBe(14)
+    expect(overview.counts.weeks12).toBe(12)
+  })
+
+  it('reads the last 12 weeks by calendar, not the last 12 counted marks', () => {
+    const S = profile()
+    const mondays = [
+      '2026-04-13', '2026-04-20', '2026-04-27', '2026-05-04', '2026-05-11', '2026-05-18', '2026-05-25',
+      '2026-06-01', '2026-06-08', '2026-06-15', '2026-06-22', '2026-06-29', '2026-07-06', '2026-07-13',
+    ]
+    S.workouts = mondays
+      .filter(monday => monday !== '2026-04-27') // a break inside the 14-week window
+      .map(monday => {
+        const d = parseDay(monday)
+        d.setDate(d.getDate() + 1)
+        return at(isoOf(d), [doneSet(60, 5)])
+      })
+    const overview = selectStatsOverview(S, { now: MID_MONTH, catalogue })
+    // The last 12 calendar weeks hold 11 counted weeks; the last 12 counted marks would reach a 13th.
+    expect(overview.counts.weeks12).toBe(11)
   })
 
   it('a warm-up-only current week leaves the streak uncounted', () => {

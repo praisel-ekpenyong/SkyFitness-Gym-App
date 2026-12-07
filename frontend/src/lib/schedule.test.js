@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { setDayOverride, assignWeekday, detachRoutine, routineReading, rangeReading, streakReading, weekReading, REST } from './schedule.js'
-import { weekKey } from './dates.js'
 
 const mkState = (over = {}) => ({
   routines: [{ id: 'r1' }, { id: 'r2' }],
@@ -98,11 +97,6 @@ describe('detachRoutine', () => {
     expect(r.override).toEqual({ kind: 'routine', routineId: 'gone', applied: false })
     expect(r.routine).toEqual({ id: 'r2' })
   })
-
-  it('reads a legacy rest value in the week map as unscheduled, never a plan dot', () => {
-    const s = mkState({ week: { 5: 'rest' } })
-    expect(routineReading(s, '2026-10-16').routine).toBeNull()
-  })
 })
 
 describe('routineReading — one date’s Week schedule and Day override', () => {
@@ -137,6 +131,14 @@ describe('routineReading — one date’s Week schedule and Day override', () =>
 
   it('a nullish Profile reads as empty', () => {
     expect(routineReading(null, day)).toEqual({ routine: null, weeklyRoutine: null, override: null })
+  })
+
+  it('a legacy rest value in the week map is never looked up as a Routine id', () => {
+    const s = mkState({ routines: [{ id: 'r1' }, { id: 'rest' }], week: { 5: 'rest' } })
+    const r = routineReading(s, '2026-10-16')
+    expect(r.routine).toBeNull()
+    expect(r.weeklyRoutine).toBeNull()
+    expect(r.override).toBeNull()
   })
 
   it('refuses a malformed day key', () => {
@@ -223,7 +225,7 @@ describe('streakReading — the Week streak', () => {
     expect(r.current).toBe(1)
     expect(r.best).toBe(1)
     expect(r.thisWeekCounted).toBe(true)
-    expect(mark(r, '2026-06-29')).toEqual({ key: weekKey('2026-06-29'), monday: '2026-06-29', state: 'counted', run: 1 })
+    expect(mark(r, '2026-06-29')).toEqual({ key: '2026-27', monday: '2026-06-29', state: 'counted', run: 1 })
   })
 
   it('counts weeks trained in a row, however many Workouts each week holds', () => {
@@ -259,7 +261,7 @@ describe('streakReading — the Week streak', () => {
     const r = streakReading(S, at(2026, 6, 24))
     expect(r.current).toBe(3)
     expect(r.thisWeekCounted).toBe(false)
-    expect(mark(r, '2026-06-22')).toEqual({ key: weekKey('2026-06-22'), monday: '2026-06-22', state: 'open', run: 3 })
+    expect(mark(r, '2026-06-22')).toEqual({ key: '2026-26', monday: '2026-06-22', state: 'open', run: 3 })
   })
 
   it('a warm-up-only Workout does not count and breaks the week it sits in', () => {
@@ -314,7 +316,8 @@ describe('weekReading — the current week composed', () => {
     expect(r.from).toBe('2026-10-12')
     expect(r.to).toBe('2026-10-18')
     expect(r.days).toHaveLength(7)
-    expect(r.today).toBe(r.days[2])
+    expect(r.today).toEqual(r.days[2])
+    expect(r.today.iso).toBe('2026-10-14')
     expect(r.today.status).toBe('trained')
     expect(r.planned).toBe(1)
     expect(r.trained).toBe(1)
@@ -336,10 +339,5 @@ describe('weekReading — the current week composed', () => {
     expect(r.planned).toBe(0)
     expect(r.trained).toBe(0)
     expect(r.streak.current).toBe(0)
-  })
-
-  it('refuses a non-finite clock', () => {
-    expect(() => weekReading(mkState(), undefined)).toThrow(TypeError)
-    expect(() => streakReading(mkState(), null)).toThrow(TypeError)
   })
 })

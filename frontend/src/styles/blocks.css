@@ -208,7 +208,7 @@ h4.sec, .sec {
   font-size: var(--fs-lead); font-stretch: var(--narrow); font-weight: 600; color: var(--label); transition: background var(--fast);
 }
 .cal-d:active { background: var(--surface-2) }
-.cal-d.has { background: var(--acc); color: var(--on-acc); font-weight: 800 }
+.cal-d.trained { background: var(--acc); color: var(--on-acc); font-weight: 800 }
 .cal-d.today { box-shadow: inset 0 0 0 1.5px var(--label) }
 .cal-d i { position: absolute; left: 50%; bottom: 6px; width: 12px; height: 2px; margin-left: -6px; background: transparent }
 .cal-d i.plan { background: var(--label-3) }
