@@ -25,7 +25,7 @@ function upgradeSet(set) {
 }
 
 /**
- * Old rows carried `reps` and `seconds`; the Profile now stores `r` and `sec`. A current key wins over its old one.
+ * Old rows carried `reps` and `seconds`; the Profile now stores `r` and `sec`. A current key that holds a value wins over its old one; a null or missing one takes the old value, as the old `??` read did.
  * @param {unknown} set
  * @returns {unknown}
  */
@@ -34,8 +34,8 @@ function renameSetKeys(set) {
   const { reps, seconds, ...rest } = set
   return {
     ...rest,
-    ...('reps' in set && !('r' in set) ? { r: reps } : {}),
-    ...('seconds' in set && !('sec' in set) ? { sec: seconds } : {}),
+    ...('reps' in set && set.r == null ? { r: reps } : {}),
+    ...('seconds' in set && set.sec == null ? { sec: seconds } : {}),
   }
 }
 
