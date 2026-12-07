@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FATIGUE_STATES, fatigueOf, strengthOf, fatigueStateOf } from './recovery.js'
 import { FATIGUE_LEVELS } from './recovery-view.js'
-import { levelsOf } from './muscles.js'
+import { levelsOf } from './muscle-load.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])

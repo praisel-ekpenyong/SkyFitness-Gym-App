@@ -1,28 +1,23 @@
-
 import { catalogueOf } from './catalogue.js'
 import { best, lastExerciseWorkout, lastExerciseWorkoutInRoutine } from './training-log.js'
 import { replacementPick, slotTargets } from './progression.js'
+import { isEntryIndex } from './session-progress.js'
 import {
   plannedMode,
   makeRow,
   ROW_DEFAULTS,
   SETS_DEFAULTS,
-  isPerformed,
-  workSets,
-  doneWorkSets,
   isBodyweight,
 } from './set-row.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /** @typedef {import('./progression.js').Slot} Slot */
-
 
 /** @type {readonly LoggingMode[]} */
 const EVERY_MODE = ['reps', 'time', 'cardio']
@@ -53,6 +48,7 @@ const FIELD_MODES = {
   name: [],
   n: [],
 }
+
 /**
  * The fields of `target` that a Mode carries, without the absent ones. Value rules stay with the caller.
  * @param {Partial<Record<keyof Target, unknown>>} target
@@ -62,23 +58,16 @@ const FIELD_MODES = {
 export const pickTargetFields = (target, mode) => /** @type {Target} */ (Object.fromEntries(
   Object.entries(target).filter(([key, value]) => value != null && FIELD_MODES[/** @type {keyof Target} */ (key)]?.includes(mode))
 ))
+
 /** The Rest durations, in seconds, that Settings and an exercise's config offer. */
 export const REST_CHOICES = Object.freeze([60, 90, 120, 150, 180])
+
 /**
  * An exercise's own Rest duration in seconds, or null when it follows the Profile's (ADR 0029).
  * @param {Partial<Target> | null | undefined} cfg - A Target (`ExCfg`).
  * @returns {number | null}
  */
 export const ownRest = cfg => (cfg?.rest != null && Number.isFinite(cfg.rest) && cfg.rest > 0 ? cfg.rest : null)
-
-/**
- * Says whether an index points at one of a workout's or Routine's Entries.
- * @param {readonly unknown[] | null | undefined} entries - The Entries; anything but an array has none.
- * @param {unknown} idx - Candidate index; only a whole number within 0..length-1 counts.
- * @returns {boolean} True when `entries[idx]` is an Entry slot.
- */
-export const isEntryIndex = (entries, idx) =>
-  Array.isArray(entries) && typeof idx === 'number' && Number.isInteger(idx) && idx >= 0 && idx < entries.length
 
 /**
  * Default Target configuration for an exercise id and optional mode.
@@ -95,6 +84,17 @@ export function defaultConfig(id, catalogue, mode) {
 }
 
 /**
+ * Trim and bound an exercise note to 500 characters, returning undefined when blank.
+ * @param {unknown} value
+ * @returns {string | undefined}
+ */
+export function cleanNote(value) {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed.slice(0, 500) : undefined
+}
+
+/**
  * Build a freestyle entry config seeded from the exercise's last logged target.
  *
  * @param {Profile} S - App state holding the workouts history.
@@ -108,103 +108,8 @@ export function freestyleConfig(S, cfg) {
     ...cfg,
     ...(last.target || {}),
     id: cfg.id,
-    sets: Math.max(1, last.sets.length)
+    sets: Math.max(1, last.sets.length),
   }
-}
-
-/**
- * Build initial SetRows for an Entry based on history and Target config.
- * @param {Profile} S
- * @param {Target} cfg
- * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, pick?: (workout: Workout) => Entry[] }} [options] -
- *   `pick` chooses the past Entries that seed the rows (see `prefillPick`); without it, all of the exercise's.
- * @returns {SetRow[]}
- */
-export function buildSets(S, cfg, options = {}) {
-  const routineId = options.routineId || null
-  const last = lastExerciseWorkoutInRoutine(S, cfg.id, routineId, options.pick)
-  const n = Math.max(1, cfg.sets || 1)
-  const mode = plannedMode(cfg, catalogueOf(S.customEx))
-  const preferLast = !!options.preferLast
-  const seedWeightOnly = !!options.seedWeightOnly
-  // Best spans every slot, so it seeds nothing for a slot with no history of its own.
-  const useExWeights = !routineId && (!!last || !lastExerciseWorkout(S, cfg.id))
-  /** @type {SetRow[]} */
-  const sets = []
-  /** @param {number} i @returns {SetRow | null} */
-  const prevAt = i => (last ? (last.sets[i] || last.sets[last.sets.length - 1]) : null)
-
-  if (mode === 'cardio') {
-    for (let i = 0; i < n; i++) {
-      const prev = prevAt(i)
-      sets.push(makeRow('cardio', cfg, { prev }))
-    }
-    return sets
-  }
-  if (mode === 'time') {
-    for (let i = 0; i < n; i++) {
-      const prev = prevAt(i)
-      const usable = prev && (prev.sec ?? 0) > 0 ? prev : null
-      const carried = seedWeightOnly && usable ? { w: usable.w } : usable
-      sets.push(makeRow('time', cfg, { prev: carried }))
-    }
-    return sets
-  }
-  const bestWeight = useExWeights ? best(S, cfg.id) : 0
-  for (let i = 0; i < n; i++) {
-    const prev = prevAt(i)
-    const usable = prev && (prev.r ?? 0) > 0 ? prev : null
-    const w = preferLast && usable ? usable.w : (bestWeight > 0 ? bestWeight : (usable ? usable.w : cfg.weight))
-    const r = seedWeightOnly ? cfg.reps : (usable ? usable.r : cfg.reps)
-    const row = makeRow('reps', { ...cfg, reps: r, weight: w }, { prev: null })
-    sets.push(row)
-  }
-  return sets
-}
-
-/**
- * Count every completed set in a workout, warm-ups included.
- * Not a metric: lifter-facing set counts read Work sets through the Workout summary (`workout-summary.js`).
- * The Active workout uses this to ask whether anything at all was performed.
- *
- * @param {Workout | ActiveWorkout | null | undefined} w - Workout with an entries array of set rows; nullish yields 0.
- * @returns {number} Number of performed sets (truthy `done`), including warm-ups.
- */
-export function setsDone(w) {
-  let n = 0
-  ;(w?.entries || []).forEach(e => (e.sets || []).forEach(s => { if (isPerformed(s)) n++ }))
-  return n
-}
-
-/** @param {{ entries?: Entry[] } | null | undefined} w @returns {number} */
-export function workSetsDone(w) {
-  return (w?.entries || []).reduce((n, e) => n + doneWorkSets(e).length, 0)
-}
-
-/**
- * @param {Entry | Entry[] | null | undefined} entryOrEntries
- * @param {number | null} [idx]
- * @returns {boolean}
- */
-export const hasWork = (entryOrEntries, idx) => {
-  const entry = Array.isArray(entryOrEntries) ? (idx == null ? undefined : entryOrEntries[idx]) : entryOrEntries
-  return workSets(entry).some(set => !isPerformed(set))
-}
-
-/** @param {Entry | null | undefined} entry @returns {boolean} */
-export function isExerciseDone(entry) {
-  if (!entry || !Array.isArray(entry.sets)) return false
-  return !hasWork(entry)
-}
-
-/** @param {{ entries?: Entry[] } | null | undefined} A */
-export function sessionProgress(A) {
-  const entries = A?.entries || []
-  const total = entries.reduce((n, e) => n + workSets(e).length, 0)
-  const done = workSetsDone(A)
-  const exDone = entries.filter(isExerciseDone).length
-  const exTotal = entries.length
-  return { done, total, remaining: total - done, exDone, exTotal, allDone: exTotal > 0 && exDone === exTotal }
 }
 
 /**
@@ -258,13 +163,77 @@ export function seedForReplacement(S, exId, routineId, setsCount, slot) {
 }
 
 /**
- * Trim and bound an exercise note to 500 characters, returning undefined when blank.
- * @param {unknown} value
- * @returns {string | undefined}
+ * @param {number} n
+ * @param {Target} cfg
+ * @param {(i: number) => SetRow | null} prevAt
+ * @param {boolean} seedWeightOnly
+ * @returns {SetRow[]}
  */
-export function cleanNote(value) {
-  if (typeof value !== 'string') return undefined
-  const trimmed = value.trim()
-  return trimmed.length > 0 ? trimmed.slice(0, 500) : undefined
+function buildTimeSets(n, cfg, prevAt, seedWeightOnly) {
+  const sets = []
+  for (let i = 0; i < n; i++) {
+    const prev = prevAt(i)
+    const usable = prev && (prev.sec ?? 0) > 0 ? prev : null
+    const carried = seedWeightOnly && usable ? { w: usable.w } : usable
+    sets.push(makeRow('time', cfg, { prev: carried }))
+  }
+  return sets
 }
 
+/**
+ * @param {{
+ *   n: number,
+ *   cfg: Target,
+ *   prevAt: (i: number) => SetRow | null,
+ *   bestWeight: number,
+ *   preferLast: boolean,
+ *   seedWeightOnly: boolean,
+ * }} opts
+ * @returns {SetRow[]}
+ */
+function buildRepsSets({ n, cfg, prevAt, bestWeight, preferLast, seedWeightOnly }) {
+  const sets = []
+  for (let i = 0; i < n; i++) {
+    const prev = prevAt(i)
+    const usable = prev && (prev.r ?? 0) > 0 ? prev : null
+    const w = preferLast && usable ? usable.w : (bestWeight > 0 ? bestWeight : (usable ? usable.w : cfg.weight))
+    const r = seedWeightOnly ? cfg.reps : (usable ? usable.r : cfg.reps)
+    sets.push(makeRow('reps', { ...cfg, reps: r, weight: w }, { prev: null }))
+  }
+  return sets
+}
+
+/**
+ * Build initial SetRows for an Entry based on history and Target config.
+ * @param {Profile} S
+ * @param {Target} cfg
+ * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, pick?: (workout: Workout) => Entry[] }} [options] -
+ *   `pick` chooses the past Entries that seed the rows (see `prefillPick`); without it, all of the exercise's.
+ * @returns {SetRow[]}
+ */
+export function buildSets(S, cfg, options = {}) {
+  const routineId = options.routineId || null
+  const last = lastExerciseWorkoutInRoutine(S, cfg.id, routineId, options.pick)
+  const n = Math.max(1, cfg.sets || 1)
+  const mode = plannedMode(cfg, catalogueOf(S.customEx))
+  /** @param {number} i @returns {SetRow | null} */
+  const prevAt = i => (last ? (last.sets[i] || last.sets[last.sets.length - 1]) : null)
+
+  if (mode === 'cardio') {
+    return Array.from({ length: n }, (_, i) => makeRow('cardio', cfg, { prev: prevAt(i) }))
+  }
+  if (mode === 'time') {
+    return buildTimeSets(n, cfg, prevAt, !!options.seedWeightOnly)
+  }
+  // Best spans every slot, so it seeds nothing for a slot with no history of its own.
+  const useExWeights = !routineId && (!!last || !lastExerciseWorkout(S, cfg.id))
+  const bestWeight = useExWeights ? best(S, cfg.id) : 0
+  return buildRepsSets({
+    n,
+    cfg,
+    prevAt,
+    bestWeight,
+    preferLast: !!options.preferLast,
+    seedWeightOnly: !!options.seedWeightOnly,
+  })
+}
