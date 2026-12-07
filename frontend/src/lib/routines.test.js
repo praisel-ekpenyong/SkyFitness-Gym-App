@@ -41,7 +41,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(res.result.emoji).toBe(DEFAULT_GLYPH)
       expect(res.result.ex).toEqual([])
       expect(S.routines).toHaveLength(2)
-      expect(S.routines[1]).toBe(res.result)
+      expect(S.routines[1]).toEqual(res.result)
     })
 
     it('respects custom name and emoji if provided', () => {
@@ -107,6 +107,17 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     it('returns { ok: false } for unknown routineId', () => {
       const res = actRoutine(S, { type: 'setProgression', routineId: 'r-unknown', prog: 'linear' })
       expect(res.ok).toBe(false)
+    })
+  })
+
+  describe('actRoutine: results are fresh', () => {
+    it('returns a copy of the created Routine and the added exercise, never the node in the state', () => {
+      const created = actRoutine(S, { type: 'create', name: 'Leg Day' })
+      expect(created.result).toEqual(S.routines.at(-1))
+      expect(created.result).not.toBe(S.routines.at(-1))
+      const added = actRoutine(S, { type: 'addExercise', routineId: 'r-push', exId: '0001' })
+      expect(added.result).toEqual(S.routines[0].ex.at(-1))
+      expect(added.result).not.toBe(S.routines[0].ex.at(-1))
     })
   })
 
@@ -190,7 +201,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       })
       expect(res.ok).toBe(true)
       expect(S.routines).toHaveLength(2)
-      expect(S.routines[1]).toBe(res.result)
+      expect(S.routines[1]).toEqual(res.result)
       expect(res.result.id).not.toBe('foreign-id')
       expect(res.result.id).not.toBe('r-push')
       expect(res.result).toMatchObject({ name: 'Legs', emoji: 'legs', prog: 'linear' })
@@ -203,8 +214,9 @@ describe('Routine Domain Module (lib/routines.js)', () => {
         { id: '0002' },
       ]
       const res = actRoutine(S, { type: 'import', routine: { name: 'Mixed', ex: rows } })
-      const built = actRoutine(S, { type: 'create' }).result
-      rows.forEach(({ id, ...target }) => actRoutine(S, { type: 'addExercise', routineId: built.id, exId: id, target }))
+      const builtId = actRoutine(S, { type: 'create' }).result.id
+      rows.forEach(({ id, ...target }) => actRoutine(S, { type: 'addExercise', routineId: builtId, exId: id, target }))
+      const built = S.routines.find(r => r.id === builtId)
       const withoutRowId = (/** @type {any[]} */ ex) => ex.map(({ rowId, ...rest }) => rest)
       expect(withoutRowId(res.result.ex)).toEqual(withoutRowId(built.ex))
       expect(res.result.ex.every(e => typeof e.rowId === 'string' && e.rowId && e.rowId !== 'stale')).toBe(true)
