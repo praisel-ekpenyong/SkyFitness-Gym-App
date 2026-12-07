@@ -94,7 +94,7 @@ describe('importing effort from another app', () => {
   it('leaves a file without any rating column exactly as it was', () => {
     const p = rows(FITNOTES, '2026-01-12,Bench Press,Chest,60,10,,,')
     const s = setsOf(p)[0]
-    expect(s).toEqual({ w: 60, r: 10, done: true })
+    expect(s).toEqual({ weight: 60, r: 10, done: true })
     expect(p.rpeSets + p.rirSets).toBe(0)
   })
 
@@ -104,7 +104,7 @@ describe('importing effort from another app', () => {
       '2026-01-12,Bench Press,135,lbs,10,8',
     ].join('\n'), builtIns, { unit: 'kg' })
     const s = setsOf(p)[0]
-    expect(s.w).toBe(61.2)
+    expect(s.weight).toBe(61.2)
     expect(s.rpe).toBe(8)
     expect('u' in s).toBe(false)
   })
@@ -118,10 +118,10 @@ describe('effort in a backup', () => {
     const S = {
       unit: 'kg', effort: 'rpe', routines: [],
       workouts: [{
-        d: '2026-01-12', entries: [{ id: '0025', sets: [
-          { w: 60, r: 10, rpe: 8, done: true },
-          { w: 60, r: 8, rir: 1, done: true },
-          { w: 60, r: 12, done: true },
+        date: '2026-01-12', entries: [{ id: '0025', sets: [
+          { weight: 60, r: 10, rpe: 8, done: true },
+          { weight: 60, r: 8, rir: 1, done: true },
+          { weight: 60, r: 12, done: true },
         ] }],
       }],
     }

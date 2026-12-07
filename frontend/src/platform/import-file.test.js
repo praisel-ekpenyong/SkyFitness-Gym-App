@@ -33,7 +33,7 @@ describe('browser file-import seam', () => {
       onProgress: reading => progress.push(reading),
     })
 
-    expect(parsed.bodyweight).toEqual([{ d: '2026-01-05', w: 80, t: new Date('2026-01-05T08:00:00Z').getTime() }])
+    expect(parsed.bodyweight).toEqual([{ date: '2026-01-05', weight: 80, t: new Date('2026-01-05T08:00:00Z').getTime() }])
     expect(progress.at(-1)).toEqual({ loaded: file.size, total: file.size })
     expect(progress[1].loaded).toBe(new TextEncoder().encode(chunks[0]).byteLength)
     expect(progress[1].loaded).toBeGreaterThan(chunks[0].length)
@@ -44,7 +44,7 @@ describe('browser file-import seam', () => {
 
     await expect(importFile(file, catalogueOf([]), { unit: 'kg' })).resolves.toMatchObject({
       kind: 'workouts',
-      workouts: [{ d: '2026-01-05', entries: [{ sets: [{ w: 80, r: 5 }] }] }],
+      workouts: [{ date: '2026-01-05', entries: [{ sets: [{ weight: 80, r: 5 }] }] }],
     })
   })
 

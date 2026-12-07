@@ -4,10 +4,10 @@ import { deleteWorkout, effectiveRoutineId, hasEffectiveOverride, effectiveRouti
 describe('deleteWorkout — the history write seam', () => {
   const S = () => ({
     workouts: [
-      { id: 'w-1', d: '2026-01-05', prs: ['0025'], entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }] },
-      { id: 'w-2', d: '2026-01-06', prs: ['0047'], entries: [] }
+      { id: 'w-1', date: '2026-01-05', prs: ['0025'], entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }] },
+      { id: 'w-2', date: '2026-01-06', prs: ['0047'], entries: [] }
     ],
-    exWeights: { '0025': { w: 100, d: '2026-01-05' } }
+    exWeights: { '0025': { weight: 100, date: '2026-01-05' } }
   })
 
   it('removes exactly the workout with the id', () => {
@@ -25,13 +25,13 @@ describe('deleteWorkout — the history write seam', () => {
   it('never unremembers a Best: the exWeights suggestion stands after deleting its workout', () => {
     const s = S()
     deleteWorkout(s, 'w-1')
-    expect(s.exWeights['0025']).toEqual({ w: 100, d: '2026-01-05' })
+    expect(s.exWeights['0025']).toEqual({ weight: 100, date: '2026-01-05' })
   })
 
   it('leaves every other collection untouched', () => {
     const s = S()
     deleteWorkout(s, 'w-2')
-    expect(s.exWeights).toEqual({ '0025': { w: 100, d: '2026-01-05' } })
+    expect(s.exWeights).toEqual({ '0025': { weight: 100, date: '2026-01-05' } })
     expect(s.workouts[0].prs).toEqual(['0025'])
   })
 })
@@ -83,7 +83,7 @@ describe('schedule reads shared by Home, Calendar and the hero', () => {
 describe('trainedWeeks', () => {
   it('counts weeks with a workout in the window; a gap lowers the count instead of resetting it', () => {
     const now = new Date('2026-01-04T12:00:00').getTime()
-    const s = { workouts: [{ d: '2026-01-04' }, { d: '2026-01-01' }, { d: '2025-12-15' }, { d: '2025-01-01' }] }
+    const s = { workouts: [{ date: '2026-01-04' }, { date: '2026-01-01' }, { date: '2025-12-15' }, { date: '2025-01-01' }] }
     expect(trainedWeeks(s, now, 12)).toBe(2)
     expect(trainedWeeks(s, now, 1)).toBe(1)
     expect(trainedWeeks({ workouts: [] }, now, 12)).toBe(0)

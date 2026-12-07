@@ -88,34 +88,34 @@ describe('units module', () => {
 
   describe('resolveSetWeight', () => {
     it('resolves load from set directly when units match', () => {
-      expect(resolveSetWeight({ w: 80, unit: 'kg' }, null, null, 'kg')).toBe(80)
-      expect(resolveSetWeight({ w: 175, unit: 'lb' }, null, null, 'lb')).toBe(175)
+      expect(resolveSetWeight({ weight: 80, unit: 'kg' }, null, null, 'kg')).toBe(80)
+      expect(resolveSetWeight({ weight: 175, unit: 'lb' }, null, null, 'lb')).toBe(175)
     })
 
     it('converts set.unit to targetUnit', () => {
-      expect(resolveSetWeight({ w: 100, unit: 'lb' }, null, null, 'kg')).toBe(45.4)
-      expect(resolveSetWeight({ w: 80, unit: 'kg' }, null, null, 'lb')).toBe(176.4)
+      expect(resolveSetWeight({ weight: 100, unit: 'lb' }, null, null, 'kg')).toBe(45.4)
+      expect(resolveSetWeight({ weight: 80, unit: 'kg' }, null, null, 'lb')).toBe(176.4)
     })
 
     it('follows unit cascade: set > entry > workout > targetUnit', () => {
-      expect(resolveSetWeight({ w: 100, unit: 'lb' }, { unit: 'kg' }, { unit: 'kg' }, 'kg')).toBe(45.4)
-      expect(resolveSetWeight({ w: 100 }, { unit: 'lb' }, { unit: 'kg' }, 'kg')).toBe(45.4)
-      expect(resolveSetWeight({ w: 100 }, {}, { unit: 'lb' }, 'kg')).toBe(45.4)
-      expect(resolveSetWeight({ w: 100 }, null, null, 'kg')).toBe(100)
+      expect(resolveSetWeight({ weight: 100, unit: 'lb' }, { unit: 'kg' }, { unit: 'kg' }, 'kg')).toBe(45.4)
+      expect(resolveSetWeight({ weight: 100 }, { unit: 'lb' }, { unit: 'kg' }, 'kg')).toBe(45.4)
+      expect(resolveSetWeight({ weight: 100 }, {}, { unit: 'lb' }, 'kg')).toBe(45.4)
+      expect(resolveSetWeight({ weight: 100 }, null, null, 'kg')).toBe(100)
     })
 
     it('normalizes alias unit strings in cascade', () => {
-      expect(resolveSetWeight({ w: 100, unit: 'LBS' }, null, null, 'kg')).toBe(45.4)
-      expect(resolveSetWeight({ w: 100 }, { unit: 'lbs' }, null, 'kg')).toBe(45.4)
-      expect(resolveSetWeight({ w: 100 }, null, { unit: 'pounds' }, 'kg')).toBe(45.4)
+      expect(resolveSetWeight({ weight: 100, unit: 'LBS' }, null, null, 'kg')).toBe(45.4)
+      expect(resolveSetWeight({ weight: 100 }, { unit: 'lbs' }, null, 'kg')).toBe(45.4)
+      expect(resolveSetWeight({ weight: 100 }, null, { unit: 'pounds' }, 'kg')).toBe(45.4)
     })
 
     it('handles non-numeric and null set safely', () => {
       expect(resolveSetWeight(null, null, null, 'kg')).toBe(0)
       expect(resolveSetWeight({}, null, null, 'kg')).toBe(0)
-      expect(resolveSetWeight({ w: null }, null, null, 'kg')).toBe(0)
-      expect(resolveSetWeight({ w: undefined }, null, null, 'kg')).toBe(0)
-      expect(resolveSetWeight({ w: NaN }, null, null, 'kg')).toBe(0)
+      expect(resolveSetWeight({ weight: null }, null, null, 'kg')).toBe(0)
+      expect(resolveSetWeight({ weight: undefined }, null, null, 'kg')).toBe(0)
+      expect(resolveSetWeight({ weight: NaN }, null, null, 'kg')).toBe(0)
     })
   })
 })
@@ -162,13 +162,13 @@ describe('targetIn: a Target (ExCfg) in another unit', () => {
 
 describe('setIn: one logged row in another unit', () => {
   it('converts the load from the row stamp, else the given unit', () => {
-    expect(setIn({ w: 100, r: 5, done: true }, 'kg', 'lb')).toEqual({ w: 220.5, r: 5, done: true })
-    expect(setIn({ w: 100, r: 5, unit: 'lb' }, 'kg', 'kg')).toEqual({ w: 45.4, r: 5, unit: 'kg' })
+    expect(setIn({ weight: 100, r: 5, done: true }, 'kg', 'lb')).toEqual({ weight: 220.5, r: 5, done: true })
+    expect(setIn({ weight: 100, r: 5, unit: 'lb' }, 'kg', 'kg')).toEqual({ weight: 45.4, r: 5, unit: 'kg' })
   })
 
   it('returns the same row when there is no load or no change', () => {
     const cardio = { min: 20, speed: 8, done: true }
-    const kg = { w: 60, r: 5 }
+    const kg = { weight: 60, r: 5 }
     expect(setIn(cardio, 'kg', 'lb')).toBe(cardio)
     expect(setIn(kg, 'kg', 'kg')).toBe(kg)
   })
@@ -194,18 +194,18 @@ describe('readSet: one logged row of an Entry, read in the Profile unit', () => 
   it('converts a row stamped in a different unit from its Entry from the row stamp', () => {
     const entry = { unit: 'kg' }
     const workout = { unit: 'kg' }
-    expect(readSet({ w: 100, r: 5, unit: 'lb' }, entry, workout, 'kg')).toEqual({ w: 45.4, r: 5, unit: 'kg' })
+    expect(readSet({ weight: 100, r: 5, unit: 'lb' }, entry, workout, 'kg')).toEqual({ weight: 45.4, r: 5, unit: 'kg' })
   })
 
   it('converts an unstamped row from its Entry, then its Workout', () => {
-    expect(readSet({ w: 100, r: 5 }, { unit: 'kg' }, { unit: 'lb' }, 'lb')).toEqual({ w: 220.5, r: 5 })
-    expect(readSet({ w: 100, r: 5 }, {}, { unit: 'lb' }, 'kg')).toEqual({ w: 45.4, r: 5 })
+    expect(readSet({ weight: 100, r: 5 }, { unit: 'kg' }, { unit: 'lb' }, 'lb')).toEqual({ weight: 220.5, r: 5 })
+    expect(readSet({ weight: 100, r: 5 }, {}, { unit: 'lb' }, 'kg')).toEqual({ weight: 45.4, r: 5 })
   })
 
   it('agrees with resolveSetWeight on the load', () => {
-    const set = { w: 100, r: 5, unit: 'lb' }
+    const set = { weight: 100, r: 5, unit: 'lb' }
     const entry = { unit: 'kg' }
-    expect(readSet(set, entry, null, 'kg').w).toBe(resolveSetWeight(set, entry, null, 'kg'))
+    expect(readSet(set, entry, null, 'kg').weight).toBe(resolveSetWeight(set, entry, null, 'kg'))
   })
 })
 
@@ -219,11 +219,11 @@ describe('switchUnit: the Settings switch (ADR 0031)', () => {
       { id: 'dip', sets: 3, reps: 8, weight: -20, bodyweight: true },
     ] }],
     workouts: [
-      { id: 'w1', d: '2026-11-01', unit: 'kg', bw: 80, entries: [{ id: 'bench', sets: [{ w: 60, r: 5, done: true }] }] },
-      { id: 'w2', d: '2026-11-03', bw: 81, entries: [{ id: 'bench', sets: [{ w: 62.5, r: 5, done: true }] }] },
-      { id: 'w3', d: '2026-11-05', unit: 'lb', entries: [{ id: 'bench', sets: [{ w: 135, r: 5, done: true }] }] },
+      { id: 'w1', date: '2026-11-01', unit: 'kg', bw: 80, entries: [{ id: 'bench', sets: [{ weight: 60, r: 5, done: true }] }] },
+      { id: 'w2', date: '2026-11-03', bw: 81, entries: [{ id: 'bench', sets: [{ weight: 62.5, r: 5, done: true }] }] },
+      { id: 'w3', date: '2026-11-05', unit: 'lb', entries: [{ id: 'bench', sets: [{ weight: 135, r: 5, done: true }] }] },
     ],
-    bodyweight: [{ d: '2026-11-01', w: 80, t: 1 }, { d: '2026-11-02', w: 176, t: 2, unit: 'lb' }],
+    bodyweight: [{ date: '2026-11-01', weight: 80, t: 1 }, { date: '2026-11-02', weight: 176, t: 2, unit: 'lb' }],
     active: null,
   })
 
@@ -244,8 +244,8 @@ describe('switchUnit: the Settings switch (ADR 0031)', () => {
     switchUnit(S, 'lb')
     expect(S.workouts.map(w => w.unit)).toEqual(['kg', 'kg', 'lb'])
     expect(S.workouts.map(w => w.bw ?? null)).toEqual([80, 81, null])
-    expect(S.workouts.map(w => w.entries[0].sets[0].w)).toEqual([60, 62.5, 135])
-    expect(S.bodyweight).toEqual([{ d: '2026-11-01', w: 80, t: 1, unit: 'kg' }, { d: '2026-11-02', w: 176, t: 2, unit: 'lb' }])
+    expect(S.workouts.map(w => w.entries[0].sets[0].weight)).toEqual([60, 62.5, 135])
+    expect(S.bodyweight).toEqual([{ date: '2026-11-01', weight: 80, t: 1, unit: 'kg' }, { date: '2026-11-02', weight: 176, t: 2, unit: 'lb' }])
   })
 
   it('round-trips a kg plan exactly', () => {

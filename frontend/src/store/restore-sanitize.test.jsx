@@ -16,8 +16,8 @@ const cloneDef = () => JSON.parse(JSON.stringify(DEF))
 
 function goodWorkout(id) {
   return {
-    id, d: todayISO(), start: 1, end: 2, name: 'Push',
-    entries: [{ id: 'ex-push', sets: [{ w: 50, r: 8, done: true }] }],
+    id, date: todayISO(), start: 1, end: 2, name: 'Push',
+    entries: [{ id: 'ex-push', sets: [{ weight: 50, r: 8, done: true }] }],
   }
 }
 
@@ -47,9 +47,9 @@ describe('Restore skips bad Entries', () => {
       workouts: [
         goodWorkout('w-good'),
         {
-          id: 'w-mixed', d: todayISO(), start: 1, end: 2, name: 'Pull',
+          id: 'w-mixed', date: todayISO(), start: 1, end: 2, name: 'Pull',
           entries: [
-            { id: 'ex-pull', sets: [{ w: 60, r: 8, done: true }] },
+            { id: 'ex-pull', sets: [{ weight: 60, r: 8, done: true }] },
             null,
             { id: 'ex-bad' },
           ],
@@ -89,7 +89,7 @@ describe('Restore skips bad Entries', () => {
     const { restoreFromBackup } = await import('./restore.js')
     const backup = {
       ...cloneDef(),
-      workouts: [goodWorkout('w-good'), { id: 'w-bad', d: todayISO() }],
+      workouts: [goodWorkout('w-good'), { id: 'w-bad', date: todayISO() }],
       routines: [goodRoutine('r-good')],
     }
     let skipped = null
@@ -106,8 +106,8 @@ describe('Restore of an old backup carrying exWeights and stamped prs', () => {
   it('loads, shows the same Best and Records as a backup without them, drops exWeights and keeps prs unchanged in storage', async () => {
     const { restoreFromBackup } = await import('./restore.js')
     const { best, loadRecords } = await import('../lib/training-log.js')
-    const wk = (id, d, w, extra = {}) => ({ id, d, start: 1, end: 2, name: 'Push', entries: [{ id: '0025', sets: [{ w, r: 5, done: true }] }], ...extra })
-    const legacyCache = { '0025': { w: 999, d: '2026-01-01', unit: 'kg' }, gone: { w: 5 } }
+    const wk = (id, d, w, extra = {}) => ({ id, date: d, start: 1, end: 2, name: 'Push', entries: [{ id: '0025', sets: [{ weight: w, r: 5, done: true }] }], ...extra })
+    const legacyCache = { '0025': { weight: 999, date: '2026-01-01', unit: 'kg' }, gone: { weight: 5 } }
     const clean = { ...cloneDef(), unit: 'kg', workouts: [wk('w1', '2026-01-01', 100), wk('w2', '2026-01-08', 110)] }
     const old = { ...clean, exWeights: legacyCache, workouts: [wk('w1', '2026-01-01', 100, { prs: ['0025'] }), wk('w2', '2026-01-08', 110, { prs: ['zzz'] })] }
 
@@ -167,7 +167,7 @@ describe('Reset replaces the Profile through the Restore path', () => {
   it('clears planted data, never aliases DEF into the atom, and keeps DEF pristine', async () => {
     const { resetProfile } = await import('./restore.js')
     useStore.getState().update(s => {
-      s.workouts = [{ id: 'w-x', d: todayISO() }]
+      s.workouts = [{ id: 'w-x', date: todayISO() }]
       s.favorites = ['ex-push']
     })
     resetProfile()
@@ -189,13 +189,13 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
       schemaVersion: DEF.schemaVersion,
       unit: 'lb', restSec: 45, sound: false, keepAwake: false, theme: 'light', accent: 'sky',
       body: 'female', targetW: 78,
-      bodyweight: [{ d: '2026-01-01', w: 78, t: 1 }],
+      bodyweight: [{ date: '2026-01-01', weight: 78, t: 1 }],
       routines: [goodRoutine('r-keep')],
       week: { 1: 'r-keep' },
       dayPlan: { '2026-01-05': 'r-keep' },
       workouts: [goodWorkout('w-keep')],
       active: { id: 'never-restored', entries: [{ id: 'ex-push', sets: [] }] },
-      customEx: [{ id: 'cx-keep', n: 'Cable Thing', bp: 'chest', custom: true }],
+      customEx: [{ id: 'cx-keep', name: 'Cable Thing', bodyPart: 'chest', custom: true }],
       gifSize: 'small', favorites: ['ex-push'],
       reminder: { on: true, time: '07:00', tz: 'Europe/Berlin' },
       effort: 'rpe', lastExport: 1234, displayName: 'Sky',
@@ -234,7 +234,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
 
   it('sorts an unsorted backup by date, then start, then original position', async () => {
     const { restoreFromBackup } = await import('./restore.js')
-    const wk = (id, d, start) => ({ id, d, start, end: start + 1, name: 'Push', entries: [] })
+    const wk = (id, d, start) => ({ id, date: d, start, end: start + 1, name: 'Push', entries: [] })
     restoreFromBackup({
       ...cloneDef(),
       workouts: [
@@ -254,12 +254,12 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
     const backup = {
       ...version0,
       workouts: [{
-        id: 'w-legacy', d: todayISO(), start: 1, end: 2, name: 'Push',
-        entries: [{ id: 'ex-push', sets: [{ warmup: true, w: 40, r: 5, done: true }, { w: 60, r: 5, done: true }] }],
+        id: 'w-legacy', date: todayISO(), start: 1, end: 2, name: 'Push',
+        entries: [{ id: 'ex-push', sets: [{ warmup: true, weight: 40, r: 5, done: true }, { weight: 60, r: 5, done: true }] }],
       }],
     }
     restoreFromBackup(backup)
-    expect(useStore.getState().S.workouts[0].entries[0].sets[0]).toEqual({ w: 40, r: 5, done: true, phase: 'warmup' })
+    expect(useStore.getState().S.workouts[0].entries[0].sets[0]).toEqual({ weight: 40, r: 5, done: true, phase: 'warmup' })
   })
 
   it('restores a pre-effort backup with showRir: true as effort rir, the same way boot does', async () => {
@@ -275,8 +275,8 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
 describe('Normal load of a Profile carrying exWeights and stamped prs', () => {
   it('drops exWeights and keeps prs unchanged through normalizeState', async () => {
     const { normalizeState } = await import('../lib/profile/index.js')
-    const legacyCache = { '0025': { w: 999, d: '2026-01-01', unit: 'kg' } }
-    const w = { id: 'w1', d: '2026-01-01', start: 1, end: 2, name: 'Push', prs: ['0025'], entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }] }] }
+    const legacyCache = { '0025': { weight: 999, date: '2026-01-01', unit: 'kg' } }
+    const w = { id: 'w1', date: '2026-01-01', start: 1, end: 2, name: 'Push', prs: ['0025'], entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }] }
     const S = normalizeState({ ...cloneDef(), schemaVersion: 1, exWeights: legacyCache, workouts: [w] }, Date.now())
     expect(S).not.toHaveProperty('exWeights')
     expect(S.workouts[0].prs).toEqual(['0025'])

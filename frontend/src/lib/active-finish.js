@@ -50,7 +50,7 @@ function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
 
   return {
     id: active.id,
-    d: active.d,
+    date: active.date,
     start: active.start,
     end,
     routineId: active.routineId,
@@ -64,7 +64,7 @@ function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
 /**
  * Finish `S.active`, append the completed Workout to `S.workouts`, and return records and routine diff.
  * @param {Profile} S
- * @returns {{ workout: Workout, prs: string[], e1prs: Array<{ id: string, est: number, w: number, r: number, prev: number }>, routineSync: RoutineSync | null } | null}
+ * @returns {{ workout: Workout, prs: string[], e1prs: Array<{ id: string, est: number, weight: number, r: number, prev: number }>, routineSync: RoutineSync | null } | null}
  */
 export function completeActiveWorkout(S) {
   const A = S.active

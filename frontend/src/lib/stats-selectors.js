@@ -52,8 +52,8 @@ function recordLookupOf(S, catalogue) {
     for (const entry of workout.entries || []) {
       if (!entry || typeof entry !== 'object') continue
       const snapshot = entry.exercise || entry.muscleSnapshot || entry
-      const name = snapshot.n || entry.n
-      if (name) historical.set(entry.id, /** @type {CustomExercise} */ ({ bp: '', ...entry, ...snapshot, n: name }))
+      const name = snapshot.name || entry.name
+      if (name) historical.set(entry.id, /** @type {CustomExercise} */ ({ bodyPart: '', ...entry, ...snapshot, name: name }))
     }
   }
   return id => catalogue.get(id) || historical.get(id) || null
@@ -76,7 +76,7 @@ function muscleLookupOf(S, lookup) {
         ? snapshot.muscleWeights
         : null
       if (weights && typeof weights === 'object' && !Array.isArray(weights) && Object.keys(weights).length) {
-        logged.set(entry.id, /** @type {CustomExercise} */ ({ bp: '', ...entry, ...snapshot, n: snapshot.n || entry.n || entry.id }))
+        logged.set(entry.id, /** @type {CustomExercise} */ ({ bodyPart: '', ...entry, ...snapshot, name: snapshot.name || entry.name || entry.id }))
       }
     }
   }
@@ -173,7 +173,7 @@ function workSetsOf(workouts) {
  * @returns {string | null}
  */
 function activeDayOf(active) {
-  if (typeof active?.d === 'string') return active.d
+  if (typeof active?.date === 'string') return active.date
   return active && Number.isFinite(active.start) ? isoOf(new Date(active.start)) : null
 }
 
@@ -191,7 +191,7 @@ function plannedLoadOf(S, today, muscleLookup, catalogue) {
   const routineIds = new Set((S?.routines || []).map(r => r?.id))
   if (!Object.values(S?.week || {}).some(id => id && id !== REST && routineIds.has(id))) return null
   const week = weekKey(today)
-  const trainedToday = activeDayOf(S?.active) === today || (S?.workouts || []).some(w => w.d === today)
+  const trainedToday = activeDayOf(S?.active) === today || (S?.workouts || []).some(w => w.date === today)
   /** @type {Record<string, number>} */
   const planned = {}
   const day = parseDay(today)
@@ -216,7 +216,7 @@ function plannedLoadOf(S, today, muscleLookup, catalogue) {
  */
 function weeklyVolumeOf(S, today, muscleLookup, catalogue) {
   const week = weekKey(today)
-  const thisWeek = (S?.workouts || []).filter(w => weekKey(w.d) === week)
+  const thisWeek = (S?.workouts || []).filter(w => weekKey(w.date) === week)
   const activeDay = activeDayOf(S?.active)
   const sources = S?.active && activeDay && weekKey(activeDay) === week ? [...thisWeek, S.active] : thisWeek
   const raw = loadOfWorkouts(projectWorkouts(sources, muscleLookup), catalogue)
@@ -276,7 +276,7 @@ export function selectStatsOverview(S, opts) {
 
   const today = isoOf(new Date(now))
   const muscleWin = muscleDays === 7
-    ? workouts.filter(w => weekKey(w.d) === weekKey(today))
+    ? workouts.filter(w => weekKey(w.date) === weekKey(today))
     : inWindow(workouts, now, muscleDays)
   const windowSets = workSetsOf(muscleWin)
   const rated = windowSets.some(s => rirOf(s) != null)
@@ -299,14 +299,14 @@ export function selectStatsOverview(S, opts) {
     value: toScale(scale, bin.rir), hard: bin.rir <= HARD_RIR,
     width: Math.round(bin.n / maxBin * 100), percent: Math.round(bin.pct * 100),
   }))
-  const logged = weighIns(S).filter(b => Number.isFinite(Number(b.w)) && Number(b.w) > 0 && Number.isFinite(workoutTimestamp(b)))
+  const logged = weighIns(S).filter(b => Number.isFinite(Number(b.weight)) && Number(b.weight) > 0 && Number.isFinite(workoutTimestamp(b)))
     .slice().sort((a, b) => workoutTimestamp(a) - workoutTimestamp(b))
   const recentWeight = inWindow(logged, now, 30)
   const lastRecent = recentWeight.at(-1)
   const bodyweight = {
-    points: inWindow(logged, now, opts.bodyweightDays ?? 90).map(b => ({ t: workoutTimestamp(b), d: b.d, y: Number(b.w) })),
+    points: inWindow(logged, now, opts.bodyweightDays ?? 90).map(b => ({ t: workoutTimestamp(b), date: b.date, y: Number(b.weight) })),
     latest: logged.at(-1) || null,
-    delta30: recentWeight.length > 1 && lastRecent ? round1(lastRecent.w - recentWeight[0].w) : null,
+    delta30: recentWeight.length > 1 && lastRecent ? round1(lastRecent.weight - recentWeight[0].weight) : null,
     goal: S?.targetW != null && Number.isFinite(S.targetW) && S.targetW > 0 ? S.targetW : null,
   }
 
@@ -317,7 +317,7 @@ export function selectStatsOverview(S, opts) {
     if (!record) continue
     const mode = resolveMode(pairs, record, catalogue)
     const current = chartPointsOf(S, pairs, mode).at(-1)?.y ?? 0
-    index.push({ id, name: record.n || id, current, mode, unit: unitFor(mode, S) })
+    index.push({ id, name: record.name || id, current, mode, unit: unitFor(mode, S) })
   }
   const exerciseIndex = index.toSorted((a, b) => b.current - a.current || a.name.localeCompare(b.name))
 
@@ -329,7 +329,7 @@ export function selectStatsOverview(S, opts) {
     bodyweightKg,
     bodyweight,
     counts: { total: workouts.length, month: workouts.filter(w => monthKey(w) === monthKey(today)).length, streak: { current: streak.current, best: streak.best }, weeks12: trainedWeeks(S, now) },
-    workouts: { recent: [...workouts].reverse().slice(0, 6), forDay: /** @param {string} day */ day => workouts.filter(w => w.d === day) },
+    workouts: { recent: [...workouts].reverse().slice(0, 6), forDay: /** @param {string} day */ day => workouts.filter(w => w.date === day) },
     scale,
     scaleName: scaleName(scale),
     muscles: {
@@ -466,7 +466,7 @@ export function selectExerciseStats(S, exId, opts = {}) {
     const logged = entries.flatMap(entry => metricRowsForEntry(entry, mode).map(row => ({ entry, row })))
     return {
       t: workoutTimestamp(workout),
-      d: workout?.d,
+      date: workout?.date,
       y,
       sets: logged.map(({ entry, row }) => readSet(row, entry, workout, profileUnit(S))),
       targets: logged.map(({ entry }) => entry.target || null),
@@ -485,10 +485,10 @@ export function selectExerciseStats(S, exId, opts = {}) {
       effort: toScale(scale, rir),
     }
   })
-  /** @type {Array<{ t: number, d: string, y: number | null }>} */
+  /** @type {Array<{ t: number, date: string, y: number | null }>} */
   const effortPoints = []
   points.forEach((p, i) => {
-    if (rirs[i] != null) effortPoints.push({ t: p.t, d: p.d, y: toScale(scale, rirs[i]) })
+    if (rirs[i] != null) effortPoints.push({ t: p.t, date: p.date, y: toScale(scale, rirs[i]) })
   })
 
   const e1rmPoints = mode === 'reps' ? e1rmSeries(S, exId) : []
@@ -496,7 +496,7 @@ export function selectExerciseStats(S, exId, opts = {}) {
 
   return {
     id: exId,
-    name: catalogueRecord?.n ?? exId,
+    name: catalogueRecord?.name ?? exId,
     mode,
     unit,
     points: dots,

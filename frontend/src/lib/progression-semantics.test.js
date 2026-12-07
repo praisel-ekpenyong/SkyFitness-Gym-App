@@ -9,14 +9,14 @@ import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
 
-const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp)).id
+const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bodyPart)).id
 
-const work = (w, r) => ({ w, r, done: true })
-const unticked = (w, r) => ({ w, r: 0, done: false })
-const warmupUnticked = (w, r) => ({ w, r: 0, done: false, phase: 'warmup' })
+const work = (w, r) => ({ weight: w, r, done: true })
+const unticked = (w, r) => ({ weight: w, r: 0, done: false })
+const warmupUnticked = (w, r) => ({ weight: w, r: 0, done: false, phase: 'warmup' })
 
 const finishedWorkout = (day, target, rows) => ({
-  d: day,
+  date: day,
   entries: [{ id: LIFT, target, sets: rows }]
 })
 const stateWith = workouts => ({ unit: 'kg', workouts })
@@ -152,8 +152,8 @@ describe('a Deload that cannot reduce reads as a hold', () => {
 
   it('already-minimum time holds instead of a same-seconds Deload', () => {
     const target = { sets: 2, sec: MIN_TIME_SEC, mode: 'time' }
-    const short = [{ sec: 2, w: 0, done: true }, { sec: 2, w: 0, done: true }]
-    const S = stateWith([1, 2, 3].map(i => ({ d: '2026-04-0' + i, entries: [{ id: LIFT, target, sets: short }] })))
+    const short = [{ sec: 2, weight: 0, done: true }, { sec: 2, weight: 0, done: true }]
+    const S = stateWith([1, 2, 3].map(i => ({ date: '2026-04-0' + i, entries: [{ id: LIFT, target, sets: short }] })))
     const p = nextPrescription(S, { id: LIFT, mode: 'time', sets: 2, sec: MIN_TIME_SEC, prog: 'time' })
     expect(p.kind).toBe('hold')
     expect(p.sec).toBe(MIN_TIME_SEC)
@@ -163,8 +163,8 @@ describe('a Deload that cannot reduce reads as a hold', () => {
 describe('hand-edited zero goals clamp to safe minimums', () => {
   it('a zeroed time target never yields an empty Prescription', () => {
     const target = { sets: 2, sec: 0, mode: 'time' }
-    const held = [{ sec: 30, w: 0, done: true }, { sec: 30, w: 0, done: true }]
-    const S = stateWith([{ d: '2026-04-01', entries: [{ id: LIFT, target, sets: held }] }])
+    const held = [{ sec: 30, weight: 0, done: true }, { sec: 30, weight: 0, done: true }]
+    const S = stateWith([{ date: '2026-04-01', entries: [{ id: LIFT, target, sets: held }] }])
     const p = nextPrescription(S, { id: LIFT, mode: 'time', sets: 2, sec: 0, prog: 'time' })
     expect(p.kind).toBe('hold')
     expect(p.sec).toBeGreaterThanOrEqual(MIN_TIME_SEC)
@@ -211,9 +211,9 @@ describe('a bodyweight session with no plan reps is judged on the reps it target
     const entry = {
       id: 'push-up',
       target: { id: 'push-up', mode: 'reps', reps: 10, weight: 0, sets: 3, prog: 'linear' },
-      sets: Array.from({ length: 3 }, () => ({ r: 8, w: 0, done: true }))
+      sets: Array.from({ length: 3 }, () => ({ r: 8, weight: 0, done: true }))
     }
-    const S = { unit: 'kg', workouts: [{ id: 'w1', d: '2026-11-20', start: 0, end: 1, name: '', bw: null, unit: 'kg', routineId: null, entries: [entry] }] }
+    const S = { unit: 'kg', workouts: [{ id: 'w1', date: '2026-11-20', start: 0, end: 1, name: '', bw: null, unit: 'kg', routineId: null, entries: [entry] }] }
     expect(nextPrescription(S, cfg)).toMatchObject({ kind: 'hold', reps: 10 })
   })
 })

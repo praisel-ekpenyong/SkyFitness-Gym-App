@@ -26,13 +26,13 @@ const BUILT_IN = EXDB.map(e => EXIDX[e.id])
  * @returns {CustomExercise}
  */
 const unknownExercise = id =>
-  ({ id, n: t('Unknown exercise'), bp: '', tg: '', eq: '', sm: [], st: [], missing: true })
+  ({ id, name: t('Unknown exercise'), bodyPart: '', tg: '', eq: '', sm: [], st: [], missing: true })
 
 /** @param {Named} own @returns {CustomExercise | undefined} */
 const embeddedOf = own => (own.exercise && typeof own.exercise === 'object' ? own.exercise : undefined)
 
 /** The name an entry or routine target carries itself: frozen, then its own, then its target's. @param {Named} own @returns {string} */
-const statedName = own => own.muscleSnapshot?.n || own.n || own.name || own.target?.name || own.target?.n || ''
+const statedName = own => own.muscleSnapshot?.name || own.name || own.name || own.target?.name || own.target?.name || ''
 
 /** @param {CustomExercise[]} customEx @returns {Catalogue} */
 function build(customEx) {
@@ -47,8 +47,8 @@ function build(customEx) {
 
   /** @type {Catalogue['name']} */
   const name = entry => {
-    if (typeof entry === 'string' || entry == null) return get(entry)?.n ?? t('Unknown exercise')
-    const live = (get(entry.id) || embeddedOf(entry))?.n
+    if (typeof entry === 'string' || entry == null) return get(entry)?.name ?? t('Unknown exercise')
+    const live = (get(entry.id) || embeddedOf(entry))?.name
     return statedName(entry) || live || (typeof entry.id === 'string' ? entry.id : '')
   }
 

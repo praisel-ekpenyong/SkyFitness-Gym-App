@@ -41,7 +41,7 @@ export function supersetFlowStep(entries, group, fromIdx) {
 export function cleanupSg(ex) {
   if (!Array.isArray(ex)) return
   ex.forEach((e, i) => {
-    if (e.sg && !(ex[i - 1]?.sg === e.sg || ex[i + 1]?.sg === e.sg)) delete e.sg
+    if (e.group && !(ex[i - 1]?.group === e.group || ex[i + 1]?.group === e.group)) delete e.group
   })
 }
 
@@ -51,12 +51,12 @@ export function cleanupSg(ex) {
  * @returns {number[]}
  */
 function contiguousSgGroup(items, idx) {
-  const sg = items[idx]?.sg
+  const sg = items[idx]?.group
   if (!sg) return [idx]
   let first = idx
   let last = idx
-  while (first > 0 && items[first - 1]?.sg === sg) first--
-  while (last + 1 < items.length && items[last + 1]?.sg === sg) last++
+  while (first > 0 && items[first - 1]?.group === sg) first--
+  while (last + 1 < items.length && items[last + 1]?.group === sg) last++
   return Array.from({ length: last - first + 1 }, (_, i) => first + i)
 }
 
@@ -70,7 +70,7 @@ function freshSg(items, first, second) {
   const base = `sg-${Math.min(first, second)}-${Math.max(first, second)}`
   let sg = base
   let n = 2
-  while (items.some(e => e.sg === sg)) sg = `${base}-${n++}`
+  while (items.some(e => e.group === sg)) sg = `${base}-${n++}`
   return sg
 }
 
@@ -107,9 +107,9 @@ export function pairAdjacent(items, first, second, groupId) {
   const next = items.map(e => ({ ...e }))
   const left = Math.min(first, second)
   const right = Math.max(first, second)
-  const group = groupId || next[left].sg || next[right].sg || freshSg(next, left, right)
+  const group = groupId || next[left].group || next[right].group || freshSg(next, left, right)
   const members = new Set([...contiguousSgGroup(next, left), ...contiguousSgGroup(next, right)])
-  members.forEach(i => { next[i].sg = group })
+  members.forEach(i => { next[i].group = group })
   return next
 }
 
@@ -123,9 +123,9 @@ export function unpairSuperset(items, idx) {
   if (!Array.isArray(items)) throw new TypeError('Superset entries must be an array')
   if (!canUnpair(items, idx)) throw new RangeError('Superset entry index is invalid')
   const next = items.map(e => ({ ...e }))
-  delete next[idx].sg
+  delete next[idx].group
   next.forEach((e, i) => {
-    if (e.sg && !(next[i - 1]?.sg === e.sg || next[i + 1]?.sg === e.sg)) delete e.sg
+    if (e.group && !(next[i - 1]?.group === e.group || next[i + 1]?.group === e.group)) delete e.group
   })
   return next
 }
@@ -140,7 +140,7 @@ export function supersetGroups(items) {
   const groups = []
   items.forEach((e, i) => {
     const prev = items[i - 1]
-    if (i > 0 && e.sg && prev && prev.sg && e.sg === prev.sg) groups[groups.length - 1].push(i)
+    if (i > 0 && e.group && prev && prev.group && e.group === prev.group) groups[groups.length - 1].push(i)
     else groups.push([i])
   })
   return groups

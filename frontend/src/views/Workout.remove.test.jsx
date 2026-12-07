@@ -49,7 +49,7 @@ describe('removing an exercise from the screen', () => {
   })
 
   it('asks before removing, saying logged sets will be lost when there are some, then removes the exercise', () => {
-    view = renderWorkoutApp([entry('1001', [{ w: 0, r: 1, done: true }]), entry('1002')])
+    view = renderWorkoutApp([entry('1001', [{ weight: 0, r: 1, done: true }]), entry('1002')])
     const remove = removeButton()
     act(() => { remove.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 
@@ -75,8 +75,8 @@ describe('removing an exercise from the screen', () => {
 
   it('asks which Entry to remove from a superset, then confirms with the performed-sets warning', () => {
     view = renderWorkoutApp([
-      { ...entry('1001', [{ w: 0, r: 1, done: true }]), sg: 'g1' },
-      { ...entry('1002'), sg: 'g1' },
+      { ...entry('1001', [{ weight: 0, r: 1, done: true }]), group: 'g1' },
+      { ...entry('1002'), group: 'g1' },
     ])
 
     const remove = removeButton()
@@ -98,7 +98,7 @@ describe('removing an exercise from the screen', () => {
 })
 
 describe('removing a set from the ladder', () => {
-  const warm = (w, r) => ({ w, r, done: false, phase: 'warmup' })
+  const warm = (w, r) => ({ weight: w, r, done: false, phase: 'warmup' })
 
   function weightInputs() {
     return [...view.container.querySelectorAll('input.num')].filter(el => el.getAttribute('aria-label').includes('Weight'))

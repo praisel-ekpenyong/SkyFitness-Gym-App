@@ -16,8 +16,8 @@ import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
 
-const CARDIO = EXDB.find(e => e.bp === 'cardio').id
-const LIFT = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight').id
+const CARDIO = EXDB.find(e => e.bodyPart === 'cardio').id
+const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight').id
 const BW = EXDB.find(e => e.eq === 'body weight').id
 
 const emptyS = { workouts: [], exWeights: {} }
@@ -39,11 +39,11 @@ describe('pickTargetFields', () => {
       min: 20,
       speed: 8,
       rest: 90,
-      sg: 'g1',
+      group: 'g1',
       notes: 'Focus',
       rowId: 'r1',
       name: 'Bench',
-      n: 1,
+      name: 1,
       bodyweight: undefined,
     }
     expect(pickTargetFields(raw, 'reps')).toEqual({
@@ -58,7 +58,7 @@ describe('pickTargetFields', () => {
       prog: 'linear',
       inc: 2.5,
       rest: 90,
-      sg: 'g1',
+      group: 'g1',
       notes: 'Focus',
     })
     expect(pickTargetFields(raw, 'time')).toEqual({
@@ -70,7 +70,7 @@ describe('pickTargetFields', () => {
       inc: 2.5,
       sec: 45,
       rest: 90,
-      sg: 'g1',
+      group: 'g1',
       notes: 'Focus',
     })
     expect(pickTargetFields(raw, 'cardio')).toEqual({
@@ -80,7 +80,7 @@ describe('pickTargetFields', () => {
       min: 20,
       speed: 8,
       rest: 90,
-      sg: 'g1',
+      group: 'g1',
       notes: 'Focus',
     })
   })
@@ -127,15 +127,15 @@ describe('freestyleConfig', () => {
     const S = {
       exWeights: {},
       workouts: [{
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: LIFT,
           target: { mode: 'reps', sets: 4, reps: 8, weight: 60, prog: 'linear' },
           sets: [
-            { w: 60, r: 8, done: true },
-            { w: 62.5, r: 7, done: true },
-            { w: 62.5, r: 6, done: true },
-            { w: 62.5, r: 5, done: true },
+            { weight: 60, r: 8, done: true },
+            { weight: 62.5, r: 7, done: true },
+            { weight: 62.5, r: 6, done: true },
+            { weight: 62.5, r: 5, done: true },
           ],
         }],
       }],
@@ -144,10 +144,10 @@ describe('freestyleConfig', () => {
 
     expect(cfg).toEqual({ id: LIFT, mode: 'reps', sets: 4, reps: 8, weight: 60, prog: 'linear' })
     expect(buildSets(S, cfg)).toEqual([
-      { w: 62.5, r: 8, done: false },
-      { w: 62.5, r: 7, done: false },
-      { w: 62.5, r: 6, done: false },
-      { w: 62.5, r: 5, done: false },
+      { weight: 62.5, r: 8, done: false },
+      { weight: 62.5, r: 7, done: false },
+      { weight: 62.5, r: 6, done: false },
+      { weight: 62.5, r: 5, done: false },
     ])
   })
 
@@ -155,18 +155,18 @@ describe('freestyleConfig', () => {
     const timed = {
       exWeights: {},
       workouts: [{
-        d: '2026-01-02',
+        date: '2026-01-02',
         entries: [{
           id: LIFT,
           target: { mode: 'time', sets: 2, sec: 60, weight: 15 },
-          sets: [{ sec: 55, w: 15, done: true }, { sec: 60, w: 17.5, done: true }],
+          sets: [{ sec: 55, weight: 15, done: true }, { sec: 60, weight: 17.5, done: true }],
         }],
       }],
     }
     const cardio = {
       exWeights: {},
       workouts: [{
-        d: '2026-01-03',
+        date: '2026-01-03',
         entries: [{
           id: CARDIO,
           target: { sets: 2, min: 30, speed: 7 },
@@ -178,8 +178,8 @@ describe('freestyleConfig', () => {
     const timedCfg = freestyleConfig(timed, { id: LIFT, mode: 'time', sets: 3, sec: 45, weight: 0 })
     expect(timedCfg).toEqual({ id: LIFT, mode: 'time', sets: 2, sec: 60, weight: 15 })
     expect(buildSets(timed, timedCfg)).toEqual([
-      { sec: 55, w: 15, done: false },
-      { sec: 60, w: 17.5, done: false },
+      { sec: 55, weight: 15, done: false },
+      { sec: 60, weight: 17.5, done: false },
     ])
 
     const cardioCfg = freestyleConfig(cardio, { id: CARDIO, sets: 1, min: 20, speed: 8 })
@@ -199,12 +199,12 @@ describe('freestyleConfig', () => {
 describe('buildSets', () => {
   it('builds reps sets from the plan when there is no history', () => {
     expect(buildSets(emptyS, { id: LIFT, sets: 3, reps: 8, weight: 50 }))
-      .toEqual([{ w: 50, r: 8, done: false }, { w: 50, r: 8, done: false }, { w: 50, r: 8, done: false }])
+      .toEqual([{ weight: 50, r: 8, done: false }, { weight: 50, r: 8, done: false }, { weight: 50, r: 8, done: false }])
   })
 
   it('builds timed sets, carrying the planned duration and load', () => {
     expect(buildSets(emptyS, { id: LIFT, mode: 'time', sets: 2, sec: 60, weight: 20 }))
-      .toEqual([{ sec: 60, w: 20, done: false }, { sec: 60, w: 20, done: false }])
+      .toEqual([{ sec: 60, weight: 20, done: false }, { sec: 60, weight: 20, done: false }])
   })
 
   it('builds cardio sets unchanged', () => {
@@ -213,120 +213,120 @@ describe('buildSets', () => {
   })
 
   it('carries last time\'s numbers forward within the same mode', () => {
-    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, w: 10, done: true }] }] }] }
+    const S = { exWeights: {}, workouts: [{ date: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, weight: 10, done: true }] }] }] }
     expect(buildSets(S, { id: LIFT, mode: 'time', sets: 2, sec: 45, weight: 0 }))
-      .toEqual([{ sec: 70, w: 10, done: false }, { sec: 70, w: 10, done: false }])
+      .toEqual([{ sec: 70, weight: 10, done: false }, { sec: 70, weight: 10, done: false }])
   })
 
   it('does not seed a duration from a rep count when an exercise switches to time', () => {
-    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 60, r: 10, done: true }] }] }] }
+    const S = { exWeights: {}, workouts: [{ date: '2026-01-01', entries: [{ id: LIFT, sets: [{ weight: 60, r: 10, done: true }] }] }] }
     expect(buildSets(S, { id: LIFT, mode: 'time', sets: 1, sec: 45, weight: 0 }))
-      .toEqual([{ sec: 45, w: 0, done: false }])
+      .toEqual([{ sec: 45, weight: 0, done: false }])
   })
 
   it('does not seed reps from a timed set when an exercise switches back', () => {
-    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, w: 10, done: true }] }] }] }
+    const S = { exWeights: {}, workouts: [{ date: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, weight: 10, done: true }] }] }] }
     expect(buildSets(S, { id: LIFT, mode: 'reps', sets: 1, reps: 8, weight: 40 }))
-      .toEqual([{ w: 10, r: 8, done: false }])
+      .toEqual([{ weight: 10, r: 8, done: false }])
   })
 
   it('still prefers the confirmed working weight for reps sets', () => {
     const S = {
       workouts: [
-        { d: '2025-12-01', entries: [{ id: LIFT, sets: [{ w: 75, r: 5, done: true }] }] },
-        { d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 60, r: 10, done: true }] }] },
+        { date: '2025-12-01', entries: [{ id: LIFT, sets: [{ weight: 75, r: 5, done: true }] }] },
+        { date: '2026-01-01', entries: [{ id: LIFT, sets: [{ weight: 60, r: 10, done: true }] }] },
       ],
     }
-    expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 })).toEqual([{ w: 75, r: 10, done: false }])
+    expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 })).toEqual([{ weight: 75, r: 10, done: false }])
   })
 
   it('can preserve each last set weight for freestyle instead of using the working-weight hint', () => {
     const S = {
-      exWeights: { [LIFT]: { w: 75 } },
+      exWeights: { [LIFT]: { weight: 75 } },
       workouts: [{
-        d: '2026-01-01',
+        date: '2026-01-01',
         entries: [{
           id: LIFT,
           sets: [
-            { w: 60, r: 10, done: true }, { w: 62.5, r: 8, done: true },
+            { weight: 60, r: 10, done: true }, { weight: 62.5, r: 8, done: true },
           ],
         }],
       }],
     }
     expect(buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50 }, { preferLast: true }))
-      .toEqual([{ w: 60, r: 10, done: false }, { w: 62.5, r: 8, done: false }])
+      .toEqual([{ weight: 60, r: 10, done: false }, { weight: 62.5, r: 8, done: false }])
   })
 
   it('leaves another Routine\'s heavier lift out of a routine-backed session', () => {
     const S = {
-      exWeights: { [LIFT]: { w: 90 } },
+      exWeights: { [LIFT]: { weight: 90 } },
       workouts: [{
-        d: '2026-01-01',
+        date: '2026-01-01',
         routineId: 'other',
         entries: [{
           id: LIFT,
           target: { sets: 1, weight: 50 },
-          sets: [{ w: 90, r: 10, done: true }],
+          sets: [{ weight: 90, r: 10, done: true }],
         }],
       }],
     }
     expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 }, { routineId: 'r1' }))
-      .toEqual([{ w: 50, r: 8, done: false }])
+      .toEqual([{ weight: 50, r: 8, done: false }])
   })
 
   it('reads the working-weight hint only when the session has no Routine behind it', () => {
     const S = {
       workouts: [
-        { d: '2025-12-01', routineId: 'other', entries: [{ id: LIFT, sets: [{ w: 75, r: 5, done: true }] }] },
+        { date: '2025-12-01', routineId: 'other', entries: [{ id: LIFT, sets: [{ weight: 75, r: 5, done: true }] }] },
         {
-          d: '2026-01-01',
+          date: '2026-01-01',
           routineId: 'other',
           entries: [{
             id: LIFT,
             target: { sets: 1, weight: 50 },
-            sets: [{ w: 60, r: 10, done: true }],
+            sets: [{ weight: 60, r: 10, done: true }],
           }],
         },
       ],
     }
     expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 }))
-      .toEqual([{ w: 75, r: 10, done: false }])
+      .toEqual([{ weight: 75, r: 10, done: false }])
     expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 }, { routineId: 'r1' }))
-      .toEqual([{ w: 50, r: 8, done: false }])
+      .toEqual([{ weight: 50, r: 8, done: false }])
   })
 
   it('carries the Routine\'s own working weight onto a new stream, at the plan\'s top reps', () => {
     const S = {
       exWeights: {},
       workouts: [{
-        d: '2026-01-01',
+        date: '2026-01-01',
         routineId: 'r1',
         entries: [{
           id: LIFT,
           target: { sets: 1, reps: 8, weight: 50 },
-          sets: [{ w: 60, r: 10, done: true }],
+          sets: [{ weight: 60, r: 10, done: true }],
         }],
       }],
     }
     expect(buildSets(S, { id: LIFT, sets: 1, reps: 12, weight: 50 }, { routineId: 'r1', seedWeightOnly: true }))
-      .toEqual([{ w: 60, r: 12, done: false }])
+      .toEqual([{ weight: 60, r: 12, done: false }])
   })
 
   it('carries the Routine\'s working weight onto a new timed stream but not the old duration', () => {
     const S = {
       exWeights: {},
       workouts: [{
-        d: '2026-01-01',
+        date: '2026-01-01',
         routineId: 'r1',
         entries: [{
           id: LIFT,
           target: { mode: 'time', sets: 1, sec: 45, weight: 20 },
-          sets: [{ sec: 30, w: 20, done: true }],
+          sets: [{ sec: 30, weight: 20, done: true }],
         }],
       }],
     }
     expect(buildSets(S, { id: LIFT, mode: 'time', sets: 1, sec: 60, weight: 20 }, { routineId: 'r1', seedWeightOnly: true }))
-      .toEqual([{ sec: 60, w: 20, done: false }])
+      .toEqual([{ sec: 60, weight: 20, done: false }])
   })
 })
 
@@ -351,9 +351,9 @@ describe('seedForReplacement', () => {
     const S = {
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           entries: [
-            { id: LIFT, target: { reps: 8, weight: 60, sets: 5 }, sets: [{ w: 60, r: 8, done: true }] },
+            { id: LIFT, target: { reps: 8, weight: 60, sets: 5 }, sets: [{ weight: 60, r: 8, done: true }] },
           ],
         },
       ],
@@ -369,17 +369,17 @@ describe('seedForReplacement', () => {
     const S = {
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           routineId: 'routine-a',
           entries: [
-            { id: LIFT, target: { reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, done: true }] },
+            { id: LIFT, target: { reps: 8, weight: 60 }, sets: [{ weight: 60, r: 8, done: true }] },
           ],
         },
         {
-          d: '2026-10-02',
+          date: '2026-10-02',
           routineId: 'routine-b',
           entries: [
-            { id: LIFT, target: { reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: true }] },
           ],
         },
       ],
@@ -395,10 +395,10 @@ describe('seedForReplacement', () => {
     const S = {
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           routineId: 'other-routine',
           entries: [
-            { id: LIFT, target: { reps: 6, weight: 90 }, sets: [{ w: 90, r: 6, done: true }] },
+            { id: LIFT, target: { reps: 6, weight: 90 }, sets: [{ weight: 90, r: 6, done: true }] },
           ],
         },
       ],
@@ -412,12 +412,12 @@ describe('seedForReplacement', () => {
     const S = {
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           entries: [
-            { id: LIFT, target: { reps: 10, weight: 50 }, sets: [{ w: 50, r: 10, done: true }] },
+            { id: LIFT, target: { reps: 10, weight: 50 }, sets: [{ weight: 50, r: 10, done: true }] },
           ],
         },
-        { d: '2026-10-05', entries: [{ id: LIFT, sets: [{ w: 85, r: 3, done: true }] }] },
+        { date: '2026-10-05', entries: [{ id: LIFT, sets: [{ weight: 85, r: 3, done: true }] }] },
       ],
     }
     const res = seedForReplacement(S, LIFT, null, 3, null)
@@ -429,14 +429,14 @@ describe('seedForReplacement', () => {
     const S = {
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           entries: [
-            { id: BW, target: { reps: 15, weight: 0 }, sets: [{ w: 0, r: 15, done: true }] },
+            { id: BW, target: { reps: 15, weight: 0 }, sets: [{ weight: 0, r: 15, done: true }] },
           ],
         },
       ],
       exWeights: {
-        [BW]: { w: 20, d: '2026-10-05' },
+        [BW]: { weight: 20, date: '2026-10-05' },
       },
     }
     const res = seedForReplacement(S, BW, null, 3, null)
@@ -449,9 +449,9 @@ describe('seedForReplacement', () => {
     const S = {
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           entries: [
-            { id: LIFT, target: { reps: 8, weight: 60, sets: 5, notes: 'Pin 4' }, sets: [{ w: 60, r: 8, done: true }] },
+            { id: LIFT, target: { reps: 8, weight: 60, sets: 5, notes: 'Pin 4' }, sets: [{ weight: 60, r: 8, done: true }] },
           ],
         },
       ],
@@ -475,11 +475,11 @@ describe('seedForReplacement', () => {
       ],
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           routineId: 'r1',
           entries: [
-            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
-            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ weight: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ weight: 60, r: 10, done: true }] },
           ],
         },
       ],
@@ -502,11 +502,11 @@ describe('seedForReplacement', () => {
       ],
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           routineId: 'r1',
           entries: [
-            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
-            { id: LIFT, target: { sets: 3, reps: 5, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ weight: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 60, mode: 'reps' }, sets: [{ weight: 60, r: 5, done: true }] },
           ],
         },
       ],
@@ -516,7 +516,7 @@ describe('seedForReplacement', () => {
   })
 
   it('seeds from an unclaimed Entry when replacing another exercise into a second slot, else defaultConfig', () => {
-    const OTHER = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id
+    const OTHER = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id
     const base = defaultConfig(LIFT, builtIns)
     const S = {
       routines: [
@@ -531,11 +531,11 @@ describe('seedForReplacement', () => {
       ],
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           routineId: 'r1',
           entries: [
-            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
-            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ weight: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ weight: 60, r: 10, done: true }] },
           ],
         },
       ],
@@ -553,10 +553,10 @@ describe('seedForReplacement', () => {
       ],
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           routineId: 'r1',
           entries: [
-            { id: LIFT, target: { sets: 3, reps: 8, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 8, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 8, weight: 60, mode: 'reps' }, sets: [{ weight: 60, r: 8, done: true }] },
           ],
         },
       ],
@@ -569,10 +569,10 @@ describe('seedForReplacement', () => {
     const S = {
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           entries: [
-            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
-            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ w: 60, r: 10, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ weight: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: [{ weight: 60, r: 10, done: true }] },
           ],
         },
       ],
@@ -589,9 +589,9 @@ describe('seedForReplacement', () => {
     const noOwnHistory = {
       workouts: [
         {
-          d: '2026-10-01',
+          date: '2026-10-01',
           entries: [
-            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] },
+            { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: [{ weight: 100, r: 5, done: true }] },
           ],
         },
       ],
@@ -635,8 +635,8 @@ describe('cleanNote', () => {
 })
 
 describe('cleanTarget', () => {
-  const BENCH = EXDB.find(e => /barbell bench press/i.test(e.n)).id
-  const PUSH_UP = EXDB.find(e => e.n === 'push-up').id
+  const BENCH = EXDB.find(e => /barbell bench press/i.test(e.name)).id
+  const PUSH_UP = EXDB.find(e => e.name === 'push-up').id
   const clean = (cfg, mode = 'reps', routine = null) => cleanTarget({ id: BENCH, ...cfg }, mode, builtIns, routine)
 
   it('rounds per-side reps up to even', () => {

@@ -59,7 +59,7 @@ describe('a retired accent reads as lime', () => {
   })
 
   it('booting from a newer mirror copy that chose gold lands on lime', async () => {
-    const mirror = { ...cloneDef(), accent: 'gold', bodyweight: [{ d: '2026-01-01', w: 80 }], _ts: Date.now() + 60_000 }
+    const mirror = { ...cloneDef(), accent: 'gold', bodyweight: [{ date: '2026-01-01', weight: 80 }], _ts: Date.now() + 60_000 }
     const store = createStore(fakeStorage({ read: async () => mirror }).storage)
     await store.getState().boot()
     expect(store.getState().S.accent).toBe('lime')

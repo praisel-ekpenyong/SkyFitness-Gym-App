@@ -10,7 +10,7 @@ import { isoOf, monthKey } from './dates.js'
 /**
  * Step a calendar month key back by one month.
  *
- * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} yearMonth - 'YYYY-MM' string or dated record carrying `d`.
+ * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} yearMonth - 'YYYY-MM' string or dated record carrying `date`.
  * @returns {string} Previous month as 'YYYY-MM', or '' when the input is not a valid month.
  */
 export function prevMonthKey(yearMonth) {
@@ -23,7 +23,7 @@ export function prevMonthKey(yearMonth) {
 }
 
 /**
- * @typedef {{ id: string, est: number, w: number, r: number, prev: number, d: string, t: number }} MonthE1RMRecord
+ * @typedef {{ id: string, est: number, weight: number, r: number, prev: number, date: string, t: number }} MonthE1RMRecord
  * @typedef {{ vol: number, sets: number, workouts: number, durationMs: number, prs: string[], e1prs: MonthE1RMRecord[] }} MonthMetrics
  */
 
@@ -41,7 +41,7 @@ function metricsFor(S, workouts) {
 
   for (const w of workouts || []) {
     for (const r of loadRecords(S, w)) if (!prs.includes(r.id)) prs.push(r.id)
-    for (const r of e1rmRecords(S, w)) e1prs.push({ ...r, d: w.d, t: w.start })
+    for (const r of e1rmRecords(S, w)) e1prs.push({ ...r, date: w.date, t: w.start })
   }
 
   return {

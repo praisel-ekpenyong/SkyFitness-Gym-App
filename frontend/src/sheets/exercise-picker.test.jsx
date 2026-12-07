@@ -109,7 +109,7 @@ describe('ExercisePicker favorites integration', () => {
     fireEvent.click(exerciseItems[0])
 
     expect(onPick).toHaveBeenCalledTimes(1)
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: '0001', n: '3/4 sit-up' }))
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: '0001', name: '3/4 sit-up' }))
   })
 
   it('renders an empty state message when favorites filter is active with no matching items', async () => {
@@ -142,7 +142,7 @@ describe('ExercisePicker own-first order', () => {
   it('sorts a favorite and a used exercise above "3/4 Sit-Up" when there is no search', async () => {
     useStore.getState().update(s => {
       s.favorites = ['0025']
-      s.workouts = [{ id: 'w1', d: '2026-03-01', start: 1, end: 2, entries: [{ id: '0047', sets: [{ w: 0, r: 10, done: true }] }] }]
+      s.workouts = [{ id: 'w1', date: '2026-03-01', start: 1, end: 2, entries: [{ id: '0047', sets: [{ weight: 0, r: 10, done: true }] }] }]
     })
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 

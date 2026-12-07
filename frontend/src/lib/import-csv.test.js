@@ -25,8 +25,8 @@ describe('CSV warm-up provenance', () => {
 
     expect(parsed.warmups).toBe(1)
     expect(entry.sets).toEqual([
-      { w: 100, r: 5, done: true, phase: 'warmup' },
-      { w: 80, r: 5, done: true },
+      { weight: 100, r: 5, done: true, phase: 'warmup' },
+      { weight: 80, r: 5, done: true },
     ])
     expect(parsed.workouts[0].vol).toBeUndefined()
     expect(tonnage({ unit: 'kg' }, parsed.workouts[0])).toBe(400)
@@ -35,13 +35,13 @@ describe('CSV warm-up provenance', () => {
 
 
 describe('an imported Workout reads like the same Workout logged in Sky', () => {
-  const sets = [{ w: 80, r: 5, done: true }, { w: 100, r: 3, done: true }, { w: 90, r: 5, done: true }]
-  const csv = ['Date,Exercise,Weight,Reps', ...sets.map(s => `2026-08-08,Bench Press,${s.w},${s.r}`)].join('\n')
+  const sets = [{ weight: 80, r: 5, done: true }, { weight: 100, r: 3, done: true }, { weight: 90, r: 5, done: true }]
+  const csv = ['Date,Exercise,Weight,Reps', ...sets.map(s => `2026-08-08,Bench Press,${s.weight},${s.r}`)].join('\n')
 
   const loggedInSky = () => {
     const S = {
       unit: 'kg', routines: [], workouts: [], bodyweight: [],
-      active: { id: 'a1', d: '2026-08-08', start: 1000, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', cur: 0, entries: [{ id: '0025', sets: sets.map(s => ({ ...s })) }] },
+      active: { id: 'a1', date: '2026-08-08', start: 1000, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', cur: 0, entries: [{ id: '0025', sets: sets.map(s => ({ ...s })) }] },
     }
     act(S, { type: 'finish' })
     return S
@@ -60,7 +60,7 @@ describe('an imported Workout reads like the same Workout logged in Sky', () => 
   })
 
   it('leaves the top weight of a Workout imported earlier as it was stored', () => {
-    const earlier = { id: 'iw-old', d: '2026-08-01', start: 1, entries: [{ id: '0025', topW: 100, sets: [{ w: 100, r: 5, done: true }] }] }
+    const earlier = { id: 'iw-old', date: '2026-08-01', start: 1, entries: [{ id: '0025', topW: 100, sets: [{ weight: 100, r: 5, done: true }] }] }
     const S = { unit: 'kg', workouts: [earlier], customEx: [] }
     mergeImport(S, parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
     expect(S.workouts.find(w => w.id === 'iw-old').entries[0].topW).toBe(100)
@@ -80,15 +80,15 @@ describe('CSV import enters through admit and the one Workout order', () => {
   })
 
   it('merges imported Workouts in date, then start, then original-position order', () => {
-    const S = { workouts: [{ id: 'existing', d: '2026-08-09', start: 1, entries: [] }], customEx: [] }
+    const S = { workouts: [{ id: 'existing', date: '2026-08-09', start: 1, entries: [] }], customEx: [] }
     const parsed = {
       kind: 'workouts',
       customEx: [],
       workouts: [
-        { id: 'later', d: '2026-08-10', start: 1, entries: [{ id: '0025', sets: [{ w: 50, r: 5, done: true }] }] },
-        { id: 'same-day-second', d: '2026-08-11', start: 9, entries: [{ id: '0025', sets: [{ w: 50, r: 5, done: true }] }] },
-        { id: 'same-day-first', d: '2026-08-11', start: 2, entries: [{ id: '0025', sets: [{ w: 50, r: 5, done: true }] }] },
-        { id: 'earlier', d: '2026-08-08', start: 1, entries: [{ id: '0025', sets: [{ w: 50, r: 5, done: true }] }] },
+        { id: 'later', date: '2026-08-10', start: 1, entries: [{ id: '0025', sets: [{ weight: 50, r: 5, done: true }] }] },
+        { id: 'same-day-second', date: '2026-08-11', start: 9, entries: [{ id: '0025', sets: [{ weight: 50, r: 5, done: true }] }] },
+        { id: 'same-day-first', date: '2026-08-11', start: 2, entries: [{ id: '0025', sets: [{ weight: 50, r: 5, done: true }] }] },
+        { id: 'earlier', date: '2026-08-08', start: 1, entries: [{ id: '0025', sets: [{ weight: 50, r: 5, done: true }] }] },
       ],
     }
     mergeImport(S, parsed)
@@ -158,20 +158,20 @@ describe('CSV import groups rows into source Workouts', () => {
 describe('mergeImport defensive guards', () => {
   it('handles missing workouts and entries without throwing', () => {
     const S1 = {}
-    expect(() => mergeImport(S1, { kind: 'workouts', workouts: [{ d: '2026-08-08', entries: null }], customEx: [] })).not.toThrow()
+    expect(() => mergeImport(S1, { kind: 'workouts', workouts: [{ date: '2026-08-08', entries: null }], customEx: [] })).not.toThrow()
     expect(S1.workouts).toBeDefined()
     const S2 = { workouts: null, customEx: null, bodyweight: [] }
-    const parsed2 = { kind: 'workouts', workouts: [{ d: '2026-08-09', entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }], customEx: [] }
+    const parsed2 = { kind: 'workouts', workouts: [{ date: '2026-08-09', entries: [{ id: '0025', sets: [{ weight: 60, r: 5, done: true }] }] }], customEx: [] }
     expect(() => mergeImport(S2, parsed2)).not.toThrow()
     expect(S2.workouts.length).toBe(1)
     const S3 = {}
-    const parsed3 = { kind: 'workouts', workouts: [{ d: '2026-08-10' }], customEx: [] }
+    const parsed3 = { kind: 'workouts', workouts: [{ date: '2026-08-10' }], customEx: [] }
     expect(() => mergeImport(S3, parsed3)).not.toThrow()
   })
 
   it('handles completely absent S.workouts gracefully', () => {
     const S = { bodyweight: [] }
-    const parsed = { kind: 'workouts', workouts: [{ d: '2026-08-11', entries: [{ id: '0025', sets: [{ w: 50, r: 5, done: true }] }] }], customEx: [] }
+    const parsed = { kind: 'workouts', workouts: [{ date: '2026-08-11', entries: [{ id: '0025', sets: [{ weight: 50, r: 5, done: true }] }] }], customEx: [] }
     expect(() => mergeImport(S, parsed)).not.toThrow()
     expect(S.workouts).toHaveLength(1)
     expect(S.workouts[0].entries).toHaveLength(1)
@@ -181,11 +181,11 @@ describe('mergeImport defensive guards', () => {
 
 describe('mergeImport writes no heaviest-weight cache or Records list', () => {
   it('adds Workouts without stamping prs or touching exWeights', () => {
-    const cache = { '0025': { w: 20, d: '2026-01-01', unit: 'kg' } }
+    const cache = { '0025': { weight: 20, date: '2026-01-01', unit: 'kg' } }
     const S = { workouts: [], customEx: [], exWeights: cache }
-    const parsed = { kind: 'workouts', workouts: [{ id: 'iw1', d: '2026-08-11', entries: [{ id: '0025', sets: [{ w: 50, r: 5, done: true }] }] }], customEx: [] }
+    const parsed = { kind: 'workouts', workouts: [{ id: 'iw1', date: '2026-08-11', entries: [{ id: '0025', sets: [{ weight: 50, r: 5, done: true }] }] }], customEx: [] }
     expect(mergeImport(S, parsed)).toEqual({ added: 1, skipped: 0 })
-    expect(S.exWeights).toEqual({ '0025': { w: 20, d: '2026-01-01', unit: 'kg' } })
+    expect(S.exWeights).toEqual({ '0025': { weight: 20, date: '2026-01-01', unit: 'kg' } })
     const fresh = {}
     mergeImport(fresh, parsed)
     expect('exWeights' in fresh).toBe(false)
@@ -196,7 +196,7 @@ describe('mergeImport writes no heaviest-weight cache or Records list', () => {
 
 
 describe('import custom-exercise body-part fallback', () => {
-  const byName = parsed => Object.fromEntries(parsed.customEx.map(c => [c.n, c]))
+  const byName = parsed => Object.fromEntries(parsed.customEx.map(c => [c.name, c]))
 
   it('maps known categories onto body parts, case-insensitively', () => {
     const csv = [
@@ -206,9 +206,9 @@ describe('import custom-exercise body-part fallback', () => {
       '2026-08-08,Zzx Qqq Gamma Lift,Biceps,30,10',
     ].join('\n')
     const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
-    expect(customs['zzx qqq alpha lift'].bp).toBe('chest')
-    expect(customs['zzx qqq beta lift'].bp).toBe('shoulders')
-    expect(customs['zzx qqq gamma lift'].bp).toBe('upper arms')
+    expect(customs['zzx qqq alpha lift'].bodyPart).toBe('chest')
+    expect(customs['zzx qqq beta lift'].bodyPart).toBe('shoulders')
+    expect(customs['zzx qqq gamma lift'].bodyPart).toBe('upper arms')
   })
 
   it("falls back to 'upper legs' for an unknown category on a strength row", () => {
@@ -218,8 +218,8 @@ describe('import custom-exercise body-part fallback', () => {
     ].join('\n')
     const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
     const rec = customs['zzx qqq mystery lift']
-    expect(rec.bp).toBe('upper legs')
-    expect(rec.n).toBe('zzx qqq mystery lift')
+    expect(rec.bodyPart).toBe('upper legs')
+    expect(rec.name).toBe('zzx qqq mystery lift')
     expect(rec.tg).toBe('')
     expect(rec.sm).toBeUndefined()
   })
@@ -230,7 +230,7 @@ describe('import custom-exercise body-part fallback', () => {
       '2026-08-08,Zzx Qqq Cardio Thing,Mystery,5',
     ].join('\n')
     const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
-    expect(customs['zzx qqq cardio thing'].bp).toBe('cardio')
+    expect(customs['zzx qqq cardio thing'].bodyPart).toBe('cardio')
   })
 
   it("falls back to 'cardio' for time without reps", () => {
@@ -239,28 +239,28 @@ describe('import custom-exercise body-part fallback', () => {
       '2026-08-08,Zzx Qqq Row Thing,Mystery,30:00',
     ].join('\n')
     const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
-    expect(customs['zzx qqq row thing'].bp).toBe('cardio')
+    expect(customs['zzx qqq row thing'].bodyPart).toBe('cardio')
   })
 })
 
 
 describe('mergeImport bodyweight skip rule', () => {
   it('leaves existing days alone and reports added/skipped', () => {
-    const S = { bodyweight: [{ d: '2026-01-01', w: 80, t: 1 }] }
+    const S = { bodyweight: [{ date: '2026-01-01', weight: 80, t: 1 }] }
     const res = mergeImport(S, {
       kind: 'bodyweight',
-      bodyweight: [{ d: '2026-01-01', w: 81, t: 2 }, { d: '2026-01-02', w: 79, t: 3 }],
+      bodyweight: [{ date: '2026-01-01', weight: 81, t: 2 }, { date: '2026-01-02', weight: 79, t: 3 }],
     })
     expect(res).toEqual({ added: 1, skipped: 1 })
     expect(S.bodyweight).toEqual([
-      { d: '2026-01-01', w: 80, t: 1 },
-      { d: '2026-01-02', w: 79, t: 3 },
+      { date: '2026-01-01', weight: 80, t: 1 },
+      { date: '2026-01-02', weight: 79, t: 3 },
     ])
   })
 
   it('normalizes a missing bodyweight log instead of throwing', () => {
     const S = {}
-    const res = mergeImport(S, { kind: 'bodyweight', bodyweight: [{ d: '2026-01-02', w: 79 }] })
+    const res = mergeImport(S, { kind: 'bodyweight', bodyweight: [{ date: '2026-01-02', weight: 79 }] })
     expect(res).toEqual({ added: 1, skipped: 0 })
     expect(S.bodyweight).toHaveLength(1)
   })
@@ -338,12 +338,12 @@ describe('importPreview — the totalling dry-run', () => {
   })
 
   it('delegates the bodyweight branch and matches mergeImport there too', () => {
-    const S0 = { bodyweight: [{ d: '2026-01-01', w: 80 }] }
-    const parsed = { kind: 'bodyweight', bodyweight: [{ d: '2026-01-01', w: 81 }, { d: '2026-01-02', w: 79 }] }
+    const S0 = { bodyweight: [{ date: '2026-01-01', weight: 80 }] }
+    const parsed = { kind: 'bodyweight', bodyweight: [{ date: '2026-01-01', weight: 81 }, { date: '2026-01-02', weight: 79 }] }
     expect(importPreview(S0, parsed)).toEqual({ added: 1, skipped: 1 })
     expect(S0.bodyweight).toHaveLength(1)
 
-    const S1 = { bodyweight: [{ d: '2026-01-01', w: 80 }] }
+    const S1 = { bodyweight: [{ date: '2026-01-01', weight: 80 }] }
     expect(mergeImport(S1, parsed)).toEqual({ added: 1, skipped: 1 })
   })
 })
@@ -402,7 +402,7 @@ describe('date-only Apple Health weigh-in and CSV workout alignment', () => {
     const bwDate = new Date(weighIn.t)
     const workoutDate = new Date(workout.start)
 
-    expect(weighIn.d).toBe(workout.d)
+    expect(weighIn.date).toBe(workout.date)
     expect(bwDate.getFullYear()).toBe(workoutDate.getFullYear())
     expect(bwDate.getMonth()).toBe(workoutDate.getMonth())
     expect(bwDate.getDate()).toBe(workoutDate.getDate())
@@ -444,16 +444,16 @@ describe('lb weigh-in import converts like normalizeWeight', () => {
   it('imports a lb Apple Health weigh-in to the kg value normalizeWeight returns', () => {
     const xml = '<Record type="HKQuantityTypeIdentifierBodyMass" unit="lb" startDate="2026-01-05 08:00:00 +0000" value="176.4"/>'
     const res = parseBodyweight(xml, { unit: 'kg' })
-    expect(res.bodyweight[0].w).toBe(normalizeWeight(176.4, 'lb', 'kg'))
-    expect(res.bodyweight[0].w).toBe(80)
+    expect(res.bodyweight[0].weight).toBe(normalizeWeight(176.4, 'lb', 'kg'))
+    expect(res.bodyweight[0].weight).toBe(80)
   })
 
   it('imports a lb workout CSV into kg through the same path', () => {
     const csv = 'Date,Exercise,Weight,Weight Unit,Reps\n2026-08-08,Bench Press,176.4,lb,5'
     const res = parseWorkoutCSV(csv, builtIns, { unit: 'kg' })
     const set = res.workouts[0].entries[0].sets[0]
-    expect(set.w).toBe(normalizeWeight(176.4, 'lb', 'kg'))
-    expect(set.w).toBe(80)
+    expect(set.weight).toBe(normalizeWeight(176.4, 'lb', 'kg'))
+    expect(set.weight).toBe(80)
   })
 })
 
@@ -466,8 +466,8 @@ describe('streamed Apple Health bodyweight parsing', () => {
     expect(parser.finish()).toMatchObject({
       kind: 'bodyweight',
       bodyweight: [
-        { d: '2026-01-05', w: 80 },
-        { d: '2026-01-06', w: 81.6 },
+        { date: '2026-01-05', weight: 80 },
+        { date: '2026-01-06', weight: 81.6 },
       ],
       from: '2026-01-05',
       to: '2026-01-06',
@@ -483,7 +483,7 @@ describe('CSV import rejects a calendar date that does not exist', () => {
       '2026-03-02,Bench Press,80,5',
     ].join('\n')
     const parsed = parseWorkoutCSV(csv, builtIns)
-    const days = (parsed.workouts || []).map(w => w.d)
+    const days = (parsed.workouts || []).map(w => w.date)
     expect(days).toEqual(['2026-03-02'])
     expect(parsed.skipped).toBe(1)
   })

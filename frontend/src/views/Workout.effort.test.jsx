@@ -30,7 +30,7 @@ function leave(el) {
 }
 
 function renderRated(scale) {
-  view = renderWorkout([entry('0025', [{ w: 60, r: 8, done: false }])])
+  view = renderWorkout([entry('0025', [{ weight: 60, r: 8, done: false }])])
   act(() => useStore.getState().update(s => { s.effort = scale.toLowerCase() }))
 }
 

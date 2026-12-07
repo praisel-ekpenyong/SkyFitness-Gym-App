@@ -8,10 +8,10 @@ import { normalizeWeight, round1, sanitizeUnit } from './units.js'
 /** @typedef {import('./types.js').Unit} Unit */
 
 /** @param {WeighIn} a @param {WeighIn} b @returns {number} */
-const byDay = (a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)
+const byDay = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
 
 /** @param {WeighIn} e @returns {WeighIn} */
-const stored = e => ({ d: e.d, w: round1(e.w), ...(e.t !== undefined ? { t: e.t } : {}) })
+const stored = e => ({ date: e.date, weight: round1(e.weight), ...(e.t !== undefined ? { t: e.t } : {}) })
 
 /** @param {Profile} S @returns {WeighIn[]} */
 function writableLog(S) {
@@ -23,21 +23,21 @@ function writableLog(S) {
  * Record one weigh-in (the sheet write rule: same day overwrites).
  *
  * @param {Profile} S - Application state atom.
- * @param {{ d?: string, w?: number, t?: number }} [entry] - Calendar date (`YYYY-MM-DD`), weight in profile unit, and optional ms timestamp.
+ * @param {{ date?: string, weight?: number, t?: number }} [entry] - Calendar date (`YYYY-MM-DD`), weight in profile unit, and optional ms timestamp.
  * @param {{ overwrite?: boolean }} [options] - False leaves an existing day alone.
  * @returns {WeighIn | undefined} The stored entry for the day.
  */
-export function recordWeighIn(S, { d = '', w = 0, t } = {}, { overwrite = true } = {}) {
+export function recordWeighIn(S, { date = '', weight = 0, t } = {}, { overwrite = true } = {}) {
   const log = writableLog(S)
-  const ex = log.find(b => b.d === d)
+  const ex = log.find(b => b.date === date)
   if (ex) {
     if (!overwrite) return ex
-    ex.w = round1(w)
+    ex.weight = round1(weight)
     delete ex.unit
     if (t !== undefined) ex.t = t
-  } else log.push(stored({ d, w, t }))
+  } else log.push(stored({ date, weight, t }))
   log.sort(byDay)
-  return log.find(b => b.d === d)
+  return log.find(b => b.date === date)
 }
 
 /**
@@ -46,12 +46,12 @@ export function recordWeighIn(S, { d = '', w = 0, t } = {}, { overwrite = true }
  * @returns {WeighIn[]}
  */
 function freshByDay(log, entries) {
-  const have = new Set(log.map(b => b.d))
+  const have = new Set(log.map(b => b.date))
   const fresh = []
   for (const e of entries || []) {
-    if (!e?.d || have.has(e.d)) continue
+    if (!e?.date || have.has(e.date)) continue
     fresh.push(e)
-    have.add(e.d)
+    have.add(e.date)
   }
   return fresh
 }
@@ -92,7 +92,7 @@ export function weighInsPreview(S, entries = []) {
 export function deleteWeighIn(S, iso) {
   if (!Array.isArray(S?.bodyweight)) return 0
   const before = S.bodyweight.length
-  S.bodyweight = S.bodyweight.filter(b => b.d !== iso)
+  S.bodyweight = S.bodyweight.filter(b => b.date !== iso)
   return before - S.bodyweight.length
 }
 
@@ -115,7 +115,7 @@ export function weighIns(S) {
   if (!log.some(foreign)) return log
   let byUnit = readings.get(log)
   if (!byUnit) readings.set(log, byUnit = new Map())
-  if (!byUnit.has(unit)) byUnit.set(unit, log.map(b => (foreign(b) ? { ...b, w: normalizeWeight(b.w, b.unit, unit), unit } : b)))
+  if (!byUnit.has(unit)) byUnit.set(unit, log.map(b => (foreign(b) ? { ...b, weight: normalizeWeight(b.weight, b.unit, unit), unit } : b)))
   return byUnit.get(unit) ?? log
 }
 
@@ -123,7 +123,7 @@ export function weighIns(S) {
 function latestOf(log) {
   if (!log.length) return null
   let best = log[0]
-  for (let i = 1; i < log.length; i++) if (log[i].d > best.d) best = log[i]
+  for (let i = 1; i < log.length; i++) if (log[i].date > best.date) best = log[i]
   return best
 }
 
@@ -140,7 +140,7 @@ export function prevWeighIn(S) {
   /** @type {WeighIn | null} */
   let prev = null
   for (const b of log) {
-    if (b.d < last.d && (!prev || b.d > prev.d)) prev = b
+    if (b.date < last.date && (!prev || b.date > prev.date)) prev = b
   }
   return prev
 }
@@ -161,9 +161,9 @@ export function latestWeighIn(S) {
  */
 export function currentBodyweightKg(S) {
   const log = Array.isArray(S?.bodyweight) ? S.bodyweight : []
-  const last = latestOf(log.filter(b => Number(b?.w) > 0))
+  const last = latestOf(log.filter(b => Number(b?.weight) > 0))
   if (!last) return null
-  const w = Number(last.w)
+  const w = Number(last.weight)
   return normalizeWeight(w, last.unit ?? S?.unit, 'kg')
 }
 

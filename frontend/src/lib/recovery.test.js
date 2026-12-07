@@ -24,11 +24,11 @@ const NOW = Date.UTC(2026, 0, 1, 12)
 
 const SINGLE = EXDB.find(ex => {
   const weights = musclesOf(ex)
-  return ex.bp !== 'cardio' && Object.keys(weights).length === 1 && Object.values(weights)[0] === 1
+  return ex.bodyPart !== 'cardio' && Object.keys(weights).length === 1 && Object.values(weights)[0] === 1
 })
 const WEIGHTED = EXDB.find(ex => {
   const weights = musclesOf(ex)
-  return ex.bp !== 'cardio' && Object.values(weights).includes(0.4)
+  return ex.bodyPart !== 'cardio' && Object.values(weights).includes(0.4)
 })
 if (!SINGLE || !WEIGHTED) throw new Error('recovery tests require single- and secondary-weight fixtures')
 
@@ -40,14 +40,14 @@ const SECONDARY_SLUG = Object.keys(WEIGHTED_WEIGHTS).find(slug => WEIGHTED_WEIGH
 if (!WEIGHTED_PRIMARY_SLUG || !SECONDARY_SLUG) throw new Error('recovery tests require weighted primary and secondary fixtures')
 
 const workoutAt = (id, start, sets = [{ done: true }]) => ({
-  d: new Date(start).toISOString(),
+  date: new Date(start).toISOString(),
   start,
   entries: [{ id, sets: sets.map(set => ({ ...set })) }],
 })
 const V = 640 * (30 / 38) ** 1.5
 
 const doneWorkoutAt = (id, start, count = 1) =>
-  workoutAt(id, start, Array.from({ length: count }, () => ({ done: true, w: 80, r: 8 })))
+  workoutAt(id, start, Array.from({ length: count }, () => ({ done: true, weight: 80, r: 8 })))
 const zeroFatigue = () => Object.fromEntries(MUSCLES.map(slug => [slug, 0]))
 const floorStrength = () => Object.fromEntries(MUSCLES.map(slug => [slug, STRENGTH_FLOOR]))
 
@@ -97,7 +97,7 @@ describe('fatigueOf and strengthOf', () => {
     expect(Object.values(fatigue).map(fatigueStateOf)).not.toContain('fatigued')
 
     const highRep = [doneWorkoutAt(SINGLE.id, NOW, 1)]
-    highRep[0].entries[0].sets[0].w = 50
+    highRep[0].entries[0].sets[0].weight = 50
     highRep[0].entries[0].sets[0].r = 50
     const weighted = 2500 * (50 / (50 * (1 + 12 / 30))) ** 1.5
     expect(fatigueOf(highRep, NOW, builtIns)[SINGLE_SLUG]).toBeCloseTo(
@@ -109,7 +109,7 @@ describe('fatigueOf and strengthOf', () => {
 
   it('clamps 15-rep sets at REP_CAP for intensity weighting even though estimate1RM refuses them', () => {
     expect(estimate1RM(50, 15)).toBeNull()
-    const fifteen = [workoutAt(SINGLE.id, NOW, [{ done: true, w: 50, r: 15 }])]
+    const fifteen = [workoutAt(SINGLE.id, NOW, [{ done: true, weight: 50, r: 15 }])]
     const weighted = 750 * (5 / 7) ** 1.5
     expect(fatigueOf(fifteen, NOW, builtIns)[SINGLE_SLUG]).toBeCloseTo(
       1 - Math.exp(-weighted / FATIGUE_REF_VOLUME),
@@ -130,8 +130,8 @@ describe('fatigueOf and strengthOf', () => {
 
   it('treats a set carrying both sec and reps as a rep set, not a timed one', () => {
     const fatigue = sets => fatigueOf([workoutAt(SINGLE.id, NOW, sets)], NOW, builtIns)[SINGLE_SLUG]
-    const both = fatigue([{ done: true, sec: 90, w: 50, r: 5 }])
-    expect(both).toBe(fatigue([{ done: true, w: 50, r: 5 }]))
+    const both = fatigue([{ done: true, sec: 90, weight: 50, r: 5 }])
+    expect(both).toBe(fatigue([{ done: true, weight: 50, r: 5 }]))
     expect(both).not.toBe(fatigue([{ done: true, sec: 90 }]))
   })
 
@@ -230,7 +230,7 @@ describe('causal fatigue reference', () => {
   const loadedWorkout = (start, weight, count = 8) => workoutAt(
     '1254',
     start,
-    Array.from({ length: count }, () => ({ done: true, w: weight, r: 8 })),
+    Array.from({ length: count }, () => ({ done: true, weight: weight, r: 8 })),
   )
 
   it('scores each session against only the reference left by strictly earlier sessions', () => {
@@ -299,10 +299,10 @@ describe('causal fatigue reference', () => {
   })
 
   it('uses the last registered bodyweight for bodyweight exercises', () => {
-    const bwEx = EXDB.find(ex => ex.eq === 'body weight' && ex.bp !== 'cardio')
+    const bwEx = EXDB.find(ex => ex.eq === 'body weight' && ex.bodyPart !== 'cardio')
     if (!bwEx) throw new Error('test requires a bodyweight exercise fixture')
     const slug = Object.keys(musclesOf(bwEx))[0]
-    const workout = { d: new Date(NOW).toISOString(), start: NOW, entries: [{ id: bwEx.id, sets: [{ done: true, r: 10 }] }] }
+    const workout = { date: new Date(NOW).toISOString(), start: NOW, entries: [{ id: bwEx.id, sets: [{ done: true, r: 10 }] }] }
     const at80 = fatigueOf([workout], NOW, builtIns, { bodyweightKg: 80 })[slug]
     const at90 = fatigueOf([workout], NOW, builtIns, { bodyweightKg: 90 })[slug]
     expect(at80).toBeCloseTo(1 - Math.exp(-800 / FATIGUE_REF_VOLUME), 10)
@@ -312,9 +312,9 @@ describe('causal fatigue reference', () => {
 
   it('bounds the EWMA reference volume at FATIGUE_MIN_REF_FLOOR under multiple light sessions', () => {
     const lightWorkouts = Array.from({ length: 15 }, (_, i) =>
-      workoutAt(SINGLE.id, NOW - (20 - i) * DAY, [{ done: true, w: 10, r: 1 }]),
+      workoutAt(SINGLE.id, NOW - (20 - i) * DAY, [{ done: true, weight: 10, r: 1 }]),
     )
-    const today = workoutAt(SINGLE.id, NOW, [{ done: true, w: 100, r: 1 }])
+    const today = workoutAt(SINGLE.id, NOW, [{ done: true, weight: 100, r: 1 }])
     const fatigue = fatigueOf([...lightWorkouts, today], NOW, builtIns)[SINGLE_SLUG]
     expect(fatigue).toBeCloseTo(1 - Math.exp(-100 / FATIGUE_MIN_REF_FLOOR), 1)
     expect(fatigue).toBeLessThan(0.25)
@@ -337,7 +337,7 @@ describe('causal fatigue reference', () => {
   })
 
   it('passes through 1-rep singles with full 100% intensity factor (1.0)', () => {
-    const singleRepWorkout = workoutAt(SINGLE.id, NOW, [{ done: true, w: 100, r: 1 }])
+    const singleRepWorkout = workoutAt(SINGLE.id, NOW, [{ done: true, weight: 100, r: 1 }])
     const fatigue = fatigueOf([singleRepWorkout], NOW, builtIns)[SINGLE_SLUG]
     expect(fatigue).toBeCloseTo(1 - Math.exp(-100 / FATIGUE_REF_VOLUME), 10)
   })
@@ -413,10 +413,10 @@ describe('accumulation and purity', () => {
 describe('warm-up phase in strength and fatigue', () => {
   it('a warm-up set does not reset strength and does not add fatigue volume', () => {
     const now = Date.UTC(2026, 7, 1, 12)
-    const oldWork = { id: 'w1', d: '2026-07-10', start: now - 20 * 86400000, unit: 'kg',
-      entries: [{ id: '1254', sets: [{ done: true, w: 80, r: 8 }] }] }
-    const warm = { id: 'w2', d: '2026-08-01', start: now - 3600000, unit: 'kg',
-      entries: [{ id: '1254', sets: [{ done: true, phase: 'warmup', w: 20, r: 8 }] }] }
+    const oldWork = { id: 'w1', date: '2026-07-10', start: now - 20 * 86400000, unit: 'kg',
+      entries: [{ id: '1254', sets: [{ done: true, weight: 80, r: 8 }] }] }
+    const warm = { id: 'w2', date: '2026-08-01', start: now - 3600000, unit: 'kg',
+      entries: [{ id: '1254', sets: [{ done: true, phase: 'warmup', weight: 20, r: 8 }] }] }
     const workouts = [oldWork, warm]
     const strength = strengthOf(workouts, now, builtIns)
     expect(strength.chest).toBeLessThan(1)
@@ -427,26 +427,26 @@ describe('warm-up phase in strength and fatigue', () => {
   it('excludes warm-up sets from session 1RM calculations and tonnage accumulation', () => {
     const now = Date.UTC(2026, 7, 1, 12)
     const workoutWithWarmups = {
-      id: 'w1', d: '2026-08-01', start: now - 3600000, unit: 'kg',
+      id: 'w1', date: '2026-08-01', start: now - 3600000, unit: 'kg',
       entries: [{
         id: '1254',
         sets: [
-          { done: true, phase: 'warmup', w: 40, r: 10 },
-          { done: true, phase: 'warmup', w: 120, r: 1 },
-          { done: true, w: 80, r: 8 },
-          { done: true, w: 80, r: 8 },
-          { done: true, w: 80, r: 8 },
+          { done: true, phase: 'warmup', weight: 40, r: 10 },
+          { done: true, phase: 'warmup', weight: 120, r: 1 },
+          { done: true, weight: 80, r: 8 },
+          { done: true, weight: 80, r: 8 },
+          { done: true, weight: 80, r: 8 },
         ]
       }]
     }
     const workoutWorkOnly = {
-      id: 'w2', d: '2026-08-01', start: now - 3600000, unit: 'kg',
+      id: 'w2', date: '2026-08-01', start: now - 3600000, unit: 'kg',
       entries: [{
         id: '1254',
         sets: [
-          { done: true, w: 80, r: 8 },
-          { done: true, w: 80, r: 8 },
-          { done: true, w: 80, r: 8 },
+          { done: true, weight: 80, r: 8 },
+          { done: true, weight: 80, r: 8 },
+          { done: true, weight: 80, r: 8 },
         ]
       }]
     }
@@ -464,14 +464,14 @@ describe('deleted custom exercises', () => {
     const deleted = {
       id: 'c-deleted',
       muscleSnapshot: { muscleWeights: { [SINGLE_SLUG]: 1 } },
-      sets: [{ done: true, w: 80, r: 8 }],
+      sets: [{ done: true, weight: 80, r: 8 }],
     }
-    const workouts = [{ id: 'w1', d: '2026-08-01', start: now - 3600000, unit: 'kg', entries: [deleted] }]
+    const workouts = [{ id: 'w1', date: '2026-08-01', start: now - 3600000, unit: 'kg', entries: [deleted] }]
     expect(fatigueOf(workouts, now, builtIns)[SINGLE_SLUG]).toBeGreaterThan(0)
     expect(strengthOf(workouts, now, builtIns)[SINGLE_SLUG]).toBe(1)
 
-    const bare = { id: 'c-bare', sets: [{ done: true, w: 80, r: 8 }] }
-    const bareWorkouts = [{ id: 'w2', d: '2026-08-01', start: now - 3600000, unit: 'kg', entries: [bare] }]
+    const bare = { id: 'c-bare', sets: [{ done: true, weight: 80, r: 8 }] }
+    const bareWorkouts = [{ id: 'w2', date: '2026-08-01', start: now - 3600000, unit: 'kg', entries: [bare] }]
     expect(fatigueOf(bareWorkouts, now, builtIns)[SINGLE_SLUG]).toBe(0)
   })
 })
@@ -479,16 +479,16 @@ describe('deleted custom exercises', () => {
 describe('canonical loads and configured bodyweight', () => {
   const loaded = EXDB.find(ex => {
     const weights = musclesOf(ex)
-    return ex.bp !== 'cardio' && ex.eq !== 'body weight'
+    return ex.bodyPart !== 'cardio' && ex.eq !== 'body weight'
       && Object.keys(weights).length === 1 && Object.values(weights)[0] === 1
   })
-  const bodyweight = EXDB.find(ex => ex.bp !== 'cardio' && ex.eq === 'body weight')
+  const bodyweight = EXDB.find(ex => ex.bodyPart !== 'cardio' && ex.eq === 'body weight')
   if (!loaded || !bodyweight) throw new Error('recovery tests require loaded and bodyweight fixtures')
   const loadedSlug = Object.keys(musclesOf(loaded))[0]
   const bodyweightSlug = Object.keys(musclesOf(bodyweight))[0]
   const stampedWorkout = ({ id, start, unit, weight, target, bw }) => ({
-    d: new Date(start).toISOString(), start, unit, bw,
-    entries: [{ id, target, sets: [{ done: true, w: weight, r: 8 }] }],
+    date: new Date(start).toISOString(), start, unit, bw,
+    entries: [{ id, target, sets: [{ done: true, weight: weight, r: 8 }] }],
   })
 
   it('gives kg and physically equivalent stamped-pound histories the same fatigue', () => {
@@ -512,7 +512,7 @@ describe('canonical loads and configured bodyweight', () => {
 
   it('treats an unstamped legacy history as being in the profile unit', () => {
     const kg = stampedWorkout({ id: loaded.id, start: NOW, unit: 'kg', weight: 80 })
-    const legacyLb = { ...kg, unit: undefined, entries: [{ ...kg.entries[0], sets: [{ done: true, w: 176.3696, r: 8 }] }] }
+    const legacyLb = { ...kg, unit: undefined, entries: [{ ...kg.entries[0], sets: [{ done: true, weight: 176.3696, r: 8 }] }] }
 
     expect(fatigueOf([legacyLb], NOW, builtIns, { unit: 'lb' })[loadedSlug])
       .toBeCloseTo(fatigueOf([kg], NOW, builtIns, { unit: 'kg' })[loadedSlug], 6)
@@ -530,7 +530,7 @@ describe('canonical loads and configured bodyweight', () => {
 
   it('adds external load to bodyweight instead of replacing the body mass', () => {
     const unloaded = stampedWorkout({ id: bodyweight.id, start: NOW, unit: 'kg', weight: 0, bw: 80 })
-    const loadedSet = { done: true, w: 10, r: 8 }
+    const loadedSet = { done: true, weight: 10, r: 8 }
     const added = { ...unloaded, entries: [{ ...unloaded.entries[0], sets: [loadedSet] }] }
 
     expect(fatigueOf([added], NOW, builtIns, { unit: 'kg' })[bodyweightSlug])
@@ -539,7 +539,7 @@ describe('canonical loads and configured bodyweight', () => {
 
   it('lets explicitly configured custom bodyweight work reset strength', () => {
     const id = 'recovery-custom-bodyweight'
-    const custom = catalogueOf([{ id, n: 'Custom bodyweight', bp: 'chest', tg: 'chest', eq: 'custom', sm: [] }])
+    const custom = catalogueOf([{ id, name: 'Custom bodyweight', bodyPart: 'chest', tg: 'chest', eq: 'custom', sm: [] }])
     const workout = stampedWorkout({ id, start: NOW, unit: 'kg', weight: 0, bw: 80, target: { bodyweight: true } })
     expect(fatigueOf([workout], NOW, custom, { unit: 'kg' }).chest).toBeGreaterThan(0)
     expect(strengthOf([workout], NOW, custom, { unit: 'kg' }).chest).toBe(1)
@@ -556,10 +556,10 @@ describe('canonical loads and configured bodyweight', () => {
 
   it('counts a default custom zero-load ring push-up for fatigue and load-blind strength', () => {
     const id = 'recovery-ring-push-up'
-    const custom = catalogueOf([{ id, n: 'Ring push-up', bp: 'chest', tg: 'chest', eq: 'custom', sm: [] }])
+    const custom = catalogueOf([{ id, name: 'Ring push-up', bodyPart: 'chest', tg: 'chest', eq: 'custom', sm: [] }])
     const workout = workoutAt(id, NOW, [
-      { done: true, w: 0, r: 20 },
-      { done: true, w: 0, r: 20 },
+      { done: true, weight: 0, r: 20 },
+      { done: true, weight: 0, r: 20 },
     ])
     expect(fatigueOf([workout], NOW, custom).chest).toBeCloseTo(1 - Math.exp(-2 / 3), 10)
     expect(strengthOf([workout], NOW, custom).chest).toBe(1)
@@ -568,11 +568,11 @@ describe('canonical loads and configured bodyweight', () => {
 
 describe('cardio detection', () => {
   it('prices a cardio-target exercise on another body part by minutes, like the shared isCardio', () => {
-    const cardioTarget = { id: 'c-cardio-target', tg: 'cardio', bp: 'chest' }
-    const lifting = { id: 'c-chest-lift', tg: 'pectorals', bp: 'chest' }
+    const cardioTarget = { id: 'c-cardio-target', tg: 'cardio', bodyPart: 'chest' }
+    const lifting = { id: 'c-chest-lift', tg: 'pectorals', bodyPart: 'chest' }
     const custom = catalogueOf([cardioTarget, lifting])
     const sets = [{ done: true, min: 30 }]
-    const workouts = id => [{ id: 'w1', d: '2026-08-01', start: NOW - HOUR, unit: 'kg', entries: [{ id, sets }] }]
+    const workouts = id => [{ id: 'w1', date: '2026-08-01', start: NOW - HOUR, unit: 'kg', entries: [{ id, sets }] }]
     const cardio = fatigueOf(workouts(cardioTarget.id), NOW, custom)
     const lift = fatigueOf(workouts(lifting.id), NOW, custom)
     const slug = MUSCLES.find(s => lift[s] > 0)

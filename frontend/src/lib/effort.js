@@ -125,9 +125,9 @@ export function effortWeeks(S, days, now) {
   const wk = new Map()
   eachDoneSet(S, (s, w) => {
     if (!inWindow(w, days, now)) return
-    const k = weekKey(w.d)
+    const k = weekKey(w.date)
     let e = wk.get(k)
-    if (!e) wk.set(k, e = { k, t: mondayNoon(w.d), sum: 0, n: 0, sets: 0 })
+    if (!e) wk.set(k, e = { k, t: mondayNoon(w.date), sum: 0, n: 0, sets: 0 })
     e.sets++
     const r = rirOf(s)
     if (r != null) { e.sum += r; e.n++ }

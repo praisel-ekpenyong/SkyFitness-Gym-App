@@ -134,7 +134,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
   return <section className={'exblock' + (compact ? ' compact' : '')}>
     <div className="exhead">
       <div className="exhead-t">
-        <h2 className={'d' + (ex.n.length > 26 ? ' long' : '')}>{ex.n}</h2>
+        <h2 className={'d' + (ex.name.length > 26 ? ' long' : '')}>{ex.name}</h2>
         <div className="extags small muted">{dotted([
           cardio && <span className="tag">{t('Cardio')}</span>,
           !cardio && !timed && isPerSide(cfg) && <span className="tag nocap">{t('{0} per side', fmtNum(sideReps(entry.sets.find(s => !s.done)?.r ?? entry.sets[0]?.r)))}</span>,
@@ -153,7 +153,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         {restKey}
       </div>
     </div>
-    {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.d)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
+    {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.date)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
     {prescription && why && prescription.kind !== 'off' && <div className={'progline' + progressClass(prescription)}>
       <Icon name={prescriptionIcon(prescription, { workoutView: true })} />
       <span>{t(...why)}</span>
@@ -185,7 +185,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
             {cell(s, i, col1, 'w', phaseNum, warm)}
             {col2 && cell(s, i, col2, 'r', phaseNum, warm)}
             {col3 && cell(s, i, col3, 'eff', phaseNum, warm)}
-            {open && !cardio && loadsOnBar(ex.eq) && s.w > 0 && <Barbell weight={s.w} unit={unit} />}
+            {open && !cardio && loadsOnBar(ex.eq) && s.weight > 0 && <Barbell weight={s.weight} unit={unit} />}
             {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
               onClick={() => send({ type: 'startHold', entry: entryIdx, set: i })}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
             {warm && <button className="iconbtn bare set-x" aria-label={t('Remove set')}

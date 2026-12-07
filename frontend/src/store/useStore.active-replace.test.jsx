@@ -13,8 +13,8 @@ describe('useStore.act replaceExercise', () => {
           routineId: null,
           cur: 0,
           entries: [
-            { id: '0001', sets: [{ w: 20, r: 10, done: true }] },
-            { id: '0002', sets: [{ w: 30, r: 8, done: false }] },
+            { id: '0001', sets: [{ weight: 20, r: 10, done: true }] },
+            { id: '0002', sets: [{ weight: 30, r: 8, done: false }] },
           ],
         },
       },

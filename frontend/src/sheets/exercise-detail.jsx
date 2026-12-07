@@ -25,7 +25,7 @@ import { customExSheet, deleteCustomEx } from './custom-exercise.jsx'
 function OneRM({ ex }) {
   const st = useStore(s => s.S)
   const best = best1RM(st, ex.id)
-  const [w, setW] = useState(best ? best.w : bestOf(st, ex.id) || 20)
+  const [w, setW] = useState(best ? best.weight : bestOf(st, ex.id) || 20)
   const [r, setR] = useState(best ? best.r : 5)
   const est = estimate1RM(w, r)
   if (catalogueOfProfile(st).isBodyweight(ex) && !best) return null
@@ -33,7 +33,7 @@ function OneRM({ ex }) {
     <h4 className="sec">{t('Estimated 1RM')}</h4>
     {best && <div className="onerm-now">
       {t('From your log:')} <b className="record">{fmtVol(best.est, st.unit)}</b>
-      <span className="dim"> · {t('{0} × {1} on {2}', fmtVol(best.w, st.unit), best.r, fmtDate(best.d, true))}</span>
+      <span className="dim"> · {t('{0} × {1} on {2}', fmtVol(best.weight, st.unit), best.r, fmtDate(best.date, true))}</span>
     </div>}
     <div className="row cfgrow onerm-in">
       <Stepper label={t('Weight ({0})', st.unit)} value={w} step={WEIGHT_NUDGE} onChange={setW} />
@@ -71,7 +71,7 @@ export function ExerciseDetail({ ex, close }) {
   const secondaries = secondaryMusclesOf(ex)
   return <>
     <div className="row between sheet-title-row">
-      <h3 className="flush">{ex.n}</h3>
+      <h3 className="flush">{ex.name}</h3>
       <button
         className={'iconbtn bare' + (isFav ? ' on-ss' : '')}
         aria-label={isFav ? t('Remove from favorites') : t('Add to favorites')}
@@ -93,7 +93,7 @@ export function ExerciseDetail({ ex, close }) {
       {!isCardioEx && secondaries.map((s, i) => <span key={i} className="tag nocap">{t('Secondary: {0}', sentenceCase(muscleName(s)))}</span>)}
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
-    {best > 0 && <div className="small row best-line"><Icon name="trophy" /><span>{t('Best')} <b>{fmtVol(best, st.unit)}</b>{last ? ` · ${t('last {0} · {1}', fmtDate(last.d), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}` : ''}</span></div>}
+    {best > 0 && <div className="small row best-line"><Icon name="trophy" /><span>{t('Best')} <b>{fmtVol(best, st.unit)}</b>{last ? ` · ${t('last {0} · {1}', fmtDate(last.date), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}` : ''}</span></div>}
     {strength && <ExerciseStrengthLine reading={strength} unit={st.unit} />}
     <div className="gap8" />
     <Button variant="primary" icon="plus" onClick={() => addToRoutineSheet(ex)}>{t('Add to a routine')}</Button>

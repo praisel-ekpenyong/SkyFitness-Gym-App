@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { isEntryIndex, setsDone, workSetsDone, hasWork, isExerciseDone, sessionProgress } from './session-progress.js'
 import { EXDB } from './exercises.js'
 
-const LIFT = EXDB.find(e => e.bp !== 'cardio' && e.eq !== 'body weight').id
+const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight').id
 
 describe('isEntryIndex', () => {
   it('accepts whole numbers within the entries array bounds', () => {
@@ -30,11 +30,11 @@ describe('setsDone', () => {
       entries: [{
         id: LIFT,
         sets: [
-          { phase: 'warmup', w: 20, r: 5, done: true },
-          { phase: 'warmup', w: 30, r: 5, done: false },
-          { phase: 'work', w: 60, r: 5, done: true },
-          { phase: 'work', w: 60, r: 5, done: 1 },
-          { phase: 'work', w: 60, r: 5, done: false },
+          { phase: 'warmup', weight: 20, r: 5, done: true },
+          { phase: 'warmup', weight: 30, r: 5, done: false },
+          { phase: 'work', weight: 60, r: 5, done: true },
+          { phase: 'work', weight: 60, r: 5, done: 1 },
+          { phase: 'work', weight: 60, r: 5, done: false },
         ],
       }],
     }
@@ -56,9 +56,9 @@ describe('workSetsDone', () => {
         id: LIFT,
         unit: 'kg',
         sets: [
-          { phase: 'warmup', unit: 'kg', w: 20, r: 5, done: true },
-          { phase: 'warmup', unit: 'kg', w: 30, r: 5, done: true },
-          { phase: 'work', unit: 'kg', w: 60, r: 5, done: true },
+          { phase: 'warmup', unit: 'kg', weight: 20, r: 5, done: true },
+          { phase: 'warmup', unit: 'kg', weight: 30, r: 5, done: true },
+          { phase: 'work', unit: 'kg', weight: 60, r: 5, done: true },
         ],
       }],
     }
@@ -66,8 +66,8 @@ describe('workSetsDone', () => {
   })
 
   it('does not count a phase-only warm-up', () => {
-    const imported = { w: 40, r: 10, done: true, phase: 'warmup' }
-    const work = { w: 100, r: 5, done: true }
+    const imported = { weight: 40, r: 10, done: true, phase: 'warmup' }
+    const work = { weight: 100, r: 5, done: true }
     expect(workSetsDone({ entries: [{ sets: [imported, work] }] })).toBe(1)
   })
 })
@@ -129,8 +129,8 @@ describe('isExerciseDone', () => {
 })
 
 describe('sessionProgress', () => {
-  const warmupUnticked = { w: 40, r: 5, done: false, phase: 'warmup' }
-  const work = done => ({ w: 100, r: 8, done })
+  const warmupUnticked = { weight: 40, r: 5, done: false, phase: 'warmup' }
+  const work = done => ({ weight: 100, r: 8, done })
   const probeSession = () => ({ entries: [{ id: '0025', sets: [warmupUnticked, work(true), work(true)] }] })
 
   it('counts work sets only, so an unticked warm-up finishes the session', () => {

@@ -11,7 +11,7 @@ vi.mock('../sheets/confirm.jsx', () => ({ confirmSheet: vi.fn() }))
 
 const BENCH = '0025'
 const CURL = '0294'
-const sets = (n, w = 60) => Array.from({ length: n }, () => ({ w, r: 8, done: false }))
+const sets = (n, w = 60) => Array.from({ length: n }, () => ({ weight: w, r: 8, done: false }))
 
 let view
 beforeEach(() => {
@@ -26,7 +26,7 @@ const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbl
 
 describe('the open set', () => {
   it('opens on the first set not yet logged, as a console with a log key', () => {
-    view = renderWorkout([entry(BENCH, [{ w: 60, r: 8, done: true }, ...sets(2)])])
+    view = renderWorkout([entry(BENCH, [{ weight: 60, r: 8, done: true }, ...sets(2)])])
     expect(openIndex()).toBe(1)
     expect(rows()[1].textContent).toContain('Log set')
     expect(rows()[2].textContent).not.toContain('Log set')
@@ -40,7 +40,7 @@ describe('the open set', () => {
   })
 
   it('opens a tapped set to fix it, and folds it again from its own header', () => {
-    view = renderWorkout([entry(BENCH, [{ w: 60, r: 8, done: true }, ...sets(1)])])
+    view = renderWorkout([entry(BENCH, [{ weight: 60, r: 8, done: true }, ...sets(1)])])
     click(rows()[0])
     expect(openIndex()).toBe(0)
     expect(rows()[0].textContent).toContain('Logged')
@@ -49,7 +49,7 @@ describe('the open set', () => {
   })
 
   it('leaves every set folded once they are all logged', () => {
-    view = renderWorkout([entry(BENCH, [{ w: 60, r: 8, done: true }])])
+    view = renderWorkout([entry(BENCH, [{ weight: 60, r: 8, done: true }])])
     expect(openIndex()).toBe(-1)
   })
 
@@ -62,8 +62,8 @@ describe('the open set', () => {
 
   it('folds a superset partner until its turn comes round', () => {
     view = renderWorkout([
-      { ...entry(BENCH, sets(1)), sg: 'a' },
-      { ...entry(CURL, sets(1)), sg: 'a' },
+      { ...entry(BENCH, sets(1)), group: 'a' },
+      { ...entry(CURL, sets(1)), group: 'a' },
     ])
     expect(rows().filter(r => r.classList.contains('cur'))).toHaveLength(1)
     expect(openIndex()).toBe(0)
@@ -76,8 +76,8 @@ describe('moving to the next exercise', () => {
 
   it('starts a single exercise at the top of the page when it follows a superset', async () => {
     view = renderWorkout([
-      { ...entry(BENCH, sets(1)), sg: 'a' },
-      { ...entry(CURL, sets(1)), sg: 'a' },
+      { ...entry(BENCH, sets(1)), group: 'a' },
+      { ...entry(CURL, sets(1)), group: 'a' },
       entry(SQUAT, sets(2)),
     ])
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})

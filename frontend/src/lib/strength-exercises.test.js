@@ -8,12 +8,12 @@ const DAY = 86400000
 const NOW = Date.UTC(2026, 7, 8, 12)
 
 const CUSTOMS = [
-  { id: 'bench', n: 'Bench Press', tg: 'chest', mg: 'triceps', sm: ['deltoids'] },
-  { id: 'squat', n: 'Squat', tg: 'quadriceps', mg: 'glutes' },
-  { id: 'fly', n: 'Cable Crossovers', tg: 'deltoids', mg: 'chest' },
-  { id: 'pushdown', n: 'Triceps Pushdown', tg: 'triceps' },
-  { id: 'undone', n: 'Undone Lift', tg: 'upper-back' },
-  { id: 'stretch', n: 'Chest Stretch', tg: 'chest' },
+  { id: 'bench', name: 'Bench Press', tg: 'chest', mg: 'triceps', sm: ['deltoids'] },
+  { id: 'squat', name: 'Squat', tg: 'quadriceps', mg: 'glutes' },
+  { id: 'fly', name: 'Cable Crossovers', tg: 'deltoids', mg: 'chest' },
+  { id: 'pushdown', name: 'Triceps Pushdown', tg: 'triceps' },
+  { id: 'undone', name: 'Undone Lift', tg: 'upper-back' },
+  { id: 'stretch', name: 'Chest Stretch', tg: 'chest' },
 ]
 
 const withCustoms = catalogueOf(CUSTOMS)
@@ -21,33 +21,33 @@ const withCustoms = catalogueOf(CUSTOMS)
 function workout(dayAgo, entries) {
   const d = new Date(NOW - dayAgo * DAY)
   const iso = isoOf(d)
-  return { id: 'x' + iso, d: iso, start: NOW - dayAgo * DAY, unit: 'kg', entries }
+  return { id: 'x' + iso, date: iso, start: NOW - dayAgo * DAY, unit: 'kg', entries }
 }
 
-const bench = { id: 'bench', n: 'Bench Press', muscleWeights: { chest: 1, triceps: 0.4, deltoids: 0.4 }, sets: [
-  { phase: 'warmup', w: 40, r: 8, done: true, unit: 'kg' },
-  { phase: 'work', w: 80, r: 8, done: true, unit: 'kg' },
-  { phase: 'work', w: 85, r: 6, done: true, unit: 'kg' },
+const bench = { id: 'bench', name: 'Bench Press', muscleWeights: { chest: 1, triceps: 0.4, deltoids: 0.4 }, sets: [
+  { phase: 'warmup', weight: 40, r: 8, done: true, unit: 'kg' },
+  { phase: 'work', weight: 80, r: 8, done: true, unit: 'kg' },
+  { phase: 'work', weight: 85, r: 6, done: true, unit: 'kg' },
 ] }
 
-const squat = { id: 'squat', n: 'Squat', muscleWeights: { quadriceps: 1, glutes: 0.4 }, sets: [
-  { phase: 'work', w: 100, r: 5, done: true, unit: 'kg' },
+const squat = { id: 'squat', name: 'Squat', muscleWeights: { quadriceps: 1, glutes: 0.4 }, sets: [
+  { phase: 'work', weight: 100, r: 5, done: true, unit: 'kg' },
 ] }
 
-const fly = { id: 'fly', n: 'Cable Crossovers', muscleWeights: { chest: 0.4, deltoids: 1 }, sets: [
-  { phase: 'work', w: 20, r: 12, done: true, unit: 'kg' },
+const fly = { id: 'fly', name: 'Cable Crossovers', muscleWeights: { chest: 0.4, deltoids: 1 }, sets: [
+  { phase: 'work', weight: 20, r: 12, done: true, unit: 'kg' },
 ] }
 
-const pushdown = { id: 'pushdown', n: 'Triceps Pushdown', muscleWeights: { triceps: 1 }, sets: [
-  { phase: 'work', w: 30, r: 10, done: true, unit: 'kg' },
+const pushdown = { id: 'pushdown', name: 'Triceps Pushdown', muscleWeights: { triceps: 1 }, sets: [
+  { phase: 'work', weight: 30, r: 10, done: true, unit: 'kg' },
 ] }
 
-const undone = { id: 'undone', n: 'Undone Lift', muscleWeights: { 'upper-back': 1 }, sets: [
-  { phase: 'work', w: 200, r: 5, done: false, unit: 'kg' },
+const undone = { id: 'undone', name: 'Undone Lift', muscleWeights: { 'upper-back': 1 }, sets: [
+  { phase: 'work', weight: 200, r: 5, done: false, unit: 'kg' },
 ] }
 
-const noLoad = { id: 'stretch', n: 'Chest Stretch', muscleWeights: { chest: 0.4 }, sets: [
-  { phase: 'work', w: 0, r: 10, done: true },
+const noLoad = { id: 'stretch', name: 'Chest Stretch', muscleWeights: { chest: 0.4 }, sets: [
+  { phase: 'work', weight: 0, r: 10, done: true },
 ] }
 
 const unitState = (workouts) => ({ unit: 'kg', workouts, customEx: CUSTOMS })
@@ -107,7 +107,7 @@ describe('strengthExerciseRowsForMuscle: decay and units', () => {
   })
 
   it('reads the estimated 1RM in the Profile unit', () => {
-    const entryLb = { id: 'bench', sets: [{ phase: 'work', w: 220.462, r: 1, done: true, unit: 'lb' }] }
+    const entryLb = { id: 'bench', sets: [{ phase: 'work', weight: 220.462, r: 1, done: true, unit: 'lb' }] }
     const [row] = strengthExerciseRowsForMuscle({ unit: 'kg', workouts: [workout(3, [entryLb])], customEx: CUSTOMS }, NOW, 'chest')
     expect(row.est).toBe(100)
   })
@@ -115,7 +115,7 @@ describe('strengthExerciseRowsForMuscle: decay and units', () => {
 
 describe('primary muscle resolution through strengthExerciseRowsForMuscle', () => {
   it('prefers the catalogue, then the logged snapshot, and handles missing metadata', () => {
-    const sets = [{ phase: 'work', w: 60, r: 8, done: true, unit: 'kg' }]
+    const sets = [{ phase: 'work', weight: 60, r: 8, done: true, unit: 'kg' }]
     const S = unitState([workout(3, [
       { id: 'bench', muscleWeights: {}, sets },
       { id: 'snap-only', muscleWeights: { chest: 1, triceps: 0.4 }, sets },
@@ -134,7 +134,7 @@ describe('primary muscle resolution through strengthExerciseRowsForMuscle', () =
     const entry = {
       id: 'gone',
       muscleSnapshot: { muscleWeights: { chest: 1, hands: 3 } },
-      sets: [{ done: true, w: 60, r: 8 }],
+      sets: [{ done: true, weight: 60, r: 8 }],
     }
     const [row] = strengthExerciseRowsForMuscle(unitState([workout(3, [entry])]), NOW, 'chest')
     expect(row.primary).toBe('chest')

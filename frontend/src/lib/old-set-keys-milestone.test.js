@@ -26,10 +26,10 @@ function profileOf(old, lifts) {
     unit: 'kg',
     routines: [{ id: 'r-1', name: 'Day', prog: 'linear', ex: [] }],
     workouts: [
-      { id: 'w-1', d: '2026-06-01', start: 1, end: 2, routineId: 'r-1', name: 'Day', bw: null, unit: 'kg', entries: lifts.map(l => entry(l, l.prior)) },
+      { id: 'w-1', date: '2026-06-01', start: 1, end: 2, routineId: 'r-1', name: 'Day', bw: null, unit: 'kg', entries: lifts.map(l => entry(l, l.prior)) },
     ],
     active: {
-      id: 'a-1', d: '2026-06-08', start: 1000, routineId: 'r-1', name: 'Day', bw: null, unit: 'kg', cur: 0,
+      id: 'a-1', date: '2026-06-08', start: 1000, routineId: 'r-1', name: 'Day', bw: null, unit: 'kg', cur: 0,
       entries: lifts.map(l => entry(l, l.today)),
     },
   }
@@ -39,14 +39,14 @@ const lifts = [
   {
     id: 'barbell-bench-press',
     target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear', sets: 2 },
-    prior: [{ r: 5, w: 60, done: true }, { r: 5, w: 60, done: true }],
-    today: [{ r: 5, w: 60, done: true }, { r: 5, w: 60, done: true }],
+    prior: [{ r: 5, weight: 60, done: true }, { r: 5, weight: 60, done: true }],
+    today: [{ r: 5, weight: 60, done: true }, { r: 5, weight: 60, done: true }],
   },
   {
     id: 'dumbbell-curl',
     target: { mode: 'reps', reps: 12, repsMin: 8, weight: 14, prog: 'double', sets: 2 },
-    prior: [{ r: 10, w: 14, done: true }, { r: 9, w: 14, done: true }],
-    today: [{ r: 12, w: 14, done: true }, { r: 12, w: 14, done: true }],
+    prior: [{ r: 10, weight: 14, done: true }, { r: 9, weight: 14, done: true }],
+    today: [{ r: 12, weight: 14, done: true }, { r: 12, weight: 14, done: true }],
   },
   {
     id: 'plank',

@@ -30,7 +30,7 @@ afterEach(async () => {
   container.remove()
 })
 
-const ex = { id: '0001', n: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
 
 describe('art served from the CDN only', () => {
   it('Thumb shows the dumbbell tile after the one URL fails', async () => {

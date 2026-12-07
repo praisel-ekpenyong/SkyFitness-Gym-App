@@ -241,7 +241,7 @@ export function primaryMuscleOf(exercise) {
     const slug = canonicalMuscle(s.tg)
     if (slug) return slug
   }
-  const bpMuscles = Object.keys((s.bp && BY_BODYPART[s.bp]) || {})
+  const bpMuscles = Object.keys((s.bodyPart && BY_BODYPART[s.bodyPart]) || {})
   return bpMuscles[0] || null
 }
 
@@ -250,7 +250,7 @@ export function primaryMuscleName(exercise) {
   const primary = primaryMuscleOf(exercise)
   if (primary && Object.hasOwn(MUSCLE_NAME, primary)) return muscleName(primary)
   const c = exercise && typeof exercise === 'object' ? /** @type {CustomExercise} */ (exercise) : null
-  return (c && (c.tg || c.bp)) || ''
+  return (c && (c.tg || c.bodyPart)) || ''
 }
 
 /** @param {MuscleSource | null | undefined} exercise - An exercise or muscle snapshot; an Entry's muscles are read with `muscleWeightsOf`. @returns {string[]} */
@@ -283,8 +283,8 @@ export function secondaryMusclesOf(exercise) {
     rawSm.forEach(add)
     return out
   }
-  if (!s.tg && s.bp && BY_BODYPART[s.bp]) {
-    Object.keys(BY_BODYPART[s.bp]).forEach(add)
+  if (!s.tg && s.bodyPart && BY_BODYPART[s.bodyPart]) {
+    Object.keys(BY_BODYPART[s.bodyPart]).forEach(add)
   }
   return out
 }
@@ -298,7 +298,7 @@ export function matchesMuscleFilter(ex, filter) {
   if (!target) return true
   if (!ex) return false
   if (target === 'cardio') {
-    return ex.bp === 'cardio' || primaryMuscleOf(ex) === 'cardio'
+    return ex.bodyPart === 'cardio' || primaryMuscleOf(ex) === 'cardio'
   }
   const primary = primaryMuscleOf(ex)
   if (primary === target) return true
@@ -334,7 +334,7 @@ function muscleGroupsOf(ex) {
     const slug = canonicalMuscle(value)
     if (slug && MUSCLES.includes(slug) && !out.includes(slug)) out.push(slug)
   })
-  if (!out.length && explicit == null) Object.keys((s?.bp && BY_BODYPART[s.bp]) || {}).forEach(slug => { if (!out.includes(slug)) out.push(slug) })
+  if (!out.length && explicit == null) Object.keys((s?.bodyPart && BY_BODYPART[s.bodyPart]) || {}).forEach(slug => { if (!out.includes(slug)) out.push(slug) })
   return out
 }
 
@@ -354,7 +354,7 @@ function readMuscleSnapshot(ex) {
   if (!Object.keys(snapshot).length) return null
   const isStaleBackSnapshot =
     !('lats' in snapshot) &&
-    'bp' in ex && ex.bp === 'back' &&
+    'bodyPart' in ex && ex.bodyPart === 'back' &&
     !explicitGroupsOf(ex) &&
     !hasExplicitMuscleMetadata(ex)
   return isStaleBackSnapshot ? null : snapshot
@@ -386,7 +386,7 @@ export function musclesOf(ex) {
     add(mgOf(c), SECONDARY)
     arrayOf(smOf(c)).forEach(m => add(m, SECONDARY))
   }
-  if (!Object.keys(out).length) Object.assign(out, (c.bp && BY_BODYPART[c.bp]) || {})
+  if (!Object.keys(out).length) Object.assign(out, (c.bodyPart && BY_BODYPART[c.bodyPart]) || {})
   return out
 }
 
@@ -395,8 +395,8 @@ export function exerciseMuscleSnapshot(ex) {
   if (!ex || typeof ex !== 'object') return {}
   /** @type {MuscleSnapshot & { muscleGroups?: string[] }} */
   const out = {}
-  if ('n' in ex && ex.n != null) out.n = ex.n
-  if ('bp' in ex && ex.bp != null) out.bp = ex.bp
+  if ('name' in ex && ex.name != null) out.name = ex.name
+  if ('bodyPart' in ex && ex.bodyPart != null) out.bodyPart = ex.bodyPart
   const weights = musclesOf(ex)
   if (Object.keys(weights).length) out.muscleWeights = { ...weights }
   if (hasExplicitMuscleMetadata(ex)) out.muscleGroups = [...muscleGroupsOf(ex)]

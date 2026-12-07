@@ -6,7 +6,7 @@ import { DEFAULT_GLYPH } from './glyphs.js'
 import { t } from './i18n.js'
 import { defaultConfig } from './target-config.js'
 
-const customLift = { id: 'c-custom', n: 'Custom lift', custom: true }
+const customLift = { id: 'c-custom', name: 'Custom lift', custom: true }
 
 describe('Routine Domain Module (lib/routines.js)', () => {
   let S
@@ -236,9 +236,9 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     it('keeps a superset pair and drops a lone superset tag', () => {
       const res = actRoutine(S, {
         type: 'import',
-        routine: { name: 'SS', ex: [{ id: '0001', sg: 'a' }, { id: '0002', sg: 'a' }, { id: '0003', sg: 'b' }] },
+        routine: { name: 'SS', ex: [{ id: '0001', group: 'a' }, { id: '0002', group: 'a' }, { id: '0003', group: 'b' }] },
       })
-      expect(res.result.ex.map(e => e.sg)).toEqual(['a', 'a', undefined])
+      expect(res.result.ex.map(e => e.group)).toEqual(['a', 'a', undefined])
     })
 
     it('refuses a Profile with no Routine list', () => {
@@ -248,14 +248,14 @@ describe('Routine Domain Module (lib/routines.js)', () => {
 
   describe('actRoutine: removeExercise', () => {
     it('splices entry and calls cleanupSg on routine.ex', () => {
-      S.routines[0].ex[0].sg = 'sg-0-1'
-      S.routines[0].ex[1].sg = 'sg-0-1'
+      S.routines[0].ex[0].group = 'sg-0-1'
+      S.routines[0].ex[1].group = 'sg-0-1'
 
       const res = actRoutine(S, { type: 'removeExercise', routineId: 'r-push', index: 0 })
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex).toHaveLength(2)
       expect(S.routines[0].ex[0].id).toBe('0026')
-      expect(S.routines[0].ex[0].sg).toBeUndefined()
+      expect(S.routines[0].ex[0].group).toBeUndefined()
     })
 
     it('returns { ok: false } for out of bounds index', () => {
@@ -265,14 +265,14 @@ describe('Routine Domain Module (lib/routines.js)', () => {
 
     it('preserves valid superset groups while dissolving a lone sg tag', () => {
       S.routines[0].ex = [
-        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', sg: 'g1' },
-        { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps', sg: 'g1' },
-        { id: '0027', sets: 3, reps: 10, weight: 40, mode: 'reps', sg: 'g2' },
-        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', sg: 'g2' },
+        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', group: 'g1' },
+        { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps', group: 'g1' },
+        { id: '0027', sets: 3, reps: 10, weight: 40, mode: 'reps', group: 'g2' },
+        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', group: 'g2' },
       ]
       const res = actRoutine(S, { type: 'removeExercise', routineId: 'r-push', index: 0 })
       expect(res.ok).toBe(true)
-      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([
+      expect(S.routines[0].ex.map(e => [e.id, e.group])).toEqual([
         ['0026', undefined],
         ['0027', 'g2'],
         ['0028', 'g2'],
@@ -282,24 +282,24 @@ describe('Routine Domain Module (lib/routines.js)', () => {
 
   describe('actRoutine: purgeExercise', () => {
     it('removes the exercise from every Routine and unpairs the partner it leaves alone', () => {
-      S.routines[0].ex[1].sg = 'ss-1'
-      S.routines[0].ex[2].sg = 'ss-1'
+      S.routines[0].ex[1].group = 'ss-1'
+      S.routines[0].ex[2].group = 'ss-1'
       S.routines.push({ id: 'r-pull', name: 'Pull', icon: DEFAULT_GLYPH, ex: [{ id: '0027' }, { id: '0047' }, { id: '0027' }] })
 
       const res = actRoutine(S, { type: 'purgeExercise', exId: '0027' })
 
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex.map(e => e.id)).toEqual(['0025', '0026'])
-      expect(S.routines[0].ex[1].sg).toBeUndefined()
+      expect(S.routines[0].ex[1].group).toBeUndefined()
       expect(S.routines[1].ex.map(e => e.id)).toEqual(['0047'])
     })
 
     it('keeps a superset paired when two partners stay adjacent', () => {
-      S.routines[0].ex.forEach(e => { e.sg = 'ss-3' })
+      S.routines[0].ex.forEach(e => { e.group = 'ss-3' })
 
       actRoutine(S, { type: 'purgeExercise', exId: '0026' })
 
-      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([['0025', 'ss-3'], ['0027', 'ss-3']])
+      expect(S.routines[0].ex.map(e => [e.id, e.group])).toEqual([['0025', 'ss-3'], ['0027', 'ss-3']])
     })
 
     it('purges a custom exercise from every Routine and leaves valid superset groups in each', () => {
@@ -308,24 +308,24 @@ describe('Routine Domain Module (lib/routines.js)', () => {
         {
           id: 'r-1', name: 'A', icon: '💪',
           ex: [
-            { id: 'c-1', sets: 3, reps: 10, weight: 20, sg: 'sg-1' },
-            { id: '0025', sets: 3, reps: 8, weight: 60, sg: 'sg-1' },
+            { id: 'c-1', sets: 3, reps: 10, weight: 20, group: 'sg-1' },
+            { id: '0025', sets: 3, reps: 8, weight: 60, group: 'sg-1' },
           ],
         },
         {
           id: 'r-2', name: 'B', icon: '🏋️',
           ex: [
-            { id: '0026', sets: 3, reps: 10, weight: 50, sg: 'sg-2' },
-            { id: 'c-1', sets: 3, reps: 10, weight: 20, sg: 'sg-2' },
-            { id: '0027', sets: 3, reps: 10, weight: 40, sg: 'sg-2' },
+            { id: '0026', sets: 3, reps: 10, weight: 50, group: 'sg-2' },
+            { id: 'c-1', sets: 3, reps: 10, weight: 20, group: 'sg-2' },
+            { id: '0027', sets: 3, reps: 10, weight: 40, group: 'sg-2' },
           ],
         },
       ]
 
       const res = actRoutine(S, { type: 'purgeExercise', exId: 'c-1' })
       expect(res.ok).toBe(true)
-      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([['0025', undefined]])
-      expect(S.routines[1].ex.map(e => [e.id, e.sg])).toEqual([['0026', 'sg-2'], ['0027', 'sg-2']])
+      expect(S.routines[0].ex.map(e => [e.id, e.group])).toEqual([['0025', undefined]])
+      expect(S.routines[1].ex.map(e => [e.id, e.group])).toEqual([['0026', 'sg-2'], ['0027', 'sg-2']])
     })
 
     it('refuses without an exercise id and changes nothing', () => {
@@ -337,21 +337,21 @@ describe('Routine Domain Module (lib/routines.js)', () => {
 
   describe('actRoutine: moveExercise', () => {
     it('checks bounds, swaps entries, and calls cleanupSg(routine.ex)', () => {
-      S.routines[0].ex[0].sg = 'sg-0-1'
-      S.routines[0].ex[1].sg = 'sg-0-1'
+      S.routines[0].ex[0].group = 'sg-0-1'
+      S.routines[0].ex[1].group = 'sg-0-1'
 
       const res1 = actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 0, dir: 1 })
       expect(res1.ok).toBe(true)
       expect(S.routines[0].ex[0].id).toBe('0026')
       expect(S.routines[0].ex[1].id).toBe('0025')
-      expect(S.routines[0].ex[0].sg).toBe('sg-0-1')
-      expect(S.routines[0].ex[1].sg).toBe('sg-0-1')
+      expect(S.routines[0].ex[0].group).toBe('sg-0-1')
+      expect(S.routines[0].ex[1].group).toBe('sg-0-1')
 
       const res2 = actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 2, dir: -1 })
       expect(res2.ok).toBe(true)
       expect(S.routines[0].ex.map(e => e.id)).toEqual(['0026', '0027', '0025'])
-      expect(S.routines[0].ex[0].sg).toBeUndefined()
-      expect(S.routines[0].ex[2].sg).toBeUndefined()
+      expect(S.routines[0].ex[0].group).toBeUndefined()
+      expect(S.routines[0].ex[2].group).toBeUndefined()
     })
 
     it('refuses move out of bounds with { ok: false }', () => {
@@ -362,14 +362,14 @@ describe('Routine Domain Module (lib/routines.js)', () => {
 
     it('preserves valid superset groups while dissolving split or lone sg tags', () => {
       S.routines[0].ex = [
-        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', sg: 'g1' },
-        { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps', sg: 'g1' },
+        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', group: 'g1' },
+        { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps', group: 'g1' },
         { id: '0027', sets: 3, reps: 10, weight: 40, mode: 'reps' },
-        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', sg: 'g2' },
-        { id: '0029', sets: 3, reps: 10, weight: 20, mode: 'reps', sg: 'g2' },
+        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', group: 'g2' },
+        { id: '0029', sets: 3, reps: 10, weight: 20, mode: 'reps', group: 'g2' },
       ]
       expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 3, dir: 1 }).ok).toBe(true)
-      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([
+      expect(S.routines[0].ex.map(e => [e.id, e.group])).toEqual([
         ['0025', 'g1'],
         ['0026', 'g1'],
         ['0027', undefined],
@@ -377,7 +377,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
         ['0028', 'g2'],
       ])
       expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-push', index: 1, dir: 1 }).ok).toBe(true)
-      expect(S.routines[0].ex.map(e => [e.id, e.sg])).toEqual([
+      expect(S.routines[0].ex.map(e => [e.id, e.group])).toEqual([
         ['0025', undefined],
         ['0027', undefined],
         ['0026', undefined],
@@ -390,8 +390,8 @@ describe('Routine Domain Module (lib/routines.js)', () => {
   describe('actRoutine: replaceExercise', () => {
     it('swaps entry in place, clears notes per ADR 0015, seeds defaults, and normalizes superset via cleanupSg', () => {
       expect(S.routines[0].ex[0].notes).toBe('Bench cue')
-      S.routines[0].ex[0].sg = 'sg-0-1'
-      S.routines[0].ex[1].sg = 'sg-0-1'
+      S.routines[0].ex[0].group = 'sg-0-1'
+      S.routines[0].ex[1].group = 'sg-0-1'
 
       const res = actRoutine(S, {
         type: 'replaceExercise',
@@ -407,8 +407,8 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(S.routines[0].ex[0].reps).toBe(6)
       expect(S.routines[0].ex[0].weight).toBe(80)
       expect(S.routines[0].ex[0].notes).toBeUndefined()
-      expect(S.routines[0].ex[0].sg).toBe('sg-0-1')
-      expect(S.routines[0].ex[1].sg).toBe('sg-0-1')
+      expect(S.routines[0].ex[0].group).toBe('sg-0-1')
+      expect(S.routines[0].ex[1].group).toBe('sg-0-1')
     })
 
     it('dissolves an orphaned superset tag introduced on replaceExercise', () => {
@@ -417,11 +417,11 @@ describe('Routine Domain Module (lib/routines.js)', () => {
         routineId: 'r-push',
         index: 0,
         exId: '0028',
-        target: { sg: 'sg-lone' },
+        target: { group: 'sg-lone' },
       })
       expect(res.ok).toBe(true)
-      expect(S.routines[0].ex[0].sg).toBeUndefined()
-      expect(res.result.sg).toBeUndefined()
+      expect(S.routines[0].ex[0].group).toBeUndefined()
+      expect(res.result.group).toBeUndefined()
     })
 
     it('sanitizes any new notes provided during replacement', () => {
@@ -444,18 +444,18 @@ describe('Routine Domain Module (lib/routines.js)', () => {
 
   describe('actRoutine: toggleSuperset', () => {
     it('pairs adjacent exercises when unpaired, and unpairs when already paired, calling cleanupSg', () => {
-      expect(S.routines[0].ex[0].sg).toBeUndefined()
-      expect(S.routines[0].ex[1].sg).toBeUndefined()
+      expect(S.routines[0].ex[0].group).toBeUndefined()
+      expect(S.routines[0].ex[1].group).toBeUndefined()
 
       const resPair = actRoutine(S, { type: 'toggleSuperset', routineId: 'r-push', index: 0 })
       expect(resPair.ok).toBe(true)
-      expect(S.routines[0].ex[0].sg).toBeDefined()
-      expect(S.routines[0].ex[1].sg).toBe(S.routines[0].ex[0].sg)
+      expect(S.routines[0].ex[0].group).toBeDefined()
+      expect(S.routines[0].ex[1].group).toBe(S.routines[0].ex[0].group)
 
       const resUnpair = actRoutine(S, { type: 'toggleSuperset', routineId: 'r-push', index: 0 })
       expect(resUnpair.ok).toBe(true)
-      expect(S.routines[0].ex[0].sg).toBeUndefined()
-      expect(S.routines[0].ex[1].sg).toBeUndefined()
+      expect(S.routines[0].ex[0].group).toBeUndefined()
+      expect(S.routines[0].ex[1].group).toBeUndefined()
     })
 
     it('returns { ok: false } when index is out of bounds', () => {
@@ -482,16 +482,16 @@ describe('Routine Domain Module (lib/routines.js)', () => {
 
     it('dissolves lone or split superset tags on syncedEx', () => {
       const syncedEx = [
-        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', sg: 's1' },
+        { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', group: 's1' },
         { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
-        { id: '0027', sets: 3, reps: 10, weight: 40, mode: 'reps', sg: 's1' },
-        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', sg: 's2' },
-        { id: '0029', sets: 3, reps: 10, weight: 20, mode: 'reps', sg: 's2' },
+        { id: '0027', sets: 3, reps: 10, weight: 40, mode: 'reps', group: 's1' },
+        { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', group: 's2' },
+        { id: '0029', sets: 3, reps: 10, weight: 20, mode: 'reps', group: 's2' },
       ]
 
       const res = actRoutine(S, { type: 'syncFromWorkout', routineId: 'r-push', syncedEx })
       expect(res.ok).toBe(true)
-      expect(S.routines[0].ex.map(e => e.sg)).toEqual([undefined, undefined, undefined, 's2', 's2'])
+      expect(S.routines[0].ex.map(e => e.group)).toEqual([undefined, undefined, undefined, 's2', 's2'])
     })
 
     it('returns { ok: false } for unknown routine or non-array syncedEx or missing state', () => {
@@ -531,8 +531,8 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     })
 
     it('replaces the entry with target and defaultConfig, preserving sg and notes', () => {
-      S.routines[0].ex[0].sg = 'sg-a'
-      S.routines[0].ex[1].sg = 'sg-a'
+      S.routines[0].ex[0].group = 'sg-a'
+      S.routines[0].ex[1].group = 'sg-a'
       S.routines[0].ex[0].side = true
       S.routines[0].ex[0].rest = 150
       S.routines[0].ex[0].rowId = 'row-bench'
@@ -551,7 +551,7 @@ describe('Routine Domain Module (lib/routines.js)', () => {
         ...defaultConfig('0025', catalogueOf([])),
         sets: 4,
         weight: 65,
-        sg: 'sg-a',
+        group: 'sg-a',
         notes: 'New cue',
         rowId: 'row-bench',
       })
@@ -643,8 +643,8 @@ describe('Routine Domain Module (lib/routines.js)', () => {
         id: 'r1',
         name: 'Upper',
         ex: [
-          { id: '0001', sg: 'sg-1', notes: 'First exercise note' },
-          { id: '0002', sg: 'sg-1', notes: '   ' },
+          { id: '0001', group: 'sg-1', notes: 'First exercise note' },
+          { id: '0002', group: 'sg-1', notes: '   ' },
           { id: '0003' },
         ],
       }
@@ -684,8 +684,8 @@ describe('editing a Routine during an Active workout', () => {
       unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
       routines: [{
         id: 'r-push', name: 'Push Day', ex: [
-          { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', sg: 's1', notes: 'Bench cue' },
-          { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps', sg: 's1' },
+          { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', group: 's1', notes: 'Bench cue' },
+          { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps', group: 's1' },
           { id: '0027', sets: 3, reps: 12, weight: 15, mode: 'reps' },
         ],
       }],
