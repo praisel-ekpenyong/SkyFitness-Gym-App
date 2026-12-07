@@ -142,7 +142,7 @@ const esc = str => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** @param {Target[]} ex @returns {Target[][]} */
-function units(ex) {
+function groups(ex) {
   /** @type {Target[][]} */
   const out = []
   ex.forEach((e, i) => {
@@ -155,7 +155,7 @@ function units(ex) {
 
 /** @param {Routine} r @param {Unit} unit @param {Catalogue} catalogue @returns {string} */
 function routineHTML(r, unit, catalogue) {
-  const rows = units(r.ex).map(u => {
+  const rows = groups(r.ex).map(u => {
     const items = u.map(e => {
       const ex = catalogue.get(e.id)
       const name = ex ? ex.n : t('Unknown exercise')

@@ -4,7 +4,7 @@ import { catalogueOf } from '../lib/catalogue.js'
 import { fmtNum } from '../lib/format.js'
 import { PLATE_STEP, WEIGHT_NUDGE, sanitizeUnit } from '../lib/units.js'
 import { defaultConfig, ownRest, REST_CHOICES, pickTargetFields } from '../lib/workout-model.js'
-import { isBw, isPerSide, sideReps } from '../lib/set-row.js'
+import { isBodyweight, isPerSide, sideReps } from '../lib/set-row.js'
 import { plannedMode, ROW_DEFAULTS } from '../lib/set-row.js'
 import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
@@ -78,7 +78,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     }
   })
   const mode = cardio ? 'cardio' : plannedMode({ ...c, id: ex.id }, catalogue)
-  const bw = !cardio && isBw({ ...c, id: ex.id }, catalogue)
+  const bodyweight = !cardio && isBodyweight({ ...c, id: ex.id }, catalogue)
   const perSide = isPerSide(c)
   const setMode = m => setC(x => ({ ...defaultConfig(ex.id, catalogue, m), ...x, mode: m }))
   const save = () => {
@@ -98,11 +98,11 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
       reps,
       weight,
       side: perSide || undefined,
-      bodyweight: !cardio && bw !== catalogue.isBodyweight(ex.id) ? bw : undefined,
+      bodyweight: !cardio && bodyweight !== catalogue.isBodyweight(ex.id) ? bodyweight : undefined,
       prog: c.prog || undefined,
       inc: c.inc > 0 ? c.inc : undefined,
       repsMin: double ? Math.min(reps, Math.max(1, Math.round(c.repsMin) || Math.max(1, defaultBottomReps(reps)))) : undefined,
-      repsMax: bw && !(weight > 0) && c.repsMax > 0 ? Math.max(reps, Math.round(c.repsMax)) : undefined,
+      repsMax: bodyweight && !(weight > 0) && c.repsMax > 0 ? Math.max(reps, Math.round(c.repsMax)) : undefined,
       rest: ownRest(c),
       notes: trimmedNotes || undefined,
     }, mode))
@@ -131,24 +131,24 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
       </> : <>
         <Stepper label={t('Sets')} value={c.sets} step={1} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
         <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />
-        {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} step={WEIGHT_NUDGE} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        {!bodyweight && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} step={WEIGHT_NUDGE} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
-    {mode === 'time' && !bw && <div className="small dim cfg-note">
+    {mode === 'time' && !bodyweight && <div className="small dim cfg-note">
       {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
     </div>}
     <div className="sect-b cfg-note-sm">
       <RestRow c={c} setC={setC} profileRest={st.restSec} />
       {!cardio && <Row icon="figureStrength" title={t('Bodyweight')}
-        subtitle={bw ? t('No weight to enter — just log the reps.') : t('Ask for a weight on every set.')}>
-        <Switch checked={bw} label={t('Bodyweight')} onChange={v => setC(x => ({ ...x, bodyweight: v, weight: v ? 0 : x.weight }))} />
+        subtitle={bodyweight ? t('No weight to enter — just log the reps.') : t('Ask for a weight on every set.')}>
+        <Switch checked={bodyweight} label={t('Bodyweight')} onChange={v => setC(x => ({ ...x, bodyweight: v, weight: v ? 0 : x.weight }))} />
       </Row>}
       {!cardio && mode === 'reps' && <Row icon="shuffle" title={t('Reps per side')}
         subtitle={perSide ? t('You still log the total: {0} is {1} per side.', c.reps || 0, fmtNum(sideReps(c.reps))) : t('For lunges, single-arm rows and the like.')}>
         <Switch checked={perSide} label={t('Reps per side')} onChange={v => setC(x => ({ ...x, side: v || undefined, reps: v ? Math.ceil((x.reps || 0) / 2) * 2 : x.reps }))} />
       </Row>}
     </div>
-    {bw && <>
+    {bodyweight && <>
       <div className="row cfgrow cfg-note-sm">
         <Stepper label={t('Added ({0})', st.unit)} value={c.weight || 0} step={WEIGHT_NUDGE}
           onChange={v => setC(x => ({ ...x, weight: v }))} />
@@ -157,11 +157,11 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
         {t('For dips or pull-ups with a belt. Progression then follows the weight.')}
       </div>
     </>}
-    {mode === 'reps' && bw && !(c.weight > 0) && <div className="row cfgrow cfg-note-sm">
+    {mode === 'reps' && bodyweight && !(c.weight > 0) && <div className="row cfgrow cfg-note-sm">
       <Stepper label={t('Top of the range')} value={c.repsMax || 0} step={1} decimal={false}
         onChange={v => setC(x => ({ ...x, repsMax: v }))} />
     </div>}
-    {mode === 'reps' && bw && !(c.weight > 0) && <div className="small dim cfg-note">
+    {mode === 'reps' && bodyweight && !(c.weight > 0) && <div className="small dim cfg-note">
       {c.repsMax > 0
         ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', c.repsMax, MAX_BW_SETS)
         : t('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')}

@@ -9,7 +9,7 @@ import { catalogueOf } from '../lib/catalogue.js'
 import { t } from '../lib/i18n.js'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { deltaTowardGoal } from '../lib/bodyweight.js'
-import { bwSheet, goalSheet } from '../sheets/bodyweight.jsx'
+import { weighInSheet, goalSheet } from '../sheets/bodyweight.jsx'
 import { calendarSheet, recapSheet, workoutDetailSheet, WorkoutRow } from '../sheets/history.jsx'
 import { volumeRangesSheet } from '../sheets/volume.jsx'
 import LineChart from '../components/LineChart.jsx'
@@ -298,7 +298,7 @@ function StrengthLevelsCard({ S, overview }) {
     {reading.reason === STRENGTH_REASON.weighIn && <>
       <div className="muted small">{t('Log a weigh-in to see strength levels.')}</div>
       <div className="gap8" />
-      <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
+      <Button size="sm" icon="plus" onClick={() => weighInSheet()}>{t('Log')}</Button>
     </>}
     {!reading.reason && reading.lifts.map(lift => <StrengthLiftRow key={lift.key} lift={lift} unit={S.unit} />)}
     <div className="small dim note strength-foot">
@@ -370,8 +370,8 @@ export default function Stats() {
   }), [S, now, range, muscleWin, effortWin, hard])
   const kind = overview.scale
   const hd = overview.scaleName
-  const bw = overview.bodyweight
-  const bwDelta30 = bw.delta30
+  const weighInTrend = overview.bodyweight
+  const delta30 = weighInTrend.delta30
   const exHist = overview.exerciseIndex
   const curEx = exHist.some(ex => ex.id === exId) ? exId : exHist[0]?.id || null
   const exercise = useMemo(() => curEx ? selectExerciseStats(S, curEx, { now }) : null, [S, curEx, now])
@@ -434,12 +434,12 @@ export default function Stats() {
         <div className="v">{fmtNum(overview.counts.streak.best)}<span className="u"> {overview.counts.streak.best === 1 ? t('week') : t('weeks')}</span></div>
         <div className="s">{t('Longest run')}</div>
       </button>
-      <button type="button" className="tile tappable" onClick={() => bwSheet()}>
+      <button type="button" className="tile tappable" onClick={() => weighInSheet()}>
         <span className="l">{t('Weight 30d')}</span>
-        <div className="v" style={{ color: bwDelta30 === null ? undefined : goalDeltaColor(deltaTowardGoal(S.targetW, (bw.latest || {}).w || 0, bwDelta30), bwDelta30) }}>
-          {bwDelta30 === null ? '—' : <>{fmtSigned(bwDelta30)}<span className="u"> {S.unit}</span></>}
+        <div className="v" style={{ color: delta30 === null ? undefined : goalDeltaColor(deltaTowardGoal(S.targetW, (weighInTrend.latest || {}).w || 0, delta30), delta30) }}>
+          {delta30 === null ? '—' : <>{fmtSigned(delta30)}<span className="u"> {S.unit}</span></>}
         </div>
-        <div className="s">{bw.latest ? fmtVol(bw.latest.w, S.unit) : t('No weigh-ins')}</div>
+        <div className="s">{weighInTrend.latest ? fmtVol(weighInTrend.latest.w, S.unit) : t('No weigh-ins')}</div>
       </button>
     </div>
 
@@ -503,13 +503,13 @@ export default function Stats() {
         <div className="card-head">
           <h2>{t('Body weight')}</h2>
           <div className="row bw-tools">
-            <Button size="sm" icon="target" onClick={goalSheet}>{bw.goal ? fmtNum(bw.goal) : t('Goal')}</Button>
-            <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
+            <Button size="sm" icon="target" onClick={goalSheet}>{weighInTrend.goal ? fmtNum(weighInTrend.goal) : t('Goal')}</Button>
+            <Button size="sm" icon="plus" onClick={() => weighInSheet()}>{t('Log')}</Button>
           </div>
         </div>
         <Segmented className="seg-range" label={t('Time window')} value={range} onChange={setRange}
           options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
-        <div className="chart"><LineChart points={bw.points} h={170} unit={S.unit} goal={bw.goal} /></div>
+        <div className="chart"><LineChart points={weighInTrend.points} h={170} unit={S.unit} goal={weighInTrend.goal} /></div>
       </section>
     </div>
 

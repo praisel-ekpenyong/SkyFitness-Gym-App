@@ -1,4 +1,4 @@
-# The Active workout is one module behind `act` and `sessionView`
+# The Active workout is one module behind `act` and `activeWorkoutView`
 
 Status: Superseded by [0032](0032-the-active-workout.md).
 
@@ -22,7 +22,7 @@ The Active workout is one module, `lib/active-workout.js`. Its interface has two
   - `startHold`, `completeHold`
 
   Commands never ask for confirmation. `begin` returns `ok: false` when an Active workout with performed sets already exists. `result` carries `finish`'s Workout, Records and Routine sync diff, and `addExercise`'s Entry.
-- **`sessionView(active)`** is the one read model. It returns:
+- **`activeWorkoutView(active)`** is the one read model. It returns:
   - the Steps, the current Step and the next Step
   - done/total per Step, Session progress, and whether Prev and Next are enabled
   - `hasPerformed` for each Entry
@@ -45,7 +45,7 @@ The views only render and send commands. A sheet decides whether to ask "your lo
 
 ## Consequences
 
-- Cursor, Session progress, finish-gate and hold rules are tested through `act` and `sessionView`, without React.
+- Cursor, Session progress, finish-gate and hold rules are tested through `act` and `activeWorkoutView`, without React.
 - Render tests keep only labels, aria, disabled state, and which command a click sends.
 - Adding a Step-level rule touches one module.
 

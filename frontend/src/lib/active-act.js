@@ -1,5 +1,5 @@
 import {
-  createActiveSession, discardActiveSession, setActiveIndex,
+  createActiveWorkout, discardActiveWorkout, setActiveIndex,
   addActiveExercise, removeActiveExercise, replaceActiveExercise,
   moveActiveExercise, updateActiveExerciseNote
 } from './active-session.js'
@@ -8,8 +8,8 @@ import {
   pairActiveSuperset, unpairActiveSuperset, holdRef, findHoldRow
 } from './active-sets.js'
 import { toggleActiveSet } from './active-toggle.js'
-import { completeActiveSession } from './active-finish.js'
-import { sessionView } from './session-view.js'
+import { completeActiveWorkout } from './active-finish.js'
+import { activeWorkoutView } from './session-view.js'
 import { setsDone } from './workout-model.js'
 import { ROW_DEFAULTS } from './set-row.js'
 import { catalogueOf } from './catalogue.js'
@@ -63,19 +63,19 @@ const stopTimers = () => [effect('rest:stop'), effect('hold:stop')]
 /** @param {Profile} S @param {ActiveCommand} payload */
 function begin(S, { routineId = null, bw = null }) {
   if (S.active && setsDone(S.active) > 0) return refused()
-  S.active = createActiveSession(S, routineId, bw)
+  S.active = createActiveWorkout(S, routineId, bw)
   return applied(true, stopTimers())
 }
 
 /** @param {Profile} S */
 function discard(S) {
   if (!S.active) return refused()
-  return applied(discardActiveSession(S), stopTimers())
+  return applied(discardActiveWorkout(S), stopTimers())
 }
 
 /** @param {Profile} S */
 function finish(S) {
-  const result = S.active ? completeActiveSession(S) : null
+  const result = S.active ? completeActiveWorkout(S) : null
   if (!result) return refused()
   return { ok: true, effects: [...stopTimers(), effect('sound:finish')], result }
 }
@@ -139,7 +139,7 @@ const goTo = (S, { entry = -1 }) => applied(setActiveIndex(S, entry))
 /** @param {-1 | 1} dir @returns {(S: Profile) => { ok: boolean, effects: Effect[] }} */
 const stepBy = dir => S => {
   if (!S.active) return refused()
-  const { steps, stepIdx } = sessionView(S.active)
+  const { steps, stepIdx } = activeWorkoutView(S.active)
   const to = steps[stepIdx + dir]
   return to ? goTo(S, { type: 'goTo', entry: to.entries[0] }) : refused()
 }
@@ -163,7 +163,7 @@ const COMMANDS = {
 
 /**
  * Execute an Active workout command against Profile `S`.
- * Never asks for confirmation: a view decides that from sessionView before sending.
+ * Never asks for confirmation: a view decides that from activeWorkoutView before sending.
  * @param {Profile} S
  * @param {ActiveCommand} command
  */

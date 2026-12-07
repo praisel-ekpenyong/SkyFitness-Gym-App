@@ -5,7 +5,7 @@
  * and returns one immutable value: the canonical as-if-finished Workout and one reading per Entry, in
  * Entry order.
  */
-import { evaluateSetMilestone, judgeNextPrescription, readSession, sessionProgressionItems, slotTargets } from './progression.js'
+import { evaluateSetMilestone, judgeNextPrescription, readWorkout, workoutProgressionItems, slotTargets } from './progression.js'
 import { defaultConfig } from './workout-model.js'
 import { freezePrescriptionRecord } from './prescription-record.js'
 import { sanitizeUnit } from './units.js'
@@ -31,7 +31,7 @@ import { catalogueOf } from './catalogue.js'
  * @property {PrescriptionRecord | null} plan - The frozen record the boundary would write next.
  * @property {Unit} unit - The Active workout's unit.
  * @property {Target} cfg - The config the judgement used.
- * @property {ReturnType<typeof readSession>} judged - The one Hit rule's reading of this Entry.
+ * @property {ReturnType<typeof readWorkout>} judged - The one Hit rule's reading of this Entry.
  * @property {number} progress - Rep progress or hold-aim progress, when the Prescription holds at the same working value.
  * @property {number} step - Load or hold increase as delivered, when the Prescription advances.
  */
@@ -43,7 +43,7 @@ import { catalogueOf } from './catalogue.js'
  *   `workout.entries[i]`. An Entry has no identity of its own (ADR 0032), so position is the key.
  * @property {(entryIdx: number, setIdx: number) => ReturnType<typeof evaluateSetMilestone>} milestone -
  *   The Milestone cue for one Set of the Entry at `entryIdx`, or null.
- * @property {() => ReturnType<typeof sessionProgressionItems>} progressionItems - The Progression
+ * @property {() => ReturnType<typeof workoutProgressionItems>} progressionItems - The Progression
  *   summary: one descriptor per trained Entry.
  * @property {(entryIdx: number) => PrescriptionRecord | null} plan - The Prescription record the
  *   Session boundary writes on the Entry at `entryIdx`.
@@ -135,7 +135,7 @@ function readingFor(entry, finished, workout, routine, unit, slot) {
     progress,
     unit,
     cfg,
-    judged: readSession(entry, cfg, workout, unit, catalogue),
+    judged: readWorkout(entry, cfg, workout, unit, catalogue),
     plan: freezePrescriptionRecord(prescription)
   }
 }
@@ -174,7 +174,7 @@ export function readProspectivePrescription(active, profile) {
       const reading = items[entryIdx]
       return reading ? evaluateSetMilestone(source[entryIdx], setIdx, { reading }) : null
     },
-    progressionItems: () => sessionProgressionItems(workout, S, items),
+    progressionItems: () => workoutProgressionItems(workout, S, items),
     plan: entryIdx => items[entryIdx]?.plan || null
   })
 }

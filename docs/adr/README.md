@@ -32,7 +32,7 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0020](0020-working-weight-is-read-from-the-log.md) | Working weight is read from the log | Amended by 0031, 0032 |
 | [0021](0021-best-and-records-are-read-from-the-training-log.md) | Best and Records are read from the Training log | Superseded by 0031 |
 | [0022](0022-chart-metric-and-e1rm-series-from-the-training-log.md) | The chart metric and the Estimated 1RM series are read from the Training log | Superseded by 0031 |
-| [0023](0023-active-workout-behind-act-and-session-view.md) | The Active workout is one module behind `act` and `sessionView` | Superseded by 0032 |
+| [0023](0023-active-workout-behind-act-and-session-view.md) | The Active workout is one module behind `act` and `activeWorkoutView` | Superseded by 0032 |
 | [0024](0024-shoulder-heads.md) | Shoulder heads: front, side and rear delts | Accepted |
 | [0025](0025-movement-pattern-corrections.md) | Movement-pattern corrections to the catalogue | Accepted |
 | [0026](0026-update-copies-only-what-changed.md) | `update` copies only what changed | Accepted |
@@ -41,7 +41,7 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0029](0029-rest-duration-per-exercise.md) | An exercise may set its own Rest duration | Accepted |
 | [0030](0030-routine-domain-behind-act-routine.md) | Routine domain behind `actRoutine` and `routineView` | Accepted |
 | [0031](0031-the-training-log-is-the-only-reading.md) | The Training log is the only reading, in the Profile's unit | Accepted |
-| [0032](0032-the-active-workout.md) | The Active workout is one module behind `act` and `sessionView` | Accepted |
+| [0032](0032-the-active-workout.md) | The Active workout is one module behind `act` and `activeWorkoutView` | Accepted |
 | [0033](0033-double-progression-drops-below-the-range.md) | Double progression drops on a first set below the range | Accepted |
 | [0034](0034-oxlint-and-eslint-with-per-tool-ratchets.md) | oxlint is the main linter, ESLint keeps what oxlint cannot do, and each tool has one ratchet | Accepted |
 | [0035](0035-typescript-starts-as-checkjs-with-an-error-baseline.md) | TypeScript starts as a strict checkJs pass with a per-file error baseline | Accepted |

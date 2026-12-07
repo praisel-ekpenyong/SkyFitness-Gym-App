@@ -380,14 +380,14 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     })
   })
 
-  describe('actRoutine: syncFromSession', () => {
+  describe('actRoutine: syncFromWorkout', () => {
     it('deep clones syncedEx onto routine.ex', () => {
       const syncedEx = [
         { id: '0025', sets: 4, reps: 8, weight: 60, mode: 'reps' },
         { id: '0028', sets: 3, reps: 10, weight: 30, mode: 'reps', notes: 'New cue' },
       ]
 
-      const res = actRoutine(S, { type: 'syncFromSession', routineId: 'r-push', syncedEx })
+      const res = actRoutine(S, { type: 'syncFromWorkout', routineId: 'r-push', syncedEx })
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex.map(({ rowId, ...rest }) => rest)).toEqual(syncedEx)
       expect(S.routines[0].ex.every(e => typeof e.rowId === 'string' && e.rowId)).toBe(true)
@@ -396,11 +396,11 @@ describe('Routine Domain Module (lib/routines.js)', () => {
     })
 
     it('returns { ok: false } for unknown routine or non-array syncedEx or missing state', () => {
-      expect(actRoutine(S, { type: 'syncFromSession', routineId: 'r-unknown', syncedEx: [] }).ok).toBe(false)
-      expect(actRoutine(S, { type: 'syncFromSession', routineId: 'r-push', syncedEx: null }).ok).toBe(false)
-      expect(actRoutine(null, { type: 'syncFromSession', routineId: 'r-push', syncedEx: [] }).ok).toBe(false)
-      expect(actRoutine({}, { type: 'syncFromSession', routineId: 'r-push', syncedEx: [] }).ok).toBe(false)
-      expect(actRoutine({ routines: null }, { type: 'syncFromSession', routineId: 'r-push', syncedEx: [] }).ok).toBe(false)
+      expect(actRoutine(S, { type: 'syncFromWorkout', routineId: 'r-unknown', syncedEx: [] }).ok).toBe(false)
+      expect(actRoutine(S, { type: 'syncFromWorkout', routineId: 'r-push', syncedEx: null }).ok).toBe(false)
+      expect(actRoutine(null, { type: 'syncFromWorkout', routineId: 'r-push', syncedEx: [] }).ok).toBe(false)
+      expect(actRoutine({}, { type: 'syncFromWorkout', routineId: 'r-push', syncedEx: [] }).ok).toBe(false)
+      expect(actRoutine({ routines: null }, { type: 'syncFromWorkout', routineId: 'r-push', syncedEx: [] }).ok).toBe(false)
     })
   })
 

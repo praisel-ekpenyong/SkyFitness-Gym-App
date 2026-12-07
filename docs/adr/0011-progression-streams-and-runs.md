@@ -31,7 +31,7 @@ not from every historical Entry of the exercise.
   working load for reps work, the prescribed hold duration for add-time. Its first session is
   a baseline and is never a Stall. Greyskull is the deliberate exception: its rule is reset on
   any Miss, so a Miss at the reduced load resets again from that load.
-- Double progression keeps `readSession.ok` as "reached the Target top". Separately, a session
+- Double progression keeps `readWorkout.ok` as "reached the Target top". Separately, a session
   makes **Rep progress** when its weakest planned Work set reaches the aim
   `min(top, max(bottom, previous.low + repStep))`. A Stall is a session in the current Run
   after its baseline that is neither a top hit nor Rep progress. Four such sessions trigger a
