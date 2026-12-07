@@ -6,7 +6,7 @@ import { t } from '../lib/i18n.js'
 import { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, SearchField } from '../components/ui.jsx'
-import { FILTER_MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
+import { FILTER_MUSCLES, muscleName } from '../lib/muscles.js'
 import { queryCatalogue } from '../lib/catalogue-query.js'
 import { customExSheet } from './custom-exercise.jsx'
 import { update, ui } from './store-helpers.js'
@@ -44,7 +44,7 @@ export function ExercisePicker({ onPick }) {
       {(favCount > 0 || filter === 'favorites') && <button className={'chip chip-i' + (filter === 'favorites' ? ' on' : '')} aria-pressed={filter === 'favorites'} onClick={() => { setFilter('favorites'); setEq(''); setShown(50) }}><Icon name="starFill" />{t('Favorites')} ({fmtNum(favCount)})</button>}
       {(chosenCount > 0 || filter === '★') && <button className={'chip chip-i' + (filter === '★' ? ' on' : '')} aria-pressed={filter === '★'} onClick={() => { setFilter('★'); setEq(''); setShown(50) }}><Icon name="check" />{t('Chosen')} ({fmtNum(chosenCount)})</button>}
       <button className={'chip nocap' + (!filter ? ' on' : '')} aria-pressed={!filter} onClick={() => { setFilter(''); setEq(''); setShown(50) }}>{t('All')}</button>
-      {FILTER_MUSCLES.map(m => <button key={m} className={'chip nocap' + (filter === m ? ' on' : '')} aria-pressed={filter === m} onClick={() => { setFilter(m); setEq(''); setShown(50) }}>{sentenceCase(t(MUSCLE_NAME[m] || m))}</button>)}
+      {FILTER_MUSCLES.map(m => <button key={m} className={'chip nocap' + (filter === m ? ' on' : '')} aria-pressed={filter === m} onClick={() => { setFilter(m); setEq(''); setShown(50) }}>{sentenceCase(muscleName(m))}</button>)}
     </div>
     {eqOpts.length > 1 && <div className="chips picker-chips">
       <button className={'chip nocap' + (!eqOn ? ' on' : '')} aria-pressed={!eqOn} onClick={() => { setEq(''); setShown(50) }}>{t('Any equipment')}</button>
@@ -59,7 +59,7 @@ export function ExercisePicker({ onPick }) {
       {f.slice(0, shown).map(row => {
         const e = row.exercise
         const primary = row.primaryMuscle
-        const primaryLabel = (primary && MUSCLE_NAME[primary]) || e.tg || e.bp
+        const primaryLabel = (primary && muscleName(primary)) || e.tg || e.bp
         const secondaryMuscle = row.secondaryMatch
         return <div key={e.id} className="item" role="button" tabIndex={0} aria-label={e.n} onClick={() => onPick(e)}
           onKeyDown={ev => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); onPick(e) } }}>
@@ -68,7 +68,7 @@ export function ExercisePicker({ onPick }) {
             <div className="tt capitalize">{e.n}</div>
             <div className="ss">
               {sentenceCase(t(primaryLabel))} · {sentenceCase(t(e.eq))}
-              {secondaryMuscle && <span className="tag inline-tag">{t('Secondary: {0}', MUSCLE_NAME[secondaryMuscle] || secondaryMuscle)}</span>}
+              {secondaryMuscle && <span className="tag inline-tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}
             </div>
           </div>
           <button

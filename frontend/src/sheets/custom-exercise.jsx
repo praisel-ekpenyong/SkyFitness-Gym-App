@@ -4,7 +4,7 @@ import { sentenceCase } from '../lib/format.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
 import { t } from '../lib/i18n.js'
 import { Button } from '../components/ui.jsx'
-import { PICKABLE_MUSCLES, MUSCLES, MUSCLE_NAME, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.js'
+import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.js'
 import { confirmSheet } from './confirm.jsx'
 import { S, update, ui, toast } from './store-helpers.js'
 
@@ -69,7 +69,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
           aria-pressed={primary === m}
           onClick={() => selectPrimary(m)}
         >
-          {sentenceCase(t(MUSCLE_NAME[m] || m))}
+          {sentenceCase(muscleName(m))}
         </button>
       ))}
     </div>
@@ -91,7 +91,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
                 aria-pressed={on}
                 onClick={() => toggleSecondary(m)}
               >
-                {sentenceCase(t(MUSCLE_NAME[m] || m))}
+                {sentenceCase(muscleName(m))}
               </button>
             )
           })}

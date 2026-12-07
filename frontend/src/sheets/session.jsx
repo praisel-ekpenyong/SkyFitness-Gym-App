@@ -18,7 +18,7 @@ import Icon from '../components/Icon.jsx'
 import { Button, Switch, TextArea } from '../components/ui.jsx'
 import BodyMap from '../components/BodyMap.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
-import { loadOfWorkouts, MUSCLE_NAME } from '../lib/muscles.js'
+import { loadOfWorkouts, muscleName } from '../lib/muscles.js'
 import { confirmSheet } from './confirm.jsx'
 import { weighInSheet } from './bodyweight.jsx'
 import { exercisePicker } from './exercise-picker.jsx'
@@ -231,7 +231,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
         onMuscle={m => setSelectedMuscle(s => s === m ? null : m)}
         getA11yLabel={slug => {
           const val = load[slug]
-          const name = t(MUSCLE_NAME[slug] || slug)
+          const name = muscleName(slug)
           if (!val) return t('{0}, {1}', name, t('not trained'))
           const setsText = t('{0} effective sets', Number.isInteger(val) ? `${val}.0` : fmtNum(val))
           return t('{0}, {1}', name, setsText)

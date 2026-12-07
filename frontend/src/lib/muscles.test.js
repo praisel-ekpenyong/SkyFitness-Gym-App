@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXDB, smOf } from './exercises.js'
 import { UPPER_BODY_CORRECTIONS } from './catalogue-corrections.js'
-import { matchesMuscleFilter, isSecondaryMuscleMatch, loadOfWorkouts, musclesOf, muscleWeightsOf, lastTrainedByMuscle, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf, sessionMuscleDistribution } from './muscles.js'
+import { MUSCLES, PICKABLE_MUSCLES, FILTER_MUSCLES, muscleName, matchesMuscleFilter, isSecondaryMuscleMatch, loadOfWorkouts, musclesOf, muscleWeightsOf, lastTrainedByMuscle, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf, sessionMuscleDistribution } from './muscles.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
@@ -792,5 +792,21 @@ describe('primaryMuscleName', () => {
 
   it('falls back to the dataset spelling for an exercise that maps to no drawable muscle', () => {
     expect(primaryMuscleName({ id: 'c-odd', n: 'Jaw clench', tg: 'jaw' })).toBe('jaw')
+  })
+})
+
+describe('muscleName', () => {
+  it('names every muscle slug, filter chip and pickable muscle', () => {
+    for (const slug of new Set([...MUSCLES, ...PICKABLE_MUSCLES, ...FILTER_MUSCLES])) {
+      expect(muscleName(slug), slug).not.toBe(slug)
+    }
+  })
+
+  it('falls back to the slug for an unknown muscle and to an empty string for none', () => {
+    expect(muscleName('quadriceps')).toBe('Quads')
+    expect(muscleName('mystery-muscle')).toBe('mystery-muscle')
+    expect(muscleName('')).toBe('')
+    expect(muscleName(null)).toBe('')
+    expect(muscleName(undefined)).toBe('')
   })
 })

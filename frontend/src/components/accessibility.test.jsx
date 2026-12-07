@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { Switch, Segmented } from './ui.jsx'
 import BodyMap from './BodyMap.jsx'
-import { MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLES, muscleName } from '../lib/muscles.js'
 
 let container
 let root
@@ -88,7 +88,7 @@ describe('accessibility rendered-role seam', () => {
     const labelled = [...container.querySelectorAll('[role="button"][aria-label]')]
     expect(labelled).toHaveLength(DRAWN.length)
     const labels = labelled.map(el => el.getAttribute('aria-label')).sort()
-    const expected = DRAWN.map(slug => MUSCLE_NAME[slug]).sort()
+    const expected = DRAWN.map(slug => muscleName(slug)).sort()
     expect(labels).toEqual(expected)
 
     const inertInteractive = [...container.querySelectorAll('.bm-sil[tabindex], .bm-sil[role]')]
