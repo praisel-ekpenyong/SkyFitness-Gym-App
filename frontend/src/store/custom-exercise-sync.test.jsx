@@ -7,7 +7,7 @@ import { catalogueOf } from '../lib/catalogue.js'
 import { EXIDX } from '../lib/exercises.js'
 import { selectExerciseStats } from '../lib/stats-selectors.js'
 import { sessionMuscleDistribution } from '../lib/muscle-load.js'
-import { __setSinksForTests, __setLocalWriteForTests, flush, LOCAL_KEY } from '../platform/storage.js'
+import { flush, LOCAL_KEY } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -22,16 +22,12 @@ const otherTabWrites = profile =>
 
 beforeEach(() => {
   localStorage.clear()
-  __setSinksForTests([{ id: 'fake', read: async () => null, write: () => {} }])
-  __setLocalWriteForTests()
   useStore.getState().replaceState({ ...cloneDef(), customEx: [custom('c-old', 'Old Fly')] })
   useUI.setState({ toastMsg: '' })
   flush()
 })
 
 afterEach(() => {
-  __setSinksForTests()
-  __setLocalWriteForTests()
   flush()
 })
 

@@ -5,7 +5,7 @@ import { localTZ } from '../lib/dates.js'
 import { MOBILE, syncReminder } from '../platform/mobile.js'
 import { SEED_PLAN } from '../lib/env.js'
 import { seedPlanInto } from '../lib/plans/seed.js'
-import { flush, load, loadLocal, save, onStorageSync } from '../platform/storage.js'
+import { storage as appStorage, loadLocal, onStorageSync } from '../platform/storage.js'
 import { normalizeState, freshProfile, isNewerProfile, NewerProfileError } from '../lib/profile/index.js'
 import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
@@ -31,14 +31,18 @@ function loadState(raw = loadLocal()) {
 
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
 
-export const useStore = create((set, get) => {
+/**
+ * Builds a store over one storage. The app uses the default instance, `useStore`; a test builds its own pair.
+ * @param {ReturnType<typeof import('../platform/storage.js').createStorage>} [storage] - Where the store saves, loads and flushes.
+ */
+export const createStore = (storage = appStorage) => create((set, get) => {
   const initial = loadState()
 
   const persist = S => {
     if (get().newerProfile) return
     let blocked = false
     try {
-      blocked = save(S) === false
+      blocked = storage.save(S) === false
     } catch (e) {
       set({ S, storageBlocked: true })
       throw e
@@ -60,7 +64,7 @@ export const useStore = create((set, get) => {
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'hidden') return
-    flush()
+    storage.flush()
   })
 
   return {
@@ -94,7 +98,7 @@ export const useStore = create((set, get) => {
     async boot() {
       if (get().newerProfile) { set({ ready: true }); return }
       let S = get().S
-      const winner = await load({
+      const winner = await storage.load({
         running: S,
         hasData,
         overlay: x => {
@@ -119,6 +123,8 @@ export const useStore = create((set, get) => {
     }
   }
 })
+
+export const useStore = createStore()
 
 const countArray = (obj, key) => {
   const S = obj?.S ?? obj

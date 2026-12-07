@@ -35,10 +35,7 @@ vi.mock('@capacitor/filesystem', () => ({
 }))
 
 import { nativeSave, nativeSink, syncReminder, __resetReminderForTests } from './mobile.js'
-import {
-  save, flush, loadLocal, isMirrorFailing,
-  __setSinksForTests, __resetMirrorFailuresForTests,
-} from './storage.js'
+import { loadLocal, createStorage } from './storage.js'
 
 const profile = (reminder, week = { 1: 'r1', 4: 'r1' }) => ({
   reminder,
@@ -46,21 +43,17 @@ const profile = (reminder, week = { 1: 'r1', 4: 'r1' }) => ({
   routines: [{ id: 'r1', name: 'Push' }],
 })
 
+let storage
+
 beforeEach(() => {
   localStorage.clear()
   __resetReminderForTests()
-  __resetMirrorFailuresForTests()
-  __setSinksForTests()
+  storage = createStorage({ sinks: [nativeSink] })
   plugin.permission = 'granted'
   plugin.scheduled = []
   plugin.cancels = 0
   plugin.scheduleError = null
   fs.writeError = null
-})
-
-afterEach(() => {
-  __setSinksForTests()
-  __resetMirrorFailuresForTests()
 })
 
 describe('syncReminder', () => {
@@ -117,10 +110,9 @@ describe('syncReminder', () => {
 
 describe('nativeSave / nativeSink', () => {
   async function drainNative(state, expectedFailing) {
-    __setSinksForTests([nativeSink])
-    save(state)
-    flush()
-    await vi.waitFor(() => expect(isMirrorFailing()).toBe(expectedFailing), { timeout: 200 })
+    storage.save(state)
+    storage.flush()
+    await vi.waitFor(() => expect(storage.isMirrorFailing()).toBe(expectedFailing), { timeout: 200 })
   }
 
   it('nativeSave rejects when writing the native file fails', async () => {
