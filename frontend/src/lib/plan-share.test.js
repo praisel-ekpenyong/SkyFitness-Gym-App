@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildPlanBundle, parsePlan, mergePlan, planPrintData } from './plan-share.js'
 import { EXDB } from './exercises.js'
+import { cleanTarget } from './workout-model.js'
 import { actRoutine } from './routines.js'
 import { catalogueOf } from './catalogue.js'
 
@@ -326,10 +327,17 @@ describe('plan-share engine', () => {
       const [routine] = state.routines
       expect(routine).toMatchObject({ name: 'Pull', emoji: 'pullup', prog: 'double' })
       const handBuilt = { routines: [{ id: 'h', name: 'H', ex: [] }] }
-      bundle.routines[0].ex.forEach(({ id, ...target }) => actRoutine(handBuilt, { type: 'addExercise', routineId: 'h', exId: id, target }))
+      bundle.routines[0].ex.forEach(({ id, ...target }) => actRoutine(handBuilt, { type: 'addExercise', routineId: 'h', exId: id, target: cleanTarget({ ...target, id }, 'reps', builtIns, bundle.routines[0]) }))
       const withoutRowId = ex => ex.map(({ rowId, ...rest }) => rest)
       expect(withoutRowId(routine.ex)).toEqual(withoutRowId(handBuilt.routines[0].ex))
       expect(routine.ex.every(e => typeof e.rowId === 'string' && e.rowId)).toBe(true)
+    })
+
+    it('cleans imported Targets the way the exercise-config sheet does', () => {
+      const state = { routines: [], customEx: [], week: {} }
+      const ex = [{ id: PUSH_UP, sets: 3, reps: 9, side: true, prog: 'double', repsMin: 40, repsMax: 4 }]
+      mergePlan(state, { unit: null, routines: [{ id: 'r1', name: 'X', ex }], week: {}, customEx: [] })
+      expect(state.routines[0].ex[0]).toMatchObject({ reps: 10, repsMin: 10, repsMax: 10 })
     })
 
     it('round-trips routine exercise notes across buildPlanBundle, parsePlan, and mergePlan', () => {
