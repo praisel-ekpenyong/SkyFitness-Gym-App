@@ -21,7 +21,7 @@ Preconditions:
 - Seed `demo`, with 39 workouts and routines Push, Pull and Leg Day.
 
 - **Export.** On `#/settings`, choose "Export backup (JSON)" while waiting on Playwright's `download` event, and save it as `exported-backup.json` in the evidence dir. The toast "Backup exported" appears. The file's `workouts` and `bodyweight` counts equal the stored ones.
-- **Reset.** Choose "Reset everything", then "Delete everything" in the alertdialog "Reset everything?". The toast "All data reset" appears. `state()` shows empty `workouts` and `bodyweight`. The URL should be `#/home`. Today it stays on `#/settings`, which `check('reset-lands-on-home')` records.
+- **Reset.** Choose "Reset everything", then "Delete everything" in the alertdialog "Reset everything?". The toast "All data reset" appears. `state()` shows empty `workouts` and `bodyweight`. The URL becomes `#/home` (`check('reset-lands-on-home')`).
 - **Import.** On `#/settings`, choose "Import backup" while waiting on the `filechooser` event, set the exported file, and choose "Import" in the alertdialog "Import backup?". `state()` matches the original counts and routine names.
 - **Proof.** `#/history` shows "39 workouts".
 
@@ -30,5 +30,5 @@ Run: `node .claude/skills/verify-sky/scripts/drive.mjs .claude/skills/verify-sky
 ## Gotchas
 
 - The file inputs are hidden. Never `setInputFiles` on them directly; go through the button and the `filechooser` event, as a user would.
-- Reset's navigation to Home is undone by the closing confirm sheet, the same history bug as [Workout](./workout.md) (#356). Keep the check.
+- Reset closes its confirm sheet and then navigates to Home. That stayed on Settings until #362 fixed #356. Keep the check as a regression guard.
 - Import replaces everything, while Import from another app merges. Do not confuse the two in assertions.

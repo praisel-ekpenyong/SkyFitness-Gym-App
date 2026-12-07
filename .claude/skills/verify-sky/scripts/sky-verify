@@ -86,7 +86,7 @@ stop() {
 journeys() {
   local run="${1:-all-$(date -u +%Y%m%dT%H%M%SZ)}" fails=0
   for j in "$SKILL_DIR"/journeys/*.mjs; do
-    node "$SKILL_DIR/scripts/drive.mjs" "$j" --run="$run" | tail -2 | head -1 || fails=$((fails + 1))
+    node "$SKILL_DIR/scripts/drive.mjs" "$j" --run="$run" | grep -E "^(PASS|FAIL) " | cut -c1-200 || fails=$((fails + 1))
   done
   echo "evidence: $VDIR/runs/$run"
   return $(( fails > 0 ))

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { applyStarterPlan } from '../lib/starter.js'
 import { applyHypertrophyPlan } from '../lib/plans/hypertrophy-5day.js'
 import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
@@ -11,7 +12,6 @@ import { todayISO } from '../lib/dates.js'
 import { nav } from '../platform/nav.js'
 import { Button, Switch } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
-import { S, update, ui, toast } from './store-helpers.js'
 import { catalogueOf } from '../lib/catalogue.js'
 
 /**
@@ -20,17 +20,17 @@ import { catalogueOf } from '../lib/catalogue.js'
  * Appends three routines and assigns them to Mon/Wed/Fri, then shows a confirmation toast.
  */
 export function loadStarterPlan() {
-  update(st => { applyStarterPlan(st) })
-  toast(t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'))
+  useStore.getState().update(st => { applyStarterPlan(st) })
+  useUI.getState().toast(t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'))
 }
 
 /** Adds the 5-day hypertrophy plan's routines and custom exercises and assigns Mon/Tue/Thu/Fri/Sat. */
 export function loadHypertrophyPlan() {
-  update(st => { applyHypertrophyPlan(st) })
-  toast(t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'))
+  useStore.getState().update(st => { applyHypertrophyPlan(st) })
+  useUI.getState().toast(t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'))
 }
 
-export const planToolsSheet = () => ui().openSheet(close => <PlanTools close={close} />)
+export const planToolsSheet = () => useUI.getState().openSheet(close => <PlanTools close={close} />)
 
 function PlanTools({ close }) {
   const st = useStore(s => s.S)
@@ -43,12 +43,12 @@ function PlanTools({ close }) {
     const name = 'sky-plan-' + todayISO() + '.json'
     const saved = await saveJsonFile(name, json)
     close()
-    if (saved === 'downloaded') toast(t('Plan file saved — send it to a friend'))
+    if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved — send it to a friend'))
   }
   const pickFile = ev => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
-    readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOf(S().customEx)); close(); planImportSheet(bundle) })
-      .catch(e => { toast(t('Import failed: {0}', e.message)) })
+    readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOf(useStore.getState().S.customEx)); close(); planImportSheet(bundle) })
+      .catch(e => { useUI.getState().toast(t('Import failed: {0}', e.message)) })
   }
 
   return (
@@ -72,13 +72,13 @@ function PlanTools({ close }) {
   )
 }
 
-export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bundle={bundle} close={close} />)
+export const planImportSheet = bundle => useUI.getState().openSheet(close => <PlanImport bundle={bundle} close={close} />)
 function PlanImport({ bundle, close }) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
-    update(s => mergePlan(s, bundle, { schedule }))
+    useStore.getState().update(s => mergePlan(s, bundle, { schedule }))
     close()
-    toast(t('Added {0} routines to your plan', bundle.routineCount))
+    useUI.getState().toast(t('Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')
   }
   return (

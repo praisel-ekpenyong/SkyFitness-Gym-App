@@ -24,11 +24,6 @@
       "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 4
     }
   },
-  "src/lib/muscles.js": {
-    "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 3
-    }
-  },
   "src/lib/onerm.js": {
     "no-restricted-syntax": {
       "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1

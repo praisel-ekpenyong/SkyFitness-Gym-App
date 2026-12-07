@@ -14,7 +14,7 @@ import { isoOf, parseDay } from './dates.js'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.js'
 import { normalizeWeight, round1 } from './units.js'
 import { sortWorkouts } from './profile/index.js'
-import { cleanNote } from './workout-model.js'
+import { cleanNote } from './target-config.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */

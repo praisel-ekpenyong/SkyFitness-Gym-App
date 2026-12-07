@@ -2,7 +2,7 @@ import { plannedMode, makeRow, insertWarmupRow, removeRowAt, cascadeWeight, work
 import { pairAdjacent, unpairSuperset, canPair } from './supersetFlow.js'
 import { uid } from './format.js'
 import { catalogueOf } from './catalogue.js'
-import { liveActive } from './workout-model.js'
+import { liveActive } from './session-progress.js'
 
 /** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {import('./types.js').SetField} SetField */

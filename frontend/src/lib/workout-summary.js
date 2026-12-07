@@ -1,4 +1,4 @@
-import { setsDone, workSetsDone } from './workout-model.js'
+import { setsDone, workSetsDone } from './session-progress.js'
 import { tonnage } from './training-log.js'
 
 /** @typedef {import('./types.js').Profile} Profile */

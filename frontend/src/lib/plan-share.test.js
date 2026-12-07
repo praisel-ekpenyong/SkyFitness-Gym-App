@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildPlanBundle, parsePlan, mergePlan, planPrintData } from './plan-share.js'
 import { EXDB } from './exercises.js'
-import { cleanTarget } from './workout-model.js'
+import { cleanTarget } from './target-config.js'
 import { actRoutine } from './routines.js'
 import { catalogueOf } from './catalogue.js'
 

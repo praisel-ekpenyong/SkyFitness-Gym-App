@@ -1,6 +1,7 @@
 import { isCardio } from './exercises.js'
 import { exerciseFor } from './catalogue.js'
-import { MUSCLES, muscleWeightsOf, lastTrainedByMuscle } from './muscles.js'
+import { MUSCLES, muscleWeightsOf } from './muscles.js'
+import { lastTrainedByMuscle } from './muscle-load.js'
 import { isWorkSet, isPerformed } from './set-row.js'
 import { workoutTimestamp, DAY_MS } from './dates.js'
 import { normalizeWeight } from './units.js'
@@ -42,11 +43,27 @@ export const STRENGTH_HALF_LIFE_MS = 2419200000
 
 export const STRENGTH_FLOOR = 0.5
 
-export const FATIGUE_THRESHOLD_READY = 0.25
+const FATIGUE_THRESHOLD_READY = 0.25
 
-export const FATIGUE_THRESHOLD_FATIGUED = 0.5
+const FATIGUE_THRESHOLD_FATIGUED = 0.5
 
-export const FATIGUE_STATES = Object.freeze({
+export const FATIGUE_LEVELS = [
+  { at: 0, level: 0 },
+  { at: 0.15, level: 1 },
+  { at: FATIGUE_THRESHOLD_READY, level: 2 },
+  { at: 0.4, level: 3 },
+  { at: FATIGUE_THRESHOLD_FATIGUED, level: 4, exclusive: true },
+]
+
+export const STRENGTH_LEVELS = [
+  { at: STRENGTH_FLOOR, level: 0 },
+  { at: 0.625, level: 1 },
+  { at: 0.75, level: 2 },
+  { at: 0.875, level: 3 },
+  { at: 1, level: 4 },
+]
+
+const FATIGUE_STATES = Object.freeze({
   READY: 'ready',
   RECOVERING: 'recovering',
   FATIGUED: 'fatigued',

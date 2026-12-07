@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { sentenceCase } from '../lib/format.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
@@ -6,7 +8,6 @@ import { t } from '../lib/i18n.js'
 import { Button } from '../components/ui.jsx'
 import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.js'
 import { confirmSheet } from './confirm.jsx'
-import { S, update, ui, toast } from './store-helpers.js'
 
 /** @typedef {import('../lib/types.js').CustomExercise} CustomExercise */
 
@@ -36,10 +37,10 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
 
   const save = () => {
     const trimmedName = name.trim()
-    if (!trimmedName) { toast(t('Give it a name')); return }
-    if (!primary) { toast(t('Pick a primary muscle')); return }
-    const dup = catalogueOf(S().customEx).all().find(e => e.n.toLowerCase() === trimmedName.toLowerCase() && e.id !== (existing || {}).id)
-    if (dup) { toast(t('“{0}” already exists', dup.n)); return }
+    if (!trimmedName) { useUI.getState().toast(t('Give it a name')); return }
+    if (!primary) { useUI.getState().toast(t('Pick a primary muscle')); return }
+    const dup = catalogueOf(useStore.getState().S.customEx).all().find(e => e.n.toLowerCase() === trimmedName.toLowerCase() && e.id !== (existing || {}).id)
+    if (dup) { useUI.getState().toast(t('“{0}” already exists', dup.n)); return }
     const trimmedDesc = desc.trim().slice(0, 1000)
     const finalSm = primary === 'cardio' ? [] : secondaries
     const pickChanged = primary !== initialPick.primary
@@ -47,12 +48,12 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
       || finalSm.some(m => !initialPick.secondaries.includes(m))
     const muscles = existing && !pickChanged ? { tg: existing.tg, sm: existing.sm } : { tg: primary, sm: finalSm }
     let id
-    update(s => {
+    useStore.getState().update(s => {
       id = catalogueWrites.upsertCustomEx(s, { id: existing ? existing.id : null, n: trimmedName, ...muscles, desc: trimmedDesc })
     })
     close()
-    toast(existing ? t('Saved') : t('“{0}” created', trimmedName))
-    if (onDone) onDone(catalogueOf(S().customEx).get(id))
+    useUI.getState().toast(existing ? t('Saved') : t('“{0}” created', trimmedName))
+    if (onDone) onDone(catalogueOf(useStore.getState().S.customEx).get(id))
   }
 
   return <>
@@ -114,7 +115,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
  * @param {Function} onDone Called with the saved exercise.
  * @param {string} prefill Initial name for a new exercise.
  */
-export const customExSheet = (existing, onDone, prefill) => ui().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)
+export const customExSheet = (existing, onDone, prefill) => useUI.getState().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)
 /**
  * Confirms then deletes a custom exercise from routines and catalogue.
  *
@@ -122,16 +123,16 @@ export const customExSheet = (existing, onDone, prefill) => ui().openSheet(close
  * @param {Function} afterDelete Runs after deletion.
  */
 export function deleteCustomEx(ex, afterDelete) {
-  if (catalogueWrites.isUsedByActiveWorkout(S(), ex.id)) { toast(t('Finish your current workout first')); return }
+  if (catalogueWrites.isUsedByActiveWorkout(useStore.getState().S, ex.id)) { useUI.getState().toast(t('Finish your current workout first')); return }
   let res = null
   confirmSheet({
     title: t('Delete “{0}”?', ex.n),
     message: t('It will be removed from your routines. Already-logged workouts keep their sets.'),
     confirmText: t('Delete'), danger: true,
     onConfirm: () => {
-      update(s => { res = catalogueWrites.deleteCustomEx(s, ex) })
-      if (!res.ok) { toast(t('Finish your current workout first')); return }
-      toast(t('Exercise deleted'))
+      useStore.getState().update(s => { res = catalogueWrites.deleteCustomEx(s, ex) })
+      if (!res.ok) { useUI.getState().toast(t('Finish your current workout first')); return }
+      useUI.getState().toast(t('Exercise deleted'))
       if (afterDelete) afterDelete()
     }
   })

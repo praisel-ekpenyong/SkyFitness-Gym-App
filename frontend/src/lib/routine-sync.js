@@ -1,5 +1,5 @@
 
-import { cleanNote } from './workout-model.js'
+import { cleanNote } from './target-config.js'
 import { doneWorkSets } from './set-row.js'
 import { cleanupSg, supersetGroups } from './supersetFlow.js'
 import { uid } from './format.js'

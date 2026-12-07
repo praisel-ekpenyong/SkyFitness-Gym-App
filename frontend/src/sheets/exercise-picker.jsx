@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { fmtNum, sentenceCase } from '../lib/format.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
 import { t } from '../lib/i18n.js'
@@ -9,7 +10,6 @@ import { Button, SearchField } from '../components/ui.jsx'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.js'
 import { queryCatalogue } from '../lib/catalogue-query.js'
 import { customExSheet } from './custom-exercise.jsx'
-import { update, ui } from './store-helpers.js'
 
 export function ExercisePicker({ onPick }) {
   const st = useStore(s => s.S)
@@ -76,7 +76,7 @@ export function ExercisePicker({ onPick }) {
             aria-label={row.favorite ? t('Remove from favorites') : t('Add to favorites')}
             onClick={ev => {
               ev.stopPropagation()
-              update(s => { catalogueWrites.toggleFavorite(s, e.id) })
+              useStore.getState().update(s => { catalogueWrites.toggleFavorite(s, e.id) })
             }}
           >
             <Icon name={row.favorite ? 'starFill' : 'star'} />
@@ -96,4 +96,4 @@ export function ExercisePicker({ onPick }) {
  * @param {(ex: import('../lib/types.js').CustomExercise) => void} onPick - Called with the exercise the lifter taps.
  * @returns {{ id: string, close: () => void }} The picker's sheet handle.
  */
-export const exercisePicker = onPick => ui().openSheet(close => <ExercisePicker onPick={onPick} close={close} />)
+export const exercisePicker = onPick => useUI.getState().openSheet(close => <ExercisePicker onPick={onPick} close={close} />)

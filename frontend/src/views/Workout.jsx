@@ -5,7 +5,7 @@ import { useStore, actActive } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
-import { freestyleConfig, defaultConfig } from '../lib/workout-model.js'
+import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
 import { setLabel } from '../lib/set-label.js'
 import { effortOf, stepEffort, capEffort, floorEffort } from '../lib/effort.js'
 import { activeWorkoutView } from '../lib/active-workout.js'
@@ -27,7 +27,6 @@ import { glyphOf } from '../lib/glyphs.js'
 import { plannedMode, isWarmupRow, columnsFor, isPerSide, sideReps } from '../lib/set-row.js'
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
-import { prescriptionRecordOf } from '../lib/prescription-record.js'
 import { primaryMuscleName } from '../lib/muscles.js'
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
@@ -78,7 +77,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   const timed = mode === 'time'
   const last = lastExerciseWorkout(S, entry.id)
   const best = cardio ? 0 : bestOf(S, entry.id)
-  const prescription = prescriptionRecordOf(entry)
+  const prescription = entry?.plan ?? null
   const why = prescription && 'why' in prescription ? prescription.why : null
   const cfg = { ...(entry.target || {}), id: entry.id }
   const { col1, col2, col3 } = columnsFor(entry, catalogue, { unit: S.unit, effort: effortOf(S) })

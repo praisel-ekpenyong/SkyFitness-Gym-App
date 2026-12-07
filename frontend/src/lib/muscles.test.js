@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXDB, smOf } from './exercises.js'
 import { UPPER_BODY_CORRECTIONS } from './catalogue-corrections.js'
-import { MUSCLES, PICKABLE_MUSCLES, FILTER_MUSCLES, muscleName, matchesMuscleFilter, isSecondaryMuscleMatch, loadOfWorkouts, musclesOf, muscleWeightsOf, lastTrainedByMuscle, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf, sessionMuscleDistribution } from './muscles.js'
+import { MUSCLES, PICKABLE_MUSCLES, FILTER_MUSCLES, muscleName, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf, muscleWeightsOf, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf } from './muscles.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
@@ -123,18 +123,6 @@ describe('lower-body movement corrections', () => {
     expect(musclesOf(builtIns.get('2798'))).toEqual({ quadriceps: 1, gluteal: 0.4, hamstring: 0.4, calves: 0.4 })
   })
 
-  it('re-reads a stored squat workout through the correction in the session distribution', () => {
-    const stored = { id: 'w-old', d: '2025-01-10', entries: [{ id: '0043', sets: [
-      { w: 100, r: 5, done: true }, { w: 100, r: 5, done: true }, { w: 100, r: 5, done: true },
-    ] }] }
-    const before = JSON.stringify(stored)
-    const dist = Object.fromEntries(sessionMuscleDistribution(stored, builtIns).map(m => [m.slug, m]))
-    expect(Object.keys(dist).sort()).toEqual(['adductors', 'gluteal', 'quadriceps'])
-    expect(dist.quadriceps).toMatchObject({ primarySets: 3, effectiveSets: 3 })
-    expect(dist.gluteal).toMatchObject({ secondarySets: 3, effectiveSets: 1.2 })
-    expect(JSON.stringify(stored)).toBe(before)
-  })
-
   it('keeps the muscles a lifter picked for a custom squat', () => {
     const custom = { id: 'custom-squat', n: 'My squat', bp: 'upper legs', tg: 'glutes', sm: ['hamstrings'] }
     expect(musclesOf(custom)).toEqual({ gluteal: 1, hamstring: 0.4 })
@@ -205,35 +193,7 @@ describe('upper-body and core movement corrections', () => {
   })
 })
 
-describe('map load with warm-up phases', () => {
-  it('excludes warm-up sets from the by-sets-worked map', () => {
-    const w = {
-      id: 'w1', d: '2026-08-01', start: Date.UTC(2026, 7, 1, 10), unit: 'kg',
-      entries: [{
-        id: '0025',
-        sets: [
-          { done: true, phase: 'warmup', w: 20, r: 8 },
-          { done: true, phase: 'work', w: 60, r: 8 },
-        ],
-      }],
-    }
-    const load = loadOfWorkouts([w], builtIns, null)
-    expect(load.chest).toBe(1)
-  })
-})
-
 describe('canonical muscle filter taxonomy & extraction helpers', () => {
-  it('ranks worked muscles by load and missed muscles from a literal fixture', async () => {
-    const { rankOf } = await import('./muscles.js')
-    const { worked, missed } = rankOf({ 'front-delts': 4, chest: 2, gluteal: 1 })
-    expect(worked).toEqual(['front-delts', 'chest', 'gluteal'])
-    expect(missed).toEqual([
-      'trapezius', 'side-delts', 'rear-delts', 'upper-back', 'lats', 'serratus', 'biceps',
-      'triceps', 'forearm', 'abs', 'obliques', 'lower-back', 'quadriceps', 'hamstring',
-      'adductors', 'hip-flexors', 'calves', 'tibialis',
-    ])
-  })
-
   it('correctly extracts primary muscle from catalogue exercises and custom exercises', async () => {
     const { primaryMuscleOf } = await import('./muscles.js')
     expect(primaryMuscleOf(builtIns.get('0025'))).toBe('chest')
@@ -376,7 +336,7 @@ describe('lats taxonomy expansion', () => {
   })
 
   it('correctly handles lat-dominant and upper-back-dominant catalogue entries with cross-credit', async () => {
-    const { primaryMuscleOf, secondaryMusclesOf, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf, loadOf } = await import('./muscles.js')
+    const { primaryMuscleOf, secondaryMusclesOf, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf } = await import('./muscles.js')
     const latEx = builtIns.get('0007')
     expect(primaryMuscleOf(latEx)).toBe('lats')
     const latSm = secondaryMusclesOf(latEx)
@@ -404,10 +364,6 @@ describe('lats taxonomy expansion', () => {
     const dup = { id: 'c-dup', n: 'Dup', tg: 'lats', sm: ['lats', 'latissimus dorsi'], bp: 'back' }
     expect(secondaryMusclesOf(dup)).toEqual([])
     expect(musclesOf(dup)).toEqual({ lats: 1 })
-
-    const legacyBack = { id: 'c-back', n: 'Old Pull', bp: 'back' }
-    const legacyLoad = loadOf([{ id: 'c-back', ex: legacyBack, sets: 2 }], builtIns)
-    expect(legacyLoad).toEqual({ lats: 1.0, 'upper-back': 0.7, 'lower-back': 0.3 })
   })
 
   it('handles case-insensitive lats slug via canonicalMuscle and resolveMuscleSlug', async () => {
@@ -423,7 +379,7 @@ describe('lats taxonomy expansion', () => {
   })
 
   it('reinterprets historic 2-way back snapshots live as 3-way lats split (no migration)', async () => {
-    const { musclesOf, loadOfWorkouts } = await import('./muscles.js')
+    const { musclesOf } = await import('./muscles.js')
     const staleSnapshot = { n: 'Old Back Lift', bp: 'back', muscleWeights: { 'upper-back': 0.75, 'lower-back': 0.25 } }
     expect(musclesOf(staleSnapshot)).toEqual({ lats: 0.5, 'upper-back': 0.35, 'lower-back': 0.15 })
     const freshSnapshot = { n: 'New Back Lift', bp: 'back', muscleWeights: { lats: 0.5, 'upper-back': 0.35, 'lower-back': 0.15 } }
@@ -432,15 +388,6 @@ describe('lats taxonomy expansion', () => {
     expect(musclesOf(explicitSnapshot)).toEqual({ 'upper-back': 1, biceps: 0.4 })
     const { canonicalMuscle } = await import('./muscles.js')
     expect(canonicalMuscle('latissimus')).toBe('lats')
-
-    const histW = {
-      id: 'w-hist', d: '2026-01-01', start: Date.UTC(2026, 0, 1, 10), unit: 'kg',
-      entries: [{ id: 'c-old', sets: [{ done: true, w: 50, r: 10 }, { done: true, w: 50, r: 10 }], muscleSnapshot: staleSnapshot }],
-    }
-    const load = loadOfWorkouts([histW], builtIns, null)
-    expect(load.lats).toBeCloseTo(1.0, 5)
-    expect(load['upper-back']).toBeCloseTo(0.7, 5)
-    expect(load['lower-back']).toBeCloseTo(0.3, 5)
   })
 })
 
@@ -545,10 +492,7 @@ describe('legacy custom exercises and BY_BODYPART fallbacks', () => {
   })
 })
 
-describe('muscleWeightsOf and lastTrainedByMuscle', () => {
-  const at = d => Date.parse(d + 'T12:00:00Z')
-  const wk = (d, entries) => ({ d, start: at(d), entries })
-
+describe('muscleWeightsOf', () => {
   it('reads own metadata first, then the live catalogue, then a deleted custom snapshot', () => {
     const customs = catalogueOf([{ id: 'c-live', n: 'Curl', tg: 'biceps' }])
     expect(muscleWeightsOf({ id: 'c-live', muscleSnapshot: { muscleWeights: { chest: 1 } } }, customs)).toEqual({ biceps: 1 })
@@ -561,225 +505,6 @@ describe('muscleWeightsOf and lastTrainedByMuscle', () => {
     expect(muscleWeightsOf({ id: 'c-gone', muscleSnapshot: { muscleWeights: { chest: 1 } } }, customs)).toEqual({ chest: 1 })
     expect(muscleWeightsOf({ id: 'c-gone' }, customs)).toEqual({})
     expect(muscleWeightsOf(null, customs)).toEqual({})
-  })
-
-  it('records the latest performed-work-set timestamp per muscle', () => {
-    const customs = catalogueOf([{ id: 'c-map', n: 'Map Lift', tg: 'biceps' }])
-    const map = lastTrainedByMuscle([
-      wk('2026-02-01', [{ id: 'c-map', sets: [{ done: true, w: 20, r: 10 }] }]),
-      wk('2026-02-08', [{ id: 'c-map', sets: [{ done: true, phase: 'warmup', w: 5, r: 10 }] }]),
-      wk('2026-02-15', [{ id: 'c-map', sets: [{ done: false, w: 20, r: 10 }] }]),
-    ], customs)
-    expect(map).toEqual({ biceps: at('2026-02-01') })
-    expect(lastTrainedByMuscle([], customs)).toEqual({})
-    expect(lastTrainedByMuscle(undefined, customs)).toEqual({})
-  })
-
-  it('counts performed bodyweight and timed rows with no load as trained', () => {
-    const customs = catalogueOf([
-      { id: 'c-bw', n: 'Push-up', tg: 'chest' },
-      { id: 'c-timed', n: 'Plank', tg: 'abs' },
-    ])
-    const map = lastTrainedByMuscle([
-      wk('2026-03-01', [{ id: 'c-bw', sets: [{ done: true, r: 12 }] }]),
-      wk('2026-03-02', [{ id: 'c-timed', sets: [{ done: true, sec: 60 }] }]),
-    ], customs)
-    expect(map).toEqual({ chest: at('2026-03-01'), abs: at('2026-03-02') })
-  })
-
-  it('counts a deleted custom through its snapshot instead of dropping the entry', () => {
-    const trained = { id: 'c-gone', sets: [{ done: true, w: 20, r: 10 }], muscleSnapshot: { muscleWeights: { chest: 1 } } }
-    expect(lastTrainedByMuscle([wk('2026-02-01', [trained])], builtIns)).toEqual({ chest: at('2026-02-01') })
-    const untouched = { ...trained, sets: [{ done: false, w: 20, r: 10 }] }
-    expect(lastTrainedByMuscle([wk('2026-02-01', [untouched])], builtIns)).toEqual({})
-  })
-})
-
-describe('sessionMuscleDistribution', () => {
-  it('quantifies compound exercise distribution with 1.0 primary and 0.4 secondary effective sets', () => {
-    const workout = {
-      entries: [
-        {
-          id: '0025',
-          sets: [
-            { w: 80, r: 8, done: true },
-            { w: 80, r: 8, done: true },
-            { w: 80, r: 8, done: true },
-          ],
-        },
-      ],
-    }
-
-    const dist = sessionMuscleDistribution(workout, builtIns)
-    expect(dist).toHaveLength(3)
-
-    const chest = dist.find(m => m.slug === 'chest')
-    expect(chest).toEqual({
-      slug: 'chest',
-      name: 'Chest',
-      effectiveSets: 3,
-      primarySets: 3,
-      secondarySets: 0,
-      assistSets: 0,
-      compoundSets: 0,
-      exercises: ['barbell bench press'],
-    })
-
-    const triceps = dist.find(m => m.slug === 'triceps')
-    expect(triceps).toEqual({
-      slug: 'triceps',
-      name: 'Triceps',
-      effectiveSets: 1.2,
-      primarySets: 0,
-      secondarySets: 3,
-      assistSets: 1.2,
-      compoundSets: 3,
-      exercises: ['barbell bench press'],
-    })
-
-    const frontDelts = dist.find(m => m.slug === 'front-delts')
-    expect(frontDelts).toEqual({
-      slug: 'front-delts',
-      name: 'Front delts',
-      effectiveSets: 1.2,
-      primarySets: 0,
-      secondarySets: 3,
-      assistSets: 1.2,
-      compoundSets: 3,
-      exercises: ['barbell bench press'],
-    })
-  })
-
-  it('excludes warm-up sets from effective sets and set counts', () => {
-    const workout = {
-      entries: [
-        {
-          id: '0025',
-          sets: [
-            { w: 40, r: 10, done: true, phase: 'warmup' },
-            { w: 60, r: 5, done: true, phase: 'warmup' },
-            { w: 80, r: 8, done: true },
-            { w: 80, r: 8, done: false },
-          ],
-        },
-      ],
-    }
-
-    const dist = sessionMuscleDistribution(workout, builtIns)
-    const chest = dist.find(m => m.slug === 'chest')
-    expect(chest.primarySets).toBe(1)
-    expect(chest.effectiveSets).toBe(1)
-
-    const triceps = dist.find(m => m.slug === 'triceps')
-    expect(triceps.secondarySets).toBe(1)
-    expect(triceps.assistSets).toBe(0.4)
-    expect(triceps.compoundSets).toBe(1)
-    expect(triceps.effectiveSets).toBe(0.4)
-  })
-
-  it('returns empty array when workout has zero completed work sets or only warm-ups', () => {
-    expect(sessionMuscleDistribution(null, builtIns)).toEqual([])
-    expect(sessionMuscleDistribution({}, builtIns)).toEqual([])
-    expect(sessionMuscleDistribution({ entries: [] }, builtIns)).toEqual([])
-
-    const warmOnly = {
-      entries: [
-        {
-          id: '0025',
-          sets: [
-            { w: 40, r: 10, done: true, phase: 'warmup' },
-            { w: 80, r: 8, done: false },
-          ],
-        },
-      ],
-    }
-    expect(sessionMuscleDistribution(warmOnly, builtIns)).toEqual([])
-  })
-
-  it('accumulates multi-exercise work and assistance across overlapping muscles', () => {
-    const workout = {
-      entries: [
-        {
-          id: '0025',
-          sets: [
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
-          ],
-        },
-        {
-          id: '0018',
-          sets: [
-            { w: 20, r: 10, done: true },
-            { w: 20, r: 10, done: true },
-          ],
-        },
-      ],
-    }
-
-    const dist = sessionMuscleDistribution(workout, builtIns)
-
-    const triceps = dist.find(m => m.slug === 'triceps')
-    expect(triceps.primarySets).toBe(2)
-    expect(triceps.secondarySets).toBe(3)
-    expect(triceps.assistSets).toBe(1.2)
-    expect(triceps.compoundSets).toBe(3)
-    expect(triceps.effectiveSets).toBe(3.2)
-    expect(triceps.exercises).toEqual([
-      'barbell bench press',
-      'assisted standing triceps extension (with towel)',
-    ])
-
-    const chest = dist.find(m => m.slug === 'chest')
-    expect(chest.primarySets).toBe(3)
-    expect(chest.effectiveSets).toBe(3)
-
-    expect(dist[0].slug).toBe('triceps')
-    expect(dist[1].slug).toBe('chest')
-  })
-
-  it('sorts by effectiveSets descending, then primarySets descending, then alphabetical', () => {
-    const workout = {
-      entries: [
-        {
-          id: '0025',
-          sets: [
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
-            { w: 100, r: 5, done: true },
-          ],
-        },
-      ],
-    }
-
-    const dist = sessionMuscleDistribution(workout, builtIns)
-    expect(dist.map(m => m.slug)).toEqual(['chest', 'front-delts', 'triceps'])
-    expect(dist[1].name).toBe('Front delts')
-    expect(dist[2].name).toBe('Triceps')
-  })
-
-  it('supports custom exercises with muscleWeights snapshot fallback', () => {
-    const workout = {
-      entries: [
-        {
-          id: 'custom-arms',
-          n: 'Arm Blast',
-          muscleWeights: { biceps: 0.5, triceps: 0.5 },
-          sets: [
-            { w: 20, r: 10, done: true },
-            { w: 20, r: 10, done: true },
-            { w: 20, r: 10, done: true },
-          ],
-        },
-      ],
-    }
-
-    const dist = sessionMuscleDistribution(workout, builtIns)
-    expect(dist).toHaveLength(2)
-    const biceps = dist.find(m => m.slug === 'biceps')
-    expect(biceps.primarySets).toBe(1.5)
-    expect(biceps.effectiveSets).toBe(1.5)
-    expect(biceps.exercises).toEqual(['Arm Blast'])
   })
 })
 

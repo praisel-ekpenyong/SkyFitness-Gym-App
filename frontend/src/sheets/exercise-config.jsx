@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { fmtNum } from '../lib/format.js'
 import { PLATE_STEP, WEIGHT_NUDGE, sanitizeUnit } from '../lib/units.js'
-import { defaultConfig, ownRest, REST_CHOICES, cleanTarget } from '../lib/workout-model.js'
+import { defaultConfig, ownRest, REST_CHOICES, cleanTarget } from '../lib/target-config.js'
 import { isBodyweight, isPerSide, sideReps } from '../lib/set-row.js'
 import { plannedMode, ROW_DEFAULTS } from '../lib/set-row.js'
 import { t } from '../lib/i18n.js'
@@ -14,7 +15,6 @@ import { policyFor, defaultIncrement, defaultBottomReps, POLICIES_FOR, MAX_BW_SE
 import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.js'
 import { confirmSheet } from './confirm.jsx'
 import { customExSheet } from './custom-exercise.jsx'
-import { ui } from './store-helpers.js'
 
 /** @typedef {import('../lib/types.js').CustomExercise} CustomExercise */
 /** @typedef {import('../lib/types.js').Target} Target */
@@ -167,4 +167,4 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
  * @param {CustomExercise} ex - The exercise being configured.
  * @param {ExConfigOptions} [options]
  */
-export const exConfigSheet = (ex, { existing, onSave, onDelete, routine, initial, onReplace, actionLabel } = {}) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} onReplace={onReplace} actionLabel={actionLabel} close={close} />)
+export const exConfigSheet = (ex, { existing, onSave, onDelete, routine, initial, onReplace, actionLabel } = {}) => useUI.getState().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} onReplace={onReplace} actionLabel={actionLabel} close={close} />)

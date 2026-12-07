@@ -114,10 +114,6 @@
     "eslint/complexity": 2,
     "unicorn/no-array-sort": 7
   },
-  "src/lib/muscles.js": {
-    "eslint/complexity": 1,
-    "unicorn/no-array-sort": 1
-  },
   "src/lib/onerm.js": {
     "eslint/complexity": 1
   },
@@ -157,9 +153,6 @@
     "eslint/complexity": 1
   },
   "src/lib/units.js": {
-    "eslint/complexity": 1
-  },
-  "src/lib/workout-model.js": {
     "eslint/complexity": 1
   },
   "src/main.jsx": {
