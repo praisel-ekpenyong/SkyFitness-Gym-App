@@ -261,7 +261,7 @@ const effortNum = (raw, kind) => {
   const s = String(raw ?? '').trim()
   if (!s) return null
   const n = parseFloat(s.replace(',', '.'))
-  if (!isFinite(n) || n < 0 || (n === 0 && kind === 'rpe')) return null
+  if (!isFinite(n) || n < 0 || (n === 0 && !EFFORT[kind].zeroIsRating)) return null
   return Math.min(EFFORT[kind].max, Math.round(n * 100) / 100)
 }
 /**
