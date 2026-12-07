@@ -10,7 +10,7 @@ import {
 import { toggleActiveSet } from './active-toggle.js'
 import { completeActiveWorkout } from './active-finish.js'
 import { activeWorkoutView } from './session-view.js'
-import { setsDone } from './workout-model.js'
+import { setsDone, isEntryIndex, liveActive } from './workout-model.js'
 import { ROW_DEFAULTS } from './set-row.js'
 import { catalogueOf } from './catalogue.js'
 
@@ -82,21 +82,19 @@ function begin(S, { routineId = null, bw = null }) {
 
 /** @param {Profile} S */
 function discard(S) {
-  if (!S.active) return refused()
-  return applied(discardActiveWorkout(S), stopTimers())
+  discardActiveWorkout(S)
+  return applied(true, stopTimers())
 }
 
 /** @param {Profile} S */
 function finish(S) {
-  const result = S.active ? completeActiveWorkout(S) : null
-  if (!result) return refused()
+  const result = completeActiveWorkout(S)
   return { ok: true, effects: [...stopTimers(), effect('sound:finish')], result }
 }
 
 /** @param {Profile} S @param {CommandOf<'toggle'>} payload */
-function toggle(S, { entry = -1, set = -1 }) {
+function toggle(S, { entry, set }) {
   const res = toggleActiveSet(S, entry, set)
-  if (!res) return refused()
   const effects = []
   if (res.checked) effects.push(effect('sound:set'))
   if (res.next.kind === 'open-finish') effects.push(effect('open-finish'))
@@ -111,10 +109,9 @@ function toggle(S, { entry = -1, set = -1 }) {
  * @param {Profile} S
  * @param {CommandOf<'startHold'>} payload
  */
-function startHold(S, { entry = -1, set = -1 }) {
-  const ref = holdRef(S.active, entry, set)
-  if (!ref || !S.active) return refused()
-  const e = S.active.entries[entry]
+function startHold(S, { entry, set }) {
+  const e = liveActive(S).entries[entry]
+  const ref = holdRef(liveActive(S), entry, set)
   return applied(true, [effect('hold:start', { sec: e.sets[set].sec || ROW_DEFAULTS.time.sec, label: catalogueOf(S.customEx).name(e.id), ref })])
 }
 
@@ -124,8 +121,9 @@ function startHold(S, { entry = -1, set = -1 }) {
  * @param {boolean} ok
  */
 function shifted(S, ok) {
-  if (!ok || !S.active) return refused()
-  S.active.layout = (S.active.layout || 0) + 1
+  if (!ok) return refused()
+  const A = liveActive(S)
+  A.layout = (A.layout || 0) + 1
   return applied(true, [effect('hold:stop')])
 }
 
@@ -143,16 +141,18 @@ function addExercise(S, { exId = '', target }) {
   if (!catalogueOf(S.customEx).has(exId)) return refused()
   const entry = addActiveExercise(S, exId, target)
   // A command's result is a fresh copy, never a node of the draft (see `applied` in routines.js).
-  return entry ? { ok: true, effects: [], result: structuredClone(entry) } : refused()
+  return { ok: true, effects: [], result: structuredClone(entry) }
 }
 
 /** @param {Profile} S @param {CommandOf<'goTo'>} payload */
-const goTo = (S, { entry = -1 }) => applied(setActiveIndex(S, entry))
+function goTo(S, { entry }) {
+  setActiveIndex(S, entry)
+  return applied(true)
+}
 
 /** @param {-1 | 1} dir @returns {(S: Profile) => ActResult} */
 const stepBy = dir => S => {
-  if (!S.active) return refused()
-  const { steps, stepIdx } = activeWorkoutView(S.active)
+  const { steps, stepIdx } = activeWorkoutView(liveActive(S))
   const to = steps[stepIdx + dir]
   return to ? goTo(S, { type: 'goTo', entry: to.entries[0] }) : refused()
 }
@@ -162,16 +162,61 @@ const COMMANDS = {
   begin, discard, finish, toggle, addExercise, goTo, startHold, completeHold,
   prev: stepBy(-1),
   next: stepBy(1),
-  editSet: (S, command) => applied(command.field ? updateActiveSetField(S, command.entry ?? -1, command.set ?? -1, command.field, command.value) : false),
-  addSet: (S, command) => applied(addActiveSet(S, command.entry ?? -1)),
-  removeSet: (S, command) => applied(removeActiveSet(S, command.entry ?? -1, command.set ?? null)),
-  addWarmup: (S, command) => applied(addActiveWarmup(S, command.entry ?? -1)),
-  removeExercise: (S, command) => shifted(S, removeActiveExercise(S, command.entry ?? -1)),
-  replaceExercise: (S, command) => shifted(S, !!replaceActiveExercise(S, command.entry ?? -1, command.exId ?? '', command.target)),
-  moveExercise: (S, command) => shifted(S, moveActiveExercise(S, command.entry ?? -1, command.dir ?? 0)),
-  note: (S, command) => applied(updateActiveExerciseNote(S, command.entry ?? -1, command.text ?? '')),
-  pair: (S, command) => applied(pairActiveSuperset(S, command.first ?? -1, command.second ?? -1)),
-  unpair: (S, command) => applied(unpairActiveSuperset(S, command.entry ?? -1)),
+  editSet(S, { entry, set, field, value }) {
+    if (!field) return refused()
+    updateActiveSetField(S, entry, set, field, value)
+    return applied(true)
+  },
+  addSet(S, { entry }) {
+    addActiveSet(S, entry)
+    return applied(true)
+  },
+  removeSet: (S, { entry, set }) => applied(removeActiveSet(S, entry, set ?? null)),
+  addWarmup(S, { entry }) {
+    addActiveWarmup(S, entry)
+    return applied(true)
+  },
+  removeExercise(S, { entry }) {
+    removeActiveExercise(S, entry)
+    return shifted(S, true)
+  },
+  replaceExercise: (S, { entry, exId, target }) => shifted(S, !!replaceActiveExercise(S, entry, exId ?? '', target)),
+  moveExercise: (S, { entry, dir }) => shifted(S, moveActiveExercise(S, entry, dir ?? 0)),
+  note(S, { entry, text }) {
+    updateActiveExerciseNote(S, entry, text ?? '')
+    return applied(true)
+  },
+  pair: (S, { first, second }) => applied(pairActiveSuperset(S, first, second)),
+  unpair(S, { entry }) {
+    unpairActiveSuperset(S, entry)
+    return applied(true)
+  },
+}
+
+/**
+ * What a command needs of the Active workout before it runs: there is one, and the Entry
+ * and Set it names exist. `act` checks this once; the internals behind it trust it.
+ * @type {Partial<Record<CommandType, 'active' | 'entry' | 'set' | 'pair'>>}
+ */
+const NEEDS = {
+  discard: 'active', finish: 'active', addExercise: 'active', prev: 'active', next: 'active',
+  goTo: 'entry', addSet: 'entry', removeSet: 'entry', addWarmup: 'entry', removeExercise: 'entry',
+  replaceExercise: 'entry', moveExercise: 'entry', note: 'entry', unpair: 'entry',
+  toggle: 'set', startHold: 'set', editSet: 'set',
+  pair: 'pair',
+}
+
+/** @param {Profile} S @param {ActiveCommand} command @returns {boolean} */
+function namesLiveTarget(S, command) {
+  const need = NEEDS[command.type]
+  if (!need) return true
+  const A = S.active
+  if (!A) return false
+  if (need === 'active') return true
+  const at = /** @type {Record<string, unknown>} */ (command)
+  if (need === 'pair') return isEntryIndex(A.entries, at.first) && isEntryIndex(A.entries, at.second)
+  if (!isEntryIndex(A.entries, at.entry)) return false
+  return need === 'entry' || isEntryIndex(A.entries[/** @type {number} */ (at.entry)].sets, at.set)
 }
 
 /**
@@ -192,5 +237,6 @@ const run = (S, command) => COMMANDS[command.type](S, command)
 export function act(S, command) {
   if (!COMMANDS[command?.type]) throw new Error(`Unknown Active workout command: ${command?.type}`)
   if (!pinHolds(S, 'pin' in command ? command.pin : undefined)) return refused()
+  if (!namesLiveTarget(S, command)) return refused()
   return run(S, command)
 }
