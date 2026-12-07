@@ -7,6 +7,7 @@ import { fmtDate, todayISO } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { t } from '../lib/i18n.js'
+import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { deltaTowardGoal } from '../lib/bodyweight.js'
 import { bwSheet, goalSheet } from '../sheets/bodyweight.jsx'
 import { calendarSheet, recapSheet, workoutDetailSheet, WorkoutRow } from '../sheets/history.jsx'
@@ -435,7 +436,7 @@ export default function Stats() {
       </button>
       <button type="button" className="tile tappable" onClick={() => bwSheet()}>
         <span className="l">{t('Weight 30d')}</span>
-        <div className="v" style={{ color: bwDelta30 === null ? undefined : deltaTowardGoal(S.targetW, (bw.latest || {}).w || 0, bwDelta30) }}>
+        <div className="v" style={{ color: bwDelta30 === null ? undefined : goalDeltaColor(deltaTowardGoal(S.targetW, (bw.latest || {}).w || 0, bwDelta30), bwDelta30) }}>
           {bwDelta30 === null ? '—' : <>{fmtSigned(bwDelta30)}<span className="u"> {S.unit}</span></>}
         </div>
         <div className="s">{bw.latest ? fmtVol(bw.latest.w, S.unit) : t('No weigh-ins')}</div>

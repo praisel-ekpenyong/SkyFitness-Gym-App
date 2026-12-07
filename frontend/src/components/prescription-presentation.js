@@ -1,5 +1,5 @@
 /**
- * How a Prescription and a progression policy are shown: icon names, CSS classes and interface
+ * How a Prescription and a progression policy are shown: icon names, style keys and interface
  * text. The progression engine in `lib/progression.js` judges; this module presents.
  */
 
@@ -48,14 +48,14 @@ export function prescriptionIcon(kindOrPlan, options = {}) {
 }
 
 /**
- * Maps a Prescription kind or object to its CSS presentation class ('up' or empty string).
+ * Maps a Prescription kind or object to its presentation key ('progress' or 'plain'). Components map the key to a class.
  *
  * @param {PrescriptionKind | Prescription | PrescriptionRecord | string | null | undefined} kindOrPlan Prescription kind string or prescription object.
- * @returns {string} Presentation class ('up' or '').
+ * @returns {'progress' | 'plain'} Presentation key.
  */
 export function prescriptionStyle(kindOrPlan) {
   const kind = typeof kindOrPlan === 'object' && kindOrPlan !== null ? kindOrPlan.kind : kindOrPlan
-  return kind === 'up' ? 'up' : ''
+  return kind === 'up' ? 'progress' : 'plain'
 }
 
 /**

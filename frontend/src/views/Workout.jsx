@@ -149,7 +149,7 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
       </div>
     </div>
     {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.d)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
-    {plan && plan.why && plan.kind !== 'off' && <div className={'progline' + (prescriptionStyle(plan) ? ' ' + prescriptionStyle(plan) : '')}>
+    {plan && plan.why && plan.kind !== 'off' && <div className={'progline' + (prescriptionStyle(plan) === 'progress' ? ' up' : '')}>
       <Icon name={prescriptionIcon(plan, { workoutView: true })} />
       <span>{t(...plan.why)}</span>
     </div>}

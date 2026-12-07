@@ -6,6 +6,7 @@ import { sessionView } from '../lib/active-workout.js'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.js'
 import { dayReading } from '../lib/schedule.js'
 import { summarizeWorkouts } from '../lib/workout-summary.js'
+import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.js'
 import { fmtNum, fmtSigned, fmtVol, NBSP, durPart, exCount } from '../lib/format.js'
 import { fmtDate, todayISO, isoOf, weekKey, DAYS, workoutTimestamp } from '../lib/dates.js'
@@ -253,7 +254,7 @@ export default function Home() {
             <div className="bw-read-row">
               <div className="fig bw-fig">{fmtNum(bw.w)}<span className="u"> {S.unit}</span></div>
               {!!delta && (
-                <span className="delta-pill" style={{ color: deltaTowardGoal(S.targetW, bw.w, delta) }}>
+                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, bw.w, delta), delta) }}>
                   {fmtSigned(delta)}{NBSP}{S.unit}
                 </span>
               )}
