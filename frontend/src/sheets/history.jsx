@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { fmtNum, fmtSigned, fmtVol, fmtDur, durPart } from '../lib/format.js'
-import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay } from '../lib/dates.js'
+import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
 import { readSet } from '../lib/units.js'
 import { sessionBodyweight } from '../lib/bodyweight.js'
@@ -133,7 +133,7 @@ export function Calendar({ start, close }) {
   const y = cur.getFullYear(), mo = cur.getMonth()
   const byDay = {}
   st.workouts.forEach(w => (byDay[w.d] = byDay[w.d] || []).push(w))
-  const startOffset = (new Date(y, mo, 1).getDay() + 6) % 7
+  const startOffset = mondayIndexOf(new Date(y, mo, 1))
   const daysIn = new Date(y, mo + 1, 0).getDate()
   const monthWs = st.workouts.filter(w => w.d.startsWith(monthKey(isoOf(cur))))
   const month = summarizeWorkouts(st, monthWs)
@@ -210,7 +210,7 @@ export function Calendar({ start, close }) {
           : t('No workouts this month')}
       </div>
       <div className="cal-grid">
-        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(l => <div key={l} className="cal-h">{t(l)}</div>)}
+        {DAYS_MONDAY_FIRST.map(l => <div key={l} className="cal-h">{t(l)}</div>)}
         <div className="cal-h" aria-hidden="true" />
         {rows}
       </div>

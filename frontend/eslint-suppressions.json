@@ -14,11 +14,6 @@
       "count": 3
     }
   },
-  "src/components/Heatmap.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/components/Media.cdn-only.test.jsx": {
     "no-restricted-syntax": {
       "count": 3
@@ -105,9 +100,6 @@
     }
   },
   "src/sheets/history.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "react-hooks/purity": {
       "count": 1
     },
@@ -146,11 +138,6 @@
     }
   },
   "src/store/restore-sanitize.test.jsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/views/Home.jsx": {
     "no-restricted-syntax": {
       "count": 1
     }
