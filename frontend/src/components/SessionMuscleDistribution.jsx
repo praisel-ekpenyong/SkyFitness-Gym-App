@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { sessionMuscleDistribution } from '../lib/muscles.js'
+import { sessionMuscleDistribution } from '../lib/muscle-load.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { useStore } from '../store/useStore.js'
 import { fmtNum } from '../lib/format.js'

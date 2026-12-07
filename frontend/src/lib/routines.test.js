@@ -4,7 +4,7 @@ import { catalogueOf } from './catalogue.js'
 import { act } from './active-workout.js'
 import { DEFAULT_GLYPH } from './glyphs.js'
 import { t } from './i18n.js'
-import { defaultConfig } from './workout-model.js'
+import { defaultConfig } from './target-config.js'
 
 const customLift = { id: 'c-custom', n: 'Custom lift', custom: true }
 

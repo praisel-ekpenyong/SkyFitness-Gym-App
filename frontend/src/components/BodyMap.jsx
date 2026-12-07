@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../lib/muscles.js'
+import { MUSCLES, INERT, MUSCLE_NAME } from '../lib/muscles.js'
+import { levelsOf } from '../lib/muscle-load.js'
 import { t } from '../lib/i18n.js'
 
 
