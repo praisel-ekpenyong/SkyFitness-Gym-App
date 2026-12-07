@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore, actActive } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { effectiveRoutine, hasEffectiveOverride } from '../lib/history.js'
@@ -28,6 +28,7 @@ import { plannedMode, isWarmupRow, columnsFor, isPerSide, sideReps } from '../li
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { primaryMuscleName } from '../lib/muscles.js'
+/** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
 function StartChooser() {
   const nav = useNavigate()
@@ -205,8 +206,9 @@ function ExerciseBlock({ entryIdx, compact, isCurrent = true, arrived = false, r
   </section>
 }
 
+/** @param {ActiveCommand} command */
 const send = command => {
-  const res = useStore.getState().act(command, send)
+  const res = actActive(command, send)
   if (res.effects.some(e => e.type === 'open-finish')) workoutCompleteSheet()
   return res
 }
