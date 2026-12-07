@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { __setSinksForTests } from '../platform/storage.js'
+import { fakeStorage } from '../test/fake-storage.js'
 
-const { useStore } = await import('./useStore.js')
+const { createStore } = await import('./useStore.js')
 const { DEF } = await import('../lib/profile/index.js')
 
 const hide = () => {
@@ -11,17 +11,18 @@ const hide = () => {
 }
 
 let writes
+let useStore
 
 beforeEach(() => {
   vi.useFakeTimers()
-  writes = []
-  __setSinksForTests([{ id: 'fake', read: async () => null, write: x => writes.push(x) }])
+  const fake = fakeStorage()
+  writes = fake.writes
+  useStore = createStore(fake.storage)
   useStore.setState({ S: { ...DEF } })
 })
 
 afterEach(() => {
   delete document.visibilityState
-  __setSinksForTests()
   vi.useRealTimers()
 })
 

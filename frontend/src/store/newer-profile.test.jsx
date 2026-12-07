@@ -2,10 +2,11 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore, createStore } from './useStore.js'
+import { fakeStorage } from '../test/fake-storage.js'
 import { useUI } from './useUI.js'
 import { DEF, SCHEMA_VERSION } from '../lib/profile/index.js'
-import { LOCAL_KEY, __setSinksForTests, __setLocalWriteForTests, flush } from '../platform/storage.js'
+import { LOCAL_KEY, flush } from '../platform/storage.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -22,55 +23,50 @@ function newerProfile(ts) {
   }
 }
 
-let sinkWrites
-
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
-  sinkWrites = []
-  __setSinksForTests([{ id: 'fake', read: async () => null, write: s => { sinkWrites.push(s) } }])
-  __setLocalWriteForTests()
   useStore.setState({ newerProfile: false })
   useStore.getState().replaceState(cloneDef())
   useStore.setState({ ready: false })
   useUI.setState({ toastMsg: '' })
   flush()
-  sinkWrites = []
 })
 
 afterEach(() => {
   useStore.setState({ newerProfile: false })
-  __setSinksForTests()
-  __setLocalWriteForTests()
   flush()
 })
 
 describe('boot', () => {
   it('does not admit a newer Profile from localStorage, and leaves it on disk as it was', async () => {
+    const { storage, writes } = fakeStorage()
+    const store = createStore(storage)
     const onDisk = JSON.stringify(newerProfile(Date.now() + 60_000))
     localStorage.setItem(LOCAL_KEY, onDisk)
 
-    await useStore.getState().boot()
-    flush()
+    await store.getState().boot()
+    storage.flush()
 
-    expect(useStore.getState().newerProfile).toBe(true)
-    expect(useStore.getState().ready).toBe(true)
-    expect(useStore.getState().S.workouts).toEqual([])
+    expect(store.getState().newerProfile).toBe(true)
+    expect(store.getState().ready).toBe(true)
+    expect(store.getState().S.workouts).toEqual([])
     expect(localStorage.getItem(LOCAL_KEY)).toBe(onDisk)
-    expect(sinkWrites).toEqual([])
+    expect(writes).toEqual([])
   })
 
   it('does not admit a newer Profile from the mirror', async () => {
-    __setSinksForTests([{ id: 'fake', read: async () => newerProfile(Date.now() + 60_000), write: s => { sinkWrites.push(s) } }])
+    const { storage, writes } = fakeStorage({ read: async () => newerProfile(Date.now() + 60_000) })
+    const store = createStore(storage)
     const local = localStorage.getItem(LOCAL_KEY)
 
-    await useStore.getState().boot()
-    flush()
+    await store.getState().boot()
+    storage.flush()
 
-    expect(useStore.getState().newerProfile).toBe(true)
-    expect(useStore.getState().S.workouts).toEqual([])
+    expect(store.getState().newerProfile).toBe(true)
+    expect(store.getState().S.workouts).toEqual([])
     expect(localStorage.getItem(LOCAL_KEY)).toBe(local)
-    expect(sinkWrites).toEqual([])
+    expect(writes).toEqual([])
   })
 })
 

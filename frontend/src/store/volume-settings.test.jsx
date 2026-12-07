@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from './useStore.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
 import { useUI } from './useUI.js'
-import { __setSinksForTests, __setLocalWriteForTests, flush, LOCAL_KEY } from '../platform/storage.js'
+import { flush, LOCAL_KEY } from '../platform/storage.js'
 import { selectStatsOverview } from '../lib/stats-selectors.js'
 import { switchTrainingStyle, setVolumeRange } from '../lib/volume-ranges.js'
 import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
@@ -24,16 +24,12 @@ const exportJSON = () => JSON.stringify(useStore.getState().S, null, 2)
 
 beforeEach(() => {
   localStorage.clear()
-  __setSinksForTests([{ id: 'fake', read: async () => null, write: () => {} }])
-  __setLocalWriteForTests()
   useStore.getState().replaceState(cloneDef())
   useUI.setState({ toastMsg: '' })
   flush()
 })
 
 afterEach(() => {
-  __setSinksForTests()
-  __setLocalWriteForTests()
   flush()
 })
 

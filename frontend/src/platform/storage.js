@@ -71,57 +71,9 @@ export async function idbSave(snapshot) {
 
 export const idbSink = { id: 'idb', read: idbLoad, write: idbSave }
 
-let sinks = [idbSink]
-
-export function registerSink(sink) {
-  sinks.push(sink)
-}
-
-export function __setSinksForTests(list) {
-  sinks = list || [idbSink]
-}
-
 const DRAIN_MS = 800
 
-let tm = null
-let pending = null
-
-const failedMirrors = new Set()
-
-export function isMirrorFailing() {
-  return failedMirrors.size > 0
-}
-
-export function __resetMirrorFailuresForTests() {
-  failedMirrors.clear()
-}
-
-function writeToSink(sink, snapshot) {
-  try {
-    const r = sink.write(snapshot)
-    if (r && typeof r.then === 'function') r.then(() => failedMirrors.delete(sink.id), () => failedMirrors.add(sink.id))
-    else failedMirrors.delete(sink.id)
-  } catch (e) { failedMirrors.add(sink.id) }
-}
-
-function drain() {
-  tm = null
-  const snapshot = pending
-  pending = null
-  if (snapshot) for (const sink of sinks) {
-    writeToSink(sink, snapshot)
-  }
-}
-
-/**
- * Writes the pending snapshot to every mirror immediately instead of waiting for the debounce.
- * @returns {void} Nothing; a no-op when nothing is pending.
- */
-export function flush() {
-  if (tm == null) return
-  clearTimeout(tm)
-  drain()
-}
+const DENIED_MSGS = ['quota', 'exceeded', 'security', 'denied', 'blocked', 'not allowed', 'access is denied', 'permission']
 
 function isStorageDenied(e) {
   if (!e) return false
@@ -134,38 +86,115 @@ function isStorageDenied(e) {
   return DENIED_MSGS.some(m => msg.includes(m))
 }
 
-const DENIED_MSGS = ['quota', 'exceeded', 'security', 'denied', 'blocked', 'not allowed', 'access is denied', 'permission']
+const defaultLocalWrite = (key, value) => localStorage.setItem(key, value)
 
-let blockedWrites = false
-
-export function isStorageBlocked() {
-  return blockedWrites
+export function pickNewest(local, mirror) {
+  const mts = mirror ? mirror.ts || 0 : 0
+  if (mts && (!local || (local.ts || 0) < mts)) return mirror.state
+  return local ? local.state : null
 }
 
-export function __resetStorageBlockedForTests() {
-  blockedWrites = false
-}
+/**
+ * Builds one storage: the sinks, the mirror-failure record, the blocked flag, and the debounced mirror drain.
+ * The app makes one; a test makes its own so no state is shared.
+ * @param {{ sinks?: Array<{ id: string, read: () => any, write: (snapshot: any) => any }>, localWrite?: (key: string, value: string) => void }} [options] - Mirrors to write (default: IndexedDB) and the localStorage write (default: localStorage.setItem).
+ * @returns {{ save: (snapshot: Profile) => boolean, load: Function, flush: () => void, registerSink: (sink: any) => void, isMirrorFailing: () => boolean, isStorageBlocked: () => boolean }} The storage's interface.
+ */
+export function createStorage({ sinks: initialSinks = [idbSink], localWrite = defaultLocalWrite } = {}) {
+  const sinks = [...initialSinks]
+  const failedMirrors = new Set()
+  let tm = null
+  let pending = null
+  let blockedWrites = false
 
-// Per-instance stubbing of the frozen happy-dom Storage never lands — verified by probe — so denial goes through here.
-let localWriteImpl = (key, value) => localStorage.setItem(key, value)
-
-export function __setLocalWriteForTests(fn) {
-  localWriteImpl = fn || ((key, value) => localStorage.setItem(key, value))
-}
-
-export function save(snapshot) {
-  try {
-    localWriteImpl(LOCAL_KEY, JSON.stringify(snapshot))
-    blockedWrites = false
-  } catch (e) {
-    if (!isStorageDenied(e)) throw e
-    blockedWrites = true
+  function writeToSink(sink, snapshot) {
+    try {
+      const r = sink.write(snapshot)
+      if (r && typeof r.then === 'function') r.then(() => failedMirrors.delete(sink.id), () => failedMirrors.add(sink.id))
+      else failedMirrors.delete(sink.id)
+    } catch (e) { failedMirrors.add(sink.id) }
   }
-  clearTimeout(tm)
-  pending = { ...snapshot }
-  tm = setTimeout(drain, DRAIN_MS)
-  return !blockedWrites
+
+  function drain() {
+    tm = null
+    const snapshot = pending
+    pending = null
+    if (snapshot) for (const sink of sinks) {
+      writeToSink(sink, snapshot)
+    }
+  }
+
+  return {
+    registerSink(sink) {
+      sinks.push(sink)
+    },
+
+    isMirrorFailing() {
+      return failedMirrors.size > 0
+    },
+
+    isStorageBlocked() {
+      return blockedWrites
+    },
+
+    /**
+     * Writes the pending snapshot to every mirror immediately instead of waiting for the debounce.
+     * @returns {void} Nothing; a no-op when nothing is pending.
+     */
+    flush() {
+      if (tm == null) return
+      clearTimeout(tm)
+      drain()
+    },
+
+    save(snapshot) {
+      try {
+        localWrite(LOCAL_KEY, JSON.stringify(snapshot))
+        blockedWrites = false
+      } catch (e) {
+        if (!isStorageDenied(e)) throw e
+        blockedWrites = true
+      }
+      clearTimeout(tm)
+      pending = { ...snapshot }
+      tm = setTimeout(drain, DRAIN_MS)
+      return !blockedWrites
+    },
+
+    async load({ running, hasData, overlay }) {
+      if (MOBILE) {
+        const saved = await nativeLoad()
+        if (saved && (!hasData(running) || (saved._ts || 0) >= (running._ts || 0))) {
+          return overlay(saved)
+        }
+        if (!saved && hasData(running)) {
+          const native = sinks.find(s => s.id === 'native')
+          if (native) writeToSink(native, running?._ts ? running : { ...running, _ts: Date.now() })
+        }
+        return null
+      }
+
+      const raw = loadLocal()
+      const local = raw ? { ts: raw._ts, state: raw } : null
+      const mirrorSink = sinks.find(s => s.id !== 'native')
+      const stored = mirrorSink ? await mirrorSink.read() : null
+      const mirror = stored ? { ts: stored._ts, state: stored } : null
+      const winner = pickNewest(local, mirror)
+
+      if (winner && (!hasData(running) || (winner._ts || 0) > (running._ts || 0))) {
+        return overlay(winner)
+      }
+      if (!mirror && hasData(running) && mirrorSink) {
+        writeToSink(mirrorSink, running?._ts ? running : { ...running, _ts: Date.now() })
+      }
+      return null
+    },
+  }
 }
+
+/** The app's storage. */
+export const storage = createStorage()
+export const { save, load, flush, registerSink, isMirrorFailing, isStorageBlocked } = storage
 
 /**
  * Asks the browser to keep this origin's storage out of eviction; never throws.
@@ -216,41 +245,6 @@ export const BACKUP_NAG_MS = 14 * DAY_MS
  */
 export function backupDue(lastExportTs, now) {
   return !lastExportTs || now - lastExportTs > BACKUP_NAG_MS
-}
-
-export function pickNewest(local, mirror) {
-  const mts = mirror ? mirror.ts || 0 : 0
-  if (mts && (!local || (local.ts || 0) < mts)) return mirror.state
-  return local ? local.state : null
-}
-
-export async function load({ running, hasData, overlay }) {
-  if (MOBILE) {
-    const saved = await nativeLoad()
-    if (saved && (!hasData(running) || (saved._ts || 0) >= (running._ts || 0))) {
-      return overlay(saved)
-    }
-    if (!saved && hasData(running)) {
-      const native = sinks.find(s => s.id === 'native')
-      if (native) writeToSink(native, running?._ts ? running : { ...running, _ts: Date.now() })
-    }
-    return null
-  }
-
-  const raw = loadLocal()
-  const local = raw ? { ts: raw._ts, state: raw } : null
-  const mirrorSink = sinks.find(s => s.id !== 'native')
-  const stored = mirrorSink ? await mirrorSink.read() : null
-  const mirror = stored ? { ts: stored._ts, state: stored } : null
-  const winner = pickNewest(local, mirror)
-
-  if (winner && (!hasData(running) || (winner._ts || 0) > (running._ts || 0))) {
-    return overlay(winner)
-  }
-  if (!mirror && hasData(running) && mirrorSink) {
-    writeToSink(mirrorSink, running?._ts ? running : { ...running, _ts: Date.now() })
-  }
-  return null
 }
 
 export function onStorageSync(callback) {
