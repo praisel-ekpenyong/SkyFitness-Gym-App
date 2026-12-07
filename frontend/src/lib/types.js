@@ -116,7 +116,7 @@
  * @typedef {Object} Routine
  * @property {string} id
  * @property {string} name
- * @property {string} emoji
+ * @property {string} icon
  * @property {ProgressionPolicy} [prog]
  * @property {Target[]} ex
  */
