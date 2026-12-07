@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutine, effectiveRoutineId, hasEffectiveOverride } from '../lib/history.js'
@@ -34,7 +34,20 @@ function muscleNames(load, n = 3) {
 }
 
 function RecoveryMap({ S }) {
-  const fatigue = useMemo(() => selectFatigue(S, Date.now()), [S])
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const refresh = () => setNow(Date.now())
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    const interval = setInterval(refresh, 60_000)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
+  const fatigue = useMemo(() => selectFatigue(S, now), [S, now])
   const tired = Object.keys(fatigue.states).filter(m => fatigue.states[m] !== 'ready')
   return <>
     <div className="home-hero-map"><BodyMap className="hm-fatigue" load={fatigue.values} thresholds={FATIGUE_LEVELS} body={S.body} /></div>

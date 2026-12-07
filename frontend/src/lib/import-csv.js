@@ -163,6 +163,8 @@ function wordsOf(name) {
 }
 /** @param {string} name @returns {string} */
 const keyOf = name => wordsOf(name).sort().join(' ')
+/** @param {string} name @returns {string} */
+const normalizedExerciseName = name => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')
 
 /** @type {{ exact: Map<string, string>, all: Array<{ id: string, set: Set<string>, n: number }> } | null} */
 let INDEX = null
@@ -278,23 +280,23 @@ const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, se
 /** @param {string} s @returns {{ d: string, t: number | null } | null} */
 export function parseWhen(s) {
   const v = String(s || '').trim()
-  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/)
-  if (m) return dayAndTime(dayKey(m[1], m[2], m[3]), hm(m[4], m[5]))
-  m = v.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/)
-  if (m && MON[m[2].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[2].toLowerCase()], m[1]), hm(m[4], m[5]))
-  m = v.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/)
-  if (m && MON[m[1].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[1].toLowerCase()], m[2]), hm(m[4], m[5]))
-  m = v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2}))?/)
+  let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m) return dayAndTime(dayKey(m[1], m[2], m[3]), hm(m[4], m[5], m[6]))
+  m = v.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m && MON[m[2].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[2].toLowerCase()], m[1]), hm(m[4], m[5], m[6]))
+  m = v.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m && MON[m[1].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[1].toLowerCase()], m[2]), hm(m[4], m[5], m[6]))
+  m = v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
   if (m) {
     const [, a, b, y] = m
     const day = +a > 12 ? a : +b > 12 ? b : a
     const mon = day === a ? b : a
-    return dayAndTime(dayKey(y, mon, day), hm(m[4], m[5]))
+    return dayAndTime(dayKey(y, mon, day), hm(m[4], m[5], m[6]))
   }
   return null
 }
-/** @param {string | undefined} h @param {string | undefined} mi @returns {number | null} */
-const hm = (h, mi) => (h === undefined ? null : (parseInt(h, 10) || 0) * 3600000 + (parseInt(mi ?? '', 10) || 0) * 60000)
+/** @param {string | undefined} h @param {string | undefined} mi @param {string | undefined} sec @returns {number | null} */
+const hm = (h, mi, sec) => (h === undefined ? null : (parseInt(h, 10) || 0) * 3600000 + (parseInt(mi ?? '', 10) || 0) * 60000 + (parseInt(sec ?? '', 10) || 0) * 1000)
 
 /** @param {unknown} v @returns {number} */
 function toMinutes(v) {
@@ -332,12 +334,15 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
 
   /** @type {Map<string, string | null>} */
   const resolved = new Map()
-  /** @type {Map<string, { ex: Map<string, Array<SetRow & { u?: string }>>, exNotes: Map<string, string>, name: string, start: number | null, end: number | null }>} */
-  const byDate = new Map()
+  /** @type {Map<string, { d: string, ex: Map<string, Array<SetRow & { u?: string }>>, exNotes: Map<string, string>, name: string, start: number | null, end: number | null }>} */
+  const byWorkout = new Map()
   /** @type {Map<string, CustomExercise>} */
   const created = new Map()
   /** @type {Set<string>} */
   const unmatched = new Set()
+  const customByName = new Map(catalogue.all()
+    .filter(exercise => exercise.custom || exercise.eq === 'custom')
+    .map(exercise => [normalizedExerciseName(exercise.n), exercise.id]))
   let sets = 0, skipped = 0, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
   let sawLb = false, sawKg = false
 
@@ -347,7 +352,13 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
     const name = cell(r, 'exercise')
-    const when = parseWhen(cell(r, dateCol))
+    let when = parseWhen(cell(r, dateCol))
+    if (map.date !== undefined && map.startTime !== undefined) {
+      const startValue = cell(r, 'startTime')
+      const explicitStart = parseWhen(startValue)
+      if (explicitStart?.t != null) when = explicitStart
+      else if (startValue) when = parseWhen(`${cell(r, 'date')} ${startValue}`) || when
+    }
     if (!name || !when) { skipped++; continue }
 
     let w = 0, rowUnit = ''
@@ -373,7 +384,10 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
 
     const key = keyOf(name)
     let id = resolved.get(key)
-    if (id === undefined) { id = matchExercise(name, catalogue); resolved.set(key, id) }
+    if (id === undefined) {
+      id = customByName.get(normalizedExerciseName(name)) || matchExercise(name, catalogue)
+      resolved.set(key, id)
+    }
     if (id) matched++
     else {
       let c = created.get(key)
@@ -400,21 +414,26 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       else if (rpe != null) { set.rpe = rpe; rpeSets++ }
     }
 
-    let day = byDate.get(when.d)
-    if (!day) {
-      day = { ex: new Map(), exNotes: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null }
-      byDate.set(when.d, day)
+    const workoutName = cell(r, 'workoutName')
+    const groupKey = when.t != null
+      ? `${when.d}\u0000time:${when.t}`
+      : workoutName
+        ? `${when.d}\u0000name:${workoutName.trim().toLowerCase().replace(/\s+/g, ' ')}`
+        : `${when.d}\u0000date`
+    let workout = byWorkout.get(groupKey)
+    if (!workout) {
+      workout = { d: when.d, ex: new Map(), exNotes: new Map(), name: workoutName, start: when.t, end: null }
+      byWorkout.set(groupKey, workout)
     }
     const rawNote = cell(r, 'note')
     if (rawNote) {
-      day.exNotes = day.exNotes || new Map()
       const trimmed = rawNote.trim().slice(0, 500)
-      if (trimmed) day.exNotes.set(id, trimmed)
+      if (trimmed) workout.exNotes.set(id, trimmed)
     }
-    if (!day.name) day.name = cell(r, 'workoutName') || ''
-    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime')); if (e && e.t != null) day.end = e.t }
-    let exSets = day.ex.get(id)
-    if (!exSets) day.ex.set(id, exSets = [])
+    if (!workout.name) workout.name = workoutName
+    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime')); if (e && e.t != null) workout.end = e.t }
+    let exSets = workout.ex.get(id)
+    if (!exSets) workout.ex.set(id, exSets = [])
     exSets.push(set)
     sets++
   }
@@ -435,25 +454,25 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   }
   const converted = (!!fileUnit && fileUnit !== unit) || mixedUnits
 
-  const dates = [...byDate.keys()].sort()
-  const workouts = dates.map(d => {
-    const day = byDate.get(d)
+  const dates = [...new Set([...byWorkout.values()].map(workout => workout.d))].sort()
+  const workouts = [...byWorkout.values()].map(workout => {
+    const d = workout.d
     /** @type {Entry[]} */
-    const entries = [...(day?.ex.entries() ?? [])].map(([id, ss]) => {
+    const entries = [...(workout?.ex.entries() ?? [])].map(([id, ss]) => {
       const conv2 = ss.map(({ u, ...s }) => (s.w !== undefined ? { ...s, w: convRow({ ...s, u }) } : s))
-      const note = day?.exNotes?.get(id)
+      const note = workout?.exNotes?.get(id)
       return { id, sets: conv2, target: null, ...(note ? { notes: note } : {}) }
     })
     const midnight = new Date(parseDay(d).setHours(0, 0, 0, 0)).getTime()
-    const start = day?.start != null ? midnight + day.start : parseDay(d).getTime()
-    const end = day?.end != null ? midnight + day.end : start
+    const start = workout?.start != null ? midnight + workout.start : parseDay(d).getTime()
+    const end = workout?.end != null ? midnight + workout.end : start
     /** @type {Workout} */
     const w = {
       id: 'iw' + uid(), d, start, end: end > start ? end : start,
-      routineId: null, name: day?.name || 'Imported', bw: null, entries,
+      routineId: null, name: workout?.name || 'Imported', bw: null, entries,
     }
     return w
-  })
+  }).toSorted((a, b) => a.d.localeCompare(b.d) || a.start - b.start)
 
   return {
     kind: 'workouts', source, workouts, customEx: [...created.values()],
@@ -467,52 +486,12 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
 
 
 /**
- * Parse Apple Health XML or CSV body-weight records.
- * @param {string} text
- * @param {{ unit?: Unit }} [options]
- * @returns {ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
+ * @param {Map<string, { w: number, t: number | null }>} out
+ * @param {Unit | ''} fileUnit
+ * @param {Unit} unit
+ * @returns {ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined }}
  */
-export function parseBodyweight(text, { unit = 'kg' } = {}) {
-  const s = String(text)
-  /** @type {Map<string, { w: number, t: number | null }>} */
-  const out = new Map()
-  /** @type {Unit | ''} */
-  let fileUnit = ''
-
-  if (s.includes('HKQuantityTypeIdentifierBodyMass')) {
-    const re = /<Record[^>]*type="HKQuantityTypeIdentifierBodyMass"[^>]*>/g
-    let m
-    while ((m = re.exec(s))) {
-      const tag = m[0]
-      const val = /value="([\d.]+)"/.exec(tag)
-      const dt = /startDate="([^"]+)"/.exec(tag) || /creationDate="([^"]+)"/.exec(tag)
-      const u = /unit="([^"]+)"/.exec(tag)
-      if (!val || !dt) continue
-      const when = parseWhen(dt[1])
-      if (!when) continue
-      if (u) fileUnit = /lb/i.test(u[1]) ? 'lb' : 'kg'
-      out.set(when.d, { w: parseFloat(val[1]), t: new Date(dt[1]).getTime() || null })
-    }
-  } else {
-    const rows = parseCSV(s)
-    if (rows.length < 2) return { error: 'empty' }
-    const map = mapHeader(rows[0])
-    const wCol = map.weightKg ?? map.weightLb ?? map.weight
-    const dCol = map.date ?? map.startTime
-    if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
-    if (map.weightKg !== undefined) fileUnit = 'kg'
-    else if (map.weightLb !== undefined) fileUnit = 'lb'
-    for (let i = 1; i < rows.length; i++) {
-      const when = parseWhen(String(rows[i][dCol] ?? ''))
-      const w = num(rows[i][wCol])
-      if (!when || !w) continue
-      const t = when.t != null
-        ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
-        : parseDay(when.d).getTime()
-      out.set(when.d, { w, t })
-    }
-  }
-
+function finishBodyweight(out, fileUnit, unit) {
   if (!out.size) return { error: 'unrecognised' }
   const converted = !!fileUnit && fileUnit !== unit
   /** @type {(x: number) => number} */
@@ -528,6 +507,150 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
     }),
     fileUnit, converted, from: dates[0], to: dates[dates.length - 1],
   }
+}
+
+/**
+ * Incrementally parse Apple Health body-mass records without retaining the XML document.
+ * The parser keeps only an unfinished tag and the resulting per-day measurements.
+ * @param {{ unit?: Unit }} [options]
+ * @returns {{ write: (chunk: string) => void, finish: () => ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined } }}
+ */
+export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
+  /** @type {Map<string, { w: number, t: number | null }>} */
+  const out = new Map()
+  /** @type {Unit | ''} */
+  let fileUnit = ''
+  /** @type {string | null} */
+  let tag = null
+  let quote = ''
+  let skipMarker = ''
+  let skipTail = ''
+  /** @type {string[]} */
+  const elements = []
+  let finished = false
+
+  /** @param {string} value */
+  const inspectTag = value => {
+    if (value.startsWith('<?') || value.startsWith('<!')) return null
+    const closing = value.match(/^<\/([A-Za-z_][\w:.-]*)\s*>$/)
+    if (closing) {
+      if (elements.pop() !== closing[1]) throw new SyntaxError('Malformed Apple Health XML')
+      return null
+    }
+    const opening = value.match(/^<([A-Za-z_][\w:.-]*)(?:\s+[\s\S]*?)?\s*\/?>$/)
+    if (!opening) throw new SyntaxError('Malformed Apple Health XML')
+    const name = opening[1]
+    const selfClosing = /\/\s*>$/.test(value)
+    if (!selfClosing) elements.push(name)
+    return { name, selfClosing }
+  }
+
+  /** @param {string} value @returns {Record<string, string>} */
+  const attributesOf = value => {
+    /** @type {Record<string, string>} */
+    const attrs = {}
+    const attrPattern = /(?:^|\s)([A-Za-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+    let match
+    while ((match = attrPattern.exec(value))) attrs[match[1]] = match[2] ?? match[3]
+    return attrs
+  }
+
+  /** @param {Record<string, string>} attrs */
+  const bodyMassOf = attrs => {
+    if (attrs.type !== 'HKQuantityTypeIdentifierBodyMass' || !/^[\d.]+$/.test(attrs.value || '')) return null
+    const date = attrs.startDate || attrs.creationDate
+    if (!date) return null
+    const when = parseWhen(date)
+    if (!when) return null
+    return {
+      d: when.d,
+      w: parseFloat(attrs.value),
+      t: new Date(date).getTime() || null,
+      unit: attrs.unit,
+    }
+  }
+
+  /** @param {string} value */
+  const consumeTag = value => {
+    const info = inspectTag(value)
+    if (!info || info.name !== 'Record') return
+    const record = bodyMassOf(attributesOf(value))
+    if (!record) return
+    if (record.unit) fileUnit = /lb/i.test(record.unit) ? 'lb' : 'kg'
+    out.set(record.d, { w: record.w, t: record.t })
+  }
+
+  return {
+    /** @param {string} chunk */
+    write(chunk) {
+      if (finished) throw new Error('Apple Health parser is already finished')
+      for (const char of String(chunk)) {
+        if (skipMarker) {
+          skipTail = (skipTail + char).slice(-skipMarker.length)
+          if (skipTail === skipMarker) { skipMarker = ''; skipTail = '' }
+          continue
+        }
+        if (tag === null) {
+          if (char === '<') tag = '<'
+          continue
+        }
+        tag += char
+        if (tag === '<!--') { tag = null; skipMarker = '-->'; continue }
+        if (tag === '<![CDATA[') { tag = null; skipMarker = ']]>'; continue }
+        if (quote) {
+          if (char === quote) quote = ''
+        } else if (char === '"' || char === "'") quote = char
+        else if (char === '>') {
+          consumeTag(tag)
+          tag = null
+        }
+      }
+    },
+    finish() {
+      if (finished) throw new Error('Apple Health parser is already finished')
+      finished = true
+      if (tag !== null || skipMarker || elements.length) throw new SyntaxError('Malformed Apple Health XML')
+      return finishBodyweight(out, fileUnit, unit)
+    },
+  }
+}
+
+/**
+ * Parse Apple Health XML or CSV body-weight records.
+ * @param {string} text
+ * @param {{ unit?: Unit }} [options]
+ * @returns {ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
+ */
+export function parseBodyweight(text, { unit = 'kg' } = {}) {
+  const s = String(text)
+  if (s.includes('HKQuantityTypeIdentifierBodyMass')) {
+    const parser = createAppleHealthBodyweightParser({ unit })
+    parser.write(s)
+    return parser.finish()
+  }
+
+  /** @type {Map<string, { w: number, t: number | null }>} */
+  const out = new Map()
+  /** @type {Unit | ''} */
+  let fileUnit = ''
+  const rows = parseCSV(s)
+  if (rows.length < 2) return { error: 'empty' }
+  const map = mapHeader(rows[0])
+  const wCol = map.weightKg ?? map.weightLb ?? map.weight
+  const dCol = map.date ?? map.startTime
+  if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
+  if (map.weightKg !== undefined) fileUnit = 'kg'
+  else if (map.weightLb !== undefined) fileUnit = 'lb'
+  for (let i = 1; i < rows.length; i++) {
+    const when = parseWhen(String(rows[i][dCol] ?? ''))
+    const w = num(rows[i][wCol])
+    if (!when || !w) continue
+    const t = when.t != null
+      ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
+      : parseDay(when.d).getTime()
+    out.set(when.d, { w, t })
+  }
+  return finishBodyweight(out, fileUnit, unit)
 }
 
 /**
@@ -549,13 +672,37 @@ export function parseImport(text, catalogue, opts) {
 
 
 /**
+ * @param {unknown} value
+ * @param {boolean} [workout]
+ * @returns {unknown}
+ */
+const normalizedImportValue = (value, workout = false) => {
+  if (Array.isArray(value)) return value.map(item => normalizedImportValue(item))
+  if (!value || typeof value !== 'object') return value
+  const record = /** @type {Record<string, unknown>} */ (value)
+  return Object.fromEntries(Object.keys(record).toSorted()
+    .filter(key => !(workout && key === 'id'))
+    .map(key => [key, normalizedImportValue(record[key])]))
+}
+
+/** @param {Workout} workout @returns {string} */
+const workoutImportKey = workout => JSON.stringify(normalizedImportValue(workout, true))
+
+/**
  * @param {Profile} state
  * @param {ParsedWorkoutsImport} parsed
  * @returns {Workout[]}
  */
 const freshWorkouts = (state, parsed) => {
-  const have = new Set((state.workouts || []).map(w => w.d))
-  return parsed.workouts.filter(w => !have.has(w.d))
+  const have = new Set((state.workouts || []).map(workoutImportKey))
+  const fresh = []
+  for (const workout of parsed.workouts) {
+    const key = workoutImportKey(workout)
+    if (have.has(key)) continue
+    have.add(key)
+    fresh.push(workout)
+  }
+  return fresh
 }
 
 /**
