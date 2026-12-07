@@ -41,7 +41,7 @@
   "src/sheets/session.jsx": 34,
   "src/sheets/volume.jsx": 24,
   "src/store/effects.js": 15,
-  "src/store/useStore.js": 18,
+  "src/store/useStore.js": 16,
   "src/store/useUI.js": 30,
   "src/views/Home.jsx": 16,
   "src/views/Library.jsx": 9,
@@ -49,5 +49,5 @@
   "src/views/RoutineEdit.jsx": 13,
   "src/views/Settings.jsx": 62,
   "src/views/Stats.jsx": 71,
-  "src/views/Workout.jsx": 103
+  "src/views/Workout.jsx": 102
 }

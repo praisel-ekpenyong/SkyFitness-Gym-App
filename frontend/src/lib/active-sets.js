@@ -4,6 +4,7 @@ import { uid } from './format.js'
 import { catalogueOf } from './catalogue.js'
 
 /** @typedef {import('./types.js').SetRow} SetRow */
+/** @typedef {import('./types.js').SetField} SetField */
 
 /**
  * Gives a set row an id when it has none, and keeps every other field.
@@ -58,7 +59,7 @@ export function findHoldRow(active, ref) {
  * @param {Profile} S
  * @param {number} entryIdx
  * @param {number} setIdx
- * @param {'w' | 'r' | 'sec' | 'min' | 'speed' | 'rir' | 'rpe'} field
+ * @param {SetField} field
  * @param {number | null | undefined} value
  * @returns {boolean}
  */

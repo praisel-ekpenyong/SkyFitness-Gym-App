@@ -19,26 +19,39 @@ import { catalogueOf } from './catalogue.js'
 /** @typedef {import('./active-sets.js').HoldRef} HoldRef */
 /** @typedef {{ workout: string, layout: number, entry: number }} Pin */
 /** @typedef {{ type: string, [key: string]: unknown }} Effect */
+/** @typedef {import('./types.js').SetField} SetField */
 /**
+ * Each Active workout command's fields besides `type`, keyed by that type: one entry per command in COMMANDS.
  * @typedef {{
- *   type: string,
- *   routineId?: string | null,
- *   bw?: number | null,
- *   entry?: number,
- *   set?: number,
- *   field?: 'w' | 'r' | 'sec' | 'min' | 'speed' | 'rir' | 'rpe',
- *   value?: number | null,
- *   ref?: HoldRef,
- *   pin?: Pin,
- *   elapsed?: number,
- *   exId?: string,
- *   target?: Partial<Target>,
- *   dir?: number,
- *   text?: string,
- *   first?: number,
- *   second?: number,
- * }} ActiveCommand
+ *   begin: { routineId?: string | null, bw?: number | null },
+ *   discard: {},
+ *   finish: {},
+ *   toggle: { entry: number, set: number },
+ *   startHold: { entry: number, set: number },
+ *   completeHold: { ref: HoldRef, elapsed?: number },
+ *   addExercise: { exId: string, target?: Partial<Target> },
+ *   goTo: { entry: number },
+ *   prev: {},
+ *   next: {},
+ *   editSet: { entry: number, set: number, field: SetField, value: number | null },
+ *   addSet: { entry: number },
+ *   removeSet: { entry: number, set?: number },
+ *   addWarmup: { entry: number },
+ *   removeExercise: { entry: number },
+ *   replaceExercise: { entry: number, exId: string, target?: Partial<Target>, pin?: Pin },
+ *   moveExercise: { entry: number, dir: -1 | 1 },
+ *   note: { entry: number, text: string, pin?: Pin },
+ *   pair: { first: number, second: number },
+ *   unpair: { entry: number },
+ * }} CommandFields
  */
+/** @typedef {keyof CommandFields} CommandType */
+/** @template {CommandType} K @typedef {{ type: K } & CommandFields[K]} CommandOf */
+/**
+ * One Active workout command, a union keyed by `type`.
+ * @typedef {{ [K in CommandType]: CommandOf<K> }[CommandType]} ActiveCommand
+ */
+/** @typedef {{ ok: boolean, effects: Effect[], result?: unknown }} ActResult */
 
 /**
  * Pins an Entry position to the Active workout's current layout, for a command sent after a sheet waits on the lifter.
@@ -60,7 +73,7 @@ const applied = (ok, effects = []) => (ok ? { ok: true, effects } : refused())
 /** @returns {Effect[]} */
 const stopTimers = () => [effect('rest:stop'), effect('hold:stop')]
 
-/** @param {Profile} S @param {ActiveCommand} payload */
+/** @param {Profile} S @param {CommandOf<'begin'>} payload */
 function begin(S, { routineId = null, bw = null }) {
   if (S.active && setsDone(S.active) > 0) return refused()
   S.active = createActiveSession(S, routineId, bw)
@@ -80,7 +93,7 @@ function finish(S) {
   return { ok: true, effects: [...stopTimers(), effect('sound:finish')], result }
 }
 
-/** @param {Profile} S @param {ActiveCommand} payload */
+/** @param {Profile} S @param {CommandOf<'toggle'>} payload */
 function toggle(S, { entry = -1, set = -1 }) {
   const res = toggleActiveSet(S, entry, set)
   if (!res) return refused()
@@ -96,7 +109,7 @@ function toggle(S, { entry = -1, set = -1 }) {
 /**
  * A hold's ref survives rows shifting under it, so its finish lands on the set it started from.
  * @param {Profile} S
- * @param {ActiveCommand} payload
+ * @param {CommandOf<'startHold'>} payload
  */
 function startHold(S, { entry = -1, set = -1 }) {
   const ref = holdRef(S.active, entry, set)
@@ -116,7 +129,7 @@ function shifted(S, ok) {
   return applied(true, [effect('hold:stop')])
 }
 
-/** @param {Profile} S @param {ActiveCommand} payload */
+/** @param {Profile} S @param {CommandOf<'completeHold'>} payload */
 function completeHold(S, { ref, elapsed = 0 }) {
   const at = findHoldRow(S.active, ref)
   if (!at || !S.active) return refused()
@@ -125,7 +138,7 @@ function completeHold(S, { ref, elapsed = 0 }) {
   return S.active.entries[entry].sets[set].done ? applied(true) : toggle(S, { type: 'toggle', entry, set })
 }
 
-/** @param {Profile} S @param {ActiveCommand} payload */
+/** @param {Profile} S @param {CommandOf<'addExercise'>} payload */
 function addExercise(S, { exId = '', target }) {
   if (!catalogueOf(S.customEx).has(exId)) return refused()
   const entry = addActiveExercise(S, exId, target)
@@ -133,10 +146,10 @@ function addExercise(S, { exId = '', target }) {
   return entry ? { ok: true, effects: [], result: structuredClone(entry) } : refused()
 }
 
-/** @param {Profile} S @param {ActiveCommand} payload */
+/** @param {Profile} S @param {CommandOf<'goTo'>} payload */
 const goTo = (S, { entry = -1 }) => applied(setActiveIndex(S, entry))
 
-/** @param {-1 | 1} dir @returns {(S: Profile) => { ok: boolean, effects: Effect[] }} */
+/** @param {-1 | 1} dir @returns {(S: Profile) => ActResult} */
 const stepBy = dir => S => {
   if (!S.active) return refused()
   const { steps, stepIdx } = sessionView(S.active)
@@ -144,7 +157,7 @@ const stepBy = dir => S => {
   return to ? goTo(S, { type: 'goTo', entry: to.entries[0] }) : refused()
 }
 
-/** @type {Record<string, (S: Profile, command: ActiveCommand) => { ok: boolean, effects: Effect[], result?: unknown }>} */
+/** @type {{ [K in CommandType]: (S: Profile, command: CommandOf<K>) => ActResult }} */
 const COMMANDS = {
   begin, discard, finish, toggle, addExercise, goTo, startHold, completeHold,
   prev: stepBy(-1),
@@ -162,14 +175,22 @@ const COMMANDS = {
 }
 
 /**
+ * Runs a command through its own handler; generic so the handler and the command share one `type`.
+ * @template {CommandType} K
+ * @param {Profile} S
+ * @param {CommandOf<K>} command
+ * @returns {ActResult}
+ */
+const run = (S, command) => COMMANDS[command.type](S, command)
+
+/**
  * Execute an Active workout command against Profile `S`.
  * Never asks for confirmation: a view decides that from sessionView before sending.
  * @param {Profile} S
  * @param {ActiveCommand} command
  */
 export function act(S, command) {
-  const run = COMMANDS[command?.type]
-  if (!run) throw new Error(`Unknown Active workout command: ${command?.type}`)
-  if (!pinHolds(S, command.pin)) return refused()
+  if (!COMMANDS[command?.type]) throw new Error(`Unknown Active workout command: ${command?.type}`)
+  if (!pinHolds(S, 'pin' in command ? command.pin : undefined)) return refused()
   return run(S, command)
 }
