@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { RecapSheet, workoutDetailSheet, WorkoutRow } from './sheets/history.jsx'
 import { finishWorkout } from './sheets/session.jsx'
-import { bwSheet, goalSheet } from './sheets/bodyweight.jsx'
+import { weighInSheet, goalSheet } from './sheets/bodyweight.jsx'
 import { useStore } from './store/useStore.js'
 import { DEF } from './lib/profile/index.js'
 import { useUI } from './store/useUI.js'
@@ -199,7 +199,7 @@ describe('finishWorkout confirmation', () => {
 
 describe('weigh-in', () => {
   const openRequired = async onDone => {
-    bwSheet({ required: true, onDone })
+    weighInSheet({ required: true, onDone })
     const sheet = useUI.getState().sheets.at(-1)
     await act(async () => { root.render(sheet.render(vi.fn())) })
   }
@@ -495,7 +495,7 @@ describe('destructive confirms', () => {
 
   it('deletes a weigh-in only after confirm, and leaves the log sheet open', async () => {
     useStore.getState().update(s => { s.unit = 'kg'; s.bodyweight = [{ d: '2026-01-01', w: 80, t: 1 }, { d: '2026-01-02', w: 81, t: 2 }] })
-    bwSheet()
+    weighInSheet()
     const log = useUI.getState().sheets.at(-1)
     const closeLog = vi.fn()
     await act(async () => { root.render(log.render(closeLog)) })

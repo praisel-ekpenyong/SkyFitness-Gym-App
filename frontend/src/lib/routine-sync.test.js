@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { diffRoutineWithSession, syncRoutineFromSession } from './routine-sync.js'
+import { diffRoutineWithWorkout, syncRoutineFromWorkout } from './routine-sync.js'
 
-describe('diffRoutineWithSession', () => {
+describe('diffRoutineWithWorkout', () => {
   const ex1 = { id: '0025', name: 'Barbell Bench Press', sets: 3, reps: 8, weight: 60, mode: 'reps' }
   const ex2 = { id: '0026', name: 'Barbell Incline Bench Press', sets: 3, reps: 10, weight: 50, mode: 'reps' }
   const ex3 = { id: '0027', name: 'Cable Flyes', sets: 3, reps: 12, weight: 15, mode: 'reps' }
@@ -37,7 +37,7 @@ describe('diffRoutineWithSession', () => {
   describe('guards and edge cases', () => {
     it('returns hasDiff: false and empty syncedEx when routine is null or missing', () => {
       const session = { id: 's1', routineId: 'r1', entries: [makeEntry(ex1, 3)] }
-      const res = diffRoutineWithSession(null, session)
+      const res = diffRoutineWithWorkout(null, session)
       expect(res).toEqual({
         hasDiff: false,
         changes: [],
@@ -45,9 +45,9 @@ describe('diffRoutineWithSession', () => {
       })
     })
 
-    it('returns hasDiff: false and routine.ex when activeSession is null', () => {
+    it('returns hasDiff: false and routine.ex when activeWorkout is null', () => {
       const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1 }] }
-      const res = diffRoutineWithSession(routine, null)
+      const res = diffRoutineWithWorkout(routine, null)
       expect(res).toEqual({
         hasDiff: false,
         changes: [],
@@ -55,10 +55,10 @@ describe('diffRoutineWithSession', () => {
       })
     })
 
-    it('returns hasDiff: false when activeSession is a freestyle session (no routineId)', () => {
+    it('returns hasDiff: false when activeWorkout is a freestyle session (no routineId)', () => {
       const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1 }] }
       const freeSession = { id: 's1', routineId: null, entries: [makeEntry(ex1, 4)] }
-      const res = diffRoutineWithSession(routine, freeSession)
+      const res = diffRoutineWithWorkout(routine, freeSession)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
       expect(res.syncedEx).toEqual([{ ...ex1 }])
@@ -67,7 +67,7 @@ describe('diffRoutineWithSession', () => {
     it('returns hasDiff: false when both routine.ex and session entries are empty', () => {
       const routine = { id: 'r1', name: 'Empty', ex: [] }
       const session = { id: 's1', routineId: 'r1', entries: [] }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res).toEqual({
         hasDiff: false,
         changes: [],
@@ -84,7 +84,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3), makeEntry(ex2, 3)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
       expect(res.syncedEx).toHaveLength(2)
@@ -101,7 +101,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3), makeEntry(ex2, 3)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'added', ids: ['0026'] })
       expect(res.syncedEx).toHaveLength(2)
@@ -117,7 +117,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'removed', ids: ['0026'] })
       expect(res.syncedEx).toHaveLength(1)
@@ -133,7 +133,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3), makeEntry(ex3, 3)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'replaced', ids: ['0026', '0027'] })
       expect(res.syncedEx).toHaveLength(2)
@@ -150,7 +150,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex2, 3), makeEntry(ex1, 3), makeEntry(ex3, 3)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'reordered', ids: [] })
       expect(res.syncedEx.map(e => e.id)).toEqual([ex2.id, ex1.id, ex3.id])
@@ -165,7 +165,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { sg: 'sg-1' }), makeEntry(ex2, 3, { sg: 'sg-1' })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'superset', ids: ['0025', '0026'] })
       expect(res.syncedEx[0].sg).toBe('sg-1')
@@ -183,7 +183,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3), makeEntry(ex2, 3)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'unlinkedSuperset', ids: ['0025', '0026'] })
       expect(res.syncedEx[0].sg).toBeUndefined()
@@ -201,7 +201,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { sg: 'sg-1' }), makeEntry(ex3, 3, { sg: 'sg-1' })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'replaced', ids: ['0026', '0027'] })
       expect(res.changes.filter(c => c.kind === 'superset' || c.kind === 'unlinkedSuperset')).toHaveLength(0)
@@ -218,7 +218,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 4)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'sets', ids: ['0025'], from: 3, to: 4 })
       expect(res.syncedEx[0].sets).toBe(4)
@@ -231,7 +231,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 2)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'sets', ids: ['0025'], from: 3, to: 2 })
       expect(res.syncedEx[0].sets).toBe(2)
@@ -244,7 +244,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { warmups: 2 })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
       expect(res.syncedEx[0].sets).toBe(3)
@@ -257,7 +257,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 0)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
       expect(res.syncedEx).toHaveLength(1)
@@ -271,7 +271,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 4), makeEntry(ex2, 0)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toEqual([{ kind: 'sets', ids: ['0025'], from: 3, to: 4 }])
       expect(res.syncedEx[0].sets).toBe(4)
@@ -285,7 +285,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3), makeEntry(ex2, 0, { targetOverrides: { sets: 4 } })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'added', ids: ['0026'] })
       expect(res.syncedEx[1].sets).toBe(4)
@@ -309,7 +309,7 @@ describe('diffRoutineWithSession', () => {
           ],
         }],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.syncedEx[0].mode).toBe('time')
       expect(res.syncedEx[0].sec).toBe(60)
       expect(res.syncedEx[0].prog).toBe('double')
@@ -326,7 +326,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { notes: 'Seat height 5, pin 8' })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'noteUpdated', ids: ['0025'] })
       expect(res.syncedEx[0].notes).toBe('Seat height 5, pin 8')
@@ -339,7 +339,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { notes: 'Seat height 5' })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'noteUpdated', ids: ['0025'] })
       expect(res.syncedEx[0].notes).toBe('Seat height 5')
@@ -352,7 +352,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { notes: undefined })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'noteRemoved', ids: ['0025'] })
       expect(res.syncedEx[0].notes).toBeUndefined()
@@ -365,7 +365,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { notes: '    ' })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'noteRemoved', ids: ['0025'] })
       expect(res.syncedEx[0].notes).toBeUndefined()
@@ -378,7 +378,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { notes: '  Seat height 5  ' })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
       expect(res.syncedEx[0].notes).toBe('Seat height 5')
@@ -391,7 +391,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3)],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
       expect(res.syncedEx[0].notes).toBeUndefined()
@@ -407,7 +407,7 @@ describe('diffRoutineWithSession', () => {
           makeEntry(ex2, 3, { notes: 'Incline bench at 30°' }),
         ],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'added', ids: ['0026'] })
       expect(res.changes.filter(c => c.kind === 'noteUpdated' || c.kind === 'noteRemoved')).toHaveLength(0)
@@ -423,7 +423,7 @@ describe('diffRoutineWithSession', () => {
         routineId: 'r1',
         entries: [makeEntry(ex1, 3, { notes: `  ${longNote}  ` })],
       }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.syncedEx[0].notes).toHaveLength(500)
       expect(res.syncedEx[0].notes).toBe('A'.repeat(500))
@@ -447,7 +447,7 @@ describe('diffRoutineWithSession', () => {
           makeEntry(ex1, 3, { notes: 'Close-grip bench cue' }),
         ],
       }
-      const resUnchanged = diffRoutineWithSession(routine, unchangedSession)
+      const resUnchanged = diffRoutineWithWorkout(routine, unchangedSession)
       expect(resUnchanged.hasDiff).toBe(false)
       expect(resUnchanged.changes).toEqual([])
 
@@ -459,7 +459,7 @@ describe('diffRoutineWithSession', () => {
           makeEntry(ex1, 3, { notes: 'Close-grip bench cue (elbows tucked)' }),
         ],
       }
-      const resModified = diffRoutineWithSession(routine, modifiedSecondSession)
+      const resModified = diffRoutineWithWorkout(routine, modifiedSecondSession)
       expect(resModified.hasDiff).toBe(true)
       expect(resModified.changes).toEqual([{ kind: 'noteUpdated', ids: ['0025'] }])
       expect(resModified.syncedEx[0].notes).toBe('Flat bench cue')
@@ -473,7 +473,7 @@ describe('diffRoutineWithSession', () => {
           makeEntry(ex1, 3, { notes: 'Close-grip bench cue' }),
         ],
       }
-      const resCleared = diffRoutineWithSession(routine, clearedFirstSession)
+      const resCleared = diffRoutineWithWorkout(routine, clearedFirstSession)
       expect(resCleared.hasDiff).toBe(true)
       expect(resCleared.changes).toEqual([{ kind: 'noteRemoved', ids: ['0025'] }])
       expect(resCleared.syncedEx[0].notes).toBeUndefined()
@@ -484,7 +484,7 @@ describe('diffRoutineWithSession', () => {
     it('keeps each exercise\'s Rest duration, and adds none where it had none, without reporting a change', () => {
       const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1, rest: 180 }, { ...ex2 }] }
       const session = { id: 's1', routineId: 'r1', entries: [makeEntry({ ...ex1, rest: 180 }, 3), makeEntry(ex2, 3)] }
-      const res = diffRoutineWithSession(routine, session)
+      const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.syncedEx[0].rest).toBe(180)
       expect(res.syncedEx[1]).not.toHaveProperty('rest')
@@ -494,7 +494,7 @@ describe('diffRoutineWithSession', () => {
       const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1, rest: 180 }] }
       const session = { id: 's1', routineId: 'r1', entries: [makeEntry({ ...ex3, rest: 90 }, 3)] }
       const S = { routines: [routine] }
-      expect(syncRoutineFromSession(S, 'r1', diffRoutineWithSession(routine, session).syncedEx)).toBe(true)
+      expect(syncRoutineFromWorkout(S, 'r1', diffRoutineWithWorkout(routine, session).syncedEx)).toBe(true)
       expect(S.routines[0].ex[0]).toMatchObject({ id: ex3.id, rest: 90 })
     })
   })

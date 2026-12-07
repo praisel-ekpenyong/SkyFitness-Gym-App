@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   evaluateSetMilestone,
-  evaluateSessionProgression,
-  sessionProgressionItems
+  evaluateWorkoutProgression,
+  workoutProgressionItems
 } from './progression.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { sanitizeUnit } from './units.js'
@@ -48,7 +48,7 @@ const summary = (entry, state = { unit: 'kg', workouts: [] }) => {
     cur: 0, entries: [entry]
   }
   const reading = readProspectivePrescription(active, state)
-  return evaluateSessionProgression(entry, state, reading.items[0])
+  return evaluateWorkoutProgression(entry, state, reading.items[0])
 }
 
 describe('evaluateSetMilestone', () => {
@@ -1030,7 +1030,7 @@ describe('evaluateSetMilestone', () => {
   })
 })
 
-describe('evaluateSessionProgression and sessionProgressionItems', () => {
+describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
   const baseState = {
     unit: 'kg',
     workouts: [],
@@ -1052,12 +1052,12 @@ describe('evaluateSessionProgression and sessionProgressionItems', () => {
       target: { sets: 3, reps: 5, weight: 60, prog: 'linear' },
       sets: [{ w: 60, r: 5, done: true }]
     }
-    expect(() => evaluateSessionProgression(entry, baseState))
-      .toThrow(/evaluateSessionProgression requires a Prospective Prescription reading/)
+    expect(() => evaluateWorkoutProgression(entry, baseState))
+      .toThrow(/evaluateWorkoutProgression requires a Prospective Prescription reading/)
 
     const workout = { id: 'w-legacy', routineId: 'r-push', entries: [entry] }
-    expect(() => sessionProgressionItems(workout, baseState))
-      .toThrow(/sessionProgressionItems requires a Prospective Prescription reading/)
+    expect(() => workoutProgressionItems(workout, baseState))
+      .toThrow(/workoutProgressionItems requires a Prospective Prescription reading/)
   })
 
   it('evaluates linear progression load increase with advance indicator and formatted delta', () => {
@@ -1353,7 +1353,7 @@ describe('evaluateSessionProgression and sessionProgressionItems', () => {
     expect(summary(entry, baseState)).toBeNull()
   })
 
-  it('sessionProgressionItems maps all trained exercises in a completed workout', () => {
+  it('workoutProgressionItems maps all trained exercises in a completed workout', () => {
     const workout = {
       id: 'w-complete',
       routineId: 'r-push',
@@ -1394,7 +1394,7 @@ describe('evaluateSessionProgression and sessionProgressionItems', () => {
       cur: 0, entries: workout.entries
     }
     const reading = readProspectivePrescription(active, baseState)
-    const items = sessionProgressionItems(workout, baseState, reading.items)
+    const items = workoutProgressionItems(workout, baseState, reading.items)
     expect(items.length).toBe(2)
     expect(items[0].id).toBe('0025')
     expect(items[0].label).toBe('60 kg → 62.5 kg (+2.5 kg)')

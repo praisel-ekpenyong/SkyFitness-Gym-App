@@ -13,9 +13,9 @@ import { workoutTimestamp } from './dates.js'
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 
 /**
- * @typedef {{ workout: Workout, sets: SetRow[], target: Target | Partial<Target> | null, unit: Unit | null }} RawSessionSlot
- * @typedef {{ any: RawSessionSlot | null, byRoutine: Map<string, RawSessionSlot>, latest: Workout | null }} ExSessionSlots
- * @typedef {{ d: string, sets: SetRow[], target: Partial<Target> | null }} PublicSession
+ * @typedef {{ workout: Workout, sets: SetRow[], target: Target | Partial<Target> | null, unit: Unit | null }} RawWorkoutSlot
+ * @typedef {{ any: RawWorkoutSlot | null, byRoutine: Map<string, RawWorkoutSlot>, latest: Workout | null }} ExWorkoutSlots
+ * @typedef {{ d: string, sets: SetRow[], target: Partial<Target> | null }} PublicWorkout
  * @typedef {{ load: number, loadSet: SetRow | null, est: number, estSet: { set: SetRow, w: number } | null }} ExWorkoutSummary
  * @typedef {{ pos: number, d: string, start: number, load: number, est: number }} TimelinePoint
  * @typedef {{ load: number, est: number, seen: boolean }} RunningBest
@@ -150,8 +150,8 @@ export function metric(S, workout, entry) {
   return roundedOrZero(top)
 }
 
-/** @type {WeakMap<Workout[], Map<string, ExSessionSlots>>} */
-const sessionIndexes = new WeakMap()
+/** @type {WeakMap<Workout[], Map<string, ExWorkoutSlots>>} */
+const workoutIndexes = new WeakMap()
 
 /** @param {SetRow | null | undefined} set @returns {boolean} */
 const isPerformedWork = set => !!set?.done && !isWarmupRow(set)
@@ -176,29 +176,29 @@ const isLater = (a, b) => {
  * first such Entry's Target and unit. Null when none was performed.
  * @param {Workout} workout
  * @param {Entry[]} entries
- * @returns {RawSessionSlot | null}
+ * @returns {RawWorkoutSlot | null}
  */
-function sessionOf(workout, entries) {
-  /** @type {RawSessionSlot | null} */
-  let session = null
+function slotOf(workout, entries) {
+  /** @type {RawWorkoutSlot | null} */
+  let slot = null
   for (const entry of entries) {
     const sets = Array.isArray(entry?.sets) ? entry.sets.filter(isPerformedWork) : []
     if (!sets.length) continue
-    if (session) session.sets.push(...sets)
-    else session = { workout, sets, target: entry.target || null, unit: entryUnit(entry, workout, null) }
+    if (slot) slot.sets.push(...sets)
+    else slot = { workout, sets, target: entry.target || null, unit: entryUnit(entry, workout, null) }
   }
-  return session
+  return slot
 }
 
-/** @param {RawSessionSlot | null | undefined} current @param {RawSessionSlot} session @returns {RawSessionSlot} */
-const keepLater = (current, session) => (isLater(session.workout, current?.workout) ? session : (current ?? session))
+/** @param {RawWorkoutSlot | null | undefined} current @param {RawWorkoutSlot} slot @returns {RawWorkoutSlot} */
+const keepLater = (current, slot) => (isLater(slot.workout, current?.workout) ? slot : (current ?? slot))
 
-/** @param {Workout[]} workouts @returns {Map<string, ExSessionSlots>} */
-function sessionIndexFor(workouts) {
-  let index = sessionIndexes.get(workouts)
+/** @param {Workout[]} workouts @returns {Map<string, ExWorkoutSlots>} */
+function workoutIndexFor(workouts) {
+  let index = workoutIndexes.get(workouts)
   if (!index) {
     index = new Map()
-    sessionIndexes.set(workouts, index)
+    workoutIndexes.set(workouts, index)
     for (const workout of workouts) {
       /** @type {Map<string, Entry[]>} */
       const byEx = new Map()
@@ -209,13 +209,13 @@ function sessionIndexFor(workouts) {
         else byEx.set(entry.id, [entry])
       }
       for (const [exId, entries] of byEx) {
-        const session = sessionOf(workout, entries)
-        if (!session) continue
+        const slot = slotOf(workout, entries)
+        if (!slot) continue
         let slots = index.get(exId)
         if (!slots) index.set(exId, slots = { any: null, byRoutine: new Map(), latest: null })
         if (isLater(workout, slots.latest)) slots.latest = workout
-        slots.any = keepLater(slots.any, session)
-        if (workout.routineId != null) slots.byRoutine.set(workout.routineId, keepLater(slots.byRoutine.get(workout.routineId), session))
+        slots.any = keepLater(slots.any, slot)
+        if (workout.routineId != null) slots.byRoutine.set(workout.routineId, keepLater(slots.byRoutine.get(workout.routineId), slot))
       }
     }
   }
@@ -225,16 +225,16 @@ function sessionIndexFor(workouts) {
 /**
  * A session read in the Profile unit: Sets and Target are converted from their stamp (ADR 0031).
  * Rows already in the unit are returned as stored.
- * @param {RawSessionSlot | null | undefined} session
+ * @param {RawWorkoutSlot | null | undefined} slot
  * @param {Unit} unit
- * @returns {PublicSession | null}
+ * @returns {PublicWorkout | null}
  */
-function publicSession(session, unit) {
-  if (!session) return null
-  const from = session.unit ?? unit
-  const read = session.sets.map(set => setIn(set, from, unit))
-  const sets = read.every((set, i) => set === session.sets[i]) ? session.sets : read
-  return { d: session.workout.d, sets, target: targetIn(session.target, from, unit) }
+function publicWorkout(slot, unit) {
+  if (!slot) return null
+  const from = slot.unit ?? unit
+  const read = slot.sets.map(set => setIn(set, from, unit))
+  const sets = read.every((set, i) => set === slot.sets[i]) ? slot.sets : read
+  return { d: slot.workout.d, sets, target: targetIn(slot.target, from, unit) }
 }
 
 /**
@@ -244,12 +244,12 @@ function publicSession(session, unit) {
  * Null when never performed.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
- * @returns {PublicSession | null}
+ * @returns {PublicWorkout | null}
  */
-export function lastSession(S, exId) {
+export function lastExerciseWorkout(S, exId) {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
-  return publicSession(sessionIndexFor(workouts).get(exId)?.any, profileUnit(S))
+  return publicWorkout(workoutIndexFor(workouts).get(exId)?.any, profileUnit(S))
 }
 
 /**
@@ -257,37 +257,37 @@ export function lastSession(S, exId) {
  * @param {Workout[]} workouts
  * @param {string | null | undefined} routineId
  * @param {(workout: Workout) => Entry[]} pick
- * @returns {RawSessionSlot | null}
+ * @returns {RawWorkoutSlot | null}
  */
-function pickedSession(workouts, routineId, pick) {
-  /** @type {RawSessionSlot | null} */
+function pickedWorkout(workouts, routineId, pick) {
+  /** @type {RawWorkoutSlot | null} */
   let found = null
   for (const workout of workouts) {
     if (!workout || (routineId && workout.routineId !== routineId)) continue
-    const session = sessionOf(workout, pick(workout))
-    if (session) found = keepLater(found, session)
+    const slot = slotOf(workout, pick(workout))
+    if (slot) found = keepLater(found, slot)
   }
   return found
 }
 
 /**
  * Last session within one Routine. Strict: null when that Routine never held the exercise.
- * Without `pick`, no routineId means lastSession. With `pick`, only the Entries it chooses from each
+ * Without `pick`, no routineId means lastExerciseWorkout. With `pick`, only the Entries it chooses from each
  * Workout count, in every Workout when there is no routineId; a Workout it chooses nothing performed
  * from is passed over.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @param {string | null | undefined} routineId
  * @param {(workout: Workout) => Entry[]} [pick] - Entries of `exId` to read from a Workout.
- * @returns {PublicSession | null}
+ * @returns {PublicWorkout | null}
  */
-export function lastSessionInRoutine(S, exId, routineId, pick) {
+export function lastExerciseWorkoutInRoutine(S, exId, routineId, pick) {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
   const unit = profileUnit(S)
-  if (pick) return publicSession(pickedSession(workouts, routineId, pick), unit)
-  if (!routineId) return lastSession(S, exId)
-  return publicSession(sessionIndexFor(workouts).get(exId)?.byRoutine.get(routineId), unit)
+  if (pick) return publicWorkout(pickedWorkout(workouts, routineId, pick), unit)
+  if (!routineId) return lastExerciseWorkout(S, exId)
+  return publicWorkout(workoutIndexFor(workouts).get(exId)?.byRoutine.get(routineId), unit)
 }
 
 /**
@@ -299,7 +299,7 @@ export function lastSessionInRoutine(S, exId, routineId, pick) {
 export function latestWorkSetAt(S, exId) {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
-  const workout = sessionIndexFor(workouts).get(exId)?.latest
+  const workout = workoutIndexFor(workouts).get(exId)?.latest
   if (!workout) return null
   const ts = workoutTimestamp(workout)
   return Number.isFinite(ts) ? ts : null

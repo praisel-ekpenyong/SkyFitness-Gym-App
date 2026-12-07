@@ -13,7 +13,7 @@ import { DAY_MS } from '../dates.js'
 /** @typedef {import('../types.js').Entry} Entry */
 /** @typedef {import('../types.js').Workout} Workout */
 /** @typedef {import('../active-act.js').ActiveCommand} ActiveCommand */
-/** @typedef {{ w: number, e1rm: number, bw?: boolean }} LifterSeed */
+/** @typedef {{ w: number, e1rm: number, bodyweight?: boolean }} LifterSeed */
 /**
  * @typedef {{
  *   setsFactor?: number,
@@ -38,7 +38,7 @@ const BODYWEIGHT = 75
  * @type {Record<string, LifterSeed>}
  */
 const LIFTER = {
-  '0025': { w: 70, e1rm: 90 }, '0652': { w: 2.5, e1rm: 20, bw: true }, '0238': { w: 20, e1rm: 34 },
+  '0025': { w: 70, e1rm: 90 }, '0652': { w: 2.5, e1rm: 20, bodyweight: true }, '0238': { w: 20, e1rm: 34 },
   '0179': { w: 15, e1rm: 26 }, '0861': { w: 70, e1rm: 100 }, '0178': { w: 10, e1rm: 17 },
   '0194': { w: 20, e1rm: 34 }, '0043': { w: 60, e1rm: 100 }, '0085': { w: 60, e1rm: 110 },
   '0410': { w: 16, e1rm: 34 }, '0409': { w: 20, e1rm: 40 }, '0175': { w: 30, e1rm: 50 },
@@ -150,8 +150,8 @@ export function generateHistory({ start = '2026-09-07', weeks = 8, day = () => (
       entry.sets = entry.sets.filter(s => !isWorkSet(s) || kept++ < keep).map((s, k) => {
         if (!isWorkSet(s)) return s
         const w = Math.min(cap, (s.w ?? 0) > 0 ? (s.w ?? 0) : p.w)
-        const load = p.bw ? w + BODYWEIGHT : w
-        const max = p.bw ? (e1rm + BODYWEIGHT) : e1rm
+        const load = p.bodyweight ? w + BODYWEIGHT : w
+        const max = p.bodyweight ? (e1rm + BODYWEIGHT) : e1rm
         const fresh = capacity(max, load) - k
         const asked = Math.round((linear ? (s.r ?? 0) : top) / side)
         const perSide = Math.max(1, Math.min(asked, fresh - 1))

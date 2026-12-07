@@ -101,7 +101,7 @@ function unpackEntry(entry) {
  * @param {Catalogue} catalogue - The exercises the id is looked up in.
  * @returns {boolean} Explicit bodyweight flag when present, else the catalogue bodyweight default.
  */
-export const isBw = (cfg, catalogue) =>
+export const isBodyweight = (cfg, catalogue) =>
   (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : catalogue.isBodyweight(cfg && cfg.id))
 /**
  * Report whether an exercise is logged per side.
@@ -368,13 +368,13 @@ export function removeRowAt(rows, i) {
 export function columnsFor(entry, catalogue, { unit, effort }) {
   const mode = plannedMode(entry, catalogue)
   const cfg = { ...(entry.target || {}), id: entry.id }
-  const bw = mode !== 'cardio' && isBw(cfg, catalogue)
-  const added = bw && entry.sets.some(s => (s.w ?? 0) > 0)
+  const bodyweight = mode !== 'cardio' && isBodyweight(cfg, catalogue)
+  const added = bodyweight && entry.sets.some(s => (s.w ?? 0) > 0)
   /** @type {RowColumn} */
-  const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bw ? t('Added ({0})', unit) : t('Weight ({0})', unit), unit }
+  const loadCol = { f: 'w', step: WEIGHT_NUDGE, dec: true, hd: bodyweight ? t('Added ({0})', unit) : t('Weight ({0})', unit), unit }
   /** @type {RowColumn} */
   const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps'), unit: t('reps') }
-  const loadless = bw && !added
+  const loadless = bodyweight && !added
   if (mode === 'cardio') {
     return {
       col1: { f: 'min', step: 1, dec: false, hd: t('Duration (min)'), unit: t('min') },

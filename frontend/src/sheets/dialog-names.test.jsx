@@ -7,7 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.js'
-import { bwSheet, goalSheet } from './bodyweight.jsx'
+import { weighInSheet, goalSheet } from './bodyweight.jsx'
 import { dayOverrideSheet, dayAssignSheet } from './schedule.jsx'
 import { glyphPicker } from './routine.jsx'
 import { planToolsSheet } from './plan-tools.jsx'
@@ -38,8 +38,8 @@ const activeWorkout = () => useStore.getState().update(s => {
 const sheetOf = Component => () => useUI.getState().openSheet(close => <Component close={close} />)
 
 const OPENERS = {
-  bwSheet: { renders: 'BwSheet', open: () => bwSheet() },
-  requiredBwSheet: { renders: 'BwSheet', open: () => bwSheet({ required: true }) },
+  weighInSheet: { renders: 'WeighInSheet', open: () => weighInSheet() },
+  requiredWeighInSheet: { renders: 'WeighInSheet', open: () => weighInSheet({ required: true }) },
   goalSheet: { renders: 'GoalSheet', open: goalSheet },
   dayOverrideSheet: { renders: 'DayOverride', open: () => dayOverrideSheet('2026-02-16') },
   dayAssignSheet: { renders: 'DayAssign', open: () => dayAssignSheet(1) },

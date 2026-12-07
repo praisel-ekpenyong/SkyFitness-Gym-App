@@ -56,8 +56,8 @@ What the inventory found:
   them, and every Body-weight log reading now honours the stamp, through `weighIns(S)` in `lib/bodyweight.js`
   (Home, the weigh-in sheet, Stats, strength levels) or the stamp directly (the body weight in kg).
 - **The Active workout has a stamp, but nothing reads it.** Decision 4.
-- **Some history readings skipped the stamp:** last session (`lastSession`, which seeds the next Workout's rows and
-  shows "Last time"), the Prescription and Target fallbacks in `sessionsFor`, the Session body weight in strength
+- **Some history readings skipped the stamp:** last session (`lastExerciseWorkout`, which seeds the next Workout's rows and
+  shows "Last time"), the Prescription and Target fallbacks in `workoutsFor`, the Session body weight in strength
   levels and on the Workout detail sheet, and the set labels on the Workout detail sheet and in Stats' exercise
   sessions. They now read in `S.unit` (`setIn`, `targetIn` and `sessionBodyweight`).
 - **The hypertrophy plan writes `inc: 2.5` whatever the unit**, meaning kg. In a lb Profile it loads as a 2.5 lb step.

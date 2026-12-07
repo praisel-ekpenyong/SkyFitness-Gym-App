@@ -1,5 +1,5 @@
 import { catalogueOf } from './catalogue.js'
-import { repStep, isBw } from './set-row.js'
+import { repStep, isBodyweight } from './set-row.js'
 import {
   plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
   workSets, doneWorkSets, hasWorkSet,
@@ -42,7 +42,7 @@ import { prescriptionRecordOf } from './prescription-record.js'
  *   d?: string,
  *   target?: Partial<Target> | null,
  *   prescriptionRecord?: PrescriptionRecord | Prescription | null,
- * }} SessionReading
+ * }} WorkoutReading
  */
 
 /**
@@ -182,16 +182,16 @@ function deloadIfStalled(cur, step, noProgress, deloadAt) {
 const positive = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
 /**
- * @param {Pick<SessionReading, 'mode' | 'target'>} session
+ * @param {Pick<WorkoutReading, 'mode' | 'target'>} reading
  * @param {Partial<Target>} cfg
  * @param {LoggingMode} mode
  * @param {Catalogue} catalogue
  * @returns {boolean}
  */
-function inStream(session, cfg, mode, catalogue) {
-  if (session.mode !== mode) return false
-  const target = session.target || {}
-  const bodyweight = mode === 'reps' && isBw(cfg, catalogue) && (cfg.weight === 0 || cfg.weight == null)
+function inStream(reading, cfg, mode, catalogue) {
+  if (reading.mode !== mode) return false
+  const target = reading.target || {}
+  const bodyweight = mode === 'reps' && isBodyweight(cfg, catalogue) && (cfg.weight === 0 || cfg.weight == null)
   if (!bodyweight) {
     const wantTop = positive(mode === 'time' ? cfg.sec : cfg.reps)
     const haveTop = positive(mode === 'time' ? target.sec : target.reps)
@@ -203,56 +203,56 @@ function inStream(session, cfg, mode, catalogue) {
   return true
 }
 
-/** @param {SessionReading} session @param {number | undefined} fallback @returns {number} */
-const loadOf = (session, fallback) => {
-  const w = session.weight ?? session.prescriptionRecord?.weight ?? session.target?.weight
+/** @param {WorkoutReading} reading @param {number | undefined} fallback @returns {number} */
+const loadOf = (reading, fallback) => {
+  const w = reading.weight ?? reading.prescriptionRecord?.weight ?? reading.target?.weight
   return typeof w === 'number' && Number.isFinite(w) ? w : (typeof fallback === 'number' && Number.isFinite(fallback) ? fallback : 0)
 }
 
-/** @param {SessionReading[]} sessions @returns {number} */
-function afterLastDeload(sessions) {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    if (sessions[i].prescriptionRecord?.kind === 'deload') return i + 1
+/** @param {WorkoutReading[]} readings @returns {number} */
+function afterLastDeload(readings) {
+  for (let i = readings.length - 1; i >= 0; i--) {
+    if (readings[i].prescriptionRecord?.kind === 'deload') return i + 1
   }
   return 0
 }
 
 /**
- * @param {SessionReading[]} sessions
- * @param {(s: SessionReading) => number} valueOf
+ * @param {WorkoutReading[]} readings
+ * @param {(s: WorkoutReading) => number} valueOf
  * @returns {number}
  */
-function runStart(sessions, valueOf) {
-  if (!sessions.length) return 0
-  const value = valueOf(sessions[sessions.length - 1])
-  let start = sessions.length - 1
-  while (start > 0 && valueOf(sessions[start - 1]) === value) start--
+function runStart(readings, valueOf) {
+  if (!readings.length) return 0
+  const value = valueOf(readings[readings.length - 1])
+  let start = readings.length - 1
+  while (start > 0 && valueOf(readings[start - 1]) === value) start--
   return start
 }
 
 /**
- * @param {SessionReading[]} sessions
- * @param {SessionReading} last
+ * @param {WorkoutReading[]} readings
+ * @param {WorkoutReading} last
  * @param {Partial<Target>} cfg
- * @returns {SessionReading[]}
+ * @returns {WorkoutReading[]}
  */
-function linearRun(sessions, last, cfg) {
-  if (!last.prescriptionRecord) return sessions.slice(afterLastDeload(sessions))
-  const start = runStart(sessions, s => loadOf(s, cfg.weight))
-  return sessions.slice(start > 0 ? start + 1 : start)
+function linearRun(readings, last, cfg) {
+  if (!last.prescriptionRecord) return readings.slice(afterLastDeload(readings))
+  const start = runStart(readings, s => loadOf(s, cfg.weight))
+  return readings.slice(start > 0 ? start + 1 : start)
 }
 
 /**
- * @param {SessionReading[]} sessions
+ * @param {WorkoutReading[]} readings
  * @param {number} start
- * @param {(s: SessionReading, prev: SessionReading) => boolean} progressed
+ * @param {(s: WorkoutReading, prev: WorkoutReading) => boolean} progressed
  * @returns {number}
  */
-function noProgressSince(sessions, start, progressed) {
+function noProgressSince(readings, start, progressed) {
   let n = 0
-  for (let i = sessions.length - 1; i > start; i--) {
-    const s = sessions[i]
-    const prev = sessions[i - 1]
+  for (let i = readings.length - 1; i > start; i--) {
+    const s = readings[i]
+    const prev = readings[i - 1]
     if (progressed(s, prev)) break
     n++
   }
@@ -263,20 +263,20 @@ function noProgressSince(sessions, start, progressed) {
 const aimUp = (range, low) => Math.min(range.top, Math.max(range.bottom, (low || 0) + range.step))
 
 /**
- * @param {SessionReading[]} sessions
+ * @param {WorkoutReading[]} readings
  * @param {number} start
  * @param {{ top: number, bottom: number, step: number }} range
  * @returns {number}
  */
-function doubleNoProgress(sessions, start, range) {
-  return noProgressSince(sessions, start, (s, prev) => {
+function doubleNoProgress(readings, start, range) {
+  return noProgressSince(readings, start, (s, prev) => {
     const aim = aimUp(range, prev.low)
     return s.ok || (s.enough && s.low >= aim)
   })
 }
 
 /**
- * What a Prescription asks, as a SessionReading carries it or `prescribedOf` reads it off an Entry.
+ * What a Prescription asks, as a WorkoutReading carries it or `prescribedOf` reads it off an Entry.
  * @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, goal?: number }} Prescribed
  */
 
@@ -291,8 +291,8 @@ function prescribedSeconds(prescribed) {
 }
 
 /**
- * The Prescription's rep target for an Entry or a SessionReading: the Prescription record's reps,
- * then the goal (a SessionReading's `goal`, else the Target's reps), then the config's reps.
+ * The Prescription's rep target for an Entry or a WorkoutReading: the Prescription record's reps,
+ * then the goal (a WorkoutReading's `goal`, else the Target's reps), then the config's reps.
  * The Milestone cue judges against it too, so the two never disagree (ADR 0018).
  * @param {Prescribed} prescribed
  * @param {Partial<Target>} cfg
@@ -302,34 +302,34 @@ function prescribedReps(prescribed, cfg) {
   return positive(prescribed.prescriptionRecord?.reps) ?? positive(prescribed.goal) ?? positive(prescribed.target?.reps) ?? positive(cfg.reps) ?? 0
 }
 
-/** @param {SessionReading} session @param {Partial<Target>} cfg @returns {number} */
-function sessionSeconds(session, cfg) {
-  return prescribedSeconds(session) ?? positive(cfg.sec) ?? MIN_TIME_SEC
+/** @param {WorkoutReading} reading @param {Partial<Target>} cfg @returns {number} */
+function workoutSeconds(reading, cfg) {
+  return prescribedSeconds(reading) ?? positive(cfg.sec) ?? MIN_TIME_SEC
 }
 
-/** @param {SessionReading} session @returns {number} */
-function weakestPerformed(session) {
-  const held = (session.held || []).filter(v => v > 0)
+/** @param {WorkoutReading} reading @returns {number} */
+function weakestPerformed(reading) {
+  const held = (reading.held || []).filter(v => v > 0)
   return held.length ? Math.min(...held) : 0
 }
 
-/** @param {SessionReading} session @param {Partial<Target>} cfg @param {number} inc @returns {number} */
-function timeAim(session, cfg, inc) {
-  const working = sessionSeconds(session, cfg)
-  const weak = weakestPerformed(session)
+/** @param {WorkoutReading} reading @param {Partial<Target>} cfg @param {number} inc @returns {number} */
+function timeAim(reading, cfg, inc) {
+  const working = workoutSeconds(reading, cfg)
+  const weak = weakestPerformed(reading)
   return clampTimeSec(weak > 0 ? Math.min(working, weak + inc) : working)
 }
 
-/** @param {SessionReading} session @param {Partial<Target>} cfg @returns {boolean} */
-function timeHit(session, cfg) {
-  const working = sessionSeconds(session, cfg)
-  const held = session.held || []
-  return session.goal > 0 && !!session.enough && held.length > 0 && held.every(h => h >= working)
+/** @param {WorkoutReading} reading @param {Partial<Target>} cfg @returns {boolean} */
+function timeHit(reading, cfg) {
+  const working = workoutSeconds(reading, cfg)
+  const held = reading.held || []
+  return reading.goal > 0 && !!reading.enough && held.length > 0 && held.every(h => h >= working)
 }
 
-/** @param {SessionReading[]} sessions @param {number} start @param {Partial<Target>} cfg @param {number} inc @returns {number} */
-function timeNoProgress(sessions, start, cfg, inc) {
-  return noProgressSince(sessions, start, (s, prev) => {
+/** @param {WorkoutReading[]} readings @param {number} start @param {Partial<Target>} cfg @param {number} inc @returns {number} */
+function timeNoProgress(readings, start, cfg, inc) {
+  return noProgressSince(readings, start, (s, prev) => {
     const aim = timeAim(prev, cfg, inc)
     return s.enough && s.low > 0 && s.low >= aim
   })
@@ -347,9 +347,9 @@ function plannedSetCount(prescribed, target, fallbackCount) {
  * @param {Workout | ActiveWorkout | Unit | null} workout
  * @param {Unit} targetUnit
  * @param {Catalogue} catalogue - The exercises the Entry's id is looked up in.
- * @returns {SessionReading}
+ * @returns {WorkoutReading}
  */
-export function readSession(entry, fallback, workout, targetUnit, catalogue) {
+export function readWorkout(entry, fallback, workout, targetUnit, catalogue) {
   const target = (entry && entry.target) || fallback || {}
   const mode = plannedMode({ ...target, id: entry?.id }, catalogue)
   /** @type {Workout | ActiveWorkout | null} */
@@ -435,8 +435,8 @@ function pickForSlot(logged, wanted, mine) {
  */
 function candidateOf(entry, workout, cfg, unit, catalogue) {
   const target = targetIn(entry.target || null, entryUnit(entry, workout, unit), unit)
-  const session = { mode: plannedMode({ ...(entry.target || cfg), id: entry.id }, catalogue), target }
-  return { entry, weight: target?.weight ?? 0, matches: inStream(session, cfg, plannedMode(cfg, catalogue), catalogue) }
+  const reading = { mode: plannedMode({ ...(entry.target || cfg), id: entry.id }, catalogue), target }
+  return { entry, weight: target?.weight ?? 0, matches: inStream(reading, cfg, plannedMode(cfg, catalogue), catalogue) }
 }
 
 /** @param {Workout} workout @param {string | undefined} exId @returns {Entry[]} */
@@ -583,10 +583,10 @@ function entryForSlot(workout, exId, cfg, slot, unit, catalogue) {
  * @param {string} exId
  * @param {Partial<Target> | null | undefined} fallback
  * @param {Slot} [slot] - Which of the exercise's slots is read; without it, the only one.
- * @returns {SessionReading[]}
+ * @returns {WorkoutReading[]}
  */
-export function sessionsFor(S, exId, fallback, slot) {
-  /** @type {SessionReading[]} */
+export function workoutsFor(S, exId, fallback, slot) {
+  /** @type {WorkoutReading[]} */
   const out = []
   const targetUnit = profileUnit(S)
   const catalogue = catalogueOf(S.customEx)
@@ -596,7 +596,7 @@ export function sessionsFor(S, exId, fallback, slot) {
       const from = entryUnit(entry, w, targetUnit)
       out.push({
         d: w.d,
-        ...readSession(entry, fallback, w, targetUnit, catalogue),
+        ...readWorkout(entry, fallback, w, targetUnit, catalogue),
         target: targetIn(entry.target || null, from, targetUnit),
         prescriptionRecord: prescriptionRecordIn(prescriptionRecordOf(entry), from, targetUnit),
       })
@@ -605,17 +605,17 @@ export function sessionsFor(S, exId, fallback, slot) {
   return out
 }
 
-/** @param {SessionReading[]} sessions @returns {number} */
-export function stallCount(sessions) {
+/** @param {WorkoutReading[]} readings @returns {number} */
+export function stallCount(readings) {
   let n = 0
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    if (sessions[i].ok) break
+  for (let i = readings.length - 1; i >= 0; i--) {
+    if (readings[i].ok) break
     n++
   }
   return n
 }
 
-/** @param {SessionReading} last @param {Partial<Target>} cfg @returns {number} */
+/** @param {WorkoutReading} last @param {Partial<Target>} cfg @returns {number} */
 function workingLoad(last, cfg) {
   return last.weight ?? last.prescriptionRecord?.weight ?? cfg.weight ?? 0
 }
@@ -629,22 +629,22 @@ function workingLoad(last, cfg) {
 export const defaultBottomReps = top => top - 2
 
 /**
- * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, sessions: SessionReading[], last: SessionReading, deloadAt: number }} args
+ * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number }} args
  * @returns {Judgement}
  */
-function timePrescription({ policy, cfg, inc, sessions, last, deloadAt }) {
+function timePrescription({ policy, cfg, inc, readings, last, deloadAt }) {
   if (timeHit(last, cfg)) {
-    const base = Math.max(sessionSeconds(last, cfg), weakestPerformed(last))
+    const base = Math.max(workoutSeconds(last, cfg), weakestPerformed(last))
     const sec = round1(base + inc)
     return judgement({ policy, kind: 'up', sec, why: ['Held every set for the full time — target up by {0}s.', inc] }, { step: round1(sec - base) })
   }
-  const prev = sessions.length >= 2 ? sessions[sessions.length - 2] : null
+  const prev = readings.length >= 2 ? readings[readings.length - 2] : null
   /** @param {number} sec */
   const progressTo = sec => (prev ? Math.max(0, sec - timeAim(prev, cfg, inc)) : 0)
-  const start = runStart(sessions, s => sessionSeconds(s, cfg))
-  const noProgress = timeNoProgress(sessions, start, cfg, inc)
+  const start = runStart(readings, s => workoutSeconds(s, cfg))
+  const noProgress = timeNoProgress(readings, start, cfg, inc)
   const weak = weakestPerformed(last)
-  const base = weak > 0 ? weak : sessionSeconds(last, cfg)
+  const base = weak > 0 ? weak : workoutSeconds(last, cfg)
   const stalled = deloadIfStalled(base, 5, noProgress, deloadAt)
   if (stalled?.tag === 'hold') {
     const sec = Math.max(MIN_TIME_SEC, clampTimeSec(base))
@@ -658,7 +658,7 @@ function timePrescription({ policy, cfg, inc, sessions, last, deloadAt }) {
 }
 
 /**
- * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, last: SessionReading }} args
+ * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, last: WorkoutReading }} args
  * @returns {Judgement}
  */
 function loadlessPrescription({ policy, cfg, last }) {
@@ -682,42 +682,42 @@ function loadlessPrescription({ policy, cfg, last }) {
   return judgement({ policy, kind: 'up', weight: 0, reps: next, ...carrySets, why: ['Bodyweight — every rep last time, so go for {0} this time.', next] })
 }
 
-/** @param {SessionReading} session @param {number} bottom @returns {boolean} */
-const belowRange = (session, bottom) => !!session.firstPerformed && (session.reps?.[0] || 0) < bottom
+/** @param {WorkoutReading} reading @param {number} bottom @returns {boolean} */
+const belowRange = (reading, bottom) => !!reading.firstPerformed && (reading.reps?.[0] || 0) < bottom
 
 /**
  * A Drop from a heavier Run back to this weight, where the Run before it ended in a Hit (ADR 0033).
- * @param {SessionReading[]} sessions
+ * @param {WorkoutReading[]} readings
  * @param {number} start
- * @param {(s: SessionReading) => number} load
+ * @param {(s: WorkoutReading) => number} load
  * @param {number} bottom
  * @returns {boolean}
  */
-function bouncedBack(sessions, start, load, bottom) {
+function bouncedBack(readings, start, load, bottom) {
   if (start < 2) return false
-  const w = load(sessions[start])
-  if (!belowRange(sessions[start - 1], bottom)) return false
-  const above = runStart(sessions.slice(0, start), load)
-  if (above < 1 || !(load(sessions[above]) > w)) return false
-  const before = sessions[above - 1]
+  const w = load(readings[start])
+  if (!belowRange(readings[start - 1], bottom)) return false
+  const above = runStart(readings.slice(0, start), load)
+  if (above < 1 || !(load(readings[above]) > w)) return false
+  const before = readings[above - 1]
   return load(before) === w && !!before.ok
 }
 
 /**
- * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, unit: Unit, sessions: SessionReading[], last: SessionReading, deloadAt: number, w: number }} args
+ * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, unit: Unit, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }} args
  * @returns {Judgement}
  */
-function doublePrescription({ policy, cfg, inc, unit, sessions, last, deloadAt, w }) {
+function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, w }) {
   const top = Math.max(1, positive(cfg.reps) ?? (last.goal || 10))
   const cfgMin = positive(cfg.repsMin)
   const bottom = cfgMin != null ? Math.min(cfgMin, top) : Math.max(1, defaultBottomReps(top))
   const step = repStep(cfg)
   const range = { top, bottom, step }
-  /** @param {SessionReading} s */
+  /** @param {WorkoutReading} s */
   const load = s => loadOf(s, cfg.weight)
-  const start = runStart(sessions, load)
+  const start = runStart(readings, load)
   if (last.ok) {
-    if (bouncedBack(sessions, start, load, bottom) && sessions.slice(start).filter(s => s.ok).length < 2) {
+    if (bouncedBack(readings, start, load, bottom) && readings.slice(start).filter(s => s.ok).length < 2) {
       return judgement({ policy, kind: 'hold', weight: w, reps: top, why: ['Top again: one more time at this weight before adding {0} {1}, since the last jump was too big.', inc, unit] })
     }
     const nextW = round1(w + inc)
@@ -725,11 +725,11 @@ function doublePrescription({ policy, cfg, inc, unit, sessions, last, deloadAt, 
   }
 
   const drop = belowRange(last, bottom)
-  const noProgress = doubleNoProgress(sessions, start, range)
+  const noProgress = doubleNoProgress(readings, start, range)
   if (!drop && noProgress < deloadAt) {
     const aim = aimUp(range, last.low)
     // Rep progress is measured against the previous session only when it was at the same load.
-    const prev = sessions.length >= 2 ? sessions[sessions.length - 2] : null
+    const prev = readings.length >= 2 ? readings[readings.length - 2] : null
     const progress = prev && load(prev) === load(last) ? Math.max(0, aim - aimUp(range, prev.low)) : 0
     return judgement({ policy, kind: 'hold', weight: w, reps: aim, why: ['Same weight — aim for {0} reps this time.', aim] }, { progress })
   }
@@ -754,11 +754,11 @@ function doublePrescription({ policy, cfg, inc, unit, sessions, last, deloadAt, 
 }
 
 /**
- * @param {{ policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, sessions: SessionReading[], last: SessionReading, deloadAt: number, w: number }} args
+ * @param {{ policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }} args
  * @returns {Judgement}
  */
-function linearPrescription({ policy, inc, unit, cfg, sessions, last, deloadAt, w }) {
-  const stalls = stallCount(linearRun(sessions, last, cfg))
+function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w }) {
+  const stalls = stallCount(linearRun(readings, last, cfg))
   if (last.ok) {
     const weight = round1(w + inc)
     return judgement({ policy, kind: 'up', weight, why: ['Every rep last time — {0} {1} more.', inc, unit] }, { step: round1(weight - w) })
@@ -776,11 +776,11 @@ function linearPrescription({ policy, inc, unit, cfg, sessions, last, deloadAt, 
 }
 
 /**
- * @param {{ policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, sessions: SessionReading[], last: SessionReading, deloadAt: number, w: number }} args
+ * @param {{ policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }} args
  * @returns {Judgement}
  */
-function greyskullPrescription({ policy, inc, unit, cfg, sessions, last, deloadAt, w }) {
-  const stalls = stallCount(sessions)
+function greyskullPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w }) {
+  const stalls = stallCount(readings)
   if (last.ok) {
     const dbl = last.goal > 0 && (last.amrap ?? 0) >= last.goal * 2
     const step = dbl ? inc * 2 : inc
@@ -822,9 +822,9 @@ export function judgeNextPrescription(S, cfg, routine, slot) {
   const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit, catalogue))
   if (policy === 'off') return judgement({ policy, kind: 'off' })
 
-  const logged = cfg.id ? sessionsFor(S, cfg.id, cfg, slot) : []
-  const sessions = logged.filter(s => inStream(s, cfg, mode, catalogue))
-  const last = sessions[sessions.length - 1]
+  const logged = cfg.id ? workoutsFor(S, cfg.id, cfg, slot) : []
+  const readings = logged.filter(reading => inStream(reading, cfg, mode, catalogue))
+  const last = readings[readings.length - 1]
   if (!last) {
     const everLogged = (S.workouts || []).some(w => (w.entries || []).some(e => e.id === cfg.id && workSets(e).length))
     const why = everLogged ? 'New target. This session sets the baseline.' : 'Nothing logged yet — this session sets the baseline.'
@@ -832,13 +832,13 @@ export function judgeNextPrescription(S, cfg, routine, slot) {
   }
 
   const deloadAt = DELOAD_AFTER[policy] || 3
-  if (mode === 'time') return timePrescription({ policy, inc, cfg, sessions, last, deloadAt })
+  if (mode === 'time') return timePrescription({ policy, inc, cfg, readings, last, deloadAt })
 
   const w = workingLoad(last, cfg)
   if (w <= 0) return loadlessPrescription({ policy, cfg, last })
-  if (policy === 'double') return doublePrescription({ policy, inc, unit, cfg, sessions, last, deloadAt, w })
-  if (policy === 'greyskull') return greyskullPrescription({ policy, inc, unit, cfg, sessions, last, deloadAt, w })
-  return linearPrescription({ policy, inc, unit, cfg, sessions, last, deloadAt, w })
+  if (policy === 'double') return doublePrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w })
+  if (policy === 'greyskull') return greyskullPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w })
+  return linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w })
 }
 
 /**
@@ -882,7 +882,7 @@ export function applyPrescription(sets, p) {
 /**
  * The part of one Entry's Prospective Prescription reading the Milestone cue reads: the policy's
  * judgement, the unit it is stated in, and the Entry's own session reading.
- * @typedef {Judgement & { unit: Unit, judged: SessionReading, routineId?: string | null }} PolicyReading
+ * @typedef {Judgement & { unit: Unit, judged: WorkoutReading, routineId?: string | null }} PolicyReading
  */
 
 /**
@@ -1104,7 +1104,7 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
   return null
 }
 
-/** @typedef {import('./types.js').ProspectiveReadingLike & { judged: ReturnType<typeof readSession> }} ProspectiveReadingLike */
+/** @typedef {import('./types.js').ProspectiveReadingLike & { judged: ReturnType<typeof readWorkout> }} ProspectiveReadingLike */
 
 /**
  * Evaluate a completed Entry against the one Prospective Prescription reading, returning a
@@ -1116,9 +1116,9 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
  * @param {ProspectiveReadingLike} reading - This Entry's reading from the one seam.
  * @returns {ProgressionDescriptor | null} Progression descriptor or null if no performed work sets.
  */
-export function evaluateSessionProgression(entry, state, reading) {
+export function evaluateWorkoutProgression(entry, state, reading) {
   if (!entry || doneWorkSets(entry).length <= 0) return null
-  if (!reading) throw new TypeError('evaluateSessionProgression requires a Prospective Prescription reading')
+  if (!reading) throw new TypeError('evaluateWorkoutProgression requires a Prospective Prescription reading')
 
   const { prescription: p, cfg, unit, judged } = reading
   const routineId = reading.routineId
@@ -1128,7 +1128,7 @@ export function evaluateSessionProgression(entry, state, reading) {
   const policy = p.policy || policyFor(cfg, routine, plannedMode(cfg, catalogue))
 
   const oldWeight = judged.weight ?? entry.target?.weight ?? 0
-  const isLoadless = (p.weight === 0) || (oldWeight <= 0 && isBw(cfg, catalogue)) || (p.weight == null && isBw(cfg, catalogue))
+  const isLoadless = (p.weight === 0) || (oldWeight <= 0 && isBodyweight(cfg, catalogue)) || (p.weight == null && isBodyweight(cfg, catalogue))
 
   let text = ''
 
@@ -1213,15 +1213,15 @@ export function evaluateSessionProgression(entry, state, reading) {
  * @param {readonly ProspectiveReadingLike[]} items - The shared reading's per-Entry readings of this `workout`: `items[i]` reads `entries[i]`.
  * @returns {Array<ProgressionDescriptor & { entryIdx: number }>} One descriptor per trained Entry, with its position in `workout.entries`.
  */
-export function sessionProgressionItems(workout, state, items) {
+export function workoutProgressionItems(workout, state, items) {
   if (!workout?.entries) return []
-  if (!items) throw new TypeError('sessionProgressionItems requires a Prospective Prescription reading')
+  if (!items) throw new TypeError('workoutProgressionItems requires a Prospective Prescription reading')
 
   /** @type {Array<ProgressionDescriptor & { entryIdx: number }>} */
   const summary = []
   workout.entries.forEach((entry, i) => {
     if (doneWorkSets(entry).length <= 0) return
-    const item = evaluateSessionProgression(entry, state, items[i])
+    const item = evaluateWorkoutProgression(entry, state, items[i])
     // The exercise id can repeat, so the position is what tells two rows apart.
     if (item) summary.push({ ...item, entryIdx: i })
   })

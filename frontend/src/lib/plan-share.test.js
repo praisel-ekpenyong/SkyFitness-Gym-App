@@ -397,7 +397,7 @@ describe('plan-share engine', () => {
   })
 
   describe('planPrintData', () => {
-    it('lists the week Monday first and groups a Superset into one unit', () => {
+    it('lists the week Monday first and groups a Superset into one group', () => {
       const S = {
         unit: 'kg',
         routines: [
@@ -422,9 +422,9 @@ describe('plan-share engine', () => {
       expect(plan.week.map(d => d.routine)).toEqual(['Chest & Back Superset', null, null, null, null, null, 'Chest & Back Superset'])
       expect(plan.routines).toHaveLength(1)
       const [r] = plan.routines
-      expect(r.units.map(u => u.length)).toEqual([2, 1, 1])
-      expect(r.units[1][0]).toEqual({ name: builtIns.get(CARDIO).n, part: '', line: '20 min @ 10 km/h' })
-      expect(r.units[2][0].name).toBe('Unknown exercise')
+      expect(r.groups.map(g => g.length)).toEqual([2, 1, 1])
+      expect(r.groups[1][0]).toEqual({ name: builtIns.get(CARDIO).n, part: '', line: '20 min @ 10 km/h' })
+      expect(r.groups[2][0].name).toBe('Unknown exercise')
     })
 
     it('has no byline owner and no routines for an empty Profile', () => {

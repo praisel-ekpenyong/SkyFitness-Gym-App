@@ -1,7 +1,7 @@
 
 import { cleanNote } from './workout-model.js'
 import { doneWorkSets } from './set-row.js'
-import { cleanupSg, supersetUnits } from './supersetFlow.js'
+import { cleanupSg, supersetGroups } from './supersetFlow.js'
 import { uid } from './format.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
@@ -12,7 +12,7 @@ import { uid } from './format.js'
 /** @typedef {import('./types.js').Workout} Workout */
 
 /**
- * One difference between a Routine and the session that came from it, as data: the UI turns
+ * One difference between a Routine and the Workout that came from it, as data: the UI turns
  * each kind into a label. `ids` are the exercise ids involved, in display order (`replaced` is
  * old then new). `from` and `to` are the planned and performed set counts of a `sets` change.
  * @typedef {Object} SyncChange
@@ -34,18 +34,18 @@ export function toTitleCase(str) {
 /**
  * Detect replacements, additions, removals, and reorderings between a Routine and an ActiveWorkout.
  * @param {Target[]} routineExercises
- * @param {Entry[]} sessionEntries
+ * @param {Entry[]} workoutEntries
  */
-export function detectStructuralChanges(routineExercises, sessionEntries) {
+export function detectStructuralChanges(routineExercises, workoutEntries) {
   const rIds = routineExercises.map(e => e.id ?? '')
-  const sIds = sessionEntries.map(e => e.id)
+  const wIds = workoutEntries.map(e => e.id)
 
-  const trulyRemoved = rIds.filter(id => !sIds.includes(id))
-  const trulyAdded = sIds.filter(id => !rIds.includes(id))
+  const trulyRemoved = rIds.filter(id => !wIds.includes(id))
+  const trulyAdded = wIds.filter(id => !rIds.includes(id))
 
-  const commonR = rIds.filter(id => sIds.includes(id))
-  const commonS = sIds.filter(id => rIds.includes(id))
-  const isReordered = commonR.some((id, idx) => id !== commonS[idx])
+  const commonR = rIds.filter(id => wIds.includes(id))
+  const commonW = wIds.filter(id => rIds.includes(id))
+  const isReordered = commonR.some((id, idx) => id !== commonW[idx])
 
   /** @type {Array<{ from: string, to: string }>} */
   const replacements = []
@@ -57,37 +57,37 @@ export function detectStructuralChanges(routineExercises, sessionEntries) {
   const matchedRemoved = new Set()
   const matchedAdded = new Set()
 
-  /** @param {string[]} rSlice @param {string[]} sSlice */
-  function pairSegments(rSlice, sSlice) {
+  /** @param {string[]} rSlice @param {string[]} wSlice */
+  function pairSegments(rSlice, wSlice) {
     const rSeg = rSlice.filter(id => trulyRemoved.includes(id) && !matchedRemoved.has(id))
-    const sSeg = sSlice.filter(id => trulyAdded.includes(id) && !matchedAdded.has(id))
-    const pairCount = Math.min(rSeg.length, sSeg.length)
+    const wSeg = wSlice.filter(id => trulyAdded.includes(id) && !matchedAdded.has(id))
+    const pairCount = Math.min(rSeg.length, wSeg.length)
     for (let k = 0; k < pairCount; k++) {
-      replacements.push({ from: rSeg[k], to: sSeg[k] })
+      replacements.push({ from: rSeg[k], to: wSeg[k] })
       matchedRemoved.add(rSeg[k])
-      matchedAdded.add(sSeg[k])
+      matchedAdded.add(wSeg[k])
     }
   }
 
-  if (rIds.length === sIds.length) {
+  if (rIds.length === wIds.length) {
     for (let i = 0; i < rIds.length; i++) {
-      if (trulyRemoved.includes(rIds[i]) && trulyAdded.includes(sIds[i])) {
-        replacements.push({ from: rIds[i], to: sIds[i] })
+      if (trulyRemoved.includes(rIds[i]) && trulyAdded.includes(wIds[i])) {
+        replacements.push({ from: rIds[i], to: wIds[i] })
         matchedRemoved.add(rIds[i])
-        matchedAdded.add(sIds[i])
+        matchedAdded.add(wIds[i])
       }
     }
   } else {
     let rIdx = 0
-    let sIdx = 0
+    let wIdx = 0
     for (const commonId of commonR) {
       const nextR = rIds.indexOf(commonId, rIdx)
-      const nextS = sIds.indexOf(commonId, sIdx)
-      pairSegments(rIds.slice(rIdx, nextR), sIds.slice(sIdx, nextS))
+      const nextW = wIds.indexOf(commonId, wIdx)
+      pairSegments(rIds.slice(rIdx, nextR), wIds.slice(wIdx, nextW))
       rIdx = nextR + 1
-      sIdx = nextS + 1
+      wIdx = nextW + 1
     }
-    pairSegments(rIds.slice(rIdx), sIds.slice(sIdx))
+    pairSegments(rIds.slice(rIdx), wIds.slice(wIdx))
   }
 
   for (const id of trulyRemoved) {
@@ -127,30 +127,30 @@ export function detectSupersetChanges(
   replacements
 ) {
   const repMap = new Map(replacements.map(r => [r.from, r.to]))
-  const routineUnits = supersetUnits(routineExercises).filter(u => u.length >= 2)
-  const sessionUnits = supersetUnits(syncedExercises).filter(u => u.length >= 2)
+  const routineGroups = supersetGroups(routineExercises).filter(g => g.length >= 2)
+  const workoutGroups = supersetGroups(syncedExercises).filter(g => g.length >= 2)
 
-  const routineSupersets = routineUnits.map(u => u.map(idx => {
+  const routineSupersets = routineGroups.map(g => g.map(idx => {
     const origId = routineExercises[idx].id ?? ''
     return repMap.get(origId) || origId
   }))
-  const sessionSupersets = sessionUnits.map(u => u.map(idx => syncedExercises[idx].id ?? ''))
+  const workoutSupersets = workoutGroups.map(g => g.map(idx => syncedExercises[idx].id ?? ''))
 
   /** @param {string[]} ids */
   const keyOf = ids => ids.join('+')
   const routineKeys = new Set(routineSupersets.map(keyOf))
-  const sessionKeys = new Set(sessionSupersets.map(keyOf))
+  const workoutKeys = new Set(workoutSupersets.map(keyOf))
 
   /** @type {SyncChange[]} */
   const changes = []
 
-  for (const ids of sessionSupersets) {
+  for (const ids of workoutSupersets) {
     if (!routineKeys.has(keyOf(ids))) changes.push({ kind: 'superset', ids })
   }
 
   for (let i = 0; i < routineSupersets.length; i++) {
-    if (!sessionKeys.has(keyOf(routineSupersets[i]))) {
-      changes.push({ kind: 'unlinkedSuperset', ids: routineUnits[i].map(idx => routineExercises[idx].id ?? '') })
+    if (!workoutKeys.has(keyOf(routineSupersets[i]))) {
+      changes.push({ kind: 'unlinkedSuperset', ids: routineGroups[i].map(idx => routineExercises[idx].id ?? '') })
     }
   }
 
@@ -158,18 +158,54 @@ export function detectSupersetChanges(
 }
 
 /**
+ * Match each workout entry (excluding additions and replacements) to its original routine slot.
+ * @param {Target[]} routineExercises
+ * @param {Entry[]} workoutEntries
+ * @param {string[]} additions
+ * @param {Array<{ from: string, to: string }>} replacements
+ * @returns {Array<{ orig: Target, entry: Entry }>}
+ */
+function matchedRoutineEntries(routineExercises, workoutEntries, additions, replacements) {
+  const matchedIndices = new Set()
+  /** @type {Array<{ orig: Target, entry: Entry }>} */
+  const pairs = []
+  for (let wIdx = 0; wIdx < workoutEntries.length; wIdx++) {
+    const entry = workoutEntries[wIdx]
+    if (additions.includes(entry.id)) continue
+    if (replacements.some(r => r.to === entry.id)) continue
+
+    let origIdx = -1
+    if (
+      routineExercises.length === workoutEntries.length &&
+      routineExercises[wIdx]?.id === entry.id &&
+      !matchedIndices.has(wIdx)
+    ) {
+      origIdx = wIdx
+    } else {
+      origIdx = routineExercises.findIndex(
+        (e, i) => e.id === entry.id && !matchedIndices.has(i)
+      )
+    }
+    if (origIdx === -1) continue
+    matchedIndices.add(origIdx)
+    pairs.push({ orig: routineExercises[origIdx], entry })
+  }
+  return pairs
+}
+
+/**
  * Compute the Routine sync diff and projected `ex` list from an ActiveWorkout.
  * @param {Routine | null | undefined} routine
- * @param {ActiveWorkout | Workout | null | undefined} activeSession
+ * @param {ActiveWorkout | Workout | null | undefined} activeWorkout
  * @returns {{ hasDiff: boolean, changes: SyncChange[], syncedEx: Target[] }}
  */
-export function diffRoutineWithSession(routine, activeSession) {
+export function diffRoutineWithWorkout(routine, activeWorkout) {
   if (
     !routine ||
     !Array.isArray(routine.ex) ||
-    !activeSession ||
-    !activeSession.routineId ||
-    !Array.isArray(activeSession.entries)
+    !activeWorkout ||
+    !activeWorkout.routineId ||
+    !Array.isArray(activeWorkout.entries)
   ) {
     return {
       hasDiff: false,
@@ -178,7 +214,7 @@ export function diffRoutineWithSession(routine, activeSession) {
     }
   }
 
-  if (routine.id && activeSession.routineId !== routine.id) {
+  if (routine.id && activeWorkout.routineId !== routine.id) {
     return {
       hasDiff: false,
       changes: [],
@@ -186,7 +222,7 @@ export function diffRoutineWithSession(routine, activeSession) {
     }
   }
 
-  const syncedEx = activeSession.entries.map(entry => {
+  const syncedEx = activeWorkout.entries.map(entry => {
     const target = entry.target || {}
     const doneCount = doneWorkSets(entry).length
     const sets = doneCount > 0 ? doneCount : (target.sets || 3)
@@ -217,13 +253,13 @@ export function diffRoutineWithSession(routine, activeSession) {
   cleanupSg(syncedEx)
 
   const routineExercises = routine.ex
-  const sessionEntries = activeSession.entries
+  const workoutEntries = activeWorkout.entries
 
   const {
     replacements,
     additions,
     changes: structuralChanges,
-  } = detectStructuralChanges(routineExercises, sessionEntries)
+  } = detectStructuralChanges(routineExercises, workoutEntries)
 
   const supersetChanges = detectSupersetChanges(
     routineExercises,
@@ -231,30 +267,11 @@ export function diffRoutineWithSession(routine, activeSession) {
     replacements
   )
 
+  const matchedPairs = matchedRoutineEntries(routineExercises, workoutEntries, additions, replacements)
+
   /** @type {SyncChange[]} */
   const setCountChanges = []
-  const matchedRoutineIndicesForSets = new Set()
-  for (let sIdx = 0; sIdx < sessionEntries.length; sIdx++) {
-    const entry = sessionEntries[sIdx]
-    if (additions.includes(entry.id)) continue
-    if (replacements.some(r => r.to === entry.id)) continue
-
-    let origIdx = -1
-    if (
-      routineExercises.length === sessionEntries.length &&
-      routineExercises[sIdx]?.id === entry.id &&
-      !matchedRoutineIndicesForSets.has(sIdx)
-    ) {
-      origIdx = sIdx
-    } else {
-      origIdx = routineExercises.findIndex(
-        (e, i) => e.id === entry.id && !matchedRoutineIndicesForSets.has(i)
-      )
-    }
-    if (origIdx === -1) continue
-    matchedRoutineIndicesForSets.add(origIdx)
-    const orig = routineExercises[origIdx]
-
+  for (const { orig, entry } of matchedPairs) {
     const doneCount = doneWorkSets(entry).length
     if (doneCount > 0 && doneCount !== orig.sets) {
       setCountChanges.push({ kind: 'sets', ids: [entry.id], from: orig.sets, to: doneCount })
@@ -263,33 +280,12 @@ export function diffRoutineWithSession(routine, activeSession) {
 
   /** @type {SyncChange[]} */
   const noteChanges = []
-  const matchedRoutineIndicesForNotes = new Set()
-  for (let sIdx = 0; sIdx < sessionEntries.length; sIdx++) {
-    const entry = sessionEntries[sIdx]
-    if (additions.includes(entry.id)) continue
-    if (replacements.some(r => r.to === entry.id)) continue
-
-    let origIdx = -1
-    if (
-      routineExercises.length === sessionEntries.length &&
-      routineExercises[sIdx]?.id === entry.id &&
-      !matchedRoutineIndicesForNotes.has(sIdx)
-    ) {
-      origIdx = sIdx
-    } else {
-      origIdx = routineExercises.findIndex(
-        (e, i) => e.id === entry.id && !matchedRoutineIndicesForNotes.has(i)
-      )
-    }
-    if (origIdx === -1) continue
-    matchedRoutineIndicesForNotes.add(origIdx)
-    const orig = routineExercises[origIdx]
-
-    const sessionNote = cleanNote(entry.notes)
+  for (const { orig, entry } of matchedPairs) {
+    const workoutNote = cleanNote(entry.notes)
     const origNote = cleanNote(orig.notes)
 
-    if (sessionNote !== origNote) {
-      noteChanges.push({ kind: sessionNote ? 'noteUpdated' : 'noteRemoved', ids: [entry.id] })
+    if (workoutNote !== origNote) {
+      noteChanges.push({ kind: workoutNote ? 'noteUpdated' : 'noteRemoved', ids: [entry.id] })
     }
   }
 
@@ -316,7 +312,7 @@ export function diffRoutineWithSession(routine, activeSession) {
  * @param {Target[]} syncedEx
  * @returns {boolean}
  */
-export function syncRoutineFromSession(S, routineId, syncedEx) {
+export function syncRoutineFromWorkout(S, routineId, syncedEx) {
   if (!S || !Array.isArray(S.routines) || !routineId || !Array.isArray(syncedEx)) {
     return false
   }
