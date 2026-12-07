@@ -11,7 +11,8 @@ import { switchUnit } from '../lib/units.js'
 import { REST_CHOICES } from '../lib/workout-model.js'
 import { wakeLockSupported } from '../platform/wakelock.js'
 import { t } from '../lib/i18n.js'
-import { MOBILE, shareExport, syncReminder } from '../platform/mobile.js'
+import { MOBILE, syncReminder } from '../platform/mobile.js'
+import { saveJsonFile, readTextFile } from '../platform/json-file.js'
 import { backupDue } from '../platform/storage.js'
 import { restoreFromBackup, resetProfile } from '../store/restore.js'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.jsx'
@@ -40,27 +41,17 @@ export default function Settings() {
   const doExport = async () => {
     const json = JSON.stringify(S, null, 2)
     const name = 'sky-backup-' + todayISO() + '.json'
-    // WKWebView can't download blob URLs — the native build hands the file to the share sheet.
-    if (MOBILE) {
-      try { await shareExport(json, name); toast(t('Backup exported')); stampExported() } catch (e) {}
-      return
-    }
-    const blob = new Blob([json], { type: 'application/json' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
+    if (await saveJsonFile(name, json) === 'failed') return
     toast(t('Backup exported'))
     stampExported()
   }
   const doImport = ev => {
     const f = ev.target.files[0]; if (!f) return
-    const rd = new FileReader()
-    rd.onload = () => {
-      try {
-        const data = JSON.parse(rd.result)
-        validateBackup(data)
-        confirmSheet({ title: t('Import backup?'), message: t('This replaces all current data with the backup file.'), confirmText: t('Import'), danger: true, onConfirm: () => { restoreFromBackup(data) } })
-      } catch (e) { toast(t('Import failed: {0}', e.message)) }
-    }
-    rd.readAsText(f)
+    readTextFile(f).then(text => {
+      const data = JSON.parse(text)
+      validateBackup(data)
+      confirmSheet({ title: t('Import backup?'), message: t('This replaces all current data with the backup file.'), confirmText: t('Import'), danger: true, onConfirm: () => { restoreFromBackup(data) } })
+    }).catch(e => { toast(t('Import failed: {0}', e.message)) })
   }
 
   return <div className="narrow settings">
