@@ -246,9 +246,9 @@ export function selectFatigue(S, now) {
 /**
  * Compute overview stats for the Stats view.
  * @param {Profile | null | undefined} S
- * @param {{ now?: number, catalogue?: Catalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }} [opts={}]
+ * @param {{ now: number, catalogue?: Catalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }} opts
  */
-export function selectStatsOverview(S, opts = {}) {
+export function selectStatsOverview(S, opts) {
   const now = requireNow('selectStatsOverview', opts?.now)
   const catalogue = opts?.catalogue ?? catalogueOf(S?.customEx)
   const lookup = recordLookupOf(S, catalogue)
