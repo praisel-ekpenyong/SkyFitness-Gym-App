@@ -3,6 +3,7 @@ import { hasWorkSet, doneWorkSets } from './set-row.js'
 import { smOf, mgOf, isCardio } from './exercises.js'
 import { exerciseFor } from './catalogue.js'
 import { workoutTimestamp } from './dates.js'
+import { t } from './i18n.js'
 import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
 
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
@@ -45,7 +46,7 @@ const plainShouldersWeights = asPrimary => asPrimary
 export const INERT = ['head', 'hair', 'neck', 'hands', 'feet', 'knees', 'ankles']
 
 /** @type {Record<string, string>} */
-export const MUSCLE_NAME = {
+const MUSCLE_NAME = {
   trapezius: 'Traps', shoulders: 'Shoulders',
   'front-delts': 'Front delts', 'side-delts': 'Side delts', 'rear-delts': 'Rear delts', chest: 'Chest', 'upper-back': 'Upper back',
   lats: 'Lats', serratus: 'Serratus', biceps: 'Biceps', triceps: 'Triceps', forearm: 'Forearms',
@@ -54,6 +55,13 @@ export const MUSCLE_NAME = {
   'hip-flexors': 'Hip flexors', calves: 'Calves', tibialis: 'Shins',
   cardio: 'Cardio',
 }
+
+/**
+ * The one reading of a muscle's display name; views and training logic never index the table.
+ * @param {string | null | undefined} slug - Muscle slug.
+ * @returns {string} The name, the slug itself when it has none, '' when there is no slug.
+ */
+export const muscleName = slug => (slug ? t(MUSCLE_NAME[slug] || slug) : '')
 
 /** Muscles a lifter can pick for a custom exercise: the 21 plus cardio. */
 export const PICKABLE_MUSCLES = [...MUSCLES, 'cardio']
@@ -248,7 +256,7 @@ export function primaryMuscleOf(exercise) {
 /** @param {MuscleSource | null | undefined} exercise @returns {string} */
 export function primaryMuscleName(exercise) {
   const primary = primaryMuscleOf(exercise)
-  if (primary && MUSCLE_NAME[primary]) return MUSCLE_NAME[primary]
+  if (primary) return muscleName(primary)
   const c = exercise && typeof exercise === 'object' ? /** @type {CustomExercise} */ (exercise) : null
   return (c && (c.tg || c.bp)) || ''
 }
@@ -597,7 +605,7 @@ export function sessionMuscleDistribution(workout, catalogue) {
 
     result.push({
       slug,
-      name: MUSCLE_NAME[slug] || slug,
+      name: muscleName(slug),
       effectiveSets,
       primarySets,
       secondarySets,
