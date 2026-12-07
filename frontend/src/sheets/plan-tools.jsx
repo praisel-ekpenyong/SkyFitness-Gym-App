@@ -12,7 +12,7 @@ import { todayISO } from '../lib/dates.js'
 import { nav } from '../platform/nav.js'
 import { Button, Switch } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 
 /**
  * Load the built-in Push/Pull/Legs starter plan into the store.
@@ -47,7 +47,7 @@ function PlanTools({ close }) {
   }
   const pickFile = ev => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
-    readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOf(useStore.getState().S.customEx)); close(); planImportSheet(bundle) })
+    readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOfProfile(useStore.getState().S)); close(); planImportSheet(bundle) })
       .catch(e => { useUI.getState().toast(t('Import failed: {0}', e.message)) })
   }
 

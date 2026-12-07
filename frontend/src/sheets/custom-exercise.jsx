@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 import { sentenceCase } from '../lib/format.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
 import { t } from '../lib/i18n.js'
@@ -39,7 +39,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
     const trimmedName = name.trim()
     if (!trimmedName) { useUI.getState().toast(t('Give it a name')); return }
     if (!primary) { useUI.getState().toast(t('Pick a primary muscle')); return }
-    const dup = catalogueOf(useStore.getState().S.customEx).all().find(e => e.n.toLowerCase() === trimmedName.toLowerCase() && e.id !== (existing || {}).id)
+    const dup = catalogueOfProfile(useStore.getState().S).all().find(e => e.n.toLowerCase() === trimmedName.toLowerCase() && e.id !== (existing || {}).id)
     if (dup) { useUI.getState().toast(t('“{0}” already exists', dup.n)); return }
     const trimmedDesc = desc.trim().slice(0, 1000)
     const finalSm = primary === 'cardio' ? [] : secondaries
@@ -53,7 +53,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
     })
     close()
     useUI.getState().toast(existing ? t('Saved') : t('“{0}” created', trimmedName))
-    if (onDone) onDone(catalogueOf(useStore.getState().S.customEx).get(id))
+    if (onDone) onDone(catalogueOfProfile(useStore.getState().S).get(id))
   }
 
   return <>

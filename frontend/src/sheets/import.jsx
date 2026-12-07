@@ -7,7 +7,7 @@ import { fmtNum } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
 import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 import { importFile } from '../platform/import-file.js'
 
 export function ImportSummary({ parsed, close }) {
@@ -137,7 +137,7 @@ export async function importFromApp(file, onDone) {
   let parsed
   try {
     const S = useStore.getState().S
-    parsed = await importFile(file, catalogueOf(S.customEx), {
+    parsed = await importFile(file, catalogueOfProfile(S), {
       unit: S.unit,
       signal: controller.signal,
       onProgress: progress.update,

@@ -1,6 +1,6 @@
 import { useStore } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { catalogueOf } from '../lib/catalogue.js'
 import { activeWorkoutView } from '../lib/active-workout.js'
 import { t } from '../lib/i18n.js'
 import { Thumb } from '../components/Media.jsx'
@@ -29,7 +29,7 @@ function entryKeys(entries) {
 export function ReorderExercisesSheet({ close, send }) {
   /** @type {Entry[]} */
   const entries = useStore(s => s.S.active?.entries ?? NO_ENTRIES)
-  const catalogue = catalogueOf(useStore(s => s.S.customEx))
+  const catalogue = useCatalogue()
   const view = activeWorkoutView({ entries })
   const supersets = view.steps.filter(s => s.entries.length > 1).map(s => s.entries)
   const supersetFirst = new Set(supersets.map(s => s[0]))
