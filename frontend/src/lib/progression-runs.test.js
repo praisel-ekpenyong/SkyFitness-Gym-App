@@ -209,10 +209,10 @@ describe('double progression runs', () => {
     expect(p.why[0]).toMatch(/lightest load/i)
   })
 
-  it('keeps readWorkout.ok as "reached the Target top"', () => {
+  it('keeps readWorkout.hit as "reached the Target top"', () => {
     const s = readWorkout(session({ rows: rowsOf(40, 11) }).entries[0], null, null, 'kg', builtIns)
-    expect(s.ok).toBe(false)
-    expect(s.low).toBe(11)
+    expect(s.hit).toBe(false)
+    expect(s.weakest).toBe(11)
     expect(stallCount([s])).toBe(1)
   })
 
