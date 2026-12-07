@@ -161,8 +161,8 @@ describe('doc count ratchet', () => {
       recorded: { 'CODING_STANDARDS.md': { [id]: 1 } },
     })
     writeFileSync(join(root, 'frontend', 'test-only-exports-baseline.json'), JSON.stringify({
-      'src/lib/a.js': ['one', 'two'],
-      'src/lib/b.js': ['three'],
+      testOnly: { 'src/lib/a.js': ['one', 'two'], 'src/lib/b.js': ['three'] },
+      unimported: { 'src/lib/c.js': ['four'] },
     }))
     try {
       expect(run(root).status).toBe(0)

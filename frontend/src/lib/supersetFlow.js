@@ -90,7 +90,7 @@ export const canPair = (items, first, second) =>
  * @param {unknown} idx - Index of the Entry.
  * @returns {boolean} True exactly when `unpairSuperset(items, idx)` would not throw.
  */
-export const canUnpair = (items, idx) => isEntryIndex(items, idx)
+const canUnpair = (items, idx) => isEntryIndex(items, idx)
 
 /**
  * @template {Entry | Target} T
