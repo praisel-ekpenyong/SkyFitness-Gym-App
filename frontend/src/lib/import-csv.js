@@ -8,6 +8,7 @@
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 import { uid } from './format.js'
+import { customExRecord } from './custom-ex-record.js'
 import { EFFORT } from './effort-scales.js'
 import { isoOf, parseDay } from './dates.js'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.js'
@@ -392,10 +393,10 @@ export function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
     else {
       let c = created.get(key)
       if (!c) {
-        c = {
-          id: 'im' + uid(), n: name.toLowerCase(), custom: true, eq: 'custom', tg: '', desc: '',
+        c = customExRecord({
+          id: 'im' + uid(), n: name.toLowerCase(),
           bp: CATEGORY_BP[cell(r, 'category').toLowerCase()] || (km || (mins && !reps) ? 'cardio' : 'upper legs'),
-        }
+        })
         created.set(key, c)
         unmatched.add(name)
       }
