@@ -161,8 +161,8 @@ function liftRatiosOf(S, lift, weighIns, windowStart) {
   const ratios = []
   for (const { workout, t, y } of byWorkout.values()) {
     if (!Number.isFinite(t)) continue
-    const bodyweight = bodyweightThen(S, workout, weighIns)
-    if (bodyweight != null) ratios.push({ recent: t > windowStart, ratio: y / bodyweight })
+    const weight = bodyweightThen(S, workout, weighIns)
+    if (weight != null) ratios.push({ recent: t > windowStart, ratio: y / weight })
   }
   return ratios
 }

@@ -7,7 +7,7 @@ import { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 
 /** @typedef {import('../lib/types.js').Entry} Entry */
-/** @typedef {import('../lib/active-act.js').ActiveCommand} ActiveCommand */
+/** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
 /** @type {Entry[]} */
 const NO_ENTRIES = []

@@ -1,6 +1,6 @@
 import { effectiveRoutine } from '../lib/history.js'
 import { isoOf } from '../lib/dates.js'
-import { imgSrc, gifSrc } from '../lib/exercises.js'
+import { imgSrc, gifSrc } from '../lib/exercise-media.js'
 
 export function exercisesToWarm(S, iso, cap = 24) {
   const ids = []

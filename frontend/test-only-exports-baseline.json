@@ -19,12 +19,7 @@
   ],
   "src/lib/exercises.js": [
     "BODYPARTS",
-    "CATALOGUE_CURATIONS",
-    "CDN_GIF_BASE",
-    "CDN_IMG_BASE",
-    "PINNED_DATASET_COMMIT",
-    "cdnGifSrc",
-    "cdnImgSrc"
+    "CATALOGUE_CURATIONS"
   ],
   "src/lib/import-csv.js": [
     "matchExercise",

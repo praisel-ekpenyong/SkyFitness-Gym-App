@@ -178,7 +178,7 @@ const isLater = (a, b) => {
  * @param {Entry[]} entries
  * @returns {RawWorkoutSlot | null}
  */
-function workoutOf(workout, entries) {
+function slotOf(workout, entries) {
   /** @type {RawWorkoutSlot | null} */
   let slot = null
   for (const entry of entries) {
@@ -209,7 +209,7 @@ function workoutIndexFor(workouts) {
         else byEx.set(entry.id, [entry])
       }
       for (const [exId, entries] of byEx) {
-        const slot = workoutOf(workout, entries)
+        const slot = slotOf(workout, entries)
         if (!slot) continue
         let slots = index.get(exId)
         if (!slots) index.set(exId, slots = { any: null, byRoutine: new Map(), latest: null })
@@ -264,7 +264,7 @@ function pickedWorkout(workouts, routineId, pick) {
   let found = null
   for (const workout of workouts) {
     if (!workout || (routineId && workout.routineId !== routineId)) continue
-    const slot = workoutOf(workout, pick(workout))
+    const slot = slotOf(workout, pick(workout))
     if (slot) found = keepLater(found, slot)
   }
   return found
