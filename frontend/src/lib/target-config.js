@@ -181,15 +181,17 @@ function buildTimeSets(n, cfg, prevAt, seedWeightOnly) {
 }
 
 /**
- * @param {number} n
- * @param {Target} cfg
- * @param {(i: number) => SetRow | null} prevAt
- * @param {number} bestWeight
- * @param {boolean} preferLast
- * @param {boolean} seedWeightOnly
+ * @param {{
+ *   n: number,
+ *   cfg: Target,
+ *   prevAt: (i: number) => SetRow | null,
+ *   bestWeight: number,
+ *   preferLast: boolean,
+ *   seedWeightOnly: boolean,
+ * }} opts
  * @returns {SetRow[]}
  */
-function buildRepsSets(n, cfg, prevAt, bestWeight, preferLast, seedWeightOnly) {
+function buildRepsSets({ n, cfg, prevAt, bestWeight, preferLast, seedWeightOnly }) {
   const sets = []
   for (let i = 0; i < n; i++) {
     const prev = prevAt(i)
@@ -226,5 +228,12 @@ export function buildSets(S, cfg, options = {}) {
   // Best spans every slot, so it seeds nothing for a slot with no history of its own.
   const useExWeights = !routineId && (!!last || !lastExerciseWorkout(S, cfg.id))
   const bestWeight = useExWeights ? best(S, cfg.id) : 0
-  return buildRepsSets(n, cfg, prevAt, bestWeight, !!options.preferLast, !!options.seedWeightOnly)
+  return buildRepsSets({
+    n,
+    cfg,
+    prevAt,
+    bestWeight,
+    preferLast: !!options.preferLast,
+    seedWeightOnly: !!options.seedWeightOnly,
+  })
 }
