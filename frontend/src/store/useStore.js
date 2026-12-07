@@ -11,6 +11,8 @@ import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
 import { runEffects, stopTimers } from './effects.js'
 
+/** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
+
 // Auto-freeze is on in tests only. There it turns any mutation of a frozen state (a Component
 // editing a store node, a command returning a draft node) into a thrown error. In the app it
 // stays off: freezing deep-walks every produced state on every write, and the state is
@@ -74,6 +76,10 @@ export const useStore = create((set, get) => {
       }))
     },
     replaceState(S) { persist(stamp(normalizeAtEdge(S))) },
+    /**
+     * @param {ActiveCommand} command
+     * @param {(command: ActiveCommand) => unknown} [send] - The view's sender, for effects that send a command back.
+     */
     act(command, send) {
       let res = null
       get().update(s => { res = act(s, command) })
@@ -127,5 +133,13 @@ export function hasKeptMore(prev, next) {
   return countArray(next, 'workouts') > countArray(prev, 'workouts') ||
          countArray(next, 'bodyweight') > countArray(prev, 'bodyweight')
 }
+
+/**
+ * Sends an Active workout command to the store, checked against its own member of ActiveCommand.
+ * The store itself is not typed yet, so senders call this rather than `useStore.getState().act`.
+ * @param {ActiveCommand} command
+ * @param {(command: ActiveCommand) => unknown} [send] - The view's sender, for effects that send a command back.
+ */
+export const actActive = (command, send) => useStore.getState().act(command, send)
 
 export { hasData }

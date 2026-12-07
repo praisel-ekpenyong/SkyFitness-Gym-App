@@ -14,7 +14,8 @@
 /** @typedef {'warmup' | 'work'} SetPhase */
 
 /**
- * Resolved Prescription frozen onto a finished Entry as `plan`.
+ * Resolved Prescription frozen onto a finished Entry. Code calls it `prescriptionRecord`; it is
+ * stored under the key `plan`, read and written only through `lib/prescription-record.js`.
  * @typedef {Object} PrescriptionRecord
  * @property {PrescriptionKind} kind
  * @property {number} [weight]
@@ -138,6 +139,11 @@
  */
 
 /**
+ * A SetRow key that holds a number the lifter logs (`w`, `r`, `sec`, `min`, `speed`, `rir`, `rpe`), read off SetRow so a new numeric field joins it.
+ * @typedef {{ [K in keyof SetRow]-?: NonNullable<SetRow[K]> extends number ? K : never }[keyof SetRow]} SetField
+ */
+
+/**
  * Muscle metadata frozen onto a finished Entry when a custom exercise is deleted or finished.
  * @typedef {Object} MuscleSnapshot
  * @property {string} [n]
@@ -154,7 +160,9 @@
  * @property {string} id - Exercise ID.
  * @property {SetRow[]} sets
  * @property {Target | Partial<Target> | null} target
- * @property {PrescriptionRecord | Prescription | null} [plan]
+ * @property {PrescriptionRecord | Prescription | null} [plan] - Stored key of the Prescription record
+ *   (the live Prescription on an Active workout Entry). Read and write it only through
+ *   `prescriptionRecordOf` and `writePrescriptionRecord`.
  * @property {string} [sg] - Superset group ID.
  * @property {number} [hw] - Active-session high-water mark of checked work sets.
  * @property {string} [notes]

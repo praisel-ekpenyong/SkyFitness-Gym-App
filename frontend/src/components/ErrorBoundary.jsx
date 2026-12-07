@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore, actActive } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
@@ -17,7 +17,7 @@ export default class ErrorBoundary extends Component {
   // confirmSheet, no timeout. First tap relabels, second tap discards.
   discard() {
     if (!this.state.confirming) { this.setState({ confirming: true }); return }
-    useStore.getState().act({ type: 'discard' })
+    actActive({ type: 'discard' })
     location.reload()
   }
 
