@@ -2,7 +2,7 @@
 
 /**
  * The weekdays that have a Routine to remind about.
- * @param {Pick<Profile, 'week' | 'routines'> | Partial<Profile>} S
+ * @param {Pick<Partial<Profile>, 'week' | 'routines'>} S
  * @returns {Array<{ day: number, routine: { id: string, name: string } }>} day is getDay() 0…6
  */
 export function reminderDays(S) {
