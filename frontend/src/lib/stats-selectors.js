@@ -10,7 +10,7 @@ import {
   effortSummary, effortWeeks, effortHistogram, isHardSet, rirOf, hasEffort, effortOf, HARD_RIR,
 } from './effort.js'
 import { plannedMode, loggedMode, isPerformed, isWorkSet, metricRowsForEntry } from './set-row.js'
-import { workoutTimestamp, isoOf, weekKey, monthKey, DAY_MS, parseDay } from './dates.js'
+import { workoutTimestamp, isoOf, weekKey, DAY_MS, parseDay } from './dates.js'
 import { strengthExerciseRowsForMuscle } from './strength-exercises.js'
 import { volumeRangeOf, verdictOf } from './volume-ranges.js'
 import { REST, rangeReading, routineReading, streakReading } from './schedule.js'
@@ -320,9 +320,12 @@ export function selectStatsOverview(S, opts) {
   const exerciseIndex = index.toSorted((a, b) => b.current - a.current || a.name.localeCompare(b.name))
 
   const streak = streakReading(S, now)
-  const monthStart = monthKey(today) + '-01'
-  const monthStartDay = parseDay(monthStart)
-  const month = rangeReading(S, monthStart, isoOf(new Date(monthStartDay.getFullYear(), monthStartDay.getMonth() + 1, 0)))
+  const todayDay = parseDay(today)
+  const month = rangeReading(
+    S,
+    isoOf(new Date(todayDay.getFullYear(), todayDay.getMonth(), 1)),
+    isoOf(new Date(todayDay.getFullYear(), todayDay.getMonth() + 1, 0)),
+  )
 
   return {
     now,

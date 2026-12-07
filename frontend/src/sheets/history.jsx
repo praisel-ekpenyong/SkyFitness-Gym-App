@@ -12,6 +12,7 @@ import { deleteWorkout } from '../lib/profile/workouts.js'
 import { loadRecords } from '../lib/training-log.js'
 import { workoutSummary, summarizeWorkouts } from '../lib/workout-summary.js'
 import { rangeReading, streakReading } from '../lib/schedule.js'
+import { DAY_CLASS } from '../components/day-status.js'
 import { monthRecap } from '../lib/recap.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
 import { muscleName } from '../lib/muscles.js'
@@ -138,19 +139,17 @@ export function Calendar({ start, close }) {
   const daysIn = new Date(y, mo + 1, 0).getDate()
   const monthWs = reading.days.flatMap(day => day.workouts)
   const month = summarizeWorkouts(st, monthWs)
-  /** @type {Record<string, string>} */
-  const DOT = { trained: 'done', rescheduled: 'ovr', planned: 'plan', none: '' }
   const cells = []
   for (let i = 0; i < startOffset; i++) cells.push(<div key={'e' + i} />)
   for (let d = 1; d <= daysIn; d++) {
     const iso = isoOf(new Date(y, mo, d))
     const day = dayAt.get(iso)
     const ws = day?.workouts ?? []
-    const dotCls = DOT[day?.status ?? 'none']
+    const dotCls = DAY_CLASS[day?.status ?? 'none']
     cells.push(
       <button
         key={d}
-        className={'cal-d' + (ws.length ? ' has' : '') + (iso === todayISO() ? ' today' : '')}
+        className={'cal-d' + (day?.status === 'trained' ? ' trained' : '') + (iso === todayISO() ? ' today' : '')}
         onClick={() => {
           if (!ws.length) { close(); dayOverrideSheet(iso); return }
           if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }

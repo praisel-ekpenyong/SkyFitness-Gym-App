@@ -46,8 +46,7 @@ function routineIndex(S) {
  * @returns {OverrideReading | null}
  */
 function overrideOf(S, iso, index) {
-  /** @type {Record<string, string> | undefined} */
-  const dayPlan = /** @type {any} */ (S?.dayPlan)
+  const dayPlan = S?.dayPlan
   if (!dayPlan || typeof dayPlan !== 'object' || !Object.prototype.hasOwnProperty.call(dayPlan, iso)) return null
   const declared = dayPlan[iso]
   if (declared === REST) return { kind: 'rest', routineId: null, applied: true }
@@ -61,15 +60,13 @@ function overrideOf(S, iso, index) {
  * @param {string | null} weekdayId
  * @returns {string | null}
  */
-function idOf(override, weekdayId) {
+function routineIdOf(override, weekdayId) {
   if (override === null) return weekdayId
   if (override.kind === 'rest') return null
   return override.applied ? override.routineId : weekdayId
 }
 
 /**
- * One date's resolution: the effective Routine, the Week schedule's own answer, and the Day override.
- * A valid Day override wins, else the weekday entry. A stale override falls back to the weekday plan.
  * @param {Profile | null | undefined} S
  * @param {string} iso
  * @param {Map<string, import('./types.js').Routine>} index
@@ -77,9 +74,10 @@ function idOf(override, weekdayId) {
  */
 function resolveSchedule(S, iso, index) {
   const weekdayValue = S?.week && typeof S.week === 'object' ? S.week[parseDay(iso).getDay()] : undefined
-  const weekdayId = typeof weekdayValue === 'string' && index.has(weekdayValue) ? weekdayValue : null
+  // 'rest' is the Week schedule's sentinel, so a Routine that happens to hold that id is never scheduled.
+  const weekdayId = typeof weekdayValue === 'string' && weekdayValue !== REST && index.has(weekdayValue) ? weekdayValue : null
   const override = overrideOf(S, iso, index)
-  const routineId = idOf(override, weekdayId)
+  const routineId = routineIdOf(override, weekdayId)
   return {
     routine: routineId ? index.get(routineId) ?? null : null,
     weeklyRoutine: weekdayId ? index.get(weekdayId) ?? null : null,

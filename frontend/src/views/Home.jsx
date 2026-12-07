@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { activeWorkoutView } from '../lib/active-workout.js'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.js'
 import { rangeReading, weekReading } from '../lib/schedule.js'
+import { DAY_CLASS } from '../components/day-status.js'
 import { summarizeWorkouts } from '../lib/workout-summary.js'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.js'
@@ -76,12 +77,10 @@ export default function Home() {
   const streak = week.streak
   const shown = weekOffset === 0 ? week : rangeReading(S, isoOf(monday), isoOf(sunday))
 
-  /** @type {Record<string, string>} */
-  const DOT = { trained: 'done', rescheduled: 'ovr', planned: 'plan', none: '' }
   const strip = shown.days.map(reading => {
     const d = parseDay(reading.iso)
     const done = reading.status === 'trained'
-    const dotCls = DOT[reading.status]
+    const dotCls = DAY_CLASS[reading.status]
     const dot = dotCls ? ' ' + dotCls : ''
     return (
       <button key={reading.iso} className={'wday' + (reading.iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(reading.iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
@@ -93,15 +92,15 @@ export default function Home() {
   })
   const wkLabel = weekOffset === 0 ? t('This week') : t('{0} {1} – {2} {3}', monday.getDate(), monday.toLocaleDateString(dateLocale(), { month: 'short' }), sunday.getDate(), sunday.toLocaleDateString(dateLocale(), { month: 'short' }))
 
-  const wThisWeek = shown.trained
-  const plannedPerWeek = shown.planned
-  const progressCopy = plannedPerWeek
-    ? t(weekOffset === 0 ? '{0} of {1} workouts this week' : '{0} of {1} workouts', wThisWeek, plannedPerWeek)
-    : (wThisWeek === 0
+  const shownTrained = shown.trained
+  const shownPlanned = shown.planned
+  const progressCopy = shownPlanned
+    ? t(weekOffset === 0 ? '{0} of {1} workouts this week' : '{0} of {1} workouts', shownTrained, shownPlanned)
+    : (shownTrained === 0
       ? t(weekOffset === 0 ? 'No workouts this week' : 'No workouts')
-      : (wThisWeek === 1
+      : (shownTrained === 1
         ? t(weekOffset === 0 ? '1 workout this week' : '1 workout')
-        : t(weekOffset === 0 ? '{0} workouts this week' : '{0} workouts', wThisWeek)))
+        : t(weekOffset === 0 ? '{0} workouts this week' : '{0} workouts', shownTrained)))
   const weighInPoints = weighIns(S).slice(-30).map(b => ({ t: workoutTimestamp(b), y: b.weight, date: b.date }))
 
   const displayName = (S.displayName || '').trim()
@@ -236,8 +235,8 @@ export default function Home() {
             </div>
             <Icon name="chevronRight" className="chev" />
           </div>
-          {plannedPerWeek > 0 && <div className="wp-blocks" aria-hidden="true">
-            {Array.from({ length: Math.max(plannedPerWeek, wThisWeek) }, (_, i) => <i key={i} className={i < wThisWeek ? 'on' : ''} />)}
+          {shownPlanned > 0 && <div className="wp-blocks" aria-hidden="true">
+            {Array.from({ length: Math.max(shownPlanned, shownTrained) }, (_, i) => <i key={i} className={i < shownTrained ? 'on' : ''} />)}
           </div>}
         </button>
 
