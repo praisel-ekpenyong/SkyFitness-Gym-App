@@ -56,7 +56,7 @@ export function buildPlanBundle(S, name) {
   const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
   const customEx = (S.customEx || [])
     .filter(c => usedIds.has(c.id))
-    .map(c => customExRecord(c))
+    .map(c => customExRecord(c, { dropEmpty: true }))
   /** @type {Record<string, string>} */
   const week = {}
   WEEK_ORDER.forEach(d => { if (S.week?.[d]) week[d] = S.week[d] })
@@ -118,7 +118,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     if (same) { exIdMap[c.id] = same.id; return }
     const nid = uid()
     exIdMap[c.id] = nid
-    s.customEx = [...s.customEx, customExRecord({ ...c, id: nid })]
+    s.customEx = [...s.customEx, customExRecord({ ...c, id: nid }, { dropEmpty: true })]
   })
   /** @type {Record<string, string>} */
   const ridMap = {}

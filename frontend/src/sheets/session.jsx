@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
@@ -10,7 +10,7 @@ import { toTitleCase } from '../lib/routine-sync.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { workSets } from '../lib/set-row.js'
 import { workoutSummary } from '../lib/workout-summary.js'
-import { prescriptionStyle, progressionPresentation } from '../components/prescription-presentation.js'
+import { progressClass, progressionPresentation } from '../components/prescription-presentation.js'
 import { readProspectivePrescription } from '../lib/prospective-prescription.js'
 import { t } from '../lib/i18n.js'
 import { nav } from '../platform/nav.js'
@@ -50,23 +50,21 @@ export function beginWorkout(routineId, bw) {
 /**
  * In-session exercise note sheet: allows reading, editing, or clearing an exercise's setup/cues.
  *
- * @param {number} entryIdx Active entry index.
- * @param {Function} close Closes the sheet.
+ * @param {{ entryIdx: number, pin: ReturnType<typeof pinOf>, close: () => void }} props `pin` is the layout pin, taken once when the sheet opened.
  */
-export function ExerciseNoteSheet({ entryIdx, close }) {
+export function ExerciseNoteSheet({ entryIdx, pin, close }) {
   const st = useStore(s => s.S)
   const A = st.active
   const entry = A?.entries?.[entryIdx]
   const ex = entry && (catalogueOf(st.customEx).get(entry.id) || { n: entry.id })
   const [val, setVal] = useState(entry?.notes || '')
-  const pin = useRef(pinOf(A, entryIdx))
   useEffect(() => { if (!entry) close() }, [!entry, close])
 
   if (!entry || !ex) return null
 
   /** @param {string} text */
   const send = text => {
-    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin: pin.current }).ok && pin.current) toast(CHANGED())
+    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin }).ok && pin) toast(CHANGED())
     close()
   }
   const save = () => send(val)
@@ -90,7 +88,10 @@ export function ExerciseNoteSheet({ entryIdx, close }) {
     </> : null}
   </>
 }
-export const exerciseNoteSheet = entryIdx => ui().openSheet(close => <ExerciseNoteSheet entryIdx={entryIdx} close={close} />)
+export const exerciseNoteSheet = entryIdx => {
+  const pin = pinOf(useStore.getState().S.active, entryIdx)
+  ui().openSheet(close => <ExerciseNoteSheet entryIdx={entryIdx} pin={pin} close={close} />)
+}
 
 function WorkoutComplete({ close }) {
   return <div className="confirm">
@@ -210,7 +211,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
                   {policyName}
                 </span>
               </div>
-              <div className={'row pi-body' + (prescriptionStyle(item) === 'progress' ? ' up' : '')}>
+              <div className={'row pi-body' + progressClass(item)}>
                 <Icon name={iconName} />
                 <span>{item.text}</span>
               </div>
