@@ -64,11 +64,6 @@
       "count": 4
     }
   },
-  "src/lib/muscles.js": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "src/lib/onerm.js": {
     "no-restricted-syntax": {
       "count": 1

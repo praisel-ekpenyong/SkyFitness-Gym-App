@@ -5,7 +5,7 @@ import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { latestWeighIn } from '../lib/bodyweight.js'
 import { activeWorkoutView, pinOf } from '../lib/active-workout.js'
-import { seedForReplacement } from '../lib/workout-model.js'
+import { seedForReplacement } from '../lib/target-config.js'
 import { toTitleCase } from '../lib/routine-sync.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { workSets } from '../lib/set-row.js'
@@ -18,12 +18,12 @@ import Icon from '../components/Icon.jsx'
 import { Button, Switch, TextArea } from '../components/ui.jsx'
 import BodyMap from '../components/BodyMap.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
-import { loadOfWorkouts, muscleName } from '../lib/muscles.js'
+import { muscleName } from '../lib/muscles.js'
+import { loadOfWorkouts } from '../lib/muscle-load.js'
 import { confirmSheet } from './confirm.jsx'
 import { weighInSheet } from './bodyweight.jsx'
 import { exercisePicker } from './exercise-picker.jsx'
 import { exConfigSheet } from './exercise-config.jsx'
-import { S, ui, toast } from './store-helpers.js'
 
 /** @typedef {import('../lib/types.js').Routine} Routine */
 /** @typedef {import('../lib/types.js').Entry} Entry */
@@ -65,7 +65,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
 
   /** @param {string} text */
   const send = text => {
-    if (!actActive({ type: 'note', entry: entryIdx, text, pin }).ok && pin) toast(CHANGED())
+    if (!actActive({ type: 'note', entry: entryIdx, text, pin }).ok && pin) useUI.getState().toast(CHANGED())
     close()
   }
   const save = () => send(val)
@@ -91,7 +91,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
 }
 export const exerciseNoteSheet = entryIdx => {
   const pin = pinOf(useStore.getState().S.active, entryIdx)
-  ui().openSheet(close => <ExerciseNoteSheet entryIdx={entryIdx} pin={pin} close={close} />)
+  useUI.getState().openSheet(close => <ExerciseNoteSheet entryIdx={entryIdx} pin={pin} close={close} />)
 }
 
 function WorkoutComplete({ close }) {
@@ -103,7 +103,7 @@ function WorkoutComplete({ close }) {
     <Button onClick={() => { close(); useUI.getState().toast(t('Keep going — tap “+ Add exercise” below')) }}>{t('Continue workout')}</Button>
   </div>
 }
-export const workoutCompleteSheet = () => ui().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
+export const workoutCompleteSheet = () => useUI.getState().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
 
 
 /**
@@ -168,7 +168,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const onDismiss = () => {
     if (syncChecked && routineSync?.routineId && routineSync?.syncedEx) {
       useStore.getState().actRoutine({ type: 'syncFromWorkout', routineId: routineSync.routineId, syncedEx: routineSync.syncedEx })
-      toast(t('Routine “{0}” updated', routineSync.routineName))
+      useUI.getState().toast(t('Routine “{0}” updated', routineSync.routineName))
     }
     close()
     nav('/home')
@@ -271,7 +271,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   </div>
 }
 export function finishWorkout() {
-  const A = S().active
+  const A = useStore.getState().S.active
   if (!A) return
   const { finishGate, progress: prog } = activeWorkoutView(A)
   if (finishGate === 'empty' || finishGate === 'warmups-only') {
@@ -291,7 +291,7 @@ function doFinishWorkout() {
   const { ok, result } = actActive({ type: 'finish' })
   if (!ok) return
   const { workout: w, prs, e1prs, routineSync } = result
-  ui().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })
+  useUI.getState().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })
 }
 
 /**
@@ -326,7 +326,7 @@ export function replaceActiveExerciseFlow(idx, send) {
       exConfigSheet(newEx, {
         onSave: cfg => {
           picker.close()
-          if (!send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg, pin })?.ok) toast(CHANGED())
+          if (!send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg, pin })?.ok) useUI.getState().toast(CHANGED())
         },
         routine,
         initial: seed,

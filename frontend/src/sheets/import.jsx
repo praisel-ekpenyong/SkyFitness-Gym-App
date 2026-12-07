@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { mergeImport, importPreview } from '../lib/import-csv.js'
 import { effortOf } from '../lib/effort.js'
 import { fmtNum } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
 import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
-import { S, update, ui, toast } from './store-helpers.js'
 import { catalogueOf } from '../lib/catalogue.js'
 import { importFile } from '../platform/import-file.js'
 
@@ -17,9 +17,9 @@ export function ImportSummary({ parsed, close }) {
 
   const doImport = () => {
     let res
-    update(s => { res = mergeImport(s, parsed) })
+    useStore.getState().update(s => { res = mergeImport(s, parsed) })
     close()
-    toast(isWeighIns
+    useUI.getState().toast(isWeighIns
       ? t('{0} weigh-ins imported', fmtNum(res.added))
       : t('{0} workouts imported', fmtNum(res.added)))
   }
@@ -130,32 +130,33 @@ function createProgress(total) {
 export async function importFromApp(file, onDone) {
   const controller = new AbortController()
   const progress = createProgress(file.size || 0)
-  const reading = ui().openSheet(() => (
+  const reading = useUI.getState().openSheet(() => (
     <ImportProgress progress={progress} cancel={() => controller.abort()} />
   ), { label: t('Reading import'), locked: true })
 
   let parsed
   try {
-    parsed = await importFile(file, catalogueOf(S().customEx), {
-      unit: S().unit,
+    const S = useStore.getState().S
+    parsed = await importFile(file, catalogueOf(S.customEx), {
+      unit: S.unit,
       signal: controller.signal,
       onProgress: progress.update,
     })
   } catch (error) {
     reading.close()
-    toast(controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')
+    useUI.getState().toast(controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')
       ? t('Import cancelled')
       : t('Could not read that file'))
     return
   }
   reading.close()
-  if (parsed.error === 'empty') { toast(t('That file is empty')); return }
-  if (parsed.error) { toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
+  if (parsed.error === 'empty') { useUI.getState().toast(t('That file is empty')); return }
+  if (parsed.error) { useUI.getState().toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
   if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
-    toast(t('Nothing to import from that file')); return
+    useUI.getState().toast(t('Nothing to import from that file')); return
   }
   /** @param {() => void} close */
   const renderSummary = close => <ImportSummary parsed={parsed} close={close} />
-  ui().openSheet(renderSummary, { label: t('Import preview') })
+  useUI.getState().openSheet(renderSummary, { label: t('Import preview') })
   if (onDone) onDone()
 }

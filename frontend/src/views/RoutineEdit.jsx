@@ -16,8 +16,9 @@ import { Button, SelectRow } from '../components/ui.jsx'
 import { POLICIES_FOR } from '../lib/progression.js'
 import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.js'
 import BodyMap from '../components/BodyMap.jsx'
-import { loadOfRoutine, rankOf, muscleName } from '../lib/muscles.js'
-import { seedForReplacement } from '../lib/workout-model.js'
+import { muscleName } from '../lib/muscles.js'
+import { loadOfRoutine, rankOf } from '../lib/muscle-load.js'
+import { seedForReplacement } from '../lib/target-config.js'
 
 export default function RoutineEdit() {
   const nav = useNavigate()

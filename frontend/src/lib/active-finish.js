@@ -7,8 +7,7 @@ import { diffRoutineWithWorkout } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { profileUnit } from './units.js'
-import { cleanNote } from './workout-model.js'
-import { writePrescriptionRecord } from './prescription-record.js'
+import { cleanNote } from './target-config.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -41,7 +40,7 @@ export function buildCompletedWorkout(active, { end, unit, profile, snapshotFor 
     if (note) completed.notes = note
     // ADR 0037: the reading guarantees the record; this boundary writes it.
     const prescriptionRecord = prospective.prescriptionRecord(i)
-    if (prescriptionRecord) writePrescriptionRecord(completed, prescriptionRecord)
+    if (prescriptionRecord) completed.plan = prescriptionRecord
     const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
     if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length) {
       completed.muscleSnapshot = { ...snapshot }

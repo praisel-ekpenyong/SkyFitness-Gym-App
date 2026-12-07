@@ -1,6 +1,6 @@
 
 import { catalogueOf } from './catalogue.js'
-import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './workout-model.js'
+import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './target-config.js'
 import { plannedMode } from './set-row.js'
 import { uid, exCount, exLine } from './format.js'
 import { todayISO, DAYN } from './dates.js'

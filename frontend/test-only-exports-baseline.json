@@ -24,9 +24,8 @@
       "parseBodyweight",
       "parseWorkoutCSV"
     ],
-    "src/lib/muscles.js": [
-      "loadOf",
-      "musclesOf"
+    "src/lib/muscle-load.js": [
+      "loadOf"
     ],
     "src/lib/name-fit.js": [
       "NAME_MEDIA"
@@ -104,13 +103,7 @@
       "parseWhen"
     ],
     "src/lib/muscles.js": [
-      "DELT_HEADS",
-      "SHOULDERS",
-      "hasExplicitMuscleMetadata",
-      "isPlainShoulders",
-      "matchesMuscleGroups",
-      "muscleGroupsOf",
-      "normalizeMuscleGroups"
+      "SHOULDERS"
     ],
     "src/lib/name-fit.js": [
       "wordEm"
@@ -129,10 +122,6 @@
     ],
     "src/lib/recap.js": [
       "prevMonthKey"
-    ],
-    "src/lib/recovery-view.js": [
-      "FATIGUE_STATES",
-      "fatigueStateOf"
     ],
     "src/lib/recovery.js": [
       "BODYWEIGHT_REF_LOAD",

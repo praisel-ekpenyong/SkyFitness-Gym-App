@@ -1,8 +1,6 @@
 
-import { hasWorkSet, doneWorkSets } from './set-row.js'
 import { smOf, mgOf, isCardio } from './exercises.js'
 import { exerciseFor } from './catalogue.js'
-import { workoutTimestamp } from './dates.js'
 import { t } from './i18n.js'
 import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
 
@@ -10,14 +8,8 @@ import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').MuscleSnapshot} MuscleSnapshot */
 /** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Routine} Routine */
-/** @typedef {import('./types.js').SetRow} SetRow */
 /** @typedef {CustomExercise | Entry | MuscleSnapshot | Target} MuscleSource */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
-
-export { DELT_HEADS, isPlainShoulders }
 
 export const MUSCLES = [
   'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'chest', 'upper-back', 'lats', 'serratus',
@@ -195,7 +187,7 @@ function explicitGroupsOf(ex) {
 }
 
 /** @param {MuscleSource | null | undefined} ex @returns {boolean} */
-export function hasExplicitMuscleMetadata(ex) {
+function hasExplicitMuscleMetadata(ex) {
   const source = metadataOf(ex)
   if (!source || typeof source !== 'object') return false
   const groups = explicitGroupsOf(source)
@@ -331,7 +323,7 @@ export function isSecondaryMuscleMatch(ex, filter) {
 }
 
 /** @param {MuscleSource | null | undefined} ex @returns {string[]} */
-export function muscleGroupsOf(ex) {
+function muscleGroupsOf(ex) {
   const sourceEx = metadataOf(ex)
   const s = sourceEx && typeof sourceEx === 'object' ? /** @type {CustomExercise} */ (sourceEx) : null
   const explicit = explicitGroupsOf(s)
@@ -344,16 +336,6 @@ export function muscleGroupsOf(ex) {
   })
   if (!out.length && explicit == null) Object.keys((s?.bp && BY_BODYPART[s.bp]) || {}).forEach(slug => { if (!out.includes(slug)) out.push(slug) })
   return out
-}
-
-export const normalizeMuscleGroups = muscleGroupsOf
-
-/** @param {MuscleSource | null | undefined} ex @param {string[] | string} requested @returns {boolean} */
-export function matchesMuscleGroups(ex, requested) {
-  const wanted = arrayOf(requested).map(canonicalMuscle).filter(/** @returns {s is string} */ s => Boolean(s))
-  if (!wanted.length) return true
-  const groups = new Set(muscleGroupsOf(ex))
-  return wanted.some(group => groups.has(group))
 }
 
 /** @param {MuscleSource} ex @returns {Record<string, number> | null} */
@@ -419,211 +401,4 @@ export function exerciseMuscleSnapshot(ex) {
   if (Object.keys(weights).length) out.muscleWeights = { ...weights }
   if (hasExplicitMuscleMetadata(ex)) out.muscleGroups = [...muscleGroupsOf(ex)]
   return out
-}
-
-/** @param {Array<{ id?: string, ex?: MuscleSource, sets?: number }>} items @param {Catalogue} catalogue @returns {Record<string, number>} */
-export function loadOf(items, catalogue) {
-  /** @type {Record<string, number>} */
-  const load = {}
-  items.forEach(item => {
-    const { sets } = item || {}
-    if (!sets) return
-    const m = muscleWeightsOf(item.ex || /** @type {MuscleSource} */ (item), catalogue)
-    for (const slug in m) load[slug] = (load[slug] || 0) + m[slug] * sets
-  })
-  return load
-}
-
-/**
- * @param {Workout[] | null | undefined} workouts
- * @param {Catalogue} catalogue
- * @param {(set: SetRow) => boolean} [pick]
- * @returns {Record<string, number>}
- */
-export const loadOfWorkouts = (workouts, catalogue, pick) =>
-  loadOf((workouts || []).flatMap(w =>
-    (w.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).filter(s => !pick || pick(s)).length }))), catalogue)
-
-/** @param {Routine | null | undefined} routine @param {Catalogue} catalogue @returns {Record<string, number>} */
-export const loadOfRoutine = (routine, catalogue) =>
-  loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: c, sets: c.sets || 1 })), catalogue)
-
-/** @param {ActiveWorkout | null | undefined} active @param {Catalogue} catalogue @returns {Record<string, number>} */
-export const loadOfActive = (active, catalogue) =>
-  loadOf((active?.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).length })), catalogue)
-
-/** @param {Workout[] | null | undefined} workouts @param {Catalogue} catalogue @returns {Record<string, number>} */
-export function lastTrainedByMuscle(workouts, catalogue) {
-  /** @type {Record<string, number>} */
-  const latest = {}
-  for (const workout of workouts || []) {
-    const timestamp = workoutTimestamp(workout)
-    if (!Number.isFinite(timestamp)) continue
-    for (const entry of workout.entries || []) {
-      if (!hasWorkSet(entry)) continue
-      for (const slug of Object.keys(muscleWeightsOf(entry, catalogue))) {
-        if (latest[slug] == null || timestamp > latest[slug]) latest[slug] = timestamp
-      }
-    }
-  }
-  return latest
-}
-
-/**
- * @param {Record<string, number>} load
- * @param {Array<{ at: number, level: number, exclusive?: boolean }>} [thresholds]
- * @returns {Record<string, number>}
- */
-export function levelsOf(load, thresholds) {
-  if (thresholds) {
-    /** @type {Record<string, number>} */
-    const lv = {}
-    MUSCLES.forEach(m => {
-      const value = Number(load[m] || 0)
-      let level = 0
-      for (const rule of thresholds) {
-        const matches = rule.exclusive ? value > rule.at : value >= rule.at
-        if (matches) level = Math.max(0, Math.min(4, rule.level))
-      }
-      lv[m] = level
-    })
-    return lv
-  }
-
-  const max = Math.max(0, ...MUSCLES.map(m => load[m] || 0))
-  /** @type {Record<string, number>} */
-  const lv = {}
-  MUSCLES.forEach(m => {
-    const v = load[m] || 0
-    lv[m] = !v ? 0 : max <= 0 ? 0 : Math.max(1, Math.min(4, Math.ceil(v / max * 4)))
-  })
-  return lv
-}
-
-/** @param {Record<string, number>} load @returns {{ worked: string[], missed: string[] }} */
-export function rankOf(load) {
-  const worked = MUSCLES.filter(m => (load[m] || 0) > 0).sort((a, b) => load[b] - load[a])
-  const missed = MUSCLES.filter(m => !(load[m] > 0))
-  return { worked, missed }
-}
-
-/**
- * @param {Workout | ActiveWorkout | null | undefined} workout
- * @param {import('./catalogue.js').Catalogue} catalogue - Names the exercises.
- * @returns {Array<{ slug: string, name: string, effectiveSets: number, primarySets: number, secondarySets: number, assistSets: number, compoundSets: number, exercises: string[] }>}
- */
-export function sessionMuscleDistribution(workout, catalogue) {
-  if (!workout || !Array.isArray(workout.entries)) return []
-
-  /** @type {Record<string, { slug: string, primarySets: number, secondarySets: number, compoundSets: number, exercises: string[] }>} */
-  const map = {}
-  let totalWorkSets = 0
-
-  for (const entry of workout.entries) {
-    if (!entry || typeof entry !== 'object') continue
-    const workSets = doneWorkSets(entry)
-    const count = workSets.length
-    if (count === 0) continue
-    totalWorkSets += count
-
-    const exName = catalogue.name(entry)
-
-    /** @param {string} slug */
-    const getAcc = slug => {
-      if (!map[slug]) {
-        map[slug] = {
-          slug,
-          primarySets: 0,
-          secondarySets: 0,
-          compoundSets: 0,
-          exercises: [],
-        }
-      }
-      return map[slug]
-    }
-
-    /** @param {string} slug @param {number} count @param {boolean} [isSecondary=false] */
-    const addMuscleSets = (slug, count, isSecondary = false) => {
-      const canonical = canonicalMuscle(slug)
-      if (!canonical || canonical === 'cardio') return
-      const acc = getAcc(canonical)
-      if (isSecondary) {
-        acc.secondarySets += count
-        acc.compoundSets += count
-      } else {
-        acc.primarySets += count
-      }
-      if (exName && !acc.exercises.includes(exName)) {
-        acc.exercises.push(exName)
-      }
-    }
-
-    const source = muscleSourceOf(entry, catalogue)
-    const primary = primaryMuscleOf(source)
-    const secondaries = secondaryMusclesOf(source)
-
-    if (primary && primary !== 'cardio') {
-      addMuscleSets(primary, count)
-      for (const sec of secondaries) {
-        if (sec && sec !== 'cardio' && sec !== primary) {
-          addMuscleSets(sec, count, true)
-        }
-      }
-    } else {
-      const weights = musclesOf(source)
-      const weightEntries = Object.entries(weights).filter(([slug, w]) => w > 0 && slug !== 'cardio')
-      if (weightEntries.length > 0) {
-        const hasPrimaryWeight = weightEntries.some(([, w]) => w >= 1)
-        if (hasPrimaryWeight) {
-          for (const [slug, weight] of weightEntries) {
-            if (weight >= 1) {
-              addMuscleSets(slug, count)
-            } else {
-              addMuscleSets(slug, count, true)
-            }
-          }
-        } else {
-          for (const [slug, weight] of weightEntries) {
-            addMuscleSets(slug, count * weight)
-          }
-        }
-      }
-    }
-  }
-
-  if (totalWorkSets === 0) return []
-
-  const result = []
-  for (const slug of Object.keys(map)) {
-    const item = map[slug]
-    const primarySets = Math.round(item.primarySets * 10) / 10
-    const secondarySets = item.secondarySets
-    const assistSets = Math.round(secondarySets * 0.4 * 10) / 10
-    const effectiveSets = Math.round((primarySets + assistSets) * 10) / 10
-
-    if (effectiveSets <= 0 && primarySets <= 0 && secondarySets <= 0) continue
-
-    result.push({
-      slug,
-      name: muscleName(slug),
-      effectiveSets,
-      primarySets,
-      secondarySets,
-      assistSets,
-      compoundSets: item.compoundSets,
-      exercises: item.exercises,
-    })
-  }
-
-  result.sort((a, b) => {
-    if (b.effectiveSets !== a.effectiveSets) {
-      return b.effectiveSets - a.effectiveSets
-    }
-    if (b.primarySets !== a.primarySets) {
-      return b.primarySets - a.primarySets
-    }
-    return String(a.name).localeCompare(String(b.name)) || String(a.slug).localeCompare(String(b.slug))
-  })
-
-  return result
 }

@@ -4,7 +4,6 @@ import {
   FATIGUE_MIN_REF_FLOOR,
   FATIGUE_MIN_WORKOUTS,
   FATIGUE_REF_VOLUME,
-  FATIGUE_STATES,
   STRENGTH_FLOOR,
   STRENGTH_FULL_MS,
   detrainedMuscles,
@@ -81,7 +80,7 @@ describe('fatigueOf and strengthOf', () => {
     expect(Object.keys(fatigue)).toEqual(MUSCLES)
     expect(fatigue).toEqual(zeroFatigue())
     expect(Object.values(fatigue).map(fatigueStateOf)).toEqual(
-      MUSCLES.map(() => FATIGUE_STATES.READY),
+      MUSCLES.map(() => 'ready'),
     )
     expect(Object.keys(strength)).toEqual(MUSCLES)
     expect(strength).toEqual(floorStrength())
@@ -178,7 +177,7 @@ describe('fatigueOf and strengthOf', () => {
     const value = fatigueOf(workouts, NOW, builtIns)[SINGLE_SLUG]
     expect(value).toBeGreaterThan(0)
     expect(value).toBeLessThan(0.25)
-    expect(fatigueStateOf(value)).toBe(FATIGUE_STATES.READY)
+    expect(fatigueStateOf(value)).toBe('ready')
     expect(strengthOf(workouts, NOW, builtIns)[SINGLE_SLUG]).toBe(1)
   })
 
@@ -204,8 +203,8 @@ describe('fatigue state boundaries', () => {
       return stableFloat(value)
     }
 
-    expect(fatigueStateOf(valueAt(0.25))).toBe(FATIGUE_STATES.RECOVERING)
-    expect(fatigueStateOf(valueAt(0.2499))).toBe(FATIGUE_STATES.READY)
+    expect(fatigueStateOf(valueAt(0.25))).toBe('recovering')
+    expect(fatigueStateOf(valueAt(0.2499))).toBe('ready')
   })
 
   it('classifies exactly .5 as recovering, .5001 as fatigued, and hooks only fatigued muscles', () => {
@@ -226,10 +225,10 @@ describe('fatigue state boundaries', () => {
     const above = fatigueOf(aboveHalf, NOW, builtIns)[SINGLE_SLUG]
 
     expect(half).toBeCloseTo(0.4999, 10)
-    expect(fatigueStateOf(stableFloat(half))).toBe(FATIGUE_STATES.RECOVERING)
+    expect(fatigueStateOf(stableFloat(half))).toBe('recovering')
     expect(fatiguedMuscles(atHalf, NOW, builtIns)).toEqual([])
     expect(above).toBeCloseTo(0.5001, 10)
-    expect(fatigueStateOf(stableFloat(above))).toBe(FATIGUE_STATES.FATIGUED)
+    expect(fatigueStateOf(stableFloat(above))).toBe('fatigued')
     expect(fatiguedMuscles(aboveHalf, NOW, builtIns)).toEqual([SINGLE_SLUG])
   })
 })

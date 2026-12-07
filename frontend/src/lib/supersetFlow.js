@@ -1,4 +1,4 @@
-import { hasWork, isEntryIndex } from './workout-model.js'
+import { hasWork, isEntryIndex } from './session-progress.js'
 import { doneWorkSets } from './set-row.js'
 
 /** @typedef {import('./types.js').Entry} Entry */
