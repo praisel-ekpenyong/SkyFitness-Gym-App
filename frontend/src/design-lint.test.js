@@ -117,7 +117,7 @@ const WORK = {
   '.bm-m.l2': 'D2 the trained-muscle map',
   '.bm-m.l3': 'D2 the trained-muscle map',
   '.bm-m.l4': 'D2 the trained-muscle map',
-  '.cal-d.has': 'D2 trained calendar days',
+  '.cal-d.trained': 'D2 trained calendar days',
   '.wday .dot.done': 'D2 trained calendar days: Home’s week strip',
   '.home-badge.done': 'D2 trained calendar days: today’s session is logged',
   '#timer .bar i': 'D2 the rest-dock bar',

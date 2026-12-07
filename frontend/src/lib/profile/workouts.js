@@ -24,6 +24,18 @@ function compareWorkouts(a, b) {
 }
 
 /**
+ * Removes one Workout from the Training log by id.
+ * @param {import('../types.js').Profile} S
+ * @param {string} id
+ * @returns {boolean} True when a Workout was removed.
+ */
+export function deleteWorkout(S, id) {
+  const before = (S.workouts || []).length
+  S.workouts = (S.workouts || []).filter(w => w.id !== id)
+  return S.workouts.length !== before
+}
+
+/**
  * Sorts Workouts into the Training log's one order without mutating the input.
  * @param {Workout[] | unknown} workouts - Finished Workouts of any shape.
  * @returns {Workout[]} A new array ordered by date, then start, then original position.

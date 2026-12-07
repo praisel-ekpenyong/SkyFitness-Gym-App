@@ -8,12 +8,12 @@ import { setLabel } from '../lib/set-label.js'
 import { readSet } from '../lib/units.js'
 import { sessionBodyweight } from '../lib/bodyweight.js'
 import { isWarmupRow, isWorkSet } from '../lib/set-row.js'
-import { deleteWorkout } from '../lib/history.js'
+import { deleteWorkout } from '../lib/profile/workouts.js'
 import { loadRecords } from '../lib/training-log.js'
 import { workoutSummary, summarizeWorkouts } from '../lib/workout-summary.js'
-import { dayReading } from '../lib/schedule.js'
+import { rangeReading, streakReading } from '../lib/schedule.js'
+import { DAY_CLASS } from '../components/day-status.js'
 import { monthRecap } from '../lib/recap.js'
-import { streakOf } from '../lib/streak.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
 import { muscleName } from '../lib/muscles.js'
 import { loadOfWorkouts } from '../lib/muscle-load.js'
@@ -130,26 +130,28 @@ export function Calendar({ start, close }) {
   const [cur, setCur] = useState(() => { const d = start ? parseDay(start) : new Date(); d.setDate(1); return d })
   const [sel, setSel] = useState(null)
   const goMonth = d => { setCur(d); setSel(null) }
-  const streak = streakOf(st, Date.now())
+  const streak = streakReading(st, Date.now())
   const y = cur.getFullYear(), mo = cur.getMonth()
-  const byDay = {}
-  st.workouts.forEach(w => (byDay[w.date] = byDay[w.date] || []).push(w))
+  const reading = rangeReading(st, isoOf(new Date(y, mo, 1)), isoOf(new Date(y, mo + 1, 0)))
+  const dayAt = new Map(reading.days.map(day => [day.iso, day]))
+  const marks = new Map(streak.weeks.map(w => [w.key, w]))
   const startOffset = mondayIndexOf(new Date(y, mo, 1))
   const daysIn = new Date(y, mo + 1, 0).getDate()
-  const monthWs = st.workouts.filter(w => w.date.startsWith(monthKey(isoOf(cur))))
+  const monthWs = reading.days.flatMap(day => day.workouts)
   const month = summarizeWorkouts(st, monthWs)
   const cells = []
   for (let i = 0; i < startOffset; i++) cells.push(<div key={'e' + i} />)
   for (let d = 1; d <= daysIn; d++) {
     const iso = isoOf(new Date(y, mo, d))
-    const ws = byDay[iso]
-    const dotCls = dayReading(st, iso).status
+    const day = dayAt.get(iso)
+    const ws = day?.workouts ?? []
+    const dotCls = DAY_CLASS[day?.status ?? 'none']
     cells.push(
       <button
         key={d}
-        className={'cal-d' + (ws ? ' has' : '') + (iso === todayISO() ? ' today' : '')}
+        className={'cal-d' + (day?.status === 'trained' ? ' trained' : '') + (iso === todayISO() ? ' today' : '')}
         onClick={() => {
-          if (!ws) { close(); dayOverrideSheet(iso); return }
+          if (!ws.length) { close(); dayOverrideSheet(iso); return }
           if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
           close()
           useUI.getState().openSheet(c2 => (
@@ -173,8 +175,8 @@ export function Calendar({ start, close }) {
     const monday = new Date(y, mo, 1 - startOffset + r * 7, 12)
     const mondayIso = isoOf(monday)
     const wk = weekKey(mondayIso)
-    const rec = streak.weeks[wk]
-    const word = rec?.state
+    const rec = marks.get(wk)
+    const word = rec?.state ?? ''
     rows.push(
       ...padded.slice(r * 7, r * 7 + 7),
       rec
@@ -193,7 +195,7 @@ export function Calendar({ start, close }) {
         : <span key={'m' + r} className="cal-mark-gap" />
     )
   }
-  const selected = sel ? streak.weeks[sel] : null
+  const selected = sel ? marks.get(sel) : null
   return (
     <>
       <div className="row between sheet-head">

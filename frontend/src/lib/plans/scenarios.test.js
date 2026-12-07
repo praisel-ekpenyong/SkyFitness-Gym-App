@@ -7,7 +7,7 @@ import { freshProfile } from '../profile/index.js'
 import { round1 } from '../units.js'
 import { DAY_MS } from '../dates.js'
 import { loadRecords } from '../training-log.js'
-import { deleteWorkout } from '../history.js'
+import { deleteWorkout } from '../profile/workouts.js'
 import { DELOAD_AFTER } from '../progression.js'
 
 const BODYWEIGHT = 75
