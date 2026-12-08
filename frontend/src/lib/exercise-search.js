@@ -13,7 +13,7 @@ import { muscleName, canonicalMuscle, primaryMuscleOf, secondaryMusclesOf } from
 
 /** @typedef {import('./types.js').CustomExercise & { notes?: string }} SearchableExercise */
 
-export const SEARCH_STOP_WORDS = new Set(['with', 'on', 'in', 'for', 'the', 'to', 'at', 'and', 'or', 'a', 'an'])
+const SEARCH_STOP_WORDS = new Set(['with', 'on', 'in', 'for', 'the', 'to', 'at', 'and', 'or', 'a', 'an'])
 
 /**
  * @param {string | null | undefined} query
@@ -62,34 +62,28 @@ export function exerciseContext(ex) {
  * Checks whether a single token matches an exercise across any of its attributes.
  *
  * @param {string} token - Query token to match.
- * @param {SearchableExercise | null | undefined} ex - Exercise object.
- * @param {ExerciseSearchContext | string | null} [ctx] - Precomputed exerciseContext(ex) to eliminate repeated derivations.
+ * @param {SearchableExercise} ex - Exercise object.
+ * @param {ExerciseSearchContext | null} [ctx] - Precomputed exerciseContext(ex) to eliminate repeated derivations.
  * @returns {boolean}
  */
 export function tokenMatchesExercise(token, ex, ctx) {
-  if (!token || !ex) return false
-  /** @type {ExerciseSearchContext | null} */
-  const context = (ctx && typeof ctx === 'object' && !Array.isArray(ctx) && 'primary' in ctx)
-    ? ctx
-    : (typeof ctx === 'string'
-      ? { primary: arguments[2], secondaries: arguments[3], primaryName: arguments[4], rawSm: arguments[5] }
-      : exerciseContext(ex))
-  const { primary: p, secondaries: s, primaryName: pName, rawSm: sm } = context || {}
-  const t = token.toLowerCase()
-  const tokenSlug = canonicalMuscle(t)
+  const context = ctx || exerciseContext(ex)
+  if (!context) return false
+  const { primary: p, secondaries: s, primaryName: pName, rawSm: sm } = context
+  const tokenSlug = canonicalMuscle(token)
   if (tokenSlug) {
     if (p === tokenSlug) return true
     if (s && s.includes(tokenSlug)) return true
   }
-  if (stringIncludesToken(ex.name, t)) return true
-  if (stringIncludesToken(ex.tg, t)) return true
-  if (p && stringIncludesToken(p, t)) return true
-  if (pName && stringIncludesToken(pName, t)) return true
-  if (s && s.some(m => stringIncludesToken(m, t) || stringIncludesToken(muscleName(m), t))) return true
-  if (sm && sm.some(raw => stringIncludesToken(raw, t))) return true
-  if (stringIncludesToken(ex.eq, t)) return true
-  if (stringIncludesToken(ex.bodyPart, t)) return true
-  if (stringIncludesToken(ex.desc || ex.notes, t)) return true
+  if (stringIncludesToken(ex.name, token)) return true
+  if (stringIncludesToken(ex.tg, token)) return true
+  if (p && stringIncludesToken(p, token)) return true
+  if (pName && stringIncludesToken(pName, token)) return true
+  if (s && s.some(m => stringIncludesToken(m, token) || stringIncludesToken(muscleName(m), token))) return true
+  if (sm && sm.some(raw => stringIncludesToken(raw, token))) return true
+  if (stringIncludesToken(ex.eq, token)) return true
+  if (stringIncludesToken(ex.bodyPart, token)) return true
+  if (stringIncludesToken(ex.desc || ex.notes, token)) return true
   return false
 }
 
@@ -100,7 +94,6 @@ export function tokenMatchesExercise(token, ex, ctx) {
  */
 export function secondaryMatchForQuery(ex, query) {
   const tokens = tokenizeSearchQuery(query)
-  if (tokens.length === 0) return null
   if (!ex) return null
   const ctx = exerciseContext(ex)
   if (!ctx) return null
@@ -111,13 +104,12 @@ export function secondaryMatchForQuery(ex, query) {
   const primaryNameLower = String(primaryName || '').toLowerCase()
 
   for (const token of tokens) {
-    const t = token.toLowerCase()
-    const matchesTitle = stringIncludesToken(titleLower, t)
-    const tokenSlug = canonicalMuscle(t)
+    const matchesTitle = stringIncludesToken(titleLower, token)
+    const tokenSlug = canonicalMuscle(token)
     const matchesPrimary = (tokenSlug && tokenSlug === primary) ||
-      stringIncludesToken(tgLower, t) ||
-      stringIncludesToken(primaryLower, t) ||
-      stringIncludesToken(primaryNameLower, t)
+      stringIncludesToken(tgLower, token) ||
+      stringIncludesToken(primaryLower, token) ||
+      stringIncludesToken(primaryNameLower, token)
 
     if (matchesTitle || matchesPrimary) {
       continue
@@ -127,11 +119,11 @@ export function secondaryMatchForQuery(ex, query) {
       return tokenSlug
     }
     const matchedSlug = secondaries.find(m =>
-      stringIncludesToken(m, t) || stringIncludesToken(muscleName(m), t)
+      stringIncludesToken(m, token) || stringIncludesToken(muscleName(m), token)
     )
     if (matchedSlug) return matchedSlug
 
-    const matchedRaw = rawSm.find(s => stringIncludesToken(s, t))
+    const matchedRaw = rawSm.find(s => stringIncludesToken(s, token))
     if (matchedRaw) {
       const slug = canonicalMuscle(matchedRaw)
       if (slug && slug !== primary) return slug

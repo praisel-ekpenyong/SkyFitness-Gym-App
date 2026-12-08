@@ -32,10 +32,7 @@ describe('exercise search', () => {
 
 describe('tokenized catalogue search & normalization', () => {
   it('tokenizes search queries with punctuation removal, stop-word filtering, and noise removal', async () => {
-    const { tokenizeSearchQuery, SEARCH_STOP_WORDS } = await import('./exercise-search.js')
-
-    expect(SEARCH_STOP_WORDS.has('with')).toBe(true)
-    expect(SEARCH_STOP_WORDS.has('on')).toBe(true)
+    const { tokenizeSearchQuery } = await import('./exercise-search.js')
 
     expect(tokenizeSearchQuery('Dumbbell Bench Press')).toEqual(['dumbbell', 'bench', 'press'])
 
@@ -115,5 +112,114 @@ describe('tokenized catalogue search & normalization', () => {
     expect(secondaryMatchForQuery(bench, 'barbell')).toBeNull()
 
     expect(secondaryMatchForQuery(bench, 'triceps delts')).toBe('triceps')
+  })
+})
+
+describe('what a lifter can find by typing', () => {
+  const only = field => ({ id: 'only', name: 'Zed', tg: 'chest', ...field })
+
+  it('finds an exercise by each attribute on its own', async () => {
+    const { matchesExerciseSearch } = await import('./exercise-search.js')
+    expect(matchesExerciseSearch({ id: 'a', name: 'Zorbulator' }, 'zorb')).toBe(true)
+    expect(matchesExerciseSearch({ id: 'a', name: 'Zed', tg: 'weirdmuscle', bodyPart: 'chest' }, 'weird')).toBe(true)
+    expect(matchesExerciseSearch(only({ eq: 'kettlebell' }), 'kettle')).toBe(true)
+    expect(matchesExerciseSearch(only({ bodyPart: 'waistline' }), 'waist')).toBe(true)
+    expect(matchesExerciseSearch(only({ desc: 'Keep elbows tucked' }), 'tucked')).toBe(true)
+    expect(matchesExerciseSearch(only({ notes: 'slow negatives' }), 'negatives')).toBe(true)
+    expect(matchesExerciseSearch(only({ desc: 'from desc', notes: 'from notes' }), 'notes')).toBe(false)
+    expect(matchesExerciseSearch(only({}), 'kettle')).toBe(false)
+  })
+
+  it('finds by the primary muscle slug and by its display name', async () => {
+    const { matchesExerciseSearch } = await import('./exercise-search.js')
+    const quads = { id: 'q', name: 'Zed', tg: 'quadriceps' }
+    expect(matchesExerciseSearch(quads, 'ricep')).toBe(true)
+    expect(matchesExerciseSearch(quads, 'uads')).toBe(true)
+    expect(matchesExerciseSearch(quads, 'chest')).toBe(false)
+  })
+
+  it('finds by a secondary muscle slug, display name or raw label', async () => {
+    const { matchesExerciseSearch } = await import('./exercise-search.js')
+    const ex = { id: 's', name: 'Zed', tg: 'chest', sm: ['quadriceps'] }
+    expect(matchesExerciseSearch(ex, 'ricep')).toBe(true)
+    expect(matchesExerciseSearch(ex, 'uads')).toBe(true)
+    expect(matchesExerciseSearch({ ...ex, sm: ['pecs thing'] }, 'thing')).toBe(true)
+    expect(matchesExerciseSearch(ex, 'ricepz')).toBe(false)
+  })
+
+  it('maps muscle aliases to the muscle only where the exercise really works it', async () => {
+    const { matchesExerciseSearch } = await import('./exercise-search.js')
+    expect(matchesExerciseSearch({ id: 'p', name: 'Press', tg: 'deltoids' }, 'shoulders')).toBe(true)
+    expect(matchesExerciseSearch({ id: 's', name: 'Press', tg: 'chest', sm: ['deltoids'] }, 'shoulders')).toBe(true)
+    expect(matchesExerciseSearch({ id: 'n', name: 'Press', tg: 'chest' }, 'shoulders')).toBe(false)
+    expect(matchesExerciseSearch({ id: 'x', name: 'Foo' }, 'zzz')).toBe(false)
+  })
+
+  it('treats a number as a whole number, not a fragment of a longer one', async () => {
+    const { matchesExerciseSearch } = await import('./exercise-search.js')
+    const press = { id: 'n', name: '45 degree leg press', tg: 'quadriceps' }
+    expect(matchesExerciseSearch(press, '45')).toBe(true)
+    expect(matchesExerciseSearch(press, '5')).toBe(false)
+    expect(matchesExerciseSearch({ id: 'n', name: 'Plan 5x5' }, '5')).toBe(true)
+    expect(matchesExerciseSearch({ id: 'n', name: 'Level 145' }, '45')).toBe(false)
+    expect(matchesExerciseSearch({ id: 'n', name: 'Level 450' }, '45')).toBe(false)
+    expect(matchesExerciseSearch({ id: 'n', name: 'Level 450' }, '450')).toBe(true)
+  })
+
+  it('still matches inside words when the token only starts or ends with a digit', async () => {
+    const { matchesExerciseSearch } = await import('./exercise-search.js')
+    expect(matchesExerciseSearch({ id: 'n', name: 'box x50 jump' }, 'x5')).toBe(true)
+    expect(matchesExerciseSearch({ id: 'n', name: 'jump 5x9' }, '5x')).toBe(true)
+    expect(matchesExerciseSearch({ id: 'n', name: 'bench5' }, 'bench')).toBe(true)
+    expect(matchesExerciseSearch({ id: 'n', name: 'bench5' }, 'bench5')).toBe(true)
+  })
+
+  it('treats a missing exercise as matching only the empty search', async () => {
+    const { matchesExerciseSearch, secondaryMatchForQuery } = await import('./exercise-search.js')
+    expect(matchesExerciseSearch(null, '')).toBe(true)
+    expect(matchesExerciseSearch(null, 'bench')).toBe(false)
+    expect(matchesExerciseSearch(undefined, 'bench')).toBe(false)
+    expect(secondaryMatchForQuery(null, 'bench')).toBeNull()
+    expect(secondaryMatchForQuery('bench', 'bench')).toBeNull()
+    expect(matchesExerciseSearch('bench', 'bench')).toBe(false)
+  })
+
+  it('splits a query on any run of spaces', async () => {
+    const { tokenizeSearchQuery } = await import('./exercise-search.js')
+    expect(tokenizeSearchQuery('  bench   press\tflat ')).toEqual(['bench', 'press', 'flat'])
+    expect(tokenizeSearchQuery('push-up')).toEqual(['push', 'up'])
+  })
+})
+
+describe('which secondary muscle a search is credited to', () => {
+  it('does not credit a muscle when the name already matches the same word', async () => {
+    const { secondaryMatchForQuery } = await import('./exercise-search.js')
+    const ex = { id: 't', name: 'Triceps pushdown', tg: 'chest', sm: ['triceps'] }
+    expect(secondaryMatchForQuery(ex, 'triceps')).toBeNull()
+    expect(secondaryMatchForQuery({ ...ex, name: 'Zed' }, 'triceps')).toBe('triceps')
+    expect(secondaryMatchForQuery(ex, 'zzz')).toBeNull()
+    expect(secondaryMatchForQuery(ex, '')).toBeNull()
+  })
+
+  it('does not credit a secondary when the same word names the primary muscle', async () => {
+    const { secondaryMatchForQuery } = await import('./exercise-search.js')
+    const ex = { id: 'd', name: 'Zed', tg: 'front-delts', sm: ['rear-delts'] }
+    expect(secondaryMatchForQuery(ex, 'delts')).toBeNull()
+    expect(secondaryMatchForQuery(ex, 'rear')).toBe('rear-delts')
+  })
+
+  it('does not credit the primary muscle through its raw secondary label', async () => {
+    const { secondaryMatchForQuery } = await import('./exercise-search.js')
+    const ex = { id: 'p', name: 'Zed', tg: 'chest', sm: ['pectorals'] }
+    expect(secondaryMatchForQuery(ex, 'pector')).toBeNull()
+    const back = { id: 'b', name: 'Zed', tg: 'lats', sm: ['pectorals'] }
+    expect(secondaryMatchForQuery(back, 'pector')).toBe('chest')
+  })
+
+  it('matches a secondary by display name as well as slug', async () => {
+    const { secondaryMatchForQuery } = await import('./exercise-search.js')
+    const ex = { id: 'q', name: 'Zed', tg: 'chest', sm: ['quadriceps'] }
+    expect(secondaryMatchForQuery(ex, 'uads')).toBe('quadriceps')
+    expect(secondaryMatchForQuery(ex, 'ricep')).toBe('quadriceps')
   })
 })

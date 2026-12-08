@@ -160,14 +160,11 @@ function accumulateEntryMuscles(map, entry, count, catalogue) {
 
   if (primary && primary !== 'cardio') {
     addMuscleSets(map, primary, count, exName)
-    for (const sec of secondaryMusclesOf(source)) {
-      if (sec && sec !== 'cardio' && sec !== primary) addMuscleSets(map, sec, count, exName, true)
-    }
+    for (const sec of secondaryMusclesOf(source)) addMuscleSets(map, sec, count, exName, true)
     return
   }
 
-  const weightEntries = Object.entries(musclesOf(source)).filter(([slug, w]) => w > 0 && slug !== 'cardio')
-  if (!weightEntries.length) return
+  const weightEntries = Object.entries(musclesOf(source))
   const hasPrimaryWeight = weightEntries.some(([, w]) => w >= 1)
   for (const [slug, weight] of weightEntries) {
     if (hasPrimaryWeight) addMuscleSets(map, slug, count, exName, weight < 1)
@@ -185,17 +182,13 @@ export function sessionMuscleDistribution(workout, catalogue) {
 
   /** @type {Record<string, MuscleDistAcc>} */
   const map = {}
-  let totalWorkSets = 0
 
   for (const entry of workout.entries) {
     if (!entry || typeof entry !== 'object') continue
     const count = doneWorkSets(entry).length
     if (count === 0) continue
-    totalWorkSets += count
     accumulateEntryMuscles(map, entry, count, catalogue)
   }
-
-  if (totalWorkSets === 0) return []
 
   const result = []
   for (const slug of Object.keys(map)) {
