@@ -101,9 +101,8 @@ export const createStore = (storage = appStorage) => create((set, get) => {
     async boot() {
       if (get().newerProfile) { set({ ready: true }); return }
       let S = get().S
-      const winner = await storage.load({
+      const { state: winner, missing } = await storage.load({
         running: S,
-        hasData,
         overlay: x => {
           try { return normalizeAtEdge(x) } catch (e) {
             if (!(e instanceof NewerProfileError)) throw e
@@ -121,7 +120,11 @@ export const createStore = (storage = appStorage) => create((set, get) => {
       if (S.reminder?.on && S.reminder.tz !== tz) {
         S = { ...S, reminder: { ...S.reminder, tz } }
       }
+      // A sink that boot found empty is seeded through the store's one save edge, so the admitted
+      // Profile reaches it in its stored form. Keep its `_ts`; a legacy Profile with none gets one,
+      // so the durable copy can still win a boot if localStorage is evicted before the next save.
       if (S !== get().S) persist(stamp(S))
+      else if (missing.length > 0) persist(S._ts ? S : stamp(S))
       set({ ready: true })
     }
   }
