@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEF, SCHEMA_VERSION, NewerProfileError, isNewerProfile, normalizeState,
-  sanitizeRestorePayload, validateBackup,
+  DEF, SCHEMA_VERSION, NewerProfileError, isNewerProfile, normalizeState, prepareBackup,
 } from './index.js'
 
 const NOW = Date.UTC(2026, 0, 5)
@@ -116,14 +115,12 @@ describe('a Profile from a newer Sky is never admitted', () => {
 
 describe('the restore path and the schema version', () => {
   it('refuses a backup from a newer Sky with a clear message, before anything is cleaned', () => {
-    expect(() => validateBackup(newer())).toThrow(/newer version of Sky/)
-    expect(() => validateBackup({ schemaVersion: SCHEMA_VERSION + 1 })).toThrow(/newer version of Sky/)
+    expect(() => prepareBackup(newer(), NOW)).toThrow(/newer version of Sky/)
+    expect(() => prepareBackup({ schemaVersion: SCHEMA_VERSION + 1 }, NOW)).toThrow(/newer version of Sky/)
   })
 
   it('upgrades a version-0 backup from 0 and stamps it, as boot does', () => {
-    const { clean } = sanitizeRestorePayload(legacy())
-    expect(clean).not.toHaveProperty('schemaVersion')
-    const S = normalizeState(clean, Date.now())
+    const { profile: S } = prepareBackup(legacy(), NOW)
     expect(S.schemaVersion).toBe(SCHEMA_VERSION)
     expect(S.workouts[0].entries[0].sets[0]).toEqual({ weight: 40, r: 5, done: true, phase: 'warmup' })
     expect(S.effort).toBe('rir')
@@ -132,9 +129,9 @@ describe('the restore path and the schema version', () => {
 
   it('keeps the version a current backup carries', () => {
     const backup = admit(legacy())
-    const { clean } = sanitizeRestorePayload(backup)
-    expect(clean.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(normalizeState(clean, Date.now()).workouts).toEqual(backup.workouts)
+    const { profile } = prepareBackup(backup, NOW)
+    expect(profile.schemaVersion).toBe(SCHEMA_VERSION)
+    expect(profile.workouts).toEqual(backup.workouts)
   })
 })
 

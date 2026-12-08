@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeState, sanitizeRestorePayload, SCHEMA_VERSION } from './index.js'
+import { normalizeState, prepareBackup, SCHEMA_VERSION } from './index.js'
 
 const NOW = Date.UTC(2026, 0, 5)
 const admit = raw => normalizeState(raw, NOW)
@@ -55,7 +55,6 @@ describe('admit fills nested defaults from the factory defaults Sky ships', () =
     expect(normalizeState(stored(), Date.now()).reminder).toEqual({ on: false, time: '08:00', tz: null })
     expect(normalizeState(stored({ reminder: { on: true, time: '09:30' } }), Date.now()).reminder)
       .toEqual({ on: true, time: '09:30', tz: null })
-    const { clean } = sanitizeRestorePayload(stored())
-    expect(normalizeState(clean, Date.now()).reminder).toEqual({ on: false, time: '08:00', tz: null })
+    expect(prepareBackup(stored(), NOW).profile.reminder).toEqual({ on: false, time: '08:00', tz: null })
   })
 })
