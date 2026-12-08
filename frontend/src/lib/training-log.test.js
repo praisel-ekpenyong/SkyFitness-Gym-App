@@ -712,4 +712,11 @@ describe('Training log: ordering and boundaries', () => {
     const w = day('2026-11-01', [lift([{ weight: 100, done: true }, work(50, 2)])])
     expect(tonnage(S([w]), w)).toBe(100)
   })
+
+  it('reads a load Record Set in the unit of its own Entry', () => {
+    const a = day('2026-11-01', [lift([work(100)])])
+    const b = day('2026-11-08', [lift([work(60)]), lift([{ weight: 250, r: 2, done: true }], { unit: 'lb' })])
+    const [r] = loadRecords(S([a, b]), b)
+    expect(r).toMatchObject({ id: 'bench', weight: 113.4, r: 2, prev: 100 })
+  })
 })
