@@ -241,14 +241,13 @@ const targetOfEntry = entry => {
 const slotTargets = entries => entries.map(targetOfEntry)
 
 /**
- * The Target currently in a slot: the position's replacement when it names that slot, else the
- * owner's own Entry or Target at the index.
+ * The Target currently in a slot: the owner's own Entry or Target at the index. Callers that
+ * replace the slot supply the replacement separately, so this never reads one.
  * @param {Position | null | undefined} at
  * @returns {Partial<Target> | null}
  */
 function targetAt(at) {
   if (!at) return null
-  if (at.replacement) return at.replacement
   const entry = Array.isArray(at.entries) ? at.entries[at.index] : null
   return entry ? targetOfEntry(entry) : null
 }
@@ -419,9 +418,22 @@ function readingOf(entry, workout, fallback, unit, catalogue) {
  */
 function streamWorkoutOf(workout, entry, reading, unit) {
   const from = entryUnit(entry, workout, unit)
+  return streamWorkout(workout.date, doneWorkSets(entry), reading, from, unit)
+}
+
+/**
+ * One session of the stream, with every Set and number in the Profile's unit.
+ * @param {string} date
+ * @param {SetRow[]} sets
+ * @param {WorkoutReading} reading
+ * @param {Unit} from - The unit the sets are stamped in.
+ * @param {Unit} unit - The Profile's unit.
+ * @returns {StreamWorkout}
+ */
+function streamWorkout(date, sets, reading, from, unit) {
   return {
-    date: workout.date,
-    sets: doneWorkSets(entry).map(set => setIn(set, from, unit)),
+    date,
+    sets: sets.map(set => setIn(set, from, unit)),
     target: reading.target ?? null,
     prescriptionRecord: reading.prescriptionRecord ?? null,
     reading,
@@ -497,13 +509,7 @@ function workoutFromEntries(workout, entries, fallback, unit, catalogue) {
   if (!first) return null
   const reading = readingOf(first, workout, fallback, unit, catalogue)
   const from = entryUnit(first, workout, unit)
-  return {
-    date: workout.date,
-    sets: sets.map(set => setIn(set, from, unit)),
-    target: reading.target ?? null,
-    prescriptionRecord: reading.prescriptionRecord ?? null,
-    reading,
-  }
+  return streamWorkout(workout.date, sets, reading, from, unit)
 }
 
 /**
@@ -573,8 +579,8 @@ export function prefillOf(S, { target, routineId, at }) {
 /**
  * The session a replacement seeds from (ADR 0011): the latest session that gives the replacing
  * exercise a performed Work set, read through the slot it will occupy. A slot that already holds
- * the exercise keeps its own Target and stream; a different exercise reads an unclaimed Entry
- * rather than another slot's history. Returns null when no session qualifies.
+ * the exercise keeps its own Target and stream; a different exercise reads a performed Entry
+ * outside the other slots' streams rather than their history. Returns null when no session qualifies.
  * @param {Partial<Profile>} S
  * @param {{ exId: string, routineId?: string | null, at: Position | null | undefined }} options
  * @returns {StreamWorkout | null}
@@ -584,4 +590,3 @@ export function replacementOf(S, { exId, routineId, at }) {
   const target = replacementTarget(at, exId)
   return prefillOf(S, { target, routineId, at: { ...at, replacement: target } })
 }
-

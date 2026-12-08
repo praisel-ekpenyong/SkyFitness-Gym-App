@@ -179,14 +179,17 @@ describe('prefillOf slot matching', () => {
 
 describe('replacementOf', () => {
   it('keeps the stream of a slot that already holds the replacement exercise', () => {
-    const S = { unit: 'kg', routines: [push], workouts: [pushSession('2026-01-01')] }
+    const session = pushSession('2026-01-01')
+    // An unclaimed Entry first: only the held Target's shape keeps the slot on its 5/100 stream.
+    const unclaimed = { id: LIFT, target: { sets: 3, reps: 8, weight: 80, mode: 'reps' }, sets: rowsOf(80, 8) }
+    const S = { unit: 'kg', routines: [push], workouts: [{ ...session, entries: [unclaimed, ...session.entries] }] }
     const read = replacementOf(S, { exId: LIFT, routineId: 'r1', at: { entries: push.ex, index: 0 } })
     expect(read.date).toBe('2026-01-01')
     expect(read.target).toMatchObject({ reps: 5, weight: 100 })
     expect(read.sets.map(s => s.weight)).toEqual([100, 100, 100])
   })
 
-  it('reads an unclaimed Entry when another slot holds the replacement exercise', () => {
+  it("reads a performed Entry outside the other slot's stream, not its history", () => {
     const routine = {
       id: 'r1',
       name: 'Push',
@@ -204,8 +207,10 @@ describe('replacementOf', () => {
         routineId: 'r1',
         unit: 'kg',
         entries: [
-          { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: rowsOf(100, 5) },
+          // The 10/60 Entry is outside the other slot's 5/100 stream, and comes first so a
+          // latest-Entry read cannot pass this test.
           { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: rowsOf(60, 10) },
+          { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: rowsOf(100, 5) },
         ],
       }],
     }
