@@ -248,10 +248,11 @@ async function to a slot that expects a `void` callback either (an event
 listener, `forEach`), because nothing there awaits or catches what it returns.
 Exception: none.
 
-**Why:** a floating promise drops its rejection, so a failed write never
-reaches the code that records it (`isMirrorFailing()` for the mobile file
-mirror). `nativeSave` in `platform/mobile.js` is not a hit: it rejects on a
-failed write and `nativeSink` awaits it.
+**Why:** a floating promise drops its rejection, so a failed write is lost
+with no caller left to see it; `writeToSink` in `platform/storage.js` catches
+the drain's write promise instead of letting it float. `nativeSave` in
+`platform/mobile.js` is not a hit: it rejects on a failed write and
+`nativeSink` awaits it.
 **Runs:** oxlint `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->11 hits in 7 files<!-- /ratchet -->) and
 `typescript/no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->), type-aware, at error
 (`frontend/tsconfig.json`, app code and `scripts/`). The old hits are in
