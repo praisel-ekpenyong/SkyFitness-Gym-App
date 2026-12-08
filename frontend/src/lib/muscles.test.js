@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXDB, smOf } from './exercises.js'
 import { UPPER_BODY_CORRECTIONS } from './catalogue-corrections.js'
-import { MUSCLES, PICKABLE_MUSCLES, FILTER_MUSCLES, muscleName, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf, muscleWeightsOf, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf } from './muscles.js'
+import { MUSCLES, PICKABLE_MUSCLES, FILTER_MUSCLES, muscleName, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf, muscleWeightsOf, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf, canonicalMuscle, resolveMuscleSlug, bodypartForMuscle, exerciseMuscleSnapshot } from './muscles.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
@@ -542,5 +542,293 @@ describe('muscleName', () => {
     expect(muscleName('')).toBe('')
     expect(muscleName(null)).toBe('')
     expect(muscleName(undefined)).toBe('')
+  })
+})
+
+describe('where an exercise keeps its muscles', () => {
+  it('reads a lone group written as a string, under any of the three keys', () => {
+    expect(musclesOf({ muscleGroups: 'chest' })).toEqual({ chest: 1 })
+    expect(musclesOf({ muscles: ['biceps', 'forearms'] })).toEqual({ biceps: 1, forearm: 0.4 })
+    expect(musclesOf({ targetMuscles: ['lats', 'biceps'] })).toEqual({ lats: 1, biceps: 0.4 })
+  })
+
+  it('treats an empty group list as none and reads tg, mg and sm instead', () => {
+    expect(musclesOf({ muscleGroups: '', tg: 'chest' })).toEqual({ chest: 1 })
+    expect(musclesOf({ muscleGroups: [], tg: 'chest', mg: 'triceps' })).toEqual({ chest: 1, triceps: 0.4 })
+    expect(musclesOf({ muscles: [], tg: 'lats' })).toEqual({ lats: 1 })
+    expect(musclesOf({ targetMuscles: [], tg: 'abs' })).toEqual({ abs: 1 })
+  })
+
+  it('reads sm given as a single string, and ignores a blank one', () => {
+    expect(musclesOf({ tg: 'chest', sm: 'triceps' })).toEqual({ chest: 1, triceps: 0.4 })
+    expect(secondaryMusclesOf({ tg: 'chest', sm: 'triceps' })).toEqual(['triceps'])
+    expect(musclesOf({ bodyPart: 'chest', sm: '' })).toEqual({ chest: 1 })
+  })
+
+  it('credits tg, mg and sm when there are no explicit groups', () => {
+    expect(musclesOf({ tg: 'chest', mg: 'biceps', sm: ['triceps', 'abs'] })).toEqual({
+      chest: 1, biceps: 0.4, triceps: 0.4, abs: 0.4,
+    })
+  })
+
+  it('reads an Entry\'s frozen muscleSnapshot only when the Entry has no muscles of its own', () => {
+    const snapshot = { muscleGroups: ['chest', 'triceps'] }
+    expect(musclesOf({ id: 'x', muscleSnapshot: snapshot })).toEqual({ chest: 1, triceps: 0.4 })
+    expect(primaryMuscleOf({ id: 'x', muscleSnapshot: snapshot })).toBe('chest')
+    expect(musclesOf({ id: 'x', tg: 'lats', muscleSnapshot: snapshot })).toEqual({ lats: 1 })
+    expect(musclesOf({ id: 'x', muscleSnapshot: [] })).toEqual({})
+    expect(musclesOf({ id: 'x', muscleSnapshot: null, bodyPart: 'chest' })).toEqual({ chest: 1 })
+  })
+
+  it('counts muscleWeights as the Entry\'s own muscles when it has at least one, else asks the catalogue', () => {
+    const catalogue = catalogueOf([{ id: 'c-live', name: 'Curl', tg: 'biceps' }])
+    expect(muscleWeightsOf({ id: 'c-live', muscleWeights: { chest: 1 } }, catalogue)).toEqual({ chest: 1 })
+    expect(muscleWeightsOf({ id: 'c-live', muscleWeights: {} }, catalogue)).toEqual({ biceps: 1 })
+    expect(muscleWeightsOf({ id: 'c-live', muscleWeights: null }, catalogue)).toEqual({ biceps: 1 })
+    expect(muscleWeightsOf({ id: 'c-live', muscleWeights: 'chest' }, catalogue)).toEqual({ biceps: 1 })
+    expect(muscleWeightsOf({ id: 'c-live', muscleWeights: ['chest'] }, catalogue)).toEqual({ biceps: 1 })
+    expect(muscleWeightsOf({ id: 'c-live', muscleGroups: ['abs'] }, catalogue)).toEqual({ abs: 1 })
+    expect(muscleWeightsOf({ id: 'c-live', tg: 'lats' }, catalogue)).toEqual({ lats: 1 })
+    expect(muscleWeightsOf({ id: 'c-live', mg: 'abs' }, catalogue)).toEqual({ abs: 0.4 })
+    expect(muscleWeightsOf({ id: 'c-live', sm: ['abs'] }, catalogue)).toEqual({ abs: 0.4 })
+    expect(muscleWeightsOf({ id: 'c-live', tg: '', mg: '', sm: [''] }, catalogue)).toEqual({ biceps: 1 })
+    expect(muscleWeightsOf('c-live', catalogue)).toEqual({})
+  })
+})
+
+describe('muscle weights saved on an exercise', () => {
+  it('credits only positive finite weights for known muscles, keeping the largest per muscle', () => {
+    expect(musclesOf({ muscleWeights: { chest: 0, triceps: 0.4, biceps: -1, abs: 'x', bogus: 1, lats: '1' } }))
+      .toEqual({ triceps: 0.4, lats: 1 })
+  })
+
+  it('spreads a plain Shoulders weight over the heads: a Primary weight gives all three, a lesser one only the front', () => {
+    expect(musclesOf({ muscleWeights: { shoulders: 1 } })).toEqual({ 'front-delts': 1, 'side-delts': 0.4, 'rear-delts': 0.4 })
+    expect(musclesOf({ muscleWeights: { shoulders: 0.4 } })).toEqual({ 'front-delts': 0.4 })
+    expect(musclesOf({ muscleWeights: { delts: 0.7, 'side-delts': 1 } })).toEqual({ 'front-delts': 0.4, 'side-delts': 1 })
+  })
+
+  it('falls back to the other fields when no weight is usable', () => {
+    expect(musclesOf({ bodyPart: 'chest', muscleWeights: { chest: 0 } })).toEqual({ chest: 1 })
+    expect(musclesOf({ bodyPart: 'chest', muscleWeights: { bogus: 1 } })).toEqual({ chest: 1 })
+    expect(musclesOf({ bodyPart: 'chest', muscleWeights: 'abs' })).toEqual({ chest: 1 })
+    expect(musclesOf({ bodyPart: 'chest', muscleWeights: null })).toEqual({ chest: 1 })
+  })
+
+  it('keeps a back snapshot that credits lats, and one whose exercise names its muscles', () => {
+    expect(musclesOf({ bodyPart: 'back', muscleWeights: { lats: 1, 'upper-back': 0.4 } })).toEqual({ lats: 1, 'upper-back': 0.4 })
+    expect(musclesOf({ bodyPart: 'back', muscleWeights: { 'upper-back': 0.75 }, muscleGroups: ['upper-back'] }))
+      .toEqual({ 'upper-back': 0.75 })
+    expect(musclesOf({ bodyPart: 'chest', muscleWeights: { 'upper-back': 0.75 } })).toEqual({ 'upper-back': 0.75 })
+    expect(musclesOf({ muscleWeights: { 'upper-back': 0.75 } })).toEqual({ 'upper-back': 0.75 })
+  })
+
+  it('falls back to the body part when nothing else credits a muscle', () => {
+    expect(musclesOf({ tg: 'bogus', bodyPart: 'chest' })).toEqual({ chest: 1 })
+    expect(musclesOf({ tg: 'bogus', bodyPart: 'nowhere' })).toEqual({})
+    expect(musclesOf({ tg: 'cardio', bodyPart: 'chest' })).toEqual({ chest: 1 })
+    expect(musclesOf(null)).toEqual({})
+  })
+})
+
+describe('exerciseMuscleSnapshot', () => {
+  it('returns an empty snapshot for nothing or a non-object', () => {
+    expect(exerciseMuscleSnapshot(null)).toEqual({})
+    expect(exerciseMuscleSnapshot(undefined)).toEqual({})
+    expect(exerciseMuscleSnapshot('0025')).toEqual({})
+  })
+
+  it('freezes name, body part and weights only when the exercise has them', () => {
+    expect(exerciseMuscleSnapshot({ name: 'Curl', bodyPart: 'upper arms', tg: 'biceps' })).toEqual({
+      name: 'Curl', bodyPart: 'upper arms', muscleWeights: { biceps: 1 }, muscleGroups: ['biceps'],
+    })
+    expect(exerciseMuscleSnapshot({ name: null, bodyPart: null, tg: 'biceps' })).toEqual({
+      muscleWeights: { biceps: 1 }, muscleGroups: ['biceps'],
+    })
+    expect(exerciseMuscleSnapshot({ id: 'x' })).toEqual({})
+    expect(exerciseMuscleSnapshot({ bodyPart: 'chest' })).toEqual({ bodyPart: 'chest', muscleWeights: { chest: 1 } })
+  })
+
+  it('copies the weights rather than sharing them', () => {
+    const source = { muscleWeights: { chest: 1 } }
+    const snapshot = exerciseMuscleSnapshot(source)
+    expect(snapshot.muscleWeights).toEqual({ chest: 1 })
+    expect(snapshot.muscleWeights).not.toBe(source.muscleWeights)
+  })
+
+  it('lists muscleGroups from tg, mg and sm, without repeats or cardio', () => {
+    expect(exerciseMuscleSnapshot({ tg: 'chest', mg: 'triceps', sm: ['biceps', 'pectorals'], bodyPart: 'back' }).muscleGroups)
+      .toEqual(['chest', 'triceps', 'biceps'])
+    expect(exerciseMuscleSnapshot({ muscleGroups: ['abs', 'cardio', 'bogus', 'core'] }).muscleGroups).toEqual(['abs'])
+  })
+
+  it('lists the body part\'s muscles only when metadata exists but none of it is drawable', () => {
+    expect(exerciseMuscleSnapshot({ tg: 'cardio', bodyPart: 'back' }).muscleGroups).toEqual(['lats', 'upper-back', 'lower-back'])
+    expect(exerciseMuscleSnapshot({ tg: 'cardio', bodyPart: 'nowhere' }).muscleGroups).toEqual([])
+    expect(exerciseMuscleSnapshot({ muscleGroups: ['cardio'], bodyPart: 'back' }).muscleGroups).toEqual([])
+  })
+
+  it('leaves muscleGroups out unless some tg, mg, sm or group names a muscle', () => {
+    expect(exerciseMuscleSnapshot({ bodyPart: 'back' })).not.toHaveProperty('muscleGroups')
+    expect(exerciseMuscleSnapshot({ tg: 'bogus', bodyPart: 'back' })).not.toHaveProperty('muscleGroups')
+    expect(exerciseMuscleSnapshot({ muscleGroups: ['bogus'], bodyPart: 'back' })).not.toHaveProperty('muscleGroups')
+    expect(exerciseMuscleSnapshot({ muscleGroups: ['chest', 'bogus'] }).muscleGroups).toEqual(['chest'])
+    expect(exerciseMuscleSnapshot({ mg: 'abs' }).muscleGroups).toEqual(['abs'])
+    expect(exerciseMuscleSnapshot({ sm: ['bogus', 'abs'] }).muscleGroups).toEqual(['abs'])
+    expect(exerciseMuscleSnapshot({ sm: ['bogus', 'worse'], bodyPart: 'back' })).not.toHaveProperty('muscleGroups')
+  })
+
+  it('reads through an Entry\'s muscleSnapshot', () => {
+    expect(exerciseMuscleSnapshot({ muscleSnapshot: { muscleGroups: ['abs'] } }).muscleGroups).toEqual(['abs'])
+  })
+})
+
+describe('resolving a muscle spelling', () => {
+  it('canonicalMuscle maps names and aliases, and returns null for the unknown or blank', () => {
+    expect(canonicalMuscle('  Quads ')).toBe('quadriceps')
+    expect(canonicalMuscle('chest')).toBe('chest')
+    expect(canonicalMuscle('cardiovascular system')).toBe('cardio')
+    expect(canonicalMuscle('ankles')).toBeNull()
+    expect(canonicalMuscle('bogus')).toBeNull()
+    expect(canonicalMuscle('')).toBeNull()
+    expect(canonicalMuscle(null)).toBeNull()
+  })
+
+  it('resolveMuscleSlug keeps the Shoulders chip whole, resolves aliases and passes unknown spellings through', () => {
+    expect(resolveMuscleSlug('Shoulders')).toBe('shoulders')
+    expect(resolveMuscleSlug('delts')).toBe('shoulders')
+    expect(resolveMuscleSlug('front delts')).toBe('front-delts')
+    expect(resolveMuscleSlug('Pectorals')).toBe('chest')
+    expect(resolveMuscleSlug(' Jaw ')).toBe('jaw')
+    expect(resolveMuscleSlug('')).toBeNull()
+    expect(resolveMuscleSlug('   ')).toBeNull()
+    expect(resolveMuscleSlug(null)).toBeNull()
+  })
+
+  it('bodypartForMuscle maps the Shoulders chip to shoulders and anything unplaced to chest', () => {
+    expect(bodypartForMuscle('shoulders')).toBe('shoulders')
+    expect(bodypartForMuscle('neck')).toBe('neck')
+    expect(bodypartForMuscle('jaw')).toBe('chest')
+    expect(bodypartForMuscle('')).toBe('chest')
+    expect(bodypartForMuscle(null)).toBe('chest')
+  })
+
+  it('lists the filter chips in order: Traps, Shoulders, the rest of the 21, cardio', () => {
+    expect(FILTER_MUSCLES).toEqual(['trapezius', 'shoulders', ...MUSCLES.slice(1), 'cardio'])
+    expect(PICKABLE_MUSCLES).toEqual([...MUSCLES, 'cardio'])
+  })
+})
+
+describe('primaryMuscleOf edge cases', () => {
+  it('returns null for nothing, a non-object, or an exercise with no muscle at all', () => {
+    expect(primaryMuscleOf(null)).toBeNull()
+    expect(primaryMuscleOf('0025')).toBeNull()
+    expect(primaryMuscleOf({ id: 'x' })).toBeNull()
+    expect(primaryMuscleOf({ bodyPart: 'nowhere' })).toBeNull()
+  })
+
+  it('skips an unresolvable first group to tg, then to the body part', () => {
+    expect(primaryMuscleOf({ muscleGroups: ['bogus', 'chest'], tg: 'lats' })).toBe('lats')
+    expect(primaryMuscleOf({ muscleGroups: ['bogus', 'chest'], bodyPart: 'waist' })).toBe('abs')
+    expect(primaryMuscleOf({ muscleGroups: [], tg: 'lats' })).toBe('lats')
+    expect(primaryMuscleOf({ tg: 'bogus', bodyPart: 'waist' })).toBe('abs')
+    expect(primaryMuscleOf({ muscleGroups: ['biceps'], bodyPart: 'cardio' })).toBe('cardio')
+  })
+})
+
+describe('secondaryMusclesOf edge cases', () => {
+  it('returns none for nothing, a non-object or a cardio exercise', () => {
+    expect(secondaryMusclesOf(null)).toEqual([])
+    expect(secondaryMusclesOf('0025')).toEqual([])
+    expect(secondaryMusclesOf({ muscleGroups: ['chest', 'triceps'], bodyPart: 'cardio' })).toEqual([])
+  })
+
+  it('takes explicit groups after the first, without repeats, cardio or the Primary', () => {
+    expect(secondaryMusclesOf({ muscleGroups: ['chest', 'triceps', 'triceps', 'cardio', 'bogus', 'pectorals'] })).toEqual(['triceps'])
+    expect(secondaryMusclesOf({ muscles: ['chest', 'abs'] })).toEqual(['abs'])
+    expect(secondaryMusclesOf({ targetMuscles: ['chest', 'abs'] })).toEqual(['abs'])
+  })
+
+  it('expands a plain Shoulders Primary into the other two heads', () => {
+    expect(secondaryMusclesOf({ muscleGroups: ['shoulders', 'triceps'] })).toEqual(['side-delts', 'rear-delts', 'triceps'])
+    expect(secondaryMusclesOf({ tg: 'shoulders', mg: 'triceps', sm: ['abs'] })).toEqual(['side-delts', 'rear-delts', 'triceps', 'abs'])
+    expect(secondaryMusclesOf({ tg: 'shoulders' })).toEqual(['side-delts', 'rear-delts'])
+  })
+
+  it('reads mg alone, or sm alone, as the Secondaries and skips the body part', () => {
+    expect(secondaryMusclesOf({ bodyPart: 'back', mg: 'biceps' })).toEqual(['biceps'])
+    expect(secondaryMusclesOf({ bodyPart: 'back', sm: ['biceps'] })).toEqual(['biceps'])
+    expect(secondaryMusclesOf({ bodyPart: 'back', sm: 'biceps' })).toEqual(['biceps'])
+    expect(secondaryMusclesOf({ bodyPart: 'back', tg: 'lats' })).toEqual([])
+    expect(secondaryMusclesOf({ tg: 'chest', mg: 'cardio', sm: ['chest', 'bogus'] })).toEqual([])
+  })
+
+  it('uses the body part\'s Secondaries when tg, mg and sm are all empty', () => {
+    expect(secondaryMusclesOf({ bodyPart: 'back', sm: [] })).toEqual(['upper-back', 'lower-back'])
+    expect(secondaryMusclesOf({ bodyPart: 'back', tg: '', mg: null })).toEqual(['upper-back', 'lower-back'])
+    expect(secondaryMusclesOf({ bodyPart: 'nowhere' })).toEqual([])
+    expect(secondaryMusclesOf({})).toEqual([])
+  })
+})
+
+describe('matchesMuscleFilter edge cases', () => {
+  const bench = { tg: 'chest', sm: ['triceps'] }
+
+  it('matches everything for a blank filter, even without an exercise', () => {
+    expect(matchesMuscleFilter(null, '')).toBe(true)
+    expect(matchesMuscleFilter(null, null)).toBe(true)
+    expect(matchesMuscleFilter(null, '   ')).toBe(true)
+    expect(matchesMuscleFilter(bench, '   ')).toBe(true)
+  })
+
+  it('matches nothing without an exercise once the filter names a muscle', () => {
+    expect(matchesMuscleFilter(null, 'chest')).toBe(false)
+    expect(matchesMuscleFilter(undefined, 'cardio')).toBe(false)
+    expect(matchesMuscleFilter(null, 'shoulders')).toBe(false)
+  })
+
+  it('matches the Shoulders chip on any head, as Primary or Secondary', () => {
+    expect(matchesMuscleFilter({ tg: 'rear delts' }, 'shoulders')).toBe(true)
+    expect(matchesMuscleFilter({ tg: 'chest', sm: ['side delts'] }, 'shoulders')).toBe(true)
+    expect(matchesMuscleFilter({ tg: 'chest', sm: ['biceps'] }, 'shoulders')).toBe(false)
+  })
+
+  it('matches the cardio chip on the body part or the primary muscle, in any case', () => {
+    expect(matchesMuscleFilter({ bodyPart: 'cardio' }, 'cardio')).toBe(true)
+    expect(matchesMuscleFilter({ tg: 'cardiovascular system' }, 'cardio')).toBe(true)
+    expect(matchesMuscleFilter({ muscleGroups: ['cardio'] }, 'Cardio')).toBe(true)
+    expect(matchesMuscleFilter({ bodyPart: 'chest', tg: 'chest' }, 'cardio')).toBe(false)
+    expect(matchesMuscleFilter({ bodyPart: 'cardio' }, 'chest')).toBe(false)
+  })
+
+  it('matches a Secondary, not just a Primary', () => {
+    expect(matchesMuscleFilter(bench, 'triceps')).toBe(true)
+    expect(matchesMuscleFilter(bench, 'chest')).toBe(true)
+    expect(matchesMuscleFilter(bench, 'abs')).toBe(false)
+  })
+})
+
+describe('isSecondaryMuscleMatch edge cases', () => {
+  const bench = { tg: 'chest', sm: ['triceps', 'rear delts'] }
+
+  it('is false for a blank, cardio, favorites or unknown filter', () => {
+    expect(isSecondaryMuscleMatch(bench, null)).toBe(false)
+    expect(isSecondaryMuscleMatch(bench, '   ')).toBe(false)
+    expect(isSecondaryMuscleMatch(bench, 'Cardio')).toBe(false)
+    expect(isSecondaryMuscleMatch(bench, ' cardiovascular system ')).toBe(false)
+    expect(isSecondaryMuscleMatch(bench, 'favorites')).toBe(false)
+    expect(isSecondaryMuscleMatch(bench, 'jaw')).toBe(false)
+  })
+
+  it('is false when the muscle is the exercise\'s Primary', () => {
+    expect(isSecondaryMuscleMatch(bench, 'Pectorals')).toBe(false)
+    expect(isSecondaryMuscleMatch({ tg: 'triceps', sm: ['triceps'] }, 'triceps')).toBe(false)
+  })
+
+  it('for the Shoulders chip is true only when a head is Secondary and no head is Primary', () => {
+    expect(isSecondaryMuscleMatch(bench, 'shoulders')).toBe(true)
+    expect(isSecondaryMuscleMatch({ tg: 'front delts', sm: ['rear delts'] }, 'shoulders')).toBe(false)
+    expect(isSecondaryMuscleMatch({ tg: 'chest', sm: ['triceps'] }, 'shoulders')).toBe(false)
+    expect(isSecondaryMuscleMatch(null, 'shoulders')).toBe(false)
   })
 })

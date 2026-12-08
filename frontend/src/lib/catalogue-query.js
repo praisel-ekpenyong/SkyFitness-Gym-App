@@ -21,15 +21,13 @@ import {
 
 /**
  * Score how well an exercise matches search tokens.
- * @param {CustomExercise | null | undefined} exercise
- * @param {string[] | string} tokens
- * @param {string} [rawQuery='']
+ * @param {CustomExercise} exercise
+ * @param {string[]} tokens
+ * @param {string} rawQuery
  * @returns {number}
  */
-function scoreExerciseMatch(exercise, tokens, rawQuery = '') {
-  if (!exercise) return 0
-  const tokenList = [...new Set(Array.isArray(tokens) ? tokens : tokenizeSearchQuery(tokens))]
-  if (!tokenList || tokenList.length === 0) return 0
+function scoreExerciseMatch(exercise, tokens, rawQuery) {
+  const tokenList = [...new Set(tokens)]
 
   const ctx = exerciseContext(exercise)
   const titleLower = String(exercise.name || '').toLowerCase()
@@ -38,8 +36,7 @@ function scoreExerciseMatch(exercise, tokens, rawQuery = '') {
   let titleMatchCount = 0
 
   for (const token of tokenList) {
-    const t = token.toLowerCase()
-    const matchesTitle = stringIncludesToken(titleLower, t)
+    const matchesTitle = stringIncludesToken(titleLower, token)
 
     if (tokenMatchesExercise(token, exercise, ctx)) {
       matchedTokenCount++
@@ -49,7 +46,7 @@ function scoreExerciseMatch(exercise, tokens, rawQuery = '') {
     }
   }
 
-  const rawLower = String(rawQuery || (typeof tokens === 'string' ? tokens : tokenList.join(' '))).trim().toLowerCase()
+  const rawLower = rawQuery.trim().toLowerCase()
   const normRaw = rawLower.replace(/[^\w\s]/g, ' ').trim().replace(/\s+/g, ' ')
   const normTitle = titleLower.replace(/[^\w\s]/g, ' ').trim().replace(/\s+/g, ' ')
   const exactPhraseBonus = (
