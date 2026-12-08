@@ -8,9 +8,9 @@ describe('loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
   it('aggregates weighted sets across items through loadOfRoutine and loadOfWorkouts', () => {
     const legacyBack = { id: 'c-back', name: 'Old Pull', bodyPart: 'back' }
     expect(loadOfRoutine({ id: 'r', ex: [{ id: 'c-back', ...legacyBack, sets: 2 }] }, builtIns)).toEqual({
-      lats: 1.0,
-      'upper-back': 0.7,
-      'lower-back': 0.3,
+      lats: 2,
+      'upper-back': 0.8,
+      'lower-back': 0.8,
     })
     expect(loadOfWorkouts([{ entries: [{ id: '0025', sets: [{ done: false, phase: 'work', weight: 60, r: 8 }] }] }], builtIns)).toEqual({})
   })
@@ -45,9 +45,9 @@ describe('loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
       entries: [{ id: 'c-old', sets: [{ done: true, weight: 50, r: 10 }, { done: true, weight: 50, r: 10 }], muscleSnapshot: staleSnapshot }],
     }
     const load = loadOfWorkouts([histW], builtIns, null)
-    expect(load.lats).toBeCloseTo(1.0, 5)
-    expect(load['upper-back']).toBeCloseTo(0.7, 5)
-    expect(load['lower-back']).toBeCloseTo(0.3, 5)
+    expect(load.lats).toBeCloseTo(2, 5)
+    expect(load['upper-back']).toBeCloseTo(0.8, 5)
+    expect(load['lower-back']).toBeCloseTo(0.8, 5)
   })
 
   it('aggregates routine target sets (defaulting to 1) in loadOfRoutine', () => {
@@ -192,6 +192,37 @@ describe('sessionMuscleDistribution', () => {
       assistSets: 1.2,
       compoundSets: 3,
       exercises: ['barbell bench press'],
+    })
+  })
+
+  it('reads one attribution for a bodypart-only back custom: lats Primary, the other back muscles Secondaries', () => {
+    const customs = catalogueOf([{ id: 'c-back', name: 'Old Pull', bodyPart: 'back', eq: 'custom', custom: true }])
+    const workout = { entries: [{ id: 'c-back', sets: [{ done: true }, { done: true }] }] }
+
+    expect(loadOfWorkouts([workout], customs, null)).toEqual({
+      lats: 2,
+      'upper-back': 0.8,
+      'lower-back': 0.8,
+    })
+
+    const dist = sessionMuscleDistribution(workout, customs)
+    expect(dist.find(m => m.slug === 'lats')).toMatchObject({
+      effectiveSets: 2,
+      primarySets: 2,
+      secondarySets: 0,
+      assistSets: 0,
+    })
+    expect(dist.find(m => m.slug === 'upper-back')).toMatchObject({
+      effectiveSets: 0.8,
+      primarySets: 0,
+      secondarySets: 2,
+      assistSets: 0.8,
+    })
+    expect(dist.find(m => m.slug === 'lower-back')).toMatchObject({
+      effectiveSets: 0.8,
+      primarySets: 0,
+      secondarySets: 2,
+      assistSets: 0.8,
     })
   })
 
