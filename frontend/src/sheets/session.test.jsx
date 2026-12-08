@@ -165,6 +165,28 @@ describe('SessionMuscleDistribution Component', () => {
     expect(tricepsRow?.textContent).toContain('0.4 assist (1 compound set)')
   })
 
+  it('names a trained muscle by its effective sets and an untrained one as not trained', async () => {
+    const workout = {
+      id: 'w-labels',
+      entries: [
+        {
+          id: '0025',
+          sets: [{ weight: 100, r: 8, done: true }, { weight: 100, r: 8, done: true }],
+        },
+      ],
+    }
+
+    await act(async () => {
+      root.render(<SessionMuscleDistribution workout={workout} />)
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 100))
+    })
+
+    expect(within(container).getByRole('button', { name: 'Chest, 2.0 effective sets' })).toBeTruthy()
+    expect(within(container).getByRole('button', { name: 'Calves, not trained' })).toBeTruthy()
+  })
+
   it('toggles selection on the row and shares it with the BodyMap', async () => {
     const workout = {
       id: 'w-1',
@@ -192,14 +214,12 @@ describe('SessionMuscleDistribution Component', () => {
     await act(async () => {
       chestRow?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(chestRow?.classList.contains('selected')).toBe(true)
     expect(chestRow?.getAttribute('aria-pressed')).toBe('true')
     expect(chestOnMap.getAttribute('aria-pressed')).toBe('true')
 
     await act(async () => {
       chestOnMap.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(chestRow?.classList.contains('selected')).toBe(false)
     expect(chestRow?.getAttribute('aria-pressed')).toBe('false')
     expect(chestOnMap.getAttribute('aria-pressed')).toBe('false')
   })
@@ -337,12 +357,12 @@ describe('FinishSummary with SessionMuscleDistribution', () => {
     await act(async () => {
       rows?.[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(rows?.[0].classList.contains('selected')).toBe(true)
+    expect(rows?.[0].getAttribute('aria-pressed')).toBe('true')
 
     await act(async () => {
       rows?.[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(rows?.[0].classList.contains('selected')).toBe(false)
+    expect(rows?.[0].getAttribute('aria-pressed')).toBe('false')
   })
 })
 

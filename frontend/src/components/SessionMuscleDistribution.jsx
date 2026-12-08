@@ -9,7 +9,7 @@ import { Button } from './ui.jsx'
 
 /**
  * The Session muscle distribution: the Body map and its row list, both read from one
- * `sessionMuscleDistribution` result so the shading and the numbers cannot disagree (ADR 0040).
+ * `sessionMuscleDistribution` result (ADR 0040).
  * Owns the muscle selection the map and the rows share, and the map's accessible labels.
  *
  * @param {{

@@ -386,7 +386,7 @@ export function musclesOf(ex) {
     ? plainShouldersWeights(true).forEach(([slug, w]) => add(slug, w))
     : add(name, 1)
   const explicit = explicitGroupsOf(c)
-  if (explicit) explicit.forEach((m, i) => i === 0 ? addPrimary(m) : add(m, 1))
+  if (explicit) explicit.forEach((m, i) => i === 0 ? addPrimary(m) : add(m, SECONDARY))
   else {
     addPrimary(c.tg)
     add(mgOf(c), SECONDARY)

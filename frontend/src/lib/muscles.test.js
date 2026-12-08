@@ -28,6 +28,13 @@ describe('catalogue secondary muscles', () => {
 })
 
 
+describe('explicit muscle groups', () => {
+  it('names the first group Primary and each later group a Secondary at 0.4', () => {
+    const custom = { id: 'c-press', name: 'My Press', muscleGroups: ['chest', 'triceps'] }
+    expect(musclesOf(custom)).toEqual({ chest: 1, triceps: 0.4 })
+  })
+})
+
 describe('catalogue secondary additions', () => {
   it('enriches the muscle map without mutating the raw dataset', () => {
     const raw = EXDB.find(e => e.id === '0027')
