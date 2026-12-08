@@ -303,10 +303,11 @@ describe('insertWarmupRow', () => {
   })
 
   it('appends when every row is a warm-up', () => {
-    const rows = [{ weight: 20, r: 8, done: false, phase: 'warmup' }]
+    const rows = [{ weight: 20, r: 8, done: false, phase: 'warmup' }, { weight: 30, r: 6, done: false, phase: 'warmup' }]
     const out = insertWarmupRow(rows, 'reps')
-    expect(out).toHaveLength(2)
-    expect(out[1]).toEqual({ weight: 20, r: 8, done: false, phase: 'warmup' })
+    expect(out).toHaveLength(3)
+    expect(out.slice(0, 2)).toEqual(rows)
+    expect(out[2]).toEqual({ weight: 30, r: 6, done: false, phase: 'warmup' })
   })
 
   it('builds a default warm-up when there are no rows, from the Target', () => {
