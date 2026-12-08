@@ -484,8 +484,8 @@ describe('seedForReplacement', () => {
         },
       ],
     }
-    expect(seedForReplacement(S, LIFT, 'r1', 3, 0)).toEqual({ sets: 3, reps: 5, weight: 100, mode: 'reps' })
-    expect(seedForReplacement(S, LIFT, 'r1', 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+    expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 0 })).toEqual({ sets: 3, reps: 5, weight: 100, mode: 'reps' })
+    expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 1 })).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
   })
 
   it('tells duplicate slots of one shape apart by Target weight', () => {
@@ -511,8 +511,8 @@ describe('seedForReplacement', () => {
         },
       ],
     }
-    expect(seedForReplacement(S, LIFT, 'r1', 3, 0).weight).toBe(100)
-    expect(seedForReplacement(S, LIFT, 'r1', 3, 1).weight).toBe(60)
+    expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 0 }).weight).toBe(100)
+    expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 1 }).weight).toBe(60)
   })
 
   it('seeds from an unclaimed Entry when replacing another exercise into a second slot, else defaultConfig', () => {
@@ -540,10 +540,10 @@ describe('seedForReplacement', () => {
         },
       ],
     }
-    expect(seedForReplacement(S, LIFT, 'r1', 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+    expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 1 })).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
 
     S.workouts[0].entries.pop()
-    expect(seedForReplacement(S, LIFT, 'r1', 4, 1)).toEqual({ ...base, sets: 4 })
+    expect(seedForReplacement(S, LIFT, 'r1', 4, { entries: S.routines[0].ex, index: 1 })).toEqual({ ...base, sets: 4 })
   })
 
   it('keeps lone-slot Routine behaviour unchanged when replacing at an index', () => {
@@ -561,7 +561,7 @@ describe('seedForReplacement', () => {
         },
       ],
     }
-    expect(seedForReplacement(S, LIFT, 'r1', 3, 0)).toEqual({ sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 0 })).toEqual({ sets: 3, reps: 8, weight: 60, mode: 'reps' })
   })
 
   it('is slot-aware in Freestyle and skips Best for duplicate slots', () => {
@@ -584,7 +584,7 @@ describe('seedForReplacement', () => {
         ],
       },
     }
-    expect(seedForReplacement(S, LIFT, null, 3, 1)).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
+    expect(seedForReplacement(S, LIFT, null, 3, { entries: S.active.entries, index: 1 })).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
 
     const noOwnHistory = {
       workouts: [
@@ -603,7 +603,7 @@ describe('seedForReplacement', () => {
         ],
       },
     }
-    expect(seedForReplacement(noOwnHistory, LIFT, null, 3, 1)).toEqual({ ...base, sets: 3 })
+    expect(seedForReplacement(noOwnHistory, LIFT, null, 3, { entries: noOwnHistory.active.entries, index: 1 })).toEqual({ ...base, sets: 3 })
   })
 })
 

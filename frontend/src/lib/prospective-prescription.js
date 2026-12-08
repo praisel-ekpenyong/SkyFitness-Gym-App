@@ -5,7 +5,8 @@
  * and returns one immutable value: the canonical as-if-finished Workout and one reading per Entry, in
  * Entry order.
  */
-import { evaluateSetMilestone, judgeNextPrescription, readWorkout, workoutProgressionItems, slotTargets } from './progression.js'
+import { evaluateSetMilestone, judgeNextPrescription, workoutProgressionItems } from './progression.js'
+import { readWorkout } from './progression-stream.js'
 import { defaultConfig } from './target-config.js'
 import { sanitizeUnit } from './units.js'
 import { catalogueOfProfile } from './catalogue.js'
@@ -131,13 +132,13 @@ function judgingContext(S, workout, logged) {
  * @param {Workout} workout
  * @param {Routine | null} routine
  * @param {Unit} unit - The Workout's unit, else the Profile's.
- * @param {import('./progression.js').Slot} slot - This Entry among the Workout's Entries.
+ * @param {import('./progression-stream.js').Position} at - This Entry among the Workout's Entries.
  * @returns {ProspectiveReading}
  */
-function readingFor(entry, finished, workout, routine, unit, slot) {
+function readingFor(entry, finished, workout, routine, unit, at) {
   const catalogue = catalogueOfProfile(finished)
   const cfg = { ...defaultConfig(entry.id, catalogue), ...(entry.target || {}), id: entry.id }
-  const { prescription, step, progress } = judgeNextPrescription(finished, cfg, routine, slot)
+  const { prescription, step, progress } = judgeNextPrescription(finished, cfg, routine, at)
   return {
     id: entry.id,
     entry,
@@ -170,9 +171,8 @@ export function readProspectivePrescription(active, profile) {
   const workout = logged || standInWorkout(A, S)
   const { finished, unit, routine } = judgingContext(S, workout, !!logged)
 
-  const targets = slotTargets(workout.entries)
   const items = Object.freeze(workout.entries.map((entry, index) =>
-    Object.freeze(readingFor(entry, finished, workout, routine, unit, { targets, index }))))
+    Object.freeze(readingFor(entry, finished, workout, routine, unit, { entries: workout.entries, index }))))
   if (!logged) {
     Object.freeze(workout.entries)
     for (const entry of workout.entries) Object.freeze(entry)
