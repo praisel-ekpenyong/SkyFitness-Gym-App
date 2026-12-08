@@ -21,7 +21,7 @@ async function nativeRead() {
 }
 
 /**
- * Mirrors a snapshot into the app's private file so the log survives WebView eviction, without disturbing the localStorage copy.
+ * Mirrors a snapshot into the app's private file.
  * @param {Profile} state - State snapshot persisted as JSON.
  * @returns {Promise<void>} Resolves once the file write completes; rejects when the write fails so the sink's write can report it.
  */
@@ -72,8 +72,8 @@ export async function syncReminder(S, interactive = false) {
 
 export const nativeSink = {
   id: 'native',
-  // The file is the durable copy, so it wins a `_ts` tie against the running Profile and the
-  // evictable stores: the mobile tie rule ADR 0004 keeps.
+  // The durable copy: ranks above the running Profile and the evictable stores on a `_ts` tie
+  // (ADR 0004).
   rank: 1,
   read: nativeRead,
   async write(state) {

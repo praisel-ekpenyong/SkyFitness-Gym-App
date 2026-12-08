@@ -363,7 +363,7 @@ describe('boot and another tab apply the same row predicates', () => {
     expect(S.customEx).toEqual([])
     expect(S.bodyweight).toEqual([])
     expect(S.favorites).toEqual(['ex-push'])
-    expect(() => catalogueOfProfile(S).get('ex-push')).not.toThrow()
+    expect(catalogueOfProfile(S).all().every(ex => typeof ex.id === 'string')).toBe(true)
   })
 
   it('another tab admits a stored Profile without the malformed rows it carried', () => {

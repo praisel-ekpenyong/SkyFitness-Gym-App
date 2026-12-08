@@ -114,7 +114,7 @@
   },
   "src/sheets/session.test.jsx": {
     "no-restricted-syntax": {
-      "count": 29
+      "count": 25
     }
   },
   "src/store/newer-profile.test.jsx": {

@@ -170,9 +170,9 @@ it again: two passes over the same payload, and a second list of collection shap
 2. **One row predicate per collection lives in `normalizeState`.** It keeps a Weigh-in only with a `date` string and a
    finite, positive `weight`; a custom exercise only with a non-empty `id` and `name`; a Favorite only when it is a
    string; a Week schedule value only when it names a Routine that survived the same pass; a Day override only when it is
-   `'rest'` or names a survived Routine; and a Workout, Entry, Routine or Routine exercise only under the predicates
-   `admit` already used. A malformed row is dropped silently. Boot and another tab's write apply the same predicates,
-   because both already enter through `normalizeState`.
+   `'rest'` or names a survived Routine; and a Workout, Entry, Routine or Routine exercise under the predicates the
+   deleted Restore sanitiser used, which now live in `normalizeState` only. A malformed row is dropped silently. Boot
+   and another tab's write apply the same predicates, because both already enter through `normalizeState`.
 3. **`commitBackup(prepared)` is the replace half.** `store/restore.js` hands `prepared.profile` to `replaceState` and
    toasts "Backup imported" or "Backup imported ({0} skipped)". It stays at the store edge: `lib/` may not import the
    store (`purity.test.js`). `restoreFromBackup(raw)` is `commitBackup(prepareBackup(raw, Date.now()))` and remains the
@@ -188,4 +188,5 @@ it again: two passes over the same payload, and a second list of collection shap
 - A row a reader cannot read never reaches a screen: a Restore of `{ customEx: [null] }` or `{ bodyweight: [null] }`
   reports the rows as skipped, and `catalogueOfProfile` no longer throws for a null custom exercise.
 - The count a lifter sees is the row predicates' own count, so it cannot drift from what actually happened.
-- Boot, another tab and Restore share one admission rule; a new collection predicate is added in `normalizeState` only.
+- Boot, another tab and Restore share one admission rule; a new collection predicate is added in `normalizeState`,
+  plus that collection's row in `rowCounts` (`lib/profile/backup.js`) so a Restore can report what it dropped.
