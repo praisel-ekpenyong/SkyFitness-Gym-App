@@ -1,16 +1,18 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
-import { within } from '@testing-library/react'
+import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const saveJsonFile = vi.fn(async () => 'downloaded')
-vi.mock('../platform/json-file.js', () => ({ saveJsonFile, readTextFile: vi.fn() }))
+const readTextFile = vi.fn()
+vi.mock('../platform/json-file.js', () => ({ saveJsonFile, readTextFile }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../platform/wakelock.js', () => ({ wakeLockSupported: () => true }))
 
 const { default: Settings } = await import('./Settings.jsx')
 const { useStore } = await import('../store/useStore.js')
+const { useUI } = await import('../store/useUI.js')
 const { DEF, normalizeState } = await import('../lib/profile/index.js')
 
 let container
@@ -19,6 +21,7 @@ let root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
+  useUI.setState({ sheets: [], toastMsg: '' })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -28,6 +31,13 @@ afterEach(async () => {
   await act(async () => { root.unmount() })
   container.remove()
 })
+
+async function chooseBackup(json) {
+  readTextFile.mockResolvedValueOnce(json)
+  const input = container.querySelector('input[type="file"]')
+  Object.defineProperty(input, 'files', { value: [{ name: 'sky-backup.json' }], configurable: true })
+  await act(async () => { fireEvent.change(input) })
+}
 
 describe('Backup export', () => {
   it('writes the stored key names, so an older Sky and Restore read the file', async () => {
@@ -49,5 +59,49 @@ describe('Backup export', () => {
     expect(file.bodyweight[0]).not.toHaveProperty('date')
     expect(file.bodyweight[0]).not.toHaveProperty('weight')
     expect(normalizeState(file, Date.now()).workouts[0].date).toBe('2026-11-01')
+  })
+})
+
+describe('Backup import', () => {
+  it('prepares before the confirm sheet, shows the skipped count, and commits only on confirm', async () => {
+    useStore.getState().replaceState({ ...structuredClone(DEF), displayName: 'Mine' })
+    await act(async () => { root.render(<Settings />) })
+    await chooseBackup(JSON.stringify({
+      schemaVersion: DEF.schemaVersion,
+      displayName: 'From file',
+      workouts: [],
+      routines: [],
+      customEx: [null],
+      bodyweight: [null],
+    }))
+
+    expect(useStore.getState().S.displayName).toBe('Mine')
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(sheet).toBeTruthy()
+    const sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    const sheetRoot = createRoot(sheetContainer)
+    await act(async () => { sheetRoot.render(sheet.render(() => {})) })
+    expect(within(sheetContainer).getByText(/2 damaged records will be skipped/)).toBeTruthy()
+    const confirm = within(sheetContainer).getByRole('button', { name: 'Import' })
+    await act(async () => { confirm.click() })
+
+    const S = useStore.getState().S
+    expect(S.displayName).toBe('From file')
+    expect(S.customEx).toEqual([])
+    expect(S.bodyweight).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('Backup imported (2 skipped)')
+    await act(async () => { sheetRoot.unmount() })
+    sheetContainer.remove()
+  })
+
+  it('reports a shapeless file before the confirm sheet and changes nothing', async () => {
+    useStore.getState().replaceState({ ...structuredClone(DEF), displayName: 'Mine' })
+    await act(async () => { root.render(<Settings />) })
+    await chooseBackup('{}')
+
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('Import failed: not a Sky backup')
+    expect(useStore.getState().S.displayName).toBe('Mine')
   })
 })

@@ -2,7 +2,8 @@
 
 Status: Accepted, 2026-11-18. Implemented 2026-11-18 in PR #40 (`.scratch/architecture-review-2026-11/issues/05`).
 Amended 2026-11-18 with a schema version and nested defaults (below), and 2026-12-06 for clashing custom
-exercise ids, 2026-12-07 for the 1 → 2 step, 2026-12-07 for in-memory key names and 2026-12-07 for the 2 → 3 step (below). Extends the 2026-11-15 reshape decision that
+exercise ids, 2026-12-07 for the 1 → 2 step, 2026-12-07 for in-memory key names, 2026-12-07 for the 2 → 3 step and
+2026-12-08 for Restore's prepare/commit seam (below). Extends the 2026-11-15 reshape decision that
 picked `admit` as the base.
 
 ## Context
@@ -55,6 +56,7 @@ existing Profiles.
    number of at least 0, makes `admit` throw `NewerProfileError`. Each way in decides what happens next:
    - **Restore:** `validateBackup` refuses the file before anything is cleaned or replaced, and Settings shows
      "Import failed: this backup is from a newer version of Sky. Update Sky, then import it again".
+     _(Superseded by the 2026-12-08 amendment below: `prepareBackup` refuses the file.)_
    - **Boot:** if localStorage holds a newer Profile, or the IndexedDB mirror or native file that boot picks does,
      the store is not loaded from it, sets `newerProfile`, and writes nothing (no seeding, no reminder sync, no
      mirror seed).
@@ -153,3 +155,37 @@ Issue #392. The Routine field named `emoji` held an icon key, not an emoji, sinc
    `glyphOf` (`lib/glyphs.js`) still resolves it at read time. A Profile with no `emoji` key keeps its Routine objects.
 2. **Shape only.** No value changes, and the step does not touch other collections.
 3. **Older builds** read a Profile written by this one as a newer Sky and refuse it (`NewerProfileError`), as for any version raise.
+
+### Amendment 2026-12-08: a Restore prepares before it replaces
+
+Issue #412. Restore cleaned a backup in `sanitizeRestorePayload`, then handed the copy to `replaceState`, which admitted
+it again: two passes over the same payload, and a second list of collection shapes to keep in step with `admit`.
+
+1. **`prepareBackup(raw, now)` is Restore's half of the seam.** It lives in `lib/profile/backup.js`, refuses a newer or
+   shapeless file with the messages Restore already showed ("this backup is from a newer version of Sky. Update Sky, then
+   import it again" and "not a Sky backup"), projects the file onto the keys a Restore copies (`RESTORE_TOP_KEYS`,
+   derived from `DEF`, never the in-flight `active`), admits that projection through `normalizeState`, and returns
+   `{ profile, skipped, droppedByCollection }`. `skipped` and `droppedByCollection` are row-count differences before and
+   after admission, not a second sanitiser: the row predicates below are the only place a drop is decided.
+2. **One row predicate per collection lives in `normalizeState`.** It keeps a Weigh-in only with a `date` string and a
+   finite, positive `weight`; a custom exercise only with a non-empty `id` and `name`; a Favorite only when it is a
+   string; a Week schedule value only when it names a Routine that survived the same pass; a Day override only when it is
+   `'rest'` or names a survived Routine; and a Workout, Entry, Routine or Routine exercise only under the predicates
+   `admit` already used. A malformed row is dropped silently. Boot and another tab's write apply the same predicates,
+   because both already enter through `normalizeState`.
+3. **`commitBackup(prepared)` is the replace half.** `store/restore.js` hands `prepared.profile` to `replaceState` and
+   toasts "Backup imported" or "Backup imported ({0} skipped)". It stays at the store edge: `lib/` may not import the
+   store (`purity.test.js`). `restoreFromBackup(raw)` is `commitBackup(prepareBackup(raw, Date.now()))` and remains the
+   one-shot action.
+4. **Settings prepares before the confirm sheet.** A parsed file is prepared at once; a refusal toasts "Import failed:
+   ..." and changes nothing. The sheet names how many damaged rows will be skipped, and confirming commits the prepared
+   Profile. There is no second validation pass.
+5. **Removed:** `validateBackup`, `sanitizeRestorePayload`, and the raw copy loop the old restore module held, which
+   `backup.js` replaces.
+
+### Consequences of the amendment
+
+- A row a reader cannot read never reaches a screen: a Restore of `{ customEx: [null] }` or `{ bodyweight: [null] }`
+  reports the rows as skipped, and `catalogueOfProfile` no longer throws for a null custom exercise.
+- The count a lifter sees is the row predicates' own count, so it cannot drift from what actually happened.
+- Boot, another tab and Restore share one admission rule; a new collection predicate is added in `normalizeState` only.
