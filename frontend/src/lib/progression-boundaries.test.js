@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nextPrescription, applyPrescription, workoutProgressionItems, evaluateSetMilestone } from './progression.js'
+import { nextPrescription, policyFor, applyPrescription, workoutProgressionItems, evaluateSetMilestone } from './progression.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { MIN_TIME_SEC } from './progression-stream.js'
 import { EXDB } from './exercises.js'
@@ -238,5 +238,77 @@ describe('Milestone cue boundaries', () => {
   })
   it('greyskull: reps over the target on the last set are an AMRAP bonus', () => {
     expect(cue({ id: '0025', target: gs, sets: [r(5, 60), r(5, 60), r(8, 60)] }, 2)).toMatchObject({ kind: 'bonus', bonusReps: 3 })
+  })
+})
+
+describe('stall wording and thresholds', () => {
+  const T = { sets: 3, reps: 5, weight: 60 }
+  const LP = { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear' }
+  const GS = { ...LP, prog: 'greyskull' }
+  const misses = n => state(Array.from({ length: n }, (_, i) => sessionOf(i, T, reps(60, 3))))
+
+  it('linear counts down the misses left before a deload', () => {
+    expect(nextPrescription(misses(1), LP)).toMatchObject({ kind: 'hold', why: [expect.any(String), 2, 3] })
+    expect(nextPrescription(misses(2), LP)).toMatchObject({ kind: 'hold', why: [expect.any(String), 1, 3] })
+  })
+  it('linear deloads on the third miss and reports the run length', () => {
+    expect(nextPrescription(misses(3), LP)).toMatchObject({ kind: 'deload', weight: 55, why: [expect.any(String), 3, 55, 'kg'] })
+    expect(nextPrescription(misses(4), LP).why[1]).toBe(4)
+  })
+  it('greyskull deloads after a single miss, with the one-miss wording', () => {
+    const one = nextPrescription(misses(1), GS)
+    expect(one).toMatchObject({ kind: 'deload', weight: 55, why: [expect.any(String), 55, 'kg'] })
+    expect(nextPrescription(misses(2), GS).why).toEqual([expect.any(String), 2, 55, 'kg'])
+  })
+  it('greyskull holds at the minimum load instead of deloading', () => {
+    const S = state([sessionOf(0, { ...T, weight: 2.5 }, reps(2.5, 3))])
+    expect(nextPrescription(S, { ...GS, weight: 2.5 })).toMatchObject({ kind: 'hold', weight: 2.5 })
+  })
+  it('greyskull takes a double jump when the last set reached twice the target', () => {
+    const rows = r => [...reps(60, 5, 2), { weight: 60, r, done: true }]
+    expect(nextPrescription(state([sessionOf(0, T, rows(10))]), GS)).toMatchObject({ kind: 'up', weight: 65 })
+    expect(nextPrescription(state([sessionOf(0, T, rows(9))]), GS)).toMatchObject({ kind: 'up', weight: 62.5 })
+  })
+})
+
+describe('where a Prescription comes from', () => {
+  const T = { sets: 3, reps: 5, weight: 60 }
+  const LP = { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear' }
+  const OTHER = EXDB.filter(e => e.bodyPart !== 'cardio' && e.id !== LIFT)[0].id
+
+  it('uses the Routine policy when the exercise names none, and its own when it does', () => {
+    expect(policyFor({ id: LIFT }, { prog: 'double' }, 'reps')).toBe('double')
+    expect(policyFor({ id: LIFT, prog: 'greyskull' }, { prog: 'double' }, 'reps')).toBe('greyskull')
+  })
+  it('defaults a timed exercise to no progression', () => {
+    expect(policyFor({ id: LIFT }, null, 'time')).toBe('off')
+  })
+  it('says nothing is logged yet before any history', () => {
+    expect(nextPrescription(state([]), LP).why[0]).toMatch(/^Nothing logged yet/)
+  })
+  it('says the target is new when the exercise was logged with another shape', () => {
+    const logged = { date: day(0), routineId: null, entries: [{ id: OTHER, target: T, sets: reps(60, 5) }, { id: LIFT, target: { sets: 3, reps: 8, weight: 60 }, sets: reps(60, 8) }] }
+    expect(nextPrescription(state([logged]), LP)).toMatchObject({ kind: 'first', why: [expect.stringMatching(/^New target/)] })
+  })
+})
+
+describe('bodyweight progression', () => {
+  const BW = { id: LIFT, sets: 3, reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear' }
+  const bt = { sets: 3, reps: 10, repsMax: 15, weight: 0 }
+  const after = (target, rows, cfg = BW) => nextPrescription(state([sessionOf(0, target, rows)]), cfg)
+
+  it('adds a set at the rep ceiling and goes back to the bottom of the range', () => {
+    expect(after(bt, reps(0, 15))).toMatchObject({ kind: 'up', reps: 10, sets: 4 })
+  })
+  it('allows a sixth set but not a seventh', () => {
+    expect(after({ ...bt, sets: 5 }, reps(0, 15, 5), { ...BW, sets: 5 })).toMatchObject({ kind: 'up', sets: 6 })
+    expect(after({ ...bt, sets: 6 }, reps(0, 15, 6), { ...BW, sets: 6 })).toMatchObject({ kind: 'hold', reps: 15 })
+  })
+  it('holds at one rep when the plan reps are zero', () => {
+    expect(after({ sets: 3, reps: 0, repsMax: 15, weight: 0 }, reps(0, 15), { ...BW, reps: 0 })).toMatchObject({ kind: 'hold', reps: 1 })
+  })
+  it('adds a rep when the Target has no set count', () => {
+    const target = { reps: 10, weight: 0 }
+    expect(after(target, reps(0, 10, 2), { id: LIFT, reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear' })).toMatchObject({ kind: 'up', reps: 11 })
   })
 })
