@@ -81,7 +81,7 @@ export default function RoutineEdit() {
             onDelete: () => actRoutine({ type: 'removeExercise', routineId: id, index: i }),
             routine: r,
             onReplace: () => replaceFlow({
-              seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, i),
+              seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, { entries: r.ex, index: i }),
               commit: (newEx, cfg) => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg }),
               routine: r,
             }),

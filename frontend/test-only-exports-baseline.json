@@ -30,8 +30,7 @@
       "SCHEMA_VERSION"
     ],
     "src/lib/progression.js": [
-      "DELOAD_AFTER",
-      "MIN_TIME_SEC"
+      "DELOAD_AFTER"
     ],
     "src/lib/recovery.js": [
       "FATIGUE_HALF_LIFE_MS",

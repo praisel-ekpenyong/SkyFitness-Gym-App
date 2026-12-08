@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
-  readWorkout, nextPrescription, applyPrescription,
+  nextPrescription, applyPrescription,
   policyFor, defaultIncrement, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS,
   policyHasRepRange,
 } from './progression.js'
+import { readWorkout } from './progression-stream.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 

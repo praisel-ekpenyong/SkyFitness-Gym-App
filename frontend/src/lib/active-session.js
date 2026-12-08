@@ -1,6 +1,7 @@
 import { buildSets, defaultConfig, cleanNote } from './target-config.js'
 import { liveActive } from './session-progress.js'
-import { nextPrescription, slotTargets, prefillPick, applyPrescription } from './progression.js'
+import { nextPrescription, applyPrescription } from './progression.js'
+import { prefillOf } from './progression-stream.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
 import { todayISO } from './dates.js'
@@ -20,14 +21,14 @@ import { profileUnit } from './units.js'
  * @param {Target} cfg
  * @param {string | null | undefined} routineId
  * @param {Prescription} prescription
- * @param {import('./progression.js').Slot} slot
+ * @param {import('./progression-stream.js').Position} at
  * @returns {SetRow[]}
  */
-function seedSets(S, cfg, routineId, prescription, slot) {
+function seedSets(S, cfg, routineId, prescription, at) {
   return buildSets(S, cfg, {
     routineId,
     seedWeightOnly: prescription.kind === 'first',
-    pick: prefillPick(S, cfg, routineId, slot),
+    last: prefillOf(S, { target: cfg, routineId, at }),
   })
 }
 
@@ -42,9 +43,9 @@ export function createActiveWorkout(S, routineId, bw) {
   const routine = routineId ? (S.routines || []).find(r => r.id === routineId) : null
   const targets = routine ? routine.ex : []
   const entries = targets.map((cfg, index) => {
-    const slot = { targets, index }
-    const prescription = nextPrescription(S, cfg, routine, slot)
-    const sets = applyPrescription(seedSets(S, cfg, routine?.id, prescription, slot), prescription).map(withSetId)
+    const at = { entries: targets, index }
+    const prescription = nextPrescription(S, cfg, routine, at)
+    const sets = applyPrescription(seedSets(S, cfg, routine?.id, prescription, at), prescription).map(withSetId)
     /** @type {Target} */
     const target = { ...cfg }
     /** @type {Entry} */
@@ -88,17 +89,15 @@ export function discardActiveWorkout(S) {
 }
 
 /**
- * The slot a new Entry takes in the Active workout: at `index`, else at the end.
+ * The position a new Entry takes in the Active workout: at `index`, else at the end.
  * @param {Profile} S
- * @param {Partial<Target>} target
+ * @param {Partial<Target>} target - The Target that will occupy the slot.
  * @param {number} [index]
- * @returns {import('./progression.js').Slot}
+ * @returns {import('./progression-stream.js').Position}
  */
 function activeSlot(S, target, index) {
-  const targets = slotTargets(S?.active?.entries || [])
-  const at = index ?? targets.length
-  targets[at] = target
-  return { targets, index: at }
+  const entries = S?.active?.entries || []
+  return { entries, index: index ?? entries.length, replacement: target }
 }
 
 /**
@@ -113,11 +112,11 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   const routine = S?.active?.routineId ? (S.routines || []).find(r => r.id === S.active?.routineId) : null
   const freestyle = !S?.active?.routineId
   const full = { ...defaultConfig(exId, catalogueOfProfile(S)), ...targetCfg, id: exId }
-  const slot = activeSlot(S, { ...targetCfg, id: exId }, index)
-  const prescription = freestyle ? null : nextPrescription(S, full, routine, slot)
+  const at = activeSlot(S, { ...targetCfg, id: exId }, index)
+  const prescription = freestyle ? null : nextPrescription(S, full, routine, at)
   const baseSets = prescription
-    ? seedSets(S, full, S?.active?.routineId, prescription, slot)
-    : buildSets(S, full, { preferLast: true, pick: prefillPick(S, full, null, slot) })
+    ? seedSets(S, full, S?.active?.routineId, prescription, at)
+    : buildSets(S, full, { preferLast: true, last: prefillOf(S, { target: full, routineId: null, at }) })
   const sets = (freestyle ? baseSets : applyPrescription(baseSets, prescription)).map(withSetId)
   /** @type {Partial<Target>} */
   const target = { ...targetCfg }
