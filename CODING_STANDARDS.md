@@ -201,7 +201,7 @@ already over 15 sits in `frontend/lint-baseline.json`, may not grow, and leaves
 the file when it is split. A disable comment is never the way out.
 
 **Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->35 functions in 24 files<!-- /ratchet --> are over the bar today. The worst is
-`evaluateSetMilestone` in `lib/progression.js` (83, line 521), then
+`evaluateSetMilestone` in `lib/progression.js` (83, line 844), then
 `evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.js`
 (66) and `Home.jsx` (62). A function that size has branches no test reaches.
 **Runs:** oxlint `eslint/complexity` at error (`max: 15`, `variant: 'modified'`),
