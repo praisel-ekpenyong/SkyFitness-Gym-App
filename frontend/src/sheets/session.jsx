@@ -296,7 +296,7 @@ export function replaceActiveExerciseFlow(idx, send) {
     const s = useStore.getState().S
     const act = s?.active
     const plannedCount = workSets(entry).length || (entry.sets || []).length
-    const slot = act?.entries ? { entries: act.entries, index: idx } : idx
+    const slot = { entries: act?.entries || [], index: idx }
     return seedForReplacement(s, newEx.id, act?.routineId, plannedCount, slot)
   }
 

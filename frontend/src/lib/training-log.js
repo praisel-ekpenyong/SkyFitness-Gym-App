@@ -253,39 +253,17 @@ export function lastExerciseWorkout(S, exId) {
 }
 
 /**
- * The latest session among the Entries `pick` chooses from each Workout, in one Routine when given.
- * @param {Workout[]} workouts
- * @param {string | null | undefined} routineId
- * @param {(workout: Workout) => Entry[]} pick
- * @returns {RawWorkoutSlot | null}
- */
-function pickedWorkout(workouts, routineId, pick) {
-  /** @type {RawWorkoutSlot | null} */
-  let found = null
-  for (const workout of workouts) {
-    if (!workout || (routineId && workout.routineId !== routineId)) continue
-    const slot = slotOf(workout, pick(workout))
-    if (slot) found = keepLater(found, slot)
-  }
-  return found
-}
-
-/**
  * Last session within one Routine. Strict: null when that Routine never held the exercise.
- * Without `pick`, no routineId means lastExerciseWorkout. With `pick`, only the Entries it chooses from each
- * Workout count, in every Workout when there is no routineId; a Workout it chooses nothing performed
- * from is passed over.
+ * Without a routineId it is lastExerciseWorkout.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @param {string | null | undefined} routineId
- * @param {(workout: Workout) => Entry[]} [pick] - Entries of `exId` to read from a Workout.
  * @returns {PublicWorkout | null}
  */
-export function lastExerciseWorkoutInRoutine(S, exId, routineId, pick) {
+export function lastExerciseWorkoutInRoutine(S, exId, routineId) {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
   const unit = profileUnit(S)
-  if (pick) return publicWorkout(pickedWorkout(workouts, routineId, pick), unit)
   if (!routineId) return lastExerciseWorkout(S, exId)
   return publicWorkout(workoutIndexFor(workouts).get(exId)?.byRoutine.get(routineId), unit)
 }

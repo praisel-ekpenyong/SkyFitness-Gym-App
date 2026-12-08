@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import {
-  readWorkout, nextPrescription, DELOAD_AFTER, MIN_TIME_SEC
-} from './progression.js'
+import { nextPrescription, DELOAD_AFTER } from './progression.js'
+import { readWorkout, MIN_TIME_SEC } from './progression-stream.js'
 import { act } from './active-workout.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
