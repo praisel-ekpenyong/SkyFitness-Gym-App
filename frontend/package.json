@@ -29,7 +29,12 @@
     "review:offline": "node scripts/review/offline.mjs",
     "review:offline-check": "node scripts/review/offline-check.mjs",
     "review:open": "node scripts/review/open.mjs",
-    "review:compare": "python3 scripts/review/compare.py"
+    "review:compare": "python3 scripts/review/compare.py",
+    "mutate:lib": "stryker run stryker/lib.config.mjs",
+    "mutate:views": "stryker run stryker/views.config.mjs",
+    "mutate:sheets": "stryker run stryker/sheets.config.mjs",
+    "mutate:components": "stryker run stryker/components.config.mjs",
+    "mutate:platform": "stryker run stryker/platform.config.mjs"
   },
   "license": "MIT",
   "dependencies": {
@@ -53,6 +58,8 @@
     "@capacitor/ios": "^7.6.11",
     "@playwright/test": "^1.65.2",
     "@rolldown/plugin-babel": "^0.3.2",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
