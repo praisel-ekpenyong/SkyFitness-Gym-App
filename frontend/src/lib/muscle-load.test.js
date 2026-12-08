@@ -351,3 +351,129 @@ describe('sessionMuscleDistribution', () => {
     })
   })
 })
+
+describe('lastTrainedByMuscle ordering and bad dates', () => {
+  const at = d => Date.parse(d + 'T12:00:00Z')
+  const curl = { id: 'c-curl', sets: [{ done: true, weight: 20, r: 10 }] }
+  const customs = catalogueOf([{ id: 'c-curl', name: 'Curl', tg: 'biceps' }])
+
+  it('keeps the newest date whichever order the workouts come in', () => {
+    const newer = { date: '2026-05-10', start: at('2026-05-10'), entries: [curl] }
+    const older = { date: '2026-05-01', start: at('2026-05-01'), entries: [curl] }
+    expect(lastTrainedByMuscle([newer, older], customs)).toEqual({ biceps: at('2026-05-10') })
+    expect(lastTrainedByMuscle([older, newer], customs)).toEqual({ biceps: at('2026-05-10') })
+  })
+
+  it('ignores a workout that has no usable date', () => {
+    expect(lastTrainedByMuscle([{ entries: [curl] }, { date: 'not a date', entries: [curl] }], customs)).toEqual({})
+  })
+
+  it('skips an entry that logged no work set and a workout with no entries', () => {
+    expect(lastTrainedByMuscle([{ date: '2026-05-01', start: at('2026-05-01') }], customs)).toEqual({})
+  })
+})
+
+describe('levelsOf with negative load', () => {
+  it('shows a muscle with only negative load as level 0 rather than 1', () => {
+    const lv = levelsOf({ chest: -5 })
+    expect(lv.chest).toBe(0)
+    expect(lv.biceps).toBe(0)
+  })
+})
+
+describe('sessionMuscleDistribution: which muscles an entry carries', () => {
+  const sets = n => Array.from({ length: n }, () => ({ weight: 50, r: 8, done: true }))
+  const catalogue = catalogueOf([{ id: 'c-x', name: 'Custom X', tg: 'chest', sm: ['triceps', 'abs'] }])
+  const dist = entry => sessionMuscleDistribution({ entries: [{ id: 'c-x', sets: sets(2), ...entry }] }, catalogue)
+  const slugs = entry => dist(entry).map(m => m.slug).toSorted()
+
+  it('reads an entry\'s own muscles in place of the catalogue exercise it points at', () => {
+    expect(slugs({ muscleGroups: ['biceps'] })).toEqual(['biceps'])
+    expect(slugs({ muscles: ['biceps'] })).toEqual(['biceps'])
+    expect(slugs({ targetMuscles: ['biceps'] })).toEqual(['biceps'])
+    expect(slugs({ tg: 'lats' })).toEqual(['lats'])
+    expect(slugs({ mg: 'biceps' })).toEqual(['biceps'])
+    expect(slugs({ sm: ['biceps'] })).toEqual(['biceps'])
+    expect(slugs({ sm: 'biceps' })).toEqual(['biceps'])
+    expect(slugs({ muscleWeights: { biceps: 1 } })).toEqual(['biceps'])
+  })
+
+  it('goes to the catalogue when the entry\'s muscle fields are blank or unusable', () => {
+    const fromCatalogue = ['abs', 'chest', 'triceps']
+    expect(slugs({})).toEqual(fromCatalogue)
+    expect(slugs({ tg: '', mg: '', sm: [''] })).toEqual(fromCatalogue)
+    expect(slugs({ tg: null, mg: null, sm: null })).toEqual(fromCatalogue)
+    expect(slugs({ sm: '' })).toEqual(fromCatalogue)
+    expect(slugs({ sm: [] })).toEqual(fromCatalogue)
+    expect(slugs({ muscleWeights: {} })).toEqual(fromCatalogue)
+    expect(slugs({ muscleWeights: null })).toEqual(fromCatalogue)
+    expect(slugs({ muscleWeights: ['biceps'] })).toEqual(fromCatalogue)
+  })
+
+  it('splits a named primary from its secondaries', () => {
+    const byslug = Object.fromEntries(dist({ muscleGroups: ['biceps', 'forearms', 'cardio'] }).map(m => [m.slug, m]))
+    expect(Object.keys(byslug).toSorted()).toEqual(['biceps', 'forearm'])
+    expect(byslug.biceps).toMatchObject({ primarySets: 2, secondarySets: 0 })
+    expect(byslug.forearm).toMatchObject({ primarySets: 0, secondarySets: 2, compoundSets: 2 })
+  })
+
+  it('counts a secondary-only exercise as secondary work, not primary', () => {
+    expect(dist({ mg: 'biceps' })).toEqual([expect.objectContaining({ slug: 'biceps', primarySets: 0.8, secondarySets: 0 })])
+  })
+
+  it('credits a weighted muscle as primary at weight 1 and secondary below it', () => {
+    const rows = dist({ muscleWeights: { biceps: 1, triceps: 0.4 } })
+    expect(rows.find(m => m.slug === 'biceps')).toMatchObject({ primarySets: 2, secondarySets: 0 })
+    expect(rows.find(m => m.slug === 'triceps')).toMatchObject({ primarySets: 0, secondarySets: 2, assistSets: 0.8 })
+  })
+
+  it('credits nothing for cardio, and drops a muscle whose credit rounds to nothing', () => {
+    expect(dist({ bodyPart: 'cardio', tg: 'cardio' })).toEqual([])
+    expect(dist({ muscleWeights: { biceps: 0.04 }, sets: sets(1) })).toEqual([])
+  })
+
+  it('skips entries that are not objects or have no done work set', () => {
+    const workout = { entries: [null, 'x', { id: '0025', sets: [{ done: false, weight: 20, r: 5 }] }, { id: '0025', sets: sets(1) }] }
+    const rows = sessionMuscleDistribution(workout, builtIns)
+    expect(rows.find(m => m.slug === 'chest')).toMatchObject({ primarySets: 1 })
+  })
+})
+
+describe('sessionMuscleDistribution: exercise names and order', () => {
+  const sets = n => Array.from({ length: n }, () => ({ weight: 50, r: 8, done: true }))
+
+  it('lists an exercise once per muscle however often it appears, and skips one with no done set', () => {
+    const workout = {
+      entries: [
+        { id: '0025', sets: sets(1) },
+        { id: '0025', sets: sets(2) },
+        { id: '0027', sets: [{ done: false, weight: 20, r: 5 }] },
+        { id: 'c-arm', name: 'Arm Blast', tg: 'chest', sets: sets(1) },
+      ],
+    }
+    const chest = sessionMuscleDistribution(workout, builtIns).find(m => m.slug === 'chest')
+    expect(chest.exercises).toEqual(['barbell bench press', 'Arm Blast'])
+    expect(chest.primarySets).toBe(4)
+  })
+
+  it('leaves out an exercise with no name', () => {
+    const rows = sessionMuscleDistribution({ entries: [{ tg: 'chest', sets: sets(1) }] }, builtIns)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].exercises).toEqual([])
+  })
+
+  it('puts the muscle with more primary sets first when effective sets tie', () => {
+    const workout = {
+      entries: [
+        { id: 'a', name: 'Pushdown', muscleWeights: { triceps: 0.4 }, sets: sets(1) },
+        { id: 'b', name: 'Press', tg: 'chest', sm: ['biceps'], sets: sets(1) },
+      ],
+    }
+    const rows = sessionMuscleDistribution(workout, builtIns)
+    expect(rows.map(m => [m.slug, m.effectiveSets, m.primarySets])).toEqual([
+      ['chest', 1, 1],
+      ['triceps', 0.4, 0.4],
+      ['biceps', 0.4, 0],
+    ])
+  })
+})
