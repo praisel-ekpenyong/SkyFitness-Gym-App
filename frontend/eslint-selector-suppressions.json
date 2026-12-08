@@ -143,7 +143,7 @@
   },
   "src/sheets/session.test.jsx": {
     "no-restricted-syntax": {
-      "Find elements by role, label or text, not by CSS class or id (TESTING_STANDARDS.md). Give the control an aria-label or role in the component first.": 21,
+      "Find elements by role, label or text, not by CSS class or id (TESTING_STANDARDS.md). Give the control an aria-label or role in the component first.": 19,
       "Do not assert on a CSS class (TESTING_STANDARDS.md). Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 10
     }
   },

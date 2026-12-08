@@ -15,13 +15,10 @@ import { rangeReading, streakReading } from '../lib/schedule.js'
 import { DAY_CLASS } from '../components/day-status.js'
 import { monthRecap } from '../lib/recap.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
-import { muscleName } from '../lib/muscles.js'
-import { loadOfWorkouts } from '../lib/muscle-load.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { Thumb } from '../components/Media.jsx'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
-import BodyMap from '../components/BodyMap.jsx'
 import { SessionMuscleDistribution } from '../components/SessionMuscleDistribution.jsx'
 import { t } from '../lib/i18n.js'
 import { confirmSheet } from './confirm.jsx'
@@ -37,9 +34,7 @@ import { dayOverrideSheet } from './schedule.jsx'
  */
 export function WorkoutDetail({ w, close }) {
   const st = useStore(s => s.S)
-  const [selectedMuscle, setSelectedMuscle] = useState(null)
   const catalogue = useCatalogue()
-  const workoutLoad = loadOfWorkouts([w], catalogue)
   const recordIds = loadRecords(st, w).map(r => r.id)
   const sum = workoutSummary(st, w)
   const bwThen = sessionBodyweight(st, w)
@@ -83,26 +78,7 @@ export function WorkoutDetail({ w, close }) {
         )
       })}
       <div className="workout-detail-distribution detail-map">
-        <BodyMap
-          className="tappable compact"
-          load={workoutLoad}
-          body={st.body}
-          selected={selectedMuscle}
-          onMuscle={m => setSelectedMuscle(s => s === m ? null : m)}
-          getA11yLabel={slug => {
-            const val = workoutLoad[slug]
-            const name = muscleName(slug)
-            if (!val) return t('{0}, {1}', name, t('not trained'))
-            const setsText = t('{0} effective sets', Number.isInteger(val) ? `${val}.0` : fmtNum(val))
-            return t('{0}, {1}', name, setsText)
-          }}
-        />
-        <div className="gap12" />
-        <SessionMuscleDistribution
-          workout={w}
-          selectedMuscle={selectedMuscle}
-          onSelectMuscle={m => setSelectedMuscle(s => s === m ? null : m)}
-        />
+        <SessionMuscleDistribution workout={w} body={st.body} compact />
       </div>
       <Button
         variant="danger"

@@ -107,20 +107,26 @@ const ALIAS = {
   ankles: null, feet: null, hands: null, 'ankle stabilizers': null,
   sternocleidomastoid: null,
 }
-/** @type {Record<string, Record<string, number>>} */
+const SECONDARY = 0.4
+
+/**
+ * The Body part fallback: the part's main muscle is the Primary (1) and its others are
+ * Secondaries (0.4), the one attribution every reading uses (ADR 0040). Key order names the
+ * main muscle.
+ * @type {Record<string, Record<string, number>>}
+ */
 const BY_BODYPART = {
   chest: { chest: 1 },
-  back: { lats: 0.50, 'upper-back': 0.35, 'lower-back': 0.15 },
-  shoulders: { 'front-delts': 1, 'side-delts': 0.4, 'rear-delts': 0.4 },
-  'upper arms': { biceps: 0.5, triceps: 0.5 },
+  back: { lats: 1, 'upper-back': SECONDARY, 'lower-back': SECONDARY },
+  shoulders: { 'front-delts': 1, 'side-delts': SECONDARY, 'rear-delts': SECONDARY },
+  'upper arms': { biceps: 1, triceps: SECONDARY },
   'lower arms': { forearm: 1 },
-  waist: { abs: 0.7, obliques: 0.3 },
-  'upper legs': { quadriceps: 0.4, hamstring: 0.35, gluteal: 0.25 },
-  'lower legs': { calves: 0.8, tibialis: 0.2 },
+  waist: { abs: 1, obliques: SECONDARY },
+  'upper legs': { quadriceps: 1, hamstring: SECONDARY, gluteal: SECONDARY },
+  'lower legs': { calves: 1, tibialis: SECONDARY },
   neck: { trapezius: 1 },
   cardio: {},
 }
-const SECONDARY = 0.4
 
 /** @param {unknown} value @returns {string[]} */
 const arrayOf = value => Array.isArray(value) ? value : value == null || value === '' ? [] : [String(value)]
