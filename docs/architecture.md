@@ -83,13 +83,13 @@ Warm-up rows carry `phase: 'warmup'`; rows written before ADR 0027 may carry `wa
 
 ## Persistence protocol
 
-Web build: every `persist()` writes `S` synchronously to `localStorage` (`gym_state_v1`) and mirrors it to IndexedDB (`sky-state` db, `state` store) via `platform/storage.js` on an 800 ms debounce (flushed immediately on `visibilitychange → hidden`). At boot, `pickNewest` compares timestamps (`_ts`) and loads whichever stored snapshot is newer through `admit`, falling back to empty defaults if neither exists. Settings displays a gentle backup reminder when `backupDue` detects that the last successful JSON export (`S.lastExport`) is older than 14 days.
+Web build: every `persist()` writes `S` synchronously to `localStorage` (`gym_state_v1`) and mirrors it to IndexedDB (`sky-state` db, `state` store) via `platform/storage.js` on an 800 ms debounce (flushed immediately on `visibilitychange → hidden`). At boot, `load` reads `localStorage` and every sink (IndexedDB on web), takes the newest copy by `_ts` then rank through `admit`, and falls back to empty defaults if none exists; a sink that held no copy is seeded once boot settles, through the same `save` edge. Settings displays a gentle backup reminder when `backupDue` detects that the last successful JSON export (`S.lastExport`) is older than 14 days.
 
 Mobile (Capacitor) build additionally mirrors state to a native file (`sky-state.json` in `Directory.Data`, via `platform/mobile.js`):
 
 1. Native writes are debounced 800 ms after each persist.
 2. `visibilitychange → hidden` flushes the debounce immediately — backgrounding is often the last event before the OS kills the app.
-3. At boot, whichever copy has the newer `_ts` wins; a file copy also beats an empty localStorage. First run after upgrading from a file-less version seeds the mirror.
+3. At boot, the same read covers the file: whichever copy has the newer `_ts` wins, and the file wins a tie. A sink that held no copy — including the first run after upgrading from a file-less version — is seeded once boot settles.
 
 Why the web mirror exists: iOS Safari can evict WebView localStorage under storage pressure, so dual-write ensures your training log survives even if localStorage is cleared — see [ADR 0004](adr/0004-dual-write-storage.md).
 

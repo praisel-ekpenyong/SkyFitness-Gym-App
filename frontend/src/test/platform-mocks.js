@@ -12,11 +12,10 @@ const stubFunctions = actual => Object.fromEntries(
 /** Sound and haptics: every function silent, nothing reaches Web Audio or `navigator.vibrate`. */
 export const mockSound = actual => stubFunctions(actual)
 
-/** The native shell: a web build (`MOBILE` false) with no saved file, unless `overrides` say otherwise. */
+/** The native shell: a web build (`MOBILE` false), unless `overrides` say otherwise. */
 export const mockMobile = (actual, overrides = {}) => ({
   ...stubFunctions(actual),
   MOBILE: false,
-  nativeLoad: vi.fn(async () => null),
   syncReminder: vi.fn(async () => true),
   shareExport: vi.fn(async () => {}),
   ...overrides,

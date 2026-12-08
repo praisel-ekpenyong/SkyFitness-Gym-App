@@ -19,48 +19,109 @@ const save = snapshot => storage.save(snapshot)
 const flush = () => storage.flush()
 const load = args => storage.load(args)
 const registerSink = sink => storage.registerSink(sink)
-const isStorageBlocked = () => storage.isStorageBlocked()
-const isMirrorFailing = () => storage.isMirrorFailing()
 
-// Which stored copy a cold boot adopts, seen through load(): the running Profile is empty, so whatever wins is returned.
-describe('boot picks the newest stored copy', () => {
-  const boot = async (local, mirror) => {
+// A sink as the protocol declares it: a read half and a write half, plus the rank that breaks a
+// timestamp tie. Rank 0 is the evictable default; callers pass a higher rank with a reason.
+const sinkOf = (id, rank, read, write = () => {}) => ({ id, rank, read, write })
+
+// Which stored copy a cold boot adopts, seen through load(): the running Profile is empty, so a
+// non-null state means some stored copy won.
+describe('boot picks the newest stored copy by _ts, then rank', () => {
+  const boot = async (local, sinks = []) => {
     localStorage.clear()
     if (local) localStorage.setItem(LOCAL_KEY, JSON.stringify(local))
-    use([{ id: 'idb', read: async () => mirror, write: () => {} }])
-    return load({ running: {}, hasData: () => false, overlay: x => x })
+    use(sinks)
+    return load({ running: {}, overlay: x => x })
   }
 
-  it('lets the newer mirror win when it is fresher than localStorage', async () => {
-    const mirror = { _ts: 200, workouts: ['w2'] }
-    expect(await boot({ _ts: 100, workouts: ['w1'] }, mirror)).toEqual(mirror)
+  it('reads localStorage and every sink, and adopts the newest timestamp', async () => {
+    const out = await boot(
+      { _ts: 100, workouts: ['local'] },
+      [sinkOf('idb', 0, async () => ({ _ts: 300, workouts: ['idb'] })), sinkOf('native', 1, async () => ({ _ts: 200, workouts: ['native'] }))],
+    )
+    expect(out.state).toEqual({ _ts: 300, workouts: ['idb'] })
   })
 
-  it('keeps the localStorage copy when it is the fresher one', async () => {
-    const local = { _ts: 300, workouts: ['w1'] }
-    expect(await boot(local, { _ts: 200, workouts: ['w2'] })).toEqual(local)
+  it('lets a newer timestamp beat a higher rank', async () => {
+    const out = await boot(
+      { _ts: 300, workouts: ['local'] },
+      [sinkOf('native', 1, async () => ({ _ts: 200, workouts: ['native'] }))],
+    )
+    expect(out.state).toEqual({ _ts: 300, workouts: ['local'] })
   })
 
-  it('adopts nothing when neither storage has anything', async () => {
-    expect(await boot(null, null)).toBeNull()
+  it('breaks a timestamp tie by rank', async () => {
+    const out = await boot(
+      { _ts: 100, workouts: ['local'] },
+      [sinkOf('idb', 0, async () => ({ _ts: 100, workouts: ['idb'] })), sinkOf('native', 1, async () => ({ _ts: 100, workouts: ['native'] }))],
+    )
+    expect(out.state).toEqual({ _ts: 100, workouts: ['native'] })
+  })
+
+  it('keeps the running Profile when a candidate only ties it', async () => {
+    use([sinkOf('idb', 0, async () => ({ _ts: 100, workouts: ['idb'] }))])
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 100, workouts: ['local'] }))
+    const out = await load({ running: { _ts: 100, workouts: ['running'] }, overlay: x => x })
+    expect(out.state).toBeNull()
+  })
+
+  it('adopts a candidate that outranks the running Profile on a tie', async () => {
+    use([sinkOf('native', 1, async () => ({ _ts: 100, workouts: ['native'] }))])
+    const out = await load({ running: { _ts: 100, workouts: ['running'] }, overlay: x => x })
+    expect(out.state).toEqual({ _ts: 100, workouts: ['native'] })
+  })
+
+  it('treats a throwing read as no copy and carries on with the copies that did read', async () => {
+    const out = await boot(null, [
+      sinkOf('broken', 1, async () => { throw new Error('unreadable') }),
+      sinkOf('idb', 0, async () => ({ _ts: 50, workouts: ['idb'] })),
+    ])
+    expect(out.state).toEqual({ _ts: 50, workouts: ['idb'] })
+  })
+
+  it('reports every sink that held no copy, and none that did', async () => {
+    const out = await boot(null, [
+      sinkOf('empty', 0, async () => null),
+      sinkOf('broken', 1, () => { throw new Error('unreadable') }),
+      sinkOf('idb', 0, async () => ({ _ts: 50, workouts: ['idb'] })),
+    ])
+    expect(out.missing.map(s => s.id)).toEqual(['empty', 'broken'])
+  })
+
+  it('adopts nothing and reports its sink missing on a fresh install', async () => {
+    const out = await boot(null, [sinkOf('idb', 0, async () => null)])
+    expect(out.state).toBeNull()
+    expect(out.missing.map(s => s.id)).toEqual(['idb'])
+  })
+
+  it('treats an unstamped copy as no copy at all — it cannot beat a stamped one', async () => {
+    const out = await boot(
+      { workouts: ['local'] },
+      [sinkOf('idb', 0, async () => ({ _ts: 1, workouts: ['idb'] }))],
+    )
+    expect(out.state).toEqual({ _ts: 1, workouts: ['idb'] })
+  })
+
+  it('does not adopt an unstamped copy over the empty running Profile', async () => {
+    const out = await boot(null, [sinkOf('idb', 0, async () => ({ workouts: ['idb'] }))])
+    expect(out.state).toBeNull()
+  })
+
+  it('overlays the adopted copy', async () => {
+    use([sinkOf('idb', 0, async () => ({ _ts: 2, workouts: ['idb'] }))])
+    const out = await load({ running: {}, overlay: x => ({ ...x, overlaid: true }) })
+    expect(out.state).toEqual({ _ts: 2, workouts: ['idb'], overlaid: true })
   })
 
   it('takes the only copy that exists', async () => {
-    const local = { _ts: 100, workouts: ['w1'] }
-    const mirror = { _ts: 200, workouts: ['w2'] }
-    expect(await boot(local, null)).toEqual(local)
-    expect(await boot(null, mirror)).toEqual(mirror)
+    const local = { _ts: 100, workouts: ['local'] }
+    expect((await boot(local, [sinkOf('idb', 0, async () => null)])).state).toEqual(local)
+    expect((await boot(null, [sinkOf('idb', 0, async () => local)])).state).toEqual(local)
   })
 
-  it('treats an unstamped side as no copy at all — an old pre-timestamp save cannot beat a stamped mirror', async () => {
-    const mirror = { _ts: 1, workouts: ['w2'] }
-    expect(await boot({ workouts: ['w1'] }, mirror)).toEqual(mirror)
-    expect(await boot(null, { workouts: ['w2'] })).toBeNull()
-  })
-
-  it('prefers the localStorage copy on a timestamp tie rather than swapping for nothing', async () => {
-    const local = { _ts: 100, workouts: ['w1'] }
-    expect(await boot(local, { _ts: 100, workouts: ['w2'] })).toEqual(local)
+  it('adopts nothing when no copy exists anywhere', async () => {
+    const out = await boot(null, [sinkOf('idb', 0, async () => null)])
+    expect(out.state).toBeNull()
   })
 })
 
@@ -101,7 +162,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.useFakeTimers()
   writes = []
-  sink = { id: 'fake', read: async () => null, write: x => writes.push(x) }
+  sink = sinkOf('fake', 0, async () => null, x => writes.push(x))
   use([sink])
 })
 
@@ -140,7 +201,7 @@ describe('save / flush', () => {
 
   it('registerSink adds a mirror alongside the default IndexedDB sink', () => {
     use()
-    const extra = { id: 'extra', read: async () => null, write: x => writes.push(x) }
+    const extra = sinkOf('extra', 0, async () => null, x => writes.push(x))
     registerSink(extra)
     save({ name: 4 })
     flush()
@@ -168,75 +229,34 @@ describe('save / flush', () => {
     liftDenial()
   })
 
-  it('a security denial degrades the same way and reports blocked until a write lands', () => {
+  it('a security denial reports blocked through save() until a write lands', () => {
     denyWith('denied', 'SecurityError')
     expect(save({ name: 8 })).toBe(false)
-    expect(isStorageBlocked()).toBe(true)
     liftDenial()
     expect(save({ name: 9 })).toBe(true)
-    expect(isStorageBlocked()).toBe(false)
     flush()
   })
 })
 
-describe('load (web boot protocol)', () => {
-  const bootArgs = (running, hasDataFlag) => ({
-    running,
-    hasData: () => hasDataFlag,
-    overlay: x => ({ ...x, overlaid: true }),
+describe('sink write failures', () => {
+  beforeEach(() => { vi.useRealTimers() })
+
+  it('a rejected sink write never surfaces as an unhandled rejection or a thrown save', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    use([sinkOf('idb', 0, async () => null, async () => { throw new Error('boom') })])
+    save({ name: 1 })
+    flush()
+    await new Promise(r => setTimeout(r, 10))
+    process.off('unhandledRejection', unhandled)
+    expect(unhandled).not.toHaveBeenCalled()
+    expect(loadLocal()).toEqual({ name: 1 })
   })
 
-  it('swaps in a strictly fresher mirror, overlaid, without seeding anything', async () => {
-    const read = vi.fn(async () => ({ _ts: 200, workouts: ['mirror'] }))
-    use([{ id: 'idb', read, write: x => writes.push(x) }])
-    localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 100 }))
-    const out = await load(bootArgs({ _ts: 100 }, true))
-    expect(out).toEqual({ _ts: 200, workouts: ['mirror'], overlaid: true })
-    expect(writes).toEqual([])
-  })
-
-  it('swaps in a fresher localStorage copy over stale running state', async () => {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 300, workouts: ['newer'] }))
-    const out = await load(bootArgs({ _ts: 100 }, true))
-    expect(out).toEqual({ _ts: 300, workouts: ['newer'], overlaid: true })
-  })
-
-  it('keeps the running state on a tie and seeds the absent mirror with it, timestamp intact', async () => {
-    const read = vi.fn(async () => null)
-    const write = vi.fn()
-    use([{ id: 'idb', read, write }])
-    localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 100 }))
-    const running = { _ts: 100, workouts: ['kept'] }
-    const out = await load(bootArgs(running, true))
-    expect(out).toBeNull()
-    expect(write).toHaveBeenCalledTimes(1)
-    expect(write.mock.calls[0][0]).toBe(running)
-  })
-
-  it('an older mirror neither swaps nor seeds — the mirror already exists', async () => {
-    const read = vi.fn(async () => ({ _ts: 50 }))
-    const write = vi.fn()
-    use([{ id: 'idb', read, write }])
-    const running = { _ts: 100, workouts: ['kept'] }
-    const out = await load(bootArgs(running, true))
-    expect(out).toBeNull()
-    expect(write).not.toHaveBeenCalled()
-  })
-
-  it('a fresh install swaps nothing and seeds nothing', async () => {
-    const read = vi.fn(async () => null)
-    const write = vi.fn()
-    use([{ id: 'idb', read, write }])
-    const out = await load(bootArgs({ _ts: undefined }, false))
-    expect(out).toBeNull()
-    expect(write).not.toHaveBeenCalled()
-  })
-
-  it('an empty running profile adopts any stored copy that has data', async () => {
-    const read = vi.fn(async () => ({ _ts: 5, workouts: ['recovered'] }))
-    use([{ id: 'idb', read, write: x => writes.push(x) }])
-    const out = await load(bootArgs({ _ts: undefined }, false))
-    expect(out).toEqual({ _ts: 5, workouts: ['recovered'], overlaid: true })
+  it('a synchronously throwing sink does not break the drain', () => {
+    use([sinkOf('idb', 0, async () => null, () => { throw new Error('boom') })])
+    expect(() => { save({ name: 3 }); flush() }).not.toThrow()
+    expect(loadLocal()).toEqual({ name: 3 })
   })
 })
 
@@ -254,31 +274,6 @@ describe('onStorageSync', () => {
     unsubscribe()
     window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: JSON.stringify({ _ts: 300 }) }))
     expect(callback).toHaveBeenCalledTimes(1)
-  })
-})
-
-
-describe('mirror write failures', () => {
-
-  it('a rejected mirror write is reported, a later success clears it, and localStorage state is untouched', async () => {
-    let fail = true
-    use([{ id: 'idb', read: async () => null, write: async () => { if (fail) throw new Error('boom') } }])
-    save({ name: 1 }); flush()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(isMirrorFailing()).toBe(true)
-    expect(isStorageBlocked()).toBe(false)
-    fail = false
-    save({ name: 2 }); flush()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(isMirrorFailing()).toBe(false)
-  })
-
-  it('a synchronously throwing mirror is reported too', () => {
-    use([{ id: 'idb', read: async () => null, write: () => { throw new Error('boom') } }])
-    save({ name: 3 }); flush()
-    expect(isMirrorFailing()).toBe(true)
-    use([])
-    save({ name: 4 }); flush()
   })
 })
 
@@ -343,30 +338,5 @@ describe('persistOnFirstKeep', () => {
     persistOnFirstKeep(store.subscribe, manager(), undefined)
     expect(() => store.change({ workouts: [{ id: 'w1' }] })).not.toThrow()
     await settle()
-  })
-})
-
-describe('mirror failure edge cases', () => {
-  beforeEach(() => { vi.useRealTimers(); use() })
-
-  it('a failed boot seed is recorded, not an unhandled rejection', async () => {
-    localStorage.clear()
-    const unhandled = vi.fn()
-    process.on('unhandledRejection', unhandled)
-    use([{ id: 'idb', read: async () => null, write: async () => { throw new Error('seed') } }])
-    await load({ running: { _ts: 5, workouts: ['w'] }, hasData: () => true, overlay: x => x })
-    await new Promise(r => setTimeout(r, 10))
-    process.off('unhandledRejection', unhandled)
-    expect(unhandled).not.toHaveBeenCalled()
-    expect(isMirrorFailing()).toBe(true)
-    use()
-  })
-
-  it('the default IndexedDB mirror counts as failed when IndexedDB is unavailable', async () => {
-    vi.stubGlobal('indexedDB', undefined)
-    delete globalThis.indexedDB
-    use()
-    save({ n: 1 }); flush()
-    await vi.waitFor(() => expect(isMirrorFailing()).toBe(true), { timeout: 200 })
   })
 })
