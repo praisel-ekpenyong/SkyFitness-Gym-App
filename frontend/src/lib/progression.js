@@ -9,7 +9,7 @@ import { fmtNum, fmtSigned } from './format.js'
 import { t } from './i18n.js'
 import { BODY_PARTS } from './body-parts.js'
 import {
-  MIN_TIME_SEC, plannedSetCount, prescribedOf, prescribedReps, prescribedSeconds,
+  MIN_TIME_SEC, plannedSetCount, positive, prescribedOf, prescribedReps, prescribedSeconds,
   streamOf, workoutSeconds, weakestPerformed,
 } from './progression-stream.js'
 
@@ -143,9 +143,6 @@ function deloadIfStalled(cur, step, noProgress, deloadAt) {
   if (noProgress < deloadAt) return null
   return reduceLoad(cur, step)
 }
-
-/** @param {unknown} v @returns {number | null} */
-const positive = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
 /** @param {WorkoutReading} reading @param {number | undefined} fallback @returns {number} */
 const loadOf = (reading, fallback) => {
