@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sanitizeRestorePayload, normalizeState } from './index.js'
+import { prepareBackup, normalizeState } from './index.js'
 
 const NOW = Date.UTC(2026, 0, 5)
 const admit = raw => normalizeState(raw, NOW)
@@ -76,8 +76,7 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
   })
 
   it('applies on a Restore', () => {
-    const { clean } = sanitizeRestorePayload({ ...clashing(), active: null })
-    const S = normalizeState(clean, Date.now())
+    const { profile: S } = prepareBackup(clashing(), NOW)
     const id = S.customEx[0].id
     expect(id).not.toBe(BUILT_IN)
     expect(S.workouts[0].entries[0].id).toBe(id)
@@ -96,7 +95,7 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
     expect(S.workouts[0].entries[0].id).toBe(id)
   })
 
-  it('tolerates malformed collections and rows', () => {
+  it('drops malformed collections and rows, keeping the one custom exercise', () => {
     const S = admit({
       customEx: [null, { id: BUILT_IN, name: 'Mine' }],
       favorites: 'nope',
@@ -104,8 +103,11 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
       workouts: [null, { id: 'w', entries: [null] }],
       active: { entries: null },
     })
-    expect(S.customEx[1].id).not.toBe(BUILT_IN)
-    expect(S.customEx[0]).toBeNull()
+    expect(S.customEx).toHaveLength(1)
+    expect(S.customEx[0].id).not.toBe(BUILT_IN)
     expect(S.favorites).toEqual([])
+    expect(S.routines).toEqual([])
+    expect(S.workouts).toHaveLength(1)
+    expect(S.workouts[0].entries).toEqual([])
   })
 })

@@ -117,9 +117,6 @@
   "src/lib/onerm.js": {
     "eslint/complexity": 1
   },
-  "src/lib/profile/restore.js": {
-    "eslint/complexity": 1
-  },
   "src/lib/profile/workouts.js": {
     "unicorn/no-array-sort": 1
   },
