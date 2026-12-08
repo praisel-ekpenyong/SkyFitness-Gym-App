@@ -25,7 +25,7 @@ Single-context layout: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain
 
 ## Git worktree discipline
 
-- Implementer agents work inside their assigned worktree directory only — never the repo root or another ticket's worktree.
+- Every session that changes files works in its own worktree, never the repo root or another ticket's worktree. The pre-commit hook (`.githooks/pre-commit`) refuses commits in the root checkout.
 - Step 0 before any git write: `cd` to the worktree, then `git rev-parse --show-toplevel` must print the worktree path. Abort otherwise.
 - Ticket branches are per-ticket; only the merger (or coordinator) touches the integration branch, one at a time.
 
