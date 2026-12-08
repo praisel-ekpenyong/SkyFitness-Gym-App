@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { findBrokenRefs } from './docs-paths.js'
+import { existsIn, findBrokenRefs } from './docs-paths.js'
 
 const adrDir = resolve(import.meta.dirname, '..', '..', 'docs', 'adr')
 
@@ -23,7 +23,7 @@ describe('ADRs', () => {
 
 const root = resolve(import.meta.dirname, '..', '..')
 
-const ALLOW = ['frontend/.tmp/review/', 'frontend/.tmp/verify/', 'frontend/.tmp/verify/runs/', 'frontend/dist', 'frontend/dist/', 'frontend/public/media/']
+const ALLOW = ['frontend/.tmp/review/', 'frontend/.tmp/verify/', 'frontend/.tmp/verify/runs/', 'frontend/dist', 'frontend/dist/', 'frontend/node_modules', 'frontend/public/media/']
 
 const HISTORICAL = new Set([
   'docs/adr/0004-dual-write-storage.md: lib/storage.js',
@@ -67,11 +67,23 @@ describe('docs paths', () => {
     ])
   })
 
-  it('point at files that exist in the repo markdown docs', () => {
-    const files = execFileSync('git', ['ls-files', '*.md'], { cwd: root, encoding: 'utf8' })
-      .split('\n').filter(f => f && !f.startsWith('.taste-skill/') && f !== 'CHANGELOG.md')
+  it('flag a path that exists on disk but is not tracked, as CI has no copy of it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'docs-'))
+    mkdirSync(join(dir, 'docs'))
+    mkdirSync(join(dir, 'frontend/.tmp'), { recursive: true })
+    writeFileSync(join(dir, 'frontend/.tmp/local.txt'), '')
+    writeFileSync(join(dir, 'docs/other.md'), '')
+    const doc = join(dir, 'docs/a.md')
+    writeFileSync(doc, 'Tracked: [x](other.md), `docs/`. Ignored: `frontend/.tmp/local.txt`')
+    const tracked = existsIn(['docs/a.md', 'docs/other.md'], dir)
+    expect(findBrokenRefs([doc], dir, [], tracked)).toEqual(['docs/a.md:1: frontend/.tmp/local.txt'])
+  })
+
+  it('point at tracked files in the repo markdown docs', () => {
+    const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+    const files = tracked.filter(f => f.endsWith('.md') && !f.startsWith('.taste-skill/') && f !== 'CHANGELOG.md')
       .map(f => resolve(root, f))
-    const broken = findBrokenRefs(files, root, ALLOW)
+    const broken = findBrokenRefs(files, root, ALLOW, existsIn(tracked, root))
     const withoutLine = b => b.replace(/:\d+: /, ': ')
     const excused = new Set(HISTORICAL)
     expect(broken.filter(b => !excused.has(withoutLine(b)))).toEqual([])

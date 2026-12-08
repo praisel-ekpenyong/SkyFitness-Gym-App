@@ -41,14 +41,28 @@ function candidates(ref, fileDir, root) {
   return [resolve(root, t), resolve(root, 'frontend', t)]
 }
 
-export function findBrokenRefs(files, root, allow = []) {
+/**
+ * An `exists` for findBrokenRefs that knows only the given repo-relative files and their folders, so a
+ * doc that points at an ignored or untracked local file fails here as it fails in CI.
+ * @param {string[]} paths @param {string} root
+ */
+export function existsIn(paths, root) {
+  const known = new Set()
+  for (const p of paths) {
+    const parts = p.split('/')
+    for (let i = 1; i <= parts.length; i++) known.add(resolve(root, parts.slice(0, i).join('/')))
+  }
+  return (/** @type {string} */ abs) => known.has(abs)
+}
+
+export function findBrokenRefs(files, root, allow = [], exists = existsSync) {
   const broken = []
   for (const file of files) {
     const rel = file.slice(root.length + 1)
     for (const [n, line] of proseLines(readFileSync(file, 'utf8'))) {
       for (const ref of extractRefs(line)) {
         if (allow.includes(ref.target)) continue
-        if (!candidates(ref, dirname(file), root).some(existsSync)) broken.push(`${rel}:${n}: ${ref.target}`)
+        if (!candidates(ref, dirname(file), root).some(p => exists(p))) broken.push(`${rel}:${n}: ${ref.target}`)
       }
     }
   }

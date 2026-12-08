@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { accessSync, constants } from 'node:fs'
+import { accessSync, constants, existsSync } from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 import { defaultPort } from './port.mjs'
 
@@ -35,7 +35,9 @@ export function findBrowser(flags = {}) {
       try { accessSync(p, constants.X_OK); return p } catch {}
     }
   }
-  throw new Error('No browser found. Set SKY_BROWSER=/path/to/chromium or put chromium on PATH.')
+  const bundled = chromium.executablePath() // Playwright's own Chromium, from `npx playwright install chromium`
+  if (bundled && existsSync(bundled)) return bundled
+  throw new Error('No browser found. Set SKY_BROWSER=/path/to/chromium, put chromium on PATH, or run npx playwright install chromium.')
 }
 
 export const launch = (flags = {}, opts = {}) => chromium.launch({ executablePath: findBrowser(flags), ...opts })
