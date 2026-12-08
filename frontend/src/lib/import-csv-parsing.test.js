@@ -9,14 +9,14 @@ const hm = ms => { const d = new Date(ms); return [d.getHours(), d.getMinutes(),
 
 // parseCSV and detectSource are tested through parseImport: nothing else imports them.
 const sourceOf = header => parseImport([header.join(','), header.map(h => (/date/i.test(h) ? '2026-08-08' : /exercise/i.test(h) && !/index|order/i.test(h) ? 'Bench Press' : '1')).join(',')].join('\n'), builtIns).source
-const names = text => parseImport(text, builtIns).workouts.flatMap(w => w.entries.map(e => e.id))
+const entryIds = text => parseImport(text, builtIns).workouts.flatMap(w => w.entries.map(e => e.id))
 const customNames = text => parseImport(text, builtIns).customEx.map(c => c.name)
 
 describe('reading the file as CSV', () => {
   const head = 'Date,Exercise,Weight,Reps'
 
   it('drops a byte-order mark at the start of the file only', () => {
-    expect(names(`\uFEFF${head}\n2026-08-08,Bench Press,80,5`)).toEqual(['0025'])
+    expect(entryIds(`\uFEFF${head}\n2026-08-08,Bench Press,80,5`)).toEqual(['0025'])
     expect(customNames(`${head}\n2026-08-08,Zorb\uFEFFPress,80,5`)).toEqual(['zorb\uFEFFpress'])
   })
 
