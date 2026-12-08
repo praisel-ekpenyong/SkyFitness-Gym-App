@@ -25,7 +25,7 @@ Output goes to `frontend/.tmp/review/` (gitignored).
 
 ## Configuration
 
-Env vars or the same names as `--flags`: `SKY_REVIEW_PORT` (default: derived from the worktree path, see Ports), `SKY_REVIEW_BASE`, `SKY_REVIEW_TODAY` (2026-11-09), `SKY_REVIEW_OUT`, `SKY_REVIEW_PROFILE`, `SKY_BROWSER` (else chromium/chrome on PATH). History is seeded relative to the chosen today and the page clock is frozen to it at 10:12 UTC (timezone UTC), so runs are reproducible.
+Env vars or the same names as `--flags`: `SKY_REVIEW_PORT` (default: derived from the worktree path, see Ports), `SKY_REVIEW_BASE`, `SKY_REVIEW_TODAY` (2026-11-09), `SKY_REVIEW_OUT`, `SKY_REVIEW_PROFILE`, `SKY_BROWSER` (else chromium/chrome on PATH, then Playwright's bundled Chromium). History is seeded relative to the chosen today and the page clock is frozen to it at 10:12 UTC (timezone UTC), so runs are reproducible.
 
 ## Ports
 

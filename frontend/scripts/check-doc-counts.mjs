@@ -8,7 +8,7 @@ const SOURCES = new Set([
   'eslint-selector-suppressions.json', 'eslint-suppressions.json', 'lint-baseline.json',
   'frontend-state-allowlist.json', 'react-doctor-floor.json', 'test-only-exports-baseline.json',
 ])
-const DOCS = ['CODING_STANDARDS.md', 'docs/TESTING_STANDARDS.md']
+const DOCS = ['CODING_STANDARDS.md', 'docs/TESTING_STANDARDS.md', 'docs/STATE_STANDARDS.md', 'docs/DISPLAY_STANDARDS.md', 'docs/INTERFACE_STANDARDS.md']
 const MARKER = /<!--\s*ratchet:\s*([^\s#]+)#([^>]+?)\s*-->([^<]*?)<!--\s*\/\s*ratchet\s*-->/g
 const CLAIM = /^(\d[\d,]*)\s+(hits?|calls?|functions?|errors?)(?:\s+in\s+(\d[\d,]*)\s+files?)?$/
 const SCALAR = /^(\d[\d,]*)$/
