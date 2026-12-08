@@ -271,3 +271,74 @@ describe('deltaTowardGoal (pure classifier)', () => {
     expect(deltaTowardGoal(70, 80, 1)).toBe('away')
   })
 })
+
+describe('the Body-weight log on a sparse or damaged Profile', () => {
+  const kg = (date, weight) => ({ date, weight })
+
+  it('keeps the log chronological however out of order the days arrive', () => {
+    const S = {}
+    for (const d of ['03', '01', '05', '02', '04']) recordWeighIn(S, { date: `2026-01-${d}`, weight: 80 })
+    expect(S.bodyweight.map(b => b.date)).toEqual(['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', '2026-01-05'])
+    const M = { bodyweight: [kg('2026-02-03', 80)] }
+    mergeWeighIns(M, ['05', '01', '04', '02'].map(d => kg(`2026-02-${d}`, 81)))
+    expect(M.bodyweight.map(b => b.date)).toEqual(['2026-02-01', '2026-02-02', '2026-02-03', '2026-02-04', '2026-02-05'])
+  })
+
+  it('returns the entry it stored for the day, not the first in the log', () => {
+    const S = { bodyweight: [kg('2026-01-01', 80)] }
+    expect(recordWeighIn(S, { date: '2026-01-10', weight: 79 })).toEqual({ date: '2026-01-10', weight: 79 })
+  })
+
+  it('overwriting one day leaves the other days as they were', () => {
+    const S = { bodyweight: [kg('2026-01-01', 80), kg('2026-01-02', 81)] }
+    recordWeighIn(S, { date: '2026-01-02', weight: 79 })
+    expect(S.bodyweight).toEqual([kg('2026-01-01', 80), kg('2026-01-02', 79)])
+  })
+
+  it('stores no timestamp key when none was given', () => {
+    const S = {}
+    recordWeighIn(S, { date: '2026-01-10', weight: 79 })
+    mergeWeighIns(S, [kg('2026-01-11', 78)])
+    expect(S.bodyweight.map(b => Object.keys(b))).toEqual([['date', 'weight'], ['date', 'weight']])
+  })
+
+  it('skips a missing row in an import batch', () => {
+    const S = { bodyweight: [] }
+    expect(mergeWeighIns(S, [null, kg('2026-01-10', 80)])).toEqual({ added: 1, skipped: 1 })
+  })
+
+  it('deleting from a Profile with no log, or no Profile, removes nothing', () => {
+    expect(deleteWeighIn({}, '2026-01-10')).toBe(0)
+    expect(deleteWeighIn(null, '2026-01-10')).toBe(0)
+  })
+
+  it('reads no Weigh-ins from a missing Profile, and skips a missing row in the log', () => {
+    expect(weighIns(null)).toEqual([])
+    const log = [null, kg('2026-01-10', 80)]
+    expect(weighIns({ bodyweight: log })).toBe(log)
+  })
+
+  it('reads no previous Weigh-in from an empty log', () => {
+    expect(prevWeighIn({})).toBeNull()
+  })
+
+  it('reads the previous Weigh-in as the latest day before the latest one, whatever the stored order', () => {
+    const S = { bodyweight: [kg('2026-01-20', 2), kg('2026-01-15', 4), kg('2026-01-10', 3), kg('2026-01-05', 1)] }
+    expect(prevWeighIn(S)).toEqual(kg('2026-01-15', 4))
+  })
+
+  it('reads the current body weight from the latest usable Weigh-in, skipping broken rows', () => {
+    expect(currentBodyweightKg(null)).toBeNull()
+    expect(currentBodyweightKg({ bodyweight: [null, kg('2026-01-10', 80), { date: '2026-01-11', weight: 'x' }] })).toBe(80)
+  })
+
+  it('reads a Session body weight in a Profile-less read, and none from zero or garbage', () => {
+    expect(sessionBodyweight(null, { bw: 80 })).toBe(80)
+    for (const bw of [0, -5, 'abc', Infinity]) expect(sessionBodyweight({ unit: 'kg' }, { bw })).toBeNull()
+  })
+
+  it('treats any move away from a goal already reached as away', () => {
+    expect(deltaTowardGoal(80, 80, 1)).toBe('away')
+    expect(deltaTowardGoal(80, 80, -1)).toBe('toward')
+  })
+})
