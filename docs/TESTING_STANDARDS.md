@@ -269,3 +269,37 @@ against `PROFILE_CLEAN` (`frontend/src/lib/profile/profile-keys.test.js`).
 
 **Judgement call, no tooth:** "name the bug", the seam table, and whether a
 test is a tautology.
+
+## Mutation testing
+
+Stryker changes the source one small way at a time (a `<` becomes `<=`, a
+condition becomes `true`) and reruns the tests. A mutant a test fails on is
+killed; one that every test passes on survived, which means no test would
+notice that bug. The mutation score is killed mutants over all mutants. It
+measures what the tests check, not how many lines they run.
+
+**Run a layer:** `npm run mutate:lib`, `mutate:views`, `mutate:sheets`,
+`mutate:components` or `mutate:platform` (platform, store and the root files),
+from `frontend/`. One layer takes 30 to 65 minutes.
+
+**Run one file:** `npm run mutate:lib -- --mutate src/lib/progression.js`. This
+is the proof a mutation-testing PR gives.
+
+Configs are in `frontend/stryker/`: `base.mjs` holds the shared settings and
+the never-mutated list (each entry has its reason), and one `<layer>.config.mjs`
+per layer. Reports and the incremental file go to the gitignored
+`frontend/.stryker/<layer>/`, so a rerun only tests what changed. Each layer has
+its own temp folder, so two layers can run at once.
+
+**Rules:**
+
+- Kill every survivor with a test, delete the code if it is dead, or explain it
+  in the PR.
+- No `// Stryker disable` comments.
+- The lib layer runs against the lib tests only (`src/lib/**/*.test.js`), so lib
+  logic is covered by its own tests, not by view tests that happen to reach it.
+- The scanner tests that read source text are left out of every run, because
+  Stryker instruments the text they check.
+
+**Not in CI, on purpose:** a layer takes too long to gate a PR. It is a tool you
+rerun, not a check.
