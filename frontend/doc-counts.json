@@ -3,8 +3,18 @@
     "lint-baseline.json#eslint/complexity": 2,
     "lint-baseline.json#typescript/no-floating-promises": 2,
     "lint-baseline.json#typescript/no-misused-promises": 2,
-    "eslint-suppressions.json#react-hooks/static-components": 2,
-    "eslint-suppressions.json#react-hooks/purity": 2,
+    "eslint-suppressions.json#react-hooks/static-components": 1,
+    "eslint-suppressions.json#react-hooks/purity": 1,
+    "test-only-exports-baseline.json#*": 1
+  },
+  "docs/TESTING_STANDARDS.md": {
+    "eslint-selector-suppressions.json#Do not vi.mock our own modules; mock only the boundary (platform/, localStorage, Capacitor).": 1,
+    "eslint-selector-suppressions.json#Find elements by role, label or text, not by CSS class or id (TESTING_STANDARDS.md). Give the control an aria-label or role in the component first.": 1,
+    "eslint-selector-suppressions.json#Do not assert on a CSS class (TESTING_STANDARDS.md). Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+  },
+  "docs/STATE_STANDARDS.md": {
+    "eslint-suppressions.json#react-hooks/static-components": 1,
+    "eslint-suppressions.json#react-hooks/purity": 1,
     "react-doctor-floor.json#score": 1,
     "frontend-state-allowlist.json#src/sheets/custom-exercise.jsx": 1,
     "frontend-state-allowlist.json#src/views/Stats.jsx": 1,
@@ -12,15 +22,14 @@
     "lint-baseline.json#react/no-array-index-key": 1,
     "lint-baseline.json#jsx-a11y/*": 1,
     "lint-baseline.json#unicorn/no-array-sort": 1,
-    "lint-baseline.json#unicorn/no-array-reverse": 1,
-    "eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1,
-    "lint-baseline.json#eslint/no-restricted-globals": 1,
-    "lint-baseline.json#eslint/no-restricted-properties": 1,
-    "test-only-exports-baseline.json#*": 2
+    "lint-baseline.json#unicorn/no-array-reverse": 1
   },
-  "docs/TESTING_STANDARDS.md": {
-    "eslint-selector-suppressions.json#Do not vi.mock our own modules; mock only the boundary (platform/, localStorage, Capacitor).": 1,
-    "eslint-selector-suppressions.json#Find elements by role, label or text, not by CSS class or id (TESTING_STANDARDS.md). Give the control an aria-label or role in the component first.": 1,
-    "eslint-selector-suppressions.json#Do not assert on a CSS class (TESTING_STANDARDS.md). Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+  "docs/DISPLAY_STANDARDS.md": {
+    "eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+  },
+  "docs/INTERFACE_STANDARDS.md": {
+    "test-only-exports-baseline.json#*": 1,
+    "lint-baseline.json#eslint/no-restricted-globals": 1,
+    "lint-baseline.json#eslint/no-restricted-properties": 1
   }
 }

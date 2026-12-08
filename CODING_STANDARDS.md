@@ -41,7 +41,7 @@ in review. Each rule is an imperative that names its one legal exception, and a
   `frontend/eslint.config.js`. The pre-commit hook does not call ESLint. It
   keeps only what oxlint cannot do: the official `eslint-plugin-react-hooks`
   compiler rules, and `no-restricted-syntax` selectors (oxlint has no AST
-  selectors). Ten compiler rules are on at error (see "Render stays pure"): six
+  selectors). Ten compiler rules are on at error (see "Render stays pure" in `docs/STATE_STANDARDS.md`): six
   with 0 hits (`refs` and `memo-dependencies` included), and `static-components` and
   `purity` baselined in `frontend/eslint-suppressions.json`.
   `react-hooks/todo` stays off. The `no-restricted-syntax` selectors run from
@@ -64,7 +64,7 @@ in review. Each rule is an imperative that names its one legal exception, and a
   oxlint's type-aware rows run against the same `tsconfig.json`.
 - **Vitest guard tests** (`npm test`) and `frontend/scripts/check-*.mjs`
   scripts cover what no linter can express.
-- **Doc count claims** in this file and `docs/TESTING_STANDARDS.md` sit inside an
+- **Doc count claims** in this file and the `docs/*_STANDARDS.md` it points to sit inside an
   HTML comment whose body names the source and key (`ratchet: source#key`) and
   whose content is a claim such as `N hits in M files`.
   `frontend/scripts/check-doc-counts.mjs`, run by `npm test`, reads the number
@@ -438,169 +438,7 @@ Progression, Icon and superset link.
 
 ## Front-end state and store discipline
 
-Sky uses two dedicated stores:
-1. **Persistent state (`frontend/src/store/useStore.js`)**: Single source of
-   truth for persistent profile `S`. Every mutation must go through `update(mut)`
-   (or `act(command)` for active workouts, `actRoutine(command)` for routine
-   edits), which runs an Immer draft (`produce`), stamps `_ts`, and persists the
-   result ([ADR 0026](./docs/adr/0026-update-copies-only-what-changed.md)).
-   Only `lib/` and `store/` assign `.active` or `.routines`; a view or sheet
-   calls a named store entry point instead. **Runs:** ESLint
-   `no-restricted-syntax` fails such an assignment anywhere in `src/` outside
-   `lib/`, `store/` and tests, including computed access; fixture in
-   `frontend/scripts/eslint-store-selectors.test.mjs`. **Why:**
-   `frontend/src/components/ErrorBoundary.jsx:20` discards a crashed workout
-   through `act`, not a direct write.
-   Substantive change lives in a `lib/` function; a view or sheet may set only
-   a single setting inline (e.g. `s.restSec = v`). **Judgement call, no tooth:**
-   where the change is written (listed below).
-2. **Ephemeral UI state (`frontend/src/store/useUI.js`)**: Ephemeral sheets stack,
-   toast queue, and countdown timers. `useUI` never imports `useStore`.
-
-**Judgement call, no tooth:** the split of what lives in which store. The
-subscription rules for both are under "The state caps".
-
-### Render stays pure: the React Compiler rules
-
-Write components the React Compiler can compile: read no ref and call no impure
-function (`Date.now()`, `Math.random()`) in render, define no component inside a
-component, set no state during render or synchronously in an effect, and derive
-no state from props in an effect. Keep a dynamic `import()` out of a component
-or hook (`App.jsx` and `components/BodyMap.jsx` hold theirs in a module-level
-function): the compiler refuses a function that holds one. `react-hooks/todo`
-stays off for that reason.
-
-**Why:** NumberField in `components/ui.jsx` wrote a ref in render, and a render
-React discarded dropped the lifter's half-typed draft (#135, fixed).
-`sheets/session.jsx` read a ref in render (fixed). `components/TabBar.jsx` (line 33) and `sheets/history.jsx` (line 286) use a
-component defined in render, so it remounts every render and loses state.
-`views/Home.jsx` (line 37) bakes `Date.now()` into a memo keyed on `[S]`.
-**Runs:** ESLint, `eslint-plugin-react-hooks` 7.1.1, at error with no hits:
-`react-hooks/set-state-in-effect`, `react-hooks/no-deriving-state-in-effects`,
-`react-hooks/set-state-in-render`, `react-hooks/immutability`,
-`react-hooks/preserve-manual-memoization`, `react-hooks/globals`. At error with
-`frontend/eslint-suppressions.json`: `static-components` (<!-- ratchet: eslint-suppressions.json#react-hooks/static-components -->9 hits in 2 files<!-- /ratchet -->) and
-`purity` (<!-- ratchet: eslint-suppressions.json#react-hooks/purity -->5 hits in 4 files<!-- /ratchet -->); `refs` and `memo-dependencies` have no hits left (#122).
-**Runs:** `babel-plugin-react-compiler` through `@rolldown/plugin-babel` and
-`reactCompilerPreset` in `frontend/vite.config.js`, so `vite build` and Vitest
-both compile components (`src/lib/` and test files are excluded). It does not
-wait for the state ratchets below; the two are independent. `@babel/core` stays
-on 7.x: 8.1.3 silently drops memoization for every function with destructured
-default props (18 functions, most of them in `components/ui.jsx`), while
-7.29.13 compiles them. `scripts/compiler-coverage.test.mjs` transforms such a
-component with the same plugin and fails if the compiler output loses its
-`react/compiler-runtime` memoization. oxlint's own
-`react/*` copies of these rules stay off. The compiler hoists a property read
-out of a closure, so guard one that can run on a null (`g?.front` in
-`components/BodyMap.jsx`).
-
-### React Doctor: a score floor that only rises
-
-The `React Doctor` CI step fails when the score falls below the number in
-`frontend/react-doctor-floor.json`. The floor may only rise: a change that raises
-the score also raises the file. A finding counts only after a reviewer confirms
-it is real. A confirmed finding becomes a rule in this file with a named check.
-Exception: none.
-
-**Why:** in the probe on `ea9b171` the score was 54, and three of its "errors"
-(`App.jsx:55`, `components/Modals.jsx:177`, `sheets/volume.jsx:39`) were false
-positives; only the ref in `components/ui.jsx:15` was real.
-**Runs:** the `React Doctor` step in `.github/workflows/test.yml` calls
-`frontend/scripts/check-react-doctor-floor.mjs` against
-`frontend/react-doctor-floor.json` (`{ "score": <!-- ratchet: react-doctor-floor.json#score -->57<!-- /ratchet --> }`), with
-`frontend/doctor.config.mjs` excluding `scripts/` and tests, disabling
-`.oxlintrc.json` adoption (already covered by `npm run lint`), and ignoring
-`react-doctor/no-json-parse-stringify-clone` and
-`react-doctor/only-export-components`. The `react-hooks-js/static-components` and
-`react-hooks-js/purity` hits are baselined in `frontend/eslint-suppressions.json`
-and ratcheted by `npm run lint`; React Doctor cannot see that baseline, so it
-ignores them too once the Babel plugin is on. `check-react-doctor-floor.test.mjs` in
-`npm test` holds the failing fixture for a score below the floor. Confirming each
-finding is a judgement call, no tooth.
-
-### The state caps
-
-1. **`use-state <= 4` per file.** Past four independent toggles, the state belongs
-   in a pure function or the store. Exception: the two files already over the bar
-   (below), whose counts may only fall.
-2. **Set no state in an effect.** Covered by `react-hooks/set-state-in-effect`
-   above, not by a count.
-3. **Subscribe to a slice, never the whole store.** `useStore(s => s.S.unit)`, and
-   `useStore(s => s.update)` for an action. Exception: none. A selector returns no
-   fresh `[]` or `{}` (zustand 5 compares by reference, so a new array each call
-   loops the render): hoist `const EMPTY = []` or use `useShallow`.
-
-**Why:** `App.jsx`, `views/Settings.jsx`, `components/Modals.jsx` and
-`components/RestTimer.jsx` called `useStore()` or `useUI()` bare (fixed in #114),
-and `views/Workout.jsx` returned a new `[]` from a selector when no workout was
-active, which looped the render (#136, fixed).
-**Runs:** `use-state` is checked by `frontend/scripts/check-frontend-state.mjs`,
-run from `npm test` (`check-frontend-state.test.mjs`, with a failing fixture),
-with shrink-only counts in `frontend/frontend-state-allowlist.json`:
-
-- `frontend/src/sheets/custom-exercise.jsx`: <!-- ratchet: frontend-state-allowlist.json#src/sheets/custom-exercise.jsx -->5<!-- /ratchet -->
-- `frontend/src/views/Stats.jsx`: <!-- ratchet: frontend-state-allowlist.json#src/views/Stats.jsx -->10<!-- /ratchet -->
-
-A file at 4 passes. A new file over 4 fails, and so does an allowlist count above
-the real count or an entry at or under 4 (drop it).
-The two subscription rules are ESLint `no-restricted-syntax` selectors in
-`frontend/eslint.config.js`, with a failing fixture per selector in
-`frontend/scripts/eslint-store-selectors.test.mjs`, at error with 0 suppressions:
-`CallExpression[callee.name=/^use(Store|UI)$/][arguments.length=0]` and
-`CallExpression[callee.name=/^use(Store|UI)$/] > ArrowFunctionExpression > :matches(ObjectExpression, ArrayExpression, LogicalExpression[right.type=/^(Array|Object)Expression$/])`.
-
-### Derive state during render; no prop-mirroring
-
-Never copy store state or props into `useState` to sync them with `useEffect`.
-If a value can be computed from `S` or props, compute it inline during render
-(`useMemo` for expensive aggregations). When a component must reset its state on
-an entity change, pass a `key` prop (`key={exercise.id}`) instead of writing
-synchronization effects. Exception: an editable draft seeded once from the store
-and committed on blur (`sheets/profile.jsx`).
-
-**Runs:** `react-hooks/no-deriving-state-in-effects` and
-`react-hooks/set-state-in-render`. The `key` advice is a judgement call, no tooth.
-
-### Effects that start a timer, listener or observer return their cleanup
-
-`exhaustive-deps` is an error with a baseline: an effect names every value it reads, and a dependency
-list holds no expression such as `[!!on]` (name it first: `const active = !!on`).
-Exception: none.
-
-**Why:** `components/RestTimer.jsx` (line 15) omits `on` on purpose behind
-`[!!on]`. A stale value read in a timer was the bug in `2cc8dd5` (mute during a
-rest did not silence it) and `f6db88f` (the week streak went stale).
-**Runs:** oxlint `react/exhaustive-deps` at error. Its <!-- ratchet: lint-baseline.json#react-hooks/exhaustive-deps -->11 hits in 5 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
-
-### Lists keep stable keys; interactive elements are real elements
-
-Do not use an array index as the `key` of a row that holds state or can be
-reordered or edited; give the row an id. Use a `<button>` or `<a>` for anything
-clickable, or add `role`, `tabIndex` and a key handler. Exception: a static
-display list (barbell plates, instruction steps) may key by index.
-
-**Why:** Editable set rows in `views/Workout.jsx` (line 179) key on `s.id`, and
-editable Routine rows in `views/RoutineEdit.jsx` (line 70) key on `rowId`, so a
-row keeps what the lifter typed when the list shifts. Clickable `div` rows ship
-without a keyboard path; the a11y hit list is the count.
-**Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->15 hits in 9 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
-**Runs:** oxlint `jsx-a11y/click-events-have-key-events`,
-`jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role` and
-`jsx-a11y/no-autofocus` (<!-- ratchet: lint-baseline.json#jsx-a11y/* -->49 hits in 19 files<!-- /ratchet -->), in
-`frontend/lint-baseline.json`.
-
-### Sort a copy, never the state
-
-Use `toSorted()` and `toReversed()`, or copy first (`[...a].sort()`). Immer
-freezes state, so an in-place `sort` or `reverse` on it throws or corrupts a
-selector. Exception: an array built in the same function.
-
-**Why:** `lib/strength-exercises.js` (line 56) and `lib/profile/workouts.js`
-(line 24) sort in place.
-**Runs:** oxlint `unicorn/no-array-sort` and `unicorn/no-array-reverse` at error.
-<!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->19 hits in 11 files<!-- /ratchet --> and
-<!-- ratchet: lint-baseline.json#unicorn/no-array-reverse -->5 hits in 4 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may
-only fall. None were autofixed.
+Read [`docs/STATE_STANDARDS.md`](./docs/STATE_STANDARDS.md) when a change touches `store/`, React state, effects, lists or render purity: the two stores, the React Compiler rules, the React Doctor floor, the state caps, derived state, effect cleanup, stable keys and sorting a copy.
 
 ## Entities, actions, and interaction design
 
@@ -702,240 +540,11 @@ test's allowlist). A new colour or size that the test rejects is a change to
 
 ## Display formatting and text
 
-### One owner per derived value
-
-Each derived value is read from the function that owns it and never recomputed
-inline. A second copy drifts. Exception: none; a copy is deleted, not allowlisted.
-
-| Value | Owner |
-|---|---|
-| Day key, month key, today, Monday-first week, the length of a day | `lib/dates.js` (`todayISO`, `isoOf`, `monthKey`, `mondayOf`, `DAY_MS`) |
-| kg and lb conversion, one-decimal rounding, the unit cascade, the Profile unit | `lib/units.js` (`normalizeWeight`, `round1`, `resolveSetWeight`, `profileUnit`) |
-| Best, Records, Tonnage, last session, Estimated 1RM series | `lib/training-log.js` |
-| Estimated 1RM formula and `REP_CAP` | `lib/onerm.js` |
-| A Workout's timestamp | `workoutTimestamp` in `lib/dates.js` |
-| Durations and clock text | `lib/format.js` |
-
-**Why:** the strongest bug class in the history: `fbff6fd` (Step done),
-`b85ff0a` (set counts), `a1703bd` (body weight), `6cd4bf9` (raw catalogue),
-`24f1969` and `c4e36a8` (kind to icon), `2ce7f79` (unit), `9c89dd8` (streak). The
-review on 2026-11-25 found `latestWorkSetAt` re-implementing `workoutTimestamp`,
-four copies of `round1` and the length of a day spelled seven ways; all three
-now import the owner. Still live: `lib/recovery.js` re-writes Epley with a
-different rep cap.
-**Runs:** ESLint `no-restricted-syntax` selectors in `frontend/eslint.config.js`,
-each failing outside its owner with a message naming the owner:
-`Identifier[name='LB_TO_KG']` and the literals `2.2046` and `0.4535` (0 hits; the
-copies in `lib/import-csv.js` and `lib/bodyweight.js` are fixed);
-`LogicalExpression[right.value='kg']` (0 hits; the `lib/` copies now call `profileUnit`, exempt in `lib/units.js`); the inline
-`Math.round(x * 10) / 10`, selector
-`BinaryExpression[operator='/'][right.value=10][left.callee.object.name='Math'][left.callee.property.name='round'][left.arguments.0.operator='*'][left.arguments.0.right.value=10]`
-(<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10. -->11 hits in 8 files<!-- /ratchet --> outside `lib/units.js`);
-`(getDay() + 6) % 7`, selector
-`BinaryExpression[operator='%'][right.value=7][left.type='BinaryExpression'][left.operator='+'][left.right.value=6][left.left.callee.property.name='getDay']`
-(no hits outside `lib/dates.js`). The `% 7` selector does not hit `padded.length % 7`
-(`sheets/history.jsx`). Every hit is baselined in
-`frontend/eslint-suppressions.json`; `frontend/scripts/owner-selectors.test.mjs`
-pins each selector and its owner. Epley and the timestamp copies are judgement calls, no tooth;
-a duplicate-code tool would be noise.
-
-### Local dates, never UTC
-
-Build a day key with `todayISO()` or `isoOf()`, and parse a day-only string with
-one helper in `lib/dates.js`. Never write `toISOString().slice(0, 10)` and never
-`new Date('YYYY-MM-DD')`. Exception: `lib/plans/scenarios.test.js`, the dev scenario
-generator, which is UTC end to end on purpose.
-
-**Why:** `toISOString()` is UTC, so a lifter west of Greenwich logging in the
-evening gets tomorrow's key. `lib/progression.js` (line 762) does exactly that.
-A day-only string parses as UTC midnight, so an unstamped Workout sorts hours
-off a stamped one: `lib/dates.js` (line 89), `lib/training-log.js` (line 182),
-`lib/import-csv.js` (lines 400 and 412).
-**Runs:** ESLint `no-restricted-syntax` in `frontend/eslint.config.js` on
-`CallExpression[callee.property.name='slice'][callee.object.callee.property.name='toISOString']`
-and on
-`NewExpression[callee.name='Date'][arguments.length=1] > :matches(MemberExpression[property.name='d'], Identifier[name='d'])`.
-Both messages name `todayISO`, `isoOf` and `parseDay`. `lib/plans/scenarios.test.js`
-formats UTC dates directly without `toISOString()`. A hand-padded day or month key fails too:
-`CallExpression[callee.property.name='padStart'][arguments.0.value=2][arguments.1.value='0']`
-in `src/`, exempt in `lib/dates.js`, `lib/format.js` (clock text) and tests, 0
-suppressions. `frontend/scripts/local-dates-lint.test.mjs` pins the selectors and
-the exemptions.
-
-### The clock is an argument in `lib/`
-
-`lib/` takes `now` as an argument and never reads the clock. No `Date.now()`,
-no `new Date()`, and no `now = Date.now()` default. Outside `lib/` the clock is
-read at the edge: `store/`, `platform/` and event handlers. Exception: `uid()`
-in `lib/format.js` and `todayISO()` in `lib/dates.js`. This is the only place
-the rule is stated; the other sections point here.
-
-**Why:** a default hides the clock from every caller that omits it, and tests run
-on wall time without saying so. `streakOf(S, today = Date.now())` even names a
-millisecond value `today`. Seven reads sat outside the two owners: four were
-defaults (in `lib/active-finish.js`, `lib/profile/normalize.js`, and the
-then-separate streak and history modules), one a bare `Date.now()` inside a
-filter (`lib/effort.js`). Those five are fixed: the caller passes `now`. Two
-remain in `lib/active-finish.js` and `lib/active-session.js`, baselined.
-**Runs:** oxlint `eslint/no-restricted-properties` (`Date.now`), in an
-`overrides` block for `src/lib/**` with the two owner files and tests excluded,
-and ESLint `no-restricted-syntax`
-(`NewExpression[callee.name='Date'][arguments.length=0]`) scoped the same way.
-The two remaining `Date.now()` reads are in `frontend/lint-baseline.json`
-(oxlint, one each); `frontend/eslint-suppressions.json` holds none, because no
-`new Date()` read sits outside the owners.
-
-### Single-owner formatting
-
-Formatting logic must never be duplicated across components:
-- **Durations, timestamps, and numbers**: the owner table above names the owners
-  (`lib/format.js`, `lib/dates.js`). Hand-rolled division (`seconds % 60`) or
-  `padStart(2)` formatting is prohibited.
-- **Set badges**: Format via `frontend/src/lib/set-label.js`.
-- **Units and plate grids**: Format via `frontend/src/lib/units.js` and
-  `frontend/src/lib/plates.js`.
-- **Toasts**: Dispatched exclusively through `useUI().toast()` and rendered by
-  `components/Toast.jsx`.
-
-Exception: the owner files themselves.
-**Runs:** ESLint `no-restricted-syntax` on `BinaryExpression[operator='%'][right.value=60]`,
-failing outside `lib/format.js` and `lib/dates.js`, 0 suppressions. The rest is a
-judgement call, no tooth.
-
-### Localization readiness
-
-All user-facing strings must be wrapped in `t('literal')` from
-`frontend/src/lib/i18n.js` ([ADR 0003](./docs/adr/0003-english-only.md)).
-Although Sky currently ships in English only, `t()` enables parameter
-interpolation (`{0}`) and keeps the application translation-ready without
-re-architecting string calls. Exception: a dev-only error message that no
-lifter sees.
-
-**Runs:** `frontend/src/i18n-lint.test.js` walks the JSX strings of views,
-sheets and components, and their attribute text (`aria-label`, `title`,
-`placeholder`, `alt`): a literal word there fails.
+Read [`docs/DISPLAY_STANDARDS.md`](./docs/DISPLAY_STANDARDS.md) when a change computes, formats or shows a value or a date: one owner per derived value, local dates, the `lib/` clock, single-owner formatting and localization readiness.
 
 ## Interface design
 
-### Deep modules
-
-Every `lib/` module is a **deep module**: a small **interface** over a hidden implementation. Tests cross the **seam** and nothing else. A test-only export is a **seam leak**. A module that only re-exports is a **middle man**. Exception: none.
-
-**Why:** `lib/active-workout.js` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
-
-**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` and `platform/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->16 hits in 11 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-module coupling, and public object/type properties remain a **judgement call, no tooth**.
-
-### Pure training logic boundary
-
-Pure training logic lives exclusively in `frontend/src/lib/` (progression, 1RM,
-recovery, catalogue search, volume). `lib/` must never import from `store/`,
-`views/`, `sheets/`, `components/`, or `platform/`. It has zero knowledge of the
-DOM or browser APIs. Exception: none.
-**Runs:** `frontend/src/lib/purity.test.js`.
-
-### `lib/` holds no styling
-
-`lib/` returns the data a screen or a printout shows, never its markup or CSS.
-No string or template in a non-test `lib/` file holds a CSS custom property
-(`var(--`) or a hex colour (`#abc`, `#aabbcc`, `#aabbccdd`). Styling lives in
-`styles/`, `components/`, or the `platform/` print edge
-(`platform/plan-print-document.js` builds the printed Plan from
-`planPrintData` in `lib/plan-share.js`). Exception: none. `lib/body-paths.js`
-is scanned like every other file; its SVG path strings carry no colour.
-**Why:** `lib/plan-share.js` built the whole print document, CSS and all,
-inside `lib/` (#335). The import and global checks above read code, not
-strings, so they could not see it.
-**Runs:** `frontend/src/lib/purity.test.js` scans the strings and templates
-(not the comments) of every non-test `lib/` file, and fails on a planted
-`var(--x)` or `#aabbcc`.
-
-### Platform adapters never import the store
-
-`platform/` never imports `store/`. An adapter takes what it needs (state, a
-callback, a setting) by injection from its caller. Exception: none.
-**Runs:** `frontend/src/lib/platform-no-store.test.js`.
-
-### One way to read the Catalogue
-
-App code reads the Catalogue through `useCatalogue()` (React) or `catalogueOfProfile(profile)` (everything else). Only `lib/catalogue.js` and the hook name `catalogueOf`, so no caller knows the Catalogue comes from the Profile's custom exercises. Tests may still pass a literal list to `catalogueOf(customEx)`. Check: `catalogue-reads.test.js`.
-
-### One display name
-
-A display name is cleaned by `sanitizeDisplayName` in `lib/profile/display-name.js`,
-applied on the way in by the `displayName` cleaner in `PROFILE_CLEAN`
-(`lib/profile/fields.js`), which `normalizeState` runs, and by the Profile sheet on
-save. No other code trims or normalises a name itself. Exception: none.
-**Runs:** `frontend/src/lib/profile/display-name.test.js` asserts the sanitiser and
-`frontend/src/lib/profile/fields.test.js` that the field cleaner and `normalizeState` apply it.
-
-### Global APIs have one owner
-
-Each global has an owner. A new call site outside the owner is a bug. The
-owners below are the legal ones, including the call sites that exist today.
-
-| API | Owner |
-|---|---|
-| `localStorage`, `indexedDB` | `frontend/src/platform/storage.js` |
-| `AudioContext`, `webkitAudioContext`, `navigator.vibrate` | `frontend/src/platform/sound.js` |
-| `wakeLock` | `frontend/src/platform/wakelock.js` |
-| `Notification`, `navigator.serviceWorker` | `platform/`. Today `store/useUI.js` calls both (`Notification`, and `navigator.serviceWorker.getRegistration`) and `main.jsx` registers the worker. They are the allowlist until that code moves into `platform/`. `platform/media-warm.js` already reads `navigator.serviceWorker`. |
-| `Date.now()`, `new Date()` | See "The clock is an argument in `lib/`". `useStore.js` stamps `_ts`. |
-| `Math.random()` | `uid()` in `lib/format.js` |
-| `console` | `components/ErrorBoundary.jsx`, `components/Modals.jsx` |
-| `fetch` | `platform/media-warm.js`, for static media. There is no API client. |
-
-**Runs:** `purity.test.js` bans `localStorage`, `document`, `window`, and the
-other browser globals inside `lib/` only.
-**Runs:** oxlint `eslint/no-restricted-globals` and
-`eslint/no-restricted-properties` (`checkGlobalObject`, so `window.AudioContext`
-and `window.webkitAudioContext` count) for every row but the clock, failing outside the owner file. Allowlisted
-with a reason until that code moves into `platform/`: `store/useUI.js` and
-`main.jsx` (`Notification` and `navigator.serviceWorker`). Tests that clear
-`localStorage` are an overrides entry for `**/*.test.js` and `**/*.test.jsx`;
-`ignorePatterns` still skips tests. Non-owner hits in `scripts/` and
-`vite.config.js` sit in `frontend/lint-baseline.json` and may only fall:
-<!-- ratchet: lint-baseline.json#eslint/no-restricted-globals -->54 hits in 13 files<!-- /ratchet --> for `eslint/no-restricted-globals` and
-<!-- ratchet: lint-baseline.json#eslint/no-restricted-properties -->6 hits in 4 files<!-- /ratchet --> for `eslint/no-restricted-properties`
-(`console`, `localStorage` in the review scripts, and
-`navigator.serviceWorker` in `scripts/review/offline.mjs` and
-`scripts/review/audit.mjs`). No non-owner `fetch` hit remains inside `frontend/`.
-
-### Modern ESM: no CommonJS globals
-
-Sky is pure ECMAScript (`"type": "module"`). Use `import.meta.url`,
-`import.meta.dirname`, or `import.meta.filename`. Never use CommonJS globals
-(`__dirname`, `__filename`, `require`) or create shims named after them.
-Exception: none.
-
-**Runs:** oxlint `eslint/no-restricted-globals` bans `__dirname`, `__filename`
-and `require`; oxlint skips tests, so ESLint `no-restricted-globals` bans them in
-test files. ESLint `no-restricted-syntax` on
-`VariableDeclarator[id.name=/^(__dirname|__filename|require)$/]` bans shims. No
-baseline entries.
-
-### Session performance: nothing starves the lifter
-
-Work running during an active workout must never drop frames, freeze gestures,
-or delay rest timers and audio cues:
-- Heavy calculations (30-day EWMA fatigue scans, large CSV imports, PDF plan
-  rendering) must not run synchronously on the main thread during an active workout.
-- Storage writes must remain debounced (800ms) to prevent IndexedDB disk stalls.
-- `warmArt` fetches. `App.jsx` is what schedules it, on `requestIdleCallback`
-  (timeout 5s, or a 3s `setTimeout` when the API is missing). Do not call
-  `warmArt` from a render or from a logged-set handler.
-
-The first bullet is a judgement call, no tooth.
-**Runs:** `platform/storage.test.js` holds the 800ms debounce (`DRAIN_MS`).
-`App.warm-art.test.jsx` holds the `warmArt` call in `App.jsx` inside
-`requestIdleCallback`.
-
-### Design for testability
-
-1. **Accept dependencies, don't create them** — pass external dependencies in rather than constructing them internally.
-2. **Return results, don't produce side effects** — a function that returns a value is easier to test than one that mutates state.
-3. **Small surface area** — fewer methods = fewer tests needed, fewer params = simpler test setup.
-
-**Judgement call, no tooth.**
+Read [`docs/INTERFACE_STANDARDS.md`](./docs/INTERFACE_STANDARDS.md) when a change adds or reshapes a module, an export or an import: deep modules, the `lib/` boundaries, platform adapters, the Catalogue and display-name readers, global API owners, ESM, session performance and testability.
 
 ## Comments
 
@@ -981,16 +590,16 @@ names every one:
 - a `switch` that names every member, until `tsconfig`;
 - a `catch` that hides a refusal in `lib/`, and the wording of an error a lifter
   reads (A catch hides nothing from the lifter);
-- which of the two stores holds a piece of state (Front-end state);
-- where the change is written: a `lib/` function rather than inline in a view (Front-end state);
-- the `key` advice for resetting state (Derive state during render);
+- which of the two stores holds a piece of state (`docs/STATE_STANDARDS.md`);
+- where the change is written: a `lib/` function rather than inline in a view (`docs/STATE_STANDARDS.md`);
+- the `key` advice for resetting state (Derive state during render, `docs/STATE_STANDARDS.md`);
 - filters stay in sync with the entity;
 - action consistency rules 1, 2, 3, 4, 7 and 8 (wording and order of actions);
 - sheet rules 1 and 3 and the focus trap;
 - the Epley and timestamp copies, and the rest of Single-owner formatting
-  (One owner per derived value);
-- deep modules (beyond test-only `lib/` exports), and design for testability;
-- the first bullet of Session performance;
+  (One owner per derived value, `docs/DISPLAY_STANDARDS.md`);
+- deep modules (beyond test-only `lib/` exports), and design for testability (`docs/INTERFACE_STANDARDS.md`);
+- the first bullet of Session performance (`docs/INTERFACE_STANDARDS.md`);
 - a change that departs from an ADR adds a dated amendment (Comments), and the
   rest of the Comments rule beyond ticket ids;
 - "name the bug" for a test (Testing).
@@ -1008,7 +617,7 @@ names every one:
 | `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` and `platform/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->16 hits in 11 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-module-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |
 | Babel and CI | `babel-plugin-react-compiler` (done, #122), `@babel/core` pinned to 7.x with `scripts/compiler-coverage.test.mjs` guarding against silent compiler skips, `npm run test:fatigue-probe`, `npm run build`, and the `React Doctor` floor (`frontend/react-doctor-floor.json`, checked by `frontend/scripts/check-react-doctor-floor.mjs` with its failing fixture in `npm test`) | |
-| Doc count claims | `CODING_STANDARDS.md` and `docs/TESTING_STANDARDS.md`: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |
+| Doc count claims | `CODING_STANDARDS.md` and the `docs/*_STANDARDS.md` it points to: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |
 
 `npm run test:fatigue-probe` stays out of `npm test` on purpose: the workflow
 says it is too slow for the unit suite.
