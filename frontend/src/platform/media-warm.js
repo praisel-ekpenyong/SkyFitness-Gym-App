@@ -1,4 +1,4 @@
-import { effectiveRoutine } from '../lib/history.js'
+import { routineReading } from '../lib/schedule.js'
 import { isoOf } from '../lib/dates.js'
 import { imgSrc, gifSrc } from '../lib/exercise-media.js'
 
@@ -8,7 +8,7 @@ export function exercisesToWarm(S, iso, cap = 24) {
   for (const e of S?.active?.entries || []) add(e.id)
   const [y, m, d] = iso.split('-').map(Number)
   for (let i = 0; i < 7; i++) {
-    const r = effectiveRoutine(S, isoOf(new Date(y, m - 1, d + i)))
+    const r = routineReading(S, isoOf(new Date(y, m - 1, d + i))).routine
     for (const e of r?.ex || []) add(e.id)
   }
   return ids.slice(0, cap)
