@@ -17,10 +17,7 @@ import { t } from '../lib/i18n.js'
 import { nav } from '../platform/nav.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Switch, TextArea } from '../components/ui.jsx'
-import BodyMap from '../components/BodyMap.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
-import { muscleName } from '../lib/muscles.js'
-import { loadOfWorkouts } from '../lib/muscle-load.js'
 import { confirmSheet } from './confirm.jsx'
 import { weighInSheet } from './bodyweight.jsx'
 import { exercisePicker } from './exercise-picker.jsx'
@@ -153,11 +150,9 @@ const SYNC_LABEL = {
 export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }) {
   const st = useStore(s => s.S)
   const [syncChecked, setSyncChecked] = useState(false)
-  const [selectedMuscle, setSelectedMuscle] = useState(null)
   // ADR 0037: derive progression items from the Prospective Prescription reading of the logged Workout.
   const progressionItems = readProspectivePrescription(w, st).progressionItems()
   const catalogue = useCatalogue()
-  const load = loadOfWorkouts([w], catalogue)
   const sum = workoutSummary(st, w)
   const warmUps = sum.warmups
   const [measureFigure, tight] = useFigureFit()
@@ -224,26 +219,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
     </>}
     <h4 className="sec">{t('What you just trained')}</h4>
     <div className="finish-map">
-      <BodyMap
-        className="tappable"
-        load={load}
-        body={st.body}
-        selected={selectedMuscle}
-        onMuscle={m => setSelectedMuscle(s => s === m ? null : m)}
-        getA11yLabel={slug => {
-          const val = load[slug]
-          const name = muscleName(slug)
-          if (!val) return t('{0}, {1}', name, t('not trained'))
-          const setsText = t('{0} effective sets', Number.isInteger(val) ? `${val}.0` : fmtNum(val))
-          return t('{0}, {1}', name, setsText)
-        }}
-      />
-      <div className="gap12" />
-      <SessionMuscleDistribution
-        workout={w}
-        selectedMuscle={selectedMuscle}
-        onSelectMuscle={m => setSelectedMuscle(s => s === m ? null : m)}
-      />
+      <SessionMuscleDistribution workout={w} body={st.body} />
     </div>
     {routineSync?.hasDiff && (
       <div className="card sync-card">

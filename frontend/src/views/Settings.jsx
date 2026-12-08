@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { nav } from '../platform/nav.js'
 import { useStore, hasData } from '../store/useStore.js'
-import { DEF, validateBackup, toStoredProfile } from '../lib/profile/index.js'
+import { DEF, prepareBackup, toStoredProfile } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { ACCENT_KEYS } from '../lib/format.js'
 import { ACCENT_HEX } from '../components/accent-colors.js'
@@ -14,7 +14,7 @@ import { t } from '../lib/i18n.js'
 import { MOBILE, syncReminder } from '../platform/mobile.js'
 import { saveJsonFile, readTextFile } from '../platform/json-file.js'
 import { backupDue } from '../platform/storage.js'
-import { restoreFromBackup, resetProfile } from '../store/restore.js'
+import { commitBackup, resetProfile } from '../store/restore.js'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.jsx'
 import { confirmSheet } from '../sheets/confirm.jsx'
 import { importFromApp } from '../sheets/import.jsx'
@@ -48,9 +48,11 @@ export default function Settings() {
   const doImport = ev => {
     const f = ev.target.files[0]; if (!f) return
     readTextFile(f).then(text => {
-      const data = JSON.parse(text)
-      validateBackup(data)
-      confirmSheet({ title: t('Import backup?'), message: t('This replaces all current data with the backup file.'), confirmText: t('Import'), danger: true, onConfirm: () => { restoreFromBackup(data) } })
+      const prepared = prepareBackup(JSON.parse(text), Date.now())
+      const message = prepared.skipped > 0
+        ? t('This replaces all current data with the backup file. {0} damaged records will be skipped.', prepared.skipped)
+        : t('This replaces all current data with the backup file.')
+      confirmSheet({ title: t('Import backup?'), message, confirmText: t('Import'), danger: true, onConfirm: () => { commitBackup(prepared) } })
     }).catch(e => { toast(t('Import failed: {0}', e.message)) })
   }
 

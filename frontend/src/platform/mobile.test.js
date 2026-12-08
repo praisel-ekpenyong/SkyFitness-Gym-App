@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
 const plugin = vi.hoisted(() => ({
   permission: 'granted',
@@ -9,6 +9,8 @@ const plugin = vi.hoisted(() => ({
 }))
 
 const fs = vi.hoisted(() => ({
+  readData: null,
+  readError: null,
   writeError: null,
 }))
 
@@ -26,6 +28,10 @@ vi.mock('@capacitor/local-notifications', () => ({
 
 vi.mock('@capacitor/filesystem', () => ({
   Filesystem: {
+    readFile: async () => {
+      if (fs.readError) throw fs.readError
+      return { data: fs.readData }
+    },
     writeFile: async () => {
       if (fs.writeError) throw fs.writeError
     },
@@ -34,7 +40,8 @@ vi.mock('@capacitor/filesystem', () => ({
   Encoding: { UTF8: 'utf8' },
 }))
 
-import { loadLocal, createStorage } from './storage.js'
+import { createStorage } from './storage.js'
+import { LOCAL_KEY } from '../test/fake-storage.js'
 
 const profile = (reminder, week = { 1: 'r1', 4: 'r1' }) => ({
   reminder,
@@ -42,7 +49,6 @@ const profile = (reminder, week = { 1: 'r1', 4: 'r1' }) => ({
   routines: [{ id: 'r1', name: 'Push' }],
 })
 
-let storage
 let syncReminder
 let nativeSink
 
@@ -52,11 +58,12 @@ beforeEach(async () => {
   nativeSink = mobile.nativeSink
   syncReminder = mobile.syncReminder
   localStorage.clear()
-  storage = createStorage({ sinks: [nativeSink] })
   plugin.permission = 'granted'
   plugin.scheduled = []
   plugin.cancels = 0
   plugin.scheduleError = null
+  fs.readData = null
+  fs.readError = null
   fs.writeError = null
 })
 
@@ -112,34 +119,47 @@ describe('syncReminder', () => {
   })
 })
 
-describe('nativeSink', () => {
-  async function drainNative(state, expectedFailing) {
-    storage.save(state)
-    storage.flush()
-    await vi.waitFor(() => expect(storage.isMirrorFailing()).toBe(expectedFailing), { timeout: 200 })
-  }
-
-  it('reports a failing mirror when the native file write fails, and clears on a later success', async () => {
-    fs.writeError = new Error('disk full')
-    await drainNative({ ...profile({ on: false }), _ts: 1 }, true)
-    expect(loadLocal()).toEqual({ ...profile({ on: false }), _ts: 1 })
-
-    fs.writeError = null
-    await drainNative({ ...profile({ on: false }), _ts: 2 }, false)
+describe('nativeSink.read', () => {
+  it('reads the saved native file back as the boot copy', async () => {
+    const saved = profile({ on: false })
+    fs.readData = JSON.stringify(saved)
+    expect(await nativeSink.read()).toEqual(saved)
   })
 
-  it('schedules workout reminders before the native sink write settles', async () => {
+  it('reports no copy when the file is missing or unreadable', async () => {
+    fs.readError = new Error('file not found')
+    expect(await nativeSink.read()).toBeNull()
+    fs.readError = null
+    fs.readData = 'not json'
+    expect(await nativeSink.read()).toBeNull()
+  })
+
+  it('wins a timestamp tie against the running Profile, as the durable mobile copy does', async () => {
+    const fileCopy = { _ts: 500, workouts: ['file'] }
+    fs.readData = JSON.stringify(fileCopy)
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 500, workouts: ['local'] }))
+    const storage = createStorage({ sinks: [nativeSink] })
+    const out = await storage.load({ running: { _ts: 500, workouts: ['running'] }, overlay: x => x })
+    expect(out.state).toEqual(fileCopy)
+  })
+})
+
+describe('nativeSink.write', () => {
+  it('rejects when the native file write fails, and succeeds on a later save', async () => {
+    fs.writeError = new Error('disk full')
+    await expect(nativeSink.write({ ...profile({ on: false }), _ts: 1 })).rejects.toThrow('disk full')
+    fs.writeError = null
+    await expect(nativeSink.write({ ...profile({ on: false }), _ts: 2 })).resolves.toBeUndefined()
+  })
+
+  it('schedules workout reminders alongside the file write', async () => {
     await nativeSink.write(profile({ on: true, time: '07:30' }))
     expect(plugin.scheduled).toHaveLength(1)
   })
 
   it('keeps the mirror healthy when reminder scheduling fails', async () => {
-    fs.writeError = new Error('disk full')
-    await drainNative({ ...profile({ on: false }), _ts: 1 }, true)
-
-    fs.writeError = null
     plugin.scheduleError = new Error('notifications unavailable')
-    await drainNative({ ...profile({ on: true, time: '08:00' }), _ts: 2 }, false)
+    await expect(nativeSink.write(profile({ on: true, time: '08:00' }))).resolves.toBeUndefined()
   })
 
   it('still updates workout reminders when writing the native file fails', async () => {

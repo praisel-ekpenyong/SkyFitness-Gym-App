@@ -1,9 +1,9 @@
 // iOS Safari evicts website data under storage pressure, so the log's only home can't be localStorage alone.
 
-import { MOBILE, nativeLoad } from './mobile.js'
 import { DAY_MS } from '../lib/dates.js'
 
 /** @typedef {import('../lib/types.js').Profile} Profile */
+/** @typedef {{ id: string, rank: number, read: () => any, write: (snapshot: any) => any }} Sink */
 
 const LOCAL_KEY = 'gym_state_v1'
 
@@ -56,7 +56,7 @@ async function idbLoad() {
 /**
  * Writes a snapshot to the IndexedDB mirror without disturbing the localStorage copy.
  * @param {Profile} snapshot - Stamped state snapshot to mirror.
- * @returns {Promise<void>} Resolves once the mirror write completes; rejects when the write fails so the drain can record it.
+ * @returns {Promise<void>} Resolves once the mirror write completes; rejects when the write fails so a direct caller sees it.
  */
 async function idbSave(snapshot) {
   const db = await openDB()
@@ -69,7 +69,7 @@ async function idbSave(snapshot) {
   })
 }
 
-const idbSink = { id: 'idb', read: idbLoad, write: idbSave }
+const idbSink = { id: 'idb', rank: 0, read: idbLoad, write: idbSave }
 
 const DRAIN_MS = 800
 
@@ -88,31 +88,42 @@ function isStorageDenied(e) {
 
 const defaultLocalWrite = (key, value) => localStorage.setItem(key, value)
 
-function pickNewest(local, mirror) {
-  const mts = mirror ? mirror.ts || 0 : 0
-  if (mts && (!local || (local.ts || 0) < mts)) return mirror.state
-  return local ? local.state : null
+// Rank breaks a `_ts` tie. The evictable stores and the running Profile both rank 0, so the
+// running copy keeps a tie; a sink that declares a higher rank (the native file) takes it.
+const DEFAULT_RANK = 0
+
+/** @param {any} snapshot @param {number} rank @returns {{ snapshot: any, ts: number, rank: number } | null }} */
+function copyOf(snapshot, rank) {
+  if (snapshot == null) return null
+  return { snapshot, ts: Number(snapshot?._ts) || 0, rank }
+}
+
+/** @param {{ ts: number, rank: number }} candidate @param {{ ts: number, rank: number }} current */
+function isNewer(candidate, current) {
+  return candidate.ts > current.ts || (candidate.ts === current.ts && candidate.rank > current.rank)
+}
+
+/** @param {Sink} sink @returns {Promise<any>} */
+async function readSink(sink) {
+  try { return await sink.read() } catch (e) { return null }
 }
 
 /**
- * Builds one storage: the sinks, the mirror-failure record, the blocked flag, and the debounced mirror drain.
+ * Builds one storage: the sinks, the debounced drain, and the boot read over localStorage and every sink.
  * The app makes one; a test makes its own so no state is shared.
- * @param {{ sinks?: Array<{ id: string, read: () => any, write: (snapshot: any) => any }>, localWrite?: (key: string, value: string) => void }} [options] - Mirrors to write (default: IndexedDB) and the localStorage write (default: localStorage.setItem). `localWrite` is a seam because a happy-dom `localStorage` cannot be stubbed reliably, so tests inject a denying write here.
- * @returns {{ save: (snapshot: Profile) => boolean, load: Function, flush: () => void, registerSink: (sink: any) => void, isMirrorFailing: () => boolean, isStorageBlocked: () => boolean }} The storage's interface.
+ * @param {{ sinks?: Sink[], localWrite?: (key: string, value: string) => void }} [options] - Mirrors to write and read (default: IndexedDB) and the localStorage write (default: localStorage.setItem). `localWrite` is a seam because a happy-dom `localStorage` cannot be stubbed reliably, so tests inject a denying write here.
+ * @returns {{ save: (snapshot: Profile) => boolean, load: (args: { running: any, overlay: (stored: any) => any }) => Promise<{ state: any, missing: Sink[] }>, flush: () => void, registerSink: (sink: Sink) => void }} The storage's interface.
  */
 export function createStorage({ sinks: initialSinks = [idbSink], localWrite = defaultLocalWrite } = {}) {
   const sinks = [...initialSinks]
-  const failedMirrors = new Set()
   let tm = null
   let pending = null
-  let blockedWrites = false
 
   function writeToSink(sink, snapshot) {
     try {
       const r = sink.write(snapshot)
-      if (r && typeof r.then === 'function') r.then(() => failedMirrors.delete(sink.id), () => failedMirrors.add(sink.id))
-      else failedMirrors.delete(sink.id)
-    } catch (e) { failedMirrors.add(sink.id) }
+      if (r && typeof r.then === 'function') void r.catch(() => {})
+    } catch (e) { /* a failed mirror write is best effort; the app's blocked flag comes from save() */ }
   }
 
   function drain() {
@@ -129,14 +140,6 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       sinks.push(sink)
     },
 
-    isMirrorFailing() {
-      return failedMirrors.size > 0
-    },
-
-    isStorageBlocked() {
-      return blockedWrites
-    },
-
     /**
      * Writes the pending snapshot to every mirror immediately instead of waiting for the debounce.
      * @returns {void} Nothing; a no-op when nothing is pending.
@@ -148,46 +151,48 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
     },
 
     save(snapshot) {
+      let blocked = false
       try {
         localWrite(LOCAL_KEY, JSON.stringify(snapshot))
-        blockedWrites = false
       } catch (e) {
         if (!isStorageDenied(e)) throw e
-        blockedWrites = true
+        blocked = true
       }
       clearTimeout(tm)
       pending = { ...snapshot }
       tm = setTimeout(drain, DRAIN_MS)
-      return !blockedWrites
+      return !blocked
     },
 
-    async load({ running, hasData, overlay }) {
-      if (MOBILE) {
-        const saved = await nativeLoad()
-        if (saved && (!hasData(running) || (saved._ts || 0) >= (running._ts || 0))) {
-          return overlay(saved)
-        }
-        if (!saved && hasData(running)) {
-          const native = sinks.find(s => s.id === 'native')
-          if (native) writeToSink(native, running?._ts ? running : { ...running, _ts: Date.now() })
-        }
-        return null
+    /**
+     * Reads localStorage plus every sink's read half and picks the newest copy by `_ts`, then by
+     * rank. The running Profile keeps a tie unless a candidate ranks above it. A read that throws
+     * is "no copy": boot proceeds and the sink is reported missing for the store to seed.
+     * @param {{ running: any, overlay: (stored: any) => any }} args - The running Profile and the store's admission overlay.
+     * @returns {Promise<{ state: any, missing: Sink[] }>} The admitted copy when one won, and the sinks that held no copy.
+     */
+    async load({ running, overlay }) {
+      const copies = []
+      const local = copyOf(loadLocal(), DEFAULT_RANK)
+      if (local) copies.push(local)
+
+      const stored = await Promise.all(sinks.map(readSink))
+      const missing = []
+      stored.forEach((snapshot, i) => {
+        const sink = sinks[i]
+        if (snapshot == null) { missing.push(sink); return }
+        const copy = copyOf(snapshot, sink.rank ?? DEFAULT_RANK)
+        if (copy) copies.push(copy)
+      })
+
+      const runningCopy = copyOf(running, DEFAULT_RANK)
+      let winner = runningCopy
+      for (const copy of copies) {
+        if (!winner || isNewer(copy, winner)) winner = copy
       }
 
-      const raw = loadLocal()
-      const local = raw ? { ts: raw._ts, state: raw } : null
-      const mirrorSink = sinks.find(s => s.id !== 'native')
-      const stored = mirrorSink ? await mirrorSink.read() : null
-      const mirror = stored ? { ts: stored._ts, state: stored } : null
-      const winner = pickNewest(local, mirror)
-
-      if (winner && (!hasData(running) || (winner._ts || 0) > (running._ts || 0))) {
-        return overlay(winner)
-      }
-      if (!mirror && hasData(running) && mirrorSink) {
-        writeToSink(mirrorSink, running?._ts ? running : { ...running, _ts: Date.now() })
-      }
-      return null
+      const state = winner && winner !== runningCopy ? overlay(winner.snapshot) : null
+      return { state, missing }
     },
   }
 }

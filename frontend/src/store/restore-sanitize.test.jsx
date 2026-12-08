@@ -2,9 +2,10 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, appStorage } from './useStore.js'
-import { LOCAL_KEY } from '../test/fake-storage.js'
-import { DEF } from '../lib/profile/index.js'
+import { useStore, createStore, appStorage } from './useStore.js'
+import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
+import { DEF, freshProfile, normalizeState, prepareBackup, toStoredProfile } from '../lib/profile/index.js'
+import { catalogueOfProfile } from '../lib/catalogue.js'
 import { useUI } from './useUI.js'
 import { todayISO } from '../lib/dates.js'
 
@@ -217,7 +218,6 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
 
   it('cleans a restored sex and birth year once, through normalizeState, with the same result as before', async () => {
     const { restoreFromBackup } = await import('./restore.js')
-    const { sanitizeRestorePayload } = await import('../lib/profile/index.js')
     const year = new Date().getFullYear()
 
     restoreFromBackup({ ...cloneDef(), sex: 'male', birthYear: 1966 })
@@ -229,7 +229,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
     restoreFromBackup({ ...cloneDef(), sex: 42, birthYear: '1990' })
     expect(useStore.getState().S).toMatchObject({ sex: null, birthYear: null })
 
-    expect(sanitizeRestorePayload({ workouts: [], routines: [], sex: 'robot' }).clean.sex).toBe('robot')
+    expect(prepareBackup({ workouts: [], routines: [], sex: 'robot' }, Date.now()).profile.sex).toBeNull()
   })
 
   it('sorts an unsorted backup by date, then start, then original position', async () => {
@@ -273,12 +273,109 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
 })
 
 describe('Normal load of a Profile carrying exWeights and stamped prs', () => {
-  it('drops exWeights and keeps prs unchanged through normalizeState', async () => {
-    const { normalizeState } = await import('../lib/profile/index.js')
+  it('drops exWeights and keeps prs unchanged through normalizeState', () => {
     const legacyCache = { '0025': { weight: 999, date: '2026-01-01', unit: 'kg' } }
     const w = { id: 'w1', date: '2026-01-01', start: 1, end: 2, name: 'Push', prs: ['0025'], entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }] }
     const S = normalizeState({ ...cloneDef(), schemaVersion: 1, exWeights: legacyCache, workouts: [w] }, Date.now())
     expect(S).not.toHaveProperty('exWeights')
     expect(S.workouts[0].prs).toEqual(['0025'])
+  })
+})
+
+describe('one row predicate per collection at the admission edge', () => {
+  const NOW = new Date(2026, 0, 5, 12).getTime()
+  const admit = extra => normalizeState({ ...cloneDef(), ...extra }, NOW)
+  const routine = id => ({ id, name: 'Routine ' + id, icon: 'barbell', ex: [] })
+
+  it('keeps a Weigh-in only when it has a date string and a finite, positive weight', () => {
+    const S = admit({
+      bodyweight: [null, { date: '2026-01-01' }, { date: '2026-01-01', weight: 0 }, { date: '2026-01-02', weight: 80 }],
+    })
+    expect(S.bodyweight).toEqual([{ date: '2026-01-02', weight: 80 }])
+  })
+
+  it('keeps a custom exercise only when it has a non-empty id and name', () => {
+    const S = admit({
+      customEx: [null, { id: '', name: 'x' }, { id: 'c1', name: '' }, { id: 'c2', name: 'Mine' }],
+    })
+    expect(S.customEx).toEqual([{ id: 'c2', name: 'Mine' }])
+  })
+
+  it('keeps a Week schedule entry only when it names a Routine that survived', () => {
+    const S = admit({ routines: [routine('r1'), null], week: { 1: 'r1', 2: 'gone', 3: null } })
+    expect(S.week).toEqual({ 1: 'r1' })
+  })
+
+  it('keeps a Day override only for rest or a Routine that survived', () => {
+    const S = admit({ routines: [routine('r1')], dayPlan: { a: 'r1', b: 'gone', c: 'rest', d: '', e: 7 } })
+    expect(S.dayPlan).toEqual({ a: 'r1', c: 'rest' })
+  })
+
+  it('keeps only string Favorites', () => {
+    expect(admit({ favorites: ['ex-push', 5, null] }).favorites).toEqual(['ex-push'])
+  })
+
+  it('keeps a Workout, Entry and Routine only when the existing predicates hold', () => {
+    const S = admit({
+      workouts: [
+        { id: 'w-good', date: '2026-01-01', start: 1, end: 2, name: 'Push', entries: [{ id: 'ex-push', sets: [] }] },
+        { id: 'w-bad' },
+        { id: 'w-mixed', date: '2026-01-02', start: 1, end: 2, name: 'Pull', entries: [{ id: 'ex-pull', sets: [] }, null, { id: 'no-sets' }] },
+      ],
+      routines: [
+        { id: 'r-good', name: 'Push', icon: 'barbell', ex: [{ id: 'ex-push' }] },
+        { id: 'r-bad' },
+        { id: 'r-mixed', name: 'Pull', icon: 'barbell', ex: [{ id: 'ex-pull' }, null, {}] },
+      ],
+    })
+    expect(S.workouts.map(w => w.id).sort()).toEqual(['w-good', 'w-mixed'])
+    expect(S.workouts.find(w => w.id === 'w-mixed').entries.map(e => e.id)).toEqual(['ex-pull'])
+    expect(S.routines.map(r => r.id)).toEqual(['r-good', 'r-mixed'])
+    expect(S.routines.find(r => r.id === 'r-mixed').ex.map(e => e.id)).toEqual(['ex-pull'])
+  })
+})
+
+describe('boot and another tab apply the same row predicates', () => {
+  it('a store created over a malformed localStorage copy drops the rows at once', () => {
+    const stored = toStoredProfile({ ...freshProfile(), customEx: [null], bodyweight: [null], favorites: ['ex-push', 5] })
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(stored))
+
+    const store = createStore(fakeStorage().storage)
+
+    const S = store.getState().S
+    expect(S.customEx).toEqual([])
+    expect(S.bodyweight).toEqual([])
+    expect(S.favorites).toEqual(['ex-push'])
+  })
+
+  it('boot admits a read Profile without the malformed rows it carried', async () => {
+    const { storage } = fakeStorage({
+      read: async () => ({
+        ...freshProfile(), _ts: Date.now() + 60_000, customEx: [null], bodyweight: [null], favorites: ['ex-push', 5],
+      }),
+    })
+    const store = createStore(storage)
+    store.setState({ S: { ...freshProfile(), _ts: 1 } })
+    await store.getState().boot()
+    storage.flush()
+
+    const S = store.getState().S
+    expect(S.customEx).toEqual([])
+    expect(S.bodyweight).toEqual([])
+    expect(S.favorites).toEqual(['ex-push'])
+    expect(catalogueOfProfile(S).all().every(ex => typeof ex.id === 'string')).toBe(true)
+  })
+
+  it('another tab admits a stored Profile without the malformed rows it carried', () => {
+    useStore.setState({ S: { ...freshProfile(), _ts: 1 } })
+    const theirs = toStoredProfile({
+      ...freshProfile(), _ts: 2, customEx: [null], bodyweight: [null], favorites: ['ex-push', 5],
+    })
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: JSON.stringify(theirs) }))
+
+    const S = useStore.getState().S
+    expect(S.customEx).toEqual([])
+    expect(S.bodyweight).toEqual([])
+    expect(S.favorites).toEqual(['ex-push'])
   })
 })
