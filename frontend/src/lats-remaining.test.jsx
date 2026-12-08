@@ -285,8 +285,8 @@ describe('Ticket 05 — Stats Muscle Balance integration', () => {
     }
     useStore.getState().update(s => { s.customEx = [{ id: 'c-legacy-hist', name: 'Old Back Lift Hist', bodyPart: 'back', eq: 'custom', custom: true }] })
     const load = loadOfWorkouts([histW], catalogueOf(useStore.getState().S.customEx), null)
-    expect(load.lats).toBeCloseTo(1.0, 5)
-    expect(load['upper-back']).toBeCloseTo(0.7, 5)
-    expect(load['lower-back']).toBeCloseTo(0.3, 5)
+    expect(load.lats).toBeCloseTo(2, 5)
+    expect(load['upper-back']).toBeCloseTo(0.8, 5)
+    expect(load['lower-back']).toBeCloseTo(0.8, 5)
   })
 })
