@@ -46,13 +46,9 @@ function scoreExerciseMatch(exercise, tokens, rawQuery) {
     }
   }
 
-  const rawLower = rawQuery.trim().toLowerCase()
-  const normRaw = rawLower.replace(/[^\w\s]/g, ' ').trim().replace(/\s+/g, ' ')
-  const normTitle = titleLower.replace(/[^\w\s]/g, ' ').trim().replace(/\s+/g, ' ')
-  const exactPhraseBonus = (
-    (rawLower.length > 0 && titleLower.includes(rawLower)) ||
-    (normRaw.length > 0 && normTitle.includes(normRaw))
-  ) ? 50 : 0
+  const normRaw = rawQuery.toLowerCase().replace(/[^\w\s]/g, ' ').trim().replace(/\s+/g, ' ')
+  const normTitle = titleLower.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ')
+  const exactPhraseBonus = normTitle.includes(normRaw) ? 50 : 0
 
   return (matchedTokenCount * 100) + exactPhraseBonus + (titleMatchCount * 10)
 }
@@ -70,7 +66,6 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
   const kind = scope?.kind || 'all'
   const muscle = scope?.kind === 'muscle' ? resolveMuscleSlug(scope.muscle) : null
   const catalogue = catalogueOfProfile(safeProfile).all()
-  const catalogueOrder = new Map(catalogue.map((ex, idx) => [ex.id, idx]))
   const searchTokens = tokenizeSearchQuery(search)
 
   const matching = catalogue
@@ -81,6 +76,7 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
       matchesExerciseSearch(exercise, search)
     )
 
+  // Array.prototype.sort is stable: equal scores keep catalogue order (own exercises first).
   if (searchTokens.length > 0) {
     /** @type {Map<string, number>} */
     const scores = new Map()
@@ -90,19 +86,14 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
     matching.sort((a, b) => {
       const scoreDiff = (scores.get(b.id) || 0) - (scores.get(a.id) || 0)
       if (scoreDiff !== 0) return scoreDiff
-      if (kind === 'chosen') {
-        return compareChosenUsage(a, b, usage)
-      }
-      const customDiff = (b.custom ? 1 : 0) - (a.custom ? 1 : 0)
-      if (customDiff !== 0) return customDiff
-      return (catalogueOrder.get(a.id) || 0) - (catalogueOrder.get(b.id) || 0)
+      return kind === 'chosen' ? compareChosenUsage(a, b, usage) : 0
     })
   } else if (kind === 'chosen') {
     matching.sort((a, b) => compareChosenUsage(a, b, usage))
   } else if (ownFirst) {
     /** @param {CustomExercise} ex */
     const rank = ex => (favoriteIds.has(ex.id) ? 1e6 : 0) + (usage[ex.id] || 0)
-    matching.sort((a, b) => (rank(b) - rank(a)) || ((catalogueOrder.get(a.id) || 0) - (catalogueOrder.get(b.id) || 0)))
+    matching.sort((a, b) => rank(b) - rank(a))
   }
 
   const equipmentOptions = equipmentOf(matching)

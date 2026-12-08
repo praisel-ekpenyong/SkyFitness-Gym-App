@@ -130,12 +130,19 @@ describe('what a lifter can find by typing', () => {
     expect(matchesExerciseSearch(only({}), 'kettle')).toBe(false)
   })
 
+  it('does not match the word "undefined" against missing fields', async () => {
+    const { matchesExerciseSearch } = await import('./exercise-search.js')
+    expect(matchesExerciseSearch({ id: 'u', name: 'Zed' }, 'undefined')).toBe(false)
+    expect(matchesExerciseSearch({ id: 'u', name: 'Zed', eq: null }, 'null')).toBe(false)
+  })
+
   it('finds by the primary muscle slug and by its display name', async () => {
     const { matchesExerciseSearch } = await import('./exercise-search.js')
     const quads = { id: 'q', name: 'Zed', tg: 'quadriceps' }
     expect(matchesExerciseSearch(quads, 'ricep')).toBe(true)
     expect(matchesExerciseSearch(quads, 'uads')).toBe(true)
     expect(matchesExerciseSearch(quads, 'chest')).toBe(false)
+    expect(matchesExerciseSearch({ id: 'q', name: 'Zed', tg: 'quads' }, 'ricep')).toBe(true)
   })
 
   it('finds by a secondary muscle slug, display name or raw label', async () => {
@@ -214,6 +221,13 @@ describe('which secondary muscle a search is credited to', () => {
     expect(secondaryMatchForQuery(ex, 'pector')).toBeNull()
     const back = { id: 'b', name: 'Zed', tg: 'lats', sm: ['pectorals'] }
     expect(secondaryMatchForQuery(back, 'pector')).toBe('chest')
+  })
+
+  it('does not credit a secondary when the target-group text already matches the word', async () => {
+    const { secondaryMatchForQuery } = await import('./exercise-search.js')
+    const ex = { id: 'r', name: 'Zed', tg: 'rear', bodyPart: 'chest', sm: ['rear-delts'] }
+    expect(secondaryMatchForQuery(ex, 'rear')).toBeNull()
+    expect(secondaryMatchForQuery({ ...ex, tg: 'other' }, 'rear')).toBe('rear-delts')
   })
 
   it('matches a secondary by display name as well as slug', async () => {

@@ -23,8 +23,6 @@ export function tokenizeSearchQuery(query) {
   const normalized = String(query || '')
     .replace(/[^\w\s]/g, ' ')
     .toLowerCase()
-    .trim()
-  if (!normalized) return []
   const rawTokens = normalized.split(/\s+/).filter(Boolean)
   const filtered = rawTokens.filter(t => !SEARCH_STOP_WORDS.has(t) && (t.length > 1 || /\d/.test(t)))
   return filtered.length > 0 ? filtered : rawTokens
@@ -50,7 +48,7 @@ export function stringIncludesToken(str, token) {
  * @returns {ExerciseSearchContext | null}
  */
 export function exerciseContext(ex) {
-  if (!ex || typeof ex !== 'object') return null
+  if (!ex) return null
   const primary = primaryMuscleOf(ex)
   const secondaries = secondaryMusclesOf(ex)
   const primaryName = (primary && muscleName(primary)) || ''
@@ -63,13 +61,12 @@ export function exerciseContext(ex) {
  *
  * @param {string} token - Query token to match.
  * @param {SearchableExercise} ex - Exercise object.
- * @param {ExerciseSearchContext | null} [ctx] - Precomputed exerciseContext(ex) to eliminate repeated derivations.
+ * @param {ExerciseSearchContext | null} ctx - exerciseContext(ex), computed once per exercise.
  * @returns {boolean}
  */
 export function tokenMatchesExercise(token, ex, ctx) {
-  const context = ctx || exerciseContext(ex)
-  if (!context) return false
-  const { primary: p, secondaries: s, primaryName: pName, rawSm: sm } = context
+  if (!ctx) return false
+  const { primary: p, secondaries: s, primaryName: pName, rawSm: sm } = ctx
   const tokenSlug = canonicalMuscle(token)
   if (tokenSlug) {
     if (p === tokenSlug) return true
@@ -123,11 +120,8 @@ export function secondaryMatchForQuery(ex, query) {
     )
     if (matchedSlug) return matchedSlug
 
-    const matchedRaw = rawSm.find(s => stringIncludesToken(s, token))
-    if (matchedRaw) {
-      const slug = canonicalMuscle(matchedRaw)
-      if (slug && slug !== primary) return slug
-    }
+    const slug = canonicalMuscle(rawSm.find(s => stringIncludesToken(s, token)))
+    if (slug && slug !== primary) return slug
   }
 
   return null

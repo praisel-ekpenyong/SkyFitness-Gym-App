@@ -463,12 +463,12 @@ describe('Catalogue query ranking and filtering details', () => {
     expect(ids(queryCatalogue({ profile, search: 'alpha beta gamma' }))).toEqual(['desc', 'title'])
   })
 
-  it('prefers a title hit over a description hit when the same words match', () => {
+  it('prefers title hits over description hits when the same words match', () => {
     const profile = profileOf([
-      named('desc', 'Zulu', { desc: 'alpha' }),
-      named('title', 'Alpha', {}),
+      named('desc', 'Zulu', { desc: 'alpha beta' }),
+      named('title', 'Beta then alpha', {}),
     ])
-    expect(ids(queryCatalogue({ profile, search: 'alpha' }))).toEqual(['title', 'desc'])
+    expect(ids(queryCatalogue({ profile, search: 'alpha beta' }))).toEqual(['title', 'desc'])
   })
 
   it('counts a repeated search word once', () => {
