@@ -9,6 +9,7 @@ import { Thumb } from '../components/Media.jsx'
 import { glyphPicker } from '../sheets/routine.jsx'
 import { exercisePicker } from '../sheets/exercise-picker.jsx'
 import { exConfigSheet } from '../sheets/exercise-config.jsx'
+import { replaceFlow } from '../sheets/replace-flow.js'
 import { confirmSheet } from '../sheets/confirm.jsx'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.js'
@@ -79,19 +80,11 @@ export default function RoutineEdit() {
             onSave: cfg => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: ex.id, target: cfg }),
             onDelete: () => actRoutine({ type: 'removeExercise', routineId: id, index: i }),
             routine: r,
-            onReplace: () => {
-              const picker = exercisePicker(newEx => {
-                const initial = seedForReplacement(S, newEx.id, id, item.sets, i)
-                exConfigSheet(newEx, {
-                  onSave: cfg => {
-                    picker.close()
-                    actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg })
-                  },
-                  routine: r,
-                  initial,
-                })
-              })
-            },
+            onReplace: () => replaceFlow({
+              seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, { entries: r.ex, index: i }),
+              commit: (newEx, cfg) => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg }),
+              routine: r,
+            }),
           })
         }}>
           <Thumb ex={ex} />

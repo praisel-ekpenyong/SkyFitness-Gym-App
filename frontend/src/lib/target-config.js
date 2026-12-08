@@ -1,6 +1,7 @@
 import { catalogueOfProfile } from './catalogue.js'
 import { best, lastExerciseWorkout, lastExerciseWorkoutInRoutine } from './training-log.js'
-import { replacementPick, slotTargets, policyFor, policyHasRepRange, defaultBottomReps } from './progression.js'
+import { policyFor, policyHasRepRange, defaultBottomReps } from './progression.js'
+import { replacementOf } from './progression-stream.js'
 import { isEntryIndex } from './session-progress.js'
 import {
   plannedMode,
@@ -18,7 +19,7 @@ import {
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
-/** @typedef {import('./progression.js').Slot} Slot */
+/** @typedef {import('./progression-stream.js').Position} Position */
 
 /** @type {readonly LoggingMode[]} */
 const EVERY_MODE = ['reps', 'time', 'cardio']
@@ -182,23 +183,14 @@ export function freestyleConfig(S, cfg) {
 }
 
 /**
- * Resolve the replaced slot from an active-session entry list or an index into the Routine or Active workout.
- * @param {Profile} S
- * @param {string | null | undefined} routineId
- * @param {number | { entries: Entry[], index: number } | null} slot
- * @returns {Slot | undefined}
+ * The position a replacement acts at: the owner's Entries or Targets, and the index being replaced.
+ * @param {Position | null | undefined} position
+ * @returns {Position | undefined}
  */
-function replacementSlot(S, routineId, slot) {
-  if (slot && typeof slot === 'object') {
-    const targets = slotTargets(slot.entries)
-    return isEntryIndex(targets, slot.index) ? { targets, index: slot.index } : undefined
-  }
-  if (typeof slot !== 'number') return undefined
-  const targets = routineId
-    ? (S.routines || []).find(r => r.id === routineId)?.ex
-    : (S.active?.entries ? slotTargets(S.active.entries) : undefined)
-  return isEntryIndex(targets, slot)
-    ? { targets: /** @type {Array<Partial<Target>>} */ (targets), index: slot }
+function replacementSlot(position) {
+  if (!position || typeof position !== 'object' || !Array.isArray(position.entries)) return undefined
+  return isEntryIndex(position.entries, position.index)
+    ? { entries: position.entries, index: position.index }
     : undefined
 }
 
@@ -210,16 +202,17 @@ function replacementSlot(S, routineId, slot) {
  * @param {string} exId
  * @param {string | null | undefined} routineId
  * @param {number | null | undefined} setsCount
- * @param {number | { entries: Entry[], index: number } | null} slot
+ * @param {Position | null | undefined} position - The owner's Entries or Targets and the replaced index.
  * @returns {Target}
  */
-export function seedForReplacement(S, exId, routineId, setsCount, slot) {
+export function seedForReplacement(S, exId, routineId, setsCount, position) {
   const catalogue = catalogueOfProfile(S)
   const base = defaultConfig(exId, catalogue)
-  const at = replacementSlot(S, routineId, slot)
-  const pick = at ? replacementPick(S, exId, routineId, at) : undefined
-  const last = pick || routineId ? lastExerciseWorkoutInRoutine(S, exId, routineId, pick) : lastExerciseWorkout(S, exId)
-  const duplicate = !!at && at.targets.some((target, i) => i !== at.index && target?.id === exId)
+  const at = replacementSlot(position)
+  const last = at
+    ? replacementOf(S, { exId, routineId, at })
+    : (routineId ? lastExerciseWorkoutInRoutine(S, exId, routineId) : lastExerciseWorkout(S, exId))
+  const duplicate = !!at && at.entries.some((entry, i) => i !== at.index && entry?.id === exId)
   const bestWeight = routineId || duplicate ? 0 : best(S, exId)
   const seed = {
     ...base,
@@ -276,13 +269,14 @@ function buildRepsSets({ n, cfg, prevAt, bestWeight, preferLast, seedWeightOnly 
  * Build initial SetRows for an Entry based on history and Target config.
  * @param {Profile} S
  * @param {Target} cfg
- * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, pick?: (workout: Workout) => Entry[] }} [options] -
- *   `pick` chooses the past Entries that seed the rows (see `prefillPick`); without it, all of the exercise's.
+ * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, last?: import('./progression-stream.js').StreamWorkout | null }} [options] -
+ *   `last` is the session the rows seed from (see `prefillOf`); without it, the latest session in the Routine or log.
  * @returns {SetRow[]}
  */
 export function buildSets(S, cfg, options = {}) {
   const routineId = options.routineId || null
-  const last = lastExerciseWorkoutInRoutine(S, cfg.id, routineId, options.pick)
+  /** @type {{ sets: SetRow[] } | null} */
+  const last = options.last === undefined ? lastExerciseWorkoutInRoutine(S, cfg.id, routineId) : options.last
   const n = Math.max(1, cfg.sets || 1)
   const mode = plannedMode(cfg, catalogueOfProfile(S))
   /** @param {number} i @returns {SetRow | null} */

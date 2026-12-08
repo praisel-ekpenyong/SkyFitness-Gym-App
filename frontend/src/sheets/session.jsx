@@ -20,8 +20,7 @@ import { Button, Switch, TextArea } from '../components/ui.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
 import { confirmSheet } from './confirm.jsx'
 import { weighInSheet } from './bodyweight.jsx'
-import { exercisePicker } from './exercise-picker.jsx'
-import { exConfigSheet } from './exercise-config.jsx'
+import { replaceFlow } from './replace-flow.js'
 
 /** @typedef {import('../lib/types.js').Routine} Routine */
 /** @typedef {import('../lib/types.js').Entry} Entry */
@@ -274,9 +273,11 @@ function doFinishWorkout() {
 /**
  * Interactive flow to replace an exercise at `idx` in the active workout.
  *
- * Prompts for confirmation when sets have already been performed to avoid
- * accidental data loss, stops any running work timer, then opens the exercise
- * picker and configuration sheet before committing the replacement in store.
+ * The Active workout's adapter around the shared replace flow: it prompts for
+ * confirmation when sets have already been performed to avoid accidental data
+ * loss, stops any running work timer, pins the Entry's position, seeds from the
+ * replaced slot's history and sends the replacement through the view's sender.
+ * `sheets/replace-flow.js` owns the picker → config → close → commit order.
  *
  * @param {number} idx - Index of the exercise entry in active workout entries.
  * @param {(command: ActiveCommand) => { ok: boolean } | undefined} send - The view's sender, so the replacement's effects run like any other command's.
@@ -290,25 +291,25 @@ export function replaceActiveExerciseFlow(idx, send) {
   if (!entry) return
   const pin = pinOf(A, idx)
 
+  /** Seeds the picked exercise from the replaced slot's own history, as the Active workout reads it. */
+  const seed = newEx => {
+    const s = useStore.getState().S
+    const act = s?.active
+    const plannedCount = workSets(entry).length || (entry.sets || []).length
+    const slot = { entries: act?.entries || [], index: idx }
+    return seedForReplacement(s, newEx.id, act?.routineId, plannedCount, slot)
+  }
+
   const proceedToPicker = () => {
     if (useUI.getState().work) useUI.getState().stopWork()
-    const picker = exercisePicker(newEx => {
-      if (!newEx) return
-      const s = useStore.getState().S
-      const act = s?.active
-      const routine = s?.routines?.find(r => r.id === act?.routineId)
-      const plannedCount = workSets(entry).length || (entry.sets || []).length
-      const slot = act?.entries ? { entries: act.entries, index: idx } : idx
-      const seed = seedForReplacement(s, newEx.id, act?.routineId, plannedCount, slot)
-      exConfigSheet(newEx, {
-        onSave: cfg => {
-          picker.close()
-          if (!send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg, pin })?.ok) useUI.getState().toast(CHANGED())
-        },
-        routine,
-        initial: seed,
-        actionLabel: t('Replace'),
-      })
+    const s = useStore.getState().S
+    replaceFlow({
+      seed,
+      commit: (newEx, cfg) => {
+        if (!send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg, pin })?.ok) useUI.getState().toast(CHANGED())
+      },
+      routine: s?.routines?.find(r => r.id === s?.active?.routineId),
+      actionLabel: t('Replace'),
     })
   }
 

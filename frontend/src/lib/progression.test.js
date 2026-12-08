@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
-  readWorkout, nextPrescription, applyPrescription,
+  nextPrescription, applyPrescription,
   policyFor, defaultIncrement, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS,
   policyHasRepRange,
 } from './progression.js'
+import { readWorkout } from './progression-stream.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 
@@ -71,10 +72,7 @@ describe('readWorkout', () => {
     const s3 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 45.4, r: 5, done: true }] }, null, { unit: 'kg' }, 'lb', builtIns)
     expect(s3.weight).toBe(100.1)
 
-    const s4 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true }] }, null, 'lb', 'kg', builtIns)
-    expect(s4.weight).toBe(45.4)
-
-    const s5 = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 100, done: true }] }, null, 'lb', 'kg', builtIns)
+    const s5 = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 100, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns)
     expect(s5.weight).toBe(45.4)
   })
 })
