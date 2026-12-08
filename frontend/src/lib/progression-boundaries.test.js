@@ -312,3 +312,49 @@ describe('bodyweight progression', () => {
     expect(after(target, reps(0, 10, 2), { id: LIFT, reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear' })).toMatchObject({ kind: 'up', reps: 11 })
   })
 })
+
+describe('double progression after a jump that was too big', () => {
+  const D = { id: LIFT, sets: 3, reps: 12, repsMin: 10, weight: 40, prog: 'double' }
+  const T = { sets: 3, reps: 12, weight: 40 }
+  const at = (i, w, r) => sessionOf(i, T, reps(w, r))
+  const next = workouts => nextPrescription(state(workouts), D)
+
+  it('asks for one more top session at the weight it dropped back to', () => {
+    const p = next([at(0, 40, 12), at(1, 42.5, 5), at(2, 40, 12)])
+    expect(p).toMatchObject({ kind: 'hold', weight: 40, reps: 12 })
+  })
+  it('adds weight again once two top sessions were made after the drop', () => {
+    const p = next([at(0, 40, 12), at(1, 42.5, 5), at(2, 40, 12), at(3, 40, 12)])
+    expect(p).toMatchObject({ kind: 'up', weight: 42.5 })
+  })
+  it('adds weight at once when the session before the jump was not a Hit', () => {
+    expect(next([at(0, 40, 10), at(1, 42.5, 5), at(2, 40, 12)])).toMatchObject({ kind: 'up', weight: 42.5 })
+  })
+  it('adds weight at once when the session before the jump was at another weight', () => {
+    expect(next([at(0, 37.5, 12), at(1, 42.5, 5), at(2, 40, 12)])).toMatchObject({ kind: 'up', weight: 42.5 })
+  })
+  it('adds weight at once when the heavier run is the start of the history', () => {
+    expect(next([at(0, 42.5, 5), at(1, 42.5, 5), at(2, 40, 12)])).toMatchObject({ kind: 'up', weight: 42.5 })
+  })
+  it('adds weight at once when the session before the drop was not below the range', () => {
+    expect(next([at(0, 40, 12), at(1, 42.5, 11), at(2, 40, 12)])).toMatchObject({ kind: 'up', weight: 42.5 })
+  })
+})
+
+describe('rep progress cue on the last set', () => {
+  const T = { sets: 3, reps: 12, repsMin: 10, weight: 40, prog: 'double' }
+  const cueAfter = (history, rows) => {
+    const entry = { id: LIFT, target: T, sets: rows }
+    const S = state(history)
+    const active = { id: 'a', date: '2026-06-15', start: 0, routineId: null, name: '', bw: null, unit: 'kg', cur: 0, entries: [entry] }
+    return evaluateSetMilestone(entry, 2, { reading: readProspectivePrescription(active, S).items[0] })
+  }
+
+  it('shows the reps gained over the last session at the same weight', () => {
+    const out = cueAfter([sessionOf(0, T, reps(40, 10))], reps(40, 11))
+    expect(out).toMatchObject({ kind: 'progress', label: 'Rep progress (+1)', step: 1 })
+  })
+  it('shows no progress when the last session was at another weight', () => {
+    expect(cueAfter([sessionOf(0, T, reps(35, 10))], reps(40, 11))).toBeNull()
+  })
+})
