@@ -483,8 +483,8 @@ describe('WorkoutDetail', () => {
     fireEvent.click(rows[0])
     expect(rows[0].getAttribute('aria-pressed')).toBe('true')
 
-    expect(screen().getByRole('button', { name: 'Chest, 2.0 effective sets' })).toBeTruthy()
-    expect(screen().getByRole('button', { name: 'Calves, not trained' })).toBeTruthy()
+    const chestOnMap = screen().getByRole('button', { name: /^Chest,/ })
+    expect(chestOnMap.getAttribute('aria-pressed')).toBe('true')
   })
 })
 

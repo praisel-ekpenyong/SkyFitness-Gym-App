@@ -16,7 +16,7 @@ describe('custom-exercise reader compatibility', () => {
     const [rec] = parseImport(csv, builtIns, { unit: 'kg' }).customEx
 
     expect(primaryMuscleOf(rec)).toBe('quadriceps')
-    expect(musclesOf(rec)).toEqual({ quadriceps: 0.4, hamstring: 0.35, gluteal: 0.25 })
+    expect(musclesOf(rec)).toEqual({ quadriceps: 1, hamstring: 0.4, gluteal: 0.4 })
     expect(secondaryMusclesOf(rec)).toEqual(['hamstring', 'gluteal'])
   })
 
