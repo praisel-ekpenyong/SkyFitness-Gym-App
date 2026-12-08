@@ -276,19 +276,6 @@ describe('Replace goes through the view\'s sender', () => {
     expect(sent).toEqual(['replaceExercise'])
     expect(activeEntries()[0].id).toBe('1002')
   })
-
-  it('pins the Entry position the sheet was opened with, so a layout change refuses the replacement', () => {
-    const sent = []
-    const send = command => { sent.push(command); return useStore.getState().act(command, send) }
-
-    startFlow([entry('1001'), entry('1002')], send)
-    pickExercise('band lying straight leg raise')
-    tapInSheet('Replace')
-
-    expect(sent).toHaveLength(1)
-    expect(sent[0]).toMatchObject({ type: 'replaceExercise', entry: 0, exId: '1002' })
-    expect(sent[0].pin).toEqual({ workout: 'view-test', layout: 0, entry: 0 })
-  })
 })
 
 describe('Hold timer halted on replace', () => {

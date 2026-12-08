@@ -1,7 +1,7 @@
 import { catalogueOfProfile } from './catalogue.js'
 import { best, lastExerciseWorkout, lastExerciseWorkoutInRoutine } from './training-log.js'
 import { policyFor, policyHasRepRange, defaultBottomReps } from './progression.js'
-import { prefillOf, targetAt } from './progression-stream.js'
+import { replacementOf } from './progression-stream.js'
 import { isEntryIndex } from './session-progress.js'
 import {
   plannedMode,
@@ -195,18 +195,6 @@ function replacementSlot(position) {
 }
 
 /**
- * The Target a replacement gives its slot: the slot's own Target when it already holds the exercise,
- * else the picked exercise's id alone (ADR 0019).
- * @param {Position} at
- * @param {string} exId
- * @returns {Partial<Target>}
- */
-function replacementTarget(at, exId) {
-  const held = targetAt(at)
-  return held?.id === exId ? { ...held, id: exId } : { id: exId }
-}
-
-/**
  * Build a Target seed when replacing an exercise in a Routine or ActiveWorkout.
  * With a Routine, only that Routine's history seeds, else the default config (ADR 0011);
  * without one, the last session seeds, with Best over the weight for loaded exercises.
@@ -221,9 +209,8 @@ export function seedForReplacement(S, exId, routineId, setsCount, position) {
   const catalogue = catalogueOfProfile(S)
   const base = defaultConfig(exId, catalogue)
   const at = replacementSlot(position)
-  const target = at ? replacementTarget(at, exId) : { id: exId }
   const last = at
-    ? prefillOf(S, { target, routineId, at: { ...at, replacement: target } })
+    ? replacementOf(S, { exId, routineId, at })
     : (routineId ? lastExerciseWorkoutInRoutine(S, exId, routineId) : lastExerciseWorkout(S, exId))
   const duplicate = !!at && at.entries.some((entry, i) => i !== at.index && entry?.id === exId)
   const bestWeight = routineId || duplicate ? 0 : best(S, exId)

@@ -4,9 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, within } from '@testing-library/react'
 import Modals from '../components/Modals.jsx'
-import { DEF } from '../lib/profile/index.js'
-import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { resetViewTestState } from '../test/view-harness.jsx'
 import { openSheets, pickExercise, sheetField, tapInSheet, topSheet } from '../test/sheet-host.jsx'
 import { replaceFlow } from './replace-flow.js'
 
@@ -25,9 +24,7 @@ const startReplaceFlow = () => act(() => {
 const heading = () => within(topSheet()).getByRole('heading', { level: 3 }).textContent
 
 beforeEach(async () => {
-  localStorage.clear()
-  useStore.getState().replaceState(JSON.parse(JSON.stringify(DEF)))
-  useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
+  resetViewTestState()
   seed = vi.fn(() => ({ sets: 4, reps: 7, weight: 42, mode: 'reps' }))
   commit = vi.fn()
   container = document.createElement('div')
@@ -93,5 +90,14 @@ describe('shared exercise replacement flow', () => {
     expect(openSheets()).toEqual([])
     expect(seed).not.toHaveBeenCalled()
     expect(commit).not.toHaveBeenCalled()
+  })
+
+  it('passes the Routine policy and a custom action label through to the config sheet', () => {
+    const routine = { id: 'r-double', name: 'Upper', prog: 'double', ex: [{ id: '1002', sets: 3 }] }
+    act(() => { replaceFlow({ seed, commit, routine, actionLabel: 'Switch' }) })
+    pickExercise('band lying straight leg raise')
+
+    expect(within(topSheet()).getByText('Follow the routine (Double progression)')).toBeTruthy()
+    expect(within(topSheet()).getByRole('button', { name: 'Switch' })).toBeTruthy()
   })
 })

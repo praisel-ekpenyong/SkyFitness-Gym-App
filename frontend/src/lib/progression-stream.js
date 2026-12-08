@@ -81,7 +81,7 @@ export const MIN_TIME_SEC = 5
  */
 
 /** @param {unknown} v @returns {number | null} */
-const positive = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
+export const positive = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
 /** @param {Partial<Entry> | null | undefined} entry @returns {Prescribed} */
 export const prescribedOf = entry => ({ prescriptionRecord: entry?.plan ?? null, target: entry?.target })
@@ -169,7 +169,7 @@ function repsReading(mode, target, plannedSets, performedWeight, allPlannedLogge
  * Read a logged Entry into a normalized progression reading.
  * @param {Entry | null | undefined} entry
  * @param {Partial<Target> | null | undefined} fallback
- * @param {Workout | ActiveWorkout | Unit | null} workout
+ * @param {Workout | ActiveWorkout | null} workout
  * @param {Unit} targetUnit
  * @param {Catalogue} catalogue - The exercises the Entry's id is looked up in.
  * @returns {WorkoutReading}
@@ -177,15 +177,13 @@ function repsReading(mode, target, plannedSets, performedWeight, allPlannedLogge
 export function readWorkout(entry, fallback, workout, targetUnit, catalogue) {
   const target = (entry && entry.target) || fallback || {}
   const mode = plannedMode({ ...target, id: entry?.id }, catalogue)
-  /** @type {Workout | ActiveWorkout | null} */
-  const workoutContext = typeof workout === 'string' ? { id: '', date: '', start: 0, end: 0, routineId: null, name: '', bw: null, entries: [], unit: workout } : workout
   const sets = workSets(entry)
   const planned = plannedSetCount(prescribedOf(entry), target, sets.length)
   const plannedSets = sets.slice(0, planned)
   const allPlannedLogged = sets.length >= planned
   const performed = plannedSets.filter(isPerformed)
   const performedWeight = performed.length
-    ? Math.max(0, ...performed.map(s => resolveSetWeight(s, entry, workoutContext, targetUnit)))
+    ? Math.max(0, ...performed.map(s => resolveSetWeight(s, entry, workout, targetUnit)))
     : null
   return mode === 'time'
     ? timeReading(mode, target, plannedSets, performedWeight, allPlannedLogged)
@@ -248,7 +246,7 @@ const slotTargets = entries => entries.map(targetOfEntry)
  * @param {Position | null | undefined} at
  * @returns {Partial<Target> | null}
  */
-export function targetAt(at) {
+function targetAt(at) {
   if (!at) return null
   if (at.replacement) return at.replacement
   const entry = Array.isArray(at.entries) ? at.entries[at.index] : null
@@ -533,6 +531,18 @@ export function streamOf(S, { target, at }) {
   return { workouts, latest: workouts[workouts.length - 1] ?? null }
 }
 /**
+ * The Target a replacement gives its slot: the slot's own Target when it already holds the exercise,
+ * else the picked exercise's id alone (ADR 0011).
+ * @param {Position} at
+ * @param {string} exId
+ * @returns {Partial<Target>}
+ */
+function replacementTarget(at, exId) {
+  const held = targetAt(at)
+  return held?.id === exId ? { ...held, id: exId } : { id: exId }
+}
+
+/**
  * The latest session that gives the slot a performed Work set, or null (ADR 0011). This is the
  * second reading over the Target's sessions: it keeps pre-fill's documented divergence from
  * judgement, scoping a duplicate slot to its own stream and a Routine to its own history.
@@ -559,3 +569,19 @@ export function prefillOf(S, { target, routineId, at }) {
   }
   return latest
 }
+
+/**
+ * The session a replacement seeds from (ADR 0011): the latest session that gives the replacing
+ * exercise a performed Work set, read through the slot it will occupy. A slot that already holds
+ * the exercise keeps its own Target and stream; a different exercise reads an unclaimed Entry
+ * rather than another slot's history. Returns null when no session qualifies.
+ * @param {Partial<Profile>} S
+ * @param {{ exId: string, routineId?: string | null, at: Position | null | undefined }} options
+ * @returns {StreamWorkout | null}
+ */
+export function replacementOf(S, { exId, routineId, at }) {
+  if (!at) return null
+  const target = replacementTarget(at, exId)
+  return prefillOf(S, { target, routineId, at: { ...at, replacement: target } })
+}
+

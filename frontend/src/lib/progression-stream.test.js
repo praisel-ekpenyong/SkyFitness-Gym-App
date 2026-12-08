@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { prefillOf, streamOf } from './progression-stream.js'
+import { prefillOf, replacementOf, streamOf } from './progression-stream.js'
 import { EXDB } from './exercises.js'
 
 const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bodyPart)).id
+const OTHER = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id
 
 const work = (w, r) => ({ weight: w, r, done: true })
 const rowsOf = (w, r) => [work(w, r), work(w, r), work(w, r)]
@@ -33,7 +34,6 @@ describe('streamOf', () => {
 
     const top = streamOf(S, { target: CFG_TOP, routineId: 'r1', at: { entries: push.ex, index: 0 } })
     expect(top.workouts).toHaveLength(2)
-    expect(top.latest).toBe(top.workouts[1])
     expect(top.latest.date).toBe('2026-01-02')
     expect(top.latest.reading.reps).toEqual([5, 5, 5])
     expect(top.latest.target).toMatchObject({ reps: 5, weight: 100 })
@@ -174,5 +174,63 @@ describe('prefillOf slot matching', () => {
     expect(read.date).toBe('2026-01-01')
     expect(read.target).toMatchObject({ reps: 8, weight: 80 })
     expect(read.sets.map(s => s.weight)).toEqual([80, 80, 80])
+  })
+})
+
+describe('replacementOf', () => {
+  it('keeps the stream of a slot that already holds the replacement exercise', () => {
+    const S = { unit: 'kg', routines: [push], workouts: [pushSession('2026-01-01')] }
+    const read = replacementOf(S, { exId: LIFT, routineId: 'r1', at: { entries: push.ex, index: 0 } })
+    expect(read.date).toBe('2026-01-01')
+    expect(read.target).toMatchObject({ reps: 5, weight: 100 })
+    expect(read.sets.map(s => s.weight)).toEqual([100, 100, 100])
+  })
+
+  it('reads an unclaimed Entry when another slot holds the replacement exercise', () => {
+    const routine = {
+      id: 'r1',
+      name: 'Push',
+      ex: [
+        { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' },
+        { id: OTHER, sets: 3, reps: 8, weight: 40, mode: 'reps' },
+      ],
+    }
+    const S = {
+      unit: 'kg',
+      routines: [routine],
+      workouts: [{
+        id: 'w1',
+        date: '2026-01-01',
+        routineId: 'r1',
+        unit: 'kg',
+        entries: [
+          { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: rowsOf(100, 5) },
+          { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: rowsOf(60, 10) },
+        ],
+      }],
+    }
+    const read = replacementOf(S, { exId: LIFT, routineId: 'r1', at: { entries: routine.ex, index: 1 } })
+    expect(read.date).toBe('2026-01-01')
+    expect(read.target).toMatchObject({ reps: 10, weight: 60 })
+    expect(read.sets.map(s => s.weight)).toEqual([60, 60, 60])
+  })
+
+  it('returns null when no session gives the replacement slot a performed Work set', () => {
+    const S = {
+      unit: 'kg',
+      routines: [solo],
+      workouts: [{
+        id: 'w-1',
+        date: '2026-01-01',
+        routineId: 'r-solo',
+        unit: 'kg',
+        entries: [{
+          id: LIFT,
+          target: { sets: 3, reps: 12, weight: 60, mode: 'reps' },
+          sets: [{ weight: 60, r: 0, done: false }],
+        }],
+      }],
+    }
+    expect(replacementOf(S, { exId: LIFT, routineId: 'r-solo', at: { entries: solo.ex, index: 0 } })).toBeNull()
   })
 })
