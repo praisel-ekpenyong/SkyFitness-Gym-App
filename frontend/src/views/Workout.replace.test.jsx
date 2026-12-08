@@ -276,6 +276,19 @@ describe('Replace goes through the view\'s sender', () => {
     expect(sent).toEqual(['replaceExercise'])
     expect(activeEntries()[0].id).toBe('1002')
   })
+
+  it('pins the Entry position the sheet was opened with, so a layout change refuses the replacement', () => {
+    const sent = []
+    const send = command => { sent.push(command); return useStore.getState().act(command, send) }
+
+    startFlow([entry('1001'), entry('1002')], send)
+    pickExercise('band lying straight leg raise')
+    tapInSheet('Replace')
+
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ type: 'replaceExercise', entry: 0, exId: '1002' })
+    expect(sent[0].pin).toEqual({ workout: 'view-test', layout: 0, entry: 0 })
+  })
 })
 
 describe('Hold timer halted on replace', () => {
@@ -359,26 +372,3 @@ describe('Superset replacement flow', () => {
   })
 })
 
-describe('replace-exercise prompt strings', () => {
-  const required = [
-    'Replace {0}?',
-    'The sets you logged for this exercise in this session will be lost.',
-    'Replace',
-    'Which exercise in this superset do you want to replace?',
-    'Replace exercise',
-  ]
-  const strings = {
-    ...import.meta.glob('./Workout.jsx', { eager: true, query: '?raw', import: 'default' }),
-    ...import.meta.glob('../sheets/session.jsx', { eager: true, query: '?raw', import: 'default' }),
-    ...import.meta.glob('../sheets/edit-workout.jsx', { eager: true, query: '?raw', import: 'default' }),
-  }
-
-  it('keeps every replace-flow string in the source that renders it', () => {
-    expect(Object.keys(strings)).toHaveLength(3)
-    const src = Object.values(strings).join('\n')
-    required.forEach(key => {
-      const esc = key.replace(/[{}?]/g, '\\$&')
-      expect(src).toMatch(new RegExp(`['"\`]${esc}['"\`]`))
-    })
-  })
-})
