@@ -1,0 +1,117 @@
+import { describe, it, expect } from 'vitest'
+import { nextPrescription, applyPrescription, workoutProgressionItems } from './progression.js'
+import { readProspectivePrescription } from './prospective-prescription.js'
+import { MIN_TIME_SEC } from './progression-stream.js'
+import { EXDB } from './exercises.js'
+
+const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bodyPart)).id
+
+const day = i => `2026-01-${String(i + 1).padStart(2, '0')}`
+const state = workouts => ({ unit: 'kg', workouts })
+const sessionOf = (i, target, rows, plan) => ({ date: day(i), routineId: null, entries: [{ id: LIFT, target, plan, sets: rows }] })
+const reps = (w, r, n = 3) => Array.from({ length: n }, () => ({ weight: w, r, done: true }))
+const holds = (sec, n = 2) => Array.from({ length: n }, () => ({ sec, weight: 0, done: true }))
+
+describe('a Deload in the history restarts the linear run', () => {
+  const LINEAR = { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear' }
+  const T = { sets: 3, reps: 5, weight: 60 }
+  const miss = (i, plan) => sessionOf(i, T, reps(60, 3), plan)
+
+  it('counts only the misses after a Deload recorded on an older session', () => {
+    const S = state([miss(0, { kind: 'deload', weight: 60 }), miss(1), miss(2)])
+    expect(nextPrescription(S, LINEAR)).toMatchObject({ kind: 'hold', weight: 60 })
+  })
+
+  it('counts only the misses after a Deload in the middle of the history', () => {
+    const S = state([miss(0), miss(1, { kind: 'deload', weight: 60 }), miss(2), miss(3)])
+    expect(nextPrescription(S, LINEAR)).toMatchObject({ kind: 'hold', weight: 60 })
+  })
+
+  it('deloads again once three misses follow the Deload', () => {
+    const S = state([miss(0, { kind: 'deload', weight: 60 }), miss(1), miss(2), miss(3)])
+    expect(nextPrescription(S, LINEAR).kind).toBe('deload')
+  })
+})
+
+describe('reaching the aimed rep count exactly counts as progress', () => {
+  const DOUBLE = { id: LIFT, sets: 3, reps: 12, repsMin: 10, weight: 40, prog: 'double' }
+  const T = { sets: 3, reps: 12, weight: 40 }
+
+  it('does not deload a double run that stepped up by exactly one rep last time', () => {
+    const S = state([10, 11, 11, 11, 11].map((r, i) => sessionOf(i, T, reps(40, r))))
+    expect(nextPrescription(S, DOUBLE)).toMatchObject({ kind: 'hold', weight: 40, reps: 12 })
+  })
+
+  it('deloads a double run once four sessions in a row made no progress', () => {
+    const S = state([10, 10, 10, 10, 10].map((r, i) => sessionOf(i, T, reps(40, r))))
+    expect(nextPrescription(S, DOUBLE).kind).toBe('deload')
+  })
+})
+
+describe('reaching the aimed hold exactly counts as progress', () => {
+  const TIME = { id: LIFT, mode: 'time', sets: 2, sec: 45, prog: 'time' }
+  const T = { sets: 2, sec: 45, mode: 'time' }
+  const held = (i, sec) => sessionOf(i, T, holds(sec))
+
+  it('does not deload a timed run that gained exactly the increment last time', () => {
+    const S = state([held(0, 30), held(1, 35), held(2, 35), held(3, 35)])
+    expect(nextPrescription(S, TIME)).toMatchObject({ kind: 'hold', sec: 40 })
+  })
+
+  it('counts sessions with no hold performed as no progress', () => {
+    const S = state([held(0, 0), held(1, 0), held(2, 0), held(3, 0)])
+    expect(nextPrescription(S, TIME).kind).toBe('deload')
+  })
+
+  it('never prescribes a hold under the shortest time', () => {
+    const S = state([sessionOf(0, { sets: 2, sec: 0, mode: 'time' }, holds(0))])
+    expect(nextPrescription(S, { ...TIME, sec: 0 }).sec).toBe(MIN_TIME_SEC)
+  })
+})
+
+describe('applyPrescription adds sets only when the Prescription asks for more', () => {
+  const row = { weight: 50, r: 5, done: false }
+  it('leaves the rows alone when the Prescription sets equal the rows', () => {
+    const out = applyPrescription([row, row], { kind: 'up', weight: 55, sets: 2 })
+    expect(out).toHaveLength(2)
+  })
+  it('adds a row when the Prescription asks for one more', () => {
+    const out = applyPrescription([row, row], { kind: 'up', weight: 55, sets: 3 })
+    expect(out).toHaveLength(3)
+    expect(out[2]).toMatchObject({ weight: 55 })
+  })
+  it('writes the held time onto the work rows', () => {
+    const out = applyPrescription([{ sec: 30, weight: 0, done: false }], { kind: 'up', sec: 40 })
+    expect(out[0].sec).toBe(40)
+  })
+  it('does not invent a time when the Prescription has none', () => {
+    const out = applyPrescription([row], { kind: 'up', weight: 55 })
+    expect('sec' in out[0]).toBe(false)
+  })
+})
+
+describe('Progression summary text', () => {
+  const summaryOf = (target, rows, history = []) => {
+    const S = { unit: 'kg', workouts: history }
+    const entry = { id: target.id, target, sets: rows }
+    const active = { id: 'a', date: '2026-02-01', start: 0, routineId: null, name: '', bw: null, unit: 'kg', cur: 0, entries: [entry] }
+    const reading = readProspectivePrescription(active, S)
+    return workoutProgressionItems({ id: 'w', routineId: null, entries: [entry] }, S, reading.items)[0]
+  }
+  const past = (target, rows, n = 1) => Array.from({ length: n }, (_, i) => sessionOf(i, target, rows))
+  const LP = { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear' }
+  const missed = reps(60, 3)
+
+  it('says targets stay when progression is off', () => {
+    expect(summaryOf({ ...LP, prog: 'off' }, reps(60, 5)).text).toBe('Targets stay where you set them')
+  })
+  it('names the weight held after a miss', () => {
+    expect(summaryOf(LP, missed, past(LP, missed)).text).toBe('Hold at 60 kg to solidify volume')
+  })
+  it('names the weight deloaded to', () => {
+    expect(summaryOf(LP, missed, past(LP, missed, 3)).text).toBe('Deload to 55 kg')
+  })
+  it('shows the weight step with its delta on a rep-policy advance', () => {
+    expect(summaryOf(LP, reps(60, 5), past(LP, reps(60, 5))).text).toBe('60 kg → 62.5 kg (+2.5 kg)')
+  })
+})
