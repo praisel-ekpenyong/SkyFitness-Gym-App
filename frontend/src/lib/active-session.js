@@ -176,21 +176,7 @@ export function replaceActiveExercise(S, idx, newExId, targetCfg = {}) {
 
   const A = liveActive(S)
   const oldEntry = A.entries[idx]
-  const note = cleanNote(targetCfg.notes)
-  const cleanTarget = { ...targetCfg }
-  if (note) {
-    cleanTarget.notes = note
-  } else {
-    delete cleanTarget.notes
-  }
-  const entry = buildActiveEntry(S, newExId, cleanTarget, idx)
-  if (note) {
-    entry.notes = note
-    if (entry.target) entry.target.notes = note
-  } else {
-    delete entry.notes
-    if (entry.target) delete entry.target.notes
-  }
+  const entry = buildActiveEntry(S, newExId, targetCfg, idx)
   if (oldEntry && oldEntry.group != null) {
     entry.group = oldEntry.group
   }
