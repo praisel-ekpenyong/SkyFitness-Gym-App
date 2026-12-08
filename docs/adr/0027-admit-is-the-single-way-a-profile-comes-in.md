@@ -168,11 +168,12 @@ it again: two passes over the same payload, and a second list of collection shap
    `{ profile, skipped, droppedByCollection }`. `skipped` and `droppedByCollection` are row-count differences before and
    after admission, not a second sanitiser: the row predicates below are the only place a drop is decided.
 2. **One row predicate per collection lives in `normalizeState`.** It keeps a Weigh-in only with a `date` string and a
-   finite, positive `weight`; a custom exercise only with a non-empty `id` and `name`; a Favorite only when it is a
-   string; a Week schedule value only when it names a Routine that survived the same pass; a Day override only when it is
-   `'rest'` or names a survived Routine; and a Workout, Entry, Routine or Routine exercise under the predicates the
-   deleted Restore sanitiser used, which now live in `normalizeState` only. A malformed row is dropped silently. Boot
-   and another tab's write apply the same predicates, because both already enter through `normalizeState`.
+   finite, positive `weight`; a custom exercise only with a non-empty `id` — a string, or a finite number for legacy
+   customs, which `custom-ids.js` keys the same way — and a `name`; a Favorite only when it is a string; a Week
+   schedule value only when it names a Routine that survived the same pass; a Day override only when it is `'rest'` or
+   names a survived Routine; and a Workout, Entry, Routine or Routine exercise under the predicates the deleted Restore
+   sanitiser used, which now live in `normalizeState` only. A malformed row is dropped silently. Boot and another
+   tab's write apply the same predicates, because both already enter through `normalizeState`.
 3. **`commitBackup(prepared)` is the replace half.** `store/restore.js` hands `prepared.profile` to `replaceState` and
    toasts "Backup imported" or "Backup imported ({0} skipped)". It stays at the store edge: `lib/` may not import the
    store (`purity.test.js`). `restoreFromBackup(raw)` is `commitBackup(prepareBackup(raw, Date.now()))` and remains the
