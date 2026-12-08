@@ -6,6 +6,10 @@ import {
   makeRow,
   hasWorkSet,
   columnsFor,
+  isWarmupRow,
+  cascadeWeight,
+  insertWarmupRow,
+  removeRowAt,
 } from './set-row.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
@@ -185,5 +189,177 @@ describe('columnsFor', () => {
     expect(cols(entry(LIFT), { effort: 'rpe' }).col3).toMatchObject({ f: 'rpe', hd: 'RPE', eff: 'rpe' })
     expect(cols(entry(LIFT, { mode: 'time' }), { effort: 'rir' }).col3).toBeNull()
     expect(cols(entry(LIFT), { effort: 'none' }).col3).toBeNull()
+  })
+})
+
+describe('loggedMode: reading messy rows', () => {
+  it('reads a mode or unit token regardless of case and spacing', () => {
+    expect(loggedMode({ mode: '  TIME ', weight: 5 })).toBe('time')
+    expect(loggedMode({ unit: ' Seconds ', r: 5 })).toBe('time')
+    expect(loggedMode({ unit: ' Minutes ', r: 5 })).toBe('cardio')
+    for (const unit of ['rep', 'reps', 'Repetition', 'repetitions']) {
+      expect(loggedMode({ unit, sec: 30 })).toBe('reps')
+    }
+  })
+
+  it('treats amrap as reps even when the row also has a duration', () => {
+    expect(loggedMode({ mode: ' AMRAP ', sec: 30 })).toBe('reps')
+  })
+
+  it('reads a row with one cardio field as cardio before any reps or seconds field', () => {
+    expect(loggedMode({ min: 20 })).toBe('cardio')
+    expect(loggedMode({ speed: 8 })).toBe('cardio')
+    expect(loggedMode({ min: 10, r: 5, sec: 30 })).toBe('cardio')
+  })
+
+  it('reads a row with seconds as time before a reps field', () => {
+    expect(loggedMode({ sec: 30, r: 5 })).toBe('time')
+  })
+
+  it('reads reps from any one of the reps fields', () => {
+    expect(loggedMode({ r: 5 })).toBe('reps')
+    expect(loggedMode({ reps: 5 })).toBe('reps')
+    expect(loggedMode({ actualReps: 5 })).toBe('reps')
+  })
+
+  it('falls back to reps for a row with no fields it recognises', () => {
+    expect(loggedMode({})).toBe('reps')
+  })
+
+  it('reads an Entry with no sets and no Target as reps', () => {
+    expect(loggedMode({ target: null, sets: [] })).toBe('reps')
+  })
+
+  it('reads an Entry with no sets from the fields of its Target', () => {
+    expect(loggedMode({ target: { min: 20 }, sets: [] })).toBe('cardio')
+  })
+
+  it('accepts null options for a row and for an Entry', () => {
+    expect(loggedMode({ sec: 30 }, null)).toBe('time')
+    expect(loggedMode({ sets: [{ sec: 30, done: true }] }, null)).toBe('time')
+  })
+})
+
+describe('isWarmupRow', () => {
+  it('reads the phase regardless of case, spacing and spelling', () => {
+    for (const phase of ['warmup', ' Warmup ', 'WARM-UP', 'warm_up']) {
+      expect(isWarmupRow({ phase })).toBe(true)
+    }
+    for (const phase of ['work', 'warm up', undefined, 3]) {
+      expect(isWarmupRow({ phase })).toBe(false)
+    }
+    expect(isWarmupRow(null)).toBe(false)
+  })
+})
+
+describe('cascadeWeight', () => {
+  const work = (weight, done = false) => ({ weight, r: 5, done })
+  const warm = (weight, done = false) => ({ weight, r: 5, done, phase: 'warmup' })
+
+  it('sets the weight on every later unperformed row of the same phase and leaves the rest', () => {
+    const rows = [work(60), work(60), work(60, true), warm(20), work(60)]
+    const out = cascadeWeight(rows, 0, 100)
+    expect(out.map(r => r.weight)).toEqual([60, 100, 60, 20, 100])
+  })
+
+  it('does not touch the row it starts from or earlier rows', () => {
+    const rows = [work(60), work(60), work(60)]
+    expect(cascadeWeight(rows, 1, 100).map(r => r.weight)).toEqual([60, 60, 100])
+  })
+
+  it('cascades a warm-up row only to later warm-up rows', () => {
+    const rows = [warm(20), work(60), warm(20), warm(20, true)]
+    expect(cascadeWeight(rows, 0, 30).map(r => r.weight)).toEqual([20, 60, 30, 20])
+  })
+
+  it('clears the weight when the value is empty', () => {
+    const out = cascadeWeight([work(60), work(60)], 0, null)
+    expect(out[1]).not.toHaveProperty('weight')
+    expect(out[1].r).toBe(5)
+  })
+
+  it('leaves the rows it was given as they were', () => {
+    const rows = [work(60), work(60)]
+    cascadeWeight(rows, 0, 100)
+    expect(rows.map(r => r.weight)).toEqual([60, 60])
+  })
+})
+
+describe('insertWarmupRow', () => {
+  const work = weight => ({ weight, r: 5, done: false })
+
+  it('puts a warm-up row before the first work row, seeded from the row above it', () => {
+    const rows = [{ weight: 20, r: 8, done: false, phase: 'warmup' }, work(60), work(80)]
+    const out = insertWarmupRow(rows, 'reps')
+    expect(out).toHaveLength(4)
+    expect(out[1]).toEqual({ weight: 20, r: 8, done: false, phase: 'warmup' })
+    expect(out[2]).toEqual(work(60))
+  })
+
+  it('seeds a warm-up before the first row from the last row', () => {
+    const out = insertWarmupRow([work(60), work(80)], 'reps')
+    expect(out[0]).toEqual({ weight: 80, r: 5, done: false, phase: 'warmup' })
+    expect(out.slice(1)).toEqual([work(60), work(80)])
+  })
+
+  it('appends when every row is a warm-up', () => {
+    const rows = [{ weight: 20, r: 8, done: false, phase: 'warmup' }]
+    const out = insertWarmupRow(rows, 'reps')
+    expect(out).toHaveLength(2)
+    expect(out[1]).toEqual({ weight: 20, r: 8, done: false, phase: 'warmup' })
+  })
+
+  it('builds a default warm-up when there are no rows, from the Target', () => {
+    expect(insertWarmupRow([], 'reps', { weight: 40, reps: 6 })).toEqual([{ weight: 40, r: 6, done: false, phase: 'warmup' }])
+    expect(insertWarmupRow([], 'reps')).toEqual([{ weight: 0, r: 10, done: false, phase: 'warmup' }])
+  })
+
+  it('leaves the rows it was given as they were', () => {
+    const rows = [work(60)]
+    insertWarmupRow(rows, 'reps')
+    expect(rows).toEqual([work(60)])
+  })
+})
+
+describe('removeRowAt', () => {
+  it('removes the row at the index', () => {
+    expect(removeRowAt([{ a: 1 }, { a: 2 }], 0)).toEqual([{ a: 2 }])
+    expect(removeRowAt([{ a: 1 }, { a: 2 }, { a: 3 }], 1)).toEqual([{ a: 1 }, { a: 3 }])
+  })
+
+  it('keeps the last row, handing back a copy', () => {
+    const rows = [{ a: 1 }]
+    const out = removeRowAt(rows, 0)
+    expect(out).toEqual([{ a: 1 }])
+    expect(out).not.toBe(rows)
+  })
+
+  it('leaves the rows it was given as they were', () => {
+    const rows = [{ a: 1 }, { a: 2 }]
+    removeRowAt(rows, 0)
+    expect(rows).toHaveLength(2)
+  })
+})
+
+describe('columnsFor: input kind and bodyweight loads', () => {
+  const BW = EXDB.find(e => e.eq === 'body weight' && e.bodyPart !== 'cardio').id
+  const cols = (e, opts = {}) => columnsFor(e, builtIns, { unit: 'kg', effort: 'none', ...opts })
+
+  it('lets weight and speed take decimals and reps, seconds and minutes whole numbers', () => {
+    const reps = cols({ id: LIFT, target: {}, sets: [{ done: false }] }, { effort: 'rir' })
+    expect(reps.col1.dec).toBe(true)
+    expect(reps.col2.dec).toBe(false)
+    expect(reps.col3.dec).toBe(true)
+    const time = cols({ id: LIFT, target: { mode: 'time' }, sets: [{ done: false }] })
+    expect(time.col1.dec).toBe(false)
+    expect(time.col2.dec).toBe(true)
+    const cardio = cols({ id: CARDIO, target: {}, sets: [{ done: false }] })
+    expect(cardio.col1.dec).toBe(false)
+    expect(cardio.col2.dec).toBe(true)
+  })
+
+  it('shows added weight when any set, not only every set, carries load', () => {
+    const entry = { id: BW, target: {}, sets: [{ done: false, weight: 0 }, { done: false, weight: 10 }] }
+    expect(cols(entry).col1).toMatchObject({ f: 'weight', hd: 'Added (kg)' })
   })
 })
