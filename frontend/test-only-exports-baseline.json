@@ -92,9 +92,6 @@
     "src/lib/strength-level.js": [
       "STRENGTH_STANDARDS"
     ],
-    "src/lib/supersetFlow.js": [
-      "groupOf"
-    ],
     "src/lib/units.js": [
       "LB_TO_KG"
     ]
