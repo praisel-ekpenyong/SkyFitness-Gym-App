@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nextPrescription, applyPrescription, workoutProgressionItems } from './progression.js'
+import { nextPrescription, applyPrescription, workoutProgressionItems, evaluateSetMilestone } from './progression.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { MIN_TIME_SEC } from './progression-stream.js'
 import { EXDB } from './exercises.js'
@@ -113,5 +113,130 @@ describe('Progression summary text', () => {
   })
   it('shows the weight step with its delta on a rep-policy advance', () => {
     expect(summaryOf(LP, reps(60, 5), past(LP, reps(60, 5))).text).toBe('60 kg → 62.5 kg (+2.5 kg)')
+  })
+})
+
+describe('Progression summary text by policy', () => {
+  const summaryOf = (target, rows, history) => {
+    const S = { unit: 'kg', workouts: history }
+    const entry = { id: LIFT, target, sets: rows }
+    const active = { id: 'a', date: '2026-02-01', start: 0, routineId: null, name: '', bw: null, unit: 'kg', cur: 0, entries: [entry] }
+    const reading = readProspectivePrescription(active, S)
+    return workoutProgressionItems({ id: 'w', routineId: null, entries: [entry] }, S, reading.items)[0].text
+  }
+  const past = (target, rows, n) => Array.from({ length: n }, (_, i) => sessionOf(i, target, rows))
+  const D = { id: LIFT, sets: 3, reps: 12, repsMin: 10, weight: 40, prog: 'double' }
+  const GS = { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'greyskull' }
+  const BW = { id: LIFT, sets: 3, reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear' }
+  const BWD = { id: LIFT, sets: 3, reps: 10, repsMin: 8, weight: 0, bodyweight: true, prog: 'double' }
+  const TT = { id: LIFT, mode: 'time', sets: 2, sec: 45, prog: 'time' }
+  const text = (target, rows, n) => summaryOf(target, rows, past(target, rows, n))
+
+  it('double: names the reps and weight to aim for on a hold', () => {
+    expect(text(D, reps(40, 10), 1)).toBe('Aim for 11 reps at 40 kg')
+  })
+  it('double: names the weight deloaded to and the reps to rebuild', () => {
+    expect(text(D, reps(40, 10), 4)).toBe('Deload to 35 kg, back to 10 reps')
+  })
+  it('double: names the drop after a first set below the range', () => {
+    expect(text(D, reps(40, 5), 1)).toBe('Drop 2.5 kg, back to 10 reps')
+  })
+  it('double: shows the weight step on a Hit', () => {
+    expect(text(D, reps(40, 12), 1)).toBe('40 kg → 42.5 kg (+2.5 kg)')
+  })
+  it('double bodyweight: aims for reps without a weight', () => {
+    expect(text(BWD, reps(0, 8), 1)).toBe('Aim for 10 reps')
+  })
+  it('greyskull: deloads like linear', () => {
+    expect(text(GS, reps(60, 3), 1)).toBe('Deload to 55 kg')
+  })
+  it('bodyweight linear: holds on reps, then aims for one more', () => {
+    expect(text(BW, reps(0, 5), 1)).toBe('Hold at 10 reps to solidify volume')
+    expect(text(BW, reps(0, 10), 1)).toBe('Aim for 11 reps')
+  })
+  it('time: shows the old and new hold with the gain', () => {
+    expect(text(TT, holds(50), 1)).toBe('45s → 55s (+10s)')
+  })
+  it('time: names the hold to aim for and the deload', () => {
+    expect(text(TT, holds(30), 1)).toBe('Hold at 35s to solidify volume')
+    expect(text(TT, holds(30), 4)).toBe('Deload to 25s')
+  })
+})
+
+describe('workoutProgressionItems skips what was not trained', () => {
+  const T = { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear' }
+  it('returns nothing for a missing Workout or one without entries', () => {
+    expect(workoutProgressionItems(null, { unit: 'kg', workouts: [] }, [])).toEqual([])
+    expect(workoutProgressionItems({ id: 'w' }, { unit: 'kg', workouts: [] }, [])).toEqual([])
+  })
+  it('skips an entry with no performed work set and keeps the position of the next one', () => {
+    const S = { unit: 'kg', workouts: [] }
+    const entries = [
+      { id: LIFT, target: T, sets: [{ weight: 60, r: 0, done: false }] },
+      { id: LIFT, target: T, sets: reps(60, 5) },
+    ]
+    const active = { id: 'a', date: '2026-02-01', start: 0, routineId: null, name: '', bw: null, unit: 'kg', cur: 0, entries }
+    const { items } = readProspectivePrescription(active, S)
+    const out = workoutProgressionItems({ id: 'w', routineId: null, entries }, S, items)
+    expect(out.map(i => i.entryIdx)).toEqual([1])
+  })
+  it('refuses to summarise without the readings', () => {
+    expect(() => workoutProgressionItems({ id: 'w', entries: [] }, { unit: 'kg' }, undefined)).toThrow(TypeError)
+  })
+})
+
+describe('Milestone cue boundaries', () => {
+  const cue = (entry, i, workouts = []) => {
+    const state = { unit: 'kg', workouts }
+    const active = { id: 'a', date: '2026-06-15', start: 0, routineId: null, name: '', bw: null, unit: 'kg', cur: 0, entries: [entry] }
+    return evaluateSetMilestone(entry, i, { reading: readProspectivePrescription(active, state).items[0] })
+  }
+  const timed = { mode: 'time', sec: 45, prog: 'time', sets: 2 }
+  const held = (...secs) => secs.map(sec => ({ sec, done: true }))
+  const dbl = { mode: 'reps', reps: 12, repsMin: 10, weight: 40, prog: 'double', sets: 3 }
+  const gs = { mode: 'reps', reps: 5, weight: 60, prog: 'greyskull', sets: 3 }
+  const r = (n, weight) => ({ r: n, weight, done: true })
+
+  it('time: an earlier set that hit says so, even when the session unlocks the next hold', () => {
+    expect(cue({ id: 'plank', target: timed, sets: held(50, 50) }, 0)).toMatchObject({ kind: 'hit', label: '50s hold' })
+  })
+  it('time: the last set of an unlocking session names the gain', () => {
+    expect(cue({ id: 'plank', target: timed, sets: held(50, 50) }, 1)).toMatchObject({ kind: 'unlocked', label: 'All sets hit! +5s unlocked next session' })
+  })
+  it('time: a short last set that gained on the last session shows hold progress', () => {
+    const past = [{ date: '2026-06-01', routineId: null, entries: [{ id: 'plank', target: timed, sets: held(30, 30) }] }]
+    expect(cue({ id: 'plank', target: timed, sets: held(35, 35) }, 1, past)).toMatchObject({ kind: 'progress', label: 'Hold progress (+5s)', step: 5 })
+  })
+  it('time: a short last set with no gain has no cue', () => {
+    expect(cue({ id: 'plank', target: timed, sets: held(30, 30) }, 1)).toBeNull()
+  })
+  it('time: a Target with no seconds has no cue', () => {
+    expect(cue({ id: 'plank', target: { mode: 'time', prog: 'time', sets: 1 }, sets: held(10) }, 0)).toBeNull()
+  })
+
+  it('double: an earlier set at the target is on track; one under it has no cue', () => {
+    expect(cue({ id: '0025', target: dbl, sets: [r(12, 40), r(12, 40), r(12, 40)] }, 0)).toMatchObject({ kind: 'hit', label: '12/12 reps · On track' })
+    expect(cue({ id: '0025', target: dbl, sets: [r(8, 40), r(12, 40), r(12, 40)] }, 0)).toBeNull()
+  })
+  it('double: a set that was never given reps has no cue', () => {
+    expect(cue({ id: '0025', target: dbl, sets: [r(0, 40), r(10, 40), r(10, 40)] }, 0)).toBeNull()
+  })
+  it('double: a bonus set past the plan cues only when it reaches the target', () => {
+    const rows = n => [r(10, 40), r(10, 40), r(10, 40), r(n, 40)]
+    expect(cue({ id: '0025', target: dbl, sets: rows(12) }, 3)).toMatchObject({ kind: 'hit', reps: 12, targetReps: 12 })
+    expect(cue({ id: '0025', target: dbl, sets: rows(11) }, 3)).toBeNull()
+  })
+  it('double: a last set under the target with no progress has no cue', () => {
+    expect(cue({ id: '0025', target: dbl, sets: [r(10, 40), r(10, 40), r(8, 40)] }, 2)).toBeNull()
+  })
+
+  it('greyskull: the last set under the target has no cue', () => {
+    expect(cue({ id: '0025', target: gs, sets: [r(5, 60), r(5, 60), r(4, 60)] }, 2)).toBeNull()
+  })
+  it('greyskull: a last set exactly at the target unlocks the load', () => {
+    expect(cue({ id: '0025', target: gs, sets: [r(5, 60), r(5, 60), r(5, 60)] }, 2)).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
+  })
+  it('greyskull: reps over the target on the last set are an AMRAP bonus', () => {
+    expect(cue({ id: '0025', target: gs, sets: [r(5, 60), r(5, 60), r(8, 60)] }, 2)).toMatchObject({ kind: 'bonus', bonusReps: 3 })
   })
 })
