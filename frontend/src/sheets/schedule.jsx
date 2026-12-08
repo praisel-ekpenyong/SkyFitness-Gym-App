@@ -1,7 +1,6 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { effectiveRoutineId } from '../lib/history.js'
-import { setDayOverride, assignWeekday } from '../lib/schedule.js'
+import { routineReading, setDayOverride, assignWeekday } from '../lib/schedule.js'
 import { exCount } from '../lib/format.js'
 import { fmtDate, DAYN } from '../lib/dates.js'
 import { glyphOf } from '../lib/glyphs.js'
@@ -10,10 +9,10 @@ import { t } from '../lib/i18n.js'
 
 function DayOverride({ iso, close }) {
   const st = useStore(s => s.S)
-  const wd = new Date(iso + 'T12:00:00').getDay()
-  const weeklyR = st.routines.find(r => r.id === st.week[wd])
-  const hasOvr = st.dayPlan[iso] !== undefined
-  const effId = effectiveRoutineId(st, iso)
+  const { routine, weeklyRoutine, override } = routineReading(st, iso)
+  const hasOvr = override !== null
+  const changed = override?.applied ?? false
+  const effId = routine?.id ?? null
   const set = v => {
     useStore.getState().update(s => setDayOverride(s, iso, v))
     close()
@@ -23,7 +22,7 @@ function DayOverride({ iso, close }) {
     <>
       <h3>{fmtDate(iso, true)}</h3>
       <div className="sheet-sub">
-        {t('Weekly plan:')} {weeklyR ? weeklyR.name : t('Rest')}{hasOvr && <span className="changed-day"> · {t('changed for this day')}</span>}
+        {t('Weekly plan:')} {weeklyRoutine ? weeklyRoutine.name : t('Rest')}{changed && <span className="changed-day"> · {t('changed for this day')}</span>}
         <br />
         {t('Sick, missed a day or want a different session? Pick what to train instead.')}
       </div>

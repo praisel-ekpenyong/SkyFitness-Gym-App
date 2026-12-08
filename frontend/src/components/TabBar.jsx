@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutine } from '../lib/history.js'
+import { routineReading } from '../lib/schedule.js'
 import { todayISO } from '../lib/dates.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
@@ -16,7 +16,7 @@ export default function TabBar({ onStart }) {
 
   const startWorkout = () => {
     if (!S.active) {
-      const r = effectiveRoutine(S, todayISO())
+      const r = routineReading(S, todayISO()).routine
       if (r && r.ex.length) { onStart(r.id); return }
     }
     nav('/workout')

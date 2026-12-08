@@ -133,9 +133,6 @@
     "unicorn/no-array-reverse": 2,
     "unicorn/no-array-sort": 1
   },
-  "src/lib/streak.js": {
-    "unicorn/no-array-sort": 1
-  },
   "src/lib/strength-exercises.js": {
     "unicorn/no-array-sort": 1
   },
