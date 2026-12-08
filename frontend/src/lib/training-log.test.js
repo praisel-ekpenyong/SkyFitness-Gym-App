@@ -600,3 +600,116 @@ describe('Training log: Records over a large history', () => {
     expect(loadRecords(S, workouts[0])).toEqual([])
   })
 })
+
+describe('Training log: empty or missing logs', () => {
+  const none = [undefined, null, {}, { workouts: 'nope' }]
+
+  it('answers every read with its empty value when there is no Workouts array', () => {
+    for (const S of none) {
+      expect(best(S, 'bench')).toBe(0)
+      expect(e1rmSeries(S, 'bench')).toEqual([])
+      expect(best1RM(S, 'bench')).toBeNull()
+      expect(lastExerciseWorkout(S, 'bench')).toBeNull()
+      expect(lastExerciseWorkoutInRoutine(S, 'bench', 'push')).toBeNull()
+      expect(latestWorkSetAt(S, 'bench')).toBeNull()
+      expect(lastWorkoutInRoutine(S, 'push')).toBeNull()
+      expect(loadRecords(S, { date: '2026-11-01', entries: [lift([work(100)])] })).toEqual([])
+    }
+  })
+
+  it('answers a missing exercise or Routine with the empty value', () => {
+    const S = { unit: 'kg', workouts: [{ date: '2026-11-01', entries: [lift([work(100)])] }] }
+    expect(best(S, undefined)).toBe(0)
+    expect(e1rmSeries(S, null)).toEqual([])
+    expect(latestWorkSetAt(S, undefined)).toBeNull()
+    expect(lastWorkoutInRoutine(S, undefined)).toBeNull()
+    expect(lastWorkoutInRoutine(S, null)).toBeNull()
+  })
+
+  it('answers null for an exercise never performed, with or without a Routine', () => {
+    const S = { unit: 'kg', workouts: [{ date: '2026-11-01', routineId: 'push', entries: [lift([work(100)])] }] }
+    expect(lastExerciseWorkoutInRoutine(S, 'squat', 'push')).toBeNull()
+    expect(latestWorkSetAt(S, 'squat')).toBeNull()
+  })
+
+  it('answers the last session of the exercise when no Routine is named', () => {
+    const S = { unit: 'kg', workouts: [{ date: '2026-11-01', entries: [lift([work(100)])] }] }
+    expect(lastExerciseWorkoutInRoutine(S, 'bench', undefined).date).toBe('2026-11-01')
+  })
+})
+
+describe('Training log: a log with gaps in it', () => {
+  const good = { date: '2026-11-01', routineId: 'push', entries: [lift([work(100)])] }
+  const gappy = [null, { date: '2026-10-01' }, { date: '2026-10-02', entries: [null, { id: 'bench' }, { id: 'bench', sets: [null, work(60)] }] }, good]
+  const S = { unit: 'kg', workouts: gappy }
+
+  it('reads past a missing Workout, Entry or Set', () => {
+    expect(best(S, 'bench')).toBe(100)
+    expect(lastExerciseWorkout(S, 'bench').date).toBe('2026-11-01')
+    expect(lastExerciseWorkoutInRoutine(S, 'bench', 'push').date).toBe('2026-11-01')
+    expect(lastWorkoutInRoutine(S, 'push')).toBe(good)
+    expect(latestWorkSetAt(S, 'bench')).not.toBeNull()
+    expect(e1rmSeries(S, 'bench')).toHaveLength(2)
+    expect(tonnage(S, gappy[2])).toBe(300)
+    expect(metric(S, gappy[2], gappy[2].entries[2])).toBe(60)
+  })
+})
+
+describe('Training log: ordering and boundaries', () => {
+  const S = workouts => ({ unit: 'kg', workouts })
+
+  it('keeps the heaviest Best when a lighter Workout comes later', () => {
+    const log = S([day('2026-11-01', [lift([work(120)])]), day('2026-11-08', [lift([work(100)])])])
+    expect(best(log, 'bench')).toBe(120)
+  })
+
+  it('scores the heaviest Set of a reps Entry whatever order the Sets were logged in', () => {
+    const entry = lift([work(100), work(80)])
+    expect(metric({ unit: 'kg' }, day('2026-11-01', [entry]), entry)).toBe(100)
+  })
+
+  it('scores the longest hold and the fastest cardio whatever order the Sets were logged in', () => {
+    const hold = { id: 'hold', target: { mode: 'time' }, sets: [{ sec: 75, done: true }, { sec: 60, done: true }] }
+    const run = { id: 'run', target: { mode: 'cardio' }, sets: [{ min: 10, speed: 12, done: true }, { min: 10, speed: 8, done: true }] }
+    expect(metric({ unit: 'kg' }, day('2026-11-01', [hold]), hold)).toBe(75)
+    expect(metric({ unit: 'kg' }, day('2026-11-01', [run]), run)).toBe(12)
+  })
+
+  it('ignores a remembered top weight below the performed Sets', () => {
+    expect(best(S([day('2026-11-01', [lift([work(100)], { topW: 60 })])]), 'bench')).toBe(100)
+  })
+
+  it('takes the later start on the same day, then the later position on an exact tie', () => {
+    const early = { date: '2026-11-08', entries: [lift([work(60)])], start: 1000 }
+    const late = { date: '2026-11-08', entries: [lift([work(80)])], start: 2000 }
+    expect(lastExerciseWorkout(S([late, early]), 'bench').sets).toEqual([work(80)])
+    const a = { date: '2026-11-08', entries: [lift([work(60)])], start: 1000 }
+    const b = { date: '2026-11-08', entries: [lift([work(70)])], start: 1000 }
+    expect(lastExerciseWorkout(S([a, b]), 'bench').sets).toEqual([work(70)])
+    expect(lastExerciseWorkout(S([b, a]), 'bench').sets).toEqual([work(60)])
+  })
+
+  it('takes the later date whatever order the Workouts were stored in', () => {
+    const old = day('2026-11-01', [lift([work(60)])])
+    const recent = day('2026-11-08', [lift([work(80)])])
+    expect(lastExerciseWorkout(S([recent, old]), 'bench').date).toBe('2026-11-08')
+    expect(lastWorkoutInRoutine(S([{ ...recent, routineId: 'r' }, { ...old, routineId: 'r' }]), 'r').date).toBe('2026-11-08')
+  })
+
+  it('hands back Sets in the Profile unit when the Workout was logged in the other', () => {
+    const log = S([day('2026-11-01', [lift([work(220)])], 'lb')])
+    expect(lastExerciseWorkout(log, 'bench').sets[0].weight).toBeCloseTo(99.79, 1)
+    expect(lastExerciseWorkout({ ...log, unit: 'lb' }, 'bench').sets[0].weight).toBe(220)
+  })
+
+  it('does not read a Set after a session of bodyweight reps with no load as a Record', () => {
+    const a = day('2026-11-01', [lift([work(0, 10)])])
+    const b = day('2026-11-08', [lift([work(20, 5)])])
+    expect(loadRecords(S([a, b]), b)).toEqual([])
+  })
+
+  it('counts a set with no reps as no tonnage', () => {
+    const w = day('2026-11-01', [lift([{ weight: 100, done: true }, work(50, 2)])])
+    expect(tonnage(S([w]), w)).toBe(100)
+  })
+})
