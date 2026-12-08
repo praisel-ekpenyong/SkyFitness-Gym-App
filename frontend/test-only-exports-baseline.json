@@ -3,9 +3,6 @@
     "src/lib/effort.js": [
       "MIN_RATED"
     ],
-    "src/lib/exercise-search.js": [
-      "SEARCH_STOP_WORDS"
-    ],
     "src/lib/exercises.js": [
       "BODYPARTS",
       "CATALOGUE_CURATIONS"
