@@ -28,6 +28,13 @@ describe('catalogue secondary muscles', () => {
 })
 
 
+describe('explicit muscle groups', () => {
+  it('names the first group Primary and each later group a Secondary at 0.4', () => {
+    const custom = { id: 'c-press', name: 'My Press', muscleGroups: ['chest', 'triceps'] }
+    expect(musclesOf(custom)).toEqual({ chest: 1, triceps: 0.4 })
+  })
+})
+
 describe('catalogue secondary additions', () => {
   it('enriches the muscle map without mutating the raw dataset', () => {
     const raw = EXDB.find(e => e.id === '0027')
@@ -326,13 +333,10 @@ describe('lats taxonomy expansion', () => {
     expect(resolveMuscleSlug('back')).toBe('upper-back')
   })
 
-  it('distributes legacy { bodyPart: back } across three muscles with documented weights', async () => {
+  it('names lats Primary and the other back muscles Secondaries for legacy { bodyPart: back }', async () => {
     const { musclesOf } = await import('./muscles.js')
     const legacy = { id: 'c-back', name: 'Old Pull', bodyPart: 'back' }
-    const m = musclesOf(legacy)
-    expect(m).toEqual({ lats: 0.50, 'upper-back': 0.35, 'lower-back': 0.15 })
-    const sum = Object.values(m).reduce((a, b) => a + b, 0)
-    expect(sum).toBeCloseTo(1.0, 5)
+    expect(musclesOf(legacy)).toEqual({ lats: 1, 'upper-back': 0.4, 'lower-back': 0.4 })
   })
 
   it('correctly handles lat-dominant and upper-back-dominant catalogue entries with cross-credit', async () => {
@@ -378,10 +382,10 @@ describe('lats taxonomy expansion', () => {
     expect(bodypartForMuscle('LATS')).toBe('back')
   })
 
-  it('reinterprets historic 2-way back snapshots live as 3-way lats split (no migration)', async () => {
+  it('reinterprets a historic 2-way back snapshot and leaves a frozen 3-way one as it was', async () => {
     const { musclesOf } = await import('./muscles.js')
     const staleSnapshot = { name: 'Old Back Lift', bodyPart: 'back', muscleWeights: { 'upper-back': 0.75, 'lower-back': 0.25 } }
-    expect(musclesOf(staleSnapshot)).toEqual({ lats: 0.5, 'upper-back': 0.35, 'lower-back': 0.15 })
+    expect(musclesOf(staleSnapshot)).toEqual({ lats: 1, 'upper-back': 0.4, 'lower-back': 0.4 })
     const freshSnapshot = { name: 'New Back Lift', bodyPart: 'back', muscleWeights: { lats: 0.5, 'upper-back': 0.35, 'lower-back': 0.15 } }
     expect(musclesOf(freshSnapshot)).toEqual({ lats: 0.5, 'upper-back': 0.35, 'lower-back': 0.15 })
     const explicitSnapshot = { name: 'Row', bodyPart: 'back', muscleWeights: { 'upper-back': 1, biceps: 0.4 }, muscleGroups: ['upper-back', 'biceps'] }
@@ -411,7 +415,7 @@ describe('legacy custom exercises and BY_BODYPART fallbacks', () => {
     expect(isSecondaryMuscleMatch(legacyBack, 'lats')).toBe(false)
     expect(isSecondaryMuscleMatch(legacyBack, 'upper-back')).toBe(true)
     expect(isSecondaryMuscleMatch(legacyBack, 'lower-back')).toBe(true)
-    expect(musclesOf(legacyBack)).toEqual({ lats: 0.50, 'upper-back': 0.35, 'lower-back': 0.15 })
+    expect(musclesOf(legacyBack)).toEqual({ lats: 1, 'upper-back': 0.4, 'lower-back': 0.4 })
 
     const legacyShoulders = { id: 'c-sh', name: 'Old Press', bodyPart: 'shoulders' }
     expect(primaryMuscleOf(legacyShoulders)).toBe('front-delts')
@@ -426,7 +430,7 @@ describe('legacy custom exercises and BY_BODYPART fallbacks', () => {
     expect(matchesMuscleFilter(legacyUpperArms, 'triceps')).toBe(true)
     expect(isSecondaryMuscleMatch(legacyUpperArms, 'biceps')).toBe(false)
     expect(isSecondaryMuscleMatch(legacyUpperArms, 'triceps')).toBe(true)
-    expect(musclesOf(legacyUpperArms)).toEqual({ biceps: 0.5, triceps: 0.5 })
+    expect(musclesOf(legacyUpperArms)).toEqual({ biceps: 1, triceps: 0.4 })
 
     const legacyLowerArms = { id: 'c-larms', name: 'Old Wrist Roll', bodyPart: 'lower arms' }
     expect(primaryMuscleOf(legacyLowerArms)).toBe('forearm')
@@ -441,7 +445,7 @@ describe('legacy custom exercises and BY_BODYPART fallbacks', () => {
     expect(matchesMuscleFilter(legacyWaist, 'obliques')).toBe(true)
     expect(isSecondaryMuscleMatch(legacyWaist, 'abs')).toBe(false)
     expect(isSecondaryMuscleMatch(legacyWaist, 'obliques')).toBe(true)
-    expect(musclesOf(legacyWaist)).toEqual({ abs: 0.7, obliques: 0.3 })
+    expect(musclesOf(legacyWaist)).toEqual({ abs: 1, obliques: 0.4 })
 
     const legacyUpperLegs = { id: 'c-ulegs', name: 'Old Leg Move', bodyPart: 'upper legs' }
     expect(primaryMuscleOf(legacyUpperLegs)).toBe('quadriceps')
@@ -452,7 +456,7 @@ describe('legacy custom exercises and BY_BODYPART fallbacks', () => {
     expect(isSecondaryMuscleMatch(legacyUpperLegs, 'quadriceps')).toBe(false)
     expect(isSecondaryMuscleMatch(legacyUpperLegs, 'hamstring')).toBe(true)
     expect(isSecondaryMuscleMatch(legacyUpperLegs, 'gluteal')).toBe(true)
-    expect(musclesOf(legacyUpperLegs)).toEqual({ quadriceps: 0.4, hamstring: 0.35, gluteal: 0.25 })
+    expect(musclesOf(legacyUpperLegs)).toEqual({ quadriceps: 1, hamstring: 0.4, gluteal: 0.4 })
 
     const legacyLowerLegs = { id: 'c-llegs', name: 'Old Calf Raise', bodyPart: 'lower legs' }
     expect(primaryMuscleOf(legacyLowerLegs)).toBe('calves')
@@ -461,7 +465,7 @@ describe('legacy custom exercises and BY_BODYPART fallbacks', () => {
     expect(matchesMuscleFilter(legacyLowerLegs, 'tibialis')).toBe(true)
     expect(isSecondaryMuscleMatch(legacyLowerLegs, 'calves')).toBe(false)
     expect(isSecondaryMuscleMatch(legacyLowerLegs, 'tibialis')).toBe(true)
-    expect(musclesOf(legacyLowerLegs)).toEqual({ calves: 0.8, tibialis: 0.2 })
+    expect(musclesOf(legacyLowerLegs)).toEqual({ calves: 1, tibialis: 0.4 })
 
     const legacyNeck = { id: 'c-neck', name: 'Old Shrug', bodyPart: 'neck' }
     expect(primaryMuscleOf(legacyNeck)).toBe('trapezius')

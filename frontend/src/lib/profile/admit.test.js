@@ -12,14 +12,14 @@ describe('normalizeState (admit)', () => {
   })
 
   it('maps a legacy showRir flag onto effort and drops the flag', () => {
-    const raw = { showRir: true, unit: 'lb', topW: { a: 100 }, asked: true, workouts: [{ id: 'w1' }] }
+    const raw = { showRir: true, unit: 'lb', topW: { a: 100 }, asked: true, workouts: [{ id: 'w1', entries: [] }] }
     const sealed = admit(raw)
     expect(sealed.effort).toBe('rir')
     expect(sealed.showRir).toBeUndefined()
     expect(sealed.unit).toBe('lb')
     expect(sealed.topW).toEqual({ a: 100 })
     expect(sealed.asked).toBe(true)
-    expect(sealed.workouts).toEqual([{ id: 'w1' }])
+    expect(sealed.workouts).toEqual([{ id: 'w1', entries: [] }])
     expect(raw.showRir).toBe(true)
   })
 

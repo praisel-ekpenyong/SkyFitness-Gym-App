@@ -200,12 +200,12 @@ pure helpers or move decision trees into domain reducers. Exception: a function
 already over 15 sits in `frontend/lint-baseline.json`, may not grow, and leaves
 the file when it is split. A disable comment is never the way out.
 
-**Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->39 functions in 27 files<!-- /ratchet --> are over the bar today. The worst is
+**Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->36 functions in 24 files<!-- /ratchet --> are over the bar today. The worst is
 `evaluateSetMilestone` in `lib/progression.js` (83, line 521), then
 `evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.js`
 (66) and `Home.jsx` (62). A function that size has branches no test reaches.
 **Runs:** oxlint `eslint/complexity` at error (`max: 15`, `variant: 'modified'`),
-tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->39 hits in 27 files<!-- /ratchet --> sit in
+tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->36 hits in 24 files<!-- /ratchet --> sit in
 `frontend/lint-baseline.json` and may only fall. `scripts/review/audit.mjs` is
 the one added after the issue's count.
 
@@ -248,10 +248,11 @@ async function to a slot that expects a `void` callback either (an event
 listener, `forEach`), because nothing there awaits or catches what it returns.
 Exception: none.
 
-**Why:** a floating promise drops its rejection, so a failed write never
-reaches the code that records it (`isMirrorFailing()` for the mobile file
-mirror). `nativeSave` in `platform/mobile.js` is not a hit: it rejects on a
-failed write and `nativeSink` awaits it.
+**Why:** a floating promise drops its rejection, so a failed write is lost
+with no caller left to see it; `writeToSink` in `platform/storage.js` catches
+the drain's write promise instead of letting it float. `nativeSave` in
+`platform/mobile.js` is not a hit: it rejects on a failed write and
+`nativeSink` awaits it.
 **Runs:** oxlint `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->11 hits in 7 files<!-- /ratchet -->) and
 `typescript/no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->), type-aware, at error
 (`frontend/tsconfig.json`, app code and `scripts/`). The old hits are in
@@ -585,7 +586,7 @@ without a keyboard path; the a11y hit list is the count.
 **Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->15 hits in 9 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
 **Runs:** oxlint `jsx-a11y/click-events-have-key-events`,
 `jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role` and
-`jsx-a11y/no-autofocus` (<!-- ratchet: lint-baseline.json#jsx-a11y/* -->50 hits in 20 files<!-- /ratchet -->), in
+`jsx-a11y/no-autofocus` (<!-- ratchet: lint-baseline.json#jsx-a11y/* -->49 hits in 19 files<!-- /ratchet -->), in
 `frontend/lint-baseline.json`.
 
 ### Sort a copy, never the state

@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
+import { within } from '@testing-library/react'
 import { FinishSummary } from './session.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
 import { useStore } from '../store/useStore.js'
@@ -64,15 +65,8 @@ describe('SessionMuscleDistribution Component', () => {
       ],
     }
 
-    const onSelect = vi.fn()
     await act(async () => {
-      root.render(
-        <SessionMuscleDistribution
-          workout={workout}
-          selectedMuscle={null}
-          onSelectMuscle={onSelect}
-        />
-      )
+      root.render(<SessionMuscleDistribution workout={workout} />)
     })
 
     const rows = container.querySelectorAll('.smd-row')
@@ -171,7 +165,29 @@ describe('SessionMuscleDistribution Component', () => {
     expect(tricepsRow?.textContent).toContain('0.4 assist (1 compound set)')
   })
 
-  it('toggles selection and highlights the selected row with .selected', async () => {
+  it('names a trained muscle by its effective sets and an untrained one as not trained', async () => {
+    const workout = {
+      id: 'w-labels',
+      entries: [
+        {
+          id: '0025',
+          sets: [{ weight: 100, r: 8, done: true }, { weight: 100, r: 8, done: true }],
+        },
+      ],
+    }
+
+    await act(async () => {
+      root.render(<SessionMuscleDistribution workout={workout} />)
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 100))
+    })
+
+    expect(within(container).getByRole('button', { name: 'Chest, 2.0 effective sets' })).toBeTruthy()
+    expect(within(container).getByRole('button', { name: 'Calves, not trained' })).toBeTruthy()
+  })
+
+  it('toggles selection on the row and shares it with the BodyMap', async () => {
     const workout = {
       id: 'w-1',
       entries: [
@@ -182,27 +198,30 @@ describe('SessionMuscleDistribution Component', () => {
       ],
     }
 
-    const onSelect = vi.fn()
     await act(async () => {
-      root.render(
-        <SessionMuscleDistribution
-          workout={workout}
-          selectedMuscle="chest"
-          onSelectMuscle={onSelect}
-        />
-      )
+      root.render(<SessionMuscleDistribution workout={workout} />)
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 100))
     })
 
     const rows = container.querySelectorAll('.smd-row')
-    expect(rows[0].classList.contains('selected')).toBe(true)
-    expect(rows[0].getAttribute('aria-pressed')).toBe('true')
-    expect(rows[1].classList.contains('selected')).toBe(false)
-    expect(rows[1].getAttribute('aria-pressed')).toBe('false')
+    const chestRow = Array.from(rows).find(r => r.textContent.includes('Chest'))
+    const chestOnMap = within(container).getByRole('button', { name: 'Chest, 1.0 effective sets' })
+    expect(chestRow?.getAttribute('aria-pressed')).toBe('false')
+    expect(chestOnMap.getAttribute('aria-pressed')).toBe('false')
 
     await act(async () => {
-      rows[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      chestRow?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(onSelect).toHaveBeenCalledWith('chest')
+    expect(chestRow?.getAttribute('aria-pressed')).toBe('true')
+    expect(chestOnMap.getAttribute('aria-pressed')).toBe('true')
+
+    await act(async () => {
+      chestOnMap.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    expect(chestRow?.getAttribute('aria-pressed')).toBe('false')
+    expect(chestOnMap.getAttribute('aria-pressed')).toBe('false')
   })
 
   it('limits to top 4 muscles by default and expands via accessible disclosure button when >4 muscles', async () => {
@@ -247,6 +266,36 @@ describe('SessionMuscleDistribution Component', () => {
       collapseBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
     expect(container.querySelectorAll('.smd-row').length).toBe(4)
+  })
+
+  it('shades the BodyMap and lists the rows from one distribution for a bodypart-only custom', async () => {
+    useStore.getState().update(s => {
+      s.customEx = [{ id: 'c-back', name: 'Old Pull', bodyPart: 'back', eq: 'custom', custom: true }]
+    })
+    const workout = {
+      entries: [{ id: 'c-back', sets: [{ done: true }, { done: true }] }],
+    }
+
+    await act(async () => {
+      root.render(<SessionMuscleDistribution workout={workout} />)
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 100))
+    })
+
+    expect(within(container).getByRole('button', { name: 'Lats, 2.0 effective sets' })).toBeTruthy()
+    expect(within(container).getByRole('button', { name: 'Upper back, 0.8 effective sets' })).toBeTruthy()
+    expect(within(container).getByRole('button', { name: 'Lower back, 0.8 effective sets' })).toBeTruthy()
+
+    const rows = within(container).getAllByRole('button').filter(b => !b.getAttribute('aria-label'))
+    expect(rows).toHaveLength(3)
+    const rowFor = name => rows.find(r => r.textContent.startsWith(name))
+    expect(rowFor('Lats')?.textContent).toContain('2 direct sets')
+    expect(rowFor('Lats')?.textContent).toContain('2 sets')
+    expect(rowFor('Upper back')?.textContent).toContain('0.8 assist (2 compound sets)')
+    expect(rowFor('Upper back')?.textContent).toContain('0.8 sets')
+    expect(rowFor('Lower back')?.textContent).toContain('0.8 assist (2 compound sets)')
+    expect(rowFor('Lower back')?.textContent).toContain('0.8 sets')
   })
 
   it('renders fallback notice when workout has zero completed work sets', async () => {
@@ -308,17 +357,12 @@ describe('FinishSummary with SessionMuscleDistribution', () => {
     await act(async () => {
       rows?.[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(rows?.[0].classList.contains('selected')).toBe(true)
+    expect(rows?.[0].getAttribute('aria-pressed')).toBe('true')
 
     await act(async () => {
       rows?.[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(rows?.[0].classList.contains('selected')).toBe(false)
-
-    const chestButton = container.querySelector('.bodymap [role="button"][aria-label*="Chest"]')
-    expect(chestButton?.getAttribute('aria-label')).toBe('Chest, 2.0 effective sets')
-    const calvesButton = container.querySelector('.bodymap [role="button"][aria-label*="Calves"]')
-    expect(calvesButton?.getAttribute('aria-label')).toBe('Calves, not trained')
+    expect(rows?.[0].getAttribute('aria-pressed')).toBe('false')
   })
 })
 
