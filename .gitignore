@@ -31,3 +31,7 @@ frontend/.impeccable/
 # Editor settings and local audit notes
 .vscode/
 docs/audits/
+
+# Mutation testing reports and scratch copies (npm run mutate:*)
+frontend/.stryker/
+frontend/.stryker-tmp*
