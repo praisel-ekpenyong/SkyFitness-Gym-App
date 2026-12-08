@@ -19,7 +19,11 @@ export function freshProfile() {
 /** @param {unknown} value @returns {boolean} */
 const nonEmptyString = value => typeof value === 'string' && value.length > 0
 
-/** @param {unknown} value @returns {boolean} */
+/**
+ * A row id: a non-empty string, or a finite number for a legacy custom-exercise id, which
+ * `custom-ids.js` keys the same way as its string form.
+ * @param {unknown} value @returns {boolean}
+ */
 const hasId = value => nonEmptyString(value) || (typeof value === 'number' && Number.isFinite(value))
 
 /** A Weigh-in: a dated row with a finite, positive weight. @param {unknown} row @returns {boolean} */
@@ -34,13 +38,13 @@ const isGoodCustomExercise = row => isRecord(row) && hasId(row.id) && nonEmptySt
 const isGoodFavorite = id => typeof id === 'string'
 
 /** @param {unknown} e @returns {e is Entry} */
-const isGoodWorkoutEntry = e => isRecord(e) && typeof e.id === 'string' && e.id.length > 0 && Array.isArray(e.sets)
+const isGoodWorkoutEntry = e => isRecord(e) && nonEmptyString(e.id) && Array.isArray(e.sets)
 /** @param {unknown} w @returns {w is Workout} */
 const isGoodWorkout = w => isRecord(w) && Array.isArray(w.entries)
 /** @param {unknown} e @returns {e is Target} */
-const isGoodRoutineEx = e => isRecord(e) && typeof e.id === 'string' && e.id.length > 0
+const isGoodRoutineEx = e => isRecord(e) && nonEmptyString(e.id)
 /** @param {unknown} r @returns {r is Routine} */
-const isGoodRoutine = r => isRecord(r) && typeof r.id === 'string' && r.id.length > 0 && Array.isArray(r.ex)
+const isGoodRoutine = r => isRecord(r) && nonEmptyString(r.id) && Array.isArray(r.ex)
 
 /**
  * One row predicate per collection. A malformed row is dropped silently, and a Week schedule or
