@@ -177,6 +177,58 @@ describe('the Body-weight log read in the Profile unit (ADR 0031)', () => {
   })
 })
 
+describe('the Body-weight log write rule: every write replaces the log array', () => {
+  it('reads a Weigh-in recorded after an earlier converting read, while another entry carries a foreign unit stamp', () => {
+    const S = { unit: 'lb', bodyweight: [{ date: '2026-01-01', weight: 80, unit: 'kg' }] }
+    expect(weighIns(S).map(b => b.date)).toEqual(['2026-01-01'])
+    recordWeighIn(S, { date: '2026-01-02', weight: 177 })
+    expect(weighIns(S)).toEqual([
+      { date: '2026-01-01', weight: 176.4, unit: 'lb' },
+      { date: '2026-01-02', weight: 177 },
+    ])
+  })
+
+  it('replaces the log array on a record write and returns the entry it stored', () => {
+    const log = [{ date: '2026-01-10', weight: 80 }]
+    const S = { unit: 'kg', bodyweight: log }
+    const written = recordWeighIn(S, { date: '2026-01-05', weight: 81, t: 2 })
+    expect(S.bodyweight).not.toBe(log)
+    expect(log).toEqual([{ date: '2026-01-10', weight: 80 }])
+    expect(S.bodyweight.map(b => b.date)).toEqual(['2026-01-05', '2026-01-10'])
+    expect(written).toBe(S.bodyweight[0])
+    expect(weighIns(S)).toBe(S.bodyweight)
+  })
+
+  it('replaces the log array on a same-day overwrite too', () => {
+    const log = [{ date: '2026-01-10', weight: 80, t: 1 }]
+    const S = { unit: 'lb', bodyweight: log }
+    recordWeighIn(S, { date: '2026-01-10', weight: 175 })
+    expect(S.bodyweight).not.toBe(log)
+    expect(log).toEqual([{ date: '2026-01-10', weight: 80, t: 1 }])
+    expect(S.bodyweight).toEqual([{ date: '2026-01-10', weight: 175, t: 1 }])
+  })
+
+  it('reads a merged Weigh-in after an earlier converting read, while another entry carries a foreign unit stamp', () => {
+    const S = { unit: 'lb', bodyweight: [{ date: '2026-01-01', weight: 80, unit: 'kg' }] }
+    expect(weighIns(S).map(b => b.date)).toEqual(['2026-01-01'])
+    mergeWeighIns(S, [{ date: '2026-01-02', weight: 177 }])
+    expect(weighIns(S).map(b => b.date)).toEqual(['2026-01-01', '2026-01-02'])
+  })
+
+  it('replaces the log array on a merge write and keeps the added and skipped counts', () => {
+    const log = [{ date: '2026-01-01', weight: 80, t: 1 }]
+    const S = { bodyweight: log }
+    const res = mergeWeighIns(S, [{ date: '2026-01-01', weight: 81, t: 2 }, { date: '2026-01-02', weight: 79, t: 3 }])
+    expect(res).toEqual({ added: 1, skipped: 1 })
+    expect(S.bodyweight).not.toBe(log)
+    expect(log).toEqual([{ date: '2026-01-01', weight: 80, t: 1 }])
+    expect(S.bodyweight).toEqual([
+      { date: '2026-01-01', weight: 80, t: 1 },
+      { date: '2026-01-02', weight: 79, t: 3 },
+    ])
+  })
+})
+
 describe('canonical-kg reading', () => {
   it('passes kg through and converts a pound profile', () => {
     expect(currentBodyweightKg({ unit: 'kg', bodyweight: [{ date: '2026-01-10', weight: 80 }] })).toBe(80)

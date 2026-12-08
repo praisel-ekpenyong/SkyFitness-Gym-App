@@ -13,14 +13,18 @@ const byDay = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
 /** @param {WeighIn} e @returns {WeighIn} */
 const stored = e => ({ date: e.date, weight: round1(e.weight), ...(e.t !== undefined ? { t: e.t } : {}) })
 
-/** @param {Profile} S @returns {WeighIn[]} */
-function writableLog(S) {
-  if (!Array.isArray(S.bodyweight)) S.bodyweight = []
-  return S.bodyweight
+/** @param {WeighIn} e @param {number} weight @param {number | undefined} t @returns {WeighIn} */
+function overwritten(e, weight, t) {
+  const next = { ...e, weight: round1(weight) }
+  delete next.unit
+  if (t !== undefined) next.t = t
+  return next
 }
 
 /**
- * Record one weigh-in (the sheet write rule: same day overwrites).
+ * Record one weigh-in (the sheet write rule: same day overwrites). Every write replaces
+ * `S.bodyweight` with a new sorted log array, so the converting read's identity-keyed memo cannot
+ * go stale.
  *
  * @param {Profile} S - Application state atom.
  * @param {{ date?: string, weight?: number, t?: number }} [entry] - Calendar date (`YYYY-MM-DD`), weight in profile unit, and optional ms timestamp.
@@ -28,16 +32,15 @@ function writableLog(S) {
  * @returns {WeighIn | undefined} The stored entry for the day.
  */
 export function recordWeighIn(S, { date = '', weight = 0, t } = {}, { overwrite = true } = {}) {
-  const log = writableLog(S)
+  const log = Array.isArray(S.bodyweight) ? S.bodyweight : []
   const ex = log.find(b => b.date === date)
-  if (ex) {
-    if (!overwrite) return ex
-    ex.weight = round1(weight)
-    delete ex.unit
-    if (t !== undefined) ex.t = t
-  } else log.push(stored({ date, weight, t }))
-  log.sort(byDay)
-  return log.find(b => b.date === date)
+  if (ex && !overwrite) return ex
+  const next = ex
+    ? log.map(b => (b === ex ? overwritten(ex, weight, t) : b))
+    : [...log, stored({ date, weight, t })]
+  next.sort(byDay)
+  S.bodyweight = next
+  return next.find(b => b.date === date)
 }
 
 /**
@@ -57,16 +60,19 @@ function freshByDay(log, entries) {
 }
 
 /**
- * Merge weigh-in entries into the Profile without overwriting existing days.
+ * Merge weigh-in entries into the Profile without overwriting existing days. Every write replaces
+ * `S.bodyweight` with a new sorted log array, so the converting read's identity-keyed memo cannot
+ * go stale.
  * @param {Profile} S
  * @param {WeighIn[]} [entries=[]]
  * @returns {{ added: number, skipped: number }}
  */
 export function mergeWeighIns(S, entries = []) {
-  const log = writableLog(S)
+  const log = Array.isArray(S.bodyweight) ? S.bodyweight : []
   const fresh = freshByDay(log, entries)
-  fresh.forEach(e => log.push(stored(e)))
-  log.sort(byDay)
+  const next = [...log, ...fresh.map(stored)]
+  next.sort(byDay)
+  S.bodyweight = next
   return { added: fresh.length, skipped: (entries || []).length - fresh.length }
 }
 
