@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { selectStatsOverview, selectExerciseStats } from '../lib/stats-selectors.js'
-import { fmtNum, fmtSigned, fmtVol } from '../lib/format.js'
+import { barWidth, fmtNum, fmtSigned, fmtVol } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
 import { catalogueOfProfile } from '../lib/catalogue.js'
@@ -64,28 +64,25 @@ function VolumeLegend() {
 const volumeVerdictLabel = verdict => t(VOLUME_VERDICTS[verdict]?.label || 'No volume range')
 
 function WeeklyVolume({ S, volume, sel, setSel, toggleSel }) {
-  const { muscles } = volume
+  const { muscles, scale } = volume
   const slugs = Object.keys(muscles)
   const ranged = slugs.filter(slug => muscles[slug].range)
   const countOnly = slugs.filter(slug => !muscles[slug].range)
   const levels = Object.fromEntries(slugs.map(slug => [slug, VOLUME_VERDICTS[muscles[slug].verdict]?.level || 0]))
-  const plannedOf = slug => muscles[slug].projected == null ? 0 : Math.max(0, muscles[slug].projected - muscles[slug].done)
-  const scale = Math.max(1, ...slugs.map(slug => Math.max(muscles[slug].done + plannedOf(slug), muscles[slug].range?.[1] || 0)))
   const setsText = slug => t('{0} sets', fmtNum(muscles[slug].done))
   const readingText = slug => {
-    const { done, projected, range } = muscles[slug]
+    const { done, projected, planned, range } = muscles[slug]
     const parts = [t('{0} done', fmtNum(done))]
-    if (projected != null) parts.push(t('{0} planned', fmtNum(plannedOf(slug))))
+    if (projected != null) parts.push(t('{0} planned', fmtNum(planned)))
     if (range) parts.push(t('{0} to {1}', range[0], range[1]))
     return parts.join(', ')
   }
-  const pct = value => Math.round(Math.min(1, value / scale) * 100) + '%'
   const row = slug => <div key={slug} className="mrow">
     <div className="grow">
       <div className="nm">{muscleName(slug)}{muscles[slug].edited && <> <span className="tag">{t('edited')}</span></>}</div>
       <div className="smd-sub muted small">{readingText(slug)}</div>
     </div>
-    <span className="bar split"><i style={{ width: pct(muscles[slug].done) }} /><i className="quiet" style={{ width: pct(plannedOf(slug)) }} /></span>
+    <span className="bar split"><i style={{ width: barWidth(muscles[slug].done, scale) }} /><i className="quiet" style={{ width: barWidth(muscles[slug].planned, scale) }} /></span>
   </div>
   return <>
     <div className="card-head">
@@ -118,7 +115,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
   const [sel, setSel] = useState(null)
   const [showAll, setShowAll] = useState(false)
   const { load, rated, hardActive: on, worked, missed, max, count } = overview.muscles
-  const top = showAll ? worked : (overview?.muscles?.top || worked.slice(0, 5))
+  const top = showAll ? worked : overview.muscles.top
   const fatigue = overview.fatigue.values
   const strength = overview.strength.values
   const { detrained, weeks } = overview.strength
@@ -126,7 +123,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
   const strengthHint = slug => weeks[slug] == null ? t('not trained') : t('Weeks since training: {0}', weeks[slug])
   const toggleSel = m => setSel(s => (s === m ? null : m))
 
-  return <div className="card">
+  return <section className="card" aria-label={t('Muscles')}>
     <Segmented className="seg-range" label={t('Muscle view')} value={view} onChange={setView}
       options={[{ value: 'balance', label: t('Balance') }, { value: 'fatigue', label: t('Fatigue') }, { value: 'strength', label: t('Strength') }, { value: 'volume', label: t('Volume') }]} />
     {view === 'balance' ? <>
@@ -158,7 +155,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
         </div>}
         {!sel && top.map(m => <div key={m} className="mrow">
           <span className="nm">{muscleName(m)}</span>
-          <span className="bar"><i style={{ width: Math.round(load[m] / max * 100) + '%' }} /></span>
+          <span className="bar"><i style={{ width: barWidth(load[m], max) }} /></span>
           <span className="v">{t('{0} sets', fmtNum(load[m]))}</span>
         </div>)}
         {!sel && worked.length > 5 && (
@@ -188,7 +185,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
             </span>
           ))}</div>
         </div>}
-        {!missed.length && worked.length > 0 &&
+        {!missed.length &&
           <div className="muted small note">{on
             ? t('Every muscle group got at least one hard set in this period.')
             : t('Every muscle group got some work in this period.')}</div>}
@@ -208,7 +205,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
       </div>}
     </> : <>
       <BodyMap className="tappable hm-strength" load={strength} thresholds={STRENGTH_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel}
-        getA11yLabel={slug => t('{0}, {1}', muscleName(slug), `${Math.round((strength[slug] ?? 1) * 100)}%`)} />
+        getA11yLabel={slug => t('{0}, {1}', muscleName(slug), barWidth(strength[slug] ?? 1, 1))} />
       <StrengthLegend />
       <div className="muted small note">{t('Strength shows retained muscle strength. Train again to reset it.')}</div>
       {sel && <>
@@ -235,7 +232,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
       </>}
       {!sel && <div className="muted small note">{t('Tap a muscle to see its exercises.')}</div>}
       {detrained.map(slug => {
-        const retained = Math.round(strength[slug] * 100) + '%'
+        const retained = barWidth(strength[slug], 1)
         return <div key={slug} className="mrow">
           <span className="nm">{muscleName(slug)}</span>
           <span className="bar"><i style={{ width: retained }} /></span>
@@ -243,7 +240,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
         </div>
       })}
     </>}
-  </div>
+  </section>
 }
 
 
@@ -253,7 +250,7 @@ function StrengthLiftRow({ lift, unit }) {
   const shownLevel = lift.current ?? lift.peak
   const filled = levelStepOf(shownLevel?.level)
   const head = w.currentLevel ?? w.untrained ?? (peak ? '' : w.lapsed ?? '')
-  return <div className={'strength-lift' + (trainedLately ? '' : ' dim')}>
+  return <article className={'strength-lift' + (trainedLately ? '' : ' dim')} aria-label={t(lift.name)}>
     <div className="sl-head">
       <span className="nm">{t(lift.name)}</span>
       <span className="sl-level">{head}</span>
@@ -267,7 +264,7 @@ function StrengthLiftRow({ lift, unit }) {
       {w.peak && <span>{w.peak}</span>}
       {w.next && <span>{w.next}</span>}
     </div>
-  </div>
+  </article>
 }
 
 function StrengthLevelsCard({ S, overview }) {
@@ -300,12 +297,13 @@ function EffortCard({ overview, win, setWin }) {
   const kind = overview.scale
   const hd = overview.scaleName
   const sum = overview.effort
-  const pts = (sum?.weeks || []).map(w => ({ ...w, note: t('{0} sets', fmtNum(w.sets)) }))
+  const pts = sum ? sum.weeks.map(w => ({ ...w, note: t('{0} sets', fmtNum(w.sets)) })) : []
   const binLabel = b => b.tail ? (kind === 'rpe' ? '≤ ' + fmtNum(b.value) : fmtNum(b.value) + '+') : fmtNum(b.value)
 
-  return <div className="card">
+  const headingId = useId()
+  return <section className="card" aria-labelledby={headingId}>
     <div className="card-head">
-      <h2>{t('Effort')} <span className="card-sub">· {t('how close to failure')}</span></h2>
+      <h2 id={headingId}>{t('Effort')} <span className="card-sub">· {t('how close to failure')}</span></h2>
     </div>
     <Segmented className="seg-range" label={t('Time window')} value={win} onChange={setWin}
       options={[{ value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
@@ -339,7 +337,7 @@ function EffortCard({ overview, win, setWin }) {
         {t('Most working sets belong close to failure without living there — half at the floor and half at the top average out to a healthy-looking middle.')}
       </div>
     </>}
-  </div>
+  </section>
 }
 
 export default function Stats() {
@@ -445,7 +443,7 @@ export default function Stats() {
             <span className="fig ex-headline-v">{fmtNum(headline)}<span className="u"> {headlineUnit}</span></span>
             <span className="dim small">{onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : t('Best set weight per workout')}</span>
           </div>}
-          {exercise?.strength && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
+          {exercise.strength && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
           {exOpts.length > 1 && <Segmented className="seg-range" label={t('Exercise metric')} value={onEff ? 'effort' : onE1 ? 'e1rm' : 'top'} onChange={setExMetric} options={exOpts} />}
           <div className="chart">
             {onEff

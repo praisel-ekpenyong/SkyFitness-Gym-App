@@ -221,9 +221,11 @@ function weeklyVolumeOf(S, today, muscleLookup, catalogue) {
     const done = round1(raw[slug] || 0)
     const projected = planned ? round1((raw[slug] || 0) + (planned[slug] || 0)) : null
     const { range, edited } = volumeRangeOf(S, slug)
-    return [slug, { done, projected, range, verdict: verdictOf(projected ?? done, range, slug), edited }]
+    const plannedSets = projected == null ? 0 : round1(projected - done)
+    return [slug, { done, projected, planned: plannedSets, range, verdict: verdictOf(projected ?? done, range, slug), edited }]
   }))
-  return { week, muscles }
+  const scale = Math.max(1, ...Object.values(muscles).map(m => Math.max(m.projected ?? m.done, m.range?.[1] ?? 0)))
+  return { week, muscles, scale }
 }
 
 /**
