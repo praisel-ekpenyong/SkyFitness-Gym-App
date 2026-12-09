@@ -1,5 +1,5 @@
 import { catalogueOfProfile } from './catalogue.js'
-import { repStep, isBodyweight } from './set-row.js'
+import { repStep } from './set-row.js'
 import {
   plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
   workSets, doneWorkSets,
@@ -60,7 +60,7 @@ const judgement = (prescription, facts = {}) => ({ prescription, step: facts.ste
  * @returns {boolean}
  */
 function policyAllowed(mode, policy) {
-  return POLICIES_FOR[mode]?.includes(policy) ?? false
+  return POLICIES_FOR[mode].includes(policy)
 }
 const DELOAD_FACTOR = 0.9
 
@@ -78,12 +78,6 @@ export function defaultIncrement(exId, unit, catalogue) {
 }
 const DEFAULT_SEC_INCREMENT = 5
 
-/**
- * @param {number} v
- * @returns {number}
- */
-const clampTimeSec = v => (v > 0 ? v : MIN_TIME_SEC)
-
 export const MAX_BW_SETS = 6
 /**
  * @param {Partial<Target> | null | undefined} cfg
@@ -92,7 +86,7 @@ export const MAX_BW_SETS = 6
  * @returns {ProgressionPolicy}
  */
 export function policyFor(cfg, routine, mode) {
-  const pick = (cfg && cfg.prog) || (routine && routine.prog) || (mode === 'reps' ? 'linear' : 'off')
+  const pick = (cfg && cfg.prog) || (routine && routine.prog) || 'linear'
   return policyAllowed(mode, pick) ? pick : 'off'
 }
 
@@ -106,10 +100,7 @@ const round2 = v => Math.round(v * 100) / 100
  * @param {number} step
  * @returns {number}
  */
-function snap(v, step) {
-  if (!(step > 0)) return round1(v)
-  return round1(Math.round(v / step) * step)
-}
+const snap = (v, step) => round1(Math.round(v / step) * step)
 /**
  * @param {number} cur
  * @param {number} step
@@ -158,10 +149,8 @@ function deloadIfStalled(cur, step, noProgress, deloadAt) {
  * @param {number | undefined} fallback
  * @returns {number}
  */
-const loadOf = (reading, fallback) => {
-  const w = reading.weight ?? reading.prescriptionRecord?.weight ?? reading.target?.weight
-  return typeof w === 'number' && Number.isFinite(w) ? w : (typeof fallback === 'number' && Number.isFinite(fallback) ? fallback : 0)
-}
+const loadOf = (reading, fallback) =>
+  reading.weight ?? reading.prescriptionRecord?.weight ?? reading.target?.weight ?? fallback ?? 0
 
 /**
  * @param {WorkoutReading[]} readings
@@ -180,7 +169,6 @@ function afterLastDeload(readings) {
  * @returns {number}
  */
 function runStart(readings, valueOf) {
-  if (!readings.length) return 0
   const value = valueOf(readings[readings.length - 1])
   let start = readings.length - 1
   while (start > 0 && valueOf(readings[start - 1]) === value) start--
@@ -245,7 +233,7 @@ function doubleNoProgress(readings, start, range) {
 function timeAim(reading, cfg, inc) {
   const working = workoutSeconds(reading, cfg)
   const weak = weakestPerformed(reading)
-  return clampTimeSec(weak > 0 ? Math.min(working, weak + inc) : working)
+  return weak > 0 ? Math.min(working, weak + inc) : working
 }
 
 /**
@@ -256,7 +244,7 @@ function timeAim(reading, cfg, inc) {
 function timeHit(reading, cfg) {
   const working = workoutSeconds(reading, cfg)
   const held = reading.held || []
-  return reading.top > 0 && !!reading.allPlannedLogged && held.length > 0 && held.every(h => h >= working)
+  return reading.top > 0 && !!reading.allPlannedLogged && held.every(h => h >= working)
 }
 
 /**
@@ -269,7 +257,7 @@ function timeHit(reading, cfg) {
 function timeNoProgress(readings, start, cfg, inc) {
   return noProgressSince(readings, start, (s, prev) => {
     const aim = timeAim(prev, cfg, inc)
-    return s.allPlannedLogged && s.weakest > 0 && s.weakest >= aim
+    return s.allPlannedLogged && s.weakest >= aim
   })
 }
 /**
@@ -310,7 +298,7 @@ function timePrescription({ policy, cfg, inc, readings, last, deloadAt }) {
     const sec = round1(base + inc)
     return judgement({ policy, kind: 'up', sec, why: ['Held every set for the full time — target up by {0}s.', inc] }, { step: round1(sec - base) })
   }
-  const prev = readings.length >= 2 ? readings[readings.length - 2] : null
+  const prev = readings[readings.length - 2]
   /** @param {number} sec */
   const progressTo = sec => (prev ? Math.max(0, sec - timeAim(prev, cfg, inc)) : 0)
   const start = runStart(readings, s => workoutSeconds(s, cfg))
@@ -319,7 +307,7 @@ function timePrescription({ policy, cfg, inc, readings, last, deloadAt }) {
   const base = weak > 0 ? weak : workoutSeconds(last, cfg)
   const stalled = deloadIfStalled(base, 5, noProgress, deloadAt)
   if (stalled?.tag === 'hold') {
-    const sec = Math.max(MIN_TIME_SEC, clampTimeSec(base))
+    const sec = Math.max(MIN_TIME_SEC, base)
     return judgement({ policy, kind: 'hold', sec, why: ['Already at the shortest hold — same target again.'] }, { progress: progressTo(sec) })
   }
   if (stalled?.tag === 'deload') {
@@ -403,7 +391,7 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
   const noProgress = doubleNoProgress(readings, start, range)
   if (!drop && noProgress < deloadAt) {
     const aim = aimUp(range, last.weakest)
-    const prev = readings.length >= 2 ? readings[readings.length - 2] : null
+    const prev = readings[readings.length - 2]
     const progress = prev && load(prev) === load(last) ? Math.max(0, aim - aimUp(range, prev.weakest)) : 0
     return judgement({ policy, kind: 'hold', weight: w, reps: aim, why: ['Same weight — aim for {0} reps this time.', aim] }, { progress })
   }
@@ -438,13 +426,11 @@ function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, 
     return judgement({ policy, kind: 'up', weight, why: ['Every rep last time — {0} {1} more.', inc, unit] }, { step: round1(weight - w) })
   }
   if (stalls >= deloadAt) {
-    const stalled = deloadIfStalled(w, inc, stalls, deloadAt)
-    if (!stalled || stalled.tag === 'hold') {
+    const stalled = reduceLoad(w, inc)
+    if (stalled.tag === 'hold') {
       return judgement({ policy, kind: 'hold', weight: w, why: ['Already at the minimum load — same weight again.'] })
     }
-    return judgement({ policy, kind: 'deload', weight: stalled.at, why: stalls > 1
-      ? ['Missed reps {0} Workouts running — reset to {1} {2} and work back up.', stalls, stalled.at, unit]
-      : ['Missed reps — reset to {0} {1} and work back up.', stalled.at, unit] })
+    return judgement({ policy, kind: 'deload', weight: stalled.at, why: ['Missed reps {0} Workouts running — reset to {1} {2} and work back up.', stalls, stalled.at, unit] })
   }
   return judgement({ policy, kind: 'hold', weight: w, why: ['Missed reps last time — same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] })
 }
@@ -453,10 +439,10 @@ function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, 
  * @param {{ policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }} args
  * @returns {Judgement}
  */
-function greyskullPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w }) {
+function greyskullPrescription({ policy, inc, unit, readings, last, w }) {
   const stalls = stallCount(readings)
   if (last.hit) {
-    const dbl = last.top > 0 && (last.amrap ?? 0) >= last.top * 2
+    const dbl = (last.amrap ?? 0) >= last.top * 2
     const step = dbl ? inc * 2 : inc
     const weight = round1(w + step)
     return judgement({
@@ -466,16 +452,13 @@ function greyskullPrescription({ policy, inc, unit, cfg, readings, last, deloadA
         : ['Every rep last time — {0} {1} more.', step, unit]
     }, { step: round1(weight - w) })
   }
-  if (stalls >= deloadAt) {
-    const stalled = deloadIfStalled(w, inc, stalls, deloadAt)
-    if (!stalled || stalled.tag === 'hold') {
-      return judgement({ policy, kind: 'hold', weight: w, why: ['Already at the minimum load — same weight again.'] })
-    }
-    return judgement({ policy, kind: 'deload', weight: stalled.at, why: stalls > 1
-      ? ['Missed reps {0} Workouts running — reset to {1} {2} and work back up.', stalls, stalled.at, unit]
-      : ['Missed reps — reset to {0} {1} and work back up.', stalled.at, unit] })
+  const stalled = reduceLoad(w, inc)
+  if (stalled.tag === 'hold') {
+    return judgement({ policy, kind: 'hold', weight: w, why: ['Already at the minimum load — same weight again.'] })
   }
-  return judgement({ policy, kind: 'hold', weight: w, why: ['Missed reps last time — same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] })
+  return judgement({ policy, kind: 'deload', weight: stalled.at, why: stalls > 1
+    ? ['Missed reps {0} Workouts running — reset to {1} {2} and work back up.', stalls, stalled.at, unit]
+    : ['Missed reps — reset to {0} {1} and work back up.', stalled.at, unit] })
 }
 
 /**
@@ -495,7 +478,7 @@ export function judgeNextPrescription(S, cfg, routine, at) {
   const inc = positive(cfg.inc) ?? (mode === 'time' ? DEFAULT_SEC_INCREMENT : defaultIncrement(cfg.id ?? '', unit, catalogue))
 
   const readings = cfg.id
-    ? streamOf(S, { target: cfg, routineId: routine?.id ?? null, at }).workouts.map(workout => workout.reading)
+    ? streamOf(S, { target: cfg, at }).workouts.map(workout => workout.reading)
     : []
   const last = readings[readings.length - 1]
   if (!last) {
@@ -505,7 +488,7 @@ export function judgeNextPrescription(S, cfg, routine, at) {
   }
 
   const deloadAt = spec.deloadAfter ?? 3
-  const w = mode === 'time' ? 0 : workingLoad(last, cfg)
+  const w = workingLoad(last, cfg)
   if (mode !== 'time' && w <= 0) return loadlessPrescription({ policy, cfg, last })
   return spec.judge({ policy, inc, unit, cfg, readings, last, deloadAt, w })
 }
@@ -537,12 +520,10 @@ export function applyPrescription(sets, p) {
     return o
   })
   const workRows = out.filter(isWorkSet)
-  if (p.sets != null && p.sets > workRows.length) {
-    if (!workRows.length) return out
-    const seed = workRows[workRows.length - 1]
-    const seedMode = loggedMode(seed)
-    while (out.filter(isWorkSet).length < p.sets) out.push(makeRow(seedMode, {}, { prev: seed }))
-  }
+  const seed = workRows[workRows.length - 1]
+  if (!seed) return out
+  const seedMode = loggedMode(seed)
+  while (out.filter(isWorkSet).length < (p.sets ?? 0)) out.push(makeRow(seedMode, {}, { prev: seed }))
   return out
 }
 
@@ -645,7 +626,7 @@ function timeMilestone({ setRow, workIdx, plannedCount, prescribed, verdict }) {
   const sec = Number(setRow.sec) || 0
   if (workIdx === plannedCount - 1) {
     const { prescription: p, progress, step } = verdict
-    if (p.kind === 'up' && p.sec != null) {
+    if (p.kind === 'up') {
       return {
         kind: 'unlocked',
         label: t('All sets hit! {0}s unlocked next session', fmtSigned(step)),
@@ -677,7 +658,7 @@ function doubleMilestone(ctx) {
   const reps = repCount(ctx)
   if (reps === null) return null
   const { workIdx, plannedCount, targetReps, verdict } = ctx
-  if (workIdx >= 0 && workIdx < plannedCount - 1 && reps >= targetReps) {
+  if (workIdx < plannedCount - 1 && reps >= targetReps) {
     return repHitCue(reps, targetReps, t('{0}/{1} reps · On track', reps, targetReps))
   }
   if (workIdx === plannedCount - 1) {
@@ -692,10 +673,8 @@ function doubleMilestone(ctx) {
         targetReps
       }
     }
-    if (reps >= targetReps) return repHitCue(reps, targetReps)
   }
-  if (workIdx >= plannedCount && reps >= targetReps) return repHitCue(reps, targetReps)
-  return null
+  return reps >= targetReps ? repHitCue(reps, targetReps) : null
 }
 
 /** @param {MilestoneContext} ctx */
@@ -705,9 +684,9 @@ function greyskullMilestone(ctx) {
   const { workIdx, plannedCount, targetReps, verdict } = ctx
   if (workIdx === plannedCount - 1) {
     const p = verdict.prescription
-    if (p.kind === 'up' && Number(p.weight) > 0 && reps >= targetReps) {
+    if (p.kind === 'up' && reps >= targetReps) {
       const bonus = reps - targetReps
-      if (bonus > 0) {
+      if (Number(p.weight) > 0 && bonus > 0) {
         return {
           kind: 'bonus',
           label: t('AMRAP {0} · {1} {2} unlocked next session', fmtSigned(bonus), fmtSigned(verdict.step), verdict.unit),
@@ -720,7 +699,6 @@ function greyskullMilestone(ctx) {
       }
       return unlockedCue(verdict, { reps, targetReps })
     }
-    if (p.kind === 'up' && reps >= targetReps) return unlockedCue(verdict, { reps, targetReps })
     if (reps >= targetReps && verdict.judged.hit) return repHitCue(reps, targetReps)
     return null
   }
@@ -732,32 +710,13 @@ function greyskullMilestone(ctx) {
  * @returns {string}
  */
 function repUpSummaryText({ p, unit, oldWeight, isLoadless }) {
-  if (!isLoadless && p.weight != null && p.weight > 0) {
-    const delta = Math.round((p.weight - oldWeight) * 10) / 10
-    const deltaStr = delta > 0 ? ` (${fmtSigned(delta)} ${unit})` : ''
-    return `${fmtNum(oldWeight)} ${unit} → ${fmtNum(p.weight)} ${unit}${deltaStr}`
+  if (!isLoadless) {
+    const weight = Number(p.weight)
+    const delta = Math.round((weight - oldWeight) * 10) / 10
+    return `${fmtNum(oldWeight)} ${unit} → ${fmtNum(weight)} ${unit} (${fmtSigned(delta)} ${unit})`
   }
   if (p.sets != null) return t('{0} sets ({1} set)', p.sets, fmtSigned(1))
-  if (p.reps != null) return t('Aim for {0} reps', p.reps)
-  return t('Progress earned')
-}
-
-/**
- * @param {Prescription} p
- * @returns {string}
- */
-function baseSummaryText(p) {
-  return p.kind === 'first' ? t('First session baseline') : t('Targets stay where you set them')
-}
-
-/**
- * @param {SummaryContext} ctx
- * @returns {string}
- */
-function commonSummaryText({ p, unit, oldWeight }) {
-  if (p.kind === 'deload') return t('Deload to reset and rebuild')
-  if (p.kind === 'hold') return t('Hold at {0} {1} to solidify volume', fmtNum(p.weight ?? oldWeight), unit)
-  return baseSummaryText(p)
+  return t('Aim for {0} reps', p.reps)
 }
 
 /**
@@ -765,13 +724,11 @@ function commonSummaryText({ p, unit, oldWeight }) {
  * @returns {string}
  */
 function repSummaryText(ctx) {
-  const { p, unit, oldWeight, isLoadless } = ctx
+  const { p, unit } = ctx
   if (p.kind === 'up') return repUpSummaryText(ctx)
-  if (p.kind === 'deload' && p.weight != null) return t('Deload to {0} {1}', fmtNum(p.weight), unit)
-  if (p.kind === 'hold' && (isLoadless || oldWeight <= 0) && p.reps != null) {
-    return t('Hold at {0} reps to solidify volume', p.reps)
-  }
-  return commonSummaryText(ctx)
+  if (p.kind === 'deload') return t('Deload to {0} {1}', fmtNum(Number(p.weight)), unit)
+  if (p.reps != null) return t('Hold at {0} reps to solidify volume', p.reps)
+  return t('Hold at {0} {1} to solidify volume', fmtNum(Number(p.weight)), unit)
 }
 
 /**
@@ -779,39 +736,26 @@ function repSummaryText(ctx) {
  * @returns {string}
  */
 function doubleSummaryText(ctx) {
-  const { p, unit, oldWeight, isLoadless } = ctx
-  if (p.kind === 'deload' && p.reps != null) {
-    return t('Deload to {0} {1}, back to {2} reps', fmtNum(Number(p.weight) || 0), unit, p.reps)
-  }
-  if (p.kind === 'down') {
-    return t('Drop {0} {1}, back to {2} reps', Number(p.by) || 0, unit, Number(p.reps) || 0)
-  }
-  if (p.kind === 'hold' && p.reps != null) {
-    const wVal = p.weight ?? oldWeight
-    if (wVal > 0 && !isLoadless) return t('Aim for {0} reps at {1} {2}', p.reps, fmtNum(wVal), unit)
-    return t('Aim for {0} reps', p.reps)
-  }
-  return repSummaryText(ctx)
+  const { p, unit, isLoadless } = ctx
+  if (p.kind === 'deload') return t('Deload to {0} {1}, back to {2} reps', fmtNum(Number(p.weight)), unit, p.reps)
+  if (p.kind === 'down') return t('Drop {0} {1}, back to {2} reps', p.by, unit, p.reps)
+  if (p.kind !== 'hold') return repUpSummaryText(ctx)
+  return isLoadless ? t('Aim for {0} reps', p.reps) : t('Aim for {0} reps at {1} {2}', p.reps, fmtNum(Number(p.weight)), unit)
 }
 
 /**
  * @param {SummaryContext} ctx
  * @returns {string}
  */
-function timeSummaryText(ctx) {
-  const { p, entry } = ctx
+function timeSummaryText({ p, entry }) {
   if (p.kind === 'up') {
-    if (p.sec != null) {
-      const oldSec = entry.target?.sec || 0
-      const deltaSec = p.sec - oldSec
-      const deltaStr = deltaSec > 0 ? ` (${fmtSigned(deltaSec)}s)` : ''
-      return `${oldSec}s → ${p.sec}s${deltaStr}`
-    }
-    return t('Progress earned')
+    const oldSec = entry.target?.sec || 0
+    const deltaSec = Number(p.sec) - oldSec
+    const deltaStr = deltaSec > 0 ? ` (${fmtSigned(deltaSec)}s)` : ''
+    return `${oldSec}s → ${p.sec}s${deltaStr}`
   }
-  if (p.kind === 'deload' && p.sec != null) return t('Deload to {0}s', p.sec)
-  if (p.kind === 'hold' && p.sec != null) return t('Hold at {0}s to solidify volume', p.sec)
-  return commonSummaryText(ctx)
+  if (p.kind === 'deload') return t('Deload to {0}s', p.sec)
+  return t('Hold at {0}s to solidify volume', p.sec)
 }
 
 /** @type {{ off: PolicySpec & { judge: () => Judgement }, linear: PolicySpec, greyskull: PolicySpec, double: PolicySpec, time: PolicySpec }} */
@@ -820,7 +764,7 @@ const POLICIES = {
     modes: ['reps', 'time', 'cardio'],
     judge: () => judgement({ policy: 'off', kind: 'off' }),
     milestone: () => null,
-    summaryText: ({ p }) => baseSummaryText(p),
+    summaryText: () => t('Targets stay where you set them'),
   },
   linear: {
     modes: ['reps'],
@@ -885,19 +829,13 @@ export function policyHasRepRange(policy) {
  * @returns {{ kind: string, label: string, reps?: number, targetReps?: number, sec?: number, targetSec?: number, step?: number, bonusReps?: number, inc?: number, unit?: Unit } | null}
  */
 export function evaluateSetMilestone(entry, setIdx, context = {}) {
-  if (!entry || typeof entry !== 'object' || !Array.isArray(entry.sets)) return null
-  if (setIdx == null || setIdx < 0 || setIdx >= entry.sets.length) return null
-
+  if (!Array.isArray(entry?.sets)) return null
   const setRow = entry.sets[setIdx]
-  if (!setRow || typeof setRow !== 'object') return null
-
   if (!isPerformed(setRow) || isWarmupRow(setRow)) return null
 
-  const verdict = context?.reading
+  const verdict = context.reading
   if (!verdict) throw new TypeError('evaluateSetMilestone requires a Prospective Prescription reading')
-  const policy = verdict.prescription.policy
-  const spec = POLICIES[policy]
-  if (!spec) return null
+  const spec = POLICIES[verdict.prescription.policy]
 
   const target = entry.target || {}
   const workRows = entry.sets.filter(isWorkSet)
@@ -915,30 +853,20 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
  * @param {Entry} entry
  * @param {Partial<Profile> | null | undefined} state
  * @param {ProspectiveReadingLike} reading
- * @returns {ProgressionDescriptor | null}
+ * @returns {ProgressionDescriptor}
  */
 function evaluateWorkoutProgression(entry, state, reading) {
-  if (!entry || doneWorkSets(entry).length <= 0) return null
   if (!reading) throw new TypeError('evaluateWorkoutProgression requires a Prospective Prescription reading')
 
-  const { prescription: p, cfg, unit, judged } = reading
-  const routineId = reading.routineId
-  const routine = (routineId ? state?.routines?.find(r => r.id === routineId) : null) || null
-  const catalogue = catalogueOfProfile(state)
-  const exName = catalogue.name({ id: entry.id })
-  const policy = p.policy || policyFor(cfg, routine, plannedMode(cfg, catalogue))
-
-  const oldWeight = judged.weight ?? entry.target?.weight ?? 0
-  const isLoadless = (p.weight === 0) || (oldWeight <= 0 && isBodyweight(cfg, catalogue)) || (p.weight == null && isBodyweight(cfg, catalogue))
-
-  const spec = POLICIES[policy] || POLICIES.off
-  const text = spec.summaryText({ p, entry, unit, oldWeight, isLoadless })
-  const label = text
+  const { prescription: p, unit, judged } = reading
+  const policy = p.policy
+  const oldWeight = judged.weight ?? 0
+  const text = POLICIES[policy].summaryText({ p, entry, unit, oldWeight, isLoadless: p.weight === 0 })
 
   return {
     id: entry.id,
     date: reading.date ?? null,
-    exName,
+    exName: catalogueOfProfile(state).name({ id: entry.id }),
     policy,
     kind: p.kind,
     weight: p.weight,
@@ -946,7 +874,7 @@ function evaluateWorkoutProgression(entry, state, reading) {
     sec: p.sec,
     sets: p.sets,
     why: p.why,
-    label,
+    label: text,
     text,
   }
 }
@@ -965,8 +893,7 @@ export function workoutProgressionItems(workout, state, items) {
   const summary = []
   workout.entries.forEach((entry, i) => {
     if (doneWorkSets(entry).length <= 0) return
-    const item = evaluateWorkoutProgression(entry, state, items[i])
-    if (item) summary.push({ ...item, entryIdx: i })
+    summary.push({ ...evaluateWorkoutProgression(entry, state, items[i]), entryIdx: i })
   })
   return summary
 }
