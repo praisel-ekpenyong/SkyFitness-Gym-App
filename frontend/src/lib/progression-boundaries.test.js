@@ -236,6 +236,12 @@ describe('Milestone cue boundaries', () => {
   it('greyskull: a last set exactly at the target unlocks the load', () => {
     expect(cue({ id: '0025', target: gs, sets: [r(5, 60), r(5, 60), r(5, 60)] }, 2)).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
   })
+  it('greyskull: a last set at the target after a missed set has no cue', () => {
+    expect(cue({ id: '0025', target: gs, sets: [r(5, 60), r(4, 60), r(5, 60)] }, 2)).toBeNull()
+  })
+  it('greyskull: an unlocking last set carries its reps and the target', () => {
+    expect(cue({ id: '0025', target: gs, sets: [r(5, 60), r(5, 60), r(5, 60)] }, 2)).toMatchObject({ reps: 5, targetReps: 5 })
+  })
   it('greyskull: reps over the target on the last set are an AMRAP bonus', () => {
     expect(cue({ id: '0025', target: gs, sets: [r(5, 60), r(5, 60), r(8, 60)] }, 2)).toMatchObject({ kind: 'bonus', bonusReps: 3 })
   })
@@ -502,6 +508,13 @@ describe('Progression summary edges', () => {
   }
   const TT = { id: LIFT, mode: 'time', sets: 2, sec: 45, prog: 'time' }
 
+  it('names the exercise the summary is for', () => {
+    expect(summaryOf({ id: LIFT, target: TT, sets: holds(50) }).exName).toBe(EXDB.find(e => e.id === LIFT).name)
+  })
+  it('rep: a weight increase shows its gain', () => {
+    const entry = { id: LIFT, target: { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear' }, sets: reps(60, 5) }
+    expect(summaryOf(entry).text).toBe('60 kg → 62.5 kg (+2.5 kg)')
+  })
   it('dates the summary by its session', () => {
     expect(summaryOf({ id: LIFT, target: TT, sets: holds(50) }).date).toBe('2026-02-01')
   })

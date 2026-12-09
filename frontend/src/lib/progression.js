@@ -86,7 +86,7 @@ export const MAX_BW_SETS = 6
  * @returns {ProgressionPolicy}
  */
 export function policyFor(cfg, routine, mode) {
-  const pick = (cfg && cfg.prog) || (routine && routine.prog) || (mode === 'reps' ? 'linear' : 'off')
+  const pick = (cfg && cfg.prog) || (routine && routine.prog) || 'linear'
   return policyAllowed(mode, pick) ? pick : 'off'
 }
 
@@ -713,12 +713,10 @@ function repUpSummaryText({ p, unit, oldWeight, isLoadless }) {
   if (!isLoadless) {
     const weight = Number(p.weight)
     const delta = Math.round((weight - oldWeight) * 10) / 10
-    const deltaStr = delta > 0 ? ` (${fmtSigned(delta)} ${unit})` : ''
-    return `${fmtNum(oldWeight)} ${unit} → ${fmtNum(weight)} ${unit}${deltaStr}`
+    return `${fmtNum(oldWeight)} ${unit} → ${fmtNum(weight)} ${unit} (${fmtSigned(delta)} ${unit})`
   }
   if (p.sets != null) return t('{0} sets ({1} set)', p.sets, fmtSigned(1))
-  if (p.reps != null) return t('Aim for {0} reps', p.reps)
-  return t('Progress earned')
+  return t('Aim for {0} reps', p.reps)
 }
 
 /**

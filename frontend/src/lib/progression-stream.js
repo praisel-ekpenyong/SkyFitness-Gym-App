@@ -478,14 +478,12 @@ export function streamOf(S, { target, at }) {
   const unit = profileUnit(S)
   const catalogue = catalogueOfProfile(S)
   const slot = slotOfPosition(at, target)
-  const mode = plannedMode(target, catalogue)
   /** @type {StreamWorkout[]} */
   const workouts = []
   for (const workout of S.workouts || []) {
     const entry = readStream(workout, target, slot, unit, catalogue)
     if (!entry || !workSets(entry).length) continue
     const reading = readingOf(entry, workout, target, unit, catalogue)
-    if (!inStream(reading, target, mode, catalogue)) continue
     workouts.push(streamWorkoutOf(workout, entry, reading, unit))
   }
   return { workouts, latest: workouts[workouts.length - 1] ?? null }
