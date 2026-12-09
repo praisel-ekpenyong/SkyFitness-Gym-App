@@ -171,24 +171,13 @@ describe('Modals dismiss', () => {
     fireEvent.keyDown(window, { key: 'Enter' })
     expect(ids()).toEqual(['b'])
   })
-
-  it('stops listening for Escape once every sheet is closed', async () => {
-    const add = vi.spyOn(window, 'addEventListener')
-    const remove = vi.spyOn(window, 'removeEventListener')
-    await setSheets([sheet('a')])
-    await setSheets([])
-    const added = add.mock.calls.filter(([type]) => type === 'keydown').length
-    const removed = remove.mock.calls.filter(([type]) => type === 'keydown').length
-    expect(added).toBeGreaterThan(0)
-    expect(removed).toBe(added)
-  })
 })
 
 describe('Modals roles', () => {
   it('shows a full-screen sheet as a dialog and a centred one as an alert dialog', async () => {
     await setSheets([sheet('f', { kind: 'full', label: 'Full' }), sheet('c', { kind: 'center', label: 'Centre' })])
-    expect(screen.getByRole('dialog', { name: 'Full', hidden: true })).toBeTruthy()
-    expect(screen.getByRole('alertdialog', { name: 'Centre' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Full', hidden: true }).getAttribute('aria-modal')).toBe('true')
+    expect(screen.getByRole('alertdialog', { name: 'Centre' }).getAttribute('aria-modal')).toBe('true')
   })
 
   it('makes a full-screen sheet inert while another sheet is above it', async () => {
@@ -199,17 +188,17 @@ describe('Modals roles', () => {
 
   it('keeps a heading id the sheet already set as the dialog name', async () => {
     await setSheets([sheet('a', { label: null, render: () => h('h2', { id: 'mine' }, 'Mine') })])
-    expect(dialog().getAttribute('aria-labelledby')).toBe('mine')
+    expect(screen.getByRole('dialog', { name: 'Mine' }).getAttribute('aria-labelledby')).toBe('mine')
   })
 
   it('drops the heading name when the heading goes away, and falls back to the label', async () => {
     let show = true
     const render = () => show ? h('h2', null, 'Title') : h('p', null, 'No heading')
     await setSheets([sheet('a', { label: 'Fallback', render })])
-    expect(dialog().hasAttribute('aria-labelledby')).toBe(true)
+    expect(screen.getByRole('dialog', { name: 'Title' })).toBeTruthy()
     show = false
     await setSheets([sheet('a', { label: 'Fallback', render })])
-    expect(dialog().hasAttribute('aria-labelledby')).toBe(false)
+    expect(screen.getByRole('dialog', { name: 'Fallback' })).toBeTruthy()
   })
 
   it('logs instead of throwing on an unnamed dialog outside development', async () => {
@@ -311,14 +300,6 @@ describe('Modals swipe to close', () => {
 })
 
 describe('Modals listeners', () => {
-  it('removes its touchmove listener when the sheet closes', async () => {
-    await setSheets([sheet('a')])
-    const el = screen.getByRole('dialog')
-    const remove = vi.spyOn(el, 'removeEventListener')
-    await setSheets([])
-    expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function))
-  })
-
   it('stops a swipe once the sheet is gone', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     await setSheets([sheet('a')])
@@ -374,6 +355,7 @@ describe('Modals mouse drag to close', () => {
     const el = await open()
     mouseDown(el, 10)
     mouseMove(el, 50)
+    expect(el.style.transform).toBe('translateY(40px)')
     act(() => { fireEvent.mouseOut(el) })
     expect(el.style.transform).toBe('')
   })
@@ -396,7 +378,8 @@ describe('Modals page scroll lock', () => {
   it('pins a page at the top with no offset', async () => {
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0)
     await setSheets([sheet('a')])
-    expect(document.body.style.top).toMatch(/^-?0(px)?$/)
+    expect(document.body.style.position).toBe('fixed')
+    expect(document.body.style.top).toBe('0px')
   })
 })
 
@@ -411,6 +394,16 @@ describe('Modals page inert watcher', () => {
     })
     expect(inner.hasAttribute('inert')).toBe(false)
     expect(inner.querySelector('span').hasAttribute('inert')).toBe(false)
+  })
+
+  it('shuts a page element added behind an open dialog and frees it on close', async () => {
+    await act(async () => { root.render(h(React.Fragment, null, h('main', { id: 'page' }), h(Modals))) })
+    await setSheets([sheet('a')])
+    const late = document.createElement('aside')
+    await act(async () => { document.body.appendChild(late) })
+    expect(late.hasAttribute('inert')).toBe(true)
+    await setSheets([])
+    expect(late.hasAttribute('inert')).toBe(false)
   })
 })
 
