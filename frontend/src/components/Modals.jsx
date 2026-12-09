@@ -165,7 +165,7 @@ function Sheet({ sheet, covered }) {
   if (sheet.kind === 'center') {
     return (
       <div inert={covered}>
-        <div className="mback" aria-hidden="true" onClick={() => { if (!sheet.locked) close() }} />
+        <div className="mback" role="presentation" aria-hidden="true" onClick={() => { if (!sheet.locked) close() }} />
         <div className="center" ref={centerRef} role={role} aria-modal="true" aria-label={sheet.label} tabIndex={-1} onKeyDown={onKeyDown}>
           {sheet.render(close)}
         </div>
@@ -174,7 +174,7 @@ function Sheet({ sheet, covered }) {
   }
   return (
     <div inert={covered}>
-      <div className="mback" aria-hidden="true" onClick={() => { if (!sheet.locked) close() }} />
+      <div className="mback" role="presentation" aria-hidden="true" onClick={() => { if (!sheet.locked) close() }} />
       <div className="sheet" ref={ref} role={role} aria-modal="true" aria-label={sheet.label} tabIndex={-1} onKeyDown={onKeyDown}
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
