@@ -92,8 +92,8 @@ export function routineReading(S, iso) {
 /** @typedef {{ iso: string, status: DayStatus, workouts: import('./types.js').Workout[], routine: import('./types.js').Routine | null, overridden: boolean }} DayReading */
 /** @typedef {{ from: string, to: string, days: DayReading[], planned: number, trained: number }} RangeReading */
 
-/** @param {import('./types.js').Workout | null | undefined} w */
-const isTrainedWorkout = w => (Array.isArray(w?.entries) ? w.entries : []).some(hasWorkSet)
+/** @param {import('./types.js').Workout} w */
+const isTrainedWorkout = w => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
 
 /** @param {Profile | null | undefined} S */
 function workoutsByDate(S) {

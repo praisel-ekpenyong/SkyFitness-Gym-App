@@ -161,31 +161,21 @@ export function detectSupersetChanges(
 /**
  * @param {Target[]} routineExercises
  * @param {Entry[]} workoutEntries
- * @param {string[]} additions
- * @param {Array<{ from: string, to: string }>} replacements
  * @returns {Array<{ orig: Target, entry: Entry }>}
  */
-function matchedRoutineEntries(routineExercises, workoutEntries, additions, replacements) {
+function matchedRoutineEntries(routineExercises, workoutEntries) {
   const matchedIndices = new Set()
   /** @type {Array<{ orig: Target, entry: Entry }>} */
   const pairs = []
   for (let wIdx = 0; wIdx < workoutEntries.length; wIdx++) {
     const entry = workoutEntries[wIdx]
-    if (additions.includes(entry.id)) continue
-    if (replacements.some(r => r.to === entry.id)) continue
-
-    let origIdx = -1
-    if (
+    const inPlace =
       routineExercises.length === workoutEntries.length &&
       routineExercises[wIdx]?.id === entry.id &&
       !matchedIndices.has(wIdx)
-    ) {
-      origIdx = wIdx
-    } else {
-      origIdx = routineExercises.findIndex(
-        (e, i) => e.id === entry.id && !matchedIndices.has(i)
-      )
-    }
+    const origIdx = inPlace
+      ? wIdx
+      : routineExercises.findIndex((e, i) => e.id === entry.id && !matchedIndices.has(i))
     if (origIdx === -1) continue
     matchedIndices.add(origIdx)
     pairs.push({ orig: routineExercises[origIdx], entry })
@@ -256,7 +246,6 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
 
   const {
     replacements,
-    additions,
     changes: structuralChanges,
   } = detectStructuralChanges(routineExercises, workoutEntries)
 
@@ -266,7 +255,7 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
     replacements
   )
 
-  const matchedPairs = matchedRoutineEntries(routineExercises, workoutEntries, additions, replacements)
+  const matchedPairs = matchedRoutineEntries(routineExercises, workoutEntries)
 
   /** @type {SyncChange[]} */
   const setCountChanges = []
@@ -317,6 +306,6 @@ export function syncRoutineFromWorkout(S, routineId, syncedEx) {
   const routine = S.routines.find(r => r && r.id === routineId)
   if (!routine) return false
 
-  routine.ex = syncedEx.map(e => ({ ...e, rowId: typeof e?.rowId === 'string' && e.rowId ? e.rowId : uid() }))
+  routine.ex = syncedEx.map(e => ({ ...e, rowId: typeof e.rowId === 'string' && e.rowId ? e.rowId : uid() }))
   return true
 }
