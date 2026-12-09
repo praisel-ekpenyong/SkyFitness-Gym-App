@@ -1,6 +1,7 @@
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import { matchesGlob, relative, sep } from 'node:path'
+import sky from './eslint-rules/no-comments.mjs'
 
 
 const importMetaEnv = {
@@ -87,7 +88,6 @@ const DIRECT_PROTECTED_WRITE = [
   },
 ]
 
-// `\x2F` is a slash: an esquery regex cannot contain one.
 const noOwnModuleMock = {
   selector: "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/][arguments.0.value=/^\\.(?!.*platform\\x2F)/]",
   message: 'Do not vi.mock our own modules; mock only the boundary (platform/, localStorage, Capacitor).',
@@ -135,7 +135,6 @@ const restrictedSyntax = [
   { selectors: noCssQueryInUiTests, files: ['src/**/*.test.jsx'] },
 ]
 
-// Flat config gives a file the options of the last block that sets a rule, so overlapping
 function selectorsWhere(matches) {
   return restrictedSyntax
     .filter(({ files, exempt = [] }) => (!files || files.some(matches)) && !exempt.some(matches))
@@ -152,7 +151,6 @@ function restrictedSyntaxBlocks() {
     lists.push(selectorsWhere(p => globs.includes(p) && (bits >> globs.indexOf(p)) & 1))
   }
   const blocks = new Map(lists.map(list => [keyOf(list), list]))
-  // ESLint also asks a matcher about folders: only a source file gets a key. A file whose list
   const fileKeys = new Map()
   const fileKey = filePath => {
     if (!fileKeys.has(filePath)) {
@@ -170,8 +168,7 @@ function restrictedSyntaxBlocks() {
 }
 
 export default [
-  { ignores: ['dist/', 'android/', 'ios/', 'public/', 'coverage/', 'scripts/fixtures/eslint-selectors/**'] },
-  // A disable comment never hides a hit (ADR 0034): inline config is off, and `npm run lint` fails on the warning it leaves.
+  { ignores: ['dist/', 'android/', 'ios/', 'public/', 'coverage/', 'scripts/fixtures/eslint-selectors/**', 'scripts/fixtures/ts-comments/**'] },
   { linterOptions: { noInlineConfig: true } },
   {
     files: [SOURCE],
@@ -203,6 +200,11 @@ export default [
         message: `${name} is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url.`,
       }))],
     },
+  },
+  {
+    files: [SOURCE],
+    plugins: { sky },
+    rules: { 'sky/no-comments': 'error' },
   },
   ...restrictedSyntaxBlocks(),
 ]

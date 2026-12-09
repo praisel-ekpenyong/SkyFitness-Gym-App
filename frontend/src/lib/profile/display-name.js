@@ -1,6 +1,4 @@
 /**
- * The one rule for a Profile display name: trim, collapse whitespace runs to one space,
- * cap at 24 characters; nothing left is null.
  * @param {unknown} v
  * @returns {string | null}
  */

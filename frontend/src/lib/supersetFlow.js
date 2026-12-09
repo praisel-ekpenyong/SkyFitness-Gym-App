@@ -34,10 +34,7 @@ export function supersetFlowStep(entries, group, fromIdx) {
   return { groupDone: false, roundDone, nextIdx }
 }
 
-/**
- * Strip orphaned superset group IDs from `ex`.
- * @param {Array<Entry | Target> | null | undefined} ex
- */
+/** @param {Array<Entry | Target> | null | undefined} ex */
 export function cleanupSg(ex) {
   if (!Array.isArray(ex)) return
   ex.forEach((e, i) => {
@@ -75,20 +72,18 @@ function freshSg(items, first, second) {
 }
 
 /**
- * Says whether two Entries can be paired into a superset: both exist and sit next to each other.
- * @param {Array<Entry | Target> | null | undefined} items - The Entries.
- * @param {unknown} first - Index of one Entry.
- * @param {unknown} second - Index of the other.
- * @returns {boolean} True exactly when `pairAdjacent(items, first, second)` would not throw.
+ * @param {Array<Entry | Target> | null | undefined} items
+ * @param {unknown} first
+ * @param {unknown} second
+ * @returns {boolean}
  */
 export const canPair = (items, first, second) =>
   isEntryIndex(items, first) && isEntryIndex(items, second) && typeof first === 'number' && typeof second === 'number' && Math.abs(first - second) === 1
 
 /**
- * Says whether an Entry can be taken out of its superset: it exists.
- * @param {Array<Entry | Target> | null | undefined} items - The Entries.
- * @param {unknown} idx - Index of the Entry.
- * @returns {boolean} True exactly when `unpairSuperset(items, idx)` would not throw.
+ * @param {Array<Entry | Target> | null | undefined} items
+ * @param {unknown} idx
+ * @returns {boolean}
  */
 const canUnpair = (items, idx) => isEntryIndex(items, idx)
 

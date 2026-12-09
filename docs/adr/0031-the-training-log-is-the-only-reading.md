@@ -83,3 +83,7 @@ The code wins; these are the facts on `main`.
 - **0021** (2026-11-16): Best, Records, last session and Tonnage move into `lib/training-log.js`. `exWeights` and `prs` stop being written, and `mergeExWeight` and `heaviestForEntry` are deleted. It amended ADRs 0006, 0011 and 0020.
 - **0022** (2026-11-16): the chart metric and the Estimated 1RM series join the Training log; Best and the chart stay two readings.
 - **0028** (2026-11-18): one rule for kg and lb. It replaced 0017's "switching only changes the label" and 0019's "routine definitions remain immutable", and listed every stored load. Ticket 15 amends it: a converted Increment snaps to a plate step.
+
+## Amendment 2026-12-08 (metric, Records and streak rules).
+
+The chart metric, Records, the Estimated 1RM series, the Step rule and the Week streak are the readings of this log; their rules are in [ADR 0048](./0048-training-log-metrics-records-and-streaks.md). Unit conversion of plate steps and the unit switch are in [ADR 0047](./0047-units-bodyweight-and-memoised-reads.md).

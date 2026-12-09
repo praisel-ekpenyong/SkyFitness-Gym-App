@@ -1,5 +1,3 @@
-// Start today's routine from Home, weigh in, log a set, finish early, and find the workout in History.
-// Seed: demo (Push Day is scheduled on the default today, Monday 2026-11-09).
 export default async ({ page, go, step, check, state, expect }) => {
   await step('home', () => go('/home'))
   const before = await state('before')
@@ -12,7 +10,6 @@ export default async ({ page, go, step, check, state, expect }) => {
   })
   await check('lands-on-workout', () => expect(page).toHaveURL(/#\/workout$/, { timeout: 3000 }))
 
-  // Minimise, then come back through the nav's middle button, which reads Resume while a workout runs.
   await step('minimise', async () => {
     await page.getByRole('banner').getByRole('button', { name: 'Minimize workout' }).click()
     await expect(page.getByRole('button', { name: 'Resume workout' })).toBeVisible()
@@ -48,7 +45,6 @@ export default async ({ page, go, step, check, state, expect }) => {
   expect(after.local.workouts.length).toBe(before.local.workouts.length + 1)
   expect(after.local.workouts.at(-1)).toMatchObject({ d: '2026-11-09', name: 'Push Day', routineId: 'push' })
 
-  // A second, read-only view of the stored result.
   await step('history-shows-it', async () => {
     await go('/history')
     await expect(page.getByText(`${before.local.workouts.length + 1} workouts`)).toBeVisible()

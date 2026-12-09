@@ -5,9 +5,6 @@ import path from 'node:path'
 const ORIGIN = 'https://sky.app'
 const PINNED = 'https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd'
 
-// An in-memory CacheStorage with the browser's contracts that matter here: entries are keyed
-// by absolute URL (a relative path resolves against the worker's origin), `addAll` fetches and
-// rejects on a failed response, and a Response body can be read once.
 function fakeCacheStorage() {
   const stores = new Map()
   const keyOf = req => new URL(typeof req === 'string' ? req : req.url, ORIGIN).href
@@ -67,7 +64,6 @@ describe('Sky Service Worker (sw.js)', () => {
     await pending
   }
 
-  /** What the worker answers a GET with, or `undefined` when it leaves the request to the network. */
   async function get(url, init) {
     let responded
     listeners.fetch({ request: new Request(url, init), respondWith: p => { responded = p } })

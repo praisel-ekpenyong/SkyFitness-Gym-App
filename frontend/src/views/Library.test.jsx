@@ -9,8 +9,6 @@ import { useUI } from '../store/useUI.js'
 import { fireEvent, within } from '@testing-library/react'
 import { chipIn, chipNamesIn, search, tileNamed, tilesIn } from '../test/library-queries.js'
 
-// The labels a lifter reads on the filter chips, in the order they must appear.
-// Literal on purpose: a taxonomy mistake must not move the component and its expectation together.
 const FILTER_CHIP_LABELS = [
   'Traps', 'Shoulders', 'Front delts', 'Side delts', 'Rear delts', 'Chest', 'Upper back',
   'Lats', 'Serratus', 'Biceps', 'Triceps', 'Forearms', 'Abs', 'Obliques', 'Lower back',

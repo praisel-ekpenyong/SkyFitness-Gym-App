@@ -51,3 +51,18 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0039](0039-workout-imports-preserve-same-day-sessions.md) | Workout imports preserve distinct same-day sessions | Accepted |
 | [0040](0040-one-muscle-attribution.md) | One muscle attribution for every reading | Accepted |
 | [0041](0041-the-week-reading.md) | The Week reading is one module behind four readings | Accepted |
+| [0042](0042-sheet-history-decisions-behind-one-interpreter.md) | Sheet-history decisions go through one interpreter behind one attach seam | Accepted |
+| [0043](0043-storage-ranking-seeding-and-persistence.md) | Storage ranking, seeding and persistence | Accepted |
+| [0044](0044-service-worker-and-art-warming.md) | Service worker caching and art warming | Accepted |
+| [0045](0045-active-workout-pins-and-command-contract.md) | Active workout pins and the command contract | Accepted |
+| [0046](0046-profile-admission-restore-and-normalisation.md) | Profile admission, restore and normalisation rules | Accepted |
+| [0047](0047-units-bodyweight-and-memoised-reads.md) | Units, body weight and identity-keyed reads | Accepted |
+| [0048](0048-training-log-metrics-records-and-streaks.md) | Training log metrics, Records and streaks | Accepted |
+| [0049](0049-domain-formulas-dates-and-progression-rules.md) | Domain formulas, dates and progression rules | Accepted |
+| [0050](0050-schedule-overrides-and-target-rules.md) | Schedule overrides and Target rules | Accepted |
+| [0051](0051-lint-ratchets-and-static-guards.md) | Lint ratchets and static guards | Accepted |
+| [0052](0052-dependency-ci-and-hook-policy.md) | Dependency, CI, hook and React Compiler policy | Accepted |
+| [0053](0053-test-oracles-mocks-and-literal-keys.md) | Test oracles, shared mocks and literal keys | Accepted |
+| [0054](0054-platform-edges-ios-android-and-print.md) | Platform edges: iOS input, native files, notifications and print | Accepted |
+| [0055](0055-import-parsing-catalogue-reads-and-presentation.md) | Import parsing, catalogue reads and presentation | Accepted |
+| [0056](0056-comments-are-banned-except-types-and-directives.md) | Comments are banned except type annotations and tool directives | Accepted |

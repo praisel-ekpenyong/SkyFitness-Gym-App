@@ -1,9 +1,6 @@
 import { useEffect } from 'react'
 
-/**
- * Reports whether the browser exposes the Screen Wake Lock API.
- * @returns {boolean} True when `navigator.wakeLock` exists; false otherwise.
- */
+/** @returns {boolean} */
 export const wakeLockSupported = () => 'wakeLock' in navigator
 
 let sentinel = null
@@ -12,7 +9,7 @@ let pending = false
 
 async function acquire() {
   if (!wanted || sentinel || pending || !wakeLockSupported()) return
-  if (document.visibilityState !== 'visible') return   // request() rejects on a hidden document
+  if (document.visibilityState !== 'visible') return
   pending = true
   try {
     const s = await navigator.wakeLock.request('screen')
@@ -20,17 +17,13 @@ async function acquire() {
     sentinel = s
     s.addEventListener('release', () => { if (sentinel === s) sentinel = null })
   } catch (e) {
-    // iOS refuses in Low Power Mode, and some browsers refuse on low battery; dropping the lock is all we can do.
     sentinel = null
   } finally { pending = false }
 }
 
 const onVisible = () => { if (document.visibilityState === 'visible') acquire() }
 
-/**
- * Declares the workout wants the screen on and takes the lock now.
- * @returns {void} Nothing; repeat calls while wanted are ignored and the lock re-acquires on every return to visible.
- */
+/** @returns {void} */
 function requestWakeLock() {
   if (wanted) return
   wanted = true
@@ -38,10 +31,7 @@ function requestWakeLock() {
   acquire()
 }
 
-/**
- * Declares the workout no longer needs the screen on and drops any held lock.
- * @returns {void} Nothing; stops re-acquiring and detaches the visibility listener.
- */
+/** @returns {void} */
 function releaseWakeLock() {
   wanted = false
   document.removeEventListener('visibilitychange', onVisible)
@@ -51,8 +41,7 @@ function releaseWakeLock() {
 }
 
 /**
- * Keeps the screen on while `enabled` is true, and lets go when it turns false or the component unmounts.
- * @param {boolean} enabled - Whether the workout wants the screen on.
+ * @param {boolean} enabled
  * @returns {void}
  */
 export function useWakeLock(enabled) {

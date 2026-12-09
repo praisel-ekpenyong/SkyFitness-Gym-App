@@ -18,7 +18,7 @@ const effortTail = s => {
 /**
  * @param {string} id
  * @param {SetRow} s
- * @param {Catalogue} catalogue - The exercises the id is looked up in.
+ * @param {Catalogue} catalogue
  * @param {Partial<Target> & { id?: string, perSide?: boolean }} [cfg]
  * @returns {string}
  */

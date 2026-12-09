@@ -56,7 +56,6 @@
         "allowEmptyCatch": true
       }
     ],
-    // The typescript plugin's own correctness rules are switched off one by one: oxlint's `categories` are global, with no per-plugin setting. The list was generated against oxlint 1.95.0, so re-generate it when oxlint is upgraded. Only the rows named in CODING_STANDARDS.md are rules (ADR 0034).
     "typescript/await-thenable": "off",
     "typescript/no-array-delete": "off",
     "typescript/no-base-to-string": "off",
@@ -185,7 +184,6 @@
   },
   "overrides": [
     {
-      // The offline harness drives Chromium from Node: it clears localStorage to test the IndexedDB restore, reads the mirror, reads navigator.serviceWorker in the page, and prints results. Every other banned name stays banned here.
       "files": ["scripts/review/offline-check.mjs"],
       "rules": {
         "eslint/no-restricted-globals": [
@@ -211,7 +209,6 @@
       }
     },
     {
-      // storage.js owns localStorage and indexedDB. Notification and serviceWorker stay allowed because platform/ owns them. Every other name stays banned.
       "files": ["src/platform/storage.js"],
       "rules": {
         "eslint/no-restricted-globals": [
@@ -238,7 +235,6 @@
       }
     },
     {
-      // sound.js owns AudioContext and webkitAudioContext (including window.AudioContext and window.webkitAudioContext) and navigator.vibrate. Notification and serviceWorker stay allowed because platform/ owns them.
       "files": ["src/platform/sound.js"],
       "rules": {
         "eslint/no-restricted-globals": [
@@ -264,7 +260,6 @@
       }
     },
     {
-      // wakelock.js owns navigator.wakeLock. Notification and serviceWorker stay allowed because platform/ owns them.
       "files": ["src/platform/wakelock.js"],
       "rules": {
         "eslint/no-restricted-globals": [
@@ -292,7 +287,6 @@
       }
     },
     {
-      // media-warm.js owns fetch, and it already reads navigator.serviceWorker. Notification stays allowed because platform/ owns it.
       "files": ["src/platform/media-warm.js"],
       "rules": {
         "eslint/no-restricted-globals": [
@@ -320,7 +314,6 @@
       }
     },
     {
-      // The rest of platform/ owns Notification and navigator.serviceWorker. The four files above are excluded because their overrides also drop the API that file owns.
       "files": ["src/platform/*.js"],
       "excludeFiles": [
         "src/platform/storage.js",
@@ -355,7 +348,6 @@
       }
     },
     {
-      // uid() in lib/format.js is the only Math.random call site. Every other global stays banned.
       "files": ["src/lib/format.js"],
       "rules": {
         "eslint/no-restricted-properties": [
@@ -367,7 +359,6 @@
       }
     },
     {
-      // ErrorBoundary.jsx and Modals.jsx own console. Every other global stays banned.
       "files": ["src/components/ErrorBoundary.jsx", "src/components/Modals.jsx"],
       "rules": {
         "eslint/no-restricted-globals": [
@@ -390,7 +381,6 @@
       }
     },
     {
-      // useUI.js calls Notification and navigator.serviceWorker, and main.jsx registers the worker. Allowlisted until that code moves into platform/. Every other global stays banned.
       "files": ["src/store/useUI.js", "src/main.jsx"],
       "rules": {
         "eslint/no-restricted-globals": [
@@ -419,7 +409,6 @@
       }
     },
     {
-      // lib/ takes the clock as an argument (CODING_STANDARDS "The clock is an argument in `lib/`"). uid() in format.js and todayISO() in dates.js own the reads. The other restricted properties repeat because an override replaces the rule's options.
       "files": ["src/lib/**/*.js"],
       "excludeFiles": ["src/lib/format.js", "src/lib/dates.js", "**/*.test.js"],
       "rules": {
@@ -434,7 +423,6 @@
       }
     },
     {
-      // Tests clear localStorage in setup. ignorePatterns already skips tests; this override stays so a linted test may still clear storage and still bans every other global.
       "files": ["**/*.test.js", "**/*.test.jsx"],
       "rules": {
         "eslint/no-restricted-globals": [

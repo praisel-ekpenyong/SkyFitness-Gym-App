@@ -3,7 +3,6 @@ import { useUI } from '../store/useUI.js'
 import Icon from '../components/Icon.jsx'
 
 /**
- * One chooser for picking an Entry from a superset Step, shared by the remove and replace flows.
  * @param {object} props
  * @param {string} props.title
  * @param {string} props.prompt
@@ -29,7 +28,6 @@ function SupersetEntryChooser({ title, prompt, entryIndices, catalogue, onPick, 
 }
 
 /**
- * Opens the shared superset Entry chooser for the given Step Entry indices.
  * @param {object} opts
  * @param {string} opts.title
  * @param {string} opts.prompt

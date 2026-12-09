@@ -1,22 +1,3 @@
-// Guard: lifter-facing text goes through t() whole. A label glued together outside t() with a
-// template literal or `+` ("Monday: Push", "Set 1 Weight", "8 effective sets") fixes the word
-// order and the separators in code, where a translation cannot reach them. Write it as one t()
-// string with {0}, {1}… placeholders instead: t('{0}: {1}', day, name).
-//
-// Scope: views/, sheets/ and components/ (not tests). A string is checked when
-// it is built with a template literal or `+` and its fixed text reads as prose: it holds a space, a
-// separator (· – — …) or is a bare word or unit ("s", "kg"). Strings that can't reach the lifter
-// as text are skipped by where they go:
-// - a non-text JSX attribute (className, key, style, viewBox, points, href…),
-// - an argument of t() (the placeholder value is already inside a whole t() string),
-// - an inline style write (el.style.top = y + 'px'),
-// - a variable named for a class list (cls, rowClass, dotClass…).
-// Machine strings with no space (routes '/plan/r/' + id, keys id + ':' + n, ISO dates
-// d + 'T12:00:00', file names 'sky-backup-' + day + '.json') are not prose and pass.
-// What it does not see: text joined by JSX itself ({a} · {b}) and arrays joined with .join(' · ').
-//
-// Attribute text: aria-label, title, placeholder and alt are read or heard by the lifter, so a
-// literal word in one (aria-label="Clear", or a 'Slider' fallback) fails too: wrap it in t().
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -31,22 +12,15 @@ const CLASS_VAR = /(^cls$|Cls$|[cC]lass(Name)?$)/
 const CSS_UNIT = /^(px|em|rem|vh|vw|deg|ms)$/
 const isProse = s => /\s|[·–—…]/.test(s) || (/^[A-Za-z]+$/.test(s) && !CSS_UNIT.test(s))
 
-/** The source of `file` (or the fixture `code` given instead) and its JSX syntax tree. */
 function parsed(file, code = readFileSync(join(SRC, file), 'utf8')) {
   return { code, ast: parseAst(code, { lang: 'jsx' }) }
 }
 
-/** The syntax nodes directly under `node`. */
 const children = node => Object.values(node).flatMap(v => (Array.isArray(v) ? v : [v])).filter(c => c && typeof c === 'object' && typeof c.type === 'string')
 const isT = n => n?.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 't'
 const lineOf = (code, pos) => code.slice(0, pos).split('\n').length
-/** Where a hit is: its file, line and source text on one line. */
 const hitAt = (file, code, node) => ({ file, line: lineOf(code, node.start), text: code.slice(node.start, node.end).replace(/\s+/g, ' ') })
 
-/**
- * Leaks the guard may not fail on, by file and source text, each with the reason it is not one.
- * An entry that no longer matches anything fails too, so the list stays true.
- */
 const ALLOW = [
   { file: 'views/Home.jsx', text: "' ' + dotCls", reason: 'CSS class list in a plain variable (dot), not text' },
   { file: 'views/Settings.jsx', text: "v + 's'", reason: 'number plus unit suffix for a duration option, not prose' },
@@ -61,12 +35,6 @@ const ALLOW = [
   { file: 'sheets/history.jsx', text: '${fmtDur(month.durationMs)}', reason: 'separator join of whole t() strings, durations and volumes' },
 ]
 
-/**
- * Actions rule 6 cannot prove on its own, by file and source text, each with the reason it is
- * safe. A prop callback such as `onDelete` is only confirmed in the file named in the reason;
- * ErrorBoundary's confirm is inline because the shared sheet host may be in the crashed tree.
- * An entry whose action has gone away fails the stale check below.
- */
 const EXEMPT = [
   { file: 'components/ErrorBoundary.jsx', text: 'Tap again to discard', reason: 'inline two-step local confirm in components/ErrorBoundary.jsx (first tap relabels, second discards); the sheet host may be part of the crashed tree' },
   { file: 'sheets/edit-workout.jsx', text: 'onClick={run(onRemove)}', reason: 'onRemove is passed from views/Workout.jsx, where the superset chooser hands the picked Entry to confirmRemoveExercise, which opens the danger confirmSheet in that same file' },
@@ -80,7 +48,6 @@ function sourceFiles() {
   return out
 }
 
-/** Every string built outside t() in `code` (from `file`) whose fixed text reads as prose. */
 function leaksIn(file, source) {
   const { code, ast } = parsed(file, source)
   const skipped = ancestors => ancestors.some(a =>
@@ -109,12 +76,6 @@ function leaksIn(file, source) {
 
 const TEXT_ATTR = /^(aria-label|title|placeholder|alt)$/
 
-/**
- * Every aria-label, title, placeholder or alt in `code` (from `file`) that holds literal text
- * outside t(): a quoted value, or a string or template literal anywhere in its expression. Text
- * with no letter ("1990", an empty alt) is not words and passes, and so are object literals
- * (formatter options) and property keys (rest['aria-label']).
- */
 function literalAttrsIn(file, source) {
   const { code, ast } = parsed(file, source)
   const hasWord = s => /\p{L}/u.test(s)
@@ -149,7 +110,6 @@ describe('lifter-facing text is built inside t()', () => {
     expect(stale.map(a => `${a.file}: ${a.text}`), 'Remove allowlist entries that match nothing, and give every entry a reason.').toEqual([])
   })
 
-  // A check on the rules themselves, so a parser change cannot silently empty the guard.
   it('catches a label glued with a template literal or +, and passes class names, styles, routes and t() arguments', () => {
     const leaks = code => leaksIn('fixture.jsx', code).map(l => l.text)
     expect(leaks('const a = <b aria-label={`${t(DAYN[d])}: ${name}`} />')).toEqual(['`${t(DAYN[d])}: ${name}`'])
@@ -173,7 +133,6 @@ describe('attribute text a lifter reads or hears goes through t()', () => {
     expect(bad, `Attribute text written outside t(). Wrap it: aria-label={t('Move up')}.\n${bad.join('\n')}`).toEqual([])
   })
 
-  // A check on the rule itself, so a parser change cannot silently empty the guard.
   it('catches a literal aria-label, title, placeholder or alt, and passes t(), numbers and empty alt', () => {
     const hits = code => literalAttrsIn('fixture.jsx', code).map(l => l.text)
     expect(hits('const a = <b aria-label="x" />')).toEqual(['aria-label="x"'])
@@ -191,28 +150,10 @@ describe('attribute text a lifter reads or hears goes through t()', () => {
   })
 })
 
-// Action consistency rules 5 and 6 (CODING_STANDARDS.md). An action is a text button (<Button>,
-// <button className="btn …">), a menu row (<Row title onClick>, <button className="lrow …">),
-// an icon button (<button className="iconbtn">, label from aria-label) or the confirm and cancel
-// labels of a confirmSheet. Its label is the t() text, JSX text or string it shows.
-// - Rule 5: no action label, the confirm sheet's cancel label included, ends in "…" or "...". The
-//   confirm sheet is what asks.
-// - Rule 6: a destructive label (Delete, Discard, Reset, Erase, Wipe, Clear all, Clear everything,
-//   or Remove, but not "Remove set" or "Remove from favorites") is danger and confirms.
-//   Danger is <Button variant="danger">, a danger class, Row's danger prop, or danger: true on
-//   confirmSheet. A cancel label is not checked. The click confirms when it opens that danger
-//   confirm before it changes anything: the onClick is that call, a same-file function that ends
-//   in it (an early return or close() may come first), a sheet chooser whose own clicks do, or
-//   the prop those clicks forward to, wherever that prop is passed: in the same file or on the
-//   component where another file imports and renders it. A name declared twice is not followed,
-//   so it fails. undo() as the click's only action acts at once and needs no danger mark.
-//   "Remove set" takes a set off the running workout at once. "Remove from favorites" is the
-//   favourite toggle. A bare "Clear" empties a field.
 const ELLIPSIS = /(…|\.\.\.)$/
 const DESTRUCTIVE = /^(Delete|Discard|Reset|Erase|Wipe)\b|^Clear (all|everything)\b|^Remove\b(?! set\b| from favorites\b)/
 const HARMLESS_CALL = /^(close|toast|t|fmtDate|fmtNum|fmtVol|fmtSigned)$/
 
-/** The label text under `node`: t() first arguments, JSX text and string literals, never attributes. */
 function labelTexts(node) {
   const out = []
   const walk = (n, parent) => {
@@ -237,12 +178,10 @@ const isConfirmSheetCall = n => n?.type === 'CallExpression' && n.callee.type ==
 const isDangerOptions = o => { const p = o && propOf(o, 'danger'); return p?.value.type === 'Literal' && p.value.value === true }
 const isFunction = n => ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(n?.type)
 
-/** The options objects a confirmSheet argument holds: the object, or one per branch of a conditional; null for anything else. */
 const confirmOptions = arg => arg?.type === 'ConditionalExpression'
   ? [...confirmOptions(arg.consequent), ...confirmOptions(arg.alternate)]
   : [arg?.type === 'ObjectExpression' ? arg : null]
 
-/** The names a binding pattern declares. */
 const patternNames = p => {
   if (!p) return []
   if (p.type === 'Identifier') return [p.name]
@@ -253,7 +192,6 @@ const patternNames = p => {
   return []
 }
 
-/** The names `node` declares: variables, functions and their parameters, classes, imports, catch parameters. */
 function declaredNames(node) {
   if (node.type === 'VariableDeclarator') return patternNames(node.id)
   if (isFunction(node)) return [...patternNames(node.id), ...node.params.flatMap(patternNames)]
@@ -263,11 +201,6 @@ function declaredNames(node) {
   return []
 }
 
-/**
- * The click handlers a name in `ast` stands for: a function declaration or a const function,
- * kept only when its name is declared once in the whole file. A shadowed or reused name is left
- * out, so a key that names it fails closed instead of borrowing another function's confirm.
- */
 function namedHandlers(ast) {
   const declarations = new Map()
   const functions = new Map()
@@ -289,7 +222,6 @@ const isUndoNode = n => n?.type === 'Identifier' && n.name === 'undo' || isNamed
 const isDangerConfirmCall = n => isConfirmSheetCall(n) && confirmOptions(n.arguments[0]).every(o => o && isDangerOptions(o))
 const isHarmlessCall = n => n?.type === 'CallExpression' && HARMLESS_CALL.test(callName(n.callee))
 
-/** Whether `node` ends in a return, so an early bail cannot fall through into the confirm. */
 function returns(node) {
   if (!node) return false
   if (node.type === 'ReturnStatement') return true
@@ -297,7 +229,6 @@ function returns(node) {
   return false
 }
 
-/** A statement that may sit in front of the confirm: a bare binding, close(), toast(), or an if that returns. */
 function harmlessLead(stmt) {
   if (stmt.type === 'VariableDeclaration') return !hasEffectCall(stmt)
   if (stmt.type === 'ExpressionStatement') return isNamedCall(stmt.expression, 'close') || isNamedCall(stmt.expression, 'toast')
@@ -305,7 +236,6 @@ function harmlessLead(stmt) {
   return false
 }
 
-/** Whether `node` contains a call other than close, toast, t() or a formatter. */
 function hasEffectCall(node) {
   let found = false
   const walk = n => {
@@ -317,10 +247,6 @@ function hasEffectCall(node) {
   return found
 }
 
-/**
- * `fn => () => { close(); fn() }`: the click closes a sheet and forwards to the argument.
- * Returns that parameter name, or null when `fn` is any other function.
- */
 function forwardedParam(fn) {
   if (!isFunction(fn) || fn.params.length !== 1 || fn.params[0].type !== 'Identifier') return null
   const param = fn.params[0].name
@@ -331,10 +257,6 @@ function forwardedParam(fn) {
   return param
 }
 
-/**
- * Whether `node` opens a danger confirm before it changes anything.
- * `seen` stops a name that calls itself. A prop name follows the JSX attribute that passes it.
- */
 function confirms(node, ctx, seen) {
   if (!node) return false
   if (isUndoNode(node)) return true
@@ -353,11 +275,6 @@ function confirms(node, ctx, seen) {
   return false
 }
 
-/**
- * The function `ctx.file` imports by the local `name`, with its own file's context, or null.
- * As in importerPropAttrs, only a relative path that joins to a file of the project counts,
- * so an import this cannot resolve proves nothing and the call fails closed.
- */
 function importedHandler(name, ctx) {
   for (const n of ctx.ast.body) {
     if (n.type !== 'ImportDeclaration') continue
@@ -372,7 +289,6 @@ function importedHandler(name, ctx) {
   return null
 }
 
-/** Whether this call is a danger confirm, a chooser whose clicks confirm, or a function (same-file or imported) that does. */
 function callConfirms(node, ctx, seen) {
   if (isDangerConfirmCall(node) || isUndoNode(node)) return true
   if (chooserConfirms(node, ctx, seen)) return true
@@ -390,7 +306,6 @@ function callConfirms(node, ctx, seen) {
   return ok
 }
 
-/** An openSheet whose every onClick confirms. The chooser itself is not the destructive write. */
 function chooserConfirms(node, ctx, seen) {
   if (callName(node.callee) !== 'openSheet' || !node.arguments[0]) return false
   const clicks = []
@@ -403,19 +318,16 @@ function chooserConfirms(node, ctx, seen) {
   return clicks.length > 0 && clicks.every(click => confirms(click, ctx, seen))
 }
 
-/** Whether `fn`'s body confirms: an expression, or harmless leads and then one confirming statement. */
 function functionConfirms(fn, ctx, seen) {
   if (fn.body.type !== 'BlockStatement') return confirms(fn.body, ctx, seen)
   return listConfirms(fn.body.body, ctx, seen)
 }
 
-/** Statements confirm when each one before the last is a harmless lead and the last confirms. */
 function listConfirms(stmts, ctx, seen) {
   if (!stmts?.length || !stmts.slice(0, -1).every(harmlessLead)) return false
   return stmtConfirms(stmts.at(-1), ctx, seen)
 }
 
-/** One statement confirms: a confirming expression, a return of one, or an if whose two branches do. */
 function stmtConfirms(stmt, ctx, seen) {
   if (!stmt) return false
   if (stmt.type === 'ExpressionStatement') return confirms(stmt.expression, ctx, seen)
@@ -425,11 +337,6 @@ function stmtConfirms(stmt, ctx, seen) {
   return false
 }
 
-/**
- * A prop the click names (`onRemove`) confirms when every attribute that passes it does: in this
- * file, and on the elements of each file that imports this file's components under those names.
- * No such attribute fails closed.
- */
 function propForwards(name, ctx, seen) {
   const key = `prop:${ctx.file}:${name}`
   if (seen.has(key)) return false
@@ -440,7 +347,6 @@ function propForwards(name, ctx, seen) {
   return passed.length > 0 && ok
 }
 
-/** The expressions passed as attribute `name` in `ast`, on the elements `counts` accepts. */
 function attrValues(ast, name, counts) {
   const out = []
   const walk = (n, element) => {
@@ -453,17 +359,10 @@ function attrValues(ast, name, counts) {
   return out
 }
 
-/** The expressions passed as attribute `name` on any element in `ast`. */
 const propAttrs = (ast, name) => attrValues(ast, name, () => true)
 
-/** The expressions passed as attribute `name` in `ast` on elements whose tag is one of `tags`. */
 const propAttrsOn = (ast, name, tags) => attrValues(ast, name, element => tags.has(element?.openingElement.name?.name))
 
-/**
- * Attribute `name` on the elements other files render from imports of `ctx.file`, each with its
- * own file's context. An import counts only when its relative path, extension included, joins to
- * `ctx.file` exactly, so an import this cannot resolve proves nothing and the prop fails closed.
- */
 function importerPropAttrs(ctx, name) {
   return Object.keys(ctx.project).filter(f => f !== ctx.file).flatMap(file => {
     const other = contextOf(file, ctx.project)
@@ -479,7 +378,10 @@ let diskProject
 const sourceProject = () => (diskProject ??= Object.fromEntries(sourceFiles().map(f => [f, readFileSync(join(SRC, f), 'utf8')])))
 
 const contexts = new WeakMap()
-/** @param {string} file @param {Record<string, string>} project */
+/**
+ * @param {string} file
+ * @param {Record<string, string>} project
+ */
 function contextOf(file, project) {
   if (!contexts.has(project)) contexts.set(project, new Map())
   const cache = contexts.get(project)
@@ -490,11 +392,6 @@ function contextOf(file, project) {
   return cache.get(file)
 }
 
-/**
- * The rule 6 confirm signal, independent of the label verb: `variant="danger"`, a `danger` class
- * or prop, an `icon="trash"` prop, or a nested `<Icon name="trash" />`. Layered on #130's label
- * check, so a trash/danger action fails even when its label is harmless.
- */
 const hasTrashIcon = node => {
   if (literalAttr(node.openingElement, 'icon') === 'trash') return true
   let found = false
@@ -507,11 +404,6 @@ const hasTrashIcon = node => {
   return found
 }
 
-/**
- * The action a JSX element is, or null: `labels` it shows (rules 5 and 6), `cancelLabels`
- * (rule 5 only), whether it is `markedDanger`, whether it carries the rule 6 `dangerSignal`
- * for the confirm half, and whether its click `confirms` before writing.
- */
 function elementAction(node, ctx) {
   const el = node.openingElement
   const tag = el.name.type === 'JSXIdentifier' ? el.name.name : ''
@@ -526,7 +418,6 @@ function elementAction(node, ctx) {
   return null
 }
 
-/** The action one confirmSheet options object is: its confirm label, its cancel label and its danger flag. */
 const confirmAction = options => ({
   labels: labelTexts(propOf(options, 'confirmText')?.value),
   cancelLabels: labelTexts(propOf(options, 'cancelText')?.value),
@@ -535,22 +426,15 @@ const confirmAction = options => ({
   confirms: true,
 })
 
-/** The rule 5 ('ellipsis') and rule 6 ('danger', 'confirm') hits of one `action` found at `node`. */
 function actionRuleHits(file, code, node, action) {
   const out = []
   if ([...action.labels, ...action.cancelLabels].some(s => ELLIPSIS.test(s))) out.push({ ...hitAt(file, code, node), rule: 'ellipsis' })
   const destructive = action.labels.some(s => DESTRUCTIVE.test(s))
   if (!action.markedDanger && destructive) out.push({ ...hitAt(file, code, node), rule: 'danger' })
-  // The danger half keeps #130's label verb; the confirm half is layered with the danger signal,
-  // so variant="danger" or a trash icon needs a confirm even under a harmless label.
   if ((destructive || action.dangerSignal) && !action.confirms) out.push({ ...hitAt(file, code, node), rule: 'confirm' })
   return out
 }
 
-/**
- * Every action label in `file` that breaks rule 5 ('ellipsis') or rule 6 ('danger', 'confirm').
- * `project` holds the source of `file` and of every file rule 6 may follow a prop into.
- */
 function actionHitsIn(file, project) {
   const ctx = contextOf(file, project)
   const out = []
@@ -566,7 +450,6 @@ function actionHitsIn(file, project) {
   return out
 }
 
-/** Every action element and confirm-sheet options object in `file` of `project`, with its source text. */
 function actionTextsIn(file, project) {
   const ctx = contextOf(file, project)
   const out = []
@@ -581,14 +464,10 @@ function actionTextsIn(file, project) {
   return out
 }
 
-/** The rule 5 and 6 hits of a fixture `code` standing alone as `file`. */
 const fixtureActionHits = (file, code) => actionHitsIn(file, { [file]: code })
 
-/** An exemption matches an item when its file and source text are still present. */
 const matchesEntry = (entry, item) => entry.file === item.file && item.text.includes(entry.text)
-/** Hits left after applying the fixed exemption list (the real list unless fixtures pass one). */
 const exemptHits = (hits, exemptions = EXEMPT) => hits.filter(h => !exemptions.some(e => matchesEntry(e, h)))
-/** Entries with no reason, or whose action no longer exists. */
 const staleExemptions = (exemptions, actions) => exemptions.filter(e => !e.reason || !actions.some(a => matchesEntry(e, a)))
 
 describe('action labels follow Action consistency rules 5 and 6', () => {
@@ -603,7 +482,6 @@ describe('action labels follow Action consistency rules 5 and 6', () => {
     expect(stale.map(e => `${e.file}: ${e.text}`), 'Remove exemption entries that match no action, and give every entry a reason.').toEqual([])
   })
 
-  // A check on the rules themselves, so a parser change cannot silently empty the guard.
   it('fails an action label that ends in an ellipsis, and passes a placeholder', () => {
     const hits = code => fixtureActionHits('fixture.jsx', code).map(h => h.rule)
     expect(hits('const a = <Button variant="danger" onClick={go}>{t(\'Delete workout…\')}</Button>')).toEqual(['ellipsis', 'confirm'])
@@ -625,7 +503,6 @@ describe('action labels follow Action consistency rules 5 and 6', () => {
     expect(hits('confirmSheet({ title: t(\'Delete?\'), confirmText: t(\'Delete\'), onConfirm: go })')).toEqual(['danger'])
     expect(hits('const a = <Button variant="ghost" onClick={() => confirmSheet({ confirmText: t(\'Delete\') })}>{t(\'Delete routine\')}</Button>')).toEqual(['danger', 'confirm', 'danger'])
     expect(hits('const a = <Button onClick={go}>{t(\'Clear everything\')}</Button>')).toEqual(['danger', 'confirm'])
-    // The key passes only when its click does nothing but open a danger confirm.
     expect(hits('const a = <Button variant="ghost" onClick={() => x ? confirmSheet({ confirmText: t(\'Delete\'), danger: true }) : destroy()}>{t(\'Delete routine\')}</Button>')).toEqual(['danger', 'confirm'])
     expect(hits('const a = <Button variant="ghost" onClick={() => { confirmSheet({ confirmText: t(\'Delete\'), danger: true }); destroy() }}>{t(\'Delete routine\')}</Button>')).toEqual(['danger', 'confirm'])
     expect(hits([
@@ -659,9 +536,6 @@ describe('action labels follow Action consistency rules 5 and 6', () => {
     expect(hits('const a = <Button onClick={undo}>{t(\'Discard workout\')}</Button>')).toEqual([])
   })
 
-  // Rule 6's confirm half is layered on top of the label check: the danger signal is
-  // variant="danger" or the trash icon, not the label verb. A harmless-looking label on a
-  // trash-icon or danger button must still confirm. #130's label check stays for the danger half.
   it('fails an unconfirmed danger text or trash-icon action even with a non-destructive label', () => {
     const hits = code => fixtureActionHits('fixture.jsx', code).map(h => h.rule)
     expect(hits('const a = <Button variant="danger" onClick={go}>{t(\'Archive\')}</Button>')).toEqual(['confirm'])
@@ -674,8 +548,6 @@ describe('action labels follow Action consistency rules 5 and 6', () => {
     ].join('\n'))).toEqual([])
   })
 
-  // A sheet in its own file forwards its click to a prop; the confirm lives in the file that
-  // imports the sheet and passes that prop. Only the imported component's attribute counts.
   it('follows a prop callback across the import into the file that passes it', () => {
     const sheet = [
       'export function EditSheet({ close, onRemove }) {',
@@ -688,22 +560,18 @@ describe('action labels follow Action consistency rules 5 and 6', () => {
     const confirm = 'confirmSheet({ confirmText: t(\'Remove\'), danger: true })'
     expect(hits(importer(`const removeIt = () => ${confirm}\nconst a = <Edit close={c} onRemove={removeIt} />`))).toEqual([])
     expect(hits(importer('const removeIt = () => destroy()\nconst a = <Edit close={c} onRemove={removeIt} />'))).toEqual(['confirm'])
-    // Every importer must confirm, not just one.
     expect(hits(importer(`const a = <Edit onRemove={() => ${confirm}} />`), importer('const b = <Edit onRemove={destroy} />'))).toEqual(['confirm'])
-    // Another component's prop of the same name, or a file that does not import the sheet, proves nothing.
     expect(hits(importer(`const a = <Other onRemove={() => ${confirm}} />`))).toEqual(['confirm'])
     expect(hits(`import { EditSheet } from '../sheets/other.jsx'\nconst a = <EditSheet onRemove={() => ${confirm}} />`)).toEqual(['confirm'])
     expect(hits()).toEqual(['confirm'])
   })
 
-  // A sheet calls a delete helper that another sheet module exports; the confirm lives there.
   it('follows a call into the function another file exports', () => {
     const helper = ok => `export function removeThing(x) {\n  ${ok ? 'confirmSheet({ confirmText: t(\'Delete\'), danger: true })' : 'destroy(x)'}\n}`
     const sheet = from => `import { removeThing } from '${from}'\nconst a = <Button variant="danger" onClick={() => removeThing(x)}>{t('Delete')}</Button>`
     const hits = (code, other) => actionHitsIn('sheets/a.jsx', { 'sheets/a.jsx': code, 'sheets/b.jsx': other }).map(h => h.rule)
     expect(hits(sheet('./b.jsx'), helper(true))).toEqual([])
     expect(hits(sheet('./b.jsx'), helper(false))).toEqual(['confirm'])
-    // An import that does not resolve to a project file, or names no function there, proves nothing.
     expect(hits(sheet('./c.jsx'), helper(true))).toEqual(['confirm'])
     expect(hits(sheet('./b'), helper(true))).toEqual(['confirm'])
     expect(hits(sheet('./b.jsx'), 'export const removeThing = 1')).toEqual(['confirm'])

@@ -3,10 +3,7 @@ import { SCHEMA_VERSION } from './upgrades.js'
 
 /** @typedef {import('../types.js').Profile} Profile */
 
-/**
- * Every top-level Profile field and its factory default. Restore keys derive from these.
- * @type {Profile}
- */
+/** @type {Profile} */
 export const DEF = {
   schemaVersion: SCHEMA_VERSION,
 

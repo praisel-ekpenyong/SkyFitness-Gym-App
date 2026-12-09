@@ -71,7 +71,7 @@ export const useUI = create((set, get) => ({
 
   /**
    * @param {number} sec
-   * @param {() => boolean} soundOn - Read on every tick, so muting mid-rest silences it.
+   * @param {() => boolean} soundOn
    */
   startRest(sec, soundOn) {
     mustRead(soundOn)
@@ -107,7 +107,7 @@ export const useUI = create((set, get) => ({
     set({ timer: null })
   },
 
-  /** @param {() => boolean} soundOn - Read on every tick, so muting mid-hold silences it. */
+  /** @param {() => boolean} soundOn */
   startWork(sec, label, onDone, soundOn) {
     mustRead(soundOn)
     get().stopWork()

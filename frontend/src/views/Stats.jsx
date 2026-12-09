@@ -247,7 +247,6 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
 }
 
 
-/** One lift's row on the Strength levels card: five steps, the current level, the peak and the next level. */
 function StrengthLiftRow({ lift, unit }) {
   const { peak, trainedLately } = lift
   const w = strengthWordsOf(lift, unit)
@@ -271,7 +270,6 @@ function StrengthLiftRow({ lift, unit }) {
   </div>
 }
 
-/** Strength levels card: grades each main lift against the Profile's sex standard, or asks for what is missing. */
 function StrengthLevelsCard({ S, overview }) {
   const nav = useNavigate()
   const reading = overview.strengthLevels

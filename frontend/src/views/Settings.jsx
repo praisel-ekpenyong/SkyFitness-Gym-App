@@ -112,7 +112,6 @@ export default function Settings() {
       </Row>
     </Section>
 
-    {/* Native only: a web page cannot schedule a notification for later without a server (ADR 0001). */}
     {MOBILE && <NotificationsCard S={S} update={update} toast={toast} />}
 
     <Section title={t('Appearance')}>

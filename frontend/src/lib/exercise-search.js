@@ -2,14 +2,12 @@
 import { smOf } from './exercises.js'
 import { muscleName, canonicalMuscle, primaryMuscleOf, secondaryMusclesOf } from './muscles.js'
 
-/**
- * @typedef {{
- *   primary: string | null,
- *   secondaries: string[],
- *   primaryName: string,
- *   rawSm: string[],
- * }} ExerciseSearchContext
- */
+/** @typedef {{
+  primary: string | null,
+  secondaries: string[],
+  primaryName: string,
+  rawSm: string[],
+}} ExerciseSearchContext */
 
 /** @typedef {import('./types.js').CustomExercise & { notes?: string }} SearchableExercise */
 
@@ -59,11 +57,9 @@ export function exerciseContext(ex) {
 }
 
 /**
- * Checks whether a single token matches an exercise across any of its attributes.
- *
- * @param {string} token - Query token to match.
- * @param {SearchableExercise | null | undefined} ex - Exercise object.
- * @param {ExerciseSearchContext | string | null} [ctx] - Precomputed exerciseContext(ex) to eliminate repeated derivations.
+ * @param {string} token
+ * @param {SearchableExercise | null | undefined} ex
+ * @param {ExerciseSearchContext | string | null} [ctx]
  * @returns {boolean}
  */
 export function tokenMatchesExercise(token, ex, ctx) {

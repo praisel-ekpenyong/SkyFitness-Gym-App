@@ -15,21 +15,18 @@ export function fmtDurParts(ms) {
   return m >= 60 ? [[fmtNum(Math.floor(m / 60)), 'h'], [String(m % 60), 'm']] : [[fmtNum(m), ' min']]
 }
 /**
- * Renders a duration in milliseconds as the compact list duration the user reads.
- * @param {number} ms - Elapsed milliseconds; values below one minute read as `0 min`.
- * @returns {string} `M min` below one hour, otherwise `Hh Mm`.
+ * @param {number} ms
+ * @returns {string}
  */
 export const fmtDur = ms => fmtDurParts(ms).map(p => p.join('')).join(' ')
 /** @param {number} ms */
 export const durPart = ms => (ms >= 60000 ? [fmtDur(ms)] : [])
 /** @param {number} n */
 export const fmtNum = n => (Math.round(n * 10) / 10).toLocaleString(dateLocale())
-/** Non-breaking space: a number and its unit never wrap onto separate lines. */
 export const NBSP = '\u00a0'
 /**
- * Joins a number and its unit with a non-breaking space ("8,200 kg"), for any quantity, not only volume.
- * @param {number} v - The quantity.
- * @param {string} unit - The unit label.
+ * @param {number} v
+ * @param {string} unit
  * @returns {string}
  */
 export const fmtVol = (v, unit) => fmtNum(v) + NBSP + unit
@@ -61,22 +58,17 @@ export function sentenceCase(s) {
 /** @param {number} n */
 export const exCount = n => t(n === 1 ? '{0} exercise' : '{0} exercises', n)
 
-/**
- * Mints a short unique id for a new workout, routine, or imported exercise.
- * @returns {string} Base-36 timestamp plus random suffix; unique per call.
- */
+/** @returns {string} */
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
-/** The accent keys a profile may choose; components map them to colours. */
 export const ACCENT_KEYS = ['lime', 'sky', 'violet', 'pink', 'teal']
 
 /** @param {number} n */
 const clockText = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
 
 /**
- * Formats a duration in seconds as `m:ss`, rounding to the nearest second.
- * @param {number} sec - Duration in seconds; negatives and junk clamp to zero.
- * @returns {string} Minutes and seconds such as `1:30`.
+ * @param {number} sec
+ * @returns {string}
  */
 export function fmtSec(sec) {
   return clockText(Math.max(0, Math.round(Number(sec) || 0)))
@@ -88,10 +80,9 @@ export function fmtElapsed(sec) {
 }
 
 /**
- * An exercise's planned target as one line, e.g. `3 × 10 · 60 kg`.
  * @param {Target} cfg
  * @param {Unit | string} unit
- * @param {Catalogue} catalogue - The exercises cfg.id is looked up in.
+ * @param {Catalogue} catalogue
  * @returns {string}
  */
 export function exLine(cfg, unit, catalogue) {

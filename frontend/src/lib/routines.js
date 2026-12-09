@@ -12,31 +12,27 @@ import { catalogueOfProfile } from './catalogue.js'
 /** @typedef {import('./types.js').Target} Target */
 /** @typedef {import('./types.js').ProgressionPolicy} ProgressionPolicy */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
-/**
- * @typedef {{
- *   type: string,
- *   id?: string,
- *   routineId?: string,
- *   name?: string,
- *   icon?: string,
- *   prog?: ProgressionPolicy,
- *   exId?: string,
- *   target?: Partial<Target>,
- *   index?: number,
- *   dir?: number,
- *   syncedEx?: Target[],
- *   routine?: Partial<Routine>,
- * }} RoutineCommand
- */
+/** @typedef {{
+  type: string,
+  id?: string,
+  routineId?: string,
+  name?: string,
+  icon?: string,
+  prog?: ProgressionPolicy,
+  exId?: string,
+  target?: Partial<Target>,
+  index?: number,
+  dir?: number,
+  syncedEx?: Target[],
+  routine?: Partial<Routine>,
+}} RoutineCommand */
 
 /** @returns {{ ok: false }} */
 const refused = () => ({ ok: false })
 /**
- * A command's `result` is a fresh copy, never a node of the draft. The store runs commands
- * inside an Immer producer; a node handed out would be frozen in tests and live in the app
- * (see the setAutoFreeze note in store/useStore.js), so a caller mutating it would pass
- * the tests and corrupt state in the app.
- * @template T @param {T} [result] @returns {{ ok: true, result?: T }}
+ * @template T
+ * @param {T} [result]
+ * @returns {{ ok: true, result?: T }}
  */
 const applied = result => (result !== undefined ? { ok: true, result } : { ok: true })
 
@@ -50,7 +46,10 @@ function findRoutine(S, id) {
   return S.routines.find(r => r && r.id === id) ?? null
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function create(S, command) {
   if (!S || !Array.isArray(S.routines)) return refused()
   /** @type {Routine} */
@@ -65,10 +64,8 @@ function create(S, command) {
 }
 
 /**
- * Adds a whole Routine (a shared plan's or the starter plan's) under a fresh id,
- * building every row through `routineRow`. Exercise ids and units are the
- * caller's to settle first.
- * @param {Profile} S @param {RoutineCommand} command
+ * @param {Profile} S
+ * @param {RoutineCommand} command
  */
 function importRoutine(S, command) {
   if (!S || !Array.isArray(S.routines)) return refused()
@@ -87,7 +84,10 @@ function importRoutine(S, command) {
   return applied(routine)
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function deleteRoutine(S, command) {
   if (!S || !Array.isArray(S.routines) || !command.routineId) return refused()
   const idx = S.routines.findIndex(r => r && r.id === command.routineId)
@@ -97,7 +97,10 @@ function deleteRoutine(S, command) {
   return applied()
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function rename(S, command) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()
@@ -105,7 +108,10 @@ function rename(S, command) {
   return applied()
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function setGlyph(S, command) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()
@@ -113,7 +119,10 @@ function setGlyph(S, command) {
   return applied()
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function setProgression(S, command) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()
@@ -133,10 +142,8 @@ function extractTarget(target = {}) {
 }
 
 /**
- * Builds one Routine row: the exercise's Mode defaults under the given target,
- * a clean note and a fresh rowId.
  * @param {string} exId
- * @param {Catalogue} catalogue - The exercises the id is looked up in.
+ * @param {Catalogue} catalogue
  * @param {Partial<Target>} [rawTarget]
  * @returns {Target}
  */
@@ -148,7 +155,10 @@ function routineRow(exId, catalogue, rawTarget) {
   return entry
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function addExercise(S, command) {
   const r = findRoutine(S, command.routineId)
   const exId = command.exId || ''
@@ -160,7 +170,10 @@ function addExercise(S, command) {
   return applied(entry)
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function removeExercise(S, command) {
   const r = findRoutine(S, command.routineId)
   if (!r || !Array.isArray(r.ex)) return refused()
@@ -170,14 +183,20 @@ function removeExercise(S, command) {
   return applied()
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function purgeExercise(S, command) {
   if (!command.exId) return refused()
   ;(S?.routines || []).forEach(r => { r.ex = (r.ex || []).filter(e => e.id !== command.exId) })
   return applied()
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function moveExercise(S, command) {
   const r = findRoutine(S, command.routineId)
   if (!r || !Array.isArray(r.ex)) return refused()
@@ -193,12 +212,10 @@ function moveExercise(S, command) {
 }
 
 /**
- * Resolves the id a replace writes. An explicit id must be known; omitting it
- * keeps the current entry's id, including when that exercise left the index.
  * @param {string | undefined} requested
  * @param {string | undefined} current
  * @param {Catalogue} catalogue
- * @returns {string | null} The id to write, or null when the request is invalid.
+ * @returns {string | null}
  */
 function replaceableExId(requested, current, catalogue) {
   if (!requested) return current ?? null
@@ -206,16 +223,9 @@ function replaceableExId(requested, current, catalogue) {
 }
 
 /**
- * Replaces an exercise at the specified index or updates its configuration in-place.
- *
- * Passing the same `exId` or omitting it performs an in-place configuration update
- * (updating targets and notes over the exercise's default seed, and preserving `group`).
- * An explicit `exId` must name a known exercise; omitting it keeps the entry's
- * current id even when that exercise is no longer in the index.
- *
- * @param {Profile} S Store state.
- * @param {RoutineCommand} command Replace command payload `{ routineId, index, exId?, target? }`.
- * @returns {{ ok: boolean, result?: Target }} Result `{ ok: boolean, result?: Target }`.
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ * @returns {{ ok: boolean, result?: Target }}
  */
 function replaceExercise(S, command) {
   const r = findRoutine(S, command.routineId)
@@ -244,7 +254,10 @@ function replaceExercise(S, command) {
   return applied(next)
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function toggleSuperset(S, command) {
   const r = findRoutine(S, command.routineId)
   if (!r || !Array.isArray(r.ex)) return refused()
@@ -263,7 +276,10 @@ function toggleSuperset(S, command) {
   return applied()
 }
 
-/** @param {Profile} S @param {RoutineCommand} command */
+/**
+ * @param {Profile} S
+ * @param {RoutineCommand} command
+ */
 function syncFromWorkout(S, command) {
   return command.routineId && command.syncedEx && syncRoutineFromWorkout(S, command.routineId, command.syncedEx) ? applied() : refused()
 }
@@ -286,7 +302,6 @@ const COMMANDS = {
 }
 
 /**
- * Execute a Routine command against Profile `S`.
  * @param {Profile} S
  * @param {RoutineCommand} command
  */
@@ -307,10 +322,7 @@ export function actRoutine(S, command) {
   return res.result !== undefined ? { ok: true, result: structuredClone(res.result) } : { ok: true }
 }
 
-/**
- * Read model for a Routine's exercises with superset grouping and note flags.
- * @param {Routine | null | undefined} routine
- */
+/** @param {Routine | null | undefined} routine */
 export function routineView(routine) {
   const ex = Array.isArray(routine?.ex) ? routine.ex : []
   const groups = supersetGroups(ex)

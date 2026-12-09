@@ -138,7 +138,6 @@ describe('adding an Exercise', () => {
 describe('each duplicate slot is pre-filled from its own past sets (#283)', () => {
   const ID = '0025'
   const target = (weight, reps, more) => ({ id: ID, sets: 1, reps, weight, prog: 'off', ...more })
-  /** One logged slot: a single performed set at its Target. */
   const logged = (weight, reps, more) => ({ id: ID, target: target(weight, reps, more), sets: [{ weight: weight, r: reps, done: true }] })
   const workoutOf = (entries, i = 0) => ({
     id: 'w' + i, date: '2026-06-0' + (i + 1), start: 0, end: 1, routineId: 'r1', name: 'Push', bw: null, unit: 'kg', entries,
@@ -148,7 +147,6 @@ describe('each duplicate slot is pre-filled from its own past sets (#283)', () =
     routines: [{ id: 'r1', name: 'Push', ex: targets }],
     workouts: log.map(workoutOf),
   })
-  /** Each slot's rows as [weight, reps]. */
   const rows = entries => entries.map(e => e.sets.map(s => [s.weight, s.r]))
   const begun = S => {
     act(S, { type: 'begin', routineId: 'r1' })

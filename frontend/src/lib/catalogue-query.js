@@ -20,7 +20,6 @@ import {
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
 
 /**
- * Score how well an exercise matches search tokens.
  * @param {CustomExercise | null | undefined} exercise
  * @param {string[] | string} tokens
  * @param {string} [rawQuery='']
@@ -60,10 +59,7 @@ function scoreExerciseMatch(exercise, tokens, rawQuery = '') {
   return (matchedTokenCount * 100) + exactPhraseBonus + (titleMatchCount * 10)
 }
 
-/**
- * Query and rank exercises for the Library and exercise picker.
- * @param {{ profile?: Profile | null, scope?: { kind: string, muscle?: string }, search?: string, equipment?: string, searchAttribution?: boolean, ownFirst?: boolean }} [options]
- */
+/** @param {{ profile?: Profile | null, scope?: { kind: string, muscle?: string }, search?: string, equipment?: string, searchAttribution?: boolean, ownFirst?: boolean }} [options] */
 export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', equipment = '', searchAttribution = true, ownFirst = false } = {}) {
   /** @type {Partial<Profile>} */
   const safeProfile = profile && typeof profile === 'object' ? profile : {}
@@ -147,7 +143,10 @@ function compareChosenUsage(a, b, usage) {
 /** @type {WeakMap<Workout[], Record<string, number>>} */
 const workoutUsageCache = new WeakMap()
 
-/** @param {Workout[]} workouts @returns {Record<string, number>} */
+/**
+ * @param {Workout[]} workouts
+ * @returns {Record<string, number>}
+ */
 function workoutUsage(workouts) {
   let usage = workoutUsageCache.get(workouts)
   if (usage) return usage
@@ -162,7 +161,10 @@ function workoutUsage(workouts) {
   return usage
 }
 
-/** @param {Partial<Profile>} profile @returns {Record<string, number>} */
+/**
+ * @param {Partial<Profile>} profile
+ * @returns {Record<string, number>}
+ */
 function usageMap(profile) {
   const workouts = Array.isArray(profile.workouts) ? profile.workouts : []
   const usage = { ...workoutUsage(workouts) }

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEF, RESTORE_TOP_KEYS } from './index.js'
 
-// Independent known-good list. Deriving the expectation from DEF let a field
-// that should not be restored change both sides together and pass by construction.
 const EXPECTED_RESTORE_KEYS = [
   'accent', 'birthYear', 'body', 'bodyweight', 'customEx', 'dayPlan',
   'displayName', 'effort', 'favorites', 'gifSize', 'keepAwake',

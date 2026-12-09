@@ -88,10 +88,8 @@ export const LOWER_BODY_CORRECTIONS = [
 ]
 
 /**
- * Flattens pattern lists into the id-keyed overlay the catalogue index reads.
- * @param {Array<{ pattern: string, ids: string[], tg?: string, smAdd?: string[], smRemove?: string[] }>} patterns - Pattern entries with `ids` and curation fields.
- * @returns {Record<string, { tg?: string, smAdd?: string[], smRemove?: string[] }>} Map of catalogue id to `{ tg?, smAdd?, smRemove? }`.
- * @throws {Error} When one catalogue id appears in two patterns.
+ * @param {Array<{ pattern: string, ids: string[], tg?: string, smAdd?: string[], smRemove?: string[] }>} patterns
+ * @returns {Record<string, { tg?: string, smAdd?: string[], smRemove?: string[] }>}
  */
 export function curationsByIdOf(patterns) {
   /** @type {Record<string, { tg?: string, smAdd?: string[], smRemove?: string[] }>} */

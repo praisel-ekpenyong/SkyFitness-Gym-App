@@ -21,7 +21,11 @@ import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRou
 const PLAN_FMT = 1
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
 
-/** @param {Target} e @param {Catalogue} catalogue @returns {Target} */
+/**
+ * @param {Target} e
+ * @param {Catalogue} catalogue
+ * @returns {Target}
+ */
 function cleanEx(e, catalogue) {
   const mode = plannedMode(e, catalogue)
   const o = pickTargetFields(e, mode)
@@ -46,7 +50,6 @@ function cleanEx(e, catalogue) {
 }
 
 /**
- * Build a shareable Plan file bundle from `S`.
  * @param {Profile} S
  * @param {string} [name]
  */
@@ -69,9 +72,8 @@ export function buildPlanBundle(S, name) {
 }
 
 /**
- * Parse and validate a shareable Plan file payload.
  * @param {unknown} raw
- * @param {Catalogue} catalogue - The exercises the user already has; a plan exercise found neither here nor in the file is dropped.
+ * @param {Catalogue} catalogue
  * @returns {{ name: string, unit: Unit | null, routines: Routine[], week: Record<string, string>, customEx: CustomExercise[], dropped: number, routineCount: number, exerciseCount: number, scheduledDays: number }}
  */
 export function parsePlan(raw, catalogue) {
@@ -111,7 +113,6 @@ export function parsePlan(raw, catalogue) {
 }
 
 /**
- * Merge a parsed Plan bundle into Profile `s`.
  * @param {Profile} s
  * @param {{ unit: Unit | null, routines: Routine[], week: Record<string, string>, customEx: CustomExercise[] }} bundle
  * @param {{ schedule?: boolean }} [options]
@@ -161,11 +162,9 @@ export function mergePlan(s, bundle, { schedule } = {}) {
  */
 
 /**
- * The content of the printed Plan: what the print and Save-as-PDF view shows, without markup.
- * @param {Profile} S - Profile state with `routines`, `week`, and `unit`; routines without exercises are omitted.
- * @param {string} [owner] - Owner name for the byline; falsy omits it.
- * @returns {PlanPrintData} Week schedule rows Monday first (`routine` null on a rest day), and each
- *   Routine's exercises grouped into superset groups: a Superset is one group of several exercises.
+ * @param {Profile} S
+ * @param {string} [owner]
+ * @returns {PlanPrintData}
  */
 export function planPrintData(S, owner) {
   const unit = profileUnit(S)

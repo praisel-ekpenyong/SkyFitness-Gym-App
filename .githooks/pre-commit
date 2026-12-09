@@ -1,12 +1,5 @@
 #!/bin/sh
-# The full suite runs in CI (.github/workflows/test.yml). On commit: the lint
-# and type ratchets, the file-only checks from `npm run lint` and `npm test`
-# (each a few seconds at most), the tests the staged files reach by import, and
-# every test that reads files from disk, which no import graph reaches. Parallel
-# worktrees each running the full suite starve the slow App tests into timeouts.
 
-# Commits happen in a worktree, so parallel sessions never share a working tree
-# (and this hook never checks another session's uncommitted edits).
 if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
   echo "pre-commit: this is the shared root checkout. Commit from a worktree:" >&2
   echo "  git worktree add .worktrees/<name> -b ticket/<name> main  (setup: AGENTS.md)" >&2
@@ -30,7 +23,6 @@ case "$staged" in
 esac
 
 reads_disk="readFileSync|readdirSync|ls-files|from '(node:)?fs'|globSync|import\.meta\.glob"
-# A test can read disk through a shared helper in src/test/ (design-css.js).
 helpers=$(grep -lE "$reads_disk" src/test/* | sed 's|.*/||; s|\.[^.]*$||' | paste -sd'|')
 [ -n "$helpers" ] && reads_disk="$reads_disk|test/($helpers)"
 disk_tests=$(grep -rlE "$reads_disk" src scripts ../scripts --include='*.test.*')

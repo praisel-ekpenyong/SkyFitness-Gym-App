@@ -177,9 +177,8 @@ const HEAD_OF_ID = {}
 for (const [head, ids] of Object.entries(PRIMARY_DELT_HEAD_IDS)) ids.forEach(id => { HEAD_OF_ID[id] = head })
 
 /**
- * Rewrites a catalogue exercise's plain shoulder tags onto the heads it trains.
- * @param {CustomExercise} ex - Catalogue exercise (already curated).
- * @returns {CustomExercise} The same exercise, or a copy naming head slugs instead of plain shoulders.
+ * @param {CustomExercise} ex
+ * @returns {CustomExercise}
  */
 export function withShoulderHeads(ex) {
   const primaryHead = HEAD_OF_ID[ex.id]
