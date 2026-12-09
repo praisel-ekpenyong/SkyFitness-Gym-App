@@ -492,6 +492,22 @@ function scheduleToday(routine, fn = () => {}) {
 
 const click = el => act(async () => { fireEvent.click(el) })
 const named = name => screen.getByRole('button', { name })
+const SIX_IDS = [BENCH, '1001', '1002', '0003', '0009', '0013']
+const plannedEx = ids => ids.map(id => ({ id, mode: 'reps', reps: 10, weight: 50, sets: 3 }))
+const activeNow = (extra = {}) => ({ id: 'a1', date: todayISO(), name: 'Push', start: Date.now(), routineId: 'r1', bw: null, cur: 0, entries: [], ...extra })
+const exerciseSection = () => screen.getByRole('heading', { name: "Today's exercises" }).parentElement
+const jun = d => isoOf(new Date(2026, 5, d, 12))
+const dayBeforeToday = () => isoOf(new Date(Date.now() - 86400000))
+
+async function atWednesday(fn, toFake = ['Date']) {
+  vi.useFakeTimers({ toFake })
+  try {
+    vi.setSystemTime(WED)
+    await fn()
+  } finally {
+    vi.useRealTimers()
+  }
+}
 
 describe('Home wiring to the rest of the app', () => {
   it('opens Settings from the header key', async () => {
@@ -524,7 +540,7 @@ describe('Home wiring to the rest of the app', () => {
 
   it('resumes the Active workout on the Workout screen', async () => {
     scheduleToday(routineWithEx(1), s => {
-      s.active = { id: 'a1', date: todayISO(), name: 'Push', start: Date.now(), routineId: 'r1', bw: null, cur: 0, entries: [{ id: BENCH, target: { sets: 1, reps: 1 }, sets: [{ weight: 0, r: 1, done: true }] }] }
+      s.active = activeNow({ entries: [{ id: BENCH, target: { sets: 1, reps: 1 }, sets: [{ weight: 0, r: 1, done: true }] }] })
     })
     await renderHome()
     expect(screen.getByText('1 sets logged')).toBeTruthy()
@@ -561,11 +577,13 @@ describe('Home wiring to the rest of the app', () => {
   })
 
   it('opens the calendar from the weekly progress card', async () => {
-    seed(s => { s.routines = [routineWithEx(1)] })
-    await renderHome()
-    await click(named('Weekly progress and calendar'))
-    expect(openSheets()).toHaveLength(1)
-    expect(within(topSheet()).getByText(new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))).toBeTruthy()
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(1)] })
+      await renderHome()
+      await click(named('Weekly progress and calendar'))
+      expect(openSheets()).toHaveLength(1)
+      expect(within(topSheet()).getByText(WED.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))).toBeTruthy()
+    })
   })
 
   it('opens the weigh-in sheet from Log and the goal sheet from the goal key', async () => {
@@ -580,8 +598,8 @@ describe('Home wiring to the rest of the app', () => {
 })
 
 describe('Home today\'s exercises', () => {
-  const six = () => ({ ...routineWithEx(6), ex: ['0025', '1001', '1002', '0003', '0009', '0013'].map(id => ({ id, mode: 'reps', reps: 10, weight: 50, sets: 3 })) })
-  const section = () => screen.getByRole('heading', { name: "Today's exercises" }).parentElement
+  const six = () => ({ ...routineWithEx(0), ex: plannedEx(SIX_IDS) })
+  const section = exerciseSection
 
   it('lists four, then "2 more" opens the Routine', async () => {
     scheduleToday(six())
@@ -621,10 +639,12 @@ describe('Home today\'s exercises', () => {
     const row = () => within(section()).getAllByRole('button')[0]
     const reset = () => act(() => { useUI.setState({ sheets: [] }) })
 
-    fireEvent.keyDown(row(), { key: 'a' })
+    expect(fireEvent.keyDown(row(), { key: 'a' })).toBe(true)
     expect(openSheets()).toHaveLength(0)
     for (const key of ['Enter', ' ']) {
-      await act(async () => { fireEvent.keyDown(row(), { key }) })
+      let accepted
+      await act(async () => { accepted = fireEvent.keyDown(row(), { key }) })
+      expect(accepted, 'the page must not also scroll on Space').toBe(false)
       expect(openSheets()).toHaveLength(1)
       reset()
     }
@@ -634,18 +654,7 @@ describe('Home today\'s exercises', () => {
 })
 
 describe('Home week strip and progress', () => {
-  const day = (y, m, d) => isoOf(new Date(y, m, d, 12))
   const strip = () => screen.getAllByRole('button').filter(b => /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day /.test(b.getAttribute('aria-label') ?? ''))
-
-  async function atWednesday(fn) {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    try {
-      vi.setSystemTime(WED)
-      await fn()
-    } finally {
-      vi.useRealTimers()
-    }
-  }
 
   it('steps through weeks, labels them and returns with "Today"', async () => {
     await atWednesday(async () => {
@@ -675,7 +684,7 @@ describe('Home week strip and progress', () => {
       seed(s => { s.routines = [routineWithEx(1)] })
       await renderHome()
       await click(strip()[0])
-      expect(within(topSheet()).getByRole('heading').textContent).toBe(fmtDate(day(2026, 5, 29), true))
+      expect(within(topSheet()).getByRole('heading').textContent).toBe(fmtDate(jun(29), true))
     })
   })
 
@@ -684,9 +693,9 @@ describe('Home week strip and progress', () => {
       seed(() => {})
       await renderHome()
       expect(screen.getByText('No workouts this week')).toBeTruthy()
-      patch(s => { s.workouts = [lift(day(2026, 5, 29))] })
+      patch(s => { s.workouts = [lift(jun(29))] })
       expect(screen.getByText('1 workout this week')).toBeTruthy()
-      patch(s => { s.workouts = [lift(day(2026, 5, 29)), lift(day(2026, 5, 30))] })
+      patch(s => { s.workouts = [lift(jun(29)), lift(jun(30))] })
       expect(screen.getByText('2 workouts this week')).toBeTruthy()
     })
   })
@@ -697,9 +706,9 @@ describe('Home week strip and progress', () => {
       await renderHome()
       await click(named('Previous week'))
       expect(screen.getByText('No workouts')).toBeTruthy()
-      patch(s => { s.workouts = [lift(day(2026, 5, 23))] })
+      patch(s => { s.workouts = [lift(jun(23))] })
       expect(screen.getByText('1 workout')).toBeTruthy()
-      patch(s => { s.workouts = [lift(day(2026, 5, 23)), lift(day(2026, 5, 24))] })
+      patch(s => { s.workouts = [lift(jun(23)), lift(jun(24))] })
       expect(screen.getByText('2 workouts')).toBeTruthy()
     })
   })
@@ -709,7 +718,7 @@ describe('Home week strip and progress', () => {
       seed(s => {
         s.routines = [routineWithEx(1)]
         s.week = { 1: 'r1', 3: 'r1', 5: 'r1' }
-        s.workouts = [lift(day(2026, 5, 29))]
+        s.workouts = [lift(jun(29))]
       })
       await renderHome()
       expect(screen.getByText('1 of 3 workouts this week')).toBeTruthy()
@@ -721,33 +730,34 @@ describe('Home week strip and progress', () => {
 
 describe('Home hero notes', () => {
   it('shows the Routine muscles, at most three', async () => {
-    const ids = ['0025', '1001', '1002', '0003', '0009', '0013']
-    scheduleToday({ ...routineWithEx(0), ex: ids.map(id => ({ id, mode: 'reps', reps: 10, weight: 50, sets: 3 })) })
+    scheduleToday({ ...routineWithEx(0), ex: plannedEx(SIX_IDS) })
     await renderHome()
     expect(screen.getByText(/^[A-Za-z ]+ · [A-Za-z ]+ · [A-Za-z ]+$/)).toBeTruthy()
     expect(screen.queryByText(/^[A-Za-z ]+( · [A-Za-z ]+){3,}$/)).toBeNull()
   })
 
   it('shows the last time for a scheduled Routine and no summary yet', async () => {
-    const yesterday = isoOf(new Date(Date.now() - 86400000))
-    scheduleToday(routineWithEx(2), s => { s.workouts = [lift(yesterday, { routineId: 'r1' })] })
-    await renderHome()
-    expect(screen.getByText(/Last time/)).toBeTruthy()
-    expect(screen.queryByText(/ sets · /)).toBeNull()
+    await atWednesday(async () => {
+      scheduleToday(routineWithEx(2), s => { s.workouts = [lift(dayBeforeToday(), { routineId: 'r1' })] })
+      await renderHome()
+      expect(screen.getByText(/Last time/)).toBeTruthy()
+      expect(screen.queryByText(/ sets · /)).toBeNull()
+    })
   })
 
   it('shows today\'s summary instead of the last time once trained', async () => {
-    const yesterday = isoOf(new Date(Date.now() - 86400000))
-    scheduleToday(routineWithEx(2), s => { s.workouts = [lift(yesterday, { routineId: 'r1' }), lift(todayISO(), { routineId: 'r1' })] })
-    await renderHome()
-    expect(screen.getByText(/1 sets · /)).toBeTruthy()
-    expect(screen.queryByText(/Last time/)).toBeNull()
+    await atWednesday(async () => {
+      scheduleToday(routineWithEx(2), s => { s.workouts = [lift(dayBeforeToday(), { routineId: 'r1' }), lift(todayISO(), { routineId: 'r1' })] })
+      await renderHome()
+      expect(screen.getByText(/1 sets · /)).toBeTruthy()
+      expect(screen.queryByText(/Last time/)).toBeNull()
+    })
   })
 
   it('shows no summary or last time while a workout is active', async () => {
     scheduleToday(routineWithEx(1), s => {
       s.workouts = [lift(todayISO(), { routineId: 'r1' })]
-      s.active = { id: 'a1', date: todayISO(), name: 'Push', start: Date.now(), routineId: 'r1', bw: null, cur: 0, entries: [] }
+      s.active = activeNow()
     })
     await renderHome()
     expect(screen.queryByText(/ sets · /)).toBeNull()
@@ -763,41 +773,24 @@ describe('Home hero notes', () => {
   })
 
   it('lists at most three recovering muscles', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    try {
-      vi.setSystemTime(WED)
-      seed(s => {
-        s.workouts = [{ id: 'w', date: todayISO(), start: Date.now(), entries: ['0025', '1001', '1002', '0003', '0009', '0013'].map(id => ({ id, sets: Array.from({ length: 6 }, () => ({ done: true, weight: 100, r: 5 })) })) }]
-      })
+    await atWednesday(async () => {
+      const sets = Array.from({ length: 6 }, () => ({ done: true, weight: 100, r: 5 }))
+      seed(s => { s.workouts = [{ id: 'w', date: todayISO(), start: Date.now(), entries: SIX_IDS.map(id => ({ id, sets })) }] })
       await renderHome()
       const note = screen.getByText(/Still recovering: /)
       expect(note.textContent.replace('Still recovering: ', '').split(' · ')).toHaveLength(3)
-    } finally {
-      vi.useRealTimers()
-    }
+    })
   })
 
   it('stops its refresh timer when Home closes', async () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
-    try {
-      vi.setSystemTime(WED)
+    await atWednesday(async () => {
       seed(s => { s.workouts = [lift('2026-01-01')] })
       await renderHome()
       expect(vi.getTimerCount()).toBe(1)
       act(() => { root.unmount() })
       expect(vi.getTimerCount()).toBe(0)
       root = createRoot(container)
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it('keeps Enter and Space on an exercise from also scrolling the page', async () => {
-    scheduleToday(routineWithEx(1))
-    await renderHome()
-    const row = within(screen.getByRole('heading', { name: "Today's exercises" }).parentElement).getAllByRole('button')[0]
-    expect(fireEvent.keyDown(row, { key: 'Enter' })).toBe(false)
-    expect(fireEvent.keyDown(row, { key: ' ' })).toBe(false)
+    }, ['Date', 'setInterval', 'clearInterval'])
   })
 })
 
