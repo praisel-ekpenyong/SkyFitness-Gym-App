@@ -92,3 +92,7 @@ The code wins; these are the facts on `main`.
 
 - **0006** (2026-08): the lifecycle as one seam in `lib/active-workout.js`, behind named store actions such as `beginSession` and `finishSession`. Its 2026-08 amendment moved every in-session mutation into the seam. ADR 0020 later removed working-weight confirmation from it, and ADR 0021 its Best and Record merge.
 - **0023** (2026-11-16): one `act(command)` in place of 17 store methods, `activeWorkoutView` as the one read model, and effects in place of timer calls. Amended on 2026-11-16 (a hold is cancelled when Entries shift) and on 2026-11-18 by ADR 0029 (a `rest:start` may carry `sec`).
+
+## Amendment 2026-12-08 (command contract and pins).
+
+The per-command checks, pinned positions, hold references and fresh command results are in [ADR 0045](./0045-active-workout-pins-and-command-contract.md).

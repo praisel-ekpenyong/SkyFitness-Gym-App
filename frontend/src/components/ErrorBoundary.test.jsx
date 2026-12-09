@@ -35,7 +35,6 @@ async function showCrash() {
   await act(async () => { root.render(<ErrorBoundary><Bomb /></ErrorBoundary>) })
 }
 
-/** The discard button, whatever step of the inline confirm it is showing. */
 const discardButton = () => [...container.querySelectorAll('button')].find(b =>
   b.textContent === 'Discard the running workout' || b.textContent === 'Tap again to discard')
 

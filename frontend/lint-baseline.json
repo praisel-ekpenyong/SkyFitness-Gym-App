@@ -95,7 +95,7 @@
     "eslint/complexity": 1
   },
   "src/lib/catalogue-query.js": {
-    "eslint/complexity": 2
+    "eslint/complexity": 1
   },
   "src/lib/effort.js": {
     "unicorn/no-array-sort": 1

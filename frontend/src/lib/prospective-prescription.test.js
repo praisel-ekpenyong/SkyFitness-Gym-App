@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { act } from './active-workout.js'
 
-/** @param {Array<any>} entries @param {Record<string, any>} [overrides] */
+/**
+ * @param {Array<any>} entries
+ * @param {Record<string, any>} [overrides]
+ */
 const activeOf = (entries, overrides = {}) => ({
   id: 'a-1',
   date: '2026-06-15',
@@ -24,7 +27,7 @@ const profileOf = (overrides = {}) => ({
   ...overrides,
 })
 
-/** Finish through the public store action (ADR 0023). @param {any} S */
+/** @param {any} S */
 const finishActive = S => act(S, { type: 'finish' }).result.workout
 
 const bench = (sets, overrides = {}) => ({
@@ -51,9 +54,7 @@ describe('readProspectivePrescription', () => {
     expect(result.workout.routineId).toBe('r-1')
     expect(result.workout.unit).toBe('lb')
     expect(result.workout.entries).toHaveLength(2)
-    // Mid-session duration is unknown: no placeholder clock or fixed future date.
     expect(result.workout.end).toBeNull()
-    // The frozen Prescription-record shape drops fields the boundary never writes.
     expect(result.workout.entries[0].plan).toEqual({ kind: 'first' })
   })
 
@@ -155,8 +156,6 @@ describe('readProspectivePrescription', () => {
 
 describe('the Session boundary and the summary read the one Prospective Prescription', () => {
   it('records the Prescription the reading guarantees on the finished Entry', () => {
-    // The asked plan is a hold, but a fully hit session advances: the record must follow the
-    // reading (the same advance the cue showed), not the stale plan carried on the Active Entry.
     const active = activeOf([bench(hits(3), { plan: { kind: 'hold', weight: 60 } })])
     const S = { ...profileOf(), active }
     const reading = readProspectivePrescription(active, S)
@@ -196,8 +195,6 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
 
     expect(reading.workout).toBe(logged)
 
-    // The existing summary seams through the reading instead of building its own stand-in in
-    // the Profile unit, so a mid-session unit change agrees with the cue and the record.
     const items = reading.progressionItems()
     expect(items).toHaveLength(1)
     expect(items[0].text).toBe('135 lb → 140 lb (+5 lb)')
@@ -214,7 +211,6 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
     const summary = reading.progressionItems()
 
     expect(summary.map(i => i.id)).toEqual(['barbell-bench-press', 'dumbbell-curl'])
-    // Concrete next targets, independent of the reading: a wrong summary cannot pass these.
     expect(summary.map(i => i.text)).toEqual([
       '60 kg → 62.5 kg (+2.5 kg)',
       '14 kg → 16.5 kg (+2.5 kg)',
@@ -232,9 +228,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
     const active = activeOf([bench([...hits(2), { r: 5, weight: 60, done: false }]), curl])
     const reading = readProspectivePrescription(active, { ...profileOf(), active })
 
-    // The last planned Set of the curl unlocks its next load.
     expect(reading.milestone(1, 1)).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
-    // A performed Set of the bench cues its reps; the one not yet performed has no cue.
     expect(reading.milestone(0, 0)).toMatchObject({ kind: 'hit', label: '5/5 reps' })
     expect(reading.milestone(0, 2)).toBeNull()
   })
@@ -293,7 +287,6 @@ describe('the same exercise twice in one workout (#273)', () => {
   const volume = () => bench([{ r: 10, weight: 60, done: true }, { r: 10, weight: 60, done: true }, { r: 10, weight: 60, done: true }], {
     target: { mode: 'reps', reps: 10, weight: 60, prog: 'linear', sets: 3 },
   })
-  /** Only the heavy slot has history, so the two Entries are owed different Prescriptions. */
   const profileWithBoth = () => {
     const history = {
       id: 'w-0', date: '2026-06-08', start: 0, end: 1, routineId: 'r-1', name: 'Push day',
@@ -314,7 +307,6 @@ describe('the same exercise twice in one workout (#273)', () => {
     const S = profileWithBoth()
     const logged = finishActive(S)
 
-    // As the Finish summary reads it: from the logged Workout.
     const items = readProspectivePrescription(logged, S).progressionItems()
 
     expect(items.map(i => i.text)).toEqual([
@@ -325,7 +317,6 @@ describe('the same exercise twice in one workout (#273)', () => {
   it('keeps each reading on its own Entry when the first slot was never trained', () => {
     const untrained = () => ({ ...heavy(), sets: heavy().sets.map(set => ({ ...set, done: false })) })
     const S = { ...profileWithBoth(), active: activeOf([untrained(), volume()]) }
-    // Read before finishing, so the list still holds both Entries.
     const reading = readProspectivePrescription(S.active, S)
 
     expect(reading.progressionItems().map(i => i.text)).toEqual(['60 kg → 62.5 kg (+2.5 kg)'])
@@ -334,22 +325,18 @@ describe('the same exercise twice in one workout (#273)', () => {
 })
 
 describe('each duplicate Entry follows its own logged sets (#282)', () => {
-  /** A catalogue id, which adding an exercise mid-session needs. */
   const ID = '0025'
   const target = (weight, reps = 5) => ({ mode: 'reps', reps, weight, prog: 'linear', sets: 1 })
-  /** One slot's Entry: `done` reps at the Target weight, or at `w`. */
   const slot = (weight, { reps = 5, done = reps, w = weight } = {}) =>
     bench([{ r: done, weight: w, done: true }], { id: ID, target: target(weight, reps) })
   const workoutOf = (entries, i = 0) => ({
     id: 'w-' + i, date: '2026-06-0' + (i + 1), start: 0, end: 1, routineId: 'r-1', name: 'Push day',
     bw: null, unit: 'kg', entries,
   })
-  /** A Profile whose Routine holds one bench slot per Target, with `log` as its Training log. */
   const routineOf = (targets, ...log) => profileOf({
     workouts: log.map(workoutOf),
     routines: [{ id: 'r-1', name: 'Push', prog: 'linear', ex: targets.map(x => ({ id: ID, ...x })) }],
   })
-  /** The working weight each slot is prescribed when the Routine's session starts. */
   const started = S => {
     act(S, { type: 'begin', routineId: 'r-1' })
     return S.active.entries.map(e => [e.plan.kind, e.plan.weight])

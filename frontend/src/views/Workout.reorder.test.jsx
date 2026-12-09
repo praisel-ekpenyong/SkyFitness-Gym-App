@@ -24,24 +24,16 @@ function inEditSheet(label, exact = false) {
   return find()
 }
 
-/** The open sheet, found by its role. */
 const sheet = () => document.querySelector('[role="dialog"]')
 
-/** The reorder sheet's control that jumps to an exercise: the button named for it. */
 function jumpButton(exId) {
   return buttonNamed(sheet(), catalogueOf([]).get(exId).name)
 }
 
-/** The reorder sheet's move button for an exercise, `dir` 'up' or 'down'. */
 function moveButton(exId, dir) {
   return buttonNamed(sheet(), `Move ${catalogueOf([]).get(exId).name} ${dir}`)
 }
 
-/**
- * Press a key on a focused control the way a browser does, like user-event's keyboard: keydown,
- * then a native button's activation (a click on Enter at keydown, on Space at keyup) unless a
- * handler prevented it. happy-dom does not activate buttons from the keyboard itself.
- */
 function press(el, key) {
   act(() => {
     el.focus()

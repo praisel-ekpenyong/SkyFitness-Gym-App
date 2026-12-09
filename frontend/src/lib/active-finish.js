@@ -18,13 +18,9 @@ import { cleanNote } from './target-config.js'
 /** @typedef {ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string }} RoutineSync */
 
 /**
- * Freeze an ActiveWorkout into a finished Workout record. The Prescription records come from the
- * one Prospective Prescription reading of `active` against `profile`, which the Session boundary
- * writes to the Training log.
  * @param {ActiveWorkout} active
- * @param {{ end: number, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }} options - `end` is the clock: epoch milliseconds.
+ * @param {{ end: number, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }} options
  * @returns {Workout}
- * @throws {TypeError} When `end` is not a finite number.
  */
 function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
   assertClock(end, 'end')
@@ -38,7 +34,6 @@ function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
     }
     const note = cleanNote(entry.notes)
     if (note) completed.notes = note
-    // ADR 0037: the reading guarantees the record; this boundary writes it.
     const prescriptionRecord = prospective.prescriptionRecord(i)
     if (prescriptionRecord) completed.plan = prescriptionRecord
     const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
@@ -62,7 +57,6 @@ function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
 }
 
 /**
- * Finish `S.active`, append the completed Workout to `S.workouts`, and return records and routine diff.
  * @param {Profile} S
  * @returns {{ workout: Workout, prs: string[], e1prs: Array<{ id: string, est: number, weight: number, r: number, prev: number }>, routineSync: RoutineSync | null } | null}
  */

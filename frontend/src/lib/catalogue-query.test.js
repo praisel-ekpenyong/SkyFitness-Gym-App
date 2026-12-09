@@ -441,3 +441,131 @@ describe('Catalogue query usage count', () => {
     expect(count({ customEx, routines: [], workouts: [...workouts, { entries: [{ id: 'custom-a' }] }] })).toBe(2)
   })
 })
+
+describe('Catalogue query ranking and filtering details', () => {
+  const profileOf = (customEx, extra = {}) => ({ customEx, favorites: [], routines: [], workouts: [], ...extra })
+  const ids = result => result.rows.map(row => row.exercise.id)
+  const named = (id, name, extra = {}) => ({ id, name, tg: 'chest', bodyPart: 'chest', eq: 'barbell', custom: true, ...extra })
+
+  it('ranks by how many search words match, ahead of catalogue order', () => {
+    const profile = profileOf([
+      named('one', 'Alpha one', { desc: 'x' }),
+      named('two', 'Zulu', { desc: 'alpha bravo' }),
+    ])
+    expect(ids(queryCatalogue({ profile, search: 'alpha bravo' }))).toEqual(['two', 'one'])
+  })
+
+  it('weighs a matched word above any number of title hits', () => {
+    const profile = profileOf([
+      named('title', 'Alpha beta', { desc: 'x' }),
+      named('desc', 'Zulu', { desc: 'alpha beta gamma' }),
+    ])
+    expect(ids(queryCatalogue({ profile, search: 'alpha beta gamma' }))).toEqual(['desc', 'title'])
+  })
+
+  it('prefers a title hit over a description hit when the same words match', () => {
+    const profile = profileOf([
+      named('desc', 'Zulu', { desc: 'alpha' }),
+      named('title', 'Alpha', {}),
+    ])
+    expect(ids(queryCatalogue({ profile, search: 'alpha' }))).toEqual(['title', 'desc'])
+  })
+
+  it('counts a repeated search word once', () => {
+    const profile = profileOf([
+      named('b', 'Bravo'),
+      named('a', 'Alpha'),
+    ])
+    expect(ids(queryCatalogue({ profile, search: 'alpha alpha bravo' }))).toEqual(['b', 'a'])
+    expect(ids(queryCatalogue({ profile, search: 'alpha alpha' }))).toEqual(['a'])
+  })
+
+  it('gives a bonus to the title containing the whole phrase', () => {
+    const profile = profileOf([
+      named('scrambled', 'Flarn for zorb'),
+      named('phrase', 'Zorb flarn'),
+    ])
+    expect(ids(queryCatalogue({ profile, search: 'zorb flarn' }))).toEqual(['phrase', 'scrambled'])
+  })
+
+  it('gives the phrase bonus across punctuation and extra spaces', () => {
+    const profile = profileOf([
+      named('scrambled', 'Quib for wiz'),
+      named('phrase', 'Wiz-Quib'),
+    ])
+    expect(ids(queryCatalogue({ profile, search: 'wiz quib' }))).toEqual(['phrase', 'scrambled'])
+    expect(ids(queryCatalogue({ profile, search: 'wiz   quib' }))).toEqual(['phrase', 'scrambled'])
+    expect(ids(queryCatalogue({ profile, search: 'wiz quib!' }))).toEqual(['phrase', 'scrambled'])
+    expect(ids(queryCatalogue({ profile, search: '  wiz-quib  ' }))).toEqual(['phrase', 'scrambled'])
+  })
+
+  it('gives the phrase bonus when the title has extra spaces and punctuation', () => {
+    const profile = profileOf([
+      named('scrambled', 'Quib for wiz'),
+      named('phrase', '  Wiz,   Quib '),
+    ])
+    expect(ids(queryCatalogue({ profile, search: 'wiz quib' }))).toEqual(['phrase', 'scrambled'])
+  })
+
+  it('puts own exercises ahead of equal built-in matches, then keeps catalogue order', () => {
+    const profile = profileOf([
+      named('c1', 'Barbell bench press clone'),
+      named('c2', 'Barbell bench press twin'),
+      named('c3', 'Barbell bench press third'),
+    ])
+    const found = ids(queryCatalogue({ profile, search: 'barbell bench press' }))
+    expect(found.slice(0, 3)).toEqual(['c1', 'c2', 'c3'])
+    expect(found.indexOf('0025')).toBeGreaterThan(2)
+  })
+
+  it('ranks Chosen search ties by usage, then name', () => {
+    const profile = profileOf(
+      [named('z', 'Zed curl'), named('b', 'Beta curl'), named('a', 'Alpha curl'), named('u', 'Used curl')],
+      { routines: [{ ex: [{ id: 'u' }, { id: 'u' }, { id: 'z' }, { id: 'b' }, { id: 'a' }] }] },
+    )
+    expect(ids(queryCatalogue({ profile, scope: { kind: 'chosen' }, search: 'curl' }))).toEqual(['u', 'a', 'b', 'z'])
+    expect(ids(queryCatalogue({ profile, scope: { kind: 'chosen' } }))).toEqual(['u', 'a', 'b', 'z'])
+  })
+
+  it('sorts equally used Chosen exercises by name with a nameless one first', () => {
+    const profile = profileOf(
+      [named('b', 'Beta'), { ...named('n', 'x'), name: undefined }, named('a', 'Alpha')],
+      { routines: [{ ex: [{ id: 'b' }, { id: 'n' }, { id: 'a' }] }] },
+    )
+    expect(ids(queryCatalogue({ profile, scope: { kind: 'chosen' } }))).toEqual(['n', 'a', 'b'])
+  })
+
+  it('with ownFirst lists favourites, then most used, then catalogue order', () => {
+    const profile = profileOf(
+      [named('a', 'A'), named('b', 'B'), named('c', 'C'), named('d', 'D')],
+      { favorites: ['d'], routines: [{ ex: [{ id: 'c' }, { id: 'c' }, { id: 'b' }] }] },
+    )
+    const found = ids(queryCatalogue({ profile, ownFirst: true }))
+    expect(found.slice(0, 4)).toEqual(['d', 'c', 'b', 'a'])
+    expect(found.indexOf('a')).toBeLessThan(found.indexOf('0025'))
+  })
+
+  it('narrows to the chosen equipment only when it is on offer', () => {
+    const profile = profileOf([
+      named('bar', 'Snarf bar', { eq: 'barbell' }),
+      named('cab', 'Snarf cable', { eq: 'cable' }),
+    ])
+    const result = queryCatalogue({ profile, search: 'snarf', equipment: 'cable' })
+    expect(ids(result)).toEqual(['cab'])
+    expect(result.effectiveEquipment).toBe('cable')
+    expect(ids(queryCatalogue({ profile, search: 'snarf', equipment: 'band' }))).toEqual(['bar', 'cab'])
+  })
+
+  it('tolerates a missing scope, bad profile and junk entries', () => {
+    const profile = profileOf([named('a', 'Alpha')], {
+      workouts: [null, { entries: [{ id: 'a' }] }, {}],
+      routines: [null, { ex: [{}, { id: 'a' }] }, {}],
+    })
+    const result = queryCatalogue({ profile, scope: null, search: 'alpha' })
+    expect(ids(result)).toEqual(['a'])
+    expect(result.rows[0].usageCount).toBe(2)
+    expect(result.chosenCount).toBe(1)
+    expect(queryCatalogue({ profile: null }).rows.length).toBe(queryCatalogue({ profile: 'junk' }).rows.length)
+    expect(queryCatalogue({ profile: null }).rows.length).toBeGreaterThan(0)
+  })
+})

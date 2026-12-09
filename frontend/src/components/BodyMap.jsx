@@ -7,7 +7,6 @@ import { t } from '../lib/i18n.js'
 let CACHE = null
 let PENDING = null
 
-// Kept out of the hook: the React Compiler cannot compile a dynamic import().
 const loadBodyPaths = () => import('../lib/body-paths.js').then(m => (CACHE = m.default))
 
 function useBodyPaths() {

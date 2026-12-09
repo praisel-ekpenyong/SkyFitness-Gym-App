@@ -9,9 +9,6 @@ import { catalogueOfProfile } from './catalogue.js'
 /** @typedef {import('./types.js').Entry} Entry */
 
 /**
- * The rest after a set in a Step: the longest Rest duration among its Entries, an Entry
- * without its own counting as the Profile's (ADR 0029). Null when no Entry has its own,
- * so the effect runner applies the Profile's.
  * @param {Profile} S
  * @param {Entry[]} entries
  * @param {number[]} stepEntries
@@ -25,8 +22,6 @@ function stepRest(S, entries, stepEntries) {
 }
 
 /**
- * Toggle a Set's `done` flag and compute navigation, rest timer, and completion notice.
- * `act` has checked the Entry and Set index.
  * @param {Profile} S
  * @param {number} entryIdx
  * @param {number} setIdx

@@ -35,7 +35,7 @@ export function findBrowser(flags = {}) {
       try { accessSync(p, constants.X_OK); return p } catch {}
     }
   }
-  const bundled = chromium.executablePath() // Playwright's own Chromium, from `npx playwright install chromium`
+  const bundled = chromium.executablePath()
   if (bundled && existsSync(bundled)) return bundled
   throw new Error('No browser found. Set SKY_BROWSER=/path/to/chromium, put chromium on PATH, or run npx playwright install chromium.')
 }

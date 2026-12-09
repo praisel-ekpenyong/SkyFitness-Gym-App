@@ -42,7 +42,6 @@ const activeEntries = () => useStore.getState().S.active.entries
 const sheetHeading = () => within(topSheet()).getByRole('heading', { level: 3 }).textContent
 const confirmShown = () => screen.queryByRole('alertdialog') !== null
 
-/** Starts the replace flow straight from the session sheet's export, with the Workout and sheet host on screen. */
 function startFlow(entries, send = command => useStore.getState().act(command)) {
   view = renderWorkoutApp(entries)
   act(() => { replaceActiveExerciseFlow(0, send) })

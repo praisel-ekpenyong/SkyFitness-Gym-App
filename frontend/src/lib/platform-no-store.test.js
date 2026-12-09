@@ -3,8 +3,6 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// platform/ is the browser and device edge. Store and domain logic stay out of it:
-// its Adapters take what they need by injection, so nothing in it imports store/.
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PLATFORM = join(SRC, 'platform')
 const SPECIFIER = /\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm

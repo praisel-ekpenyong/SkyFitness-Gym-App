@@ -22,7 +22,6 @@ export const ROW_DEFAULTS = Object.freeze({
 export const SETS_DEFAULTS = Object.freeze({ cardio: 1, time: 3, reps: 3 })
 
 /**
- * Reads any set-like value as a plain object for phase or mode inspection.
  * @param {unknown} value
  * @returns {Record<string, unknown>}
  */
@@ -33,7 +32,6 @@ function ensurePlainObject(value) {
 }
 
 /**
- * Parse a candidate value as a canonical logging mode, or null when unrecognized.
  * @param {unknown} value
  * @returns {LoggingMode | null}
  */
@@ -42,12 +40,18 @@ function asMode(value) {
   return token === 'reps' || token === 'time' || token === 'cardio' ? token : null
 }
 
-/** @param {unknown} value @returns {LoggingMode} */
+/**
+ * @param {unknown} value
+ * @returns {LoggingMode}
+ */
 function normalizeMode(value) {
   return asMode(value) ?? 'reps'
 }
 
-/** @param {unknown} value @returns {LoggingMode | null} */
+/**
+ * @param {unknown} value
+ * @returns {LoggingMode | null}
+ */
 function modeFromUnit(value) {
   const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
   if (['rep', 'reps', 'repetition', 'repetitions'].includes(token)) return 'reps'
@@ -56,12 +60,18 @@ function modeFromUnit(value) {
   return null
 }
 
-/** @param {Record<string, unknown>} obj @returns {LoggingMode | null} */
+/**
+ * @param {Record<string, unknown>} obj
+ * @returns {LoggingMode | null}
+ */
 function explicitMode(obj) {
   return asMode(obj.mode) || modeFromUnit(obj.unit)
 }
 
-/** @param {unknown} value @returns {LoggingMode | null} */
+/**
+ * @param {unknown} value
+ * @returns {LoggingMode | null}
+ */
 function inferredMode(value) {
   const obj = ensurePlainObject(value)
   const explicit = explicitMode(obj)
@@ -82,7 +92,6 @@ function isEntryLike(value) {
 }
 
 /**
- * Unpack an Entry into its normalized source, target, and set rows.
  * @param {Entry | Partial<Entry> | Record<string, unknown> | null | undefined} entry
  * @returns {{ source: Record<string, unknown>, target: Record<string, unknown>, sets: SetRow[] }}
  */
@@ -95,41 +104,32 @@ function unpackEntry(entry) {
 }
 
 /**
- * Report whether an exercise is logged as bodyweight work.
- *
- * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional bodyweight flag and id.
- * @param {Catalogue} catalogue - The exercises the id is looked up in.
- * @returns {boolean} Explicit bodyweight flag when present, else the catalogue bodyweight default.
+ * @param {Partial<Target> | null | undefined} cfg
+ * @param {Catalogue} catalogue
+ * @returns {boolean}
  */
 export const isBodyweight = (cfg, catalogue) =>
   (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : catalogue.isBodyweight(cfg && cfg.id))
 /**
- * Report whether an exercise is logged per side.
- *
- * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional side flag; nullish yields false.
- * @returns {boolean} True only when cfg.side is truthy.
+ * @param {Partial<Target> | null | undefined} cfg
+ * @returns {boolean}
  */
 export const isPerSide = cfg => !!(cfg && cfg.side)
 /**
- * Convert a logged total into per-side reps for unilateral work.
- *
- * @param {number | null | undefined} reps - Logged total reps across both sides; nullish counts as 0.
- * @returns {number} Half the total, preserving .5 for odd totals.
+ * @param {number | null | undefined} reps
+ * @returns {number}
  */
 export const sideReps = reps => (reps || 0) / 2
 /**
- * Return the rep stepper increment that keeps unilateral totals splittable.
- *
- * @param {Partial<Target> | null | undefined} cfg - Exercise config with optional side flag.
- * @returns {number} 2 for per-side exercises, else 1.
+ * @param {Partial<Target> | null | undefined} cfg
+ * @returns {number}
  */
 export const repStep = cfg => (isPerSide(cfg) ? 2 : 1)
 
 /**
- * Resolve the logging mode planned for a Target, Entry, or exercise record.
- * @param {Partial<Target> | Entry | CustomExercise | null | undefined} source - Target config, Entry (reads `target.mode` and `id`), or exercise record.
- * @param {Catalogue} catalogue - The exercises the id is looked up in.
- * @returns {LoggingMode} Explicit mode when valid, else `'cardio'` for cardio exercises, else `'reps'`.
+ * @param {Partial<Target> | Entry | CustomExercise | null | undefined} source
+ * @param {Catalogue} catalogue
+ * @returns {LoggingMode}
  */
 export function plannedMode(source, catalogue) {
   const obj = ensurePlainObject(source)
@@ -177,8 +177,6 @@ function strictEntryMode(entry) {
  * @returns {LoggingMode | null}
  */
 /**
- * Resolve the logging mode logged on a Set row or an Entry.
- * For an Entry, returns `null` when work rows mix modes unless `{ metric: true }` asks for the headline metric mode.
  * @param {Partial<SetRow> | Entry | Partial<Entry> | Record<string, unknown> | null | undefined} source
  * @param {{ target?: Partial<Target> | Record<string, unknown> | null, metric?: boolean }} [options]
  * @returns {LoggingMode | null}
@@ -194,7 +192,6 @@ export function loggedMode(source, options = {}) {
 }
 
 /**
- * Reads a set row's phase. `admit` upgrades old rows on the way into the Profile (ADR 0027).
  * @param {Partial<SetRow> | Record<string, unknown> | null | undefined} set
  * @returns {SetPhase}
  */
@@ -205,7 +202,6 @@ function phaseForSet(set) {
 }
 
 /**
- * Tells callers whether a set row counts as warm-up rather than counted work.
  * @param {Partial<SetRow> | Record<string, unknown> | null | undefined} set
  * @returns {boolean}
  */
@@ -213,19 +209,34 @@ export function isWarmupRow(set) {
   return phaseForSet(set) === 'warmup'
 }
 
-/** @param {Partial<SetRow> | null | undefined} set @returns {boolean} */
+/**
+ * @param {Partial<SetRow> | null | undefined} set
+ * @returns {boolean}
+ */
 export const isWorkSet = set => !isWarmupRow(set)
 
-/** @param {Partial<SetRow> | null | undefined} set @returns {boolean} */
+/**
+ * @param {Partial<SetRow> | null | undefined} set
+ * @returns {boolean}
+ */
 export const isPerformed = set => !!set?.done
 
-/** @param {Entry | Partial<Entry> | null | undefined} entry @returns {SetRow[]} */
+/**
+ * @param {Entry | Partial<Entry> | null | undefined} entry
+ * @returns {SetRow[]}
+ */
 export const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : []).filter(isWorkSet)
 
-/** @param {Entry | Partial<Entry> | null | undefined} entry @returns {SetRow[]} */
+/**
+ * @param {Entry | Partial<Entry> | null | undefined} entry
+ * @returns {SetRow[]}
+ */
 export const doneWorkSets = entry => workSets(entry).filter(isPerformed)
 
-/** @param {Entry | Partial<Entry> | null | undefined} entry @returns {boolean} */
+/**
+ * @param {Entry | Partial<Entry> | null | undefined} entry
+ * @returns {boolean}
+ */
 export const hasWorkSet = entry => doneWorkSets(entry).length > 0
 
 /**
@@ -240,7 +251,6 @@ function performedRowsForMode(entry, mode) {
 }
 
 /**
- * Select the performed work rows that score an Entry's headline metric.
  * @param {Entry | Partial<Entry> | null | undefined} entry
  * @param {LoggingMode | string} [mode]
  * @returns {SetRow[]}
@@ -288,7 +298,6 @@ function makeRepsRow(target, prev, base) {
 }
 
 /**
- * Create a new SetRow seeded from `prev` or `target` defaults.
  * @param {LoggingMode | string} mode
  * @param {Partial<Target>} [target={}]
  * @param {{ prev?: Partial<SetRow> | null, warmup?: boolean }} [options]
@@ -304,7 +313,6 @@ export function makeRow(mode, target = {}, { prev = null, warmup = false } = {})
 }
 
 /**
- * Propagate weight from `from` to subsequent unchecked sets of the same phase.
  * @param {SetRow[]} rows
  * @param {number} from
  * @param {number | null | undefined} value
@@ -324,7 +332,6 @@ export function cascadeWeight(rows, from, value) {
 }
 
 /**
- * Insert a warm-up row just before the first work row.
  * @param {SetRow[]} rows
  * @param {LoggingMode | string} mode
  * @param {Partial<Target>} [target={}]
@@ -341,7 +348,6 @@ export function insertWarmupRow(rows, mode, target = {}) {
 }
 
 /**
- * Remove the row at index `i`, keeping at least one row.
  * @param {SetRow[]} rows
  * @param {number} i
  * @returns {SetRow[]}
@@ -353,16 +359,12 @@ export function removeRowAt(rows, i) {
   return next
 }
 
-/**
- * One input column of a Set row, headed and labelled for display.
- * @typedef {{ f: string, step: number, dec: boolean, hd: string, unit: string, min?: number, max?: number, eff?: string, opt?: boolean }} RowColumn
- */
+/** @typedef {{ f: string, step: number, dec: boolean, hd: string, unit: string, min?: number, max?: number, eff?: string, opt?: boolean }} RowColumn */
 
 /**
- * Decide which input columns an Entry's Set rows show, and each column's step.
  * @param {Entry} entry
  * @param {Catalogue} catalogue
- * @param {{ unit: string, effort: 'none' | 'rir' | 'rpe' }} options - Weight unit and the effort scale the Profile logs.
+ * @param {{ unit: string, effort: 'none' | 'rir' | 'rpe' }} options
  * @returns {{ col1: RowColumn, col2: RowColumn | null, col3: RowColumn | null }}
  */
 export function columnsFor(entry, catalogue, { unit, effort }) {

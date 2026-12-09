@@ -8,10 +8,8 @@ import { isoOf, monthKey } from './dates.js'
 /** @typedef {import('./types.js').WeighIn} WeighIn */
 
 /**
- * Step a calendar month key back by one month.
- *
- * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} yearMonth - 'YYYY-MM' string or dated record carrying `date`.
- * @returns {string} Previous month as 'YYYY-MM', or '' when the input is not a valid month.
+ * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} yearMonth
+ * @returns {string}
  */
 export function prevMonthKey(yearMonth) {
   const ym = monthKey(yearMonth)
@@ -55,9 +53,8 @@ function metricsFor(S, workouts) {
 }
 
 /**
- * Pure monthly recap.
- * @param {Profile} S - Profile; its `workouts` are read and `unit` is the unit of the volume and of the Records
- * @param {string} yearMonth - 'YYYY-MM'
+ * @param {Profile} S
+ * @param {string} yearMonth
  * @returns {{ vol: number, sets: number, workouts: number, durationMs: number, prs: string[], e1prs: MonthE1RMRecord[], prev: MonthMetrics, deltas: Record<'vol' | 'sets' | 'workouts' | 'durationMs', number | null> }}
  */
 export function monthRecap(S, yearMonth) {

@@ -18,7 +18,6 @@ function project(files, baseline = {}) {
     mkdirSync(dirname(full), { recursive: true })
     writeFileSync(full, content)
   }
-  // A flat baseline is the test-only section; pass { testOnly, unimported } for both.
   const sections = 'testOnly' in baseline || 'unimported' in baseline ? baseline : { testOnly: baseline }
   const full = { testOnly: {}, unimported: {}, ...sections }
   writeFileSync(join(root, 'test-only-exports-baseline.json'), JSON.stringify(full, null, 2) + '\n')

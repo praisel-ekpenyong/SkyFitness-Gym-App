@@ -24,7 +24,6 @@ function installDom() {
   for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'MutationObserver']) globalThis[key] = dom[key]
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-  // Sheet history is tested against a real stack in Modals.history.test.jsx; these tests need only inert stand-ins.
   Object.defineProperty(globalThis, 'location', { configurable: true, value: { href: 'https://sky.test/#/workout' } })
   Object.defineProperty(globalThis, 'history', { configurable: true, value: { pushState() {}, go() {} } })
 

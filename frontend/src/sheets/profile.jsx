@@ -46,14 +46,12 @@ function DisplayNameSheet({ close }) {
 }
 export const displayNameSheet = () => useUI.getState().openSheet(close => <DisplayNameSheet close={close} />)
 
-/** Sets one optional Profile field, closes its sheet and confirms with a toast. Shared by the Profile field sheets. */
 function setProfileField(close, field, value, message) {
   useStore.getState().update(s0 => { s0[field] = value })
   close()
   useUI.getState().toast(message)
 }
 
-/** The ghost clear action under a Profile field sheet's primary button; absent while nothing is set. */
 function ClearFieldButton({ show, label, onClick }) {
   return !!show && <><div className="gap8" /><Button variant="ghost" onClick={onClick}>{label}</Button></>
 }
@@ -73,7 +71,6 @@ function SexSheet({ close }) {
     </>
   )
 }
-/** Opens the sex sheet (strength standards only). */
 export const sexSheet = () => useUI.getState().openSheet(close => <SexSheet close={close} />)
 
 function BirthYearSheet({ close }) {
@@ -109,5 +106,4 @@ function BirthYearSheet({ close }) {
     </>
   )
 }
-/** Opens the birth year sheet (age adjustment for strength levels only). */
 export const birthYearSheet = () => useUI.getState().openSheet(close => <BirthYearSheet close={close} />)

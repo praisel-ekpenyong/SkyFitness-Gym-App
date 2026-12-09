@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Source: hasaneyldrm/exercises-dataset
-// Metadata and instruction text: MIT.
-// Images and animations: © Gym visual — https://gymvisual.com/
-// Used under dataset terms; Sky does not redistribute or relicense them. See NOTICE.md.
 
 import { createGunzip } from 'node:zlib'
 import { Readable } from 'node:stream'
@@ -26,7 +22,6 @@ export const NOTICE_BANNER = `↓ Downloading exercise media (~140 MB) from gith
   Reusing this media yourself, commercially or not, needs your own licence from Gym visual.
   Details in NOTICE.md.`
 
-// Tar Header Offsets & Lengths (POSIX ustar)
 const TAR_BLOCK_SIZE = 512
 const TAR_NAME_OFFSET = 0
 const TAR_NAME_LEN = 100

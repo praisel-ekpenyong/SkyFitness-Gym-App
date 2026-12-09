@@ -60,3 +60,7 @@ The Context line saying ESLint runs "in CI and the pre-commit hook" is supersede
 ## Amendment 2026-12-07: platform exports join the symbol ratchet
 
 The checker now scans exports from both `src/lib/` and `src/platform/`. The initial platform baseline records 13 existing test-only exports in five files and six unimported exports in one file; the entries are pre-existing debt, not permission to add more. `npm run lint:exports:baseline` only lowers these entries, and the platform baseline is expected to shrink.
+
+## Amendment 2026-12-08 (global bans and guards).
+
+Each allowed global has one owner file, and the ratchet scripts, the i18n guard and the mutation config are described in [ADR 0051](./0051-lint-ratchets-and-static-guards.md).

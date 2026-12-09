@@ -49,5 +49,4 @@ function AddToRoutine({ ex, close }) {
     </div>
   </>
 }
-/** Opens the add-to-routine picker for the given exercise. */
 export const addToRoutineSheet = ex => useUI.getState().openSheet(close => <AddToRoutine ex={ex} close={close} />)

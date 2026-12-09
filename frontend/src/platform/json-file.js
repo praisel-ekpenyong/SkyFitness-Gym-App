@@ -1,11 +1,9 @@
 import { MOBILE, shareExport } from './mobile.js'
 
 /**
- * Saves a JSON file: the OS share sheet on mobile builds, a browser download on the web.
- * WKWebView can't do blob-URL downloads, so the mobile build hands the file to the share sheet instead.
- * @param {string} name - File name, including extension.
- * @param {string} json - Serialized JSON text.
- * @returns {Promise<'shared' | 'downloaded' | 'failed'>} 'failed' only when the mobile share sheet rejects.
+ * @param {string} name
+ * @param {string} json
+ * @returns {Promise<'shared' | 'downloaded' | 'failed'>}
  */
 export async function saveJsonFile(name, json) {
   if (MOBILE) {
@@ -21,7 +19,6 @@ export async function saveJsonFile(name, json) {
 }
 
 /**
- * Reads a picked file as text.
  * @param {File} file
  * @returns {Promise<string>}
  */

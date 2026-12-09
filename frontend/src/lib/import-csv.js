@@ -1,9 +1,3 @@
-// Verified against real exports:
-//   FitNotes (Android) Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment
-//   FitNotes 2 (iOS)   Date,Exercise,Category,Weight (kg),Weight (lbs),Reps,Distance,Distance Unit,Time,Notes,Kind
-//   Strong             Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
-//   Hevy               title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe
-// Apple Health is an XML dump, often hundreds of MB, and only its body-weight records are read here. parseBodyweight() scans for those without building a DOM.
 
 import { EXDB } from './exercises.js'
 import { catalogueOfProfile } from './catalogue.js'
@@ -24,46 +18,39 @@ import { cleanNote } from './target-config.js'
 /** @typedef {import('./types.js').WeighIn} WeighIn */
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
-/**
- * @typedef {{
- *   kind: 'workouts',
- *   source: string | null,
- *   workouts: Workout[],
- *   customEx: CustomExercise[],
- *   matched: number,
- *   matchedSets: number,
- *   created: number,
- *   unmatchedNames: string[],
- *   sets: number,
- *   skipped: number,
- *   warmups: number,
- *   fileUnit: Unit | '',
- *   mixedUnits: boolean,
- *   converted: boolean,
- *   rpeSets: number,
- *   rirSets: number,
- *   from: string | null,
- *   to: string | null,
- *   error?: undefined,
- * }} ParsedWorkoutsImport
- */
-/**
- * @typedef {{
- *   kind: 'bodyweight',
- *   source: string,
- *   bodyweight: WeighIn[],
- *   fileUnit: Unit | '',
- *   converted: boolean,
- *   from: string,
- *   to: string,
- *   error?: undefined,
- * }} ParsedBodyweightImport
- */
+/** @typedef {{
+  kind: 'workouts',
+  source: string | null,
+  workouts: Workout[],
+  customEx: CustomExercise[],
+  matched: number,
+  matchedSets: number,
+  created: number,
+  unmatchedNames: string[],
+  sets: number,
+  skipped: number,
+  warmups: number,
+  fileUnit: Unit | '',
+  mixedUnits: boolean,
+  converted: boolean,
+  rpeSets: number,
+  rirSets: number,
+  from: string | null,
+  to: string | null,
+  error?: undefined,
+}} ParsedWorkoutsImport */
+/** @typedef {{
+  kind: 'bodyweight',
+  source: string,
+  bodyweight: WeighIn[],
+  fileUnit: Unit | '',
+  converted: boolean,
+  from: string,
+  to: string,
+  error?: undefined,
+}} ParsedBodyweightImport */
 
 /**
- * A real CSV reader: quoted fields, embedded commas and newlines, doubled quotes, BOM
- * and CRLF. Splitting on commas breaks on the first exercise named "Bench Press, Close
- * Grip" — and a whole history would import shifted by one column without ever erroring.
  * @param {string} text
  * @returns {string[][]}
  */
@@ -90,7 +77,10 @@ export function parseCSV(text) {
   return rows
 }
 
-/** @param {string} h @returns {string} */
+/**
+ * @param {string} h
+ * @returns {string}
+ */
 const norm = h => h.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** @type {Array<[string, string[]]>} */
@@ -117,7 +107,10 @@ const COLUMNS = [
   ['note', ['exercise notes', 'exercise note', 'comment', 'comments', 'notes', 'note']],
 ]
 
-/** @param {string[]} header @returns {Record<string, number>} */
+/**
+ * @param {string[]} header
+ * @returns {Record<string, number>}
+ */
 function mapHeader(header) {
   /** @type {Record<string, number>} */
   const map = {}
@@ -130,7 +123,10 @@ function mapHeader(header) {
   return map
 }
 
-/** @param {string[]} header @returns {string | null} */
+/**
+ * @param {string[]} header
+ * @returns {string | null}
+ */
 export function detectSource(header) {
   const h = header.map(norm)
   if (h.includes('exercise title') && h.includes('set index')) return 'Hevy'
@@ -154,7 +150,10 @@ const SYN = [
 ]
 const FILLER = new Set(['the', 'a', 'with', 'and', 'v', 'variation', 'version', 'pulley', 'weighted'])
 
-/** @param {string} name @returns {string[]} */
+/**
+ * @param {string} name
+ * @returns {string[]}
+ */
 function wordsOf(name) {
   let k = String(name || '').toLowerCase()
     .replace(/[()[\]]/g, ' ')
@@ -163,9 +162,15 @@ function wordsOf(name) {
   SYN.forEach(([re, to]) => { k = k.replace(re, to) })
   return k.split(' ').filter(w => w && !FILLER.has(w))
 }
-/** @param {string} name @returns {string} */
+/**
+ * @param {string} name
+ * @returns {string}
+ */
 const keyOf = name => wordsOf(name).sort().join(' ')
-/** @param {string} name @returns {string} */
+/**
+ * @param {string} name
+ * @returns {string}
+ */
 const normalizedExerciseName = name => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')
 
 /** @type {{ exact: Map<string, string>, all: Array<{ id: string, set: Set<string>, n: number }> } | null} */
@@ -221,7 +226,11 @@ const aliasIndex = () => {
   return ALIAS_IDX
 }
 
-/** @param {string} name @param {Catalogue} catalogue - Where an alias's exercise must exist. @returns {string | null} */
+/**
+ * @param {string} name
+ * @param {Catalogue} catalogue
+ * @returns {string | null}
+ */
 function matchExercise(name, catalogue) {
   const idx = buildIndex()
   const w = wordsOf(name)
@@ -256,9 +265,16 @@ const CATEGORY_BP = {
 }
 
 
-/** @param {unknown} v @returns {number} */
+/**
+ * @param {unknown} v
+ * @returns {number}
+ */
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
-/** @param {unknown} raw @param {'rir' | 'rpe'} kind @returns {number | null} */
+/**
+ * @param {unknown} raw
+ * @param {'rir' | 'rpe'} kind
+ * @returns {number | null}
+ */
 const effortNum = (raw, kind) => {
   const s = String(raw ?? '').trim()
   if (!s) return null
@@ -267,19 +283,27 @@ const effortNum = (raw, kind) => {
   return Math.min(EFFORT[kind].max, Math.round(n * 100) / 100)
 }
 /**
- * A day key for a calendar date, or null when the date does not exist (31 February).
- * @param {number | string} y @param {number | string} m @param {number | string} d @returns {string | null}
+ * @param {number | string} y
+ * @param {number | string} m
+ * @param {number | string} d
+ * @returns {string | null}
  */
 const dayKey = (y, m, d) => {
   const date = new Date(+y, +m - 1, +d)
   return date.getMonth() === +m - 1 && date.getDate() === +d ? isoOf(date) : null
 }
-/** @param {string | null} d @param {number | null} t */
+/**
+ * @param {string | null} d
+ * @param {number | null} t
+ */
 const dayAndTime = (d, t) => (d ? { d, t } : null)
 /** @type {Record<string, number>} */
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
 
-/** @param {string} s @returns {{ d: string, t: number | null } | null} */
+/**
+ * @param {string} s
+ * @returns {{ d: string, t: number | null } | null}
+ */
 export function parseWhen(s) {
   const v = String(s || '').trim()
   let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
@@ -297,10 +321,18 @@ export function parseWhen(s) {
   }
   return null
 }
-/** @param {string | undefined} h @param {string | undefined} mi @param {string | undefined} sec @returns {number | null} */
+/**
+ * @param {string | undefined} h
+ * @param {string | undefined} mi
+ * @param {string | undefined} sec
+ * @returns {number | null}
+ */
 const hm = (h, mi, sec) => (h === undefined ? null : (parseInt(h, 10) || 0) * 3600000 + (parseInt(mi ?? '', 10) || 0) * 60000 + (parseInt(sec ?? '', 10) || 0) * 1000)
 
-/** @param {unknown} v @returns {number} */
+/**
+ * @param {unknown} v
+ * @returns {number}
+ */
 function toMinutes(v) {
   const s = String(v ?? '').trim()
   if (!s) return 0
@@ -315,14 +347,17 @@ function toMinutes(v) {
 }
 /** @type {Record<string, number>} */
 const KM = { m: 0.001, km: 1, cm: 0.00001, in: 0.0000254, ft: 0.0003048, yd: 0.0009144, mi: 1.609344 }
-/** @param {unknown} v @param {string} unit @returns {number} */
+/**
+ * @param {unknown} v
+ * @param {string} unit
+ * @returns {number}
+ */
 const toKm = (v, unit) => num(v) * (KM[String(unit || 'km').toLowerCase().trim()] ?? 1)
 
 
 /**
- * Parse a FitNotes, Strong, or Hevy workout CSV export.
  * @param {string} text
- * @param {Catalogue} catalogue - The exercises names are matched against.
+ * @param {Catalogue} catalogue
  * @param {{ unit?: Unit }} [options]
  * @returns {ParsedWorkoutsImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
  */
@@ -348,7 +383,11 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   let sets = 0, skipped = 0, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
   let sawLb = false, sawKg = false
 
-  /** @param {string[]} r @param {string} f @returns {string} */
+  /**
+   * @param {string[]} r
+   * @param {string} f
+   * @returns {string}
+   */
   const cell = (r, f) => (map[f] === undefined ? '' : String(r[map[f]] ?? '').trim())
 
   for (let i = 1; i < rows.length; i++) {
@@ -440,11 +479,20 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   /** @type {Unit | ''} */
   const fileUnit = sawLb && !sawKg ? 'lb' : sawKg && !sawLb ? 'kg' : ''
   const mixedUnits = sawLb && sawKg
-  /** @param {number} x @returns {number} */
+  /**
+   * @param {number} x
+   * @returns {number}
+   */
   const toKg = x => normalizeWeight(x, 'lb', 'kg')
-  /** @param {number} x @returns {number} */
+  /**
+   * @param {number} x
+   * @returns {number}
+   */
   const toLb = x => normalizeWeight(x, 'kg', 'lb')
-  /** @param {{ weight?: number, u?: string }} s @returns {number} */
+  /**
+   * @param {{ weight?: number, u?: string }} s
+   * @returns {number}
+   */
   const convRow = s => {
     const u = s.u || fileUnit
     const w = s.weight ?? 0
@@ -509,8 +557,6 @@ function finishBodyweight(out, fileUnit, unit) {
 }
 
 /**
- * Incrementally parse Apple Health body-mass records without retaining the XML document.
- * The parser keeps only an unfinished tag and the resulting per-day measurements.
  * @param {{ unit?: Unit }} [options]
  * @returns {{ write: (chunk: string) => void, finish: () => ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined } }}
  */
@@ -544,7 +590,10 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
     return { name, selfClosing }
   }
 
-  /** @param {string} value @returns {Record<string, string>} */
+  /**
+   * @param {string} value
+   * @returns {Record<string, string>}
+   */
   const attributesOf = value => {
     /** @type {Record<string, string>} */
     const attrs = {}
@@ -615,7 +664,6 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
 }
 
 /**
- * Parse Apple Health XML or CSV body-weight records.
  * @param {string} text
  * @param {{ unit?: Unit }} [options]
  * @returns {ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
@@ -653,9 +701,8 @@ function parseBodyweight(text, { unit = 'kg' } = {}) {
 }
 
 /**
- * Detect and parse either workout CSV or Apple Health / CSV body-weight data.
  * @param {string} text
- * @param {Catalogue} catalogue - The exercises workout names are matched against.
+ * @param {Catalogue} catalogue
  * @param {{ unit?: Unit }} [opts]
  * @returns {ParsedWorkoutsImport | ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined }}
  */
@@ -684,7 +731,10 @@ const normalizedImportValue = (value, workout = false) => {
     .map(key => [key, normalizedImportValue(record[key])]))
 }
 
-/** @param {Workout} workout @returns {string} */
+/**
+ * @param {Workout} workout
+ * @returns {string}
+ */
 const workoutImportKey = workout => JSON.stringify(normalizedImportValue(workout, true))
 
 /**
@@ -705,7 +755,6 @@ const freshWorkouts = (state, parsed) => {
 }
 
 /**
- * Preview how many Workouts or Weigh-ins an import would add vs skip.
  * @param {Profile} state
  * @param {ParsedWorkoutsImport | ParsedBodyweightImport} parsed
  * @returns {{ added: number, skipped: number }}
@@ -717,7 +766,6 @@ export function importPreview(state, parsed) {
 }
 
 /**
- * Merge parsed Workouts or Weigh-ins into Profile `S` without overwriting existing days.
  * @param {Profile} S
  * @param {ParsedWorkoutsImport | ParsedBodyweightImport} parsed
  * @returns {{ added: number, skipped: number }}

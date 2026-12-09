@@ -341,3 +341,72 @@ describe('weekReading — the current week composed', () => {
     expect(r.streak.current).toBe(0)
   })
 })
+
+describe('schedule readings of a sparse or damaged Profile', () => {
+  const day = '2026-10-16'
+  const at = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
+  const lift = (id, date, sets = [{ done: true, weight: 60, r: 5 }]) => ({ id, date, entries: [{ id: 'lift', sets }] })
+
+  it('reads the first Routine when two share an id, and skips junk rows in the list', () => {
+    const s = mkState({ routines: [null, { id: 'r1', name: 'first' }, { id: 'r1', name: 'dup' }], week: { 5: 'r1' } })
+    expect(routineReading(s, day).routine).toEqual({ id: 'r1', name: 'first' })
+  })
+
+  it('reads a Profile with no week map', () => {
+    expect(routineReading({ routines: [{ id: 'r1' }] }, day).routine).toBeNull()
+  })
+
+  it('reads a null Day override map as no override', () => {
+    expect(routineReading(mkState({ week: { 5: 'r1' }, dayPlan: null }), day)).toMatchObject({ routine: { id: 'r1' }, override: null })
+  })
+
+  it('reports a Day override that is not a Routine id as stale, with no Routine id', () => {
+    for (const declared of [7, null]) {
+      const r = routineReading(mkState({ week: { 5: 'r1' }, dayPlan: { [day]: declared } }), day)
+      expect(r.override).toEqual({ kind: 'routine', routineId: null, applied: false })
+      expect(r.routine).toEqual({ id: 'r1' })
+    }
+  })
+
+  it('a day trained in one Workout and idle in another is trained; a Workout with no entries is not', () => {
+    const s = mkState({ workouts: [{ id: 'bare', date: day }, { id: 'nulls', date: day, entries: null }] })
+    expect(rangeReading(s, day, day).days[0].status).toBe('none')
+    const mixed = { id: 'm', date: day, entries: [{ id: 'a', sets: [{ done: true, weight: 60, r: 5 }] }, { id: 'b', sets: [] }] }
+    expect(rangeReading(mkState({ workouts: [mixed] }), day, day).days[0].status).toBe('trained')
+  })
+
+  it('skips a missing Workout row in the Training log', () => {
+    const s = mkState({ workouts: [null, lift('w1', day)] })
+    expect(rangeReading(s, day, day).trained).toBe(1)
+    expect(streakReading(s, at(2026, 10, 16)).current).toBe(1)
+  })
+
+  it('refuses a clock that is not a finite timestamp', () => {
+    expect(() => streakReading({ workouts: [] }, NaN)).toThrow(TypeError)
+    expect(() => weekReading({ workouts: [] }, NaN)).toThrow(TypeError)
+  })
+})
+
+describe('schedule writes on a sparse Profile', () => {
+  it('creates the Day override map when the Profile has none', () => {
+    const s = { routines: [{ id: 'r1' }] }
+    setDayOverride(s, '2026-10-16', 'r1')
+    expect(s.dayPlan).toEqual({ '2026-10-16': 'r1' })
+  })
+
+  it('clearing a Day override on a Profile with no map, or no Profile, is a no-op', () => {
+    expect(() => setDayOverride({ routines: [] }, '2026-10-16', null)).not.toThrow()
+    expect(() => setDayOverride(null, '2026-10-16', null)).not.toThrow()
+  })
+
+  it('assigns Sunday, weekday 0', () => {
+    const s = mkState()
+    assignWeekday(s, 0, 'r1')
+    expect(s.week).toEqual({ 0: 'r1' })
+  })
+
+  it('detaching a Routine from a Profile with no week or Day override map does nothing', () => {
+    expect(() => detachRoutine({ routines: [] }, 'r1')).not.toThrow()
+    expect(() => detachRoutine(null, 'r1')).not.toThrow()
+  })
+})

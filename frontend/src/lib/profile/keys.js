@@ -1,14 +1,6 @@
 import { isRecord } from './plain.js'
 
 /**
- * The five persisted short keys and the in-memory names readers use. `admit` applies the forward map;
- * `toStoredProfile` reverses it at every write boundary. Neither touches `bw`, `topW` or a Target's
- * own `weight`, which was already spelled that way on disk (ADR 0027).
- */
-
-/**
- * Renames a field on a plain record, copying only when the field is there. The renamed field replaces any
- * value already under the destination name (a stored `n` beats a stored `name`).
  * @param {unknown} row
  * @param {string} from
  * @param {string} to
@@ -22,7 +14,6 @@ function rename(row, from, to) {
 }
 
 /**
- * Applies `fn` to one field of a record, copying the record only when that field changed.
  * @param {unknown} row
  * @param {string} key
  * @param {(value: unknown) => unknown} fn
@@ -92,11 +83,8 @@ function forwardRoutine(routine) {
 }
 
 /**
- * Renames the five persisted keys to in-memory names across the collections that carry them.
- * Copy-on-write: a record with none of the keys is returned as it was, so an admitted Profile is
- * unchanged by a second admission.
- * @param {unknown} S - A Profile an upgrade step has already produced.
- * @returns {unknown} The Profile with in-memory names.
+ * @param {unknown} S
+ * @returns {unknown}
  */
 export function toInMemoryProfile(S) {
   if (!isRecord(S)) return S
@@ -108,7 +96,6 @@ export function toInMemoryProfile(S) {
 }
 
 /**
- * The same map for the Routines and custom exercises of a Plan file, which carries them in the stored spelling.
  * @template T
  * @param {T} rows
  * @returns {T}
@@ -167,11 +154,9 @@ function storedRoutine(routine) {
 }
 
 /**
- * Reverses `admit`'s key mapping at the write boundary, so a Profile saved by this build uses the
- * same five short keys as one saved by an older build. The input is left untouched.
  * @template T
- * @param {T} S - An in-memory Profile.
- * @returns {T} A disk-shaped Profile.
+ * @param {T} S
+ * @returns {T}
  */
 export function toStoredProfile(S) {
   if (!isRecord(S)) return S
@@ -183,7 +168,6 @@ export function toStoredProfile(S) {
 }
 
 /**
- * The reverse map for the Routines and custom exercises a Plan file carries.
  * @template T
  * @param {T} rows
  * @returns {T}

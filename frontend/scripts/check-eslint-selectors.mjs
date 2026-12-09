@@ -13,7 +13,6 @@ function option(name) {
   return i === -1 ? undefined : process.argv[i + 1]
 }
 
-// ESLint's suppressions hide the messages this ratchet needs; see ADR 0034.
 function lint(root, paths) {
   const dir = mkdtempSync(join(tmpdir(), 'sky-eslint-selectors-'))
   const empty = join(dir, 'eslint-suppressions.json')
@@ -69,7 +68,6 @@ function compare(actual, recorded) {
 }
 
 function lower(actual, recorded) {
-  // Keep the file's own order so a write changes only the entries whose counts changed.
   const next = {}
   for (const path of Object.keys(recorded)) {
     for (const rule of Object.keys(recorded[path])) {

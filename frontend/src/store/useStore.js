@@ -13,10 +13,6 @@ import { runEffects, stopTimers } from './effects.js'
 
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
-// Auto-freeze is on in tests only. There it turns any mutation of a frozen state (a Component
-// editing a store node, a command returning a draft node) into a thrown error. In the app it
-// stays off: freezing deep-walks every produced state on every write, and the state is
-// persisted and re-hydrated constantly, so the cost buys nothing a test run has not caught.
 setAutoFreeze(import.meta.env.MODE === 'test')
 
 /** @param {unknown} raw */
@@ -31,13 +27,9 @@ function loadState(raw = loadLocal()) {
 
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
 
-/** The app's storage. */
 export const appStorage = createStorage()
 
-/**
- * Builds a store over one storage. The app uses the default instance, `useStore`; a test builds its own pair.
- * @param {ReturnType<typeof import('../platform/storage.js').createStorage>} [storage] - Where the store saves, loads and flushes.
- */
+/** @param {ReturnType<typeof import('../platform/storage.js').createStorage>} [storage] */
 export const createStore = (storage = appStorage) => create((set, get) => {
   const initial = loadState()
 
@@ -85,7 +77,7 @@ export const createStore = (storage = appStorage) => create((set, get) => {
     replaceState(S) { persist(stamp(normalizeAtEdge(S))) },
     /**
      * @param {ActiveCommand} command
-     * @param {(command: ActiveCommand) => unknown} [send] - The view's sender, for effects that send a command back.
+     * @param {(command: ActiveCommand) => unknown} [send]
      */
     act(command, send) {
       let res = null
@@ -120,9 +112,6 @@ export const createStore = (storage = appStorage) => create((set, get) => {
       if (S.reminder?.on && S.reminder.tz !== tz) {
         S = { ...S, reminder: { ...S.reminder, tz } }
       }
-      // A sink that boot found empty is seeded through the store's one save edge, so the admitted
-      // Profile reaches it in its stored form. Keep its `_ts`; a legacy Profile with none gets one,
-      // so the durable copy can still win a boot if localStorage is evicted before the next save.
       if (S !== get().S) persist(stamp(S))
       else if (missing.length > 0) persist(S._ts ? S : stamp(S))
       set({ ready: true })
@@ -137,20 +126,14 @@ const countArray = (obj, key) => {
   return Array.isArray(S?.[key]) ? S[key].length : 0
 }
 
-/**
- * Returns true when `next` has more finished Workouts or Weigh-ins than `prev`.
- * Accepts either store slices ({ S }) or raw profile states.
- */
 export function hasKeptMore(prev, next) {
   return countArray(next, 'workouts') > countArray(prev, 'workouts') ||
          countArray(next, 'bodyweight') > countArray(prev, 'bodyweight')
 }
 
 /**
- * Sends an Active workout command to the store, checked against its own member of ActiveCommand.
- * The store itself is not typed yet, so senders call this rather than `useStore.getState().act`.
  * @param {ActiveCommand} command
- * @param {(command: ActiveCommand) => unknown} [send] - The view's sender, for effects that send a command back.
+ * @param {(command: ActiveCommand) => unknown} [send]
  */
 export const actActive = (command, send) => useStore.getState().act(command, send)
 
