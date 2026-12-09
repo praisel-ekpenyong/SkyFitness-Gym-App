@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { selectStatsOverview, selectExerciseStats } from '../lib/stats-selectors.js'
@@ -123,7 +123,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
   const strengthHint = slug => weeks[slug] == null ? t('not trained') : t('Weeks since training: {0}', weeks[slug])
   const toggleSel = m => setSel(s => (s === m ? null : m))
 
-  return <div className="card">
+  return <section className="card" aria-label={t('Muscles')}>
     <Segmented className="seg-range" label={t('Muscle view')} value={view} onChange={setView}
       options={[{ value: 'balance', label: t('Balance') }, { value: 'fatigue', label: t('Fatigue') }, { value: 'strength', label: t('Strength') }, { value: 'volume', label: t('Volume') }]} />
     {view === 'balance' ? <>
@@ -240,7 +240,7 @@ function MuscleBalance({ S, overview, win, setWin, setHard }) {
         </div>
       })}
     </>}
-  </div>
+  </section>
 }
 
 
@@ -250,7 +250,7 @@ function StrengthLiftRow({ lift, unit }) {
   const shownLevel = lift.current ?? lift.peak
   const filled = levelStepOf(shownLevel?.level)
   const head = w.currentLevel ?? w.untrained ?? (peak ? '' : w.lapsed ?? '')
-  return <div className={'strength-lift' + (trainedLately ? '' : ' dim')}>
+  return <article className={'strength-lift' + (trainedLately ? '' : ' dim')} aria-label={t(lift.name)}>
     <div className="sl-head">
       <span className="nm">{t(lift.name)}</span>
       <span className="sl-level">{head}</span>
@@ -264,7 +264,7 @@ function StrengthLiftRow({ lift, unit }) {
       {w.peak && <span>{w.peak}</span>}
       {w.next && <span>{w.next}</span>}
     </div>
-  </div>
+  </article>
 }
 
 function StrengthLevelsCard({ S, overview }) {
@@ -300,9 +300,10 @@ function EffortCard({ overview, win, setWin }) {
   const pts = sum ? sum.weeks.map(w => ({ ...w, note: t('{0} sets', fmtNum(w.sets)) })) : []
   const binLabel = b => b.tail ? (kind === 'rpe' ? '≤ ' + fmtNum(b.value) : fmtNum(b.value) + '+') : fmtNum(b.value)
 
-  return <div className="card">
+  const headingId = useId()
+  return <section className="card" aria-labelledby={headingId}>
     <div className="card-head">
-      <h2>{t('Effort')} <span className="card-sub">· {t('how close to failure')}</span></h2>
+      <h2 id={headingId}>{t('Effort')} <span className="card-sub">· {t('how close to failure')}</span></h2>
     </div>
     <Segmented className="seg-range" label={t('Time window')} value={win} onChange={setWin}
       options={[{ value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
@@ -336,7 +337,7 @@ function EffortCard({ overview, win, setWin }) {
         {t('Most working sets belong close to failure without living there — half at the floor and half at the top average out to a healthy-looking middle.')}
       </div>
     </>}
-  </div>
+  </section>
 }
 
 export default function Stats() {
