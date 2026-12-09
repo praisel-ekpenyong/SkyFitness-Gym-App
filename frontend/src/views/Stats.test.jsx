@@ -101,9 +101,8 @@ describe('Stats header and tiles', () => {
     cleanup()
     await mount({ bodyweight: weighIns, targetW: 90 })
     const away = within(button(/^Weight 30d/)).getByText(/1\.5/).style.color
-    expect(toward).not.toBe(away)
-    expect(toward).not.toBe('')
-    expect(away).not.toBe('')
+    expect(toward).toBe('var(--acc-text)')
+    expect(away).toBe('var(--red-text)')
   })
 })
 
@@ -135,7 +134,7 @@ describe('Stats exercise progress', () => {
   })
 })
 
-const muscleCard = () => within(screen.getByRole('radiogroup', { name: 'Muscle view' }).closest('.card'))
+const muscleCard = () => within(screen.getByRole('region', { name: 'Muscles' }))
 const muscle = (name, scope = screen) => scope.getByRole('button', { name: new RegExp('^' + name + ',') })
 
 describe('Stats muscle balance', () => {
@@ -276,7 +275,7 @@ describe('Stats Strength view', () => {
     expect(screen.getByText('primary')).toBeTruthy()
     expect(screen.getByText(/^Est\. 1RM \d+(\.\d)? kg · /)).toBeTruthy()
     expect(screen.getByText('100%')).toBeTruthy()
-    await click(within(screen.getByText(/^Exercises · Chest$/).closest('.sec-row')).getByRole('button', { name: 'Clear' }))
+    await click(button('Clear', muscleCard()))
     expect(screen.queryByText(/^Exercises · Chest$/)).toBeNull()
   })
 
@@ -375,7 +374,7 @@ describe('Stats Volume view', () => {
 })
 
 const levelsCard = () => within(screen.getByRole('heading', { name: /^Strength levels/ }).closest('section'))
-const liftRow = name => levelsCard().getByText(name).closest('.strength-lift')
+const liftRow = name => levelsCard().getByRole('article', { name })
 
 describe('Stats strength levels', () => {
   it('asks for the lifter\'s sex first and sends them to Settings', async () => {
@@ -434,7 +433,7 @@ const ratedWeeks = () => [
   workout('w1', 10, [entry(BENCH, [set({ weight: 70, rir: 3 }), set({ weight: 75, rir: 2 }), set({ weight: 75, rir: 5 })])]),
   workout('w2', 3, [entry(BENCH, [set({ weight: 80, rir: 1 }), set({ weight: 60, rir: 0 }), set({ weight: 60 })])]),
 ]
-const effortCard = () => within(screen.getByRole('heading', { name: /^Effort/ }).closest('.card'))
+const effortCard = () => within(screen.getByRole('region', { name: /^Effort/ }))
 
 describe('Stats effort card', () => {
   it('is absent until a set has been rated', async () => {
