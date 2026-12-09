@@ -38,7 +38,7 @@ const refused = () => ({ ok: false })
  * the tests and corrupt state in the app.
  * @template T @param {T} [result] @returns {{ ok: true, result?: T }}
  */
-const applied = result => (result !== undefined ? { ok: true, result } : { ok: true })
+const applied = result => ({ ok: true, result })
 
 /**
  * @param {Profile} S
@@ -224,7 +224,7 @@ function replaceExercise(S, command) {
   if (typeof idx !== 'number' || idx < 0 || idx >= r.ex.length) return refused()
 
   const catalogue = catalogueOfProfile(S)
-  const exId = replaceableExId(command.exId, r.ex[idx]?.id, catalogue)
+  const exId = replaceableExId(command.exId, r.ex[idx].id, catalogue)
   if (!exId) return refused()
 
   const oldEntry = r.ex[idx]
@@ -235,10 +235,10 @@ function replaceExercise(S, command) {
   const next = { id: exId, ...defaults, ...target }
   if (note) next.notes = note
 
-  if (oldEntry?.group != null && target.group === undefined) {
+  if (oldEntry.group != null && target.group === undefined) {
     next.group = oldEntry.group
   }
-  next.rowId = oldEntry?.rowId || uid()
+  next.rowId = oldEntry.rowId || uid()
 
   r.ex[idx] = next
   return applied(next)
@@ -296,12 +296,9 @@ export function actRoutine(S, command) {
   const res = run(S, command)
   if (!res.ok) return res
   if (command.type === 'purgeExercise') {
-    ;(S?.routines || []).forEach(r => cleanupSg(r?.ex))
+    ;(S?.routines || []).forEach(r => cleanupSg(r.ex))
   } else {
-    const resultId = res.result && typeof res.result === 'object' && 'id' in res.result && typeof res.result.id === 'string'
-      ? res.result.id
-      : undefined
-    const r = findRoutine(S, command.routineId ?? resultId)
+    const r = findRoutine(S, command.routineId ?? res.result?.id)
     if (r) cleanupSg(r.ex)
   }
   return res.result !== undefined ? { ok: true, result: structuredClone(res.result) } : { ok: true }
@@ -318,7 +315,7 @@ export function routineView(routine) {
   const supersetIndices = new Set(groups.filter(g => g.length > 1).flat())
 
   const entries = ex.map((e, i) => {
-    const isLinkedPrev = Boolean(i > 0 && e?.group && ex[i - 1]?.group === e.group)
+    const isLinkedPrev = Boolean(e?.group && ex[i - 1]?.group === e.group)
     const inSuperset = supersetIndices.has(i)
     const isFirstInSuperset = groupFirst.has(i)
     const hasNote = Boolean(cleanNote(e?.notes))

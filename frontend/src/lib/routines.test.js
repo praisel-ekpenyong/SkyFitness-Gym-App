@@ -701,3 +701,204 @@ describe('editing a Routine during an Active workout', () => {
     expect(S.active).toStrictEqual(before)
   })
 })
+
+describe('actRoutine: what a command may touch', () => {
+  const row = (id, group) => ({ id, sets: 3, reps: 8, weight: 20, mode: 'reps', ...(group ? { group } : {}) })
+  const profile = () => ({
+    routines: [
+      { id: 'r-a', name: 'A', icon: 'x', ex: [row('0025'), row('0026'), row('0027')] },
+      { id: 'r-bare', name: 'Bare' },
+    ],
+  })
+
+  it.each([null, {}])('refuses every Routine command on a Profile that is %j', S => {
+    for (const command of [
+      { type: 'create' },
+      { type: 'import', routine: { name: 'X' } },
+      { type: 'delete', routineId: 'r-a' },
+      { type: 'rename', routineId: 'r-a', name: 'N' },
+      { type: 'setGlyph', routineId: 'r-a', icon: 'y' },
+      { type: 'setProgression', routineId: 'r-a', prog: 'double' },
+      { type: 'removeExercise', routineId: 'r-a', index: 0 },
+      { type: 'moveExercise', routineId: 'r-a', index: 0, dir: 1 },
+      { type: 'toggleSuperset', routineId: 'r-a', index: 0 },
+    ]) {
+      expect(actRoutine(S, command), command.type).toStrictEqual({ ok: false })
+    }
+  })
+
+  it('purges from a Profile that has no Routine list without throwing', () => {
+    expect(actRoutine(null, { type: 'purgeExercise', exId: '0025' })).toStrictEqual({ ok: true })
+    expect(actRoutine({}, { type: 'purgeExercise', exId: '0025' })).toStrictEqual({ ok: true })
+  })
+
+  it('refuses a command that names no Routine, even when a stored Routine has no id', () => {
+    const S = { routines: [{ name: 'No id', ex: [row('0025')] }] }
+    expect(actRoutine(S, { type: 'rename', name: 'Renamed' })).toStrictEqual({ ok: false })
+    expect(S.routines[0].name).toBe('No id')
+  })
+
+  it.each([
+    ['removeExercise', { index: 0 }],
+    ['moveExercise', { index: 0, dir: 1 }],
+    ['replaceExercise', { index: 0, exId: '0026' }],
+    ['toggleSuperset', { index: 0 }],
+  ])('%s refuses an unknown Routine and a Routine with no exercise list', (type, rest) => {
+    const S = profile()
+    expect(actRoutine(S, { type, routineId: 'ghost', ...rest })).toStrictEqual({ ok: false })
+    expect(actRoutine(S, { type, routineId: 'r-bare', ...rest })).toStrictEqual({ ok: false })
+    expect(S.routines[1]).toStrictEqual({ id: 'r-bare', name: 'Bare' })
+  })
+
+  it('throws a named error for a missing or unknown command', () => {
+    expect(() => actRoutine(profile(), undefined)).toThrow('Unknown Routine command')
+    expect(() => actRoutine(profile(), { type: 'nope' })).toThrow('Unknown Routine command: nope')
+  })
+
+  it('answers a command with no result as exactly { ok: true }', () => {
+    expect(actRoutine(profile(), { type: 'rename', routineId: 'r-a', name: 'N' })).toStrictEqual({ ok: true })
+  })
+
+  it('tidies only the Routine it changed', () => {
+    const S = profile()
+    S.routines.push({ id: 'r-b', name: 'B', icon: 'x', ex: [row('0025', 'sg-lone'), row('0026')] })
+    actRoutine(S, { type: 'rename', routineId: 'r-a', name: 'N' })
+    expect(S.routines[2].ex[0].group).toBe('sg-lone')
+  })
+
+  describe('removeExercise and replaceExercise index', () => {
+    it.each([-1, 3, '0', undefined])('removeExercise refuses index %j and removes nothing', index => {
+      const S = profile()
+      expect(actRoutine(S, { type: 'removeExercise', routineId: 'r-a', index })).toStrictEqual({ ok: false })
+      expect(S.routines[0].ex.map(e => e.id)).toEqual(['0025', '0026', '0027'])
+    })
+
+    it('removeExercise removes the last exercise', () => {
+      const S = profile()
+      expect(actRoutine(S, { type: 'removeExercise', routineId: 'r-a', index: 2 }).ok).toBe(true)
+      expect(S.routines[0].ex.map(e => e.id)).toEqual(['0025', '0026'])
+    })
+
+    it.each([-1, 3, '0', undefined])('replaceExercise refuses index %j and adds nothing', index => {
+      const S = profile()
+      expect(actRoutine(S, { type: 'replaceExercise', routineId: 'r-a', index, exId: '0027' })).toStrictEqual({ ok: false })
+      expect(S.routines[0].ex.map(e => e.id)).toEqual(['0025', '0026', '0027'])
+    })
+  })
+
+  describe('moveExercise', () => {
+    const ids = S => S.routines[0].ex.map(e => e.id)
+
+    it.each([
+      ['a non-number index', { index: '1', dir: 1 }],
+      ['a non-number direction', { index: 1, dir: '1' }],
+      ['no direction', { index: 1 }],
+      ['no index', { dir: 1 }],
+      ['an index below the list', { index: -1, dir: 1 }],
+      ['an index past the end', { index: 3, dir: -1 }],
+      ['a move above the first row', { index: 0, dir: -1 }],
+      ['a move below the last row', { index: 2, dir: 1 }],
+    ])('refuses %s and leaves the order', (_, rest) => {
+      const S = profile()
+      expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-a', ...rest })).toStrictEqual({ ok: false })
+      expect(ids(S)).toEqual(['0025', '0026', '0027'])
+    })
+
+    it('moves a row up into the first place and down into the last', () => {
+      const S = profile()
+      expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-a', index: 1, dir: -1 }).ok).toBe(true)
+      expect(ids(S)).toEqual(['0026', '0025', '0027'])
+      expect(actRoutine(S, { type: 'moveExercise', routineId: 'r-a', index: 1, dir: 1 }).ok).toBe(true)
+      expect(ids(S)).toEqual(['0026', '0027', '0025'])
+    })
+  })
+
+  describe('toggleSuperset', () => {
+    const groups = S => S.routines[0].ex.map(e => e.group)
+
+    it.each([-1, 2, '0', undefined])('refuses index %j', index => {
+      const S = profile()
+      expect(actRoutine(S, { type: 'toggleSuperset', routineId: 'r-a', index })).toStrictEqual({ ok: false })
+      expect(groups(S)).toEqual([undefined, undefined, undefined])
+    })
+
+    it('pairs a row with the neighbour of a superset it is not in', () => {
+      const S = profile()
+      S.routines[0].ex = [row('0025', 'g1'), row('0026', 'g1'), row('0027')]
+      actRoutine(S, { type: 'toggleSuperset', routineId: 'r-a', index: 1 })
+      expect(groups(S)).toEqual(['g1', 'g1', 'g1'])
+    })
+
+    it('joins two different supersets instead of splitting them', () => {
+      const S = profile()
+      S.routines[0].ex = [row('0025', 'g1'), row('0026', 'g1'), row('0027', 'g2'), row('0025', 'g2')]
+      actRoutine(S, { type: 'toggleSuperset', routineId: 'r-a', index: 1 })
+      expect(new Set(groups(S)).size).toBe(1)
+      expect(groups(S)[0]).toBeTruthy()
+    })
+  })
+
+  describe('replaceExercise group and notes', () => {
+    const groups = S => S.routines[0].ex.map(e => e.group)
+
+    it('lets the new target set a group over the old one', () => {
+      const S = profile()
+      S.routines[0].ex = [row('0025', 'g1'), row('0026', 'g1'), row('0027', 'g2')]
+      actRoutine(S, { type: 'replaceExercise', routineId: 'r-a', index: 1, target: { group: 'g2' } })
+      expect(groups(S)).toEqual([undefined, 'g2', 'g2'])
+    })
+
+    it('keeps the old row id, and gives a row that had none a fresh one', () => {
+      const S = profile()
+      S.routines[0].ex[0].rowId = 'row-keep'
+      actRoutine(S, { type: 'replaceExercise', routineId: 'r-a', index: 0, target: { reps: 5 } })
+      actRoutine(S, { type: 'replaceExercise', routineId: 'r-a', index: 1, target: { reps: 5 } })
+      expect(S.routines[0].ex[0].rowId).toBe('row-keep')
+      expect(S.routines[0].ex[1].rowId).toEqual(expect.any(String))
+      expect(S.routines[0].ex[1].rowId).not.toBe('')
+    })
+
+    it('writes no note key when there is no note, and no group key when there is no group', () => {
+      const S = profile()
+      const added = actRoutine(S, { type: 'addExercise', routineId: 'r-a', exId: '0025', target: { notes: '   ' } })
+      const replaced = actRoutine(S, { type: 'replaceExercise', routineId: 'r-a', index: 0, target: { notes: '' } })
+      for (const result of [added.result, replaced.result]) {
+        expect(result).not.toHaveProperty('notes')
+        expect(result).not.toHaveProperty('group')
+      }
+    })
+
+  })
+
+  describe('syncFromWorkout', () => {
+    it('refuses when the Routine or the exercise list is missing', () => {
+      const S = profile()
+      expect(actRoutine(S, { type: 'syncFromWorkout', routineId: 'r-a' })).toStrictEqual({ ok: false })
+      expect(actRoutine(S, { type: 'syncFromWorkout', syncedEx: [row('0027')] })).toStrictEqual({ ok: false })
+      expect(S.routines[0].ex).toHaveLength(3)
+    })
+  })
+})
+
+describe('routineView: superset links', () => {
+  it('links a row to the one above only when both carry the same group', () => {
+    const { entries } = routineView({
+      ex: [
+        { id: 'a' }, { id: 'b' },
+        { id: 'c', group: 'g1' }, { id: 'd', group: 'g1' },
+        { id: 'e', group: 'g2' }, { id: 'f' },
+      ],
+    })
+    expect(entries.map(e => e.isLinkedPrev)).toEqual([false, false, false, true, false, false])
+  })
+
+  it('does not link the first row, even when it has a group', () => {
+    expect(routineView({ ex: [{ id: 'a', group: 'g1' }] }).entries[0].isLinkedPrev).toBe(false)
+  })
+
+  it('tolerates a missing row without throwing', () => {
+    const { entries } = routineView({ ex: [null, { id: 'b', group: 'g1' }] })
+    expect(entries[1].isLinkedPrev).toBe(false)
+    expect(entries[0].hasNote).toBe(false)
+  })
+})
