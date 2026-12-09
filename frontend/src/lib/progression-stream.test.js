@@ -29,6 +29,10 @@ const CFG_TOP = { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' }
 const CFG_VOLUME = { id: LIFT, sets: 3, reps: 10, weight: 60, mode: 'reps' }
 
 describe('streamOf', () => {
+  it('has no workouts for a profile that has logged none', () => {
+    expect(streamOf({ unit: 'kg' }, { target: CFG_TOP })).toEqual({ workouts: [], latest: null })
+  })
+
   it('reads only the session of the slot its Target shape matches, and returns the latest', () => {
     const S = { unit: 'kg', routines: [push], workouts: [pushSession('2026-01-01'), pushSession('2026-01-02')] }
 
