@@ -24,6 +24,8 @@ export const durPart = ms => (ms >= 60000 ? [fmtDur(ms)] : [])
 /** @param {number} n */
 export const fmtNum = n => (Math.round(n * 10) / 10).toLocaleString(dateLocale())
 export const NBSP = '\u00a0'
+/** @param {number} value @param {number} whole @returns {string} */
+export const barWidth = (value, whole) => Math.round(Math.min(1, value / whole) * 100) + '%'
 /**
  * @param {number} v
  * @param {string} unit

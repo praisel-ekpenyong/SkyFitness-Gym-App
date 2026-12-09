@@ -526,11 +526,11 @@ describe('weekly volume', () => {
     const over = selectStatsOverview({ workouts: [] }, { now: NOW, catalogue })
     const { muscles } = over.weeklyVolume
     expect(Object.keys(muscles).sort()).toEqual([...MUSCLE_SLUGS].sort())
-    expect(muscles.chest).toEqual({ done: 0, projected: null, range: [10, 20], verdict: 'below', edited: false })
+    expect(muscles.chest).toEqual({ done: 0, projected: null, planned: 0, range: [10, 20], verdict: 'below', edited: false })
     expect(muscles['side-delts'].range).toEqual([8, 20])
     expect(muscles.gluteal.range).toEqual([4, 16])
     for (const slug of COUNT_ONLY) {
-      expect(muscles[slug]).toEqual({ done: 0, projected: null, range: null, verdict: null, edited: false })
+      expect(muscles[slug]).toEqual({ done: 0, projected: null, planned: 0, range: null, verdict: null, edited: false })
     }
   })
 
@@ -589,7 +589,7 @@ describe('weekly volume', () => {
     const withShrug = catalogueOf([SHRUG])
     const S = { workouts: [workoutAt(SHRUG.id, 0, [doneSet(80, 10), doneSet(80, 10)])] }
     const { trapezius } = selectStatsOverview(S, { now: NOW, catalogue: withShrug }).weeklyVolume.muscles
-    expect(trapezius).toEqual({ done: 2, projected: null, range: null, verdict: null, edited: false })
+    expect(trapezius).toEqual({ done: 2, projected: null, planned: 0, range: null, verdict: null, edited: false })
   })
 })
 
@@ -681,6 +681,12 @@ describe('projected volume', () => {
     expect(volume(S, SUNDAY).chest).toMatchObject({ done: 4, projected: 4 })
   })
 
+  it('reports the sets still planned, which is the projection minus what is done', () => {
+    const S = { ...monWedFri(), workouts: [workoutAt(LIFT.id, 0, [doneSet(60, 8), doneSet(60, 8), doneSet(60, 8)])] }
+    expect(volume(S).chest).toMatchObject({ done: 3, projected: 7, planned: 4 })
+    expect(volume(monWedFri(), MONDAY).chest.planned).toBe(12)
+  })
+
   it('on Monday starts a fresh week: last week\'s workouts are not counted', () => {
     const NEXT_MONDAY = NOW + 5 * DAY
     const S = { ...monWedFri(), workouts: [
@@ -688,6 +694,26 @@ describe('projected volume', () => {
       { ...workoutAt(LIFT.id, -4, Array.from({ length: 6 }, () => doneSet(60, 8))), date: '2026-07-05' },
     ] }
     expect(volume(S, NEXT_MONDAY).chest).toMatchObject({ done: 0, projected: 12, verdict: 'in' })
+  })
+})
+
+describe('weekly volume bar scale', () => {
+  const scaleOf = S => selectStatsOverview(S, { now: NOW, catalogue }).weeklyVolume.scale
+
+  it('scales to the highest range top when nothing is trained', () => {
+    expect(scaleOf({ workouts: [] })).toBe(20)
+  })
+
+  it('scales to the most sets any muscle has done, once that passes every range', () => {
+    const S = { workouts: [workoutAt(LIFT.id, 1, Array.from({ length: 27 }, () => doneSet(60, 8)))] }
+    expect(scaleOf(S)).toBe(27)
+  })
+
+  it('scales to done plus planned sets when the plan runs past every range', () => {
+    const push = { id: 'push', name: 'Push', ex: [{ id: LIFT.id, sets: 8 }] }
+    const S = { routines: [push], week: [null, 'push', null, 'push', null, 'push', null],
+      workouts: [workoutAt(LIFT.id, 1, Array.from({ length: 6 }, () => doneSet(60, 8)))] }
+    expect(scaleOf(S)).toBe(22)
   })
 })
 
