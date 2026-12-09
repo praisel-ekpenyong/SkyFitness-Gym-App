@@ -37,3 +37,12 @@ describe('pairAdjacent / unpairSuperset', () => {
     expect(entries).toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }])
   })
 })
+
+describe('guards for direct callers', () => {
+  it('refuses entries that are not an array, and an index that is not an Entry', () => {
+    expect(() => pairAdjacent('x', 0, 1)).toThrow(TypeError)
+    expect(() => unpairSuperset('x', 0)).toThrow(TypeError)
+    expect(() => unpairSuperset([{ id: 'a' }], 3)).toThrow(RangeError)
+    expect(supersetGroups(null)).toEqual([])
+  })
+})

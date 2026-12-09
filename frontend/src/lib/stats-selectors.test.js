@@ -914,3 +914,233 @@ describe('the Stats counts read the Week reading', () => {
     expect(overview.counts.streak.current).toBe(0)
   })
 })
+
+describe('sparse and malformed Profiles', () => {
+  it('reads a missing Profile, or one without its lists, as empty history', () => {
+    for (const S of [null, undefined, {}]) {
+      expect(Object.values(selectFatigue(S, NOW).values).every(v => v === 0)).toBe(true)
+      const over = selectStatsOverview(S, { now: NOW, catalogue })
+      expect(over.counts.total).toBe(0)
+      expect(over.bodyweight).toMatchObject({ points: [], latest: null, delta30: null, goal: null })
+      expect(over.weeklyVolume.muscles.chest.done).toBe(0)
+      expect(over.exerciseIndex).toEqual([])
+      const st = selectExerciseStats(S, LIFT.id, { now: NOW, catalogue })
+      expect(st.points).toEqual([])
+      expect(st.name).toBe('Bench')
+    }
+  })
+
+  it('fails with the clock message when the options are missing', () => {
+    expect(() => selectExerciseStats(profile(), LIFT.id, null)).toThrow(/selectExerciseStats: now is required/)
+    expect(() => selectFatigue(profile(), Infinity)).toThrow(/selectFatigue: now is required/)
+  })
+
+  it('reads a Workout without entries, and an Active workout without a Profile list, as empty', () => {
+    const S = {
+      routines: [null, { id: 'push', name: 'Push', ex: [{ id: LIFT.id, sets: 4 }] }],
+      week: [null, 'push', null, null, null, null, null],
+      workouts: [{ id: 'bare', date: isoOfTs(NOW - DAY), start: NOW - DAY }],
+    }
+    const over = selectStatsOverview(S, { now: NOW, catalogue })
+    expect(over.counts.total).toBe(1)
+    expect(over.exerciseIndex).toEqual([])
+    expect(selectExerciseStats(S, LIFT.id, { now: NOW, catalogue }).points).toEqual([])
+    expect(selectFatigue(S, NOW).values.chest).toBe(0)
+    const noList = { active: { start: NOW - 1800e3, entries: [{ id: LIFT.id, sets: [doneSet(60, 8)] }] } }
+    expect(selectStatsOverview(noList, { now: NOW, catalogue }).weeklyVolume.muscles.chest.done).toBe(1)
+  })
+
+  it('keeps every other Workout when an Entry is null or not an object', () => {
+    const S = { unit: 'kg', customEx: [LIFT], workouts: [{ id: 'w', date: isoOfTs(NOW), start: NOW, entries: [null, 7, { id: LIFT.id, sets: [doneSet(60, 8)] }] }] }
+    S.workouts[0].date = isoOfTs(NOW - DAY)
+    S.workouts[0].start = NOW - DAY
+    const over = selectStatsOverview(S, { now: NOW, catalogue })
+    expect(over.exerciseIndex.map(e => e.id)).toEqual([LIFT.id])
+    expect(selectFatigue(S, NOW).values.chest).toBeGreaterThan(0)
+  })
+})
+
+describe('muscles read from the logged snapshot', () => {
+  const loggedAs = (entry, extra = []) => ({ unit: 'kg', workouts: [
+    ...extra,
+    { id: 'w', date: isoOfTs(NOW - DAY), start: NOW - DAY, entries: [{ id: 'gone', sets: [doneSet(60, 8)], ...entry }] },
+  ] })
+  const load = S => selectStatsOverview(S, { now: NOW, catalogue }).muscles.load
+
+  it('prefers the Entry exercise snapshot, then muscleSnapshot, then the Entry itself', () => {
+    const both = load(loggedAs({ exercise: { name: 'A', muscleWeights: { quadriceps: 1 } }, muscleSnapshot: { muscleWeights: { lats: 1 } } }))
+    expect([both.quadriceps, both.lats, both.chest]).toEqual([1, 0, 0])
+    const snap = load(loggedAs({ muscleSnapshot: { name: 'B', muscleWeights: { lats: 1 } } }))
+    expect([snap.lats, snap.chest]).toEqual([1, 0])
+    const own = load(loggedAs({ name: 'C', muscleWeights: { chest: 1 } }))
+    expect(own.chest).toBe(1)
+  })
+
+  it('names a deleted exercise by its snapshot, else by the Entry', () => {
+    const named = selectExerciseStats(loggedAs({ name: 'Entry name', exercise: { name: 'Snapshot name', muscleWeights: { chest: 1 } } }), 'gone', { now: NOW, catalogue })
+    expect(named.name).toBe('Snapshot name')
+    const fromEntry = selectExerciseStats(loggedAs({ name: 'Entry name', muscleSnapshot: { muscleWeights: { chest: 1 } } }), 'gone', { now: NOW, catalogue })
+    expect(fromEntry.name).toBe('Entry name')
+  })
+
+  it('ignores muscle weights that are empty, a list or a string and falls back to the catalogue', () => {
+    for (const muscleWeights of [{}, ['quadriceps'], 'quadriceps', null]) {
+      const S = { unit: 'kg', workouts: [workoutAt(LIFT.id, 1, [doneSet(60, 8)])] }
+      S.workouts[0].entries[0].muscleWeights = muscleWeights
+      const l = load(S)
+      expect([l.chest, l.quadriceps]).toEqual([1, 0])
+    }
+    const S = { unit: 'kg', workouts: [workoutAt(LIFT.id, 1, [doneSet(60, 8)])] }
+    S.workouts[0].entries[0].exercise = ['quadriceps']
+    expect(load(S).chest).toBe(1)
+  })
+
+  it('reads every Entry of an exercise by the first logged snapshot', () => {
+    const first = { id: 'w1', date: isoOfTs(NOW - 2 * DAY), start: NOW - 2 * DAY, entries: [{ id: 'gone', exercise: { name: 'X', muscleWeights: { quadriceps: 1 } }, sets: [doneSet(60, 8)] }] }
+    const l = load(loggedAs({ exercise: { name: 'X', muscleWeights: { chest: 1 } } }, [first]))
+    expect([l.quadriceps, l.chest]).toEqual([2, 0])
+  })
+
+  it('names nothing from an Entry without a name, and falls back to the catalogue exercise', () => {
+    const S = { unit: 'kg', workouts: [workoutAt(LIFT.id, 1, [doneSet(60, 8)])] }
+    S.workouts[0].entries[0].muscleWeights = { quadriceps: 1 }
+    expect(selectStatsOverview(S, { now: NOW, catalogue }).exerciseIndex[0].name).toBe('Bench')
+    expect(selectExerciseStats({ workouts: [] }, 'nobody', { now: NOW, catalogue })).toBe(null)
+  })
+})
+
+describe('overview windows and body weight', () => {
+  it('leaves out a Workout exactly at the edge of the window', () => {
+    const S = { unit: 'kg', workouts: [workoutAt(LIFT.id, 30, [doneSet(60, 8)]), workoutAt(LIFT.id, 29, [doneSet(60, 8)])] }
+    expect(selectStatsOverview(S, { now: NOW, catalogue }).muscles.count).toBe(1)
+  })
+
+  it('takes a body weight override only when it is a positive finite number', () => {
+    const S = { unit: 'kg', bodyweight: [{ date: isoOfTs(NOW - DAY), weight: 80 }], workouts: [] }
+    const kg = bodyweightKg => selectStatsOverview(S, { now: NOW, catalogue, bodyweightKg }).bodyweightKg
+    expect(kg(undefined)).toBe(80)
+    expect(kg(null)).toBe(80)
+    expect(kg(0)).toBe(null)
+    expect(kg(-5)).toBe(null)
+    expect(kg(Infinity)).toBe(null)
+    expect(kg('abc')).toBe(null)
+    expect(kg('90')).toBe(90)
+    expect(kg(0.5)).toBe(0.5)
+  })
+
+  it('charts only valid weigh-ins in date order, without reordering the Profile', () => {
+    const S = { unit: 'kg', bodyweight: [
+      { date: isoOfTs(NOW - DAY), weight: 78 },
+      { date: isoOfTs(NOW - 2 * DAY), weight: 0 },
+      { date: isoOfTs(NOW - 3 * DAY), weight: -4 },
+      { date: isoOfTs(NOW - 4 * DAY), weight: 'x' },
+      { date: isoOfTs(NOW - 20 * DAY), weight: 82 },
+      { date: 'not a date', weight: 90 },
+    ], workouts: [] }
+    const before = S.bodyweight.map(b => b.date)
+    const bw = selectStatsOverview(S, { now: NOW, catalogue }).bodyweight
+    expect(bw.points.map(p => p.y)).toEqual([82, 78])
+    expect(bw.latest.weight).toBe(78)
+    expect(bw.delta30).toBe(-4)
+    expect(S.bodyweight.map(b => b.date)).toEqual(before)
+  })
+
+  it('has no 30-day change from a single recent weigh-in or none', () => {
+    const one = { bodyweight: [{ date: isoOfTs(NOW - DAY), weight: 78 }, { date: isoOfTs(NOW - 60 * DAY), weight: 90 }] }
+    expect(selectStatsOverview(one, { now: NOW, catalogue }).bodyweight.delta30).toBe(null)
+    const none = { bodyweight: [{ date: isoOfTs(NOW - 60 * DAY), weight: 90 }] }
+    expect(selectStatsOverview(none, { now: NOW, catalogue }).bodyweight.delta30).toBe(null)
+  })
+
+  it('reads a goal only when it is a positive number', () => {
+    const goal = targetW => selectStatsOverview({ targetW, workouts: [] }, { now: NOW, catalogue }).bodyweight.goal
+    expect([goal(70), goal(0), goal(-1), goal(NaN), goal(Infinity), goal(null), goal(undefined)]).toEqual([70, null, null, null, null, null, null])
+  })
+
+  it('lists the six newest Workouts, newest first, and the five most worked muscles', () => {
+    const S = { unit: 'kg', workouts: Array.from({ length: 8 }, (_, i) => workoutAt(LIFT.id, 8 - i, [doneSet(60, 8)])) }
+    const over = selectStatsOverview(S, { now: NOW, catalogue })
+    expect(over.workouts.recent.map(w => w.id)).toEqual([1, 2, 3, 4, 5, 6].map(a => `w-lift-${a}`))
+    const many = { unit: 'kg', workouts: [{ id: 'w', date: isoOfTs(NOW - DAY), start: NOW - DAY, entries: [{
+      id: 'wide', name: 'Wide', muscleWeights: { chest: 1, lats: 0.9, biceps: 0.8, triceps: 0.7, abs: 0.6, calves: 0.5, quadriceps: 0.4 }, sets: [doneSet(60, 8)],
+    }] }] }
+    const muscles = selectStatsOverview(many, { now: NOW, catalogue }).muscles
+    expect(muscles.worked.length).toBe(7)
+    expect(muscles.top).toEqual(['chest', 'lats', 'biceps', 'triceps', 'abs'])
+  })
+
+  it('turns the effort display on unless the Profile opts out', () => {
+    expect(selectStatsOverview({ effort: 'none', workouts: [] }, { now: NOW, catalogue }).effortEnabled).toBe(false)
+    expect(selectStatsOverview({ effort: 'rir', workouts: [] }, { now: NOW, catalogue }).effortEnabled).toBe(true)
+  })
+
+  it('reads the muscle map as rated only when a counted set carries an effort rating', () => {
+    const plain = { workouts: [workoutAt(LIFT.id, 1, [doneSet(60, 8)])] }
+    expect(selectStatsOverview(plain, { now: NOW, catalogue }).muscles.rated).toBe(false)
+    const rated = { workouts: [workoutAt(LIFT.id, 1, [doneSet(60, 8, { rir: 2 })])] }
+    expect(selectStatsOverview(rated, { now: NOW, catalogue }).muscles.rated).toBe(true)
+  })
+
+  it('shapes the weekly effort rows and marks the hard-set boundary in the histogram', () => {
+    const S = { effort: 'rir', workouts: [workoutAt(LIFT.id, 2, [doneSet(60, 8, { rir: 3 }), doneSet(60, 8, { rir: 4 })])] }
+    const { effort } = selectStatsOverview(S, { now: NOW, catalogue })
+    expect(effort.weeks.length).toBeGreaterThan(0)
+    for (const week of effort.weeks) expect(Object.keys(week).sort()).toEqual(['n', 'rir', 'sets', 't', 'y'])
+    expect(effort.histogram[3].hard).toBe(true)
+    expect(effort.histogram[4].hard).toBe(false)
+  })
+
+  it('lists as detrained only the muscles whose strength is under the bodyweight line', () => {
+    const S = { unit: 'kg', bodyweight: [{ date: isoOfTs(NOW - DAY), weight: 60 }], workouts: [
+      workoutAt(LIFT.id, 1, [doneSet(200, 5)]),
+      workoutAt('squat', 1, [doneSet(10, 5)]),
+    ] }
+    const cat = catalogueOf([LIFT, { id: 'squat', name: 'Squat', bodyPart: 'upper legs', tg: 'quads', sm: [], muscleWeights: { quadriceps: 1 } }])
+    const { strength } = selectStatsOverview(S, { now: NOW, catalogue: cat })
+    expect(strength.values.chest).toBeGreaterThanOrEqual(1)
+    expect(strength.order).toContain('chest')
+    expect(strength.detrained).not.toContain('chest')
+    expect(strength.detrained).not.toContain('quadriceps')
+    expect(strength.detrained).toContain('trapezius')
+  })
+})
+
+describe('exercise stats effort and records', () => {
+  const sessions = rirs => ({ unit: 'kg', effort: 'rir', workouts: rirs.map((rir, i) =>
+    workoutAt(LIFT.id, rirs.length - i, [doneSet(60, 8, rir == null ? {} : { rir })])) })
+  const stats = S => selectExerciseStats(S, LIFT.id, { now: NOW, catalogue })
+
+  it('shows an effort curve only from the third rated session', () => {
+    expect(stats(sessions([null, null])).hasEffort).toBe(false)
+    expect(stats(sessions([null, null])).effort).toBe(null)
+    expect(stats(sessions([2, null])).hasEffort).toBe(true)
+    expect(stats(sessions([2, 3])).effort).toMatchObject({ ratedCount: 2, hasCurve: false })
+    expect(stats(sessions([2, 3, 1])).effort).toMatchObject({ ratedCount: 3, hasCurve: true })
+    expect(stats(sessions([2, 3, 1, 0])).effort.hasCurve).toBe(true)
+  })
+
+  it('plots effort only for rated sessions and reads each dot from the RIR', () => {
+    const st = stats(sessions([null, 0, 2, 6]))
+    expect(st.effort.points.map(p => p.y)).toEqual([0, 2, 6])
+    expect(st.points.map(p => p.m)).toEqual([null, 1, 0.5, 0])
+  })
+
+  it('keeps the last five sessions, newest first', () => {
+    const st = stats(sessions([null, null, null, null, null, null, null]))
+    expect(st.recent.map(p => p.t)).toEqual(st.points.slice(-5).map(p => p.t).reverse())
+    expect(st.recent.length).toBe(5)
+    expect(st.recent[0].t).toBeGreaterThan(st.recent[4].t)
+  })
+
+  it('marks the first Set of a Workout as its Record at index 0', () => {
+    const st = stats({ unit: 'kg', workouts: [workoutAt(LIFT.id, 5, [doneSet(80, 5)]), workoutAt(LIFT.id, 1, [doneSet(100, 5), doneSet(90, 5)])] })
+    expect(st.recent[0].record).toBe(0)
+  })
+
+  it('has no estimated 1RM for cardio and timed work', () => {
+    const S = { workouts: [workoutAt(CARDIO.id, 1, [{ done: true, min: 20, speed: 9, weight: 50, r: 5 }])] }
+    const st = selectExerciseStats(S, CARDIO.id, { now: NOW, catalogue })
+    expect(st.mode).toBe('cardio')
+    expect(st.e1rmBest).toBe(null)
+  })
+})
