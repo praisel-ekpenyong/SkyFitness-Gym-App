@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmtDur, durPart, fmtNum, fmtVol, fmtSigned, fmtDurParts, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.js'
+import { barWidth, fmtDur, durPart, fmtNum, fmtVol, fmtSigned, fmtDurParts, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.js'
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.js'
 import { setLabel } from './set-label.js'
 import { EXDB } from './exercises.js'
@@ -223,5 +223,17 @@ describe('format utility module', () => {
       expect(exLine({ sets: 1, min: 20, mode: 'cardio' }, 'kg', builtIns)).toBe('20 min @ 8 km/h')
       expect(exLine({ sets: 3, reps: 16, weight: 0, side: true }, 'kg', builtIns)).toBe('3 × 16 · 8/side')
     })
+  })
+})
+
+describe('barWidth', () => {
+  it('reads a share of the whole as a whole percent', () => {
+    expect(barWidth(1, 4)).toBe('25%')
+    expect(barWidth(2, 3)).toBe('67%')
+    expect(barWidth(0, 5)).toBe('0%')
+  })
+
+  it('stops at a full bar when the value passes the whole', () => {
+    expect(barWidth(30, 20)).toBe('100%')
   })
 })
