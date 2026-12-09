@@ -4,6 +4,7 @@ import { best1RM } from './training-log.js'
 import { switchUnit } from './units.js'
 import { isoOf } from './dates.js'
 import { catalogueOf } from './catalogue.js'
+import { strengthLevelsOf, strengthLevelOf, levelStepOf } from './strength-level.js'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 6, 1, 12)
@@ -323,5 +324,157 @@ describe('strength levels: age adjustment', () => {
     const S = profile({ bodyweight: [weighIn(5, 100)], workouts: [session(SQUAT.id, 10, [single(120)], { bw: 100 })] })
     expect(liftOf(S).current).toEqual({ level: 'Beginner', ratio: 1.2 })
     expect(liftOf(S).next).toEqual({ level: 'Novice', weight: 125 })
+  })
+})
+
+const nowLevels = S => strengthLevelsOf(S, NOW)
+const squatOf = S => nowLevels(S).lifts.find(l => l.key === 'squat')
+const atMidnight = ageDays => ({ start: undefined, date: isoAgo(ageDays) })
+
+describe('strength levels: level steps', () => {
+  it('counts Beginner as one step, Elite as five and no level as none', () => {
+    expect(levelStepOf('Beginner')).toBe(1)
+    expect(levelStepOf('Elite')).toBe(5)
+    expect(levelStepOf(null)).toBe(0)
+  })
+})
+
+describe('strength levels: an empty profile', () => {
+  it('asks for sex and lists every lift ungraded for a missing profile', () => {
+    for (const S of [null, undefined]) {
+      const reading = strengthLevelsOf(S, NOW)
+      expect(reading.reason).toBe('sex')
+      expect(reading.lifts).toHaveLength(9)
+      expect(reading.lifts.every(l => !l.everTrained && l.current === null)).toBe(true)
+    }
+  })
+})
+
+describe('strength levels: which weigh-ins count', () => {
+  it('ignores a logged weight of zero, a negative one and text', () => {
+    for (const weight of [0, -80, 'heavy']) {
+      const S = profile({ bodyweight: [weighIn(5, weight)], workouts: [session(SQUAT.id, 10, [single(120)])] })
+      expect(nowLevels(S).reason).toBe('weighIn')
+    }
+  })
+
+  it('ignores a logged weigh-in with no usable date', () => {
+    const S = profile({ bodyweight: [{ date: 'sometime', weight: 80 }, null], workouts: [] })
+    expect(nowLevels(S).reason).toBe('weighIn')
+  })
+
+  it('ignores a workout weigh-in on a workout with no usable date', () => {
+    const S = profile({ bodyweight: [], workouts: [session(SQUAT.id, 10, [single(120)], { bw: 80, date: 'sometime', start: undefined })] })
+    expect(nowLevels(S).reason).toBe('weighIn')
+  })
+
+  it('does not grade a workout with no usable date', () => {
+    const S = profile({ workouts: [session(SQUAT.id, 10, [single(120)], { bw: 80, date: 'sometime', start: undefined })] })
+    expect(squatOf(S).peak).toBeNull()
+  })
+
+  it('takes a weigh-in exactly 30 days from the workout', () => {
+    const S = profile({
+      bodyweight: [weighIn(40, 80)],
+      workouts: [session(SQUAT.id, 10, [single(120)], atMidnight(10))],
+    })
+    expect(squatOf(S).current).toEqual({ level: 'Intermediate', ratio: 1.5 })
+  })
+
+  it('takes the earlier of two weigh-ins equally far from the workout, whatever order they were logged in', () => {
+    const S = profile({
+      bodyweight: [weighIn(5, 90), weighIn(15, 80)],
+      workouts: [session(SQUAT.id, 10, [single(120)], atMidnight(10))],
+    })
+    expect(squatOf(S).current).toEqual({ level: 'Intermediate', ratio: 1.5 })
+  })
+})
+
+describe('strength levels: the latest weigh-in', () => {
+  it('prefers the body-weight log when a workout weigh-in falls on the same moment', () => {
+    const S = profile({
+      bodyweight: [weighIn(10, 100)],
+      workouts: [session(SQUAT.id, 10, [single(120)], { ...atMidnight(10), bw: 80 })],
+    })
+    expect(squatOf(S).next).toEqual({ level: 'Advanced', weight: 225 })
+  })
+
+  it('keeps the first of two log entries on the same moment', () => {
+    const S = profile({
+      bodyweight: [weighIn(5, 90), weighIn(5, 100)],
+      workouts: [session(SQUAT.id, 10, [single(120)], { bw: 80 })],
+    })
+    expect(squatOf(S).next).toEqual({ level: 'Advanced', weight: 202.5 })
+  })
+
+  it('takes an older log entry over nothing when workouts have no weigh-in', () => {
+    const S = profile({ bodyweight: [weighIn(5, 90), weighIn(20, 70)], workouts: [] })
+    expect(nowLevels(S).reason).toBeNull()
+  })
+})
+
+describe('strength levels: current and peak windows', () => {
+  it('does not count a workout exactly 12 weeks old as current or recent', () => {
+    const S = profile({ workouts: [session(SQUAT.id, 84, [single(120)], { bw: 80 })] })
+    const lift = squatOf(S)
+    expect(lift.trainedLately).toBe(false)
+    expect(lift.current).toBeNull()
+    expect(lift.peak).toEqual({ level: 'Intermediate', ratio: 1.5 })
+  })
+
+  it('counts a workout just inside 12 weeks as current', () => {
+    const S = profile({ workouts: [session(SQUAT.id, 83, [single(120)], { bw: 80 })] })
+    expect(squatOf(S).current).toEqual({ level: 'Intermediate', ratio: 1.5 })
+  })
+
+  it('gives no next level for a lift trained only long ago', () => {
+    const S = profile({ workouts: [session(SQUAT.id, 100, [single(120)], { bw: 80 })] })
+    expect(squatOf(S).next).toBeNull()
+  })
+
+  it('keeps the highest ratio as the peak when a lighter session came later', () => {
+    const S = profile({
+      workouts: [
+        session(SQUAT.id, 40, [single(100)], { bw: 80 }),
+        session(SQUAT.id, 20, [single(120)], { bw: 80 }),
+        session(SQUAT.id, 10, [single(100)], { bw: 80 }),
+      ],
+    })
+    expect(squatOf(S).peak).toEqual({ level: 'Intermediate', ratio: 1.5 })
+    expect(squatOf(S).current).toEqual({ level: 'Intermediate', ratio: 1.5 })
+  })
+
+  it('reads a workout from its heaviest squat variation in either entry order', () => {
+    const sets = id => ({ id, sets: [single(id === '0043' ? 120 : 100)] })
+    const mixed = order => profile({
+      workouts: [{ id: 'w', date: isoAgo(10), start: NOW - 10 * DAY, bw: 80, entries: order.map(sets) }],
+    })
+    expect(squatOf(mixed(['0043', '1461'])).peak.ratio).toBe(1.5)
+    expect(squatOf(mixed(['1461', '0043'])).peak.ratio).toBe(1.5)
+  })
+
+  it('counts a squat variation trained lately whichever id was trained last', () => {
+    const recentOn = id => profile({
+      workouts: [
+        session(id, 10, [single(100)], { bw: 80 }),
+        session(id === '0043' ? '1461' : '0043', 100, [single(100)], { bw: 80 }),
+      ],
+    })
+    expect(squatOf(recentOn('0043')).trainedLately).toBe(true)
+    expect(squatOf(recentOn('1461')).trainedLately).toBe(true)
+  })
+})
+
+describe('strength levels: one lift by exercise id', () => {
+  it('returns the reading of the lift the id belongs to with the reason', () => {
+    const S = profile({ workouts: [session('0025', 10, [single(80)], { bw: 80 })] })
+    const reading = strengthLevelOf(S, '0025', NOW)
+    expect(reading.key).toBe('bench')
+    expect(reading.reason).toBeNull()
+    expect(reading.current).toEqual({ level: 'Intermediate', ratio: 1 })
+  })
+
+  it('returns null for an exercise that is not a graded lift', () => {
+    expect(strengthLevelOf(profile(), 'not-a-lift', NOW)).toBeNull()
   })
 })
