@@ -727,8 +727,6 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
       expect(entry()).toMatchObject(expected)
     })
 
-    // A zero the lifter can see is saved as shown where it is a real value (speed), and as the
-    // nearest valid value, 1, where it is not. It never becomes a default they did not see.
     it.each([
       ['Speed (km/h)', steps, { sets: 1, min: 20, speed: 8 }, { speed: 0 }],
       ['Intervals', steps, { sets: 2, min: 20, speed: 8 }, { sets: 1 }],

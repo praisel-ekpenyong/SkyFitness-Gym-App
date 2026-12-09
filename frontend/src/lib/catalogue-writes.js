@@ -20,7 +20,6 @@ export function toggleFavorite(S, id) {
 }
 
 /**
- * Whether the Active workout holds an entry for this exercise.
  * @param {Profile} S
  * @param {string} id
  * @returns {boolean}

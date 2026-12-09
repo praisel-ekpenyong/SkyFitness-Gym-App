@@ -7,10 +7,7 @@ import { t } from './i18n.js'
 /** @type {TrainingStyle} */
 export const DEFAULT_STYLE = 'standard'
 
-/**
- * [low, high] effective sets per week for the 13 ranged muscles. Front delts start at 0: pressing covers them.
- * @type {Record<TrainingStyle, Record<string, [number, number]>>}
- */
+/** @type {Record<TrainingStyle, Record<string, [number, number]>>} */
 export const STYLE_RANGES = {
   low: {
     chest: [4, 10], lats: [4, 10], 'upper-back': [3, 8],
@@ -35,32 +32,28 @@ export const STYLE_RANGES = {
   },
 }
 
-/** The 13 ranged muscles, in display order; every other muscle is count-only. */
 export const RANGED_MUSCLES = Object.keys(STYLE_RANGES[DEFAULT_STYLE])
 
 /**
- * Whether a muscle's low end is pinned at 0, so it never reads "below": pressing covers front delts.
- * @param {string} slug - Muscle slug.
+ * @param {string} slug
  * @returns {boolean}
  */
 export const lowPinned = slug => slug === 'front-delts'
 
-/** @type {TrainingStyle[]} Training styles in display order. */
+/** @type {TrainingStyle[]} */
 export const TRAINING_STYLES = ['low', 'standard', 'high']
 
 /** @type {Record<TrainingStyle, string>} */
 const STYLE_NAME = { low: 'Low volume', standard: 'Standard', high: 'High volume' }
 
 /**
- * Lifter-facing name of a training style.
- * @param {TrainingStyle} style - Training style.
+ * @param {TrainingStyle} style
  * @returns {string}
  */
 export const trainingStyleName = style => t(STYLE_NAME[style] || STYLE_NAME[DEFAULT_STYLE])
 
 /**
- * The profile's training style; absent or unknown reads as Standard.
- * @param {{trainingStyle?: unknown} | null | undefined} S - Stored profile training style.
+ * @param {{trainingStyle?: unknown} | null | undefined} S
  * @returns {TrainingStyle}
  */
 export function trainingStyleOf(S) {
@@ -68,17 +61,17 @@ export function trainingStyleOf(S) {
   return TRAINING_STYLES.find(candidate => candidate === style) || DEFAULT_STYLE
 }
 
-/** Highest number either end of an edited volume range may take. */
 export const RANGE_MAX = 40
 
-/** @param {unknown} n @returns {n is number} */
+/**
+ * @param {unknown} n
+ * @returns {n is number}
+ */
 const isWhole = n => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= RANGE_MAX
 
 /**
- * A stored per-muscle edit, or null when it is not a usable range for a ranged muscle.
- * A pinned muscle's low end is clamped to 0.
- * @param {string} slug - Muscle slug.
- * @param {*} value - Stored value, expected [low, high].
+ * @param {string} slug
+ * @param {*} value
  * @returns {[number, number]|null}
  */
 export function validRangeEdit(slug, value) {
@@ -89,10 +82,9 @@ export function validRangeEdit(slug, value) {
 }
 
 /**
- * The volume range that applies to one muscle for this profile: the style's, or a valid edit on top.
- * @param {Profile | null | undefined} S - Profile.
- * @param {string} slug - Muscle slug.
- * @returns {{range: [number, number]|null, edited: boolean}} Range, or null for a count-only muscle.
+ * @param {Profile | null | undefined} S
+ * @param {string} slug
+ * @returns {{range: [number, number]|null, edited: boolean}}
  */
 export function volumeRangeOf(S, slug) {
   const style = STYLE_RANGES[trainingStyleOf(S)][slug]
@@ -102,8 +94,7 @@ export function volumeRangeOf(S, slug) {
 }
 
 /**
- * The usable per-muscle edits of a stored value; anything invalid is dropped.
- * @param {*} value - Stored `volumeRanges`.
+ * @param {*} value
  * @returns {Record<string, [number, number]>}
  */
 export function cleanVolumeRanges(value) {
@@ -119,11 +110,9 @@ export function cleanVolumeRanges(value) {
 }
 
 /**
- * Edits one muscle's range on top of the style; a range equal to the style's removes the edit.
- * Mutates the profile (use inside a store update).
- * @param {Profile} S - Profile.
- * @param {string} slug - Ranged muscle slug.
- * @param {[number, number]} range - Whole numbers, 0 ≤ low ≤ high ≤ 40; anything else is ignored.
+ * @param {Profile} S
+ * @param {string} slug
+ * @param {[number, number]} range
  */
 export function setVolumeRange(S, slug, range) {
   const edit = validRangeEdit(slug, range)
@@ -135,18 +124,14 @@ export function setVolumeRange(S, slug, range) {
   S.volumeRanges = next
 }
 
-/**
- * Back to the style's ranges: clears every per-muscle edit. Mutates the profile.
- * @param {Profile} S - Profile.
- */
+/** @param {Profile} S */
 export function clearVolumeRanges(S) {
   S.volumeRanges = {}
 }
 
 /**
- * Switches the training style and clears every edit. Mutates the profile.
- * @param {Profile} S - Profile.
- * @param {TrainingStyle} style - Unknown values are ignored.
+ * @param {Profile} S
+ * @param {TrainingStyle} style
  */
 export function switchTrainingStyle(S, style) {
   if (!TRAINING_STYLES.includes(style)) return
@@ -155,8 +140,7 @@ export function switchTrainingStyle(S, style) {
 }
 
 /**
- * Whether any stored edit is in force.
- * @param {Profile | null | undefined} S - Profile.
+ * @param {Profile | null | undefined} S
  * @returns {boolean}
  */
 export function hasRangeEdits(S) {
@@ -164,11 +148,10 @@ export function hasRangeEdits(S) {
 }
 
 /**
- * Where a set count sits against a volume range.
- * @param {number} sets - Effective sets (projected, or done when there is no projection).
- * @param {[number, number]|null} range - Volume range.
- * @param {string} slug - Muscle slug; a pinned muscle never reads below.
- * @returns {'below'|'in'|'above'|null} Null for a count-only muscle.
+ * @param {number} sets
+ * @param {[number, number]|null} range
+ * @param {string} slug
+ * @returns {'below'|'in'|'above'|null}
  */
 export function verdictOf(sets, range, slug) {
   if (!range) return null

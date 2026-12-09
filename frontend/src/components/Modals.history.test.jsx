@@ -7,12 +7,6 @@ import Modals from './Modals.jsx'
 import { useUI } from '../store/useUI.js'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.js'
 
-// The Interface test crosses the attach seam: the host injects a store-backed sheets
-// Adapter, the browser-history Adapter over happy-dom's real history, and a hardware
-// Back Adapter whose installed handle this test can fire. The browser's own history
-// stack stands in for Back: an open sheet owns one entry. Each test starts on
-// "workout", one entry ahead of "home", and checks where the lifter ends up.
-
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let container

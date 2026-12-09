@@ -36,20 +36,14 @@ export function startFlow(routineId) {
   weighInSheet({ required: true, onDone: bw => beginWorkout(routineId, bw) })
 }
 /**
- * Starts the session for a routine and navigates to the workout view.
- *
- * @param {string} routineId Routine to start, if any.
- * @param {number | null} [bw] Weighed-in body weight, if any.
+ * @param {string} routineId
+ * @param {number | null} [bw]
  */
 export function beginWorkout(routineId, bw) {
   actActive({ type: 'begin', routineId, bw })
   nav('/workout')
 }
-/**
- * In-session exercise note sheet: allows reading, editing, or clearing an exercise's setup/cues.
- *
- * @param {{ entryIdx: number, pin: ReturnType<typeof pinOf>, close: () => void }} props `pin` is the layout pin, taken once when the sheet opened.
- */
+/** @param {{ entryIdx: number, pin: ReturnType<typeof pinOf>, close: () => void }} props */
 export function ExerciseNoteSheet({ entryIdx, pin, close }) {
   const st = useStore(s => s.S)
   const A = st.active
@@ -103,9 +97,7 @@ function WorkoutComplete({ close }) {
 export const workoutCompleteSheet = () => useUI.getState().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
 
 
-/**
- * @returns {[(el: HTMLElement | null) => void, boolean]}
- */
+/** @returns {[(el: HTMLElement | null) => void, boolean]} */
 function useFigureFit() {
   const [tight, setTight] = useState(false)
   const measureFigure = useCallback(el => {
@@ -121,10 +113,7 @@ function useFigureFit() {
   return [measureFigure, tight]
 }
 
-/**
- * The label of each kind of Routine sync change, from the display names of its exercise ids.
- * @type {Record<string, (names: string[], change: { from?: number, to?: number }) => string>}
- */
+/** @type {Record<string, (names: string[], change: { from?: number, to?: number }) => string>} */
 const SYNC_LABEL = {
   replaced: ([from, to]) => t('⇄ Replaced {0} → {1}', from, to),
   added: ([name]) => t('+ {0}', name),
@@ -138,18 +127,15 @@ const SYNC_LABEL = {
 }
 
 /**
- * Finish summary; shows duration, volume, Records, and trained muscles.
- *
- * @param {Workout} w Finished workout.
- * @param {Array} prs Exercise ids that made a Record.
- * @param {Array} e1prs New estimated-1RM records.
- * @param {RoutineSync | null} routineSync Routine sync descriptor if originating from a routine with changes.
- * @param {Function} close Closes the sheet.
+ * @param {Workout} w
+ * @param {Array} prs
+ * @param {Array} e1prs
+ * @param {RoutineSync | null} routineSync
+ * @param {Function} close
  */
 export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }) {
   const st = useStore(s => s.S)
   const [syncChecked, setSyncChecked] = useState(false)
-  // ADR 0037: derive progression items from the Prospective Prescription reading of the logged Workout.
   const progressionItems = readProspectivePrescription(w, st).progressionItems()
   const catalogue = useCatalogue()
   const sum = workoutSummary(st, w)
@@ -157,7 +143,10 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const [measureFigure, tight] = useFigureFit()
   /** @type {Routine | undefined} */
   const syncRoutine = st.routines?.find((/** @type {Routine} */ r) => r.id === routineSync?.routineId)
-  /** @param {string} id @returns {string} */
+  /**
+   * @param {string} id
+   * @returns {string}
+   */
   const syncName = id => toTitleCase(catalogue.name(w.entries.find((/** @type {Entry} */ e) => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
 
   const onDismiss = () => {
@@ -271,16 +260,8 @@ function doFinishWorkout() {
 }
 
 /**
- * Interactive flow to replace an exercise at `idx` in the active workout.
- *
- * The Active workout's adapter around the shared replace flow: it prompts for
- * confirmation when sets have already been performed to avoid accidental data
- * loss, stops any running work timer, pins the Entry's position, seeds from the
- * replaced slot's history and sends the replacement through the view's sender.
- * `sheets/replace-flow.js` owns the picker → config → close → commit order.
- *
- * @param {number} idx - Index of the exercise entry in active workout entries.
- * @param {(command: ActiveCommand) => { ok: boolean } | undefined} send - The view's sender, so the replacement's effects run like any other command's.
+ * @param {number} idx
+ * @param {(command: ActiveCommand) => { ok: boolean } | undefined} send
  */
 export function replaceActiveExerciseFlow(idx, send) {
   if (typeof send !== 'function') throw new TypeError('Replacing an exercise needs the view\'s sender')
@@ -291,7 +272,6 @@ export function replaceActiveExerciseFlow(idx, send) {
   if (!entry) return
   const pin = pinOf(A, idx)
 
-  /** Seeds the picked exercise from the replaced slot's own history, as the Active workout reads it. */
   const seed = newEx => {
     const s = useStore.getState().S
     const act = s?.active

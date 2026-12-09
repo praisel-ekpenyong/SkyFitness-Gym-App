@@ -2,7 +2,6 @@ import { t } from './i18n.js'
 import { fmtNum } from './format.js'
 
 /**
- * The sentence that explains one week's mark in the calendar.
  * @param {{ state: string, run?: number }} week
  * @returns {string}
  */
@@ -22,7 +21,6 @@ export function weekExplanation(week) {
 }
 
 /**
- * The accessible name of a week's mark, e.g. "Week of 3 Nov: counted".
  * @param {string} dayLabel
  * @param {string} state
  * @returns {string}
@@ -35,7 +33,6 @@ export function markLabel(dayLabel, state) {
 const MARK_ICON = { counted: 'check', broke: 'xmark', missed: 'minus' }
 
 /**
- * The icon name drawn inside a week's mark, or null for a state with no icon (an open week).
  * @param {string} state
  * @returns {string | null}
  */

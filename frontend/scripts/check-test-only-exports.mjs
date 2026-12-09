@@ -285,8 +285,6 @@ function lowerSection(actual, recorded) {
   return next
 }
 
-// A baseline without an `unimported` section has never recorded one: --write seeds it
-// once from the tree, and every later --write only lowers it.
 function nextBaseline(actual, recorded) {
   return {
     testOnly: lowerSection(actual.testOnly, recorded.testOnly ?? {}),

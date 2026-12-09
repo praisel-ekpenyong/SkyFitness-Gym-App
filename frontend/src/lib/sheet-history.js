@@ -30,8 +30,6 @@ function drainTombstones(entries, href) {
 }
 
 /**
- * Whether the Module still owns a browser entry a Back press should consume.
- * A locked sheet consumes its press too: only its closing is suppressed.
  * @param {SheetHistoryState} state
  * @returns {boolean}
  */
@@ -40,9 +38,6 @@ export function consumesBack(state) {
 }
 
 /**
- * Whether the Module's own rewind is still in flight. A Back press in that window is
- * absorbed without moving history: the pending pop is the one that must be consumed,
- * or the browser walks one entry too far.
  * @param {SheetHistoryState} state
  * @returns {boolean}
  */
@@ -51,9 +46,6 @@ export function isProgrammaticRewindPending(state) {
 }
 
 /**
- * Whether a consumed Back press should move browser history. A locked sheet keeps its own
- * history entry while it stays open, so its Back press is absorbed without a rewind; the
- * entry is rewound when the sheet is eventually closed (ADR 0036).
  * @param {SheetHistoryState} state
  * @returns {boolean}
  */
@@ -64,7 +56,6 @@ export function backRewindsHistory(state) {
 }
 
 /**
- * Whether the popped entry belongs to the sheet currently on top.
  * @param {SheetHistoryEntry | undefined} popped
  * @param {SheetDescriptor | undefined} top
  * @returns {boolean}
@@ -122,8 +113,6 @@ export function transitionSheetHistory(state, action) {
     /** @type {SheetHistoryEffect[]} */
     const effects = []
     if (popIsTopSheet(popped, top)) {
-      // The browser has already walked back off a locked sheet's entry. Keep the
-      // Module's entry and re-push the browser one so the sheet stays on its page.
       if (top.locked) return { state, effects: [{ type: 'push' }] }
       effects.push({ type: 'close', id: top.id })
     }

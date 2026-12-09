@@ -10,7 +10,6 @@ function startOf(workout) {
 }
 
 /**
- * The one Workout order: date, then start, then original position.
  * @param {Partial<Workout> | null | undefined} a
  * @param {Partial<Workout> | null | undefined} b
  * @returns {number}
@@ -24,10 +23,9 @@ function compareWorkouts(a, b) {
 }
 
 /**
- * Removes one Workout from the Training log by id.
  * @param {import('../types.js').Profile} S
  * @param {string} id
- * @returns {boolean} True when a Workout was removed.
+ * @returns {boolean}
  */
 export function deleteWorkout(S, id) {
   const before = (S.workouts || []).length
@@ -36,9 +34,8 @@ export function deleteWorkout(S, id) {
 }
 
 /**
- * Sorts Workouts into the Training log's one order without mutating the input.
- * @param {Workout[] | unknown} workouts - Finished Workouts of any shape.
- * @returns {Workout[]} A new array ordered by date, then start, then original position.
+ * @param {Workout[] | unknown} workouts
+ * @returns {Workout[]}
  */
 export function sortWorkouts(workouts) {
   if (!Array.isArray(workouts)) return []

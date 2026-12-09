@@ -17,27 +17,19 @@ import { sanitizeUnit } from './units.js'
 const CURRENT_WEEKS = 12
 const WEIGH_IN_DAYS = 30
 
-/** Level names, lowest first. Thresholds in a standard line up with these, Beginner first. */
 export const LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite']
 
-/** The reasons a reading shows no levels. Shared by the lib and the Stats views. */
 export const STRENGTH_REASON = Object.freeze({ sex: 'sex', weighIn: 'weighIn' })
 
 /**
- * How many of the five steps a level fills, Beginner 1 through Elite 5; 0 for no level.
  * @param {string | null | undefined} level
  * @returns {number}
  */
 export const levelStepOf = level => (level ? LEVELS.indexOf(level) + 1 : 0)
 
-/** Smallest loadable total step per unit: the smallest plate pair (1.25 kg, 2.5 lb per side). */
 const LOAD_STEP = { kg: 2.5, lb: 5 }
 
-/**
- * Strength Level's approximate body-weight multiples, [Beginner, Novice, Intermediate, Advanced, Elite].
- * Credited to Strength Level (strengthlevel.com) in the card footer. Data only.
- * @type {StrengthStandard[]}
- */
+/** @type {StrengthStandard[]} */
 export const STRENGTH_STANDARDS = [
   { key: 'squat', name: 'Squat', ids: ['0043', '1461', '1462', '1436'], male: [0.75, 1.25, 1.5, 2.25, 2.75], female: [0.5, 0.75, 1.25, 1.5, 2] },
   { key: 'bench', name: 'Bench press', ids: ['0025'], male: [0.5, 0.75, 1, 1.5, 2], female: [0.25, 0.5, 0.75, 1, 1.5] },
@@ -52,20 +44,28 @@ export const STRENGTH_STANDARDS = [
 
 const LIFT_BY_ID = new Map(STRENGTH_STANDARDS.flatMap(lift => lift.ids.map(id => [id, lift])))
 
-/** @param {unknown} value @returns {number | null} */
+/**
+ * @param {unknown} value
+ * @returns {number | null}
+ */
 const positiveOf = value => {
   const n = Number(value)
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-/** @param {number} value @returns {number} */
+/**
+ * @param {number} value
+ * @returns {number}
+ */
 const round2 = value => Math.round(value * 100) / 100
 
-/** @param {Profile | null | undefined} S @returns {Unit} */
+/**
+ * @param {Profile | null | undefined} S
+ * @returns {Unit}
+ */
 const profileUnit = S => sanitizeUnit(S?.unit)
 
 /**
- * Body-weight log entries with a usable weight, oldest first, in the Profile unit.
  * @param {Profile | null | undefined} S
  * @returns {WeighIn[]}
  */
@@ -77,8 +77,6 @@ function weighInsOf(S) {
 }
 
 /**
- * The most recent Weigh-in in the Profile unit, from the Body-weight log or a workout's own,
- * or null when there is none.
  * @param {Profile | null | undefined} S
  * @param {WeighIn[]} logged
  * @returns {number | null}
@@ -99,7 +97,6 @@ function latestWeighInOf(S, logged) {
 }
 
 /**
- * The body weight a workout was lifted at, in the Profile unit, or null when none is within reach.
  * @param {Profile | null | undefined} S
  * @param {Workout} workout
  * @param {WeighIn[]} logged
@@ -121,7 +118,6 @@ function bodyweightThen(S, workout, logged) {
 }
 
 /**
- * Index of the highest threshold the ratio reaches, or -1 when it is below Beginner.
  * @param {number} ratio
  * @param {number[]} thresholds
  * @returns {number}
@@ -129,7 +125,6 @@ function bodyweightThen(S, workout, logged) {
 const levelIndexOf = (ratio, thresholds) => thresholds.reduce((n, t) => (ratio >= t ? n + 1 : n), 0) - 1
 
 /**
- * Round a weight up to the next loadable step in the Profile unit.
  * @param {number} weight
  * @param {Unit} unit
  * @returns {number}
@@ -141,8 +136,6 @@ function roundUpToStep(weight, unit) {
 }
 
 /**
- * Every workout with an Estimated 1RM of this lift in the Training log and a body weight then:
- * its greatest estimate divided by that body weight, and whether it falls in the current window.
  * @param {Profile | null | undefined} S
  * @param {StrengthStandard} lift
  * @param {WeighIn[]} weighIns
@@ -168,7 +161,6 @@ function liftRatiosOf(S, lift, weighIns, windowStart) {
 }
 
 /**
- * When the lift was last trained: its latest performed Work set time in the Training log, or null.
  * @param {Profile | null | undefined} S
  * @param {StrengthStandard} lift
  * @returns {number | null}
@@ -184,15 +176,12 @@ function lastTrainedAt(S, lift) {
 }
 
 /**
- * The highest value in a list, or null when the list is empty.
  * @param {number[]} ratios
  * @returns {number | null}
  */
 const maxRatio = ratios => ratios.reduce((/** @type {number | null} */ m, r) => (m === null || r > m ? r : m), null)
 
 /**
- * One lift's reading. Levels are null when the Profile cannot grade (no sex, no body weight).
- * everTrained is true when any workout trained the lift, even one with no body weight to grade it.
  * @param {Profile | null | undefined} S
  * @param {StrengthStandard} lift
  * @param {number | null} latestWeight
@@ -215,7 +204,10 @@ function readLift(S, lift, latestWeight, weighIns, now, graded) {
 
   const coefficient = ageCoefficientOf(S?.birthYear ?? null, now)
   const thresholds = lift[sex].map(t => t / coefficient)
-  /** @param {number} ratio @returns {LevelReading} */
+  /**
+   * @param {number} ratio
+   * @returns {LevelReading}
+   */
   const levelReadingOf = ratio => ({ level: LEVELS[levelIndexOf(ratio, thresholds)] ?? null, ratio: round2(ratio) })
 
   const ratios = liftRatiosOf(S, lift, weighIns, windowStart)
@@ -236,11 +228,9 @@ function readLift(S, lift, latestWeight, weighIns, now, graded) {
 }
 
 /**
- * Strength levels for every graded lift, read from the Profile and its history.
- *
- * @param {Profile | null | undefined} S - Application state.
- * @param {number} now - Injected millisecond timestamp.
- * @returns {{reason: null|'sex'|'weighIn', lifts: LiftReading[]}} reason says why no levels can show.
+ * @param {Profile | null | undefined} S
+ * @param {number} now
+ * @returns {{reason: null|'sex'|'weighIn', lifts: LiftReading[]}}
  */
 export function strengthLevelsOf(S, now) {
   const sex = cleanSex(S?.sex)
@@ -255,12 +245,10 @@ export function strengthLevelsOf(S, now) {
 }
 
 /**
- * The strength reading for one exercise, when it is one of the graded lifts.
- *
- * @param {Profile | null | undefined} S - Application state.
- * @param {string} exId - Catalogue exercise id.
- * @param {number} now - Injected millisecond timestamp.
- * @returns {(LiftReading & { reason: null | 'sex' | 'weighIn' }) | null} The reason plus that lift's reading, or null for an ungraded exercise.
+ * @param {Profile | null | undefined} S
+ * @param {string} exId
+ * @param {number} now
+ * @returns {(LiftReading & { reason: null | 'sex' | 'weighIn' }) | null}
  */
 export function strengthLevelOf(S, exId, now) {
   const lift = LIFT_BY_ID.get(exId)

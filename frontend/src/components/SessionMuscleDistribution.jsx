@@ -7,17 +7,11 @@ import { t } from '../lib/i18n.js'
 import BodyMap from './BodyMap.jsx'
 import { Button } from './ui.jsx'
 
-/**
- * The Session muscle distribution: the Body map and its row list, both read from one
- * `sessionMuscleDistribution` result (ADR 0040).
- * Owns the muscle selection the map and the rows share, and the map's accessible labels.
- *
- * @param {{
- *   workout: import('../lib/types.js').Workout | import('../lib/types.js').ActiveWorkout | null | undefined,
- *   body?: string,
- *   compact?: boolean,
- * }} props
- */
+/** @param {{
+  workout: import('../lib/types.js').Workout | import('../lib/types.js').ActiveWorkout | null | undefined,
+  body?: string,
+  compact?: boolean,
+}} props */
 export default function SessionMuscleDistribution({ workout, body, compact = false }) {
   const [expanded, setExpanded] = useState(false)
   const [selectedMuscle, setSelectedMuscle] = useState(null)

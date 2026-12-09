@@ -12,13 +12,13 @@ import { profileUnit } from './units.js'
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').SetRow} SetRow */
 
-/** @param {Entry | null | undefined} e @returns {SetRow[]} */
+/**
+ * @param {Entry | null | undefined} e
+ * @returns {SetRow[]}
+ */
 const setsOf = e => (Array.isArray(e?.sets) ? e.sets : [])
 
-/**
- * The one read model of an Active workout: its Steps, the cursor and Session progress.
- * @param {Pick<ActiveWorkout, 'entries'> & Partial<Pick<ActiveWorkout, 'cur'>> | null | undefined} active - The Active workout, or just its entries.
- */
+/** @param {Pick<ActiveWorkout, 'entries'> & Partial<Pick<ActiveWorkout, 'cur'>> | null | undefined} active */
 export function activeWorkoutView(active) {
   const entries = Array.isArray(active?.entries) ? active.entries : []
   const { steps, entryProgress } = readSteps(entries)
@@ -33,13 +33,7 @@ export function activeWorkoutView(active) {
   return { steps, cur, stepIdx, step, nextStep, canPrev, canNext, progress, entryProgress, hasPerformed, finishGate: finishGate(entries, progress) }
 }
 
-/**
- * Per-Entry read model for an Active workout: exercise, Mode, columns, last Workout, Best,
- * Prospective Prescription reading, milestone lookup, and Profile unit.
- * Runs `readProspectivePrescription` once for the whole Active workout.
- *
- * @param {Profile | null | undefined} S
- */
+/** @param {Profile | null | undefined} S */
 export function activeEntriesView(S) {
   if (!S?.active?.entries?.length) return []
   const entries = S.active.entries
@@ -64,10 +58,7 @@ export function activeEntriesView(S) {
   })
 }
 
-/**
- * A Step is done when it has Work sets and every one is performed; warm-ups never decide it.
- * @param {Entry[]} entries
- */
+/** @param {Entry[]} entries */
 function readSteps(entries) {
   const entryProgress = entries.map(e => ({ done: doneWorkSets(e).length, total: workSets(e).length }))
   const groups = supersetGroups(entries)
@@ -80,7 +71,6 @@ function readSteps(entries) {
 }
 
 /**
- * The Step holding one Entry, read by the same rule as activeWorkoutView. Internal to the Active workout.
  * @param {Entry[] | null | undefined} entries
  * @param {number} entryIdx
  * @returns {{entries: number[], done: number, total: number, isDone: boolean, isLast: boolean}|null}

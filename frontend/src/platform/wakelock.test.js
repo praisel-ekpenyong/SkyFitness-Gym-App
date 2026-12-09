@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-// The hook is the module's interface; this runs its effect by hand so no DOM is needed.
 vi.mock('react', () => ({ useEffect: effect => { pendingEffect = effect } }))
 let pendingEffect
 
@@ -38,7 +37,6 @@ const foreground = async () => { globalThis.document.visibilityState = 'visible'
 let useWakeLock, wakeLockSupported
 let cleanups
 
-// Mounts a component that wants the screen on; the returned function unmounts it.
 const mount = (enabled = true) => {
   pendingEffect = null
   useWakeLock(enabled)

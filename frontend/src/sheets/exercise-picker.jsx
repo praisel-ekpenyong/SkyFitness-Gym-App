@@ -92,8 +92,7 @@ export function ExercisePicker({ onPick }) {
   </>
 }
 /**
- * Opens the Exercise picker. It stays open after a pick; the caller closes it with the returned handle.
- * @param {(ex: import('../lib/types.js').CustomExercise) => void} onPick - Called with the exercise the lifter taps.
- * @returns {{ id: string, close: () => void }} The picker's sheet handle.
+ * @param {(ex: import('../lib/types.js').CustomExercise) => void} onPick
+ * @returns {{ id: string, close: () => void }}
  */
 export const exercisePicker = onPick => useUI.getState().openSheet(close => <ExercisePicker onPick={onPick} close={close} />)

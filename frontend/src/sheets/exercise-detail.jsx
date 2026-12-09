@@ -50,10 +50,8 @@ function OneRM({ ex }) {
 }
 
 /**
- * Exercise-detail sheet; Add opens the routine picker and Edit opens the custom form.
- *
- * @param {CustomExercise} ex Dataset exercise.
- * @param {Function} close Closes the sheet.
+ * @param {CustomExercise} ex
+ * @param {Function} close
  */
 export function ExerciseDetail({ ex, close }) {
   /** @type {string[]} */

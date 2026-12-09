@@ -12,19 +12,14 @@ const BUILT_IN_IDS = new Set(EXDB.map(ex => ex.id))
 const mapArray = (value, fn) => (Array.isArray(value) ? value.map(fn) : value)
 
 /**
- * The index key an id reads as: a numeric id and its string form name the same exercise.
  * @param {unknown} id
  * @returns {string | null}
  */
 const keyOf = id => (typeof id === 'string' || typeof id === 'number' ? String(id) : null)
 
 /**
- * Gives each custom exercise whose id is a built-in one a new id, and moves every reference in the
- * Profile with it: favourites, Routine exercises, the Entries of the Active
- * workout and of finished Workouts, and a finished Workout's legacy `prs`. Only exercise ids change
- * (ADR 0027).
- * @param {Record<string, unknown>} S - A Profile record; it and everything in it are left unmodified.
- * @returns {Record<string, unknown>} `S` itself when nothing clashes, otherwise a rewritten copy.
+ * @param {Record<string, unknown>} S
+ * @returns {Record<string, unknown>}
  */
 export function renameClashingCustomIds(S) {
   /** @type {Map<string, string>} */

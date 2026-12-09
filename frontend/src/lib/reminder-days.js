@@ -1,9 +1,8 @@
 /** @typedef {import('./types.js').Profile} Profile */
 
 /**
- * The weekdays that have a Routine to remind about.
  * @param {Pick<Partial<Profile>, 'week' | 'routines'>} S
- * @returns {Array<{ day: number, routine: { id: string, name: string } }>} day is getDay() 0…6
+ * @returns {Array<{ day: number, routine: { id: string, name: string } }>}
  */
 export function reminderDays(S) {
   const routines = S.routines || []

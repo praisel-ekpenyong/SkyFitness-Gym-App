@@ -7,7 +7,6 @@ import { freshProfile } from '../lib/profile/index.js'
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
-// The denial a write raises, or null when writes succeed; read at each write so a test can lift it mid-way.
 let denial = null
 let store
 

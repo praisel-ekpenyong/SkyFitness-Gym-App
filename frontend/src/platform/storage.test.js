@@ -3,10 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { backupDue, loadLocal, createStorage, onStorageSync, persistOnFirstKeep } from './storage.js'
 import { LOCAL_KEY } from '../test/fake-storage.js'
 
-// Persisted keys are literals on purpose: renaming either would strand saved data.
 const PERSIST_ASKED_KEY = 'sky_persist_asked'
 
-// Each test builds its own storage; `denyWith` makes its localStorage write throw until lifted.
 let storage
 let writeImpl = null
 const use = (sinks) => {
@@ -20,12 +18,8 @@ const flush = () => storage.flush()
 const load = args => storage.load(args)
 const registerSink = sink => storage.registerSink(sink)
 
-// A sink as the protocol declares it: a read half and a write half, plus the rank that breaks a
-// timestamp tie. Rank 0 is the evictable default; callers pass a higher rank with a reason.
 const sinkOf = (id, rank, read, write = () => {}) => ({ id, rank, read, write })
 
-// Which stored copy a cold boot adopts, seen through load(): the running Profile is empty, so a
-// non-null state means some stored copy won.
 describe('boot picks the newest stored copy by _ts, then rank', () => {
   const boot = async (local, sinks = []) => {
     localStorage.clear()
@@ -520,8 +514,6 @@ describe('the IndexedDB mirror', () => {
   beforeEach(() => { vi.useRealTimers() })
   afterEach(() => { vi.unstubAllGlobals() })
 
-  // IndexedDB faked at the browser edge: requests answer on a later tick, and a store must be
-  // created in the upgrade step before a transaction can use it, as in a real browser.
   function fakeIndexedDB({ openFailures = 0, failRead = false, failWrite = false, failTransaction = false } = {}) {
     const records = new Map()
     const stores = new Set()
@@ -565,7 +557,6 @@ describe('the IndexedDB mirror', () => {
     })
   }
 
-  // The module keeps its open database in a module variable, so each test imports its own copy.
   const freshModule = async () => { vi.resetModules(); return import('./storage.js') }
   const settle = () => new Promise(r => setTimeout(r, 20))
   const noRunning = { running: {}, overlay: x => x }

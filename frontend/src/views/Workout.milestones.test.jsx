@@ -14,10 +14,8 @@ let view
 const screen = () => within(view.container)
 const checkboxes = () => screen().getAllByRole('checkbox')
 const toggleSet = (index = 0) => fireEvent.click(checkboxes()[index])
-// Set numbers count work sets from 1, as the stepper labels do.
 const bumpReps = (setNumber, dir) => fireEvent.click(screen().getByRole('button', { name: `${dir < 0 ? 'Decrease' : 'Increase'} Set ${setNumber} Reps` }))
 const milestones = () => screen().queryAllByRole('status', { name: /^Milestone: / })
-// A set's badge is the milestone that sits after its checkbox and before the next set's.
 const badgeOf = index => {
   const boxes = checkboxes()
   const after = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)

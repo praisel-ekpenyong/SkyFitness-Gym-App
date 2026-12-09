@@ -16,7 +16,6 @@ let root
 let seed
 let commit
 
-/** Starts the shared flow over the real sheet host; a screen adapter is a pair of spies. */
 const startReplaceFlow = () => act(() => {
   replaceFlow({ seed, commit, actionLabel: 'Replace' })
 })

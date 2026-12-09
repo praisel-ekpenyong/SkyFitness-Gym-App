@@ -1,5 +1,3 @@
-// Start today's routine without weighing in, then discard the workout.
-// Seed: demo (Push Day today, no weigh-in today).
 export default async ({ page, go, step, check, state, expect }) => {
   await step('home', () => go('/home'))
   const before = await state('before')
@@ -23,7 +21,6 @@ export default async ({ page, go, step, check, state, expect }) => {
   expect(after.local.active).toBeNull()
   expect(after.local.workouts.length).toBe(before.local.workouts.length)
 
-  // Second view: Home offers a fresh start, not Resume.
   await step('home-after-discard', async () => {
     await go('/home')
     await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible()

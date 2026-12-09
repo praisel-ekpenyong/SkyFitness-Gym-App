@@ -15,15 +15,13 @@ import { cappedEpley1RM } from './onerm.js'
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
-/**
- * @typedef {{
- *   bodyweightKg?: number | null,
- *   bodyweight?: number | null,
- *   bodyweightUnit?: Unit,
- *   unit?: Unit,
- *   profileUnit?: Unit,
- * }} RecoveryOpts
- */
+/** @typedef {{
+  bodyweightKg?: number | null,
+  bodyweight?: number | null,
+  bodyweightUnit?: Unit,
+  unit?: Unit,
+  profileUnit?: Unit,
+}} RecoveryOpts */
 /** @typedef {{ slug: string, timestamp: number, stimulus: number }} FatigueEvent */
 
 export const FATIGUE_REF_VOLUME = 2000
@@ -70,11 +68,9 @@ const FATIGUE_STATES = Object.freeze({
 })
 
 /**
- * Return exponential decay expressed as a fraction of one half-life.
- *
- * @param {number} ageMs Elapsed age of the stimulus in milliseconds.
- * @param {number} halfLifeMs Duration of one half-life in milliseconds.
- * @returns {number} Remaining fraction, using the exact `0.5 ** (age / halfLife)` formula.
+ * @param {number} ageMs
+ * @param {number} halfLifeMs
+ * @returns {number}
  */
 export function halfLifeDecay(ageMs, halfLifeMs) {
   return 0.5 ** (ageMs / halfLifeMs)
@@ -90,17 +86,23 @@ function emptyMuscleMap(value) {
   return Object.fromEntries(MUSCLES.map(slug => [slug, value]))
 }
 
-/** @param {unknown} value @returns {number | null} */
+/**
+ * @param {unknown} value
+ * @returns {number | null}
+ */
 function numeric(value) {
-  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null
+  if (value === null || value === '' || typeof value === 'boolean') return null
   const n = Number(value)
   return Number.isFinite(n) ? n : null
 }
 
-/** @param {...unknown} records @returns {string} */
+/**
+ * @param {...unknown} records
+ * @returns {string}
+ */
 function unitOf(...records) {
   for (const record of records) {
-    if (!record || typeof record !== 'object') continue
+    if (!record) continue
     const r = /** @type {Record<string, unknown>} */ (record)
     for (const key of ['unit', 'u', 'weightUnit', 'weight_unit', 'loadUnit']) {
       if (r[key] !== undefined && r[key] !== null && String(r[key]).trim() !== '') return String(r[key])
@@ -109,7 +111,11 @@ function unitOf(...records) {
   return 'kg'
 }
 
-/** @param {unknown} value @param {string} [unit] @returns {number} */
+/**
+ * @param {unknown} value
+ * @param {string} [unit]
+ * @returns {number}
+ */
 function kgOf(value, unit) {
   const n = numeric(value)
   if (n === null) return 0
@@ -117,18 +123,18 @@ function kgOf(value, unit) {
 }
 
 /**
- * @param {Workout | ActiveWorkout | null | undefined} workout
+ * @param {Workout | ActiveWorkout} workout
  * @param {RecoveryOpts} [opts={}]
  * @param {string} [stampedLoadUnit]
  * @returns {number}
  */
 function bodyweightKgFor(workout, opts = {}, stampedLoadUnit) {
-  const wRecord = workout && typeof workout === 'object' ? /** @type {Record<string, unknown>} */ (workout) : null
-  const stamped = numeric(workout?.bw) ?? numeric(wRecord?.bodyweight)
+  const wRecord = /** @type {Record<string, unknown>} */ (workout)
+  const stamped = numeric(workout.bw) ?? numeric(wRecord.bodyweight)
   if (stamped !== null) {
     return kgOf(stamped, unitOf(
-      { unit: wRecord?.bwUnit },
-      { unit: wRecord?.bodyweightUnit },
+      { unit: wRecord.bwUnit },
+      { unit: wRecord.bodyweightUnit },
       workout,
       stampedLoadUnit && { unit: stampedLoadUnit },
       opts,
@@ -141,29 +147,27 @@ function bodyweightKgFor(workout, opts = {}, stampedLoadUnit) {
   return BODYWEIGHT_REF_LOAD
 }
 
-/** @param {Entry | null | undefined} entry @returns {boolean | null} */
+/** @param {Entry} entry @returns {boolean | null} */
 function bodyweightTarget(entry) {
-  const target = entry?.target
+  const target = entry.target
   if (target && Object.prototype.hasOwnProperty.call(target, 'bodyweight')) return !!target.bodyweight
-  if (entry && Object.prototype.hasOwnProperty.call(entry, 'bodyweight')) {
+  if (Object.prototype.hasOwnProperty.call(entry, 'bodyweight')) {
     return !!(/** @type {Record<string, unknown>} */ (entry).bodyweight)
   }
   return null
 }
 
-/** @param {...unknown} records @returns {boolean} */
+/**
+ * @param {...unknown} records
+ * @returns {boolean}
+ */
 function hasUnitStamp(...records) {
   return records.some(record => {
-    if (!record || typeof record !== 'object') return false
+    if (!record) return false
     const r = /** @type {Record<string, unknown>} */ (record)
     return ['unit', 'u', 'weightUnit', 'weight_unit', 'loadUnit'].some(key => Object.prototype.hasOwnProperty.call(r, key)
       && r[key] !== undefined && r[key] !== null && String(r[key]).trim() !== '')
   })
-}
-
-/** @param {unknown} obj @param {string} key @returns {boolean} */
-function hasNumericField(obj, key) {
-  return !!obj && typeof obj === 'object' && numeric(/** @type {Record<string, unknown>} */ (obj)[key]) !== null
 }
 
 /**
@@ -171,19 +175,19 @@ function hasNumericField(obj, key) {
  * @param {Catalogue} catalogue
  * @param {Entry} entry
  * @param {SetRow} set
- * @param {Workout | ActiveWorkout | null | undefined} workout
+ * @param {Workout | ActiveWorkout} workout
  * @param {RecoveryOpts} [opts={}]
  * @returns {boolean}
  */
 function bodyweightConfigured(ex, catalogue, entry, set, workout, opts = {}) {
   const configured = bodyweightTarget(entry)
   if (configured !== null) return configured
-  const added = kgOf(set?.weight, unitOf(set, entry?.target, entry, workout, opts))
-  const hasBodyweightContext = numeric(workout?.bw) !== null
-    || hasNumericField(workout, 'bodyweight')
+  const added = kgOf(set.weight, unitOf(set, entry.target, entry, workout, opts))
+  const hasBodyweightContext = numeric(workout.bw) !== null
+    || numeric(/** @type {Record<string, unknown>} */ (workout).bodyweight) !== null
     || numeric(opts.bodyweightKg) !== null
     || numeric(opts.bodyweight) !== null
-    || hasUnitStamp(set, entry?.target, entry, workout)
+    || hasUnitStamp(set, entry.target, entry, workout)
   return catalogue.isBodyweight(/** @type {CustomExercise | null} */ (ex)) && (added === 0 || hasBodyweightContext)
 }
 
@@ -192,14 +196,14 @@ function bodyweightConfigured(ex, catalogue, entry, set, workout, opts = {}) {
  * @param {Catalogue} catalogue
  * @param {Entry} entry
  * @param {SetRow} set
- * @param {Workout | ActiveWorkout | null | undefined} workout
+ * @param {Workout | ActiveWorkout} workout
  * @param {RecoveryOpts} [opts={}]
  * @returns {number}
  */
 function loadKgFor(ex, catalogue, entry, set, workout, opts = {}) {
-  const setUnit = unitOf(set, entry?.target, entry, workout, opts)
-  const addedKg = kgOf(set?.weight, setUnit)
-  const loadUnit = hasUnitStamp(set, entry?.target, entry) ? setUnit : undefined
+  const setUnit = unitOf(set, entry.target, entry, workout, opts)
+  const addedKg = kgOf(set.weight, setUnit)
+  const loadUnit = hasUnitStamp(set, entry.target, entry) ? setUnit : undefined
   return bodyweightConfigured(ex, catalogue, entry, set, workout, opts)
     ? bodyweightKgFor(workout, opts, loadUnit) + addedKg
     : addedKg
@@ -214,7 +218,7 @@ function loadKgFor(ex, catalogue, entry, set, workout, opts = {}) {
 function workout1RMs(workout, catalogue, opts = {}) {
   /** @type {Map<string, number>} */
   const best = new Map()
-  for (const entry of workout?.entries || []) {
+  for (const entry of workout.entries || []) {
     const ex = exerciseFor(entry, catalogue)
     for (const set of entry.sets || []) {
       const load = loadKgFor(ex, catalogue, entry, set, workout, opts)
@@ -242,7 +246,6 @@ function setTonnage(ex, catalogue, entry, set, workout, oneRm, opts = {}) {
   if (isCardio(ex)) {
     return Math.max(set.min || 0, (set.sec || 0) / 60) * CARDIO_TONNAGE_PER_MIN
   }
-  // Not set-row's loggedMode: that reads a Set with both `sec` and `r` as timed, but recovery has always scored it as reps.
   if (set.sec != null && set.r == null) {
     return (set.sec / 60) * CARDIO_TONNAGE_PER_MIN
   }
@@ -250,7 +253,7 @@ function setTonnage(ex, catalogue, entry, set, workout, oneRm, opts = {}) {
   const load = loadKgFor(ex, catalogue, entry, set, workout, opts)
   const raw = load * reps
   if (bodyweightConfigured(ex, catalogue, entry, set, workout, opts)) return raw
-  if (!oneRm || !(oneRm > 0) || !(load > 0)) return raw
+  if (!oneRm) return raw
   return raw * Math.min(1, load / oneRm) ** 1.5
 }
 
@@ -263,7 +266,7 @@ function setTonnage(ex, catalogue, entry, set, workout, oneRm, opts = {}) {
 function workoutTonnages(workout, catalogue, opts = {}) {
   const sums = emptyMuscleMap(0)
   const oneRms = workout1RMs(workout, catalogue, opts)
-  for (const entry of workout?.entries || []) {
+  for (const entry of workout.entries || []) {
     const ex = exerciseFor(entry, catalogue)
     const weights = muscleWeightsOf(entry, catalogue)
     for (const set of entry.sets || []) {
@@ -315,7 +318,6 @@ function fatigueStimuli(workouts, current, catalogue, opts = {}) {
  */
 function fatigueValue(events, now) {
   if (!events.length) return 0
-  events.sort((a, b) => a.timestamp - b.timestamp)
 
   let value = 0
   let lastTimestamp = events[0].timestamp
@@ -330,7 +332,6 @@ function fatigueValue(events, now) {
 }
 
 /**
- * Per-muscle accumulated fatigue score in `[0, 1)`.
  * @param {Workout[]} workouts
  * @param {number} now
  * @param {Catalogue} catalogue
@@ -347,7 +348,6 @@ export function fatigueOf(workouts, now, catalogue, opts = {}) {
 }
 
 /**
- * Per-muscle retained strength fraction in `[0.5, 1]`.
  * @param {Workout[]} workouts
  * @param {number} now
  * @param {Catalogue} catalogue

@@ -14,17 +14,11 @@ import { Button, Switch } from '../components/ui.jsx'
 import { t } from '../lib/i18n.js'
 import { catalogueOfProfile } from '../lib/catalogue.js'
 
-/**
- * Load the built-in Push/Pull/Legs starter plan into the store.
- *
- * Appends three routines and assigns them to Mon/Wed/Fri, then shows a confirmation toast.
- */
 export function loadStarterPlan() {
   useStore.getState().update(st => { applyStarterPlan(st) })
   useUI.getState().toast(t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'))
 }
 
-/** Adds the 5-day hypertrophy plan's routines and custom exercises and assigns Mon/Tue/Thu/Fri/Sat. */
 export function loadHypertrophyPlan() {
   useStore.getState().update(st => { applyHypertrophyPlan(st) })
   useUI.getState().toast(t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'))

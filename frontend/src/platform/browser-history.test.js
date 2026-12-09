@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createBrowserHistoryAdapter } from './browser-history.js'
 
-// The Adapter wraps only the browser-history edge. Tests inject stand-ins for the
-// three globals the sheet host uses — history, location and the event target — so a
-// call that reaches for a global instead of the injected edge cannot pass.
 function harness() {
   const calls = []
   const listeners = new Set()

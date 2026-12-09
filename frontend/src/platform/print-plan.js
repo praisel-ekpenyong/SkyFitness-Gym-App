@@ -3,10 +3,9 @@ import { planPrintHTML } from './plan-print-document.js'
 /** @typedef {import('../lib/types.js').Profile} Profile */
 
 /**
- * Renders the plan into a hidden frame and opens the browser print dialog there.
- * @param {Profile} S - Profile state to print.
- * @param {string} owner - Owner name printed in the header.
- * @returns {void} Nothing; removes the frame after printing and never navigates the page.
+ * @param {Profile} S
+ * @param {string} owner
+ * @returns {void}
  */
 export function printPlan(S, owner) {
   const ifr = document.createElement('iframe')

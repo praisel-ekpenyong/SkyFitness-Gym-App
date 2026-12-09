@@ -1,5 +1,3 @@
-// Export a backup from Settings, reset everything, import the exported file, and confirm the log is back.
-// Seed: demo (39 workouts). The exported file is kept as evidence.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 export default async ({ page, go, step, check, state, expect, out }) => {
@@ -22,7 +20,6 @@ export default async ({ page, go, step, check, state, expect, out }) => {
     await page.getByRole('alertdialog', { name: 'Reset everything?' }).getByRole('button', { name: 'Delete everything' }).click()
     await expect(page.getByText('All data reset')).toBeVisible()
   })
-  // Settings asks to go Home after a reset; a sheet's closing rewind can undo navigation (see Gotchas).
   await check('reset-lands-on-home', () => expect(page).toHaveURL(/#\/home$/, { timeout: 3000 }))
   const wiped = await state('after-reset')
   expect(wiped.storesAgree).toBe(true)

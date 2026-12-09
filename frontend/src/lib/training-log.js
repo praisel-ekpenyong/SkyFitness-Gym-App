@@ -79,11 +79,13 @@ function indexFor(workouts, unit) {
   return index
 }
 
-/** @param {Profile | null | undefined} S @returns {Workout[] | null} */
+/**
+ * @param {Profile | null | undefined} S
+ * @returns {Workout[] | null}
+ */
 const logOf = S => (Array.isArray(S?.workouts) ? S.workouts : null)
 
 /**
- * Best: heaviest performed Work set of an exercise, in the Profile's unit rounded to 0.1; 0 when none.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @returns {number}
@@ -94,7 +96,10 @@ export function best(S, exId) {
   return round1(indexFor(workouts, profileUnit(S)).get(exId) || 0)
 }
 
-/** @param {number} value @returns {number} */
+/**
+ * @param {number} value
+ * @returns {number}
+ */
 const roundedOrZero = value => (Number.isFinite(value) && value > 0 ? round1(value) : 0)
 
 /**
@@ -113,7 +118,6 @@ const peakOf = (entry, mode, field) => {
 }
 
 /**
- * Chart rule, separate from Best: a remembered top weight counts only on a plain reps Entry.
  * @param {Entry} entry
  * @returns {boolean}
  */
@@ -123,11 +127,6 @@ const isPlainRepsEntry = entry => {
 }
 
 /**
- * Chart metric: one Entry's result in its own Mode. A reps Entry is its heaviest performed reps
- * Work set, in the Profile's unit rounded to 0.1. A legacy top weight raises that score only when
- * the Entry is plain reps — no warm-up, no non-reps Work set — and the top weight is heavier.
- * A hold is the longest performed Work-set duration, in seconds. Cardio is the greatest performed
- * Work-set speed, in km/h. Nothing performed in that Mode is 0, so Best may still be heavier.
  * @param {Profile | null | undefined} S
  * @param {Workout | ActiveWorkout} workout
  * @param {Entry} entry
@@ -153,16 +152,26 @@ export function metric(S, workout, entry) {
 /** @type {WeakMap<Workout[], Map<string, ExWorkoutSlots>>} */
 const workoutIndexes = new WeakMap()
 
-/** @param {SetRow | null | undefined} set @returns {boolean} */
+/**
+ * @param {SetRow | null | undefined} set
+ * @returns {boolean}
+ */
 const isPerformedWork = set => !!set?.done && !isWarmupRow(set)
 
-/** @param {Workout | null | undefined} workout @returns {number} */
+/**
+ * @param {Workout | null | undefined} workout
+ * @returns {number}
+ */
 const startOf = workout => {
   const t = workoutTimestamp(workout)
   return Number.isFinite(t) ? t : 0
 }
 
-/** @param {Workout} a @param {Workout | null | undefined} b @returns {boolean} */
+/**
+ * @param {Workout} a
+ * @param {Workout | null | undefined} b
+ * @returns {boolean}
+ */
 const isLater = (a, b) => {
   if (!b) return true
   const da = String(a.date ?? '')
@@ -172,8 +181,6 @@ const isLater = (a, b) => {
 }
 
 /**
- * The session a Workout holds in these Entries of one exercise: their performed Work sets, under the
- * first such Entry's Target and unit. Null when none was performed.
  * @param {Workout} workout
  * @param {Entry[]} entries
  * @returns {RawWorkoutSlot | null}
@@ -190,10 +197,17 @@ function slotOf(workout, entries) {
   return slot
 }
 
-/** @param {RawWorkoutSlot | null | undefined} current @param {RawWorkoutSlot} slot @returns {RawWorkoutSlot} */
+/**
+ * @param {RawWorkoutSlot | null | undefined} current
+ * @param {RawWorkoutSlot} slot
+ * @returns {RawWorkoutSlot}
+ */
 const keepLater = (current, slot) => (isLater(slot.workout, current?.workout) ? slot : (current ?? slot))
 
-/** @param {Workout[]} workouts @returns {Map<string, ExWorkoutSlots>} */
+/**
+ * @param {Workout[]} workouts
+ * @returns {Map<string, ExWorkoutSlots>}
+ */
 function workoutIndexFor(workouts) {
   let index = workoutIndexes.get(workouts)
   if (!index) {
@@ -223,8 +237,6 @@ function workoutIndexFor(workouts) {
 }
 
 /**
- * A session read in the Profile unit: Sets and Target are converted from their stamp (ADR 0031).
- * Rows already in the unit are returned as stored.
  * @param {RawWorkoutSlot | null | undefined} slot
  * @param {Unit} unit
  * @returns {PublicWorkout | null}
@@ -238,10 +250,6 @@ function publicWorkout(slot, unit) {
 }
 
 /**
- * Last session: latest Workout holding a performed Work set of the exercise, any Routine.
- * Date order, then start time; later array position breaks an exact tie. Sets span every Entry of the exercise.
- * Sets and Target are in the Profile's unit.
- * Null when never performed.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @returns {PublicWorkout | null}
@@ -253,8 +261,6 @@ export function lastExerciseWorkout(S, exId) {
 }
 
 /**
- * Last session within one Routine. Strict: null when that Routine never held the exercise.
- * Without a routineId it is lastExerciseWorkout.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @param {string | null | undefined} routineId
@@ -269,7 +275,6 @@ export function lastExerciseWorkoutInRoutine(S, exId, routineId) {
 }
 
 /**
- * Latest Work set time: start timestamp in ms of the exercise's latest performed Work set's Workout (date midnight when unstamped), or null.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @returns {number | null}
@@ -284,7 +289,6 @@ export function latestWorkSetAt(S, exId) {
 }
 
 /**
- * Last Workout of a Routine: the latest Workout run from it, whatever it held (date, then start time); null if never run.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} routineId
  * @returns {Workout | null}
@@ -348,11 +352,14 @@ function summarize(workout, unit) {
   return byEx
 }
 
-/** @param {{ pos: number, date: string, start: number }} a @param {{ pos: number, date: string, start: number }} b @returns {number} */
+/**
+ * @param {{ pos: number, date: string, start: number }} a
+ * @param {{ pos: number, date: string, start: number }} b
+ * @returns {number}
+ */
 const cmpPoint = (a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.start !== b.start ? a.start - b.start : a.pos - b.pos)
 
 /**
- * Per exercise, points in (date, start, position) order with the running best before each, so a Workout reads its history by binary search.
  * @param {Workout[]} workouts
  * @param {Unit} unit
  */
@@ -396,16 +403,9 @@ function timelineFor(workouts, unit) {
 }
 
 /**
- * Records: the exercises a Workout set a Record in, read from the Training log. A Record is the Workout's
- * heaviest Set (load) or best Estimated 1RM Set beating every earlier performed Work set; an exercise's first
- * performed session is a baseline and an exercise is judged once per Workout. Load wins when both would count.
- * The Workout may be a copy of one in the log (found by id) or not yet added to it.
- *
  * @param {Profile | null | undefined} S
  * @param {Workout | null | undefined} workout
  * @returns {WorkoutRecord[]}
- *   One per exercise in Entry order. `set` is the Workout's own Set (null for a legacy top weight, with r 0);
- *   `weight`, `prev` and `est` are in the Profile's unit, `prev` the earlier Best (load) or best estimate (e1rm).
  */
 function records(S, workout) {
   const workouts = logOf(S)
@@ -441,9 +441,6 @@ function records(S, workout) {
 }
 
 /**
- * Estimated 1RM by Workout: the points of e1rmSeries, each with the Workout it comes from, for a
- * reader that needs more of that Workout than its date (a Strength level reads the body weight then).
- *
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @returns {Array<{workout: Workout, t: number, date: string, y: number, weight: number, r: number}>}
@@ -470,11 +467,6 @@ export function e1rmByWorkout(S, exId) {
 }
 
 /**
- * Estimated 1RM series: one point per Workout with an estimable performed Work set of the exercise,
- * in Profile Workout order. `y` is the estimate Records already use for that Workout, across every
- * Entry. `weight` and `r` are the Set behind it, `t` and `date` the Workout's. Loads are in the Profile's unit.
- * A hold or a cardio Entry with no reps adds no point.
- *
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @returns {Array<{t: number, date: string, y: number, weight: number, r: number}>}
@@ -484,8 +476,6 @@ export function e1rmSeries(S, exId) {
 }
 
 /**
- * Standing Estimated 1RM: the series point with the greatest `y`, or null when none exists.
- * A tie keeps the earlier point. `{ est, weight, r, date, t }` uses the Profile's unit.
  * @param {Profile | null | undefined} S
  * @param {string | null | undefined} exId
  * @returns {{ est: number, weight: number, r: number, date: string, t: number } | null}
@@ -502,7 +492,6 @@ export function best1RM(S, exId) {
 }
 
 /**
- * The load Records of a Workout (see records).
  * @param {Profile | null | undefined} S
  * @param {Workout | null | undefined} workout
  * @returns {WorkoutRecord[]}
@@ -510,7 +499,6 @@ export function best1RM(S, exId) {
 export const loadRecords = (S, workout) => records(S, workout).filter(r => r.kind === 'load')
 
 /**
- * The Estimated 1RM Records of a Workout, as {id, est, weight, r, prev}.
  * @param {Profile | null | undefined} S
  * @param {Workout | null | undefined} workout
  * @returns {Array<{ id: string, est: number, weight: number, r: number, prev: number }>}
@@ -529,7 +517,6 @@ function workoutEntryOf(workout, id, set) {
 }
 
 /**
- * Tonnage: load x reps of a Workout's performed Work sets (warm-ups excluded), in the Profile's unit rounded to 0.1.
  * @param {Profile | null | undefined} S
  * @param {Workout | ActiveWorkout | null | undefined} workout
  * @returns {number}

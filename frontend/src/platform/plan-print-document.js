@@ -5,12 +5,13 @@ import { planPrintData } from '../lib/plan-share.js'
 /** @typedef {import('../lib/plan-share.js').PlanPrintData} PlanPrintData */
 /** @typedef {import('../lib/plan-share.js').PrintedRoutine} PrintedRoutine */
 
-/** @param {unknown} str @returns {string} */
+/**
+ * @param {unknown} str
+ * @returns {string}
+ */
 const esc = str => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-// The printed page is a standalone document outside the app, so it carries its own
-// fixed light palette instead of the app's theme tokens.
 const STYLE = `  @page { margin: 16mm 15mm; }
   * { box-sizing: border-box; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -54,7 +55,10 @@ const STYLE = `  @page { margin: 16mm 15mm; }
   footer { margin-top: 26px; padding-top: 10px; border-top: 1px solid #eef0f4; color: #5a6272; font-size: 11px; text-align: center; }
 `
 
-/** @param {PrintedRoutine} r @returns {string} */
+/**
+ * @param {PrintedRoutine} r
+ * @returns {string}
+ */
 function routineHTML(r) {
   const rows = r.groups.map(group => {
     const items = group.map(e => {
@@ -71,7 +75,10 @@ function routineHTML(r) {
   </section>`
 }
 
-/** @param {PlanPrintData['week']} week @returns {string} */
+/**
+ * @param {PlanPrintData['week']} week
+ * @returns {string}
+ */
 function weekHTML(week) {
   const rows = week.map(({ day, routine }) => {
     const val = routine != null ? esc(routine) : `<span class="rest">${esc(t('Rest'))}</span>`
@@ -81,10 +88,9 @@ function weekHTML(week) {
 }
 
 /**
- * Builds the full self-contained HTML document for the print and Save-as-PDF view.
- * @param {Profile} S - Profile state with `routines`, `week`, and `unit`; routines without exercises are omitted.
- * @param {string} [owner] - Owner name printed in the header; falsy omits the byline.
- * @returns {string} Complete standalone HTML page with inline styles.
+ * @param {Profile} S
+ * @param {string} [owner]
+ * @returns {string}
  */
 export function planPrintHTML(S, owner) {
   const plan = planPrintData(S, owner)
