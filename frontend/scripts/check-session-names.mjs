@@ -1,7 +1,3 @@
-// Ratchet: GLOSSARY rule "session" is allowed in code only inside GLOSSARY terms
-// that contain it (Session progress, Session body weight, Session boundary,
-// Session muscle distribution). Elsewhere code says Workout or Active workout.
-// Counts identifier occurrences in non-test src files; counts may only fall.
 import { parseSync } from '@babel/core'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -13,7 +9,6 @@ const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?js|jsx)$/
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'fixtures', 'test'])
 const AST_META_KEYS = new Set(['loc', 'start', 'end', 'extra'])
 const IDENTIFIER_TYPES = new Set(['Identifier', 'JSXIdentifier', 'PrivateName'])
-// Words that may follow "session" inside a GLOSSARY term.
 const ALLOWED_AFTER = [
   ['progress'],
   ['body', 'weight'],
@@ -48,8 +43,6 @@ function words(name) {
     .map(w => w.toLowerCase())
 }
 
-// Counts the "session" words in one identifier that sit outside a GLOSSARY term.
-// Plurals ("sessions") are never a glossary term, so they count.
 function disallowedSessionWords(name) {
   const ws = words(name)
   let count = 0

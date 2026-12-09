@@ -191,3 +191,7 @@ it again: two passes over the same payload, and a second list of collection shap
 - The count a lifter sees is the row predicates' own count, so it cannot drift from what actually happened.
 - Boot, another tab and Restore share one admission rule; a new collection predicate is added in `normalizeState`,
   plus that collection's row in `rowCounts` (`lib/profile/backup.js`) so a Restore can report what it dropped.
+
+## Amendment 2026-12-08 (row predicates and restore).
+
+After `admit`, one row predicate per collection decides what survives, and a Restore never installs an in-flight workout. See [ADR 0046](./0046-profile-admission-restore-and-normalisation.md).

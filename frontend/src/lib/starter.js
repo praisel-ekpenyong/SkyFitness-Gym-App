@@ -11,7 +11,7 @@ const SPEC = [
   ['Leg Day', 'legs', [['0043', 4, 8], ['0085', 3, 10], ['0739', 3, 12], ['0585', 3, 12], ['0586', 3, 12], ['0605', 4, 15]]]
 ]
 
-/** @returns {Partial<Routine>[]} The starter Routines as `import` takes them. */
+/** @returns {Partial<Routine>[]} */
 const starterRoutines = () =>
   SPEC.map(([name, icon, list]) => ({ name, icon, ex: list.map(([id, sets, reps]) => ({ id, sets, reps, weight: 0 })) }))
 

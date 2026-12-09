@@ -1,4 +1,3 @@
-// CSS cannot measure a word, so the width of each capital is kept here, measured in the built app (Archivo, display role: 800 weight, 62% stretch, uppercase), in em.
 /** @type {Record<string, number>} */
 const EM = {
   A: .502, B: .484, C: .507, D: .505, E: .454, F: .397, G: .534, H: .506, I: .245, J: .428, K: .503, L: .413, M: .679,

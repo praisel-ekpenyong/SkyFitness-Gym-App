@@ -7,13 +7,25 @@ import { normalizeWeight, round1, sanitizeUnit } from './units.js'
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
 /** @typedef {import('./types.js').Unit} Unit */
 
-/** @param {WeighIn} a @param {WeighIn} b @returns {number} */
+/**
+ * @param {WeighIn} a
+ * @param {WeighIn} b
+ * @returns {number}
+ */
 const byDay = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
 
-/** @param {WeighIn} e @returns {WeighIn} */
+/**
+ * @param {WeighIn} e
+ * @returns {WeighIn}
+ */
 const stored = e => ({ date: e.date, weight: round1(e.weight), ...(e.t !== undefined ? { t: e.t } : {}) })
 
-/** @param {WeighIn} e @param {number} weight @param {number | undefined} t @returns {WeighIn} */
+/**
+ * @param {WeighIn} e
+ * @param {number} weight
+ * @param {number | undefined} t
+ * @returns {WeighIn}
+ */
 function overwritten(e, weight, t) {
   const next = { ...e, weight: round1(weight) }
   delete next.unit
@@ -22,14 +34,10 @@ function overwritten(e, weight, t) {
 }
 
 /**
- * Record one weigh-in (the sheet write rule: same day overwrites). Every write replaces
- * `S.bodyweight` with a new sorted log array, so the converting read's identity-keyed memo cannot
- * go stale.
- *
- * @param {Profile} S - Application state atom.
- * @param {{ date?: string, weight?: number, t?: number }} [entry] - Calendar date (`YYYY-MM-DD`), weight in profile unit, and optional ms timestamp.
- * @param {{ overwrite?: boolean }} [options] - False leaves an existing day alone.
- * @returns {WeighIn | undefined} The stored entry for the day.
+ * @param {Profile} S
+ * @param {{ date?: string, weight?: number, t?: number }} [entry]
+ * @param {{ overwrite?: boolean }} [options]
+ * @returns {WeighIn | undefined}
  */
 export function recordWeighIn(S, { date = '', weight = 0, t } = {}, { overwrite = true } = {}) {
   const log = Array.isArray(S.bodyweight) ? S.bodyweight : []
@@ -60,9 +68,6 @@ function freshByDay(log, entries) {
 }
 
 /**
- * Merge weigh-in entries into the Profile without overwriting existing days. Every write replaces
- * `S.bodyweight` with a new sorted log array, so the converting read's identity-keyed memo cannot
- * go stale.
  * @param {Profile} S
  * @param {WeighIn[]} [entries=[]]
  * @returns {{ added: number, skipped: number }}
@@ -77,7 +82,6 @@ export function mergeWeighIns(S, entries = []) {
 }
 
 /**
- * Count how many weigh-in entries would be added vs skipped on merge.
  * @param {Profile} S
  * @param {WeighIn[]} [entries=[]]
  * @returns {{ added: number, skipped: number }}
@@ -89,11 +93,9 @@ export function weighInsPreview(S, entries = []) {
 }
 
 /**
- * Delete one day's weigh-in.
- *
- * @param {Profile} S - Application state atom.
- * @param {string} iso - ISO day to remove.
- * @returns {number} Entries removed (0 or 1).
+ * @param {Profile} S
+ * @param {string} iso
+ * @returns {number}
  */
 export function deleteWeighIn(S, iso) {
   if (!Array.isArray(S?.bodyweight)) return 0
@@ -106,12 +108,8 @@ export function deleteWeighIn(S, iso) {
 const readings = new WeakMap()
 
 /**
- * The Body-weight log with every Weigh-in in the Profile unit, in stored order. A Weigh-in stamped
- * in another unit reads converted; the stored log is never rewritten (ADR 0031). Returns the stored
- * array itself when nothing needs converting.
- *
- * @param {Profile | null | undefined} S - Profile state.
- * @returns {WeighIn[]} Weigh-ins in `S.unit`.
+ * @param {Profile | null | undefined} S
+ * @returns {WeighIn[]}
  */
 export function weighIns(S) {
   const log = Array.isArray(S?.bodyweight) ? S.bodyweight : []
@@ -125,7 +123,10 @@ export function weighIns(S) {
   return byUnit.get(unit) ?? log
 }
 
-/** @param {WeighIn[]} log @returns {WeighIn | null} */
+/**
+ * @param {WeighIn[]} log
+ * @returns {WeighIn | null}
+ */
 function latestOf(log) {
   if (!log.length) return null
   let best = log[0]
@@ -134,7 +135,6 @@ function latestOf(log) {
 }
 
 /**
- * The second-most-recent Weigh-in in the Profile unit, or null.
  * @param {Profile | null | undefined} S
  * @returns {WeighIn | null}
  */
@@ -151,7 +151,6 @@ export function prevWeighIn(S) {
 }
 
 /**
- * The latest Weigh-in, in the Profile unit, or null.
  * @param {Profile | null | undefined} S
  * @returns {WeighIn | null}
  */
@@ -160,7 +159,6 @@ export function latestWeighIn(S) {
 }
 
 /**
- * The latest Weigh-in with a usable weight, in kg, or null. A broken entry is skipped, not read as no body weight.
  * @param {Profile | null | undefined} S
  * @returns {number | null}
  */
@@ -173,11 +171,9 @@ export function currentBodyweightKg(S) {
 }
 
 /**
- * A Workout's Session body weight in the Profile unit, read from `bwUnit`, else the Workout's stamp.
- *
- * @param {Profile | null | undefined} S - Profile state.
- * @param {Workout | ActiveWorkout | null | undefined} workout - A finished or active Workout.
- * @returns {number | null} Body weight in `S.unit`, or null when the Workout has none.
+ * @param {Profile | null | undefined} S
+ * @param {Workout | ActiveWorkout | null | undefined} workout
+ * @returns {number | null}
  */
 export function sessionBodyweight(S, workout) {
   const bw = Number(workout?.bw)
@@ -187,7 +183,6 @@ export function sessionBodyweight(S, workout) {
 }
 
 /**
- * Whether a weight delta moves toward `targetW`. `neutral` when there is no delta or no goal.
  * @param {number | null | undefined} targetW
  * @param {number} currentW
  * @param {number} delta

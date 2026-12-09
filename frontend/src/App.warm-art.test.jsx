@@ -14,7 +14,6 @@ let fetchStub
 let onlineDescriptor
 let serviceWorkerDescriptor
 
-// Fixture exercise shipped in the catalogue; both media files are warmed, in this order.
 const WARM_ID = '0001'
 const ART_URLS = [
   'media/images/0001-2gPfomN.jpg',
@@ -30,7 +29,6 @@ beforeEach(() => {
   idle = []
   window.requestIdleCallback = vi.fn(cb => idle.push(cb))
   window.cancelIdleCallback = vi.fn()
-  // warmArt only fetches when the device is online and a service worker controls the page.
   onlineDescriptor = Object.getOwnPropertyDescriptor(window.navigator, 'onLine')
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true })
   serviceWorkerDescriptor = Object.getOwnPropertyDescriptor(window.navigator, 'serviceWorker')
@@ -66,7 +64,6 @@ describe('warming exercise art', () => {
     await act(async () => { root.render(React.createElement(App)) })
     await settle()
 
-    // The real warming policy reads the store when the idle callback fires, not at boot.
     const S = useStore.getState().S
     const week = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(day => [day, 'push']))
     await act(async () => {

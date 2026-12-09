@@ -1,5 +1,3 @@
-// Log a weigh-in from Home, replace it with a second same-day entry, delete an older one, and read the result back.
-// Seed: demo (latest weigh-in is 82.8 kg on Sat 7 Nov; today is Mon 9 Nov).
 export default async ({ page, go, step, state, expect }) => {
   await step('home', () => go('/home'))
   const before = await state('before')
@@ -41,7 +39,6 @@ export default async ({ page, go, step, state, expect }) => {
   expect(after.storesAgree).toBe(true)
   expect(after.local.bodyweight.some(b => b.d === '2026-11-07')).toBe(false)
 
-  // Second view: the Stats body-weight tile reads the same log.
   await step('stats-view', async () => {
     await go('/stats')
     await expect(page.getByRole('img', { name: /Chart of \d+ readings, latest 81\.5 kg/ })).toBeVisible()

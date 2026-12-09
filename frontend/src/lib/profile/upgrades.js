@@ -14,7 +14,6 @@ function sealEffort(raw) {
 }
 
 /**
- * Old rows carried `warmup: true`; the Profile now stores the phase shape only.
  * @param {unknown} set
  * @returns {unknown}
  */
@@ -25,7 +24,6 @@ function upgradeSet(set) {
 }
 
 /**
- * Old rows carried `reps` and `seconds`; the Profile now stores `r` and `sec`. A current key that holds a value wins over its old one; a null or missing one takes the old value, as the old `??` read did.
  * @param {unknown} set
  * @returns {unknown}
  */
@@ -85,7 +83,6 @@ function upgradeWorkout(workout, upgradeRow) {
 }
 
 /**
- * 0 → 1: every Profile saved before the schema version. `showRir` becomes `effort`; `warmup: true` becomes `phase: 'warmup'`.
  * @param {Record<string, unknown>} raw
  * @returns {Record<string, unknown>}
  */
@@ -99,7 +96,6 @@ function fromVersion0(raw) {
 }
 
 /**
- * 1 → 2: set rows read `r` and `sec`, not `reps` and `seconds`; the unread `exWeights` cache is dropped.
  * @param {Record<string, unknown>} raw
  * @returns {Record<string, unknown>}
  */
@@ -113,7 +109,6 @@ function fromVersion1(raw) {
 }
 
 /**
- * 2 → 3: Routine `emoji` becomes `icon`.
  * @param {Record<string, unknown>} raw
  * @returns {Record<string, unknown>}
  */
@@ -129,16 +124,13 @@ function fromVersion2(raw) {
   return changed ? { ...raw, routines } : raw
 }
 
-/** The upgrade steps in order: step `n` takes a version-`n` Profile to version `n + 1`. */
 export const UPGRADES = [fromVersion0, fromVersion1, fromVersion2]
 
-/** The schema version this build writes. A Profile with no `schemaVersion` is version 0. */
 export const SCHEMA_VERSION = UPGRADES.length
 
 /**
- * The schema version a stored Profile was written at.
- * @param {Record<string, unknown> | null | undefined} raw - A stored or restored Profile.
- * @returns {number} 0 when absent; Infinity when present but not a whole number of at least 0.
+ * @param {Record<string, unknown> | null | undefined} raw
+ * @returns {number}
  */
 export function schemaVersionOf(raw) {
   const v = raw?.schemaVersion
@@ -147,15 +139,13 @@ export function schemaVersionOf(raw) {
 }
 
 /**
- * Tells whether a Profile was written by a newer Sky than this one, or carries a version it cannot read.
- * @param {unknown} raw - A stored or restored payload.
- * @returns {boolean} True when admitting it would read shapes this build does not know.
+ * @param {unknown} raw
+ * @returns {boolean}
  */
 export function isNewerProfile(raw) {
   return isRecord(raw) && schemaVersionOf(raw) > SCHEMA_VERSION
 }
 
-/** Thrown by `admit` for a Profile from a newer Sky: it is refused, never admitted. */
 export class NewerProfileError extends Error {
   /** @param {unknown} version */
   constructor(version) {
@@ -166,11 +156,10 @@ export class NewerProfileError extends Error {
 }
 
 /**
- * Runs the upgrade steps a Profile has not yet taken, in order.
- * @param {Record<string, unknown>} raw - A Profile at version `from`.
- * @param {number} from - Its stored schema version.
- * @param {Array<(raw: Record<string, unknown>) => Record<string, unknown>>} [steps] - The ordered steps; `UPGRADES` unless a test passes its own.
- * @returns {Record<string, unknown>} The Profile at version `steps.length`; `raw` itself when no step runs.
+ * @param {Record<string, unknown>} raw
+ * @param {number} from
+ * @param {Array<(raw: Record<string, unknown>) => Record<string, unknown>>} [steps]
+ * @returns {Record<string, unknown>}
  */
 export function upgrade(raw, from, steps = UPGRADES) {
   let S = raw

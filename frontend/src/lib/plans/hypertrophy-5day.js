@@ -8,21 +8,20 @@ import { assignWeekday } from '../schedule.js'
 /** @typedef {import('../types.js').ProgressionPolicy} ProgressionPolicy */
 /** @typedef {import('../types.js').Unit} Unit */
 
-/** Each exercise sets its own Rest duration (ADR 0029), so the plan leaves the Profile's alone. */
 export const REST_COMPOUND = 180
 export const REST_ISO = 120
 
 const COMPOUND = 'Stop 1–2 reps short of failure.'
 const ISO = 'Take the last set to failure.'
 const firstSet = 'Plan rule: go up once set 1 reaches the top and later sets stay in range.'
-/** @param {number} n @returns {string} */
+/**
+ * @param {number} n
+ * @returns {string}
+ */
 const totalReps = n => `Plan rule: go up one step once total reps reach ${n} with no set below the range.`
 const linear = 'Add load every session while form stays clean; switch to double progression once it stalls.'
 
-/**
- * The plan's own exercises that the catalogue has no honest equivalent for.
- * @type {CustomExercise[]}
- */
+/** @type {CustomExercise[]} */
 const CUSTOM = [
   { id: 'hyp-bayesian-curl', name: 'Bayesian cable curl', bodyPart: 'upper arms', eq: 'cable', tg: 'biceps', sm: ['forearm'],
     desc: 'Face away from a low pulley, arm drawn behind the body, and curl with the shoulder extended.' },
@@ -138,25 +137,16 @@ const ROUTINES = [
   ] },
 ]
 
-/** Monday Upper, Tuesday Lower, Thursday Push, Friday Pull, Saturday Legs; Wednesday and Sunday rest. */
 const WEEK = { 1: 'upper', 2: 'lower', 4: 'push', 5: 'pull', 6: 'legs' }
 
-/**
- * The 5-day hypertrophy plan as a Plan file bundle, ready for `mergePlan`.
- *
- * @returns {{ sky_plan: number, name: string, unit: Unit, week: Record<string, string>, routines: Routine[], customEx: CustomExercise[] }} A fresh bundle; callers may mutate it.
- */
+/** @returns {{ sky_plan: number, name: string, unit: Unit, week: Record<string, string>, routines: Routine[], customEx: CustomExercise[] }} */
 function hypertrophyPlanBundle() {
   return structuredClone({ sky_plan: 1, name: '5-day hypertrophy', unit: /** @type {Unit} */ ('kg'), week: WEEK, routines: ROUTINES, customEx: CUSTOM })
 }
 
 /**
- * Add the 5-day plan to a profile: five routines, its custom exercises and its five weekdays.
- * Wednesday, Sunday and day overrides are left as they were. The bundle is in kg; `mergePlan` converts
- * it into the Profile's unit (ADR 0031).
- *
- * @param {Profile} S - Draft profile state.
- * @returns {{ routineIds: string[] }} The new routine ids in plan order.
+ * @param {Profile} S
+ * @returns {{ routineIds: string[] }}
  */
 export function applyHypertrophyPlan(S) {
   S.routines ??= []

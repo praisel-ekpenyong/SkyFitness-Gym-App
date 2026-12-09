@@ -29,3 +29,7 @@ The day reading is internal to the module. One private predicate decides "traine
 - The Home card, the Stats tiles, the Calendar dot and the Week streak share one Trained-day rule, so they cannot disagree.
 - `weekReading` is a composition, not a fifth rule: a change to any reading reaches every surface through it.
 - Callers keep their own spans, presentation and copy; `lib/streak-explain.js` stays the copy for a Week mark.
+
+## Amendment 2026-12-08 (streak rule).
+
+The Week streak counts a week that holds a Workout with a performed Work set, and the current week stays open until it ends. See [ADR 0048](./0048-training-log-metrics-records-and-streaks.md).

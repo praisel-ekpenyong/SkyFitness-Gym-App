@@ -1,7 +1,3 @@
-// Asserts that Sky works offline and keeps what the lifter logs there.
-// Builds dist/, serves it, then drives Chromium: load online, go offline, navigate every
-// screen, log a workout set, and check the data survives reload, restart and a lost localStorage copy.
-// Exit code 1 when any check fails. Run: npm run review:offline-check
 import { execFileSync, spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { rmSync } from 'node:fs'
@@ -43,7 +39,6 @@ const storedState = page => page.evaluate(async () => {
   })
   return { local, mirror }
 })
-// Counts ticked sets on the Workout screen, opening it first when another screen is showing.
 const checkedSets = async page => {
   if (!page.url().includes('#/workout')) await page.goto(base + '#/workout', { waitUntil: 'load' }).catch(() => {})
   await page.waitForTimeout(700)
@@ -51,7 +46,6 @@ const checkedSets = async page => {
 }
 
 try {
-  // 1. Online first visit installs the service worker and caches the shell.
   let ctx = await launch()
   await seedStorage(ctx, seed)
   await freezeClock(ctx, cfg.today)
@@ -69,7 +63,6 @@ try {
   check('app shell (index.html) is in the runtime cache', cached.some(p => p === '/' || p.endsWith('/index.html')), `${cached.length} entries`)
   check('built JS/CSS assets are in the runtime cache', cached.some(p => p.startsWith('/assets/')))
 
-  // 2. Offline: reload the app and check it renders with the offline badge.
   await ctx.setOffline(true)
   await page.reload({ waitUntil: 'load' }).catch(() => {})
   await page.waitForTimeout(1200)
@@ -77,7 +70,6 @@ try {
   check('app renders offline after reload', !text.includes('Something went wrong') && text.length > 40, `${text.length} chars`)
   check('offline badge is shown', text.includes('Offline · serving locally'))
 
-  // 3. Every screen opens offline without an error boundary.
   for (const route of ['#/home', '#/plan', '#/stats', '#/history', '#/library', '#/settings']) {
     await page.goto(base + route, { waitUntil: 'load' }).catch(() => {})
     await page.waitForTimeout(500)
@@ -85,7 +77,6 @@ try {
     check(`screen ${route} opens offline`, !t.includes('Something went wrong') && t.length > 40, `${t.length} chars`)
   }
 
-  // 4. Log a set offline, then verify it reached both stores.
   await page.goto(base + '#/home', { waitUntil: 'load' }).catch(() => {})
   await page.waitForTimeout(400)
   await page.locator('button').filter({ hasText: /Start workout/ }).first().click()
@@ -102,12 +93,10 @@ try {
   check('ticked set is saved to localStorage', !!local?.active && JSON.stringify(local.active).includes('"done":true'))
   check('ticked set is mirrored to IndexedDB', !!mirror?.active && JSON.stringify(mirror.active) === JSON.stringify(local?.active))
 
-  // 5. Reload offline: the logged set is still there.
   await page.reload({ waitUntil: 'load' }).catch(() => {})
   await page.waitForTimeout(1500)
   check('logged set survives an offline reload', (await checkedSets(page)) === after)
 
-  // 6. Restart the browser offline: the set is still there.
   await ctx.close()
   ctx = await launch()
   await ctx.setOffline(true)
@@ -117,13 +106,11 @@ try {
   await page2.waitForTimeout(1500)
   check('logged set survives a browser restart while offline', (await checkedSets(page2)) === after)
 
-  // 7. localStorage copy lost (e.g. cleared by the OS): IndexedDB restores it.
   await page2.evaluate(() => localStorage.removeItem('gym_state_v1'))
   await page2.reload({ waitUntil: 'load' }).catch(() => {})
   await page2.waitForTimeout(1500)
   check('IndexedDB copy restores the workout when localStorage is lost', (await checkedSets(page2)) === after)
 
-  // 8. Log a weigh-in and finish the workout, both offline, then restart and check they persisted.
   const start = await storedState(page2)
   const beforeW = start.local.workouts.length, beforeB = (start.local.bodyweight || []).length
   await page2.goto(base + '#/home', { waitUntil: 'load' }).catch(() => {})
@@ -153,7 +140,6 @@ try {
   const again = await storedState(page3)
   check('weigh-in and finished workout survive a restart while offline', again.local.workouts.length === beforeW + 1 && (again.local.bodyweight || []).length === beforeB + 1)
 
-  // 9. Back online: the app still works and keeps the data.
   await ctx.setOffline(false)
   await page3.reload({ waitUntil: 'load' }).catch(() => {})
   await page3.waitForTimeout(1200)

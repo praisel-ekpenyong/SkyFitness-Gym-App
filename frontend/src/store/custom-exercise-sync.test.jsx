@@ -16,7 +16,6 @@ const cloneDef = () => JSON.parse(JSON.stringify(DEF))
 const custom = (id, n) => ({ id, name: n, bodyPart: 'chest', tg: 'pectorals', eq: 'cable', sm: [], st: [] })
 const shownCatalogue = () => catalogueOf(useStore.getState().S.customEx)
 
-/** Another tab writes this Profile to local storage. */
 const otherTabWrites = profile =>
   window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: JSON.stringify(profile) }))
 

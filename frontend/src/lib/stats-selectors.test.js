@@ -7,10 +7,8 @@ import { catalogueOf } from './catalogue.js'
 import { switchTrainingStyle, setVolumeRange, clearVolumeRanges } from './volume-ranges.js'
 
 const DAY = 24 * 60 * 60 * 1000
-// Local noon: day keys derived from this clock must not shift with the runner's timezone.
 const NOW = new Date(2026, 6, 1, 12).getTime()
 
-// Literal muscle fixture: independent of the taxonomy module's own MUSCLES export.
 const MUSCLE_SLUGS = [
   'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'chest', 'upper-back', 'lats',
   'serratus', 'biceps', 'triceps', 'forearm', 'abs', 'obliques', 'lower-back', 'gluteal',
@@ -895,14 +893,13 @@ describe('the Stats counts read the Week reading', () => {
       '2026-06-01', '2026-06-08', '2026-06-15', '2026-06-22', '2026-06-29', '2026-07-06', '2026-07-13',
     ]
     S.workouts = mondays
-      .filter(monday => monday !== '2026-04-27') // a break inside the 14-week window
+      .filter(monday => monday !== '2026-04-27')
       .map(monday => {
         const d = parseDay(monday)
         d.setDate(d.getDate() + 1)
         return at(isoOf(d), [doneSet(60, 5)])
       })
     const overview = selectStatsOverview(S, { now: MID_MONTH, catalogue })
-    // The last 12 calendar weeks hold 11 counted weeks; the last 12 counted marks would reach a 13th.
     expect(overview.counts.weeks12).toBe(11)
   })
 

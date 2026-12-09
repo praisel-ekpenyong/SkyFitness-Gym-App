@@ -278,12 +278,10 @@ describe('Stats muscle recovery view runtime', () => {
     expect(monthTile).toBeTruthy()
     await click(monthTile)
 
-    // The real opener pushed a sheet onto the UI stack — not a stub call.
     const sheets = useUI.getState().sheets
     expect(sheets).toHaveLength(1)
     expect(sheets[0].render).toBeTypeOf('function')
 
-    // The sheet renders the actual monthly recap, not an empty placeholder.
     const dialog = modalContainer.querySelector('[role="dialog"]')
     expect(dialog).toBeTruthy()
     const recap = dialog.textContent

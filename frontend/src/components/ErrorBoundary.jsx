@@ -13,8 +13,6 @@ export default class ErrorBoundary extends Component {
   static getDerivedStateFromError() { return { failed: true } }
   componentDidCatch(err) { console.error('Sky render error:', err) }
 
-  // The sheet host may be part of the crashed tree, so the confirm stays local: no shared
-  // confirmSheet, no timeout. First tap relabels, second tap discards.
   discard() {
     if (!this.state.confirming) { this.setState({ confirming: true }); return }
     actActive({ type: 'discard' })

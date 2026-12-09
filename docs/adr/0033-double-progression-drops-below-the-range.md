@@ -21,3 +21,7 @@ Double progression only ever lowered the load through a Deload: about 10 % after
 
 - A sick or bad day whose first set falls below the range now drops the load the next session, where it used to count as one Stall (scenario 2 of the hypertrophy plan).
 - Policies stay pure readings of the log: an existing history whose latest session already sits below the range prescribes a Drop as soon as this ships. Frozen Prescription records are untouched.
+
+## Amendment 2026-12-08 (floor).
+
+The two-rep floor under the top of a range when none is set is recorded with the other progression rules in [ADR 0049](./0049-domain-formulas-dates-and-progression-rules.md).

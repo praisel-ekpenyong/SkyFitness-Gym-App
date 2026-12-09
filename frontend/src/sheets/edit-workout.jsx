@@ -22,10 +22,7 @@ function entryKeys(entries) {
   })
 }
 
-/**
- * Bottom sheet listing active workout entries for sequential reordering and fast navigation.
- * @param {{ close: () => void, send: (command: ActiveCommand) => unknown }} props - `send` is the Workout view's sender, so moves run like any other command.
- */
+/** @param {{ close: () => void, send: (command: ActiveCommand) => unknown }} props */
 export function ReorderExercisesSheet({ close, send }) {
   /** @type {Entry[]} */
   const entries = useStore(s => s.S.active?.entries ?? NO_ENTRIES)
@@ -36,7 +33,10 @@ export function ReorderExercisesSheet({ close, send }) {
   const inSuperset = new Set(supersets.flat())
   const keys = entryKeys(entries)
 
-  /** @param {number} idx @param {-1 | 1} dir */
+  /**
+   * @param {number} idx
+   * @param {-1 | 1} dir
+   */
   const move = (idx, dir) => {
     send({ type: 'moveExercise', entry: idx, dir })
   }
@@ -81,10 +81,7 @@ export function ReorderExercisesSheet({ close, send }) {
   </div>
 }
 
-/**
- * Bottom sheet of the edits to the current step of the Active workout. Each row closes the sheet, then runs its prop.
- * @param {{ close: () => void, name: string, count: number, onReorder: () => void, onReplace: () => void, onPairPrev?: (() => void) | null, onPairNext?: (() => void) | null, onRemove: () => void }} props - `name` titles the step; `count` is the number of entries; a pair prop left out hides its row.
- */
+/** @param {{ close: () => void, name: string, count: number, onReorder: () => void, onReplace: () => void, onPairPrev?: (() => void) | null, onPairNext?: (() => void) | null, onRemove: () => void }} props */
 export function EditWorkoutSheet({ close, name, count, onReorder, onReplace, onPairPrev, onPairNext, onRemove }) {
   const holding = useUI(s => !!s.work)
   /** @param {() => void} fn */

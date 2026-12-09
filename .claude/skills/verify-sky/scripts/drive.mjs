@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Runs one verify-sky journey against the instance `sky-verify launch` started, and records evidence.
-// Usage: drive.mjs <journey.mjs> [--seed=demo|empty|<file.json>] [--vp=phone|desktop] [--run=<id>] [--today=YYYY-MM-DD] [--headed]
-//        drive.mjs --boot-check
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -23,7 +20,7 @@ const vp = flags.vp || 'phone'
 if (!VP[vp]) throw new Error(`unknown --vp=${vp}; use ${Object.keys(VP).join(', ')}`)
 
 function executablePath() {
-  try { return findBrowser(flags) } catch { return undefined } // undefined = Playwright's bundled Chromium
+  try { return findBrowser(flags) } catch { return undefined }
 }
 
 const browser = await chromium.launch({ executablePath: executablePath(), headless: !flags.headed })
@@ -74,7 +71,6 @@ async function capture(file) {
   writeFileSync(join(out, file + '.aria.yml'), await page.locator('body').ariaSnapshot())
 }
 
-/** Runs one user action, then saves a screenshot and an ARIA snapshot of the result. */
 async function step(label, fn) {
   const file = tag(label)
   console.log(`step ${file}`)
@@ -87,7 +83,6 @@ async function step(label, fn) {
   steps.push({ step: file, ok: true, url: page.url() })
 }
 
-/** Reads the saved profile from both stores (localStorage and the IndexedDB mirror) once they agree, and saves it. */
 async function state(label) {
   const file = tag('state-' + label)
   let snap
@@ -111,7 +106,6 @@ async function state(label) {
   return snap
 }
 
-/** A soft assertion: records a failed expectation, captures it, and lets the journey go on. The run still fails. */
 async function check(label, fn) {
   const file = tag('check-' + label)
   try { await fn(); steps.push({ check: file, ok: true }); console.log(`check ${file} ok`) } catch (e) {

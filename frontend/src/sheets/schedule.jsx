@@ -49,7 +49,6 @@ function DayOverride({ iso, close }) {
     </>
   )
 }
-/** Opens the day-override sheet for the given date. */
 export const dayOverrideSheet = iso => useUI.getState().openSheet(close => <DayOverride iso={iso} close={close} />)
 
 function DayAssign({ day, close }) {
@@ -75,5 +74,4 @@ function DayAssign({ day, close }) {
     </>
   )
 }
-/** Opens the weekday routine assignment sheet for the given weekday index (0-6). */
 export const dayAssignSheet = day => useUI.getState().openSheet(close => <DayAssign day={day} close={close} />)

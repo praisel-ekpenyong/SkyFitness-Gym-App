@@ -139,12 +139,10 @@ describe('scenario 1: baseline, 8 clean weeks', () => {
   it('progresses Monday and Friday lateral raises on separate streams, with no deload', () => {
     ;['Upper', 'Pull'].forEach(day => {
       const raise = entriesOf(S, day, '0178')
-      // The first finished Entry records the next Prescription the summary showed.
       expect(raise[0].plan.kind, day).toBe('up')
       expect(kinds(raise), day).toContain('up')
       expect(kinds(raise), day).not.toContain('deload')
       expect(work(raise.at(-1))[0].weight, day).toBeGreaterThan(work(raise[0])[0].weight)
-      // Compare reps once the working weight is reached; the first session is the light baseline.
       expect(weakest(raise.at(-1)), day).toBeGreaterThan(weakest(raise[1]))
     })
   })
@@ -179,7 +177,6 @@ describe('scenario 2: illness', () => {
     const after = sessions[sickDay + 1]
     expect(sickDay).toBe(2)
     expect(after.date).toBe('2026-10-01')
-    // The sick session records the Drop the summary showed; the next Target resumes at 22.5.
     expect(after.entries.find(e => e.id === '0194').plan).toMatchObject({ kind: 'hold', weight: 22.5 })
     expect(entriesOf(control, 'Push', '0194').some(e => e.plan?.weight === 22.5 && e.plan.kind === 'down')).toBe(false)
   })

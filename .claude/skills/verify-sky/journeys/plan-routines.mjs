@@ -1,4 +1,3 @@
-// From an empty profile: load the starter plan, build a new routine with one exercise, and schedule it on Tuesday.
 export const seed = 'empty'
 export default async ({ page, go, step, state, expect }) => {
   await step('plan-empty', () => go('/plan'))
@@ -26,7 +25,6 @@ export default async ({ page, go, step, state, expect }) => {
     await config.getByRole('textbox', { name: 'Weight (kg)' }).fill('24')
     await config.getByRole('button', { name: 'Add to routine' }).click()
     await expect(config).toBeHidden()
-    // The picker stays open for more adds; close it to see the routine.
     await expect(picker.getByRole('button', { name: /^Chosen/ })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(picker).toBeHidden()
@@ -45,7 +43,6 @@ export default async ({ page, go, step, state, expect }) => {
   expect(goblet.ex).toEqual([expect.objectContaining({ sets: 3, reps: 10, weight: 24 })])
   expect(after.local.week[2]).toBe(goblet.id)
 
-  // Second view: Home's week strip opens Tuesday's routine.
   await step('home-tuesday', async () => {
     await go('/home')
     await page.getByRole('button', { name: 'Tuesday 10 November' }).click()
