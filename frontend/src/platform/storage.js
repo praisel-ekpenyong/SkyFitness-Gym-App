@@ -89,7 +89,7 @@ const DEFAULT_RANK = 0
  */
 function copyOf(snapshot, rank) {
   if (snapshot == null) return null
-  return { snapshot, ts: Number(snapshot?._ts) || 0, rank }
+  return { snapshot, ts: Number(snapshot._ts) || 0, rank }
 }
 
 /**
@@ -128,9 +128,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
     tm = null
     const snapshot = pending
     pending = null
-    if (snapshot) for (const sink of sinks) {
-      writeToSink(sink, snapshot)
-    }
+    for (const sink of sinks) writeToSink(sink, snapshot)
   }
 
   return {
@@ -173,8 +171,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       stored.forEach((snapshot, i) => {
         const sink = sinks[i]
         if (snapshot == null) { missing.push(sink); return }
-        const copy = copyOf(snapshot, sink.rank ?? DEFAULT_RANK)
-        if (copy) copies.push(copy)
+        copies.push(copyOf(snapshot, sink.rank ?? DEFAULT_RANK))
       })
 
       const runningCopy = copyOf(running, DEFAULT_RANK)
@@ -189,15 +186,6 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
   }
 }
 
-/**
- * @param {StorageManager} [manager]
- * @returns {Promise<boolean>}
- */
-async function requestPersistence(manager = globalThis.navigator?.storage) {
-  if (typeof manager?.persist !== 'function') return false
-  try { return (await manager.persist()) === true } catch (e) { return false }
-}
-
 const PERSIST_ASKED_KEY = 'sky_persist_asked'
 
 async function requestPersistenceOnce(manager) {
@@ -206,9 +194,9 @@ async function requestPersistenceOnce(manager) {
     localStorage.setItem(PERSIST_ASKED_KEY, '1')
   } catch (e) { return }
   let alreadyPersisted = false
-  try { alreadyPersisted = (await manager.persisted?.()) === true } catch { alreadyPersisted = false }
+  try { alreadyPersisted = (await manager.persisted()) === true } catch {}
   if (alreadyPersisted) return
-  await requestPersistence(manager)
+  try { await manager.persist() } catch {}
 }
 
 /**

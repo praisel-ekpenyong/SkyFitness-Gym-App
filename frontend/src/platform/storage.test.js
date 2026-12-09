@@ -131,6 +131,10 @@ describe('backupDue', () => {
     expect(backupDue(1_000_000 - WEEKS - 1, 1_000_000)).toBe(true)
   })
 
+  it('is quiet on the exact day the threshold is reached', () => {
+    expect(backupDue(1_000_000 - WEEKS, 1_000_000)).toBe(false)
+  })
+
   it('is quiet while the last export is still within the threshold', () => {
     expect(backupDue(1_000_000 - WEEKS + 1, 1_000_000)).toBe(false)
     expect(backupDue(1_000_000, 1_000_000)).toBe(false)
@@ -271,6 +275,41 @@ describe('onStorageSync', () => {
   })
 })
 
+describe('onStorageSync edge cases', () => {
+  const fire = (newValue, key = LOCAL_KEY) => window.dispatchEvent(new StorageEvent('storage', { key, newValue }))
+
+  it('ignores a removed key, malformed JSON, and values that are not a Profile object', () => {
+    const callback = vi.fn()
+    const stop = onStorageSync(callback)
+    fire(null)
+    fire('')
+    fire('{not json')
+    fire('null')
+    fire('42')
+    fire('"text"')
+    stop()
+    expect(callback).not.toHaveBeenCalled()
+  })
+
+  it('hands back a no-op unsubscribe where there is no window', () => {
+    vi.stubGlobal('window', undefined)
+    try {
+      const stop = onStorageSync(() => {})
+      expect(typeof stop).toBe('function')
+      expect(() => stop()).not.toThrow()
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('hands back a no-op unsubscribe where the window cannot listen', () => {
+    vi.stubGlobal('window', {})
+    try {
+      const stop = onStorageSync(() => {})
+      expect(typeof stop).toBe('function')
+      expect(() => stop()).not.toThrow()
+    } finally { vi.unstubAllGlobals() }
+  })
+})
+
 describe('persistOnFirstKeep', () => {
   beforeEach(() => { vi.useRealTimers(); localStorage.clear() })
 
@@ -332,5 +371,264 @@ describe('persistOnFirstKeep', () => {
     persistOnFirstKeep(store.subscribe, manager(), undefined)
     expect(() => store.change({ workouts: [{ id: 'w1' }] })).not.toThrow()
     await settle()
+    expect(store.listeners()).toBe(0)
+    expect(localStorage.getItem(PERSIST_ASKED_KEY)).toBeNull()
+  })
+
+  it('asks even when the browser cannot say whether storage is persistent', async () => {
+    const m = { persist: vi.fn(async () => true) }
+    const store = fakeStore({ workouts: [] })
+    persistOnFirstKeep(store.subscribe, m, () => true)
+    store.change({ workouts: [{ id: 'w1' }] })
+    await settle()
+    expect(m.persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks when the persistent check itself fails', async () => {
+    const m = { persist: vi.fn(async () => true), persisted: vi.fn(async () => { throw new Error('unsupported') }) }
+    const store = fakeStore({ workouts: [] })
+    persistOnFirstKeep(store.subscribe, m, () => true)
+    store.change({ workouts: [{ id: 'w1' }] })
+    await settle()
+    expect(m.persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('swallows a refused persist request', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    const m = { persist: vi.fn(async () => { throw new Error('refused') }), persisted: vi.fn(async () => false) }
+    const store = fakeStore({ workouts: [] })
+    persistOnFirstKeep(store.subscribe, m, () => true)
+    store.change({ workouts: [{ id: 'w1' }] })
+    await settle()
+    process.off('unhandledRejection', unhandled)
+    expect(m.persist).toHaveBeenCalledTimes(1)
+    expect(unhandled).not.toHaveBeenCalled()
+  })
+
+  it('does not ask when this device cannot remember having asked', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new DOMException('denied', 'SecurityError') } })
+    const m = manager()
+    const store = fakeStore({ workouts: [] })
+    persistOnFirstKeep(store.subscribe, m, () => true)
+    store.change({ workouts: [{ id: 'w1' }] })
+    await settle()
+    vi.unstubAllGlobals()
+    expect(m.persist).not.toHaveBeenCalled()
+  })
+})
+
+describe('loadLocal', () => {
+  it('reads nothing when localStorage holds no Profile', () => {
+    expect(loadLocal()).toBeNull()
+  })
+
+  it('reads nothing, without throwing, when the stored text is corrupt', () => {
+    localStorage.setItem(LOCAL_KEY, '{corrupt')
+    expect(loadLocal()).toBeNull()
+  })
+})
+
+describe('boot with no running Profile', () => {
+  it('adopts the stored copy when the running Profile is null', async () => {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 5, workouts: ['local'] }))
+    use([])
+    const out = await load({ running: null, overlay: x => x })
+    expect(out.state).toEqual({ _ts: 5, workouts: ['local'] })
+  })
+})
+
+describe('a denied localStorage write', () => {
+  const throwing = (error) => { writeImpl = () => { throw error } }
+  const outcome = () => {
+    try { return { returned: save({ name: 1 }) } } catch (e) { return { thrown: e } }
+  }
+
+  it('reports blocked, without throwing, for every way a browser says the quota or access is gone', () => {
+    const signatures = [
+      { name: 'QuotaExceededError' },
+      { name: 'NS_ERROR_DOM_QUOTA_REACHED' },
+      { code: 22 },
+      { code: 1014 },
+      { name: 'SecurityError' },
+      { name: 'NotAllowedError' },
+      { code: 18 },
+      { code: 1000 },
+    ]
+    for (const sig of signatures) {
+      throwing(sig)
+      expect(outcome(), JSON.stringify(sig)).toEqual({ returned: false })
+    }
+  })
+
+  it('recognises a denial by its message when the browser gives only a DOMException with an unknown name', () => {
+    for (const message of ['Storage QUOTA reached', 'Access Is Denied', 'The operation is Not Allowed', 'Blocked by policy', 'No Permission']) {
+      throwing(new DOMException(message, 'UnknownError'))
+      expect(outcome(), message).toEqual({ returned: false })
+    }
+  })
+
+  it('lets a DOMException with an unrelated message through', () => {
+    const error = new DOMException('Something else broke', 'UnknownError')
+    throwing(error)
+    expect(outcome().thrown).toBe(error)
+  })
+
+  it('lets a plain error through even when its message mentions the quota', () => {
+    const error = new Error('quota exceeded')
+    throwing(error)
+    expect(outcome().thrown).toBe(error)
+  })
+
+  it('lets a plain error through in a browser without DOMException', () => {
+    vi.stubGlobal('DOMException', undefined)
+    try {
+      const error = new Error('quota exceeded')
+      throwing(error)
+      expect(outcome().thrown).toBe(error)
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('lets an unrelated error through', () => {
+    const error = new TypeError('boom')
+    throwing(error)
+    expect(outcome().thrown).toBe(error)
+  })
+
+  it('lets a thrown nothing through rather than counting it as a denial', () => {
+    throwing(undefined)
+    expect(outcome()).toHaveProperty('thrown', undefined)
+    expect(outcome()).not.toHaveProperty('returned')
+  })
+})
+
+describe('the default localStorage write', () => {
+  it('saves into localStorage when no write is injected', () => {
+    const own = createStorage({ sinks: [] })
+    expect(own.save({ _ts: 9, name: 'default' })).toBe(true)
+    expect(loadLocal()).toEqual({ _ts: 9, name: 'default' })
+  })
+})
+
+describe('the IndexedDB mirror', () => {
+  beforeEach(() => { vi.useRealTimers() })
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  function fakeIndexedDB({ openFailures = 0, failRead = false, failWrite = false, failTransaction = false } = {}) {
+    const records = new Map()
+    const stores = new Set()
+    let failuresLeft = openFailures
+    const db = {
+      createObjectStore: name => { stores.add(name) },
+      transaction(name, mode = 'readonly') {
+        if (failTransaction) throw new DOMException('The database connection is closing', 'InvalidStateError')
+        if (!stores.has(name)) throw new DOMException('No such store', 'NotFoundError')
+        const tx = {}
+        tx.objectStore = () => ({
+          get(key) {
+            const req = {}
+            setTimeout(() => {
+              if (failRead) { req.error = new Error('read failed'); req.onerror() } else { req.result = records.get(key); req.onsuccess() }
+            })
+            return req
+          },
+          put(value, key) {
+            if (mode !== 'readwrite') throw new DOMException('The transaction is read-only', 'ReadOnlyError')
+            setTimeout(() => {
+              if (failWrite) { tx.error = new Error('write failed'); tx.onerror() } else { records.set(key, structuredClone(value)); tx.oncomplete() }
+            })
+            return {}
+          },
+        })
+        return tx
+      },
+    }
+    vi.stubGlobal('indexedDB', {
+      open() {
+        const req = {}
+        setTimeout(() => {
+          if (failuresLeft > 0) { failuresLeft--; req.error = new Error('open failed'); req.onerror(); return }
+          req.result = db
+          if (stores.size === 0) req.onupgradeneeded()
+          req.onsuccess()
+        })
+        return req
+      },
+    })
+  }
+
+  const freshModule = async () => { vi.resetModules(); return import('./storage.js') }
+  const settle = () => new Promise(r => setTimeout(r, 20))
+  const noRunning = { running: {}, overlay: x => x }
+
+  it('brings a saved Profile back after localStorage is wiped', async () => {
+    fakeIndexedDB()
+    const mod = await freshModule()
+    const first = mod.createStorage()
+    first.save({ _ts: 7, workouts: ['w1'] })
+    first.flush()
+    await settle()
+    localStorage.clear()
+    const out = await mod.createStorage().load(noRunning)
+    expect(out.state).toEqual({ _ts: 7, workouts: ['w1'] })
+    expect(out.missing).toEqual([])
+  })
+
+  it('reports the mirror missing on a fresh install', async () => {
+    fakeIndexedDB()
+    const mod = await freshModule()
+    const out = await mod.createStorage().load(noRunning)
+    expect(out.state).toBeNull()
+    expect(out.missing).toHaveLength(1)
+  })
+
+  it('reports the mirror missing when the database cannot open, and opens it on a later try', async () => {
+    fakeIndexedDB({ openFailures: 1 })
+    const mod = await freshModule()
+    const own = mod.createStorage()
+    own.save({ _ts: 3, name: 'kept' })
+    expect((await own.load({ running: null, overlay: x => x })).missing).toHaveLength(1)
+    own.flush()
+    await settle()
+    localStorage.clear()
+    expect((await mod.createStorage().load(noRunning)).state).toEqual({ _ts: 3, name: 'kept' })
+  })
+
+  it('treats a failed read as no copy', async () => {
+    fakeIndexedDB({ failRead: true })
+    const mod = await freshModule()
+    const out = await mod.createStorage().load(noRunning)
+    expect(out.state).toBeNull()
+    expect(out.missing).toHaveLength(1)
+  })
+
+  it('treats a transaction the browser refuses as no copy', async () => {
+    fakeIndexedDB({ failTransaction: true })
+    const mod = await freshModule()
+    const out = await mod.createStorage().load(noRunning)
+    expect(out.state).toBeNull()
+    expect(out.missing).toHaveLength(1)
+  })
+
+  it('keeps localStorage and throws nothing when the mirror write fails', async () => {
+    fakeIndexedDB({ failWrite: true })
+    const mod = await freshModule()
+    const own = mod.createStorage()
+    expect(own.save({ _ts: 2, name: 'local only' })).toBe(true)
+    expect(() => own.flush()).not.toThrow()
+    await settle()
+    expect(mod.loadLocal()).toEqual({ _ts: 2, name: 'local only' })
+  })
+
+  it('works from localStorage alone where IndexedDB does not exist', async () => {
+    const mod = await freshModule()
+    expect('indexedDB' in globalThis).toBe(false)
+    const own = mod.createStorage()
+    own.save({ _ts: 1, name: 'local only' })
+    expect(() => own.flush()).not.toThrow()
+    await settle()
+    const out = await mod.createStorage().load({ running: {}, overlay: x => x })
+    expect(out.state).toEqual({ _ts: 1, name: 'local only' })
+    expect(out.missing).toHaveLength(1)
   })
 })
