@@ -728,9 +728,7 @@ describe('Home hero notes', () => {
     expect(screen.queryByText(/^[A-Za-z ]+( · [A-Za-z ]+){3,}$/)).toBeNull()
   })
 
-
-
-  it('shows the last time for a scheduled Routine, and a summary once trained', async () => {
+  it('shows the last time for a scheduled Routine and no summary yet', async () => {
     const yesterday = isoOf(new Date(Date.now() - 86400000))
     scheduleToday(routineWithEx(2), s => { s.workouts = [lift(yesterday, { routineId: 'r1' })] })
     await renderHome()
