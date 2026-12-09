@@ -202,11 +202,9 @@ function explicitGroupsOf(ex) {
  * @returns {boolean}
  */
 function hasExplicitMuscleMetadata(ex) {
-  const source = metadataOf(ex)
-  if (!source || typeof source !== 'object') return false
-  const groups = explicitGroupsOf(source)
+  const s = /** @type {CustomExercise} */ (metadataOf(ex))
+  const groups = explicitGroupsOf(s)
   if (groups && groups.some(value => canonicalMuscle(value))) return true
-  const s = /** @type {CustomExercise} */ (source)
   return [s.tg, s.mg, ...arrayOf(s.sm)].some(value => canonicalMuscle(value))
 }
 
@@ -245,8 +243,7 @@ export function bodypartForMuscle(muscle) {
  */
 function resolveMuscleSource(exercise) {
   if (!exercise || typeof exercise !== 'object') return null
-  const source = metadataOf(exercise)
-  return source && typeof source === 'object' ? /** @type {CustomExercise} */ (source) : null
+  return /** @type {CustomExercise} */ (metadataOf(exercise))
 }
 
 /**
