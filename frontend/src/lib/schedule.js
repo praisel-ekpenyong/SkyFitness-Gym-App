@@ -104,9 +104,9 @@ export function routineReading(S, iso) {
 
 /**
  * A Workout makes its day trained when it holds a performed Work set. Warm-ups and unchecked sets do not.
- * @param {import('./types.js').Workout | null | undefined} w
+ * @param {import('./types.js').Workout} w
  */
-const isTrainedWorkout = w => (Array.isArray(w?.entries) ? w.entries : []).some(hasWorkSet)
+const isTrainedWorkout = w => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
 
 /**
  * The Training log grouped by day key, in Training log order. A Workout with a malformed date is unplaceable.
