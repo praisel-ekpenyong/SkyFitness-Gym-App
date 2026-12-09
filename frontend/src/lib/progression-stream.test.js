@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { prefillOf, replacementOf, streamOf } from './progression-stream.js'
+import { prefillOf, readWorkout, replacementOf, streamOf } from './progression-stream.js'
+import { catalogueOf } from './catalogue.js'
 import { EXDB } from './exercises.js'
 
 const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bodyPart)).id
@@ -233,5 +234,112 @@ describe('replacementOf', () => {
       }],
     }
     expect(replacementOf(S, { exId: LIFT, routineId: 'r-solo', at: { entries: solo.ex, index: 0 } })).toBeNull()
+  })
+})
+describe('what is in a Target\'s stream', () => {
+  const holds = (sec, n = 2) => Array.from({ length: n }, () => ({ sec, done: true }))
+  const one = entry => ({ unit: 'kg', workouts: [{ id: 'w1', date: '2026-01-01', unit: 'kg', entries: [entry] }] })
+
+  it('leaves out a session of the exercise logged in another Mode', () => {
+    const S = one({ id: LIFT, target: { sets: 3, sec: 30, mode: 'time' }, sets: holds(30, 3) })
+    expect(streamOf(S, { target: CFG_TOP }).workouts).toEqual([])
+  })
+  it('leaves out a hold logged at another time, even for a bodyweight exercise', () => {
+    const S = one({ id: LIFT, target: { sets: 2, sec: 30, mode: 'time' }, sets: holds(30) })
+    expect(streamOf(S, { target: { id: LIFT, sets: 2, sec: 45, mode: 'time', bodyweight: true } }).workouts).toEqual([])
+  })
+  it('keeps a bodyweight session at another rep count when the Target names no weight', () => {
+    const S = one({ id: LIFT, target: { sets: 3, reps: 8, mode: 'reps', bodyweight: true }, sets: rowsOf(0, 8) })
+    expect(streamOf(S, { target: { id: LIFT, sets: 3, reps: 10, mode: 'reps', bodyweight: true } }).workouts).toHaveLength(1)
+  })
+  it('gives each duplicate slot, in order, an Entry that no slot\'s weight claims', () => {
+    const slots = [CFG_TOP, { ...CFG_TOP, weight: 80 }]
+    const logged = w => ({ id: LIFT, target: { sets: 3, reps: 5, weight: w, mode: 'reps' }, sets: rowsOf(w, 5) })
+    const S = { unit: 'kg', workouts: [{ id: 'w1', date: '2026-01-01', unit: 'kg', entries: [logged(90), logged(95)] }] }
+    expect(streamOf(S, { target: slots[1], at: { entries: slots, index: 1 } }).latest.target.weight).toBe(95)
+  })
+})
+
+describe('readWorkout: what is not a Hit', () => {
+  const builtIns = catalogueOf([])
+  const read = (target, sets) => readWorkout({ id: LIFT, target, sets }, null, null, 'kg', builtIns)
+  const holds = (sec, n) => Array.from({ length: n }, () => ({ sec, done: true }))
+
+  it('a hold session without a Target time, with a planned set missing, or with no sets', () => {
+    expect(read({ mode: 'time', sets: 2 }, holds(50, 2)).hit).toBe(false)
+    expect(read({ mode: 'time', sets: 3, sec: 45 }, holds(50, 2)).hit).toBe(false)
+    expect(read({ mode: 'time', sec: 45 }, []).hit).toBe(false)
+  })
+  it('a reps session with no sets', () => {
+    expect(read({ mode: 'reps', reps: 5 }, []).hit).toBe(false)
+  })
+})
+
+describe('slot matching edges', () => {
+  const logged = (id, w, r, extra = {}) => ({ id, target: { sets: 3, reps: r, weight: w, mode: 'reps', ...extra }, sets: rowsOf(w, r) })
+  const session = (entries, routineId = 'r1') => ({ id: 'w1', date: '2026-01-01', routineId, unit: 'kg', entries })
+  const slotA = { id: LIFT, sets: 3, reps: 5, weight: 100, mode: 'reps' }
+  const slotB = { id: LIFT, sets: 3, reps: 10, weight: 60, mode: 'reps' }
+
+  it('a slot of another exercise never competes for the Entries', () => {
+    const slots = [{ id: OTHER, sets: 3, reps: 5, weight: 90, mode: 'reps' }, CFG_TOP]
+    const S = { unit: 'kg', workouts: [session([logged(LIFT, 90, 5)])] }
+    expect(streamOf(S, { target: CFG_TOP, at: { entries: slots, index: 1 } }).workouts).toHaveLength(1)
+  })
+
+  it('a never-trained duplicate slot takes the Entry no other slot\'s stream holds, wherever it sits', () => {
+    const entries = [logged(LIFT, 70, 8), logged(LIFT, 90, 5), logged(OTHER, 60, 10)]
+    const S = { unit: 'kg', workouts: [session(entries)] }
+    const read = prefillOf(S, { target: slotB, routineId: 'r1', at: { entries: [slotA, slotB], index: 1 } })
+    expect(read.target).toMatchObject({ reps: 8, weight: 70 })
+  })
+
+  it('a never-trained duplicate slot whose own Entry was skipped gets nothing from that Workout', () => {
+    const skipped = { ...logged(LIFT, 60, 10), sets: rowsOf(60, 10).map(set => ({ ...set, done: false })) }
+    const S = { unit: 'kg', workouts: [session([logged(LIFT, 70, 8), skipped, logged(LIFT, 90, 5)])] }
+    expect(prefillOf(S, { target: slotB, routineId: 'r1', at: { entries: [slotA, slotB], index: 1 } })).toBeNull()
+  })
+
+  it('an earlier never-trained slot takes the unclaimed Entry first', () => {
+    const slotC = { id: LIFT, sets: 3, reps: 12, weight: 40, mode: 'reps' }
+    const slots = [slotA, slotC, slotB]
+    const S = { unit: 'kg', workouts: [session([logged(LIFT, 100, 5), logged(LIFT, 70, 8)])] }
+    expect(prefillOf(S, { target: slotC, routineId: 'r1', at: { entries: slots, index: 1 } }).target).toMatchObject({ reps: 8 })
+    expect(prefillOf(S, { target: slotB, routineId: 'r1', at: { entries: slots, index: 2 } })).toBeNull()
+  })
+
+  it('a lone slot pre-fills from the Entry in its own Mode', () => {
+    const hold = { id: LIFT, target: { sets: 3, sec: 30, mode: 'time' }, sets: [1, 2, 3].map(() => ({ sec: 30, done: true })) }
+    const S = { unit: 'kg', workouts: [session([hold, logged(LIFT, 90, 5)], null)] }
+    expect(prefillOf(S, { target: CFG_TOP }).sets.map(s => s.r)).toEqual([5, 5, 5])
+  })
+
+  it('a lone slot with no Entry in its stream reads the Target of the first performed Entry', () => {
+    const S = { unit: 'kg', workouts: [session([logged(LIFT, 50, 8), logged(LIFT, 30, 12)], null)] }
+    const read = prefillOf(S, { target: CFG_TOP })
+    expect(read.target).toMatchObject({ reps: 8, weight: 50 })
+    expect(read.sets.map(s => s.weight)).toEqual([50, 50, 50, 30, 30, 30])
+  })
+
+  it('a replacement reads the new exercise\'s own Entries, not the shape of the one it replaces', () => {
+    const replaced = { id: OTHER, sets: 3, reps: 8, weight: 40, mode: 'reps' }
+    const S = { unit: 'kg', workouts: [session([logged(LIFT, 60, 5), logged(LIFT, 40, 8)])] }
+    expect(replacementOf(S, { exId: LIFT, routineId: 'r1', at: { entries: [replaced], index: 0 } }).target).toMatchObject({ reps: 5 })
+  })
+})
+
+describe('prefillOf picks the latest session', () => {
+  const at = (date, start, w) => ({ id: `w-${date}-${start}-${w}`, date, start, unit: 'kg', entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: w, mode: 'reps' }, sets: rowsOf(w, 5) }] })
+  const latest = workouts => prefillOf({ unit: 'kg', workouts }, { target: CFG_TOP })
+
+  it('by date, whatever the order of the log', () => {
+    expect(latest([at('2026-01-05', 0, 100), at('2026-01-01', 0, 90)]).date).toBe('2026-01-05')
+  })
+  it('by start time on the same day', () => {
+    expect(latest([at('2026-01-01', 1000, 90), at('2026-01-01', 2000, 100)]).target.weight).toBe(100)
+    expect(latest([at('2026-01-01', 2000, 100), at('2026-01-01', 1000, 90)]).target.weight).toBe(100)
+  })
+  it('and the later one in the log when two start together', () => {
+    expect(latest([at('2026-01-01', 1000, 90), at('2026-01-01', 1000, 100)]).target.weight).toBe(100)
   })
 })

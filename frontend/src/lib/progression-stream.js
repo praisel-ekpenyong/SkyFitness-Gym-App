@@ -64,19 +64,17 @@ export const MIN_TIME_SEC = 5
 export const positive = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
 /**
- * @param {Partial<Entry> | null | undefined} entry
+ * @param {Partial<Entry>} entry
  * @returns {Prescribed}
  */
-export const prescribedOf = entry => ({ prescriptionRecord: entry?.plan ?? null, target: entry?.target })
+export const prescribedOf = entry => ({ prescriptionRecord: entry.plan ?? null, target: entry.target })
 
 /**
  * @param {Prescribed} prescribed
  * @returns {number | null}
  */
 export function prescribedSeconds(prescribed) {
-  const record = prescribed.prescriptionRecord
-  if (record && record.kind !== 'first' && record.kind !== 'off' && positive(record.sec)) return positive(record.sec)
-  return positive(prescribed.target?.sec) ?? null
+  return positive(prescribed.prescriptionRecord?.sec) ?? positive(prescribed.target?.sec)
 }
 
 /**
@@ -159,7 +157,7 @@ function repsReading(mode, target, plannedSets, performedWeight, allPlannedLogge
 }
 
 /**
- * @param {Entry | null | undefined} entry
+ * @param {Entry} entry
  * @param {Partial<Target> | null | undefined} fallback
  * @param {Workout | ActiveWorkout | null} workout
  * @param {Unit} targetUnit
@@ -167,8 +165,8 @@ function repsReading(mode, target, plannedSets, performedWeight, allPlannedLogge
  * @returns {WorkoutReading}
  */
 export function readWorkout(entry, fallback, workout, targetUnit, catalogue) {
-  const target = (entry && entry.target) || fallback || {}
-  const mode = plannedMode({ ...target, id: entry?.id }, catalogue)
+  const target = entry.target || fallback || {}
+  const mode = plannedMode({ ...target, id: entry.id }, catalogue)
   const sets = workSets(entry)
   const planned = plannedSetCount(prescribedOf(entry), target, sets.length)
   const plannedSets = sets.slice(0, planned)
@@ -189,9 +187,8 @@ export function readWorkout(entry, fallback, workout, targetUnit, catalogue) {
  * @returns {PrescriptionRecord | Prescription | null | undefined}
  */
 function prescriptionRecordIn(record, from, to) {
-  if (!record || typeof record.weight !== 'number' || !Number.isFinite(record.weight) || record.weight === 0) return record
-  const weight = normalizeWeight(record.weight, from, to)
-  return weight === record.weight ? record : { ...record, weight }
+  if (typeof record?.weight !== 'number') return record
+  return { ...record, weight: normalizeWeight(record.weight, from, to) }
 }
 
 /**
@@ -217,11 +214,10 @@ function inStream(reading, cfg, mode, catalogue) {
 }
 
 /**
- * @param {Entry | Partial<Target> | null | undefined} entry
+ * @param {Entry | Partial<Target>} entry
  * @returns {Partial<Target>}
  */
 const targetOfEntry = entry => {
-  if (!entry) return {}
   const base = 'target' in entry ? (entry.target || {}) : entry
   return { ...base, id: entry.id }
 }
@@ -233,14 +229,10 @@ const targetOfEntry = entry => {
 const slotTargets = entries => entries.map(targetOfEntry)
 
 /**
- * @param {Position | null | undefined} at
- * @returns {Partial<Target> | null}
+ * @param {Position} at
+ * @returns {Partial<Target>}
  */
-function targetAt(at) {
-  if (!at) return null
-  const entry = Array.isArray(at.entries) ? at.entries[at.index] : null
-  return entry ? targetOfEntry(entry) : null
-}
+const targetAt = at => targetOfEntry(at.entries[at.index])
 
 /**
  * @param {Position | null | undefined} at
@@ -266,7 +258,7 @@ function pickForSlot(logged, wanted, mine) {
   const taken = new Set()
   const matched = wanted.map(weight => {
     const hit = logged.find(c => !taken.has(c) && c.weight === weight)
-    if (hit) taken.add(hit)
+    taken.add(hit)
     return hit
   })
   const own = matched[mine]
@@ -295,7 +287,7 @@ function candidateOf(entry, workout, cfg, unit, catalogue) {
  * @param {string | undefined} exId
  * @returns {Entry[]}
  */
-const entriesOf = (workout, exId) => (workout.entries || []).filter(e => e?.id === exId)
+const entriesOf = (workout, exId) => (workout.entries || []).filter(e => e.id === exId)
 
 /**
  * @param {string | undefined} exId
@@ -319,18 +311,17 @@ const pickAmong = (logged, { targets, index }, rivals) =>
  * @param {Slot} slot
  * @param {Unit} unit
  * @param {Catalogue} catalogue
- * @returns {{ found: boolean, entry: Entry | undefined }}
+ * @returns {Entry | undefined}
  */
 function readStream(workout, cfg, slot, unit, catalogue) {
   const logged = entriesOf(workout, cfg.id).map(e => candidateOf(e, workout, cfg, unit, catalogue)).filter(c => c.matches)
-  if (!logged.length) return { found: false, entry: undefined }
   const at = slot ?? { targets: [cfg], index: 0 }
   const mode = plannedMode(cfg, catalogue)
   const peers = slotsOf(cfg.id, at).filter(i => {
     const target = at.targets[i]
     return i === at.index || inStream({ mode: plannedMode(target, catalogue), target }, cfg, mode, catalogue)
   })
-  return { found: true, entry: pickAmong(logged, at, peers) }
+  return pickAmong(logged, at, peers)
 }
 
 /**
@@ -356,22 +347,6 @@ function unclaimedEntry(workout, exId, slot, unit, catalogue) {
 }
 
 /**
- * @param {Workout} workout
- * @param {string | undefined} exId
- * @param {Partial<Target> | null | undefined} cfg
- * @param {Slot} slot
- * @param {Unit} unit
- * @param {Catalogue} catalogue
- * @returns {Entry | undefined}
- */
-function entryForSlot(workout, exId, cfg, slot, unit, catalogue) {
-  const first = entriesOf(workout, exId)[0]
-  if (!cfg) return first
-  const { found, entry } = readStream(workout, { ...cfg, id: exId }, slot, unit, catalogue)
-  return found ? entry : first
-}
-
-/**
  * @param {Entry} entry
  * @param {Workout} workout
  * @param {Partial<Target>} fallback
@@ -385,7 +360,7 @@ function readingOf(entry, workout, fallback, unit, catalogue) {
     date: workout.date,
     ...readWorkout(entry, fallback, workout, unit, catalogue),
     target: targetIn(entry.target || null, from, unit),
-    prescriptionRecord: prescriptionRecordIn(entry?.plan ?? null, from, unit),
+    prescriptionRecord: prescriptionRecordIn(entry.plan ?? null, from, unit),
   }
 }
 
@@ -432,7 +407,7 @@ function prefillEntriesFor(S, cfg, routineId, slot, unit, catalogue) {
   /** @param {Entry | undefined} entry */
   const only = entry => (entry ? [entry] : [])
   /** @param {Workout} workout */
-  const streamEntry = workout => readStream(workout, cfg, slot, unit, catalogue).entry
+  const streamEntry = workout => readStream(workout, cfg, slot, unit, catalogue)
 
   if (slotsOf(cfg.id, slot).length === 1) {
     return workout => {
@@ -440,8 +415,8 @@ function prefillEntriesFor(S, cfg, routineId, slot, unit, catalogue) {
       return entry && hasWorkSet(entry) ? [entry] : entriesOf(workout, cfg.id)
     }
   }
-  const trained = (S.workouts || []).some(w => (!routineId || w?.routineId === routineId)
-    && (w?.entries || []).some(e => e?.id === cfg.id && hasWorkSet(e) && candidateOf(e, w, cfg, unit, catalogue).matches))
+  const trained = (S.workouts || []).some(w => (!routineId || w.routineId === routineId)
+    && (w.entries || []).some(e => e.id === cfg.id && hasWorkSet(e) && candidateOf(e, w, cfg, unit, catalogue).matches))
   return trained
     ? workout => only(streamEntry(workout))
     : workout => only(unclaimedEntry(workout, cfg.id, slot, unit, catalogue))
@@ -507,7 +482,7 @@ export function streamOf(S, { target, at }) {
   /** @type {StreamWorkout[]} */
   const workouts = []
   for (const workout of S.workouts || []) {
-    const entry = entryForSlot(workout, target.id, target, slot, unit, catalogue)
+    const entry = readStream(workout, target, slot, unit, catalogue)
     if (!entry || !workSets(entry).length) continue
     const reading = readingOf(entry, workout, target, unit, catalogue)
     if (!inStream(reading, target, mode, catalogue)) continue
@@ -522,7 +497,7 @@ export function streamOf(S, { target, at }) {
  */
 function replacementTarget(at, exId) {
   const held = targetAt(at)
-  return held?.id === exId ? { ...held, id: exId } : { id: exId }
+  return held.id === exId ? { ...held, id: exId } : { id: exId }
 }
 
 /**
@@ -552,11 +527,10 @@ export function prefillOf(S, { target, routineId, at }) {
 
 /**
  * @param {Partial<Profile>} S
- * @param {{ exId: string, routineId?: string | null, at: Position | null | undefined }} options
+ * @param {{ exId: string, routineId?: string | null, at: Position }} options
  * @returns {StreamWorkout | null}
  */
 export function replacementOf(S, { exId, routineId, at }) {
-  if (!at) return null
   const target = replacementTarget(at, exId)
   return prefillOf(S, { target, routineId, at: { ...at, replacement: target } })
 }
