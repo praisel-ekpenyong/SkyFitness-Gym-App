@@ -140,7 +140,6 @@ function latestOf(log) {
  */
 export function prevWeighIn(S) {
   const log = weighIns(S)
-  if (log.length < 2) return null
   const last = latestOf(log)
   if (!last) return null
   /** @type {WeighIn | null} */

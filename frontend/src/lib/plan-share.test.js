@@ -475,3 +475,90 @@ describe('plan-share engine', () => {
     })
   })
 })
+
+describe('plan files from a sparse or damaged Profile and file', () => {
+  const exported = (target, S = {}) => buildPlanBundle({ ...S, routines: [{ id: 'r1', name: 'A', ex: [target] }] }).routines[0].ex[0]
+  const asFile = (over = {}) => ({ sky_plan: 1, routines: [{ id: 'r1', name: 'A', ex: [{ id: BARBELL_BENCH, sets: 3, reps: 8 }] }], ...over })
+
+  it('leaves empty fields out of an exported Target', () => {
+    const out = exported({ id: BARBELL_BENCH, sets: 3, reps: 8, weight: 0, prog: '', inc: 0, group: '', notes: '   ', bodyweight: false })
+    for (const key of ['weight', 'prog', 'inc', 'group', 'notes', 'bodyweight']) expect(out, key).not.toHaveProperty(key)
+  })
+
+  it('leaves out a bodyweight flag that matches the exercise’s own', () => {
+    expect(exported({ id: PUSH_UP, sets: 3, reps: 8, bodyweight: true })).not.toHaveProperty('bodyweight')
+  })
+
+  it('leaves empty fields out of an exported custom exercise', () => {
+    const bundle = buildPlanBundle({
+      routines: [{ id: 'r1', name: 'A', ex: [{ id: 'c1', sets: 3, reps: 8 }] }],
+      customEx: [{ id: 'c1', name: 'Odd', bodyPart: 'waist', tg: '', desc: '' }],
+    })
+    expect(Object.keys(bundle.customEx[0])).not.toContain('tg')
+    expect(Object.keys(bundle.customEx[0])).not.toContain('desc')
+  })
+
+  it('refuses a file that is null, or has no routine list', () => {
+    expect(() => parsePlan('null', builtIns)).toThrow('this isn’t a Sky plan file')
+    expect(() => parsePlan({ sky_plan: 1 }, builtIns)).toThrow('this isn’t a Sky plan file')
+  })
+
+  it('reads a file with no custom exercises, no week and no name', () => {
+    const parsed = parsePlan(asFile(), builtIns)
+    expect(parsed).toMatchObject({ name: '', customEx: [], week: {}, scheduledDays: 0, routineCount: 1 })
+  })
+
+  it('reads the week back as the file holds it, and a numeric name as text', () => {
+    const parsed = parsePlan(asFile({ week: { 1: 'r1' }, name: 123 }), builtIns)
+    expect(parsed.week).toEqual({ 1: 'r1' })
+    expect(parsed.name).toBe('123')
+    expect(parsePlan(asFile({ name: '  Push  ' }), builtIns).name).toBe('Push')
+  })
+
+  it('skips custom exercises with no id and null rows', () => {
+    const parsed = parsePlan(asFile({ customEx: [null, { n: 'No id', bp: 'arms' }, { id: 'c1', n: 'Kept', bp: 'arms' }] }), builtIns)
+    expect(parsed.customEx.map(c => c.id)).toEqual(['c1'])
+  })
+
+  it('skips routines with no exercise list and null rows, and null or id-less exercise rows', () => {
+    const parsed = parsePlan(asFile({
+      routines: [null, { id: 'bare', name: 'No list' }, { id: 'r1', name: 'A', ex: [null, { sets: 3 }, { id: BARBELL_BENCH, sets: 3, reps: 8 }] }],
+    }), builtIns)
+    expect(parsed.routines.map(r => r.name)).toEqual(['A'])
+    expect(parsed.routines[0].ex).toHaveLength(1)
+    expect(parsed.dropped).toBe(2)
+  })
+
+  it('gives a routine with no icon no icon key', () => {
+    expect(parsePlan(asFile(), builtIns).routines[0]).not.toHaveProperty('icon')
+  })
+
+  it('keeps a same-named custom exercise of another body part as a separate exercise', () => {
+    const s = { routines: [], customEx: [{ id: 'mine', name: 'Plank', bodyPart: 'waist' }], week: {} }
+    mergePlan(s, { unit: null, routines: [], week: {}, customEx: [{ id: 'f1', name: 'plank', bodyPart: 'legs' }] })
+    expect(s.customEx.map(c => c.bodyPart)).toEqual(['waist', 'legs'])
+  })
+
+  it('leaves empty fields out of a merged custom exercise', () => {
+    const s = { routines: [], customEx: [], week: {} }
+    mergePlan(s, { unit: null, routines: [], week: {}, customEx: [{ id: 'f1', name: 'Odd', bodyPart: 'legs', tg: '', desc: '' }] })
+    expect(Object.keys(s.customEx[0])).not.toContain('tg')
+    expect(Object.keys(s.customEx[0])).not.toContain('desc')
+  })
+
+  it('schedules nothing for a weekday whose routine is not in the file', () => {
+    const s = { routines: [], customEx: [], week: { 1: 'old' } }
+    mergePlan(s, { unit: null, routines: [], week: { 2: 'ghost' }, customEx: [] }, { schedule: true })
+    expect(Object.keys(s.week)).toEqual([])
+  })
+})
+
+describe('planPrintData on a sparse Profile', () => {
+  it('shows each exercise’s body part, except cardio, and reads a Profile with no week', () => {
+    const plan = planPrintData({
+      routines: [{ id: 'r1', name: 'A', ex: [{ id: BARBELL_BENCH, sets: 3, reps: 8 }, { id: CARDIO, sets: 1, min: 20, speed: 10 }] }],
+    })
+    expect(plan.routines[0].groups.map(g => g[0].part)).toEqual(['chest', ''])
+    expect(plan.week.map(d => d.routine)).toEqual(Array(7).fill(null))
+  })
+})
