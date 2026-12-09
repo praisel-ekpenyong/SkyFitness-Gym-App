@@ -1,6 +1,3 @@
-#   - gradle (frontend/android) and cocoapods (frontend/ios) — Capacitor generates those shells
-#     and pins the native versions to the @capacitor/* npm packages. Bumping them independently
-#     desyncs the two and breaks the mobile build; they follow the npm update instead.
 version: 2
 
 updates:
@@ -14,17 +11,8 @@ updates:
         patterns: ['*']
         update-types: ['minor', 'patch']
     ignore:
-      # Major npm upgrades are not taken automatically. A major can change behaviour that the
-      # app depends on, and it needs a deliberate migration, not a dependency bump. Example:
-      # @babel/core 8 silently stops the React Compiler from memoizing components with
-      # destructured default props (PR #271, closed). Drop this ignore for a package once its
-      # migration is planned.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
-      # The committed native projects (frontend/android, frontend/ios) pin Gradle/AGP and the
-      # Podfile to the @capacitor/* versions, so a major means migrating both native projects.
-      # That is a deliberate piece of work, not a dependency bump. Drop this ignore once that
-      # migration is done.
       - dependency-name: '@capacitor/*'
         update-types: ['version-update:semver-major']
 

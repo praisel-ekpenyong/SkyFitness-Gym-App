@@ -8,10 +8,7 @@ export const MOBILE = ENV_MOBILE
 
 const FILE = 'sky-state.json'
 
-/**
- * Reads the last natively saved snapshot from the app's private file. The sink's read half.
- * @returns {Promise<Object|null>} Parsed snapshot, or null on first launch or when unreadable.
- */
+/** @returns {Promise<Object|null>} */
 async function nativeRead() {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
@@ -21,9 +18,8 @@ async function nativeRead() {
 }
 
 /**
- * Mirrors a snapshot into the app's private file.
- * @param {Profile} state - State snapshot persisted as JSON.
- * @returns {Promise<void>} Resolves once the file write completes; rejects when the write fails so the sink's write can report it.
+ * @param {Profile} state
+ * @returns {Promise<void>}
  */
 async function nativeSave(state) {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
@@ -38,7 +34,6 @@ function reminderNotifications(S) {
     id: 100 + day,
     title: t('Workout day'),
     body: t('{0} is on the plan today — let’s go!', routine.name),
-    // Capacitor weekdays are 1 (Sunday) … 7 (Saturday); S.week uses getDay() 0…6.
     schedule: { on: { weekday: day + 1, hour, minute }, allowWhileIdle: true },
   }))
 }
@@ -46,11 +41,9 @@ function reminderNotifications(S) {
 let scheduledKey = null
 
 /**
- * Schedules the weekly workout-day reminders on native builds. Web builds never call it: the Capacitor
- * web plugin cannot schedule a repeating notification and would show every one of them at once.
- * @param {Profile} S - The Profile.
- * @param {boolean} [interactive=false] - True when the lifter just switched the reminder on, so permission may be asked.
- * @returns {Promise<boolean>} False when permission is missing or scheduling failed.
+ * @param {Profile} S
+ * @param {boolean} [interactive=false]
+ * @returns {Promise<boolean>}
  */
 export async function syncReminder(S, interactive = false) {
   const notifications = reminderNotifications(S)
@@ -72,8 +65,6 @@ export async function syncReminder(S, interactive = false) {
 
 export const nativeSink = {
   id: 'native',
-  // The durable copy: ranks above the running Profile and the evictable stores on a `_ts` tie
-  // (ADR 0004).
   rank: 1,
   read: nativeRead,
   async write(state) {

@@ -25,10 +25,8 @@ let root
 
 const routine = () => useStore.getState().S.routines.find(x => x.id === 'r-test-1')
 
-/** The routine editor with the sheet host, so its sheets open as a lifter sees them. */
 const renderEditor = () => act(async () => { root.render(<><RoutineEdit /><Modals /></>) })
 
-/** Taps the routine row that shows this exercise. */
 const openRow = name => fireEvent.click(screen.getByText(name))
 
 beforeEach(() => {

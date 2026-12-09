@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-// The audio context is cached in the module, so each test loads a fresh copy.
 let vibrate, playSetComplete, playTimerWarning, playTimerComplete, playWorkoutComplete
 
 describe('sound and haptics engine', () => {

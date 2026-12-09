@@ -1,0 +1,42 @@
+# Lint ratchets and static guards
+
+Status: Accepted, 2026-12-08. Extends [ADR 0034](./0034-oxlint-and-eslint-with-per-tool-ratchets.md).
+
+## Context
+
+The repository enforces several rules with lint configuration and with small scripts that read the source. Each rule has a reason, and each ratchet only moves one way, so the reasons have to be written down where the next editor will look.
+
+## Decision
+
+**Global bans** (`frontend/.oxlintrc.json`). Each allowed global has one owner file, and every other global stays banned:
+
+- `storage.js` owns `localStorage` and `indexedDB`.
+- `sound.js` owns `AudioContext` and `webkitAudioContext` (including the `window.` forms) and `navigator.vibrate`.
+- `wakelock.js` owns `navigator.wakeLock`.
+- `media-warm.js` owns `fetch`, and it already reads `navigator.serviceWorker`.
+- `lib/format.js` `uid()` is the only `Math.random` call site.
+- `ErrorBoundary.jsx` and `Modals.jsx` own `console`.
+- `useUI.js` calls `Notification` and `navigator.serviceWorker`, and `main.jsx` registers the worker. This is allowlisted until that code moves into `platform/`.
+- The rest of `platform/` owns `Notification` and `navigator.serviceWorker`. The four files above are excluded because their overrides also drop the API that file owns.
+- `lib/` takes the clock as an argument. `uid()` and `todayISO()` own the reads.
+- Tests clear `localStorage` in setup. Tests are skipped by `ignorePatterns`, and the test override stays so a linted test may still clear storage and still bans every other global.
+- The TypeScript plugin's correctness rules are switched off one by one, because oxlint's `categories` are global. The list was generated against oxlint 1.95.0, so regenerate it when oxlint is upgraded. Only the rows named in `CODING_STANDARDS.md` are rules.
+- Override blocks repeat restricted properties, because an override replaces the rule's options.
+- The offline harness drives Chromium from Node. It clears `localStorage` to test the IndexedDB restore, so it is allowed to.
+
+**Ratchets** (`frontend/scripts/check-*.mjs`):
+
+- `check-lint-baseline.mjs` runs two passes: `.oxlintrc.json` lints app code and ignores tests, and `.oxlintrc.tests.json` lints only the test rules and has no type-aware rows. A disable comment is checked for either tool, because oxlint honours `eslint-disable` too.
+- `check-doc-counts.mjs`: when the ratchet reaches 0 the entry is recorded and then removed. A marker inside prose is the one thing `--write` cannot remove, so `--write` drops the manifest entry and names the marker.
+- `check-eslint-selectors.mjs` keeps the file's own order, so a write changes only the entries whose counts changed.
+- `check-test-only-exports.mjs`: a baseline without an `unimported` section has never recorded one. `--write` seeds it once from the tree, and every later `--write` only lowers it.
+- `check-session-names.mjs`: the GLOSSARY term "session" is allowed in code only inside the GLOSSARY terms that contain it (Session progress, Session body weight, Session boundary, Session muscle distribution). Plurals count. Counts may only fall.
+- `docs-paths.js`: an `exists` check knows only the given repo-relative files and their folders, so a doc that points at an ignored or untracked local file fails here as it fails in CI.
+
+**Lifter-facing text** (`src/i18n-lint.test.js`): lifter text goes through `t()` whole. A string built with a template literal or `+` that reads as prose fails, and the fix is one `t()` string with `{0}` placeholders. Attribute text (`aria-label`, `title`, `placeholder`, `alt`) fails too. The guard skips non-text JSX attributes, `t()` arguments, inline style writes and class-list variables. Machine strings with no space (routes, keys, ISO dates, file names) pass.
+
+**Mutation testing** (`frontend/stryker/base.mjs`): scanner tests read source text, and Stryker instruments the text they check, so they fail under mutation. `testFiles` does not support `!` patterns, so the list is filtered in the config. Generated catalogue data, SVG path data, test helpers and startup code are excluded, and `docs.test.js` is excluded because it cannot run under Stryker.
+
+## Consequences
+
+- A new violation fails its check. A fixed one is recorded by lowering the count, so each count only moves down.

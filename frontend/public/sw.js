@@ -27,7 +27,6 @@ self.addEventListener('activate', e => {
   ).then(() => self.clients.claim()))
 })
 
-// Only a real image is stored: a missing local file comes back as the app page (the host's SPA fallback answers every path with index.html), which must not be kept under an image's name.
 const isImage = res => res.ok && /^image\//.test(res.headers?.get?.('content-type') || '')
 async function trim(c) {
   if (typeof c.keys !== 'function') return
@@ -53,7 +52,6 @@ self.addEventListener('fetch', e => {
     e.respondWith(mediaFirst(e.request, CACHE))
   } else {
     e.respondWith(fetch(e.request).then(res => {
-      // Clone here, not inside the .then: by the time caches.open resolves the page has started reading `res`, its body is spent, and a late clone throws so nothing is ever cached.
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)) }
       return res
     }).catch(() => caches.match(e.request).then(hit => hit || caches.match('index.html'))))

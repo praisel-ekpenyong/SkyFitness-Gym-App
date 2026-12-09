@@ -92,3 +92,7 @@ One limit is accepted: the config sheet's suggestion when an exercise is added i
 - When replacing a different exercise into a slot while another slot already holds the chosen exercise, seeding takes an unclaimed Entry outside the other slots' streams (or the default config when none exists, without borrowing another slot's history).
 - In Freestyle (`routineId` null), replacement is likewise slot-aware against the Active workout's Entries, and `Best` overrides weight only for a lone slot so a duplicate slot keeps its own weight or starts from the default config.
 - Adding an exercise in Freestyle still reads Last session's Target as noted above.
+
+## Amendment 2026-12-08 (rep-range and load rules).
+
+The double-progression floor, the same-load rule for rep progress and the progression cue's policy are recorded in [ADR 0049](./0049-domain-formulas-dates-and-progression-rules.md).

@@ -7,7 +7,6 @@ export const GLYPH_GROUPS = [
   { key: 'Recovery',  items: ['stretch', 'moon', 'heart', 'flame', 'bolt'] },
 ]
 
-/** Human-readable names for the picker's icon-only buttons. */
 /** @type {Record<string, string>} */
 export const GLYPH_LABELS = {
   figureStrength: 'Figure strength', arm: 'Arm', abs: 'Abs', legs: 'Legs', pullup: 'Pull-up',
@@ -32,10 +31,9 @@ const LEGACY = {
 }
 
 /**
- * Resolves a stored routine glyph to the icon key the UI renders.
- * @param {string} v - Icon key or legacy emoji; falsy yields the default.
- * @param {string[]} [iconNames=[]] - Supported icon names from the rendering component.
- * @returns {string} Known key unchanged, legacy emoji mapped, otherwise the default glyph; unrecognised emoji retry on the base character first.
+ * @param {string} v
+ * @param {string[]} [iconNames=[]]
+ * @returns {string}
  */
 export function glyphOf(v, iconNames = []) {
   if (!v) return DEFAULT_GLYPH

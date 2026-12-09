@@ -1,11 +1,10 @@
 
-/** McCulloch's masters coefficients, [age, coefficient], interpolated between rows and capped at 80. */
 const MASTERS = [[40, 1.00], [45, 1.06], [50, 1.13], [55, 1.21], [60, 1.30], [65, 1.43], [70, 1.59], [75, 1.79], [80, 2.03]]
 
 /**
- * @param {unknown} value - A stored or restored birth year.
- * @param {number} now - Injected millisecond timestamp; the year it falls in is the latest allowed birth year.
- * @returns {number|null} The year when it is four digits and not in the future, else null (not set).
+ * @param {unknown} value
+ * @param {number} now
+ * @returns {number|null}
  */
 export function cleanBirthYear(value, now) {
   const year = new Date(now).getFullYear()
@@ -13,10 +12,9 @@ export function cleanBirthYear(value, now) {
 }
 
 /**
- * The masters coefficient for a lifter of this birth year at this time.
- * @param {number|null} birthYear - Cleaned birth year, or null.
- * @param {number} now - Injected millisecond timestamp.
- * @returns {number} 1 when no adjustment applies, else the interpolated coefficient.
+ * @param {number|null} birthYear
+ * @param {number} now
+ * @returns {number}
  */
 export function ageCoefficientOf(birthYear, now) {
   if (birthYear == null) return 1

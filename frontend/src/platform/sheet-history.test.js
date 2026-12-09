@@ -3,9 +3,6 @@ import { createSheetHistory } from './sheet-history.js'
 
 const sheet = (id, locked = false) => ({ id, locked })
 
-// The Adapters are the seam: a sheets store that re-enters synchronously on close,
-// a browser history that fires its pop listener on rewind, and a hardware-Back
-// handle installed at attach time that can be fired by the test.
 function harness(initial = [], { deferPops = false } = {}) {
   let sheets = initial
   const sheetListeners = new Set()

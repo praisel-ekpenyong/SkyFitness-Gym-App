@@ -1,5 +1,3 @@
-// Search the catalogue, star a favourite, and create a custom exercise that then shows up in search.
-// Seed: demo (favourites are barbell bench press and barbell full squat).
 export default async ({ page, go, step, state, expect }) => {
   await step('library', () => go('/library'))
   const before = await state('before')

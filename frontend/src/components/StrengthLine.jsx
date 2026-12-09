@@ -2,10 +2,6 @@ import { t } from '../lib/i18n.js'
 import { fmtVol } from '../lib/format.js'
 import { STRENGTH_REASON } from '../lib/strength-level.js'
 
-/**
- * The words for one lift's reading, shared by the Strength levels card row and the exercise detail line.
- * A field is null when that part has nothing to say.
- */
 export function strengthWordsOf(lift, unit) {
   const { everTrained, trainedLately, current, peak, next } = lift
   return {
@@ -18,7 +14,6 @@ export function strengthWordsOf(lift, unit) {
   }
 }
 
-/** One line in a graded lift's exercise detail: the same wording and states as the Strength levels card. */
 export function ExerciseStrengthLine({ reading, unit }) {
   const { reason, trainedLately } = reading
   if (reason === STRENGTH_REASON.sex) return <div className="small muted ex-strength">{t('Set your sex under Settings, Profile to see strength levels.')}</div>

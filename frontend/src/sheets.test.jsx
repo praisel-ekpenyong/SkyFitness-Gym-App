@@ -14,7 +14,6 @@ let container
 let root
 
 const screen = () => within(container)
-// A Recap metric is a row of the shared Row primitive: its label, its figure and any change.
 const rowOf = label => screen().getByText(label).closest('.lrow')
 const typeInto = (field, value) => fireEvent.change(field, { target: { value } })
 const nextTo = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)

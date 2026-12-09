@@ -19,20 +19,17 @@ function nonEmpty(value) {
   return s ? s : undefined
 }
 
-/**
- * @typedef {{
- *   mobile: boolean,
- *   imgBase: string,
- *   gifBase: string,
- *   baseUrl: string,
- *   seedPlan: string | undefined,
- * }} ValidatedEnv
- */
+/** @typedef {{
+  mobile: boolean,
+  imgBase: string,
+  gifBase: string,
+  baseUrl: string,
+  seedPlan: string | undefined,
+}} ValidatedEnv */
 
 /**
- * Normalizes one raw environment object into the validated settings every reader shares.
- * @param {Record<string, unknown>} [raw={}] - Raw key-value map from the build and process environment; defaults to empty.
- * @returns {ValidatedEnv} Validated mobile, media-base, base-URL, and dev seed-plan fields with defaults applied.
+ * @param {Record<string, unknown>} [raw={}]
+ * @returns {ValidatedEnv}
  */
 function validateEnv(raw = {}) {
   const mobile = raw.VITE_MOBILE === '1'

@@ -1,8 +1,3 @@
-/**
- * The Progression stream: one pure reading of a Target's sessions, in the Profile's unit, plus the
- * slot's pre-fill session. Policy lives in `progression.js`; this module only reads and matches.
- * No cache.
- */
 import { catalogueOfProfile } from './catalogue.js'
 import {
   plannedMode, isBodyweight, isPerformed, workSets, doneWorkSets, hasWorkSet,
@@ -22,71 +17,62 @@ import { workoutTimestamp } from './dates.js'
 /** @typedef {import('./types.js').PrescriptionRecord} PrescriptionRecord */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
-/** The floor of a hold, in seconds. */
 export const MIN_TIME_SEC = 5
 
-/**
- * @typedef {{
- *   mode: LoggingMode,
- *   top: number,                  // the Target top: reps (or seconds in time mode) every planned set aims for; 0 when the Target has none
- *   allPlannedLogged: boolean,    // every planned set is present in the Entry's work sets
- *   weight: number | null,
- *   weakest: number,              // the weakest planned work set: fewest reps (or seconds), 0 for an unperformed set
- *   hit: boolean,                 // the Hit: all planned sets logged and every one reached the Target top
- *   held?: number[],
- *   best?: number,
- *   reps?: number[],
- *   firstPerformed?: boolean,
- *   count?: number,
- *   amrap?: number,
- *   date?: string,
- *   target?: Partial<Target> | null,
- *   prescriptionRecord?: PrescriptionRecord | Prescription | null,
- * }} WorkoutReading
- */
+/** @typedef {{
+  mode: LoggingMode,
+  top: number,
+  allPlannedLogged: boolean,
+  weight: number | null,
+  weakest: number,
+  hit: boolean,
+  held?: number[],
+  best?: number,
+  reps?: number[],
+  firstPerformed?: boolean,
+  count?: number,
+  amrap?: number,
+  date?: string,
+  target?: Partial<Target> | null,
+  prescriptionRecord?: PrescriptionRecord | Prescription | null,
+}} WorkoutReading */
 
-/**
- * One slot among a session's or a Routine's Targets, each carrying its exercise id, in order. An
- * exercise can hold several slots, and an Entry has no identity of its own (ADR 0032).
- * @typedef {{ targets: Array<Partial<Target>>, index: number }} Slot
- */
+/** @typedef {{ targets: Array<Partial<Target>>, index: number }} Slot */
 
-/**
- * The one position shape callers pass: the owner's Entries or Targets, the slot's index, and the
- * Target that will occupy a slot not yet inserted (an add, or a replacement's new Target).
- * @typedef {{
- *   entries: Array<Entry | Partial<Target>>,
- *   index: number,
- *   replacement?: Partial<Target> | null,
- * }} Position
- */
+/** @typedef {{
+  entries: Array<Entry | Partial<Target>>,
+  index: number,
+  replacement?: Partial<Target> | null,
+}} Position */
 
-/**
- * One session of a Target's stream. The sets are the slot's performed Work sets and every number is
- * in the Profile's unit (ADR 0031).
- * @typedef {{
- *   date: string,
- *   sets: SetRow[],
- *   target: Partial<Target> | null,
- *   prescriptionRecord: PrescriptionRecord | Prescription | null,
- *   reading: WorkoutReading,
- * }} StreamWorkout
- */
+/** @typedef {{
+  date: string,
+  sets: SetRow[],
+  target: Partial<Target> | null,
+  prescriptionRecord: PrescriptionRecord | Prescription | null,
+  reading: WorkoutReading,
+}} StreamWorkout */
 
 /** @typedef {{ workouts: StreamWorkout[], latest: StreamWorkout | null }} Stream */
 
-/**
- * What a Prescription asks, as a WorkoutReading carries it or `prescribedOf` reads it off an Entry.
- * @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }} Prescribed
- */
+/** @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }} Prescribed */
 
-/** @param {unknown} v @returns {number | null} */
+/**
+ * @param {unknown} v
+ * @returns {number | null}
+ */
 export const positive = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
-/** @param {Partial<Entry> | null | undefined} entry @returns {Prescribed} */
+/**
+ * @param {Partial<Entry> | null | undefined} entry
+ * @returns {Prescribed}
+ */
 export const prescribedOf = entry => ({ prescriptionRecord: entry?.plan ?? null, target: entry?.target })
 
-/** @param {Prescribed} prescribed @returns {number | null} */
+/**
+ * @param {Prescribed} prescribed
+ * @returns {number | null}
+ */
 export function prescribedSeconds(prescribed) {
   const record = prescribed.prescriptionRecord
   if (record && record.kind !== 'first' && record.kind !== 'off' && positive(record.sec)) return positive(record.sec)
@@ -94,9 +80,6 @@ export function prescribedSeconds(prescribed) {
 }
 
 /**
- * The Prescription's rep target for an Entry or a WorkoutReading: the Prescription record's reps,
- * then the top (a WorkoutReading's `top`, else the Target's reps), then the config's reps.
- * The Milestone cue judges against it too, so the two never disagree (ADR 0018).
  * @param {Prescribed} prescribed
  * @param {Partial<Target>} cfg
  * @returns {number}
@@ -105,24 +88,35 @@ export function prescribedReps(prescribed, cfg) {
   return positive(prescribed.prescriptionRecord?.reps) ?? positive(prescribed.top) ?? positive(prescribed.target?.reps) ?? positive(cfg.reps) ?? 0
 }
 
-/** @param {Prescribed} prescribed @param {Partial<Target>} target @param {number} fallbackCount @returns {number} */
+/**
+ * @param {Prescribed} prescribed
+ * @param {Partial<Target>} target
+ * @param {number} fallbackCount
+ * @returns {number}
+ */
 export function plannedSetCount(prescribed, target, fallbackCount) {
   return positive(prescribed.prescriptionRecord?.sets) ?? positive(target.sets) ?? fallbackCount
 }
 
-/** @param {WorkoutReading} reading @param {Partial<Target>} cfg @returns {number} */
+/**
+ * @param {WorkoutReading} reading
+ * @param {Partial<Target>} cfg
+ * @returns {number}
+ */
 export function workoutSeconds(reading, cfg) {
   return prescribedSeconds(reading) ?? positive(cfg.sec) ?? MIN_TIME_SEC
 }
 
-/** @param {WorkoutReading} reading @returns {number} */
+/**
+ * @param {WorkoutReading} reading
+ * @returns {number}
+ */
 export function weakestPerformed(reading) {
   const held = (reading.held || []).filter(v => v > 0)
   return held.length ? Math.min(...held) : 0
 }
 
 /**
- * The reading of a hold session.
  * @param {LoggingMode} mode
  * @param {Partial<Target>} target
  * @param {SetRow[]} plannedSets
@@ -143,7 +137,6 @@ function timeReading(mode, target, plannedSets, performedWeight, allPlannedLogge
 }
 
 /**
- * The reading of a reps or cardio session.
  * @param {LoggingMode} mode
  * @param {Partial<Target>} target
  * @param {SetRow[]} plannedSets
@@ -166,12 +159,11 @@ function repsReading(mode, target, plannedSets, performedWeight, allPlannedLogge
 }
 
 /**
- * Read a logged Entry into a normalized progression reading.
  * @param {Entry | null | undefined} entry
  * @param {Partial<Target> | null | undefined} fallback
  * @param {Workout | ActiveWorkout | null} workout
  * @param {Unit} targetUnit
- * @param {Catalogue} catalogue - The exercises the Entry's id is looked up in.
+ * @param {Catalogue} catalogue
  * @returns {WorkoutReading}
  */
 export function readWorkout(entry, fallback, workout, targetUnit, catalogue) {
@@ -191,7 +183,6 @@ export function readWorkout(entry, fallback, workout, targetUnit, catalogue) {
 }
 
 /**
- * A Prescription record in the Profile unit (ADR 0031); the stored one is never rewritten.
  * @param {PrescriptionRecord | Prescription | null | undefined} record
  * @param {Unit} from
  * @param {Unit} to
@@ -204,7 +195,6 @@ function prescriptionRecordIn(record, from, to) {
 }
 
 /**
- * Whether a reading is in the slot's stream: the same Mode and Target shape (ADR 0011).
  * @param {Pick<WorkoutReading, 'mode' | 'target'>} reading
  * @param {Partial<Target>} cfg
  * @param {LoggingMode} mode
@@ -226,7 +216,10 @@ function inStream(reading, cfg, mode, catalogue) {
   return true
 }
 
-/** @param {Entry | Partial<Target> | null | undefined} entry @returns {Partial<Target>} */
+/**
+ * @param {Entry | Partial<Target> | null | undefined} entry
+ * @returns {Partial<Target>}
+ */
 const targetOfEntry = entry => {
   if (!entry) return {}
   const base = 'target' in entry ? (entry.target || {}) : entry
@@ -234,15 +227,12 @@ const targetOfEntry = entry => {
 }
 
 /**
- * A Workout's Entries, or a Routine's Targets, as the Targets of their slots.
  * @param {Array<Entry | Partial<Target>>} entries
  * @returns {Array<Partial<Target>>}
  */
 const slotTargets = entries => entries.map(targetOfEntry)
 
 /**
- * The Target currently in a slot: the owner's own Entry or Target at the index. Callers that
- * replace the slot supply the replacement separately, so this never reads one.
  * @param {Position | null | undefined} at
  * @returns {Partial<Target> | null}
  */
@@ -253,9 +243,8 @@ function targetAt(at) {
 }
 
 /**
- * Build the slot list the matching reads, from the one position shape.
  * @param {Position | null | undefined} at
- * @param {Partial<Target>} fallback - The only slot's Target when no position is given.
+ * @param {Partial<Target>} fallback
  * @returns {Slot}
  */
 function slotOfPosition(at, fallback) {
@@ -268,11 +257,9 @@ function slotOfPosition(at, fallback) {
 }
 
 /**
- * Pick one slot's Entry among a Workout's Entries of the same stream. Slots take the Entry at
- * their own Target weight first; the rest take, in order, the Entries no slot's weight claims.
  * @param {Array<{ entry: Entry, weight: number }>} logged
- * @param {number[]} wanted - Each slot's Target weight, in slot order.
- * @param {number} mine - The position of the slot being read in `wanted`.
+ * @param {number[]} wanted
+ * @param {number} mine
  * @returns {Entry | undefined}
  */
 function pickForSlot(logged, wanted, mine) {
@@ -290,11 +277,9 @@ function pickForSlot(logged, wanted, mine) {
 }
 
 /**
- * A Workout's Entry as a candidate for the slot with Target `cfg`: its Target weight, and whether it
- * is in that slot's stream (ADR 0011).
  * @param {Entry} entry
  * @param {Workout} workout
- * @param {Partial<Target>} cfg - Carrying its exercise id.
+ * @param {Partial<Target>} cfg
  * @param {Unit} unit
  * @param {Catalogue} catalogue
  * @returns {{ entry: Entry, weight: number, matches: boolean }}
@@ -305,11 +290,14 @@ function candidateOf(entry, workout, cfg, unit, catalogue) {
   return { entry, weight: target?.weight ?? 0, matches: inStream(reading, cfg, plannedMode(cfg, catalogue), catalogue) }
 }
 
-/** @param {Workout} workout @param {string | undefined} exId @returns {Entry[]} */
+/**
+ * @param {Workout} workout
+ * @param {string | undefined} exId
+ * @returns {Entry[]}
+ */
 const entriesOf = (workout, exId) => (workout.entries || []).filter(e => e?.id === exId)
 
 /**
- * The positions of the exercise's slots, the one being read included.
  * @param {string | undefined} exId
  * @param {Slot} slot
  * @returns {number[]}
@@ -317,24 +305,21 @@ const entriesOf = (workout, exId) => (workout.entries || []).filter(e => e?.id =
 const slotsOf = (exId, { targets, index }) => targets.flatMap((target, i) => (i === index || target.id === exId ? [i] : []))
 
 /**
- * Pick the read slot's Entry among those it competes for with the `rivals` slots.
  * @param {Array<{ entry: Entry, weight: number }>} logged
  * @param {Slot} slot
- * @param {number[]} rivals - Slot positions, `slot.index` among them.
+ * @param {number[]} rivals
  * @returns {Entry | undefined}
  */
 const pickAmong = (logged, { targets, index }, rivals) =>
   pickForSlot(logged, rivals.map(i => targets[i].weight ?? 0), rivals.indexOf(index))
 
 /**
- * A Workout read against one slot's stream. Progression and row pre-filling both pick through this.
  * @param {Workout} workout
- * @param {Partial<Target>} cfg - The slot's Target, carrying its exercise id.
- * @param {Slot} slot - Without it, the only one.
+ * @param {Partial<Target>} cfg
+ * @param {Slot} slot
  * @param {Unit} unit
  * @param {Catalogue} catalogue
- * @returns {{ found: boolean, entry: Entry | undefined }} Whether any Entry is in the stream, and
- *   the one this slot takes, if one is left for it.
+ * @returns {{ found: boolean, entry: Entry | undefined }}
  */
 function readStream(workout, cfg, slot, unit, catalogue) {
   const logged = entriesOf(workout, cfg.id).map(e => candidateOf(e, workout, cfg, unit, catalogue)).filter(c => c.matches)
@@ -349,8 +334,6 @@ function readStream(workout, cfg, slot, unit, catalogue) {
 }
 
 /**
- * The Entry a duplicate slot takes from a Workout when its stream was never trained: one in no other
- * slot's stream, by Target weight and then order among the slots that have none there either.
  * @param {Workout} workout
  * @param {string | undefined} exId
  * @param {Slot} slot
@@ -360,7 +343,10 @@ function readStream(workout, cfg, slot, unit, catalogue) {
  */
 function unclaimedEntry(workout, exId, slot, unit, catalogue) {
   const entries = entriesOf(workout, exId)
-  /** @param {Entry} entry @param {number} i */
+  /**
+   * @param {Entry} entry
+   * @param {number} i
+   */
   const inSlot = (entry, i) => candidateOf(entry, workout, slot.targets[i], unit, catalogue).matches
   const slots = slotsOf(exId, slot)
   const others = slots.filter(i => i !== slot.index)
@@ -370,8 +356,6 @@ function unclaimedEntry(workout, exId, slot, unit, catalogue) {
 }
 
 /**
- * The Entry of a Workout that one slot reads (ADR 0011). A Workout with no Entry in the slot's
- * stream yields its first Entry of the exercise, which the stream filter then drops.
  * @param {Workout} workout
  * @param {string | undefined} exId
  * @param {Partial<Target> | null | undefined} cfg
@@ -388,8 +372,6 @@ function entryForSlot(workout, exId, cfg, slot, unit, catalogue) {
 }
 
 /**
- * One Entry read in the Profile's unit, with its Target and Prescription record carried alongside
- * the computed reading (ADR 0031).
  * @param {Entry} entry
  * @param {Workout} workout
  * @param {Partial<Target>} fallback
@@ -408,8 +390,6 @@ function readingOf(entry, workout, fallback, unit, catalogue) {
 }
 
 /**
- * One Workout's session for the slot: its date, the slot's performed Work sets, its Target and
- * Prescription record, and the computed reading — all in the Profile's unit.
  * @param {Workout} workout
  * @param {Entry} entry
  * @param {WorkoutReading} reading
@@ -422,12 +402,11 @@ function streamWorkoutOf(workout, entry, reading, unit) {
 }
 
 /**
- * One session of the stream, with every Set and number in the Profile's unit.
  * @param {string} date
  * @param {SetRow[]} sets
  * @param {WorkoutReading} reading
- * @param {Unit} from - The unit the sets are stamped in.
- * @param {Unit} unit - The Profile's unit.
+ * @param {Unit} from
+ * @param {Unit} unit
  * @returns {StreamWorkout}
  */
 function streamWorkout(date, sets, reading, from, unit) {
@@ -441,10 +420,8 @@ function streamWorkout(date, sets, reading, from, unit) {
 }
 
 /**
- * How one slot picks the past Entries that pre-fill its rows (ADR 0011). A lone slot reads its
- * stream's Entry of a Workout when that holds a performed Work set, else every Entry of the exercise.
  * @param {Partial<Profile>} S
- * @param {Partial<Target>} cfg - The slot's Target, carrying its exercise id.
+ * @param {Partial<Target>} cfg
  * @param {string | null | undefined} routineId
  * @param {Slot} slot
  * @param {Unit} unit
@@ -470,13 +447,20 @@ function prefillEntriesFor(S, cfg, routineId, slot, unit, catalogue) {
     : workout => only(unclaimedEntry(workout, cfg.id, slot, unit, catalogue))
 }
 
-/** @param {Workout} workout @returns {number} */
+/**
+ * @param {Workout} workout
+ * @returns {number}
+ */
 const startOf = workout => {
   const t = workoutTimestamp(workout)
   return Number.isFinite(t) ? t : 0
 }
 
-/** @param {Workout} a @param {Workout | null} b @returns {boolean} */
+/**
+ * @param {Workout} a
+ * @param {Workout | null} b
+ * @returns {boolean}
+ */
 const isLater = (a, b) => {
   if (!b) return true
   const da = String(a.date ?? '')
@@ -486,8 +470,6 @@ const isLater = (a, b) => {
 }
 
 /**
- * One Workout's session from the Entries the slot picks: the first performed Entry's Target and
- * reading, with every picked Entry's performed Work sets, in the Profile's unit.
  * @param {Workout} workout
  * @param {Entry[]} entries
  * @param {Partial<Target>} fallback
@@ -513,9 +495,6 @@ function workoutFromEntries(workout, entries, fallback, unit, catalogue) {
 }
 
 /**
- * Read the Target's sessions for judgement, in the Profile's unit, and the latest session.
- * Judgement reads the whole Training log: a stream is the Target's shape, not a Routine (ADR 0011),
- * so `routineId` is accepted for the shared option shape but does not scope this reading.
  * @param {Partial<Profile>} S
  * @param {{ target: Partial<Target>, routineId?: string | null, at?: Position | null }} options
  * @returns {Stream}
@@ -537,8 +516,6 @@ export function streamOf(S, { target, at }) {
   return { workouts, latest: workouts[workouts.length - 1] ?? null }
 }
 /**
- * The Target a replacement gives its slot: the slot's own Target when it already holds the exercise,
- * else the picked exercise's id alone (ADR 0011).
  * @param {Position} at
  * @param {string} exId
  * @returns {Partial<Target>}
@@ -549,9 +526,6 @@ function replacementTarget(at, exId) {
 }
 
 /**
- * The latest session that gives the slot a performed Work set, or null (ADR 0011). This is the
- * second reading over the Target's sessions: it keeps pre-fill's documented divergence from
- * judgement, scoping a duplicate slot to its own stream and a Routine to its own history.
  * @param {Partial<Profile>} S
  * @param {{ target: Partial<Target>, routineId?: string | null, at?: Position | null }} options
  * @returns {StreamWorkout | null}
@@ -577,10 +551,6 @@ export function prefillOf(S, { target, routineId, at }) {
 }
 
 /**
- * The session a replacement seeds from (ADR 0011): the latest session that gives the replacing
- * exercise a performed Work set, read through the slot it will occupy. A slot that already holds
- * the exercise keeps its own Target and stream; a different exercise reads a performed Entry
- * outside the other slots' streams rather than their history. Returns null when no session qualifies.
  * @param {Partial<Profile>} S
  * @param {{ exId: string, routineId?: string | null, at: Position | null | undefined }} options
  * @returns {StreamWorkout | null}

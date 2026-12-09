@@ -27,10 +27,8 @@ import { dayOverrideSheet } from './schedule.jsx'
 /** @typedef {import('../lib/types.js').Workout} Workout */
 
 /**
- * Completed-workout detail sheet body with per-exercise set labels and delete.
- *
- * @param {Workout} w - Completed workout entity from `S.workouts`.
- * @param {Function} close - Sheet closer.
+ * @param {Workout} w
+ * @param {Function} close
  */
 export function WorkoutDetail({ w, close }) {
   const st = useStore(s => s.S)
@@ -203,7 +201,6 @@ export function Calendar({ start, close }) {
     </>
   )
 }
-/** Opens the monthly calendar sheet starting at the given date. */
 export const calendarSheet = start => useUI.getState().openSheet(close => <Calendar start={start} close={close} />)
 
 export function RecapSheet({ start, close }) {
@@ -304,11 +301,7 @@ export function RecapSheet({ start, close }) {
     </>
   )
 }
-/**
- * Opens the monthly recap sheet.
- *
- * @param {string} start Any date in the month to show.
- */
+/** @param {string} start */
 export const recapSheet = (start) => useUI.getState().openSheet(close => <RecapSheet start={start} close={close} />)
 
 export function WorkoutRow({ w, onClick }) {

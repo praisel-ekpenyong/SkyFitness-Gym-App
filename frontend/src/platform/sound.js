@@ -14,12 +14,11 @@ function getAudioContext() {
 }
 
 /**
- * Plays one short sine cue through the shared audio context.
- * @param {boolean} enabled - When falsy nothing plays and no context is created.
- * @param {number} freq - Tone frequency in hertz; missing reads as 880.
- * @param {number} dur - Audible length in seconds; missing reads as 0.18 with a short release tail.
- * @param {number} when - Delay in seconds after now; missing plays immediately.
- * @returns {void} Nothing; failures stay silent so a missed cue never breaks a set.
+ * @param {boolean} enabled
+ * @param {number} freq
+ * @param {number} dur
+ * @param {number} when
+ * @returns {void}
  */
 function beep(enabled, freq, dur, when) {
   if (!enabled) return
@@ -42,9 +41,8 @@ function beep(enabled, freq, dur, when) {
 }
 
 /**
- * Fires a haptic cue where the device supports it.
- * @param {number|number[]} p - Pattern in milliseconds passed straight to the device vibrator.
- * @returns {void} Nothing; missing support or failures stay silent.
+ * @param {number|number[]} p
+ * @returns {void}
  */
 export function vibrate(p) {
   try {

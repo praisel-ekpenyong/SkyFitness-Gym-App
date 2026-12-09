@@ -23,3 +23,7 @@ One deep Module owns sheet-versus-history state and effects behind a single Inte
 - A locked sheet consumes the Back press without closing; the hardware Adapter must not treat that as a cue to arm exit.
 - 2026-11-27: `platform/back.js` also executes one `history.back()` when a hardware press was not consumed, so app-history traversal is unchanged. That is an effect, not a sheet-versus-history decision, which stays in the Module.
 - 2026-12-07: Closing a sheet rewinds browser history asynchronously (`history.go(-count)`), so a route change pushed immediately after `close()` is popped right back off when that `popstate` lands. `createSheetHistory(host)` now also accepts a required fourth Adapter, `nav` (`{ install(gate) }`), which gates `platform/nav.js` route changes through the Module. While a programmatic rewind is pending, the gate queues `nav()` calls in order and flushes them once the rewind `popstate` is absorbed, on `dispose()`, or after a fallback timeout (`REWIND_WAIT_MS`) that clears the pending rewind so future navigations and Back presses are never stuck.
+
+## Amendment 2026-12-08 (interpreter).
+
+The transitions, the interpreter, the nav gate and the Capacitor Back listener are in [ADR 0042](./0042-sheet-history-decisions-behind-one-interpreter.md).

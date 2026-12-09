@@ -2,13 +2,9 @@
 import { describe, expect, it } from 'vitest'
 import { createHardwareBackAdapter } from './back.js'
 
-// Two seconds to confirm exit; the tests sit well either side of it rather than on the boundary value.
 const INSIDE_WINDOW = 500
 const PAST_WINDOW = 10_000
 
-// The Adapter's seam is install(handle): it wires one native listener and hands the
-// Module's handle the press. Everything it does is observed through the injected
-// history/exit/toast edges — never through a decision word.
 function harness({ consumed = false } = {}) {
   let state = { consumed }
   let now = 1000

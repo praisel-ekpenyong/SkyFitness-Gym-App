@@ -15,15 +15,13 @@ import { cappedEpley1RM } from './onerm.js'
 /** @typedef {import('./types.js').CustomExercise} CustomExercise */
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
-/**
- * @typedef {{
- *   bodyweightKg?: number | null,
- *   bodyweight?: number | null,
- *   bodyweightUnit?: Unit,
- *   unit?: Unit,
- *   profileUnit?: Unit,
- * }} RecoveryOpts
- */
+/** @typedef {{
+  bodyweightKg?: number | null,
+  bodyweight?: number | null,
+  bodyweightUnit?: Unit,
+  unit?: Unit,
+  profileUnit?: Unit,
+}} RecoveryOpts */
 /** @typedef {{ slug: string, timestamp: number, stimulus: number }} FatigueEvent */
 
 export const FATIGUE_REF_VOLUME = 2000
@@ -70,11 +68,9 @@ const FATIGUE_STATES = Object.freeze({
 })
 
 /**
- * Return exponential decay expressed as a fraction of one half-life.
- *
- * @param {number} ageMs Elapsed age of the stimulus in milliseconds.
- * @param {number} halfLifeMs Duration of one half-life in milliseconds.
- * @returns {number} Remaining fraction, using the exact `0.5 ** (age / halfLife)` formula.
+ * @param {number} ageMs
+ * @param {number} halfLifeMs
+ * @returns {number}
  */
 export function halfLifeDecay(ageMs, halfLifeMs) {
   return 0.5 ** (ageMs / halfLifeMs)
@@ -90,14 +86,20 @@ function emptyMuscleMap(value) {
   return Object.fromEntries(MUSCLES.map(slug => [slug, value]))
 }
 
-/** @param {unknown} value @returns {number | null} */
+/**
+ * @param {unknown} value
+ * @returns {number | null}
+ */
 function numeric(value) {
   if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null
   const n = Number(value)
   return Number.isFinite(n) ? n : null
 }
 
-/** @param {...unknown} records @returns {string} */
+/**
+ * @param {...unknown} records
+ * @returns {string}
+ */
 function unitOf(...records) {
   for (const record of records) {
     if (!record || typeof record !== 'object') continue
@@ -109,7 +111,11 @@ function unitOf(...records) {
   return 'kg'
 }
 
-/** @param {unknown} value @param {string} [unit] @returns {number} */
+/**
+ * @param {unknown} value
+ * @param {string} [unit]
+ * @returns {number}
+ */
 function kgOf(value, unit) {
   const n = numeric(value)
   if (n === null) return 0
@@ -141,7 +147,10 @@ function bodyweightKgFor(workout, opts = {}, stampedLoadUnit) {
   return BODYWEIGHT_REF_LOAD
 }
 
-/** @param {Entry | null | undefined} entry @returns {boolean | null} */
+/**
+ * @param {Entry | null | undefined} entry
+ * @returns {boolean | null}
+ */
 function bodyweightTarget(entry) {
   const target = entry?.target
   if (target && Object.prototype.hasOwnProperty.call(target, 'bodyweight')) return !!target.bodyweight
@@ -151,7 +160,10 @@ function bodyweightTarget(entry) {
   return null
 }
 
-/** @param {...unknown} records @returns {boolean} */
+/**
+ * @param {...unknown} records
+ * @returns {boolean}
+ */
 function hasUnitStamp(...records) {
   return records.some(record => {
     if (!record || typeof record !== 'object') return false
@@ -161,7 +173,11 @@ function hasUnitStamp(...records) {
   })
 }
 
-/** @param {unknown} obj @param {string} key @returns {boolean} */
+/**
+ * @param {unknown} obj
+ * @param {string} key
+ * @returns {boolean}
+ */
 function hasNumericField(obj, key) {
   return !!obj && typeof obj === 'object' && numeric(/** @type {Record<string, unknown>} */ (obj)[key]) !== null
 }
@@ -242,7 +258,6 @@ function setTonnage(ex, catalogue, entry, set, workout, oneRm, opts = {}) {
   if (isCardio(ex)) {
     return Math.max(set.min || 0, (set.sec || 0) / 60) * CARDIO_TONNAGE_PER_MIN
   }
-  // Not set-row's loggedMode: that reads a Set with both `sec` and `r` as timed, but recovery has always scored it as reps.
   if (set.sec != null && set.r == null) {
     return (set.sec / 60) * CARDIO_TONNAGE_PER_MIN
   }
@@ -330,7 +345,6 @@ function fatigueValue(events, now) {
 }
 
 /**
- * Per-muscle accumulated fatigue score in `[0, 1)`.
  * @param {Workout[]} workouts
  * @param {number} now
  * @param {Catalogue} catalogue
@@ -347,7 +361,6 @@ export function fatigueOf(workouts, now, catalogue, opts = {}) {
 }
 
 /**
- * Per-muscle retained strength fraction in `[0.5, 1]`.
  * @param {Workout[]} workouts
  * @param {number} now
  * @param {Catalogue} catalogue

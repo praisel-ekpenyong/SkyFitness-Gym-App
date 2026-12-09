@@ -13,15 +13,9 @@ import { confirmSheet } from './confirm.jsx'
 
 const W_LO = 1
 const W_STEP = 0.1
-/** Ceiling of a weigh-in or target weight, for the given unit. */
 const wHi = unit => (unit === 'lb' ? 660 : 300)
-/** A weight to the tenth, held inside the range for the unit. */
 const clampW = (x, unit) => Math.max(W_LO, Math.min(wHi(unit), round1(x || 0)))
 
-/**
- * A typeable weight with a step key either side. A typed figure is held to the range when the
- * field is left; the sheets clamp again on save, so a press of Save without leaving it is held too.
- */
 function WeightInput({ value, setValue, unit, label }) {
   const by = dir => setValue(clampW((Number(value) || 0) + dir * W_STEP, unit))
   return (
@@ -105,11 +99,7 @@ function WeighInSheet({ required, onDone, close }) {
   )
 }
 
-/**
- * Opens the body-weight sheet; saving logs today's weigh-in.
- *
- * @param {{ required?: boolean, onDone?: (w: number | null) => void }} [opts] Sheet options.
- */
+/** @param {{ required?: boolean, onDone?: (w: number | null) => void }} [opts] */
 export function weighInSheet(opts = {}) {
   const h = useUI.getState().openSheet(close => <WeighInSheet {...opts} close={close} />, { locked: !!opts.required })
   return h
@@ -154,5 +144,4 @@ function GoalSheet({ close }) {
   )
 }
 
-/** Opens the target-weight sheet. */
 export const goalSheet = () => useUI.getState().openSheet(close => <GoalSheet close={close} />)

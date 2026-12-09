@@ -125,8 +125,10 @@ function createProgress(total) {
   }
 }
 
-/** Read a CSV/XML export, then show what it would do. */
-/** @param {File} file @param {() => void} [onDone] */
+/**
+ * @param {File} file
+ * @param {() => void} [onDone]
+ */
 export async function importFromApp(file, onDone) {
   const controller = new AbortController()
   const progress = createProgress(file.size || 0)

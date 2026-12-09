@@ -7,9 +7,6 @@ import { readProspectivePrescription } from './prospective-prescription.js'
 import { sanitizeUnit } from './units.js'
 
 /**
- * Drive the Milestone cue through its one public seam: build the Prospective Prescription reading
- * from the Entry and Profile, then ask the cue for a set. Callers that already supply a reading
- * (the differential seam tests) and invalid-input cases keep their original arguments.
  * @param {any} entry
  * @param {number} setIdx
  * @param {Record<string, any>} [context]
@@ -33,8 +30,6 @@ const cue = (entry, setIdx, context = {}) => {
 }
 
 /**
- * Drive the Progression summary through its one public seam: build the reading from a real Active
- * workout and the Profile, then ask the summary about the Entry. No stand-in Workout is built here.
  * @param {any} entry
  * @param {Record<string, any>} [state]
  */
@@ -865,7 +860,6 @@ describe('evaluateSetMilestone', () => {
   })
 
   describe('Judging against the Prescription\'s rep target', () => {
-    /** A bodyweight rep climb whose Prescription moved past the frozen Target. */
     const climb = (/** @type {'linear' | 'double' | 'greyskull'} */ policy, /** @type {number} */ reps) => ({
       id: 'push-up',
       target: { id: 'push-up', mode: 'reps', reps: 8, weight: 0, prog: policy, sets: 3 },
@@ -935,7 +929,6 @@ describe('evaluateSetMilestone', () => {
       const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [prior] }).items[0]
       const bare = { unit: 'kg', workouts: [] }
 
-      // Without the seam there is no prior session to progress against.
       expect(cue(entry, 0, { state: bare })).toBeNull()
       expect(cue(entry, 0, { state: bare, reading }).label).toBe('Rep progress (+1)')
     })

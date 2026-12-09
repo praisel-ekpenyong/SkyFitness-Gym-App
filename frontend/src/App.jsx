@@ -36,7 +36,6 @@ function applyPrefs(theme, accent) {
   if (meta) meta.content = de.dataset.theme === 'light' ? '#f3f3f0' : '#0a0a09'
 }
 
-// Kept out of Shell: the React Compiler cannot compile a dynamic import().
 const warmExerciseArt = () => import('./platform/media-warm.js')
   .then(m => {
     const { S } = useStore.getState()

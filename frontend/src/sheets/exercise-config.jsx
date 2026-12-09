@@ -44,7 +44,6 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
   </>
 }
 
-/** The exercise's Rest duration: Default follows the Profile's, as Settings sets it. */
 function RestRow({ c, setC, profileRest }) {
   const own = ownRest(c)
   const choices = own == null || REST_CHOICES.includes(own) ? REST_CHOICES : [...REST_CHOICES, own].sort((a, b) => a - b)
@@ -152,19 +151,17 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
   </>
 }
 /**
- * Options for `exConfigSheet`.
  * @typedef {Object} ExConfigOptions
- * @property {Target} [existing] - The Routine Entry being edited; omit for a new one.
- * @property {Function} [onSave] - Called with the chosen configuration.
- * @property {Function} [onDelete] - Shows a Remove action when given.
- * @property {Routine} [routine] - The Routine the Entry belongs to, for its progression policy.
- * @property {Partial<Target>} [initial] - Seed values for a new Entry.
- * @property {Function} [onReplace] - Shows a Replace action when given.
- * @property {string} [actionLabel] - Overrides the save button's label.
+ * @property {Target} [existing]
+ * @property {Function} [onSave]
+ * @property {Function} [onDelete]
+ * @property {Routine} [routine]
+ * @property {Partial<Target>} [initial]
+ * @property {Function} [onReplace]
+ * @property {string} [actionLabel]
  */
 /**
- * Opens the exercise configuration sheet.
- * @param {CustomExercise} ex - The exercise being configured.
+ * @param {CustomExercise} ex
  * @param {ExConfigOptions} [options]
  */
 export const exConfigSheet = (ex, { existing, onSave, onDelete, routine, initial, onReplace, actionLabel } = {}) => useUI.getState().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} onReplace={onReplace} actionLabel={actionLabel} close={close} />)
