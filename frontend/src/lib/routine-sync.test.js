@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { diffRoutineWithWorkout, syncRoutineFromWorkout } from './routine-sync.js'
+import { diffRoutineWithWorkout, syncRoutineFromWorkout, toTitleCase } from './routine-sync.js'
 
 describe('diffRoutineWithWorkout', () => {
   const ex1 = { id: '0025', name: 'Barbell Bench Press', sets: 3, reps: 8, weight: 60, mode: 'reps' }
@@ -497,5 +497,154 @@ describe('diffRoutineWithWorkout', () => {
       expect(syncRoutineFromWorkout(S, 'r1', diffRoutineWithWorkout(routine, session).syncedEx)).toBe(true)
       expect(S.routines[0].ex[0]).toMatchObject({ id: ex3.id, rest: 90 })
     })
+  })
+})
+
+describe('diffRoutineWithWorkout: which changes are reported', () => {
+  const rowOf = (id, extra = {}) => ({ id, sets: 3, reps: 8, weight: 20, mode: 'reps', ...extra })
+  const entryOf = (id, done = 3, extra = {}) => ({
+    id,
+    target: rowOf(id),
+    sets: Array.from({ length: done }, () => ({ weight: 20, r: 8, done: true, phase: 'work' })),
+    ...extra,
+  })
+  const diff = (ex, entries) => diffRoutineWithWorkout({ id: 'r1', ex }, { id: 's1', routineId: 'r1', entries })
+
+  it('reports only the removal when a middle exercise is dropped', () => {
+    const res = diff([rowOf('A'), rowOf('B'), rowOf('C')], [entryOf('A'), entryOf('C')])
+    expect(res.changes).toEqual([{ kind: 'removed', ids: ['B'] }])
+  })
+
+  it('reports only the addition when an exercise is inserted in the middle', () => {
+    const res = diff([rowOf('A'), rowOf('C')], [entryOf('A'), entryOf('B'), entryOf('C')])
+    expect(res.changes).toEqual([{ kind: 'added', ids: ['B'] }])
+  })
+
+  it('pairs each stretch of dropped and new exercises between kept ones, when the counts differ', () => {
+    const res = diff(
+      [rowOf('R1'), rowOf('R2'), rowOf('A'), rowOf('R3')],
+      [entryOf('W1'), entryOf('A'), entryOf('W2')],
+    )
+    expect(res.changes).toEqual([
+      { kind: 'replaced', ids: ['R1', 'W1'] },
+      { kind: 'replaced', ids: ['R3', 'W2'] },
+      { kind: 'removed', ids: ['R2'] },
+    ])
+  })
+
+  it('pairs new exercises with dropped ones in the stretch they sit in', () => {
+    const res = diff(
+      [rowOf('R1'), rowOf('A'), rowOf('R2')],
+      [entryOf('W1'), entryOf('W2'), entryOf('A'), entryOf('W3')],
+    )
+    expect(res.changes).toEqual([
+      { kind: 'replaced', ids: ['R1', 'W1'] },
+      { kind: 'replaced', ids: ['R2', 'W3'] },
+      { kind: 'added', ids: ['W2'] },
+    ])
+  })
+
+  it('replaces one for one only where a dropped exercise and a new one share a place', () => {
+    const res = diff([rowOf('R'), rowOf('A'), rowOf('B')], [entryOf('A'), entryOf('B'), entryOf('W')])
+    expect(res.changes).toEqual([
+      { kind: 'added', ids: ['W'] },
+      { kind: 'removed', ids: ['R'] },
+    ])
+  })
+
+  it('compares a repeated exercise with the slot it kept, not the first slot of that exercise', () => {
+    const res = diff(
+      [rowOf('X', { sets: 3 }), rowOf('Y'), rowOf('X', { sets: 5 })],
+      [entryOf('Y'), entryOf('W'), entryOf('X', 5)],
+    )
+    expect(res.changes.filter(c => c.kind === 'sets')).toEqual([])
+  })
+
+  it('compares two repeats of an exercise with their own slots when each slot is taken once', () => {
+    const res = diff(
+      [rowOf('A'), rowOf('X', { sets: 3 }), rowOf('X', { sets: 5 })],
+      [entryOf('X', 3), entryOf('X', 5), entryOf('A')],
+    )
+    expect(res.changes.filter(c => c.kind === 'sets')).toEqual([])
+  })
+
+  it('compares repeats by slot when the counts differ', () => {
+    const res = diff(
+      [rowOf('X', { sets: 3 }), rowOf('X', { sets: 5 }), rowOf('Z')],
+      [entryOf('X', 3), entryOf('X', 4)],
+    )
+    expect(res.changes.filter(c => c.kind === 'sets')).toEqual([{ kind: 'sets', ids: ['X'], from: 5, to: 4 }])
+  })
+})
+
+describe('diffRoutineWithWorkout: a workout from another routine', () => {
+  const routine = { id: 'r1', name: 'Push', ex: [{ id: 'A', sets: 3 }, { id: 'B', sets: 4 }] }
+
+  it('reports no diff and hands back a copy of the routine as it is', () => {
+    const res = diffRoutineWithWorkout(routine, {
+      id: 's1',
+      routineId: 'r-other',
+      entries: [{ id: 'Z', target: { id: 'Z' }, sets: [{ weight: 1, r: 1, done: true, phase: 'work' }] }],
+    })
+    expect(res.hasDiff).toBe(false)
+    expect(res.changes).toEqual([])
+    expect(res.syncedEx).toEqual(routine.ex)
+    expect(res.syncedEx).not.toBe(routine.ex)
+  })
+})
+
+describe('diffRoutineWithWorkout: what a projected row carries', () => {
+  const routine = { id: 'r1', ex: [{ id: 'A', sets: 3, group: 'old', notes: 'old note' }] }
+  const run = entry => diffRoutineWithWorkout(routine, { id: 's1', routineId: 'r1', entries: [entry] })
+
+  it('carries neither a group nor a note the workout entry dropped, even if its target had them', () => {
+    const entry = { id: 'A', target: { id: 'A', sets: 3, group: 'old', notes: 'old note' }, sets: [] }
+    expect(run(entry).syncedEx).toStrictEqual([{ id: 'A', sets: 3 }])
+  })
+
+  it('drops a lone superset tag from the projected rows', () => {
+    const second = { id: 'B', target: { id: 'B', sets: 3 }, sets: [] }
+    const entry = { id: 'A', group: 'g1', target: { id: 'A', sets: 3 }, sets: [] }
+    const res = diffRoutineWithWorkout(
+      { id: 'r1', ex: [{ id: 'A', sets: 3 }, { id: 'B', sets: 3 }] },
+      { id: 's1', routineId: 'r1', entries: [entry, second] },
+    )
+    expect(res.syncedEx.map(e => e.group)).toEqual([undefined, undefined])
+  })
+})
+
+describe('syncRoutineFromWorkout: row ids', () => {
+  const sync = syncedEx => {
+    const S = { routines: [{ id: 'r1', ex: [] }] }
+    expect(syncRoutineFromWorkout(S, 'r1', syncedEx)).toBe(true)
+    return S.routines[0].ex
+  }
+
+  it('keeps a row id it has, and gives a fresh one to a row without a usable id', () => {
+    const [kept, none, empty, numeric] = sync([
+      { id: 'A', rowId: 'row-1' },
+      { id: 'B' },
+      { id: 'C', rowId: '' },
+      { id: 'D', rowId: 7 },
+    ])
+    expect(kept.rowId).toBe('row-1')
+    for (const row of [none, empty, numeric]) {
+      expect(row.rowId).toEqual(expect.any(String))
+      expect(row.rowId).not.toBe('')
+    }
+    expect(new Set([none.rowId, empty.rowId, numeric.rowId]).size).toBe(3)
+  })
+})
+
+describe('toTitleCase', () => {
+  it('capitalises each word and leaves the rest of it alone', () => {
+    expect(toTitleCase('barbell bench press')).toBe('Barbell Bench Press')
+    expect(toTitleCase('EZ-bar curl')).toBe('EZ-bar Curl')
+    expect(toTitleCase('a  b')).toBe('A  B')
+  })
+
+  it('gives an empty string for nothing', () => {
+    expect(toTitleCase('')).toBe('')
+    expect(toTitleCase(undefined)).toBe('')
   })
 })
