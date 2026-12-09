@@ -51,7 +51,7 @@
   --fs-meta:    13px;
   --fs-small:   14px;
   --fs-body:    15px;
-  --fs-field:   16px;   /* form fields (iOS zooms the page below 16px) and the root */
+  --fs-field:   16px;
   --fs-lead:    18px;
   --fs-figure:  22px;
   --fs-heading: 28px;

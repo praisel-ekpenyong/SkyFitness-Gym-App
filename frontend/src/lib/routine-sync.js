@@ -12,9 +12,6 @@ import { uid } from './format.js'
 /** @typedef {import('./types.js').Workout} Workout */
 
 /**
- * One difference between a Routine and the Workout that came from it, as data: the UI turns
- * each kind into a label. `ids` are the exercise ids involved, in display order (`replaced` is
- * old then new). `from` and `to` are the planned and performed set counts of a `sets` change.
  * @typedef {Object} SyncChange
  * @property {'replaced' | 'reordered' | 'superset' | 'unlinkedSuperset' | 'added' | 'removed' | 'sets' | 'noteUpdated' | 'noteRemoved'} kind
  * @property {string[]} ids
@@ -22,7 +19,10 @@ import { uid } from './format.js'
  * @property {number} [to]
  */
 
-/** @param {string | undefined} str @returns {string} */
+/**
+ * @param {string | undefined} str
+ * @returns {string}
+ */
 export function toTitleCase(str) {
   if (!str) return ''
   return String(str)
@@ -32,7 +32,6 @@ export function toTitleCase(str) {
 }
 
 /**
- * Detect replacements, additions, removals, and reorderings between a Routine and an ActiveWorkout.
  * @param {Target[]} routineExercises
  * @param {Entry[]} workoutEntries
  */
@@ -57,7 +56,10 @@ export function detectStructuralChanges(routineExercises, workoutEntries) {
   const matchedRemoved = new Set()
   const matchedAdded = new Set()
 
-  /** @param {string[]} rSlice @param {string[]} wSlice */
+  /**
+   * @param {string[]} rSlice
+   * @param {string[]} wSlice
+   */
   function pairSegments(rSlice, wSlice) {
     const rSeg = rSlice.filter(id => trulyRemoved.includes(id) && !matchedRemoved.has(id))
     const wSeg = wSlice.filter(id => trulyAdded.includes(id) && !matchedAdded.has(id))
@@ -115,7 +117,6 @@ export function detectStructuralChanges(routineExercises, workoutEntries) {
 }
 
 /**
- * Detect superset pairings added or unlinked between a Routine and an ActiveWorkout.
  * @param {Target[]} routineExercises
  * @param {Target[]} syncedExercises
  * @param {Array<{ from: string, to: string }>} replacements
@@ -158,9 +159,6 @@ export function detectSupersetChanges(
 }
 
 /**
- * Match each workout entry to its original routine slot. An added or replacing exercise is in no
- * slot, so it is left out. An entry stays in its own position when that slot holds the same
- * exercise; otherwise it takes the first slot of that exercise not yet taken.
  * @param {Target[]} routineExercises
  * @param {Entry[]} workoutEntries
  * @returns {Array<{ orig: Target, entry: Entry }>}
@@ -186,7 +184,6 @@ function matchedRoutineEntries(routineExercises, workoutEntries) {
 }
 
 /**
- * Compute the Routine sync diff and projected `ex` list from an ActiveWorkout.
  * @param {Routine | null | undefined} routine
  * @param {ActiveWorkout | Workout | null | undefined} activeWorkout
  * @returns {{ hasDiff: boolean, changes: SyncChange[], syncedEx: Target[] }}
@@ -297,7 +294,6 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
 }
 
 /**
- * Replace `routine.ex` with `syncedEx`.
  * @param {Profile} S
  * @param {string} routineId
  * @param {Target[]} syncedEx

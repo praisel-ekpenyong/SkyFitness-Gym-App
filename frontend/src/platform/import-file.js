@@ -9,8 +9,6 @@ const throwIfAborted = signal => {
 }
 
 /**
- * Read a selected file incrementally and return its complete parsed-import result.
- * Apple Health XML is parsed as it arrives; CSV text keeps its existing parser path.
  * @param {File} file
  * @param {import('../lib/catalogue.js').Catalogue} catalogue
  * @param {{ unit?: import('../lib/types.js').Unit, signal?: AbortSignal, onProgress?: (progress: { loaded: number, total: number }) => void }} [options]

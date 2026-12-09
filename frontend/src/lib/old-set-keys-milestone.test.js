@@ -2,20 +2,14 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { admit } from './profile/admit.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 
-/**
- * #372 renamed set-row keys `reps` → `r` and `seconds` → `sec` in the schema 1 → 2 step and removed the
- * progression code that read the old keys. A Milestone cue built from an old Profile must read the same
- * as the one built from the same Profile written with the new keys.
- */
-
-/** Rename the set-row keys the way a version-1 Profile stored them. @param {any} set */
+/** @param {any} set */
 const oldKeys = set => {
   const { r, sec, ...rest } = set
   return { ...rest, ...(r !== undefined ? { reps: r } : {}), ...(sec !== undefined ? { seconds: sec } : {}) }
 }
 
 /**
- * @param {boolean} old - Write the sets with the version-1 keys.
+ * @param {boolean} old
  * @param {Array<{ id: string, target: Record<string, any>, prior: any[], today: any[] }>} lifts
  */
 function profileOf(old, lifts) {
@@ -76,9 +70,7 @@ describe('Milestone cues from old reps/seconds sets', () => {
   })
 
   it('does so with real cues, not a pair of nulls', () => {
-    // Linear: the last planned Set unlocks the next load.
     expect(fromOld[0][1]).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
-    // Double progression reads its reps from the renamed key; add-time reads its seconds.
     expect(fromOld[1][0]).toMatchObject({ kind: 'hit', label: '12/12 reps · On track' })
     expect(fromOld[1][1]).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
     expect(fromOld[2][0]).toMatchObject({ label: '50s hold' })

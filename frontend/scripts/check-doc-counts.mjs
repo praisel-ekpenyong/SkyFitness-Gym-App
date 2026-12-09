@@ -110,8 +110,6 @@ for (const doc of DOCS) {
       const expected = expectedOf(source, key, data)
       if (expected === null) {
         if (Object.hasOwn(recorded, id)) {
-          // Recorded before, gone now: the ratchet reached 0. A marker sits inside prose, so it is the
-          // one thing --write cannot remove for you; it drops the manifest entry and names the marker.
           if (write) (retired[doc] ??= new Set()).add(id)
           problems.push(`${doc}:${i + 1}: ${key} reached 0 in ${source}; delete this marker and reword the sentence${write ? ' (its entry in doc-counts.json is removed)' : ''}`)
         } else problems.push(`${doc}:${i + 1}: ${key} has no recorded count in ${source}`)

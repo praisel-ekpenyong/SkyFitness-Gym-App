@@ -73,8 +73,6 @@ describe('shoulder heads at the muscle lookup', () => {
 
 describe('shoulder heads in the muscle filter', () => {
   it('offers the three heads but no plain Shoulders chip to a custom exercise', () => {
-    // The visible Shoulders-before-heads chip order is asserted with literal labels in the
-    // Library and picker tests; here only the picker's head-only contract is checked.
     expect(PICKABLE_MUSCLES).toEqual(expect.arrayContaining(['front-delts', 'side-delts', 'rear-delts']))
     expect(PICKABLE_MUSCLES).not.toContain('shoulders')
   })

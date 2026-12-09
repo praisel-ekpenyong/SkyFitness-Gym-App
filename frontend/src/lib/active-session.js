@@ -33,7 +33,6 @@ function seedSets(S, cfg, routineId, prescription, at) {
 }
 
 /**
- * Create a new ActiveWorkout from a Routine (or Freestyle when `routineId` is null).
  * @param {Profile} S
  * @param {string | null | undefined} routineId
  * @param {number | null | undefined} bw
@@ -81,17 +80,14 @@ export function setActiveIndex(S, idx) {
   liveActive(S).cur = idx
 }
 
-/**
- * @param {Profile} S
- */
+/** @param {Profile} S */
 export function discardActiveWorkout(S) {
   S.active = null
 }
 
 /**
- * The position a new Entry takes in the Active workout: at `index`, else at the end.
  * @param {Profile} S
- * @param {Partial<Target>} target - The Target that will occupy the slot.
+ * @param {Partial<Target>} target
  * @param {number} [index]
  * @returns {import('./progression-stream.js').Position}
  */
@@ -101,11 +97,10 @@ function activeSlot(S, target, index) {
 }
 
 /**
- * Build a fresh ActiveWorkout Entry for `exId`.
  * @param {Profile} S
  * @param {string} exId
  * @param {Partial<Target>} [targetCfg={}]
- * @param {number} [index] - The position the Entry takes; at the end by default.
+ * @param {number} [index]
  * @returns {Entry}
  */
 export function buildActiveEntry(S, exId, targetCfg = {}, index) {

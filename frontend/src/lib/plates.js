@@ -55,26 +55,23 @@ export function platesFor(total, unit = 'kg') {
 }
 
 /**
- * Colour name for one plate; change plates with no colour of their own read as steel.
- * @param {number} plate - Plate weight in `unit`.
- * @param {Unit | string} [unit='kg'] - Profile weight unit.
- * @returns {string} 'red' | 'blue' | 'yellow' | 'green' | 'white' | 'steel'.
+ * @param {number} plate
+ * @param {Unit | string} [unit='kg']
+ * @returns {string}
  */
 export const plateTone = (plate, unit = 'kg') => TONES[unitOf(unit)][plate] || 'steel'
 
 /**
- * Visual size tier for one plate.
- * @param {number} plate - Plate weight in `unit`.
- * @param {Unit | string} [unit='kg'] - Profile weight unit.
+ * @param {number} plate
+ * @param {Unit | string} [unit='kg']
  * @returns {PlateSize}
  */
 export const plateSize = (plate, unit = 'kg') => SIZES[unitOf(unit)][plate] || 'change'
 
 /**
- * The same reading in words, for the caption and for screen readers.
- * @param {{bar: number, perSide: number[], remainder: number, belowBar: boolean}} load - From platesFor.
- * @param {Unit | string} [unit='kg'] - Profile weight unit.
- * @returns {string} A sentence naming the bar, the plates per side and anything left over.
+ * @param {{bar: number, perSide: number[], remainder: number, belowBar: boolean}} load
+ * @param {Unit | string} [unit='kg']
+ * @returns {string}
  */
 export function plateCaption(load, unit = 'kg') {
   const bar = exact(load.bar) + ' ' + unit

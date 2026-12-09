@@ -18,7 +18,6 @@ import { act as actOn } from './lib/active-workout.js'
 import { catalogueOf } from './lib/catalogue.js'
 
 const builtIns = catalogueOf([])
-/** The exercise the store's live catalogue holds under `id`. */
 const liveEx = id => catalogueOf(useStore.getState().S.customEx).get(id)
 
 const logged = active => actOn({ unit: 'kg', routines: [], workouts: [], active }, { type: 'finish' }).result.workout
@@ -48,15 +47,12 @@ afterEach(async () => {
 
 const getChip = (scope, label) => chipNamed(allChips(scope), label)
 
-// Literal labels a lifter reads on the filter chips, in the order they must appear.
-// Kept independent of the taxonomy module so a taxonomy mistake cannot move both sides.
 const FILTER_CHIP_LABELS = [
   'Traps', 'Shoulders', 'Front delts', 'Side delts', 'Rear delts', 'Chest', 'Upper back',
   'Lats', 'Serratus', 'Biceps', 'Triceps', 'Forearms', 'Abs', 'Obliques', 'Lower back',
   'Glutes', 'Quads', 'Hamstrings', 'Adductors', 'Hip flexors', 'Calves', 'Shins', 'Cardio',
 ]
 
-// Literal ranking fixture: worked slugs in load order, missed slugs in head-to-toe order.
 const RANKED_WORKED = ['upper-back', 'lats', 'chest']
 const RANKED_MISSED = [
   'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'serratus', 'biceps', 'triceps',

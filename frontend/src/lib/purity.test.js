@@ -108,9 +108,6 @@ function bannedGlobals(text) {
   return [...codeOnly(text).matchAll(GLOBAL_USE)].map(m => m[1])
 }
 
-// A CSS custom property or a hex colour inside a string or template: styling that belongs to
-// components/, styles/ or the platform/ print edge. Comments are not scanned, so an issue
-// reference like (#335) never trips it; `&#123;` (an HTML character reference) is not a colour.
 const CSS_IN_STRING = /var\(--|(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g
 
 function cssStrings(text) {

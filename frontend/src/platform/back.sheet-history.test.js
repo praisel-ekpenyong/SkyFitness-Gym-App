@@ -4,10 +4,6 @@ import { createHardwareBackAdapter } from './back.js'
 
 const sheet = (id, locked = false) => ({ id, locked })
 
-// The one attach seam: a sheets Adapter that re-enters synchronously on close, a
-// browser-history Adapter whose rewind fires its pop listener, and the *real*
-// hardware Adapter with its native listener captured. A press goes native -> Adapter
-// -> Module -> effects, and we assert only what closed and where history landed.
 function harness(initial = [], { deferPops = false } = {}) {
   let sheets = initial
   let native = null
@@ -80,7 +76,6 @@ describe('hardware Back through the one attach seam', () => {
     const h = harness([sheet('confirm', true)])
     h.press({ canGoBack: false })
     expect(h.calls.close).toEqual([])
-    // The Module consumes by keeping the sheet's own history entry; the Adapter walks no history.
     expect(h.calls.rewind).toEqual([])
     expect(h.calls.goBack).toBe(0)
     expect(h.calls.toasts).toEqual([])

@@ -20,10 +20,7 @@ function requireDayKey(iso) {
   if (!isDayKey(iso)) throw new TypeError(`iso must be a local YYYY-MM-DD day key, got ${String(iso)}`)
 }
 
-/**
- * The Profile's Routines by id, first one wins. Anything without a string id is not schedulable.
- * @param {Profile | null | undefined} S
- */
+/** @param {Profile | null | undefined} S */
 function routineIndex(S) {
   /** @type {Map<string, import('./types.js').Routine>} */
   const index = new Map()
@@ -38,8 +35,6 @@ function routineIndex(S) {
 /** @typedef {{ routine: import('./types.js').Routine | null, weeklyRoutine: import('./types.js').Routine | null, override: OverrideReading | null }} RoutineReading */
 
 /**
- * The Day override declared for one date, `null` when the date declares none.
- * A stale declaration is kept with `applied: false` so the Day override sheet can clear it.
  * @param {Profile | null | undefined} S
  * @param {string} iso
  * @param {Map<string, import('./types.js').Routine>} index
@@ -55,7 +50,6 @@ function overrideOf(S, iso, index) {
 }
 
 /**
- * The effective Routine id: an applied Day override, else the Week schedule's weekday entry.
  * @param {OverrideReading | null} override
  * @param {string | null} weekdayId
  * @returns {string | null}
@@ -74,7 +68,6 @@ function routineIdOf(override, weekdayId) {
  */
 function resolveSchedule(S, iso, index) {
   const weekdayValue = S?.week && typeof S.week === 'object' ? S.week[parseDay(iso).getDay()] : undefined
-  // 'rest' is the Week schedule's sentinel, so a Routine that happens to hold that id is never scheduled.
   const weekdayId = typeof weekdayValue === 'string' && weekdayValue !== REST && index.has(weekdayValue) ? weekdayValue : null
   const override = overrideOf(S, iso, index)
   const routineId = routineIdOf(override, weekdayId)
@@ -86,11 +79,8 @@ function resolveSchedule(S, iso, index) {
 }
 
 /**
- * One date's reading: the effective Routine, the Week schedule's own answer, and the Day override.
- * The effective Routine comes from a valid Day override, else the weekday entry; a stale override is
- * reported with `applied: false` so the Day override sheet can still clear it.
  * @param {Profile | null | undefined} S
- * @param {string} iso - Local `YYYY-MM-DD` day key.
+ * @param {string} iso
  * @returns {RoutineReading}
  */
 export function routineReading(S, iso) {
@@ -102,16 +92,10 @@ export function routineReading(S, iso) {
 /** @typedef {{ iso: string, status: DayStatus, workouts: import('./types.js').Workout[], routine: import('./types.js').Routine | null, overridden: boolean }} DayReading */
 /** @typedef {{ from: string, to: string, days: DayReading[], planned: number, trained: number }} RangeReading */
 
-/**
- * A Workout makes its day trained when it holds a performed Work set. Warm-ups and unchecked sets do not.
- * @param {import('./types.js').Workout} w
- */
+/** @param {import('./types.js').Workout} w */
 const isTrainedWorkout = w => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
 
-/**
- * The Training log grouped by day key, in Training log order. A Workout with a malformed date is unplaceable.
- * @param {Profile | null | undefined} S
- */
+/** @param {Profile | null | undefined} S */
 function workoutsByDate(S) {
   /** @type {Map<string, import('./types.js').Workout[]>} */
   const byDate = new Map()
@@ -155,10 +139,9 @@ function dayAt(S, iso, index, byDate) {
 }
 
 /**
- * A span of days, clock-free: one day reading per date, and how many days were planned and trained.
  * @param {Profile | null | undefined} S
- * @param {string} from - Local `YYYY-MM-DD`, inclusive.
- * @param {string} to - Local `YYYY-MM-DD`, inclusive; not before `from`.
+ * @param {string} from
+ * @param {string} to
  * @returns {RangeReading}
  */
 export function rangeReading(S, from, to) {
@@ -190,10 +173,7 @@ export function rangeReading(S, from, to) {
 /** @typedef {{ current: number, best: number, thisWeekCounted: boolean, weeks: WeekMark[] }} StreakReading */
 /** @typedef {{ from: string, to: string, days: DayReading[], planned: number, trained: number, today: DayReading, streak: StreakReading }} WeekReading */
 
-/**
- * The Monday of every week holding a trained Workout.
- * @param {Profile | null | undefined} S
- */
+/** @param {Profile | null | undefined} S */
 function countedMondays(S) {
   /** @type {Set<string>} */
   const mondays = new Set()
@@ -205,10 +185,8 @@ function countedMondays(S) {
 }
 
 /**
- * The Week streak, recomputed from the Training log on every read. A week counts when it holds a
- * Workout with a performed Work set; the current week stays open until it ends.
  * @param {Profile | null | undefined} S
- * @param {number} now - The clock: epoch milliseconds.
+ * @param {number} now
  * @returns {StreakReading}
  */
 export function streakReading(S, now) {
@@ -250,10 +228,8 @@ export function streakReading(S, now) {
 }
 
 /**
- * The current week composed: its seven days, today as the same object as its day, the planned and
- * trained counts, and the Week streak. Composition only — every rule lives in the three readings above.
  * @param {Profile | null | undefined} S
- * @param {number} now - The clock: epoch milliseconds.
+ * @param {number} now
  * @returns {WeekReading}
  */
 export function weekReading(S, now) {
@@ -268,15 +244,21 @@ export function weekReading(S, now) {
   return { ...range, today, streak: streakReading(S, now) }
 }
 
-/** @param {unknown} day @returns {day is number} */
+/**
+ * @param {unknown} day
+ * @returns {day is number}
+ */
 const isWeekday = day => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6
 
-/** @param {Profile | null | undefined} s @param {unknown} v @returns {v is string} */
+/**
+ * @param {Profile | null | undefined} s
+ * @param {unknown} v
+ * @returns {v is string}
+ */
 const isSchedulable = (s, v) =>
   v === REST || (s?.routines || []).some(r => r && r.id === v)
 
 /**
- * Set or clear a Day override on `s.dayPlan`.
  * @param {Profile} s
  * @param {string} iso
  * @param {string | null | undefined} v
@@ -289,17 +271,14 @@ export function setDayOverride(s, iso, v) {
 }
 
 /**
- * Clear the one-off override for one date, falling back to the week schedule.
- *
- * @param {Profile | null | undefined} s - Draft profile state with `dayPlan`.
- * @param {string} iso - Calendar date in 'YYYY-MM-DD' format.
+ * @param {Profile | null | undefined} s
+ * @param {string} iso
  */
 function clearDayOverride(s, iso) {
   if (s?.dayPlan) delete s.dayPlan[iso]
 }
 
 /**
- * Assign or clear a Routine on weekday `day` (0-6).
  * @param {Profile} s
  * @param {number} day
  * @param {string | null | undefined} v
@@ -314,7 +293,6 @@ export function assignWeekday(s, day, v) {
 }
 
 /**
- * Remove all references to `routineId` from `s.week` and `s.dayPlan`.
  * @param {Profile | null | undefined} s
  * @param {string} routineId
  */

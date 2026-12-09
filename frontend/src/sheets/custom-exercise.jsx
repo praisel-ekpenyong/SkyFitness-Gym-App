@@ -109,18 +109,14 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
   </>
 }
 /**
- * Opens the custom-exercise form; saving creates or updates the exercise.
- *
- * @param {CustomExercise | null | undefined} existing Exercise being edited, if any.
- * @param {Function} onDone Called with the saved exercise.
- * @param {string} prefill Initial name for a new exercise.
+ * @param {CustomExercise | null | undefined} existing
+ * @param {Function} onDone
+ * @param {string} prefill
  */
 export const customExSheet = (existing, onDone, prefill) => useUI.getState().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)
 /**
- * Confirms then deletes a custom exercise from routines and catalogue.
- *
- * @param {CustomExercise} ex Custom exercise to delete.
- * @param {Function} afterDelete Runs after deletion.
+ * @param {CustomExercise} ex
+ * @param {Function} afterDelete
  */
 export function deleteCustomEx(ex, afterDelete) {
   if (catalogueWrites.isUsedByActiveWorkout(useStore.getState().S, ex.id)) { useUI.getState().toast(t('Finish your current workout first')); return }

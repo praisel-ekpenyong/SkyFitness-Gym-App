@@ -30,13 +30,7 @@ import {
 /** @typedef {import('./progression-stream.js').Position} Position */
 /** @typedef {import('./progression-stream.js').WorkoutReading} WorkoutReading */
 
-/**
- * A policy's judgement: the Prescription and the facts it was decided on, which the Milestone cue
- * reads (ADR 0018, 0037).
- * `step` is the load or hold added by an advance, as delivered (ADR 0011); `progress` is the
- * Rep progress or hold-aim progress a hold at the same working value records.
- * @typedef {{ prescription: Prescription, step: number, progress: number }} Judgement
- */
+/** @typedef {{ prescription: Prescription, step: number, progress: number }} Judgement */
 
 /**
  * @param {Prescription} prescription
@@ -45,24 +39,26 @@ import {
  */
 const judgement = (prescription, facts = {}) => ({ prescription, step: facts.step ?? 0, progress: facts.progress ?? 0 })
 
-/**
- * @typedef {{
- *   id: string,
- *   date: string | null,
- *   exName: string,
- *   policy: ProgressionPolicy,
- *   kind: PrescriptionKind,
- *   weight: number | undefined,
- *   reps: number | undefined,
- *   sec: number | undefined,
- *   sets: number | undefined,
- *   why: Array<string | number> | undefined,
- *   label: string,
- *   text: string,
- * }} ProgressionDescriptor
- */
+/** @typedef {{
+  id: string,
+  date: string | null,
+  exName: string,
+  policy: ProgressionPolicy,
+  kind: PrescriptionKind,
+  weight: number | undefined,
+  reps: number | undefined,
+  sec: number | undefined,
+  sets: number | undefined,
+  why: Array<string | number> | undefined,
+  label: string,
+  text: string,
+}} ProgressionDescriptor */
 
-/** @param {LoggingMode} mode @param {ProgressionPolicy} policy @returns {boolean} */
+/**
+ * @param {LoggingMode} mode
+ * @param {ProgressionPolicy} policy
+ * @returns {boolean}
+ */
 function policyAllowed(mode, policy) {
   return POLICIES_FOR[mode]?.includes(policy) ?? false
 }
@@ -71,7 +67,7 @@ const DELOAD_FACTOR = 0.9
 /**
  * @param {string} exId
  * @param {Unit | string} unit
- * @param {Catalogue} catalogue - The exercises the id is looked up in.
+ * @param {Catalogue} catalogue
  * @returns {number}
  */
 export function defaultIncrement(exId, unit, catalogue) {
@@ -82,7 +78,10 @@ export function defaultIncrement(exId, unit, catalogue) {
 }
 const DEFAULT_SEC_INCREMENT = 5
 
-/** @param {number} v @returns {number} */
+/**
+ * @param {number} v
+ * @returns {number}
+ */
 const clampTimeSec = v => (v > 0 ? v : MIN_TIME_SEC)
 
 export const MAX_BW_SETS = 6
@@ -97,21 +96,31 @@ export function policyFor(cfg, routine, mode) {
   return policyAllowed(mode, pick) ? pick : 'off'
 }
 
-/** @param {number} v @returns {number} */
+/**
+ * @param {number} v
+ * @returns {number}
+ */
 const round2 = v => Math.round(v * 100) / 100
-/** @param {number} v @param {number} step @returns {number} */
+/**
+ * @param {number} v
+ * @param {number} step
+ * @returns {number}
+ */
 function snap(v, step) {
   if (!(step > 0)) return round1(v)
   return round1(Math.round(v / step) * step)
 }
-/** @param {number} cur @param {number} step @returns {number} */
+/**
+ * @param {number} cur
+ * @param {number} step
+ * @returns {number}
+ */
 function deloadTo(cur, step) {
   const next = snap(cur * DELOAD_FACTOR, step)
   return next < cur ? next : snap(cur - step, step)
 }
 
 /**
- * The Stall Deload and the Drop share this floor (ADR 0033): null when the load cannot go lower.
  * @param {number} cur
  * @param {number} next
  * @param {number} step
@@ -144,13 +153,20 @@ function deloadIfStalled(cur, step, noProgress, deloadAt) {
   return reduceLoad(cur, step)
 }
 
-/** @param {WorkoutReading} reading @param {number | undefined} fallback @returns {number} */
+/**
+ * @param {WorkoutReading} reading
+ * @param {number | undefined} fallback
+ * @returns {number}
+ */
 const loadOf = (reading, fallback) => {
   const w = reading.weight ?? reading.prescriptionRecord?.weight ?? reading.target?.weight
   return typeof w === 'number' && Number.isFinite(w) ? w : (typeof fallback === 'number' && Number.isFinite(fallback) ? fallback : 0)
 }
 
-/** @param {WorkoutReading[]} readings @returns {number} */
+/**
+ * @param {WorkoutReading[]} readings
+ * @returns {number}
+ */
 function afterLastDeload(readings) {
   for (let i = readings.length - 1; i >= 0; i--) {
     if (readings[i].prescriptionRecord?.kind === 'deload') return i + 1
@@ -200,7 +216,11 @@ function noProgressSince(readings, start, progressed) {
   return n
 }
 
-/** @param {{ top: number, bottom: number, step: number }} range @param {number} low @returns {number} */
+/**
+ * @param {{ top: number, bottom: number, step: number }} range
+ * @param {number} low
+ * @returns {number}
+ */
 const aimUp = (range, low) => Math.min(range.top, Math.max(range.bottom, (low || 0) + range.step))
 
 /**
@@ -216,28 +236,46 @@ function doubleNoProgress(readings, start, range) {
   })
 }
 
-/** @param {WorkoutReading} reading @param {Partial<Target>} cfg @param {number} inc @returns {number} */
+/**
+ * @param {WorkoutReading} reading
+ * @param {Partial<Target>} cfg
+ * @param {number} inc
+ * @returns {number}
+ */
 function timeAim(reading, cfg, inc) {
   const working = workoutSeconds(reading, cfg)
   const weak = weakestPerformed(reading)
   return clampTimeSec(weak > 0 ? Math.min(working, weak + inc) : working)
 }
 
-/** @param {WorkoutReading} reading @param {Partial<Target>} cfg @returns {boolean} */
+/**
+ * @param {WorkoutReading} reading
+ * @param {Partial<Target>} cfg
+ * @returns {boolean}
+ */
 function timeHit(reading, cfg) {
   const working = workoutSeconds(reading, cfg)
   const held = reading.held || []
   return reading.top > 0 && !!reading.allPlannedLogged && held.length > 0 && held.every(h => h >= working)
 }
 
-/** @param {WorkoutReading[]} readings @param {number} start @param {Partial<Target>} cfg @param {number} inc @returns {number} */
+/**
+ * @param {WorkoutReading[]} readings
+ * @param {number} start
+ * @param {Partial<Target>} cfg
+ * @param {number} inc
+ * @returns {number}
+ */
 function timeNoProgress(readings, start, cfg, inc) {
   return noProgressSince(readings, start, (s, prev) => {
     const aim = timeAim(prev, cfg, inc)
     return s.allPlannedLogged && s.weakest > 0 && s.weakest >= aim
   })
 }
-/** @param {WorkoutReading[]} readings @returns {number} */
+/**
+ * @param {WorkoutReading[]} readings
+ * @returns {number}
+ */
 function stallCount(readings) {
   let n = 0
   for (let i = readings.length - 1; i >= 0; i--) {
@@ -247,14 +285,16 @@ function stallCount(readings) {
   return n
 }
 
-/** @param {WorkoutReading} last @param {Partial<Target>} cfg @returns {number} */
+/**
+ * @param {WorkoutReading} last
+ * @param {Partial<Target>} cfg
+ * @returns {number}
+ */
 function workingLoad(last, cfg) {
   return last.weight ?? last.prescriptionRecord?.weight ?? cfg.weight ?? 0
 }
 
 /**
- * The bottom of a double-progression rep range when none is set: two reps under the top. Each site
- * keeps its own rounding and clamping.
  * @param {number} top
  * @returns {number}
  */
@@ -314,11 +354,14 @@ function loadlessPrescription({ policy, cfg, last }) {
   return judgement({ policy, kind: 'up', weight: 0, reps: next, ...carrySets, why: ['Bodyweight — every rep last time, so go for {0} this time.', next] })
 }
 
-/** @param {WorkoutReading} reading @param {number} bottom @returns {boolean} */
+/**
+ * @param {WorkoutReading} reading
+ * @param {number} bottom
+ * @returns {boolean}
+ */
 const belowRange = (reading, bottom) => !!reading.firstPerformed && (reading.reps?.[0] || 0) < bottom
 
 /**
- * A Drop from a heavier Run back to this weight, where the Run before it ended in a Hit (ADR 0033).
  * @param {WorkoutReading[]} readings
  * @param {number} start
  * @param {(s: WorkoutReading) => number} load
@@ -360,7 +403,6 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
   const noProgress = doubleNoProgress(readings, start, range)
   if (!drop && noProgress < deloadAt) {
     const aim = aimUp(range, last.weakest)
-    // Rep progress is measured against the previous session only when it was at the same load.
     const prev = readings.length >= 2 ? readings[readings.length - 2] : null
     const progress = prev && load(prev) === load(last) ? Math.max(0, aim - aimUp(range, prev.weakest)) : 0
     return judgement({ policy, kind: 'hold', weight: w, reps: aim, why: ['Same weight — aim for {0} reps this time.', aim] }, { progress })
@@ -437,9 +479,6 @@ function greyskullPrescription({ policy, inc, unit, cfg, readings, last, deloadA
 }
 
 /**
- * Judge the next Prescription for `cfg` in `routine` from the Profile's log: the Prescription and
- * the step and progress the policy decided it on. The Prospective Prescription reads this
- * judgement (ADR 0018, 0037).
  * @param {Partial<Profile>} S
  * @param {Target} cfg
  * @param {Routine | null | undefined} [routine]
@@ -472,7 +511,6 @@ export function judgeNextPrescription(S, cfg, routine, at) {
 }
 
 /**
- * Derive the next Prescription for `cfg` in `routine` from the Profile's log.
  * @param {Partial<Profile>} S
  * @param {Target} cfg
  * @param {Routine | null | undefined} [routine]
@@ -484,7 +522,6 @@ export function nextPrescription(S, cfg, routine, at) {
 }
 
 /**
- * Apply a Prescription onto unperformed work rows of `sets`.
  * @param {SetRow[]} sets
  * @param {Prescription | PrescriptionRecord | null | undefined} p
  * @returns {SetRow[]}
@@ -509,11 +546,7 @@ export function applyPrescription(sets, p) {
   return out
 }
 
-/**
- * The part of one Entry's Prospective Prescription reading the Milestone cue reads: the policy's
- * judgement, the unit it is stated in, and the Entry's own session reading.
- * @typedef {Judgement & { unit: Unit, judged: WorkoutReading, routineId?: string | null }} PolicyReading
- */
+/** @typedef {Judgement & { unit: Unit, judged: WorkoutReading, routineId?: string | null }} PolicyReading */
 
 /**
  * @param {PolicyReading} verdict
@@ -694,7 +727,10 @@ function greyskullMilestone(ctx) {
   return reps >= targetReps ? repHitCue(reps, targetReps) : null
 }
 
-/** @param {SummaryContext} ctx @returns {string} */
+/**
+ * @param {SummaryContext} ctx
+ * @returns {string}
+ */
 function repUpSummaryText({ p, unit, oldWeight, isLoadless }) {
   if (!isLoadless && p.weight != null && p.weight > 0) {
     const delta = Math.round((p.weight - oldWeight) * 10) / 10
@@ -706,19 +742,28 @@ function repUpSummaryText({ p, unit, oldWeight, isLoadless }) {
   return t('Progress earned')
 }
 
-/** @param {Prescription} p @returns {string} */
+/**
+ * @param {Prescription} p
+ * @returns {string}
+ */
 function baseSummaryText(p) {
   return p.kind === 'first' ? t('First session baseline') : t('Targets stay where you set them')
 }
 
-/** @param {SummaryContext} ctx @returns {string} */
+/**
+ * @param {SummaryContext} ctx
+ * @returns {string}
+ */
 function commonSummaryText({ p, unit, oldWeight }) {
   if (p.kind === 'deload') return t('Deload to reset and rebuild')
   if (p.kind === 'hold') return t('Hold at {0} {1} to solidify volume', fmtNum(p.weight ?? oldWeight), unit)
   return baseSummaryText(p)
 }
 
-/** @param {SummaryContext} ctx @returns {string} */
+/**
+ * @param {SummaryContext} ctx
+ * @returns {string}
+ */
 function repSummaryText(ctx) {
   const { p, unit, oldWeight, isLoadless } = ctx
   if (p.kind === 'up') return repUpSummaryText(ctx)
@@ -729,7 +774,10 @@ function repSummaryText(ctx) {
   return commonSummaryText(ctx)
 }
 
-/** @param {SummaryContext} ctx @returns {string} */
+/**
+ * @param {SummaryContext} ctx
+ * @returns {string}
+ */
 function doubleSummaryText(ctx) {
   const { p, unit, oldWeight, isLoadless } = ctx
   if (p.kind === 'deload' && p.reps != null) {
@@ -746,7 +794,10 @@ function doubleSummaryText(ctx) {
   return repSummaryText(ctx)
 }
 
-/** @param {SummaryContext} ctx @returns {string} */
+/**
+ * @param {SummaryContext} ctx
+ * @returns {string}
+ */
 function timeSummaryText(ctx) {
   const { p, entry } = ctx
   if (p.kind === 'up') {
@@ -763,12 +814,7 @@ function timeSummaryText(ctx) {
   return commonSummaryText(ctx)
 }
 
-/**
- * Each Progression policy lives in one object: the Modes it applies to, its deload count,
- * whether a Target carries a rep range, its judgement, its Milestone cue, and its Progression
- * summary text. Public exports derive from this table.
- * @type {{ off: PolicySpec & { judge: () => Judgement }, linear: PolicySpec, greyskull: PolicySpec, double: PolicySpec, time: PolicySpec }}
- */
+/** @type {{ off: PolicySpec & { judge: () => Judgement }, linear: PolicySpec, greyskull: PolicySpec, double: PolicySpec, time: PolicySpec }} */
 const POLICIES = {
   off: {
     modes: ['reps', 'time', 'cardio'],
@@ -825,7 +871,6 @@ export const DELOAD_AFTER = Object.fromEntries(
 )
 
 /**
- * Whether `policy` carries a rep-range bottom (`repsMin`) on a Target.
  * @param {ProgressionPolicy} policy
  * @returns {boolean}
  */
@@ -834,12 +879,10 @@ export function policyHasRepRange(policy) {
 }
 
 /**
- * Evaluate whether a completed work set achieved a progression milestone.
- *
- * @param {Entry} entry - Active workout entry containing `{ target, sets, id? }` and its Prescription record.
- * @param {number} setIdx - Zero-based index of the set in `entry.sets`.
- * @param {{ state?: Profile | null, reading?: PolicyReading | null }} [context] - This Entry's reading from the Prospective Prescription seam, carrying the policy and judgement.
- * @returns {{ kind: string, label: string, reps?: number, targetReps?: number, sec?: number, targetSec?: number, step?: number, bonusReps?: number, inc?: number, unit?: Unit } | null} Milestone descriptor `{ kind, label, ... }` or null if no milestone.
+ * @param {Entry} entry
+ * @param {number} setIdx
+ * @param {{ state?: Profile | null, reading?: PolicyReading | null }} [context]
+ * @returns {{ kind: string, label: string, reps?: number, targetReps?: number, sec?: number, targetSec?: number, step?: number, bonusReps?: number, inc?: number, unit?: Unit } | null}
  */
 export function evaluateSetMilestone(entry, setIdx, context = {}) {
   if (!entry || typeof entry !== 'object' || !Array.isArray(entry.sets)) return null
@@ -852,7 +895,6 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
 
   const verdict = context?.reading
   if (!verdict) throw new TypeError('evaluateSetMilestone requires a Prospective Prescription reading')
-  // The cue reads the policy the judgement used, so it cannot cue a session the Prescription reads differently.
   const policy = verdict.prescription.policy
   const spec = POLICIES[policy]
   if (!spec) return null
@@ -870,13 +912,10 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
 /** @typedef {import('./types.js').ProspectiveReadingLike & { judged: import('./progression-stream.js').WorkoutReading }} ProspectiveReadingLike */
 
 /**
- * Evaluate a completed Entry against its Prospective Prescription reading, returning a progression
- * descriptor (ADR 0037).
- *
- * @param {Entry} entry Completed workout entry.
- * @param {Partial<Profile> | null | undefined} state Store state S.
- * @param {ProspectiveReadingLike} reading - This Entry's reading from the one seam.
- * @returns {ProgressionDescriptor | null} Progression descriptor or null if no performed work sets.
+ * @param {Entry} entry
+ * @param {Partial<Profile> | null | undefined} state
+ * @param {ProspectiveReadingLike} reading
+ * @returns {ProgressionDescriptor | null}
  */
 function evaluateWorkoutProgression(entry, state, reading) {
   if (!entry || doneWorkSets(entry).length <= 0) return null
@@ -913,13 +952,10 @@ function evaluateWorkoutProgression(entry, state, reading) {
 }
 
 /**
- * Derive progression descriptors for all trained exercises in a completed Workout from the
- * Prospective Prescription readings, matching the finished Workout by id (ADR 0037).
- *
- * @param {Workout | null | undefined} workout Completed workout.
- * @param {Partial<Profile> | null | undefined} state Store state S.
- * @param {readonly ProspectiveReadingLike[]} items - The shared reading's per-Entry readings of this `workout`: `items[i]` reads `entries[i]`.
- * @returns {Array<ProgressionDescriptor & { entryIdx: number }>} One descriptor per trained Entry, with its position in `workout.entries`.
+ * @param {Workout | null | undefined} workout
+ * @param {Partial<Profile> | null | undefined} state
+ * @param {readonly ProspectiveReadingLike[]} items
+ * @returns {Array<ProgressionDescriptor & { entryIdx: number }>}
  */
 export function workoutProgressionItems(workout, state, items) {
   if (!workout?.entries) return []
@@ -930,7 +966,6 @@ export function workoutProgressionItems(workout, state, items) {
   workout.entries.forEach((entry, i) => {
     if (doneWorkSets(entry).length <= 0) return
     const item = evaluateWorkoutProgression(entry, state, items[i])
-    // The exercise id can repeat, so the position is what tells two rows apart.
     if (item) summary.push({ ...item, entryIdx: i })
   })
   return summary

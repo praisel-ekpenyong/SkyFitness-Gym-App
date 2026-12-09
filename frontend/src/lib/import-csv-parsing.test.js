@@ -7,7 +7,6 @@ const parse = (lines, opts) => parseImport(lines.join('\n'), builtIns, opts)
 const first = parsed => parsed.workouts[0]
 const hm = ms => { const d = new Date(ms); return [d.getHours(), d.getMinutes(), d.getSeconds()] }
 
-// parseCSV and detectSource are tested through parseImport: nothing else imports them.
 const sourceOf = header => parseImport([header.join(','), header.map(h => (/date/i.test(h) ? '2026-08-08' : /exercise/i.test(h) && !/index|order/i.test(h) ? 'Bench Press' : '1')).join(',')].join('\n'), builtIns).source
 const entryIds = text => parseImport(text, builtIns).workouts.flatMap(w => w.entries.map(e => e.id))
 const customNames = text => parseImport(text, builtIns).customEx.map(c => c.name)

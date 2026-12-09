@@ -42,9 +42,8 @@ function candidates(ref, fileDir, root) {
 }
 
 /**
- * An `exists` for findBrokenRefs that knows only the given repo-relative files and their folders, so a
- * doc that points at an ignored or untracked local file fails here as it fails in CI.
- * @param {string[]} paths @param {string} root
+ * @param {string[]} paths
+ * @param {string} root
  */
 export function existsIn(paths, root) {
   const known = new Set()

@@ -174,7 +174,7 @@ function accumulateEntryMuscles(map, entry, count, catalogue) {
 
 /**
  * @param {Workout | ActiveWorkout | null | undefined} workout
- * @param {Catalogue} catalogue - Names the exercises.
+ * @param {Catalogue} catalogue
  * @returns {Array<{ slug: string, name: string, effectiveSets: number, primarySets: number, secondarySets: number, assistSets: number, compoundSets: number, exercises: string[] }>}
  */
 export function sessionMuscleDistribution(workout, catalogue) {

@@ -1,7 +1,3 @@
-/**
- * How a Prescription and a progression policy are shown: icon names, style keys and interface
- * text. The progression engine in `lib/progression.js` judges; this module presents.
- */
 import { policyHasRepRange } from '../lib/progression.js'
 
 /** @typedef {import('../lib/types.js').ProgressionPolicy} ProgressionPolicy */
@@ -30,11 +26,9 @@ export const POLICY_DESC = {
 const ARROW_ICON = { up: 'arrowUp', deload: 'info', down: 'arrowDown' }
 
 /**
- * Maps a Prescription kind (up, down, deload, hold, first, off) to an icon name.
- *
- * @param {PrescriptionKind | Prescription | PrescriptionRecord | string} kindOrPrescription Prescription kind string or prescription object.
- * @param {{ policy?: ProgressionPolicy, reps?: number, workoutView?: boolean }} [options] Optional { policy, reps, workoutView }.
- * @returns {string} Icon identifier.
+ * @param {PrescriptionKind | Prescription | PrescriptionRecord | string} kindOrPrescription
+ * @param {{ policy?: ProgressionPolicy, reps?: number, workoutView?: boolean }} [options]
+ * @returns {string}
  */
 export function prescriptionIcon(kindOrPrescription, options = {}) {
   const prescription = typeof kindOrPrescription === 'object' && kindOrPrescription ? /** @type {Partial<Prescription>} */ (kindOrPrescription) : null
@@ -49,10 +43,8 @@ export function prescriptionIcon(kindOrPrescription, options = {}) {
 }
 
 /**
- * Maps a Prescription kind or object to its presentation key ('progress' or 'plain'). Components map the key to a class.
- *
- * @param {PrescriptionKind | Prescription | PrescriptionRecord | string | null | undefined} kindOrPrescription Prescription kind string or prescription object.
- * @returns {'progress' | 'plain'} Presentation key.
+ * @param {PrescriptionKind | Prescription | PrescriptionRecord | string | null | undefined} kindOrPrescription
+ * @returns {'progress' | 'plain'}
  */
 export function prescriptionStyle(kindOrPrescription) {
   const kind = typeof kindOrPrescription === 'object' && kindOrPrescription !== null ? kindOrPrescription.kind : kindOrPrescription
@@ -60,8 +52,6 @@ export function prescriptionStyle(kindOrPrescription) {
 }
 
 /**
- * The class suffix a progress line takes for a Prescription: ' up' for a progress one, '' otherwise.
- *
  * @param {Parameters<typeof prescriptionStyle>[0]} kindOrPrescription
  * @returns {' up' | ''}
  */
@@ -70,9 +60,6 @@ export function progressClass(kindOrPrescription) {
 }
 
 /**
- * The icon, policy name and aria label a session-summary progression row shows for a descriptor
- * from `evaluateWorkoutProgression`.
- *
  * @param {Pick<import('../lib/progression.js').ProgressionDescriptor, 'exName' | 'policy' | 'kind' | 'reps' | 'text'>} item
  * @returns {{ policyName: string, iconName: string, ariaLabel: string }}
  */

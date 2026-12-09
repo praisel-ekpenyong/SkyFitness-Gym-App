@@ -16,41 +16,61 @@ export function freshProfile() {
   return cloneProfile(DEF)
 }
 
-/** @param {unknown} value @returns {boolean} */
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
 const nonEmptyString = value => typeof value === 'string' && value.length > 0
 
 /**
- * A row id: a non-empty string, or a finite number for a legacy custom-exercise id, which
- * `custom-ids.js` keys the same way as its string form.
- * @param {unknown} value @returns {boolean}
+ * @param {unknown} value
+ * @returns {boolean}
  */
 const hasId = value => nonEmptyString(value) || (typeof value === 'number' && Number.isFinite(value))
 
-/** A Weigh-in: a dated row with a finite, positive weight. @param {unknown} row @returns {boolean} */
+/**
+ * @param {unknown} row
+ * @returns {boolean}
+ */
 const isGoodWeighIn = row =>
   isRecord(row) && typeof row.date === 'string' && typeof row.weight === 'number' &&
   Number.isFinite(row.weight) && row.weight > 0
 
-/** A custom exercise: a named row with an id. @param {unknown} row @returns {boolean} */
+/**
+ * @param {unknown} row
+ * @returns {boolean}
+ */
 const isGoodCustomExercise = row => isRecord(row) && hasId(row.id) && nonEmptyString(row.name)
 
-/** A Favorite: an exercise id. @param {unknown} id @returns {boolean} */
+/**
+ * @param {unknown} id
+ * @returns {boolean}
+ */
 const isGoodFavorite = id => typeof id === 'string'
 
-/** @param {unknown} e @returns {e is Entry} */
+/**
+ * @param {unknown} e
+ * @returns {e is Entry}
+ */
 const isGoodWorkoutEntry = e => isRecord(e) && nonEmptyString(e.id) && Array.isArray(e.sets)
-/** @param {unknown} w @returns {w is Workout} */
+/**
+ * @param {unknown} w
+ * @returns {w is Workout}
+ */
 const isGoodWorkout = w => isRecord(w) && Array.isArray(w.entries)
-/** @param {unknown} e @returns {e is Target} */
+/**
+ * @param {unknown} e
+ * @returns {e is Target}
+ */
 const isGoodRoutineEx = e => isRecord(e) && nonEmptyString(e.id)
-/** @param {unknown} r @returns {r is Routine} */
+/**
+ * @param {unknown} r
+ * @returns {r is Routine}
+ */
 const isGoodRoutine = r => isRecord(r) && nonEmptyString(r.id) && Array.isArray(r.ex)
 
 /**
- * One row predicate per collection. A malformed row is dropped silently, and a Week schedule or
- * Day override value survives only when it names a Routine that survived the same pass, so no
- * reader has to know what a dropped row looked like. Rows are copied, never mutated.
- * @param {Record<string, unknown>} S - An admitted Profile the caller owns.
+ * @param {Record<string, unknown>} S
  * @returns {void}
  */
 function dropMalformedRows(S) {
@@ -77,15 +97,9 @@ function dropMalformedRows(S) {
 }
 
 /**
- * Turns any stored or restored payload into a complete Profile: `admit` first (upgrades from the
- * stored schema version, defaults for absent fields, Training-log order), then one row predicate
- * per collection, known collection shapes and cleaned optional fields. `admit` sees the payload as
- * stored, so no DEF overlay can hide a missing `schemaVersion`.
- * @param {unknown} raw - Stored or restored Profile of any shape.
- * @param {number} now - Injected millisecond timestamp for age-dependent fields.
- * @returns {Profile} A new, complete Profile; `DEF` itself is never returned.
- * @throws {import('./upgrades.js').NewerProfileError} When `raw` was saved by a newer Sky.
- * @throws {TypeError} When `now` is not a finite number.
+ * @param {unknown} raw
+ * @param {number} now
+ * @returns {Profile}
  */
 export function normalizeState(raw, now) {
   assertClock(now)

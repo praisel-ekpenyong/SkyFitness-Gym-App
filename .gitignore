@@ -1,17 +1,12 @@
-# Exercise media (~140 MB) — fetched locally via `npm run media:fetch`, never committed
 frontend/public/media/
 
-# Local runtime data (never committed)
 data/
 
-# Local config (Vite reads frontend/.env* — local variants stay untracked,
-# the documented example stays tracked; see frontend/.env.example)
 .env
 .env.local
 .env.*.local
 !**/.env.example
 
-# Build output / deps
 frontend/dist/
 frontend/.tmp/
 .tmp/
@@ -25,13 +20,10 @@ frontend/.impeccable/
 .scratchpad/
 .worktrees/
 
-# Local tool state
 .taste-skill/
 
-# Editor settings and local audit notes
 .vscode/
 docs/audits/
 
-# Mutation testing reports and scratch copies (npm run mutate:*)
 frontend/.stryker/
 frontend/.stryker-tmp*

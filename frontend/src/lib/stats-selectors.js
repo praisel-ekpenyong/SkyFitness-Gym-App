@@ -27,9 +27,13 @@ import { strengthLevelsOf, strengthLevelOf } from './strength-level.js'
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./types.js').LoggingMode} LoggingMode */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
-/** @typedef {(id: string) => CustomExercise | null} RecordLookup - The exercise a stats row reads for an id. */
+/** @typedef {(id: string) => CustomExercise | null} RecordLookup */
 
-/** @param {string} fn @param {unknown} now @returns {number} */
+/**
+ * @param {string} fn
+ * @param {unknown} now
+ * @returns {number}
+ */
 function requireNow(fn, now) {
   const current = now
   if (typeof current !== 'number' || !Number.isFinite(current)) throw new Error(`${fn}: now is required`)
@@ -37,8 +41,6 @@ function requireNow(fn, now) {
 }
 
 /**
- * The catalogue's exercise, else the one a logged Entry of that id carried, so a deleted
- * exercise keeps its stats.
  * @param {Profile | null | undefined} S
  * @param {Catalogue} catalogue
  * @returns {RecordLookup}
@@ -82,7 +84,6 @@ function muscleLookupOf(S, lookup) {
 }
 
 /**
- * An entry with its catalogue exercise merged underneath, so muscle attribution reads the catalogue.
  * @template {Entry | Target} T
  * @param {T} entry
  * @param {RecordLookup} lookup
@@ -150,7 +151,10 @@ function fatigueReading(S, now, attributed, bodyweightKg, catalogue) {
   return { values, states }
 }
 
-/** @param {Workout[]} workouts @returns {SetRow[]} */
+/**
+ * @param {Workout[]} workouts
+ * @returns {SetRow[]}
+ */
 function workSetsOf(workouts) {
   /** @type {SetRow[]} */
   const out = []
@@ -166,7 +170,6 @@ function workSetsOf(workouts) {
 }
 
 /**
- * The day an Active workout belongs to: its date, else the day it started.
  * @param {ActiveWorkout | null | undefined} active
  * @returns {string | null}
  */
@@ -176,9 +179,6 @@ function activeDayOf(active) {
 }
 
 /**
- * Planned work-set load still ahead this ISO week: today's routine (only before anything is
- * trained today) plus every remaining day's effective routine. Null without a week schedule
- * naming at least one existing routine.
  * @param {Profile | null | undefined} S
  * @param {string} today
  * @param {RecordLookup} muscleLookup
@@ -205,8 +205,6 @@ function plannedLoadOf(S, today, muscleLookup, catalogue) {
 }
 
 /**
- * Weekly volume reading: effective sets done this ISO week (Workouts plus the Active workout)
- * per muscle, against its volume range.
  * @param {Profile | null | undefined} S
  * @param {string} today
  * @param {RecordLookup} muscleLookup
@@ -229,7 +227,6 @@ function weeklyVolumeOf(S, today, muscleLookup, catalogue) {
 }
 
 /**
- * Fatigue values and states for the Profile's completed Workouts.
  * @param {Profile | null | undefined} S
  * @param {number} now
  * @returns {{ values: Record<string, number>, states: Record<string, string> }}
@@ -243,7 +240,6 @@ export function selectFatigue(S, now) {
 }
 
 /**
- * Compute overview stats for the Stats view.
  * @param {Profile | null | undefined} S
  * @param {{ now: number, catalogue?: Catalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }} opts
  */
@@ -376,7 +372,6 @@ export function selectStatsOverview(S, opts) {
 }
 
 /**
- * Every Entry of each exercise with its Workout, in log order.
  * @param {Profile | null | undefined} S
  * @returns {Map<string, Array<{ workout: Workout, entry: Entry }>>}
  */
@@ -416,7 +411,6 @@ function resolveMode(pairs, catalogueRecord, catalogue) {
 const unitFor = (mode, S) => mode === 'cardio' ? 'km/h' : mode === 'time' ? 's' : profileUnit(S)
 
 /**
- * The exercise chart's points: one per Workout, across its Entries logged in the Mode.
  * @param {Profile | null | undefined} S
  * @param {Array<{ workout: Workout, entry: Entry }>} pairs
  * @param {LoggingMode} mode
@@ -450,7 +444,6 @@ function recordIndexOf(S, workout, exId, rows, mode) {
 }
 
 /**
- * Compute per-exercise chart series and stats for the Stats view.
  * @param {Profile | null | undefined} S
  * @param {string} exId
  * @param {{ now?: number, catalogue?: Catalogue }} [opts={}]

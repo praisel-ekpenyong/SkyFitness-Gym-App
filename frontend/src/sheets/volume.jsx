@@ -11,10 +11,8 @@ import {
 import { confirmSheet } from './confirm.jsx'
 
 /**
- * One muscle's volume range on top of the training style. A pinned muscle offers only its high end.
- *
- * @param {string} slug Ranged muscle slug.
- * @param {Function} close Closes the sheet.
+ * @param {string} slug
+ * @param {Function} close
  */
 export function RangeEditSheet({ slug, close }) {
   const st = useStore(s => s.S)
@@ -50,9 +48,6 @@ export function RangeEditSheet({ slug, close }) {
   </>
 }
 
-/**
- * Training style and per-muscle volume ranges, opened from the weekly volume card.
- */
 function VolumeRangesSheet() {
   const st = useStore(s => s.S)
   const style = trainingStyleOf(st)
@@ -84,5 +79,4 @@ function VolumeRangesSheet() {
     {edits && <><div className="gap8" /><Button variant="ghost" onClick={() => useStore.getState().update(clearVolumeRanges)}>{t('Back to the style’s ranges')}</Button></>}
   </>
 }
-/** Opens the training style and volume range editor. */
 export const volumeRangesSheet = () => useUI.getState().openSheet(() => <VolumeRangesSheet />)

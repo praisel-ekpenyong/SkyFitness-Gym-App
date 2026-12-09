@@ -1,4 +1,3 @@
-// iOS Safari evicts website data under storage pressure, so the log's only home can't be localStorage alone.
 
 import { DAY_MS } from '../lib/dates.js'
 
@@ -7,10 +6,7 @@ import { DAY_MS } from '../lib/dates.js'
 
 const LOCAL_KEY = 'gym_state_v1'
 
-/**
- * Reads the last synchronously saved snapshot from localStorage.
- * @returns {Object|null} Parsed snapshot, or null when absent or unreadable.
- */
+/** @returns {Object|null} */
 export function loadLocal() {
   try {
     const raw = localStorage.getItem(LOCAL_KEY)
@@ -37,10 +33,7 @@ function openDB() {
   return dbp
 }
 
-/**
- * Reads the newest mirrored snapshot from IndexedDB for the boot race.
- * @returns {Promise<Object|null>} Stored snapshot, or null when missing, unavailable, or unreadable.
- */
+/** @returns {Promise<Object|null>} */
 async function idbLoad() {
   try {
     const db = await openDB()
@@ -54,9 +47,8 @@ async function idbLoad() {
 }
 
 /**
- * Writes a snapshot to the IndexedDB mirror without disturbing the localStorage copy.
- * @param {Profile} snapshot - Stamped state snapshot to mirror.
- * @returns {Promise<void>} Resolves once the mirror write completes; rejects when the write fails so a direct caller sees it.
+ * @param {Profile} snapshot
+ * @returns {Promise<void>}
  */
 async function idbSave(snapshot) {
   const db = await openDB()
@@ -88,31 +80,37 @@ function isStorageDenied(e) {
 
 const defaultLocalWrite = (key, value) => localStorage.setItem(key, value)
 
-// Rank breaks a `_ts` tie. The evictable stores and the running Profile both rank 0, so the
-// running copy keeps a tie; a sink that declares a higher rank (the native file) takes it.
 const DEFAULT_RANK = 0
 
-/** @param {any} snapshot @param {number} rank @returns {{ snapshot: any, ts: number, rank: number } | null }} */
+/**
+ * @param {any} snapshot
+ * @param {number} rank
+ * @returns {{ snapshot: any, ts: number, rank: number } | null }
+ */
 function copyOf(snapshot, rank) {
   if (snapshot == null) return null
   return { snapshot, ts: Number(snapshot?._ts) || 0, rank }
 }
 
-/** @param {{ ts: number, rank: number }} candidate @param {{ ts: number, rank: number }} current */
+/**
+ * @param {{ ts: number, rank: number }} candidate
+ * @param {{ ts: number, rank: number }} current
+ */
 function isNewer(candidate, current) {
   return candidate.ts > current.ts || (candidate.ts === current.ts && candidate.rank > current.rank)
 }
 
-/** @param {Sink} sink @returns {Promise<any>} */
+/**
+ * @param {Sink} sink
+ * @returns {Promise<any>}
+ */
 async function readSink(sink) {
   try { return await sink.read() } catch (e) { return null }
 }
 
 /**
- * Builds one storage: the sinks, the debounced drain, and the boot read over localStorage and every sink.
- * The app makes one; a test makes its own so no state is shared.
- * @param {{ sinks?: Sink[], localWrite?: (key: string, value: string) => void }} [options] - Mirrors to write and read (default: IndexedDB) and the localStorage write (default: localStorage.setItem). `localWrite` is a seam because a happy-dom `localStorage` cannot be stubbed reliably, so tests inject a denying write here.
- * @returns {{ save: (snapshot: Profile) => boolean, load: (args: { running: any, overlay: (stored: any) => any }) => Promise<{ state: any, missing: Sink[] }>, flush: () => void, registerSink: (sink: Sink) => void }} The storage's interface.
+ * @param {{ sinks?: Sink[], localWrite?: (key: string, value: string) => void }} [options]
+ * @returns {{ save: (snapshot: Profile) => boolean, load: (args: { running: any, overlay: (stored: any) => any }) => Promise<{ state: any, missing: Sink[] }>, flush: () => void, registerSink: (sink: Sink) => void }}
  */
 export function createStorage({ sinks: initialSinks = [idbSink], localWrite = defaultLocalWrite } = {}) {
   const sinks = [...initialSinks]
@@ -123,7 +121,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
     try {
       const r = sink.write(snapshot)
       if (r && typeof r.then === 'function') void r.catch(() => {})
-    } catch (e) { /* a failed mirror write is best effort; the app's blocked flag comes from save() */ }
+    } catch (e) { }
   }
 
   function drain() {
@@ -140,10 +138,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       sinks.push(sink)
     },
 
-    /**
-     * Writes the pending snapshot to every mirror immediately instead of waiting for the debounce.
-     * @returns {void} Nothing; a no-op when nothing is pending.
-     */
+    /** @returns {void} */
     flush() {
       if (tm == null) return
       clearTimeout(tm)
@@ -165,11 +160,8 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
     },
 
     /**
-     * Reads localStorage plus every sink's read half and picks the newest copy by `_ts`, then by
-     * rank. The running Profile keeps a tie unless a candidate ranks above it. A read that throws
-     * is "no copy": boot proceeds and the sink is reported missing for the store to seed.
-     * @param {{ running: any, overlay: (stored: any) => any }} args - The running Profile and the store's admission overlay.
-     * @returns {Promise<{ state: any, missing: Sink[] }>} The admitted copy when one won, and the sinks that held no copy.
+     * @param {{ running: any, overlay: (stored: any) => any }} args
+     * @returns {Promise<{ state: any, missing: Sink[] }>}
      */
     async load({ running, overlay }) {
       const copies = []
@@ -198,16 +190,14 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
 }
 
 /**
- * Asks the browser to keep this origin's storage out of eviction; never throws.
- * @param {StorageManager} [manager] - Defaults to navigator.storage; tests inject a fake.
- * @returns {Promise<boolean>} True when the browser granted persistence.
+ * @param {StorageManager} [manager]
+ * @returns {Promise<boolean>}
  */
 async function requestPersistence(manager = globalThis.navigator?.storage) {
   if (typeof manager?.persist !== 'function') return false
   try { return (await manager.persist()) === true } catch (e) { return false }
 }
 
-// Firefox prompts on every persist() call until the lifter ticks "Remember", so Sky asks once per device (ADR 0004).
 const PERSIST_ASKED_KEY = 'sky_persist_asked'
 
 async function requestPersistenceOnce(manager) {
@@ -222,10 +212,9 @@ async function requestPersistenceOnce(manager) {
 }
 
 /**
- * Requests persistent storage after the first change that adds user data, at most once per device.
- * @param {(listener: (state: any, prev: any) => void) => () => void} subscribe - The store's subscribe.
- * @param {StorageManager} [manager] - navigator.storage; without persist() nothing is watched.
- * @param {(prev: any, next: any) => boolean} [hasKeptMore] - Predicate telling whether the change kept user data.
+ * @param {(listener: (state: any, prev: any) => void) => () => void} subscribe
+ * @param {StorageManager} [manager]
+ * @param {(prev: any, next: any) => boolean} [hasKeptMore]
  */
 export function persistOnFirstKeep(subscribe, manager, hasKeptMore) {
   if (typeof manager?.persist !== 'function' || typeof hasKeptMore !== 'function') return
@@ -239,10 +228,9 @@ export function persistOnFirstKeep(subscribe, manager, hasKeptMore) {
 const BACKUP_NAG_MS = 14 * DAY_MS
 
 /**
- * Tells callers whether the backup reminder should show now.
- * @param {number} lastExportTs - Millisecond timestamp of the last successful export; missing means never backed up.
- * @param {number} now - Current millisecond timestamp the caller supplies.
- * @returns {boolean} True when never exported or the last export is older than two weeks; false otherwise, including future stamps.
+ * @param {number} lastExportTs
+ * @param {number} now
+ * @returns {boolean}
  */
 export function backupDue(lastExportTs, now) {
   return !lastExportTs || now - lastExportTs > BACKUP_NAG_MS

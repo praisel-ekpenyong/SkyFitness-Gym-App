@@ -13,7 +13,6 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let view
 const ids = () => useStore.getState().S.active.entries.map(e => e.id)
-/** Another tab swaps the Entries while a sheet waits on the lifter. */
 const moveLayout = () => act(() => {
   useStore.getState().update(s => {
     s.active.entries.reverse()
@@ -29,7 +28,6 @@ beforeEach(() => {
 })
 afterEach(() => { cleanupViewTest(view); view = null })
 
-// Rule: a command sent after a sheet waits on the user carries a pin.
 describe('sheet-launched commands after the layout moves', () => {
   it('refuses a replacement, keeps the Entries, closes the sheets and toasts', () => {
     act(() => { replaceActiveExerciseFlow(0, command => useStore.getState().act(command)) })

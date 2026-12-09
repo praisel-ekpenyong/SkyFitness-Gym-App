@@ -8,7 +8,6 @@ import { useUI } from '../store/useUI.js'
 export const dotted = items => items.filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && ' · '}{x}</Fragment>)
 
 
-// iOS decimal keypads in many locales only offer a comma, and type="number" reports "" for it (value snaps to 0).
 export function NumberField({ value, onChange, onBlur, decimal = true, nullable = false, className = '', ...rest }) {
   const [draft, setDraft] = useState(null)
   if (draft !== null && draft.n !== (value === '' ? null : value ?? null)) setDraft(null)
@@ -272,13 +271,12 @@ export function SelectRow({ icon, title, value, options, onChange, sheetTitle })
 
 
 /**
- * Themed button with optional leading/trailing icons; use for all tappable actions.
- * @param {string} [variant] - Visual style ("plain", "primary", "go", "live", "ghost", "danger").
- * @param {string} [size] - Size modifier (e.g. "sm").
- * @param {string} [icon] - Leading icon name.
- * @param {string} [trailingIcon] - Trailing icon name.
- * @param {*} [children] - Button label content.
- * @param {string} [className] - Extra classes appended to the button styling.
+ * @param {string} [variant]
+ * @param {string} [size]
+ * @param {string} [icon]
+ * @param {string} [trailingIcon]
+ * @param {*} [children]
+ * @param {string} [className]
  */
 export function Button({ variant = 'plain', size, icon, trailingIcon, children, className = '', ...rest }) {
   return (

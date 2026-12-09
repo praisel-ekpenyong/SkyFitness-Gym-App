@@ -13,7 +13,6 @@ const subscribeSheets = handler => useUI.subscribe((state, prev) => {
   if (state.sheets !== prev.sheets) handler(state.sheets)
 })
 
-// The four Adapters the Module installs against.
 export function createModalsHost() {
   return {
     sheets: {
@@ -143,7 +142,6 @@ function Sheet({ sheet, covered }) {
   }
   const onMouseUp = () => onTouchEnd()
 
-  // non-passive touchmove so preventDefault works (bottom sheets only; centered dialogs have no ref)
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -187,9 +185,7 @@ function Sheet({ sheet, covered }) {
   )
 }
 
-/**
- * @param {{ host?: ReturnType<typeof createModalsHost> }} props
- */
+/** @param {{ host?: ReturnType<typeof createModalsHost> }} props */
 export default function Modals({ host } = {}) {
   const sheets = useUI(s => s.sheets)
   const modalRoot = useRef(null)
@@ -221,8 +217,6 @@ export default function Modals({ host } = {}) {
     }
   }, [open])
 
-  // One attach for the whole component: the Module owns both subscriptions and the
-  // Back handle, and the disposer is idempotent on unmount.
   useEffect(() => {
     const dispose = createSheetHistory(host ?? createModalsHost())
     return dispose

@@ -31,8 +31,6 @@ function run(root, config, args) {
   })
 }
 
-// Two passes, one ratchet: .oxlintrc.json lints app code and ignores tests;
-// .oxlintrc.tests.json lints only the test rules (jest/*) and has no type-aware rows.
 function lint(root) {
   const tests = existsSync(join(root, '.oxlintrc.tests.json')) ? run(root, '.oxlintrc.tests.json', []) : []
   return [...run(root, '.oxlintrc.json', ['--type-aware']), ...tests]
@@ -40,7 +38,6 @@ function lint(root) {
 
 const SOURCE = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/
 const SKIP = new Set(['node_modules', '.git'])
-// A disable comment for either tool: oxlint honours `eslint-disable` too.
 const DISABLE = /(?:\/\/|\/\*)\s*(?:eslint|oxlint)-(?:disable|enable)/
 
 function sourceFiles(root, ignored, dir = root) {
@@ -54,7 +51,6 @@ function sourceFiles(root, ignored, dir = root) {
 }
 
 function disableComments(root) {
-  // .oxlintrc.json allows whole-line `//` comments.
   const rc = JSON.parse(readFileSync(join(root, '.oxlintrc.json'), 'utf8').replace(/^\s*\/\/.*$/gm, ''))
   const patterns = rc.ignorePatterns ?? []
   const ignored = rel => patterns.some(p => matchesGlob(rel, p))

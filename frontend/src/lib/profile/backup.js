@@ -6,7 +6,6 @@ import { normalizeState } from './normalize.js'
 /** @typedef {import('../types.js').Profile} Profile */
 
 /**
- * How many rows each collection lost at admission, keyed by the Profile field they were read from.
  * @typedef {Object} DroppedByCollection
  * @property {number} [workouts]
  * @property {number} [entries]
@@ -20,26 +19,31 @@ import { normalizeState } from './normalize.js'
  */
 
 /**
- * A backup that passed preparation, ready for the store to install.
  * @typedef {Object} PreparedBackup
- * @property {Profile} profile - The admitted Profile a Restore installs.
- * @property {number} skipped - How many rows the row predicates dropped.
- * @property {DroppedByCollection} droppedByCollection - The same count per collection.
+ * @property {Profile} profile
+ * @property {number} skipped
+ * @property {DroppedByCollection} droppedByCollection
  */
 
-/** @param {unknown} rows @returns {number} */
+/**
+ * @param {unknown} rows
+ * @returns {number}
+ */
 const countRows = rows => (Array.isArray(rows) ? rows.length : 0)
 
 /**
- * The row count of every collection a backup can carry, read without trusting the rows.
- * @param {unknown} S - A projected payload or an admitted Profile.
+ * @param {unknown} S
  * @returns {Record<string, number>}
  */
 function rowCounts(S) {
   const profile = /** @type {Record<string, unknown>} */ (isRecord(S) ? S : {})
   const workouts = Array.isArray(profile.workouts) ? profile.workouts : []
   const routines = Array.isArray(profile.routines) ? profile.routines : []
-  /** @param {unknown} rows @param {string} key @returns {number} */
+  /**
+   * @param {unknown} rows
+   * @param {string} key
+   * @returns {number}
+   */
   const nestedCount = (rows, key) => (Array.isArray(rows) ? rows : []).reduce((total, row) => {
     if (!isRecord(row)) return total
     const children = row[key]
@@ -59,8 +63,6 @@ function rowCounts(S) {
 }
 
 /**
- * The top-level keys a Restore copies, projected from a parsed backup. Active is deliberately
- * absent: a Restore never installs an in-flight workout.
  * @param {Record<string, unknown>} raw
  * @returns {Record<string, unknown>}
  */
@@ -74,13 +76,9 @@ function restoreProjection(raw) {
 }
 
 /**
- * The one way a parsed backup becomes a Profile. Refuses a newer or shapeless file, copies only
- * the keys a Restore carries, admits the payload through normalizeState, and reports how many
- * rows the row predicates dropped by comparing row counts before and after admission.
- * @param {unknown} raw - The parsed backup file.
- * @param {number} now - Injected millisecond timestamp for age-dependent fields.
- * @returns {PreparedBackup} The Profile to install and what admission dropped.
- * @throws {Error} When the file is from a newer Sky or is not shaped like a Sky backup.
+ * @param {unknown} raw
+ * @param {number} now
+ * @returns {PreparedBackup}
  */
 export function prepareBackup(raw, now) {
   if (isNewerProfile(raw)) throw new Error('this backup is from a newer version of Sky. Update Sky, then import it again')
