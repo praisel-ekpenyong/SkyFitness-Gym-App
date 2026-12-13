@@ -2,16 +2,21 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
-import { within } from '@testing-library/react'
-import { FinishSummary } from './session.jsx'
+import { fireEvent, within } from '@testing-library/react'
+import { FinishSummary, ExerciseNoteSheet, startFlow, workoutCompleteSheet } from './session.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
+import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { setNav } from '../platform/nav.js'
+import { todayISO } from '../lib/dates.js'
+import { pinOf } from '../lib/active-workout.js'
 
 let container
 let root
+let navTarget = null
+const screen = () => within(container)
 
 beforeAll(async () => {
   await import('../lib/body-paths.js')
@@ -20,7 +25,8 @@ beforeAll(async () => {
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
-  setNav(() => {})
+  navTarget = null
+  setNav(dest => { navTarget = dest })
 
   useStore.setState({
     S: {
@@ -410,5 +416,155 @@ describe('FinishSummary figures', () => {
     layout(v => v.textContent.startsWith('31,920'))
     await render()
     expect(container.querySelector('.finish-kpis').classList.contains('tight')).toBe(true)
+  })
+})
+
+describe('startFlow', () => {
+  const seedProfile = bodyweight => useStore.setState({
+    S: {
+      ...DEF,
+      unit: 'kg',
+      workouts: [],
+      routines: [{ id: 'routine-push', name: 'Push Day', ex: [{ id: '0025', sets: 3, reps: 5, weight: 80 }] }],
+      bodyweight,
+      active: null,
+    },
+  })
+
+  it('starts straight away with today’s weigh-in weight when the lifter already weighed in today', async () => {
+    seedProfile([{ date: todayISO(), weight: 82.5, t: 1 }])
+
+    await act(async () => { startFlow('routine-push') })
+
+    const active = useStore.getState().S.active
+    expect(active.routineId).toBe('routine-push')
+    expect(active.bw).toBe(82.5)
+    expect(active.entries.map(e => e.id)).toEqual(['0025'])
+    expect(useUI.getState().sheets).toEqual([])
+    expect(navTarget).toBe('/workout')
+  })
+
+  it('asks for a check-in first when the latest weigh-in is not today, then starts with the entered weight', async () => {
+    seedProfile([{ date: '2000-01-01', weight: 82.5, t: 1 }])
+    await act(async () => { root.render(<Modals />) })
+
+    await act(async () => { startFlow('routine-push') })
+
+    expect(useStore.getState().S.active).toBeNull()
+    expect(useUI.getState().sheets.at(-1).locked).toBe(true)
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Quick check-in')
+
+    fireEvent.change(screen().getByRole('textbox', { name: 'Body weight (kg)' }), { target: { value: '81.4' } })
+    fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
+
+    const active = useStore.getState().S.active
+    expect(active.routineId).toBe('routine-push')
+    expect(active.bw).toBe(81.4)
+    expect(useUI.getState().sheets).toEqual([])
+    expect(navTarget).toBe('/workout')
+  })
+
+  it('starts without a weigh-in when there is no weigh-in yet and the lifter skips the check-in', async () => {
+    seedProfile([])
+    await act(async () => { root.render(<Modals />) })
+
+    await act(async () => { startFlow('routine-push') })
+    fireEvent.click(screen().getByRole('button', { name: 'Start without weighing in' }))
+
+    const active = useStore.getState().S.active
+    expect(active.routineId).toBe('routine-push')
+    expect(active.bw).toBeNull()
+    expect(navTarget).toBe('/workout')
+  })
+})
+
+describe('ExerciseNoteSheet', () => {
+  const withEntries = entries => useStore.setState({
+    S: { ...useStore.getState().S, active: { id: 'a1', date: '2026-03-01', start: 1000, cur: 0, entries } },
+  })
+  const renderNote = async (entryIdx, close) => {
+    await act(async () => {
+      root.render(<ExerciseNoteSheet entryIdx={entryIdx} pin={pinOf(useStore.getState().S.active, entryIdx)} close={close} />)
+    })
+  }
+
+  it('shows the existing note for the exercise and saves the edited note', async () => {
+    withEntries([{ id: '0025', notes: 'seat 5', sets: [{ weight: 80, r: 5, done: false }] }])
+    const close = vi.fn()
+    await renderNote(0, close)
+
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Note · barbell bench press')
+    const field = screen().getByRole('textbox', { name: 'Exercise note' })
+    expect(field.value).toBe('seat 5')
+    expect(container.textContent).toContain('6/500')
+
+    fireEvent.change(field, { target: { value: 'seat 6' } })
+    fireEvent.click(screen().getByRole('button', { name: 'Save note' }))
+
+    expect(useStore.getState().S.active.entries[0].notes).toBe('seat 6')
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(useUI.getState().toastMsg).toBe('')
+  })
+
+  it('names an exercise the catalogue no longer knows by its id and offers no Clear note without a note', async () => {
+    withEntries([{ id: 'gone-id', sets: [{ weight: 80, r: 5, done: false }] }])
+    await renderNote(0, vi.fn())
+
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Note · gone-id')
+    expect(screen().getByRole('textbox', { name: 'Exercise note' }).value).toBe('')
+    expect(screen().queryByRole('button', { name: 'Clear note' })).toBeNull()
+  })
+
+  it('clears an existing note', async () => {
+    withEntries([{ id: '0025', notes: 'seat 5', sets: [{ weight: 80, r: 5, done: false }] }])
+    const close = vi.fn()
+    await renderNote(0, close)
+
+    fireEvent.click(screen().getByRole('button', { name: 'Clear note' }))
+
+    expect(useStore.getState().S.active.entries[0].notes).toBeFalsy()
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes itself and renders nothing when the entry is gone', async () => {
+    const close = vi.fn()
+    await renderNote(0, close)
+
+    expect(container.textContent).toBe('')
+    expect(close).toHaveBeenCalled()
+  })
+})
+
+describe('workoutCompleteSheet', () => {
+  it('keeps going with a toast when the lifter chooses to continue', async () => {
+    await act(async () => { root.render(<Modals />) })
+
+    await act(async () => { workoutCompleteSheet() })
+
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe("That's the whole workout!")
+    fireEvent.click(screen().getByRole('button', { name: 'Continue workout' }))
+
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('Keep going — tap “+ Add exercise” below')
+  })
+
+  it('finishes the workout into a locked full summary sheet when the lifter chooses to finish', async () => {
+    useStore.getState().update(s => {
+      s.active = {
+        id: 'active', name: 'Push Day', start: Date.now(), cur: 0,
+        entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 100, bodyweight: false }, sets: [{ weight: 100, r: 8, done: true }] }],
+      }
+    })
+    await act(async () => { root.render(<Modals />) })
+
+    await act(async () => { workoutCompleteSheet() })
+    fireEvent.click(screen().getByRole('button', { name: 'Finish workout' }))
+
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(sheet.kind).toBe('full')
+    expect(sheet.locked).toBe(true)
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Workout logged')
+    expect(useStore.getState().S.active).toBeNull()
+    expect(useStore.getState().S.workouts).toHaveLength(1)
   })
 })
