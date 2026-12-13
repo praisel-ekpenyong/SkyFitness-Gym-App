@@ -3,7 +3,7 @@ import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
-import { WorkoutDetail, workoutDetailSheet, Calendar, RecapSheet, WorkoutRow } from './sheets/history.jsx'
+import { WorkoutDetail, workoutDetailSheet, Calendar, RecapSheet, recapSheet, WorkoutRow } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
 import { DEF } from './lib/profile/index.js'
 import { useUI } from './store/useUI.js'
@@ -277,5 +277,66 @@ describe('Calendar grid, summary and streak', () => {
     expect(heading()).toBe('December 2026')
     fireEvent.click(screen().getByRole('button', { name: 'Next month' }))
     expect(heading()).toBe('January 2027')
+  })
+})
+
+describe('RecapSheet records', () => {
+  const timed = (id, date, kg, r, start = 1000) => ({
+    id, name: 'Push', date, start, end: start + 45 * 60000,
+    entries: [{ id: '0025', sets: [{ weight: kg, r, done: true }] }],
+  })
+  const loadOnly = [timed('w-jan', '2026-01-15', 100, 5), timed('w-feb', '2026-02-15', 110, 5, 2000)]
+  const renderRecap = async workouts => {
+    useStore.getState().update(s => { s.workouts = workouts })
+    await render(<RecapSheet start="2026-02-01" close={vi.fn()} />)
+  }
+  const recordHeadings = () => screen().queryAllByRole('heading', { level: 4 }).map(h => h.textContent)
+
+  it('opens its sheet on the viewed month', async () => {
+    useStore.getState().update(s => { s.workouts = loadOnly })
+    recapSheet('2026-02-01')
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(sheet).toBeTruthy()
+    await render(sheet.render(vi.fn()))
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('February 2026')
+    expect(screen().getByText('Workouts')).toBeTruthy()
+  })
+
+  it('lists load Records and no estimated 1RM section when only a load record was set', async () => {
+    await renderRecap(loadOnly)
+    expect(recordHeadings()).toEqual(['Records'])
+    expect(container.textContent).toContain('barbell bench press')
+    expect(container.textContent).not.toContain('No workouts in February 2026')
+    expect(container.textContent).not.toContain('No records this month')
+  })
+
+  it('lists estimated 1RM records with their set and long date when only an estimated record was set', async () => {
+    await renderRecap([timed('w-jan', '2026-01-10', 100, 3), timed('w-feb', '2026-02-10', 90, 10, 2000)])
+    expect(recordHeadings()).toEqual(['Estimated 1RM records'])
+    expect(screen().getByText(/bench press/)).toBeTruthy()
+    expect(container.textContent).toContain(`120\u00a0kg · 90 × 10`)
+    expect(container.textContent).toContain('Tue 10 Feb')
+    expect(container.textContent).not.toContain('No records this month')
+  })
+
+  it('says no records this month when a month with workouts set none', async () => {
+    await renderRecap([timed('w-jan', '2026-01-15', 100, 5), timed('w-feb', '2026-02-15', 100, 5, 2000)])
+    expect(recordHeadings()).toEqual([])
+    expect(screen().getByText('No records this month')).toBeTruthy()
+    expect(container.textContent).not.toContain('No workouts in February 2026')
+  })
+
+  it('says no workouts in the month instead of no records when the month is empty', async () => {
+    await renderRecap([timed('w-jan', '2026-01-15', 100, 5)])
+    expect(recordHeadings()).toEqual([])
+    expect(screen().getByText('No workouts in February 2026')).toBeTruthy()
+    expect(container.textContent).not.toContain('No records this month')
+  })
+
+  it('steps to the next month', async () => {
+    useStore.getState().update(s => { s.workouts = loadOnly })
+    await render(<RecapSheet start="2026-01-01" close={vi.fn()} />)
+    fireEvent.click(screen().getByRole('button', { name: 'Next month' }))
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toContain('February 2026')
   })
 })
