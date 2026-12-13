@@ -69,6 +69,7 @@ describe('Backup export', () => {
     await act(async () => { button.click() })
     const after = Date.now()
 
+    expect(saveJsonFile.mock.calls.at(-1)[0]).toMatch(/^sky-backup-\d{4}-\d{2}-\d{2}\.json$/)
     const S = useStore.getState().S
     expect(S.lastExport).toBeGreaterThanOrEqual(before)
     expect(S.lastExport).toBeLessThanOrEqual(after)

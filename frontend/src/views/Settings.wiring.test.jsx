@@ -122,6 +122,21 @@ describe('Settings profile values', () => {
     expect(row.textContent).not.toContain('Male')
     expect(row.textContent).not.toContain('Female')
   })
+
+  it('shows the birth year and its subtitle once set', async () => {
+    setS(s => { s.birthYear = 1990 })
+    await renderSettings()
+    const row = rowByTitle('Birth year')
+    expect(row.textContent).toContain('1990')
+    expect(row.textContent).toContain('Used only for strength levels from age 40')
+  })
+
+  it('shows no birth year while unset', async () => {
+    await renderSettings()
+    const row = rowByTitle('Birth year')
+    expect(row.textContent).toContain('Not set — strength levels are not age-adjusted')
+    expect(row.textContent).not.toContain('Stryker was here!')
+  })
 })
 
 describe('Settings segmented controls', () => {
@@ -300,6 +315,18 @@ describe('Settings install tip on the web build', () => {
   it('shows the Tip section', async () => {
     await renderSettings()
     expect(within(container).getByRole('heading', { name: 'Tip' })).toBeTruthy()
+    expect(container.textContent).toMatch(/Add to Home screen|In Safari: Share → Add to Home Screen/)
+  })
+
+  it('names the Chrome menu on Android', async () => {
+    const ua = window.navigator.userAgent
+    Object.defineProperty(window.navigator, 'userAgent', { value: ua.replace(/[^)]*$/, 'Android 14') || 'Android', configurable: true })
+    try {
+      await renderSettings()
+      expect(within(container).getByText(/In Chrome: ⋮ menu → Add to Home screen/)).toBeTruthy()
+    } finally {
+      Object.defineProperty(window.navigator, 'userAgent', { value: ua, configurable: true })
+    }
   })
 })
 
