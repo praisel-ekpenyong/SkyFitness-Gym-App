@@ -320,4 +320,50 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('10')
     expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('8')
   })
+
+  it('shows no estimator for a cardio exercise', async () => {
+    const bike = { id: '1160', name: 'stationary bike walk', bodyPart: 'cardio', tg: 'cardiovascular system', eq: 'leverage machine' }
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bike} close={vi.fn()} />)
+    })
+
+    expect(within(container).queryByRole('heading', { name: 'Estimated 1RM' })).toBeNull()
+    expect(within(container).queryByRole('textbox', { name: 'Weight (kg)' })).toBeNull()
+    expect(within(container).queryByRole('textbox', { name: 'Reps' })).toBeNull()
+  })
+})
+
+describe('ExerciseDetail description and how-to steps', () => {
+  it('shows the description and each step when the exercise has them', async () => {
+    const ex = {
+      id: '0025',
+      name: 'barbell bench press',
+      bodyPart: 'chest',
+      tg: 'pectorals',
+      eq: 'barbell',
+      desc: 'Lower the bar to your chest with control.',
+      st: ['Brace your core and plant your feet', 'Press the bar evenly to lockout'],
+    }
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={ex} close={vi.fn()} />)
+    })
+
+    expect(within(container).getByText('Lower the bar to your chest with control.')).toBeTruthy()
+    expect(within(container).getByRole('heading', { name: 'How to' })).toBeTruthy()
+    expect(within(container).getByText('Brace your core and plant your feet')).toBeTruthy()
+    expect(within(container).getByText('Press the bar evenly to lockout')).toBeTruthy()
+  })
+
+  it('shows no description or How to section when the exercise has neither', async () => {
+    const ex = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={ex} close={vi.fn()} />)
+    })
+
+    expect(within(container).queryByRole('heading', { name: 'How to' })).toBeNull()
+    expect(container.textContent).not.toContain('Lower the bar')
+  })
 })
