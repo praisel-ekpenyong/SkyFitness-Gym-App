@@ -764,6 +764,17 @@ describe('Home hero notes', () => {
     expect(screen.queryByText(/Last time/)).toBeNull()
   })
 
+  it('badges a day rescheduled by override instead of a scheduled one', async () => {
+    await atWednesday(async () => {
+      const other = { ...routineWithEx(0), id: 'r2', name: 'Legs' }
+      scheduleToday(routineWithEx(2), s => { s.routines = [s.routines[0], other]; s.dayPlan = { [todayISO()]: 'r2' } })
+      await renderHome()
+      expect(screen.getByRole('heading', { name: 'Legs' })).toBeTruthy()
+      expect(screen.getByText('Rescheduled today')).toBeTruthy()
+      expect(screen.queryByText('Scheduled today')).toBeNull()
+    })
+  })
+
   it('shows the recovery map on a rest day only once there are Workouts', async () => {
     seed(s => { s.routines = [routineWithEx(1)] })
     await renderHome()
@@ -812,6 +823,7 @@ describe('Home header name and body weight', () => {
   it('shows the distance to the goal weight', async () => {
     seed(s => { s.unit = 'kg'; s.targetW = 75; s.bodyweight = [{ date: '2026-06-20', weight: 80, t: 1 }] })
     await renderHome()
+    expect(screen.getByRole('button', { name: 'Goal weight: 75 kg' })).toBeTruthy()
     expect(screen.getByText(/Goal 75 kg · 5 kg to lose/)).toBeTruthy()
     patch(s => { s.targetW = 85 })
     expect(screen.getByText(/Goal 85 kg · 5 kg to gain/)).toBeTruthy()
@@ -819,6 +831,15 @@ describe('Home header name and body weight', () => {
     expect(screen.getByText(/reached!/)).toBeTruthy()
     patch(s => { s.targetW = 80.06 })
     expect(screen.getByText(/to gain/)).toBeTruthy()
+  })
+
+  it('charts at most the last thirty weigh-ins', async () => {
+    seed(s => {
+      s.unit = 'kg'
+      s.bodyweight = Array.from({ length: 35 }, (_, i) => ({ date: isoOf(new Date(2026, 0, 1 + i, 12)), weight: 70 + i, t: i + 1 }))
+    })
+    await renderHome()
+    expect(screen.getByRole('img', { name: /Chart of 30 readings, latest 104/ })).toBeTruthy()
   })
 
   it('shows no goal line without a goal', async () => {
