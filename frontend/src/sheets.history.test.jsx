@@ -3,7 +3,7 @@ import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
-import { WorkoutDetail, workoutDetailSheet, Calendar, RecapSheet, recapSheet, WorkoutRow } from './sheets/history.jsx'
+import { WorkoutDetail, workoutDetailSheet, Calendar, calendarSheet, RecapSheet, recapSheet, WorkoutRow } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
 import { DEF } from './lib/profile/index.js'
 import { useUI } from './store/useUI.js'
@@ -331,6 +331,7 @@ describe('RecapSheet records', () => {
     expect(recordHeadings()).toEqual([])
     expect(screen().getByText('No workouts in February 2026')).toBeTruthy()
     expect(container.textContent).not.toContain('No records this month')
+    expect(container.textContent).toContain('Time trained—')
   })
 
   it('steps to the next month', async () => {
@@ -338,6 +339,16 @@ describe('RecapSheet records', () => {
     await render(<RecapSheet start="2026-01-01" close={vi.fn()} />)
     fireEvent.click(screen().getByRole('button', { name: 'Next month' }))
     expect(screen().getByRole('heading', { level: 3 }).textContent).toContain('February 2026')
+  })
+
+  it('opens the calendar sheet on the month named', async () => {
+    useStore.getState().update(s => { s.workouts = loadOnly })
+    calendarSheet('2026-06-01')
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(sheet).toBeTruthy()
+    await render(sheet.render(vi.fn()))
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('June 2026')
+    expect(screen().getByText('Mo')).toBeTruthy()
   })
 })
 
