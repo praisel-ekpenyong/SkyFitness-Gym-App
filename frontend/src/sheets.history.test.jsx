@@ -117,3 +117,68 @@ describe('WorkoutDetail', () => {
     expect(useUI.getState().toastMsg).toBe('Workout deleted')
   })
 })
+
+const dayWorkout = (id, name, date) => ({
+  id, name, date, start: 1000, end: 61000,
+  entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
+})
+
+describe('Calendar day taps', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 6, 1, 12))
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  const renderCalendar = async (workouts, close) => {
+    useStore.getState().update(s => { s.workouts = workouts })
+    await render(<Calendar start="2026-06-01" close={close} />)
+  }
+
+  it('opens the day plan for a day with no workout', async () => {
+    const close = vi.fn()
+    await renderCalendar([], close)
+    fireEvent.click(screen().getByRole('button', { name: '10' }))
+    expect(close).toHaveBeenCalledTimes(1)
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(useUI.getState().sheets).toHaveLength(1)
+    await render(sheet.render(vi.fn()))
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Wed 10 Jun')
+    expect(container.textContent).toContain('Weekly plan:')
+  })
+
+  it('opens the workout for a day with exactly one workout', async () => {
+    const close = vi.fn()
+    await renderCalendar([dayWorkout('w-leg', 'Leg Day', '2026-06-10')], close)
+    fireEvent.click(screen().getByRole('button', { name: '10' }))
+    expect(close).toHaveBeenCalledTimes(1)
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(useUI.getState().sheets).toHaveLength(1)
+    await render(sheet.render(vi.fn()))
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Leg Day')
+    expect(screen().getByText('100×5')).toBeTruthy()
+  })
+
+  it('lists the day workouts for a day with two workouts, then opens the tapped one', async () => {
+    const close = vi.fn()
+    await renderCalendar([
+      dayWorkout('w-leg', 'Leg Day', '2026-06-10'),
+      dayWorkout('w-push', 'Push Day', '2026-06-10'),
+    ], close)
+    fireEvent.click(screen().getByRole('button', { name: '10' }))
+    expect(close).toHaveBeenCalledTimes(1)
+    const list = useUI.getState().sheets.at(-1)
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const closeList = vi.fn()
+    await render(list.render(closeList))
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Wed 10 Jun')
+    expect(screen().getByRole('button', { name: /Leg Day, Wed 10 Jun/ })).toBeTruthy()
+    const pushRow = screen().getByRole('button', { name: /Push Day, Wed 10 Jun/ })
+
+    fireEvent.click(pushRow)
+    expect(closeList).toHaveBeenCalledTimes(1)
+    expect(useUI.getState().sheets).toHaveLength(2)
+    await render(useUI.getState().sheets.at(-1).render(vi.fn()))
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Push Day')
+  })
+})
