@@ -105,6 +105,10 @@ describe('PlanTools sheet', () => {
     expect(screen().getByRole('button', { name: 'Export plan file' }).disabled).toBe(false)
     expect(screen().getByRole('button', { name: 'Print / Save as PDF' }).disabled).toBe(false)
     expect(container.textContent).not.toContain('Add an exercise to a routine first')
+    expect(container.textContent).toContain('Send your routines to a friend, or put your week on paper.')
+    expect(container.textContent).toContain('A small file a friend imports into their own Sky — routines only, none of your workouts or weigh-ins.')
+    expect(container.textContent).toContain('A clean one-page-per-plan printout — no exercise ever splits across a page.')
+    expect(screen().getByRole('heading', { name: 'Got a plan from a friend?' })).toBeTruthy()
   })
 
   it('exports the plan file, closes and toasts when the save downloads', async () => {
@@ -207,7 +211,11 @@ describe('PlanImport sheet', () => {
 
     expect(screen().getByRole('heading', { name: 'Import “PPL”' })).toBeTruthy()
     expect(container.textContent).toContain('1 routine · 1 exercise · scheduled on 1 day')
+    expect(container.textContent).not.toContain('scheduled on 1 days')
+    expect(container.textContent).toContain('These are added as new routines — nothing you already have is changed.')
     expect(container.textContent).toContain('1 exercise in the file isn’t in your library and was left out.')
+    expect(screen().getByText('Use this weekly schedule')).toBeTruthy()
+    expect(container.textContent).toContain('Replaces your current Mon–Sun assignments.')
     expect(screen().getByRole('switch', { name: 'Use this weekly schedule' }).getAttribute('aria-checked')).toBe('false')
   })
 
@@ -215,7 +223,7 @@ describe('PlanImport sheet', () => {
     await open(() => planImportSheet(bundle({ name: '', routineCount: 3, exerciseCount: 12, scheduledDays: 0, dropped: 0 })))
 
     expect(screen().getByRole('heading', { name: 'Import this plan' })).toBeTruthy()
-    expect(container.textContent).toContain('3 routines · 12 exercises')
+    expect(screen().getByText('3 routines · 12 exercises')).toBeTruthy()
     expect(container.textContent).not.toContain('scheduled on')
     expect(container.textContent).not.toContain('was left out')
     expect(screen().queryByRole('switch', { name: 'Use this weekly schedule' })).toBeNull()

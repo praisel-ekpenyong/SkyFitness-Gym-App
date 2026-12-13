@@ -21,8 +21,8 @@ const rowOf = text => screen().getByText(text).parentElement.parentElement
 
 const seed = () => useStore.getState().update(s => {
   s.routines = [
-    { id: 'r-push', name: 'Push Day', icon: 'barbell', ex: [] },
     { id: 'r-pull', name: 'Pull Day', icon: 'pullup', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }, { id: '0001', sets: 3, reps: 8 }] },
+    { id: 'r-push', name: 'Push Day', icon: 'barbell', prog: 'double', ex: [{ id: '0001', sets: 3, reps: 8 }] },
   ]
 })
 
@@ -65,26 +65,28 @@ describe('AddToRoutine sheet', () => {
     await open()
 
     expect(screen().getByRole('heading', { name: 'Add “barbell bench press”' })).toBeTruthy()
-    expect(rowOf('Push Day').textContent).toContain('0 exercises')
+    expect(container.textContent).toContain('Pick a routine — sets, reps and weight come next.')
+    expect(rowOf('Push Day').textContent).toContain('1 exercise')
     expect(within(rowOf('Push Day')).queryByText('already in')).toBeNull()
     expect(rowOf('Pull Day').textContent).toContain('2 exercises')
     expect(within(rowOf('Pull Day')).getByText('already in')).toBeTruthy()
-    expect(screen().getByText('New routine')).toBeTruthy()
+    expect(rowOf('New routine').textContent).toContain('Create one and start with this exercise')
   })
 
-  it('picking an existing routine replaces this sheet with its config, and saving adds the exercise there', async () => {
+  it('picking an existing routine replaces this sheet with its config, inheriting its progression rule, and saving adds the exercise there', async () => {
     seed()
     await open()
     fireEvent.click(screen().getByText('Push Day'))
 
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(screen().getByRole('heading', { name: 'barbell bench press' })).toBeTruthy()
+    expect(container.textContent).toContain('Follow the routine (Double progression)')
 
     confirmConfig()
 
     const S = useStore.getState().S
     expect(S.routines).toHaveLength(2)
-    expect(S.routines.find(r => r.id === 'r-push').ex.map(e => e.id)).toEqual(['0025'])
+    expect(S.routines.find(r => r.id === 'r-push').ex.map(e => e.id)).toEqual(['0001', '0025'])
     expect(useUI.getState().toastMsg).toBe('“barbell bench press” added to Push Day')
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(navigated).toEqual([])
