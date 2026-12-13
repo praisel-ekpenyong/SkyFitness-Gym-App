@@ -18,6 +18,7 @@ const FILTER_CHIP_LABELS = [
 
 let container
 let root
+let sheetRoots = []
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -30,6 +31,11 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  for (const { sheetHost, sheetRoot } of [...sheetRoots].reverse()) {
+    await act(async () => { sheetRoot.unmount() })
+    sheetHost.remove()
+  }
+  sheetRoots = []
   if (root) await act(async () => { root.unmount() })
   if (container) container.remove()
   root = null
@@ -40,6 +46,15 @@ afterEach(async () => {
 const screen = () => within(container)
 const star = tile => within(tile).getByRole('button', { name: /favorites$/ })
 const render = async () => { await act(async () => { root.render(<Library />) }) }
+const renderSheet = async (index = 0) => {
+  const sheetHost = document.createElement('div')
+  document.body.appendChild(sheetHost)
+  const sheetRoot = createRoot(sheetHost)
+  sheetRoots.push({ sheetHost, sheetRoot })
+  await act(async () => { sheetRoot.render(useUI.getState().sheets[index].render(() => {})) })
+  return sheetHost
+}
+const createTile = () => screen().getByRole('button', { name: /Create your own exercise/ })
 
 describe('Library view smoke tests', () => {
   it('renders exercise list with thumbnails and filters by body part', async () => {
@@ -283,5 +298,88 @@ describe('Library filter chips', () => {
     expect(tilesIn(container)).toHaveLength(16)
     expect(chipIn(container, 'Any equipment')).toBeTruthy()
     expect(chipIn(container, 'Hammer')).toBeTruthy()
+  })
+})
+
+describe('Library exercise tiles and sheets', () => {
+  it('clicking an exercise tile opens its detail sheet', async () => {
+    await render()
+    search(container, 'bench press')
+    const tile = tileNamed(container, 'barbell bench press')
+
+    fireEvent.click(within(tile).getByText('barbell bench press'))
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheetHost = await renderSheet()
+    expect(within(sheetHost).getByRole('heading', { level: 3, name: 'barbell bench press' })).toBeTruthy()
+  })
+
+  it('opens an exercise tile with Enter or Space, ignores other keys, and ignores keys bubbled from inside the tile', async () => {
+    await render()
+    search(container, 'bench press')
+    const tile = tileNamed(container, 'barbell bench press')
+
+    expect(fireEvent.keyDown(star(tile), { key: 'Enter' })).toBe(true)
+    expect(useUI.getState().sheets).toHaveLength(0)
+
+    expect(fireEvent.keyDown(tile, { key: 'a' })).toBe(true)
+    expect(useUI.getState().sheets).toHaveLength(0)
+
+    expect(fireEvent.keyDown(tile, { key: 'Enter' }), 'the key press is claimed, so Space does not scroll the page').toBe(false)
+    expect(useUI.getState().sheets).toHaveLength(1)
+
+    useUI.setState({ sheets: [] })
+    expect(fireEvent.keyDown(tile, { key: ' ' })).toBe(false)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+
+  it('the Add to a routine button on a tile opens only the add sheet', async () => {
+    await render()
+    search(container, 'bench press')
+    const tile = tileNamed(container, 'barbell bench press')
+
+    fireEvent.click(within(tile).getByRole('button', { name: 'Add to a routine' }))
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheetHost = await renderSheet()
+    expect(within(sheetHost).getByRole('heading', { name: 'Add “barbell bench press”' })).toBeTruthy()
+  })
+
+  it('the create tile opens the create form prefilled with the trimmed search', async () => {
+    await render()
+    search(container, '  sled  ')
+
+    fireEvent.click(createTile())
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheetHost = await renderSheet()
+    expect(within(sheetHost).getByRole('heading', { level: 3, name: 'Create your own exercise' })).toBeTruthy()
+    expect(within(sheetHost).getByRole('textbox', { name: 'Exercise name' }).value).toBe('sled')
+  })
+
+  it('opens the create tile with Enter or Space and ignores other keys', async () => {
+    await render()
+
+    expect(fireEvent.keyDown(createTile(), { key: 'a' })).toBe(true)
+    expect(useUI.getState().sheets).toHaveLength(0)
+
+    expect(fireEvent.keyDown(createTile(), { key: 'Enter' })).toBe(false)
+    expect(useUI.getState().sheets).toHaveLength(1)
+
+    useUI.setState({ sheets: [] })
+    expect(fireEvent.keyDown(createTile(), { key: ' ' })).toBe(false)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+
+  it('creating an exercise from the create tile opens its detail sheet', async () => {
+    await render()
+    search(container, '  sled  ')
+    fireEvent.click(createTile())
+    const formHost = await renderSheet()
+
+    fireEvent.click(within(formHost).getByRole('button', { name: 'Chest' }))
+    fireEvent.click(within(formHost).getByRole('button', { name: 'Create exercise' }))
+
+    expect(useStore.getState().S.customEx.map(e => e.name)).toEqual(['sled'])
+    expect(useUI.getState().sheets).toHaveLength(2)
+    const detailHost = await renderSheet(1)
+    expect(within(detailHost).getByRole('heading', { level: 3, name: 'sled' })).toBeTruthy()
   })
 })
