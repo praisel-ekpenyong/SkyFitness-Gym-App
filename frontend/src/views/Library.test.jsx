@@ -177,6 +177,9 @@ describe('Library view smoke tests', () => {
 describe('Library pagination', () => {
   it('show more reveals forty more exercises at a time', async () => {
     await render()
+    expect(screen().getByText(/^\d[\d.,]* exercises with animations$/)).toBeTruthy()
+    expect(screen().getByRole('textbox', { name: 'Search exercises' }).getAttribute('placeholder')).toBe('Search…')
+    expect(chipIn(container, 'All').getAttribute('aria-pressed')).toBe('true')
     expect(tilesIn(container)).toHaveLength(40)
 
     fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
@@ -249,6 +252,7 @@ describe('Library filter chips', () => {
   it('the Favorites chip clears the equipment choice and returns to the first page', async () => {
     useStore.getState().update(s => { s.favorites = EXDB.slice(0, 45).map(e => e.id) })
     await render()
+    expect(chipIn(container, 'Favorites (45)').getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(chipIn(container, 'Body weight'))
     fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
     expect(tilesIn(container)).toHaveLength(80)
@@ -347,6 +351,7 @@ describe('Library exercise tiles and sheets', () => {
     await render()
     search(container, '  sled  ')
 
+    expect(createTile().textContent).toContain('Name it and choose a primary muscle; secondary muscles are optional. No animation.')
     fireEvent.click(createTile())
     expect(useUI.getState().sheets).toHaveLength(1)
     const sheetHost = await renderSheet()
@@ -365,6 +370,12 @@ describe('Library exercise tiles and sheets', () => {
     expect(useUI.getState().sheets).toHaveLength(1)
     const sheetHost = await renderSheet()
     expect(within(sheetHost).getByRole('textbox', { name: 'Exercise name' }).value).toBe('sled')
+
+    fireEvent.click(within(sheetHost).getByRole('button', { name: 'Chest' }))
+    fireEvent.click(within(sheetHost).getByRole('button', { name: 'Create exercise' }))
+    expect(useUI.getState().sheets).toHaveLength(2)
+    const detailHost = await renderSheet(1)
+    expect(within(detailHost).getByRole('heading', { level: 3, name: 'sled' })).toBeTruthy()
 
     useUI.setState({ sheets: [] })
     expect(fireEvent.keyDown(createTile(), { key: ' ' })).toBe(false)
