@@ -340,3 +340,65 @@ describe('RecapSheet records', () => {
     expect(screen().getByRole('heading', { level: 3 }).textContent).toContain('February 2026')
   })
 })
+
+describe('WorkoutRow', () => {
+  const rowWorkout = routineId => ({
+    id: 'w-row', name: 'Push Day', date: '2026-03-01', start: 0, end: 3600000, routineId,
+    entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }, { weight: 100, r: 5, done: true }] }],
+  })
+  const loadRow = async (w, onClick) => {
+    useStore.getState().update(s => {
+      s.workouts = [w]
+      s.routines = [{ id: 'r-flame', name: 'Hot', icon: 'flame', ex: [] }]
+    })
+    await render(<WorkoutRow w={w} onClick={onClick} />)
+    return screen().getByRole('button', { name: /Push Day/ })
+  }
+  const keyDown = async (el, key) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    await act(async () => { el.dispatchEvent(event) })
+    return event
+  }
+
+  it('shows the routine pictogram, and the default pictogram for a routine that is gone', async () => {
+    const flameRow = await loadRow(rowWorkout('r-flame'), vi.fn())
+    const flamePath = flameRow.querySelector('svg path')?.getAttribute('d') ?? ''
+    expect(flamePath).toContain('10.941')
+
+    const goneRow = await loadRow(rowWorkout('r-gone'), vi.fn())
+    const gonePath = goneRow.querySelector('svg path')?.getAttribute('d') ?? ''
+    expect(gonePath).not.toContain('10.941')
+    expect(gonePath).toContain('M6.5 21')
+  })
+
+  it('opens on Enter and Space, leaves other keys alone, and stamps the long date in its subheading', async () => {
+    const onClick = vi.fn()
+    const row = await loadRow(rowWorkout('r-flame'), onClick)
+    expect(row.textContent).toContain('Sun 1 Mar · 1h 0m · 2 sets')
+
+    const enter = await keyDown(row, 'Enter')
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(enter.defaultPrevented).toBe(true)
+
+    onClick.mockClear()
+    const space = await keyDown(row, ' ')
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(space.defaultPrevented).toBe(true)
+
+    onClick.mockClear()
+    const other = await keyDown(row, 'a')
+    expect(onClick).not.toHaveBeenCalled()
+    expect(other.defaultPrevented).toBe(false)
+  })
+
+  it('does nothing on Enter when it has no tap handler', async () => {
+    const errors = vi.spyOn(console, 'error')
+    const w = rowWorkout('r-flame')
+    useStore.getState().update(s => { s.workouts = [w] })
+    await render(<WorkoutRow w={w} />)
+    const row = screen().getByRole('button', { name: /Push Day/ })
+    await keyDown(row, 'Enter')
+    expect(errors.mock.calls.flat().join(' ')).not.toContain('is not a function')
+    expect(row.textContent).toContain('Push Day')
+  })
+})
