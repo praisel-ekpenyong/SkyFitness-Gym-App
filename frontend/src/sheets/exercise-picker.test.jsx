@@ -356,6 +356,7 @@ describe('ExercisePicker scope chips', () => {
     const customs = numberedCustoms('chosenmove', 60, ['dumbbell', 'barbell'])
     useStore.getState().update(s => {
       s.customEx = customs
+      s.favorites = ['0001']
       s.routines = [{
         id: 'r1', name: 'R1', icon: '💪',
         ex: customs.map(c => ({ id: c.id, sets: 3, reps: 10 })),
@@ -377,6 +378,7 @@ describe('ExercisePicker scope chips', () => {
     const items = tilesIn(container)
     expect(items).toHaveLength(50)
     expect(items.every(it => it.getAttribute('aria-label').startsWith('chosenmove move'))).toBe(true)
+    expect(items.some(it => it.getAttribute('aria-label') === '3/4 sit-up')).toBe(false)
     expect(items.some(it => it.textContent.includes('Barbell'))).toBe(true)
   })
 })
@@ -399,6 +401,7 @@ describe('ExercisePicker muscle, All and equipment chips', () => {
     expect(isOn(chipByText(container, 'Any equipment'))).toBe(true)
     expect(tilesIn(container)).toHaveLength(50)
     expect(tilesIn(container).some(it => it.getAttribute('aria-label') === 'barbell bench press')).toBe(true)
+    expect(tilesIn(container).some(it => it.getAttribute('aria-label') === '3/4 sit-up')).toBe(false)
   })
 
   it('the All chip clears the muscle and equipment filters and resets the shown count', async () => {
@@ -503,6 +506,28 @@ describe('ExercisePicker create your own exercise', () => {
     useUI.setState({ sheets: [] })
     fireEvent.keyDown(createItem, { key: 'a' })
     expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('Enter on Create your own opens a form prefilled with the trimmed search and creating there calls onPick', async () => {
+    const onPick = vi.fn()
+    await act(async () => { root.render(<ExercisePicker onPick={onPick} close={vi.fn()} />) })
+
+    typeInto(within(container).getByRole('textbox', { name: 'Search exercises' }), '  keyboard move  ')
+    fireEvent.keyDown(within(container).getByRole('button', { name: /Create your own exercise/ }), { key: 'Enter' })
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheet = await renderOpenSheet()
+    try {
+      expect(within(sheet.sheetHost).getByRole('textbox', { name: 'Exercise name' }).value).toBe('keyboard move')
+
+      fireEvent.click(within(sheet.sheetHost).getByRole('button', { name: 'Chest' }))
+      fireEvent.click(within(sheet.sheetHost).getByRole('button', { name: 'Create exercise' }))
+
+      expect(onPick).toHaveBeenCalledTimes(1)
+      expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: 'keyboard move', tg: 'chest' }))
+    } finally {
+      await sheet.cleanup()
+    }
   })
 
   it('Enter on Create your own prevents the default action', async () => {
