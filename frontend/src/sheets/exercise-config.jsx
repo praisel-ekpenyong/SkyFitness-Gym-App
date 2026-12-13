@@ -22,7 +22,7 @@ import { customExSheet } from './custom-exercise.jsx'
 
 function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
   const catalogue = useCatalogue()
-  const options = POLICIES_FOR[mode] || ['off']
+  const options = POLICIES_FOR[mode]
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode)
   const active = policyFor({ ...c, id: ex.id }, routine, mode)
