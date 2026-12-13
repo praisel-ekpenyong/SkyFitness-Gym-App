@@ -383,3 +383,52 @@ describe('Library exercise tiles and sheets', () => {
     expect(within(detailHost).getByRole('heading', { level: 3, name: 'sled' })).toBeTruthy()
   })
 })
+
+describe('Library tile subtitles and empty state', () => {
+  it('puts a favourited exercise first in the unfiltered list', async () => {
+    useStore.getState().update(s => { s.favorites = ['0025'] })
+    await render()
+
+    expect(tilesIn(container)[0].getAttribute('aria-label')).toBe('barbell bench press')
+  })
+
+  it('shows the logged best weight on a tile and no zero best on unlogged tiles', async () => {
+    useStore.getState().update(s => {
+      s.workouts = [{ id: 'w1', date: '2026-02-15', entries: [{ id: '0025', sets: [{ done: true, weight: 100, r: 1 }] }] }]
+    })
+    await render()
+    search(container, 'bench press')
+
+    const bench = tileNamed(container, 'barbell bench press')
+    expect(bench.textContent).toContain('100 kg')
+    expect(bench.textContent).toContain('Chest · Barbell')
+    expect(tileNamed(container, 'band bench press').textContent).not.toContain('0 kg')
+  })
+
+  it('shows No match when nothing matches the search', async () => {
+    await render()
+    expect(screen().queryByText('No match')).toBeNull()
+
+    search(container, 'zzzzzz')
+    expect(tilesIn(container)).toHaveLength(0)
+    expect(screen().getByText('No match')).toBeTruthy()
+    expect(screen().queryByRole('button', { name: 'Show more' })).toBeNull()
+    expect(screen().queryByRole('button', { name: 'Any equipment' })).toBeNull()
+    expect(createTile()).toBeTruthy()
+  })
+
+  it('falls back to the raw target and body part when an exercise has no known primary muscle', async () => {
+    useStore.getState().update(s => {
+      s.customEx = [
+        { id: 'c-tgfb', name: 'Fallbacktg lift', tg: 'mysterymuscle', bodyPart: '', eq: 'custom', custom: true },
+        { id: 'c-bpfb', name: 'Fallbackbp lift', tg: '', bodyPart: 'mystery part', eq: 'custom', custom: true },
+        { id: 'c-prim', name: 'Primarypick lift', tg: 'quads', bodyPart: 'upper legs', eq: 'custom', custom: true },
+      ]
+    })
+    await render()
+
+    expect(tileNamed(container, 'Fallbacktg lift').textContent).toContain('Mysterymuscle · Custom')
+    expect(tileNamed(container, 'Fallbackbp lift').textContent).toContain('Mystery part · Custom')
+    expect(tileNamed(container, 'Primarypick lift').textContent).toContain('Quads · Custom')
+  })
+})
