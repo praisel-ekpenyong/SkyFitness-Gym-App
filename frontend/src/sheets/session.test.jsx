@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { fireEvent, within } from '@testing-library/react'
-import { FinishSummary, ExerciseNoteSheet, startFlow, workoutCompleteSheet } from './session.jsx'
+import { FinishSummary, ExerciseNoteSheet, startFlow, workoutCompleteSheet, finishWorkout } from './session.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
@@ -746,5 +746,65 @@ describe('workoutCompleteSheet', () => {
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Workout logged')
     expect(useStore.getState().S.active).toBeNull()
     expect(useStore.getState().S.workouts).toHaveLength(1)
+  })
+})
+
+describe('finishWorkout gates', () => {
+  const setActiveEntries = entries => useStore.setState({
+    S: {
+      ...useStore.getState().S,
+      workouts: [],
+      active: { id: 'active', name: 'Push Day', start: Date.now(), cur: 0, entries },
+    },
+  })
+
+  it('does nothing when there is no active workout to finish', async () => {
+    await act(async () => { finishWorkout() })
+
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S.workouts).toEqual([])
+  })
+
+  it('asks before finishing a workout with nothing checked off, and finishes when confirmed', async () => {
+    setActiveEntries([{ id: '0025', target: { mode: 'reps', reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: false }] }])
+    await act(async () => { root.render(<Modals />) })
+
+    await act(async () => { finishWorkout() })
+
+    expect(useStore.getState().S.active).not.toBeNull()
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Nothing logged yet')
+    expect(container.textContent).toContain('checked off any sets')
+
+    fireEvent.click(screen().getByRole('button', { name: 'Finish anyway' }))
+
+    expect(useStore.getState().S.active).toBeNull()
+    expect(useStore.getState().S.workouts).toHaveLength(1)
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Workout logged')
+  })
+
+  it('counts a single unchecked set in the singular when finishing early', async () => {
+    setActiveEntries([{ id: '0025', target: { mode: 'reps', reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: true }, { weight: 100, r: 5, done: false }] }])
+    await act(async () => { root.render(<Modals />) })
+
+    await act(async () => { finishWorkout() })
+
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Finish early?')
+    expect(container.textContent).toContain('1 set still unchecked')
+    expect(container.textContent).not.toContain('1 sets still unchecked')
+  })
+
+  it('opens no summary when the workout changed while the finish confirmation was open', async () => {
+    setActiveEntries([{ id: '0025', target: { mode: 'reps', reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: true }, { weight: 100, r: 5, done: false }] }])
+    await act(async () => { root.render(<Modals />) })
+
+    await act(async () => { finishWorkout() })
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Finish early?')
+
+    useStore.setState({ S: { ...useStore.getState().S, active: null } })
+    fireEvent.click(screen().getByRole('button', { name: 'Finish workout' }))
+
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(screen().queryByRole('heading', { name: 'Workout logged' })).toBeNull()
   })
 })
