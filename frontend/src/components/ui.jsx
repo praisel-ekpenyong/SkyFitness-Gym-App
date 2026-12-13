@@ -2,6 +2,7 @@
 import { Fragment, useRef, useState, useEffect, useCallback, forwardRef } from 'react'
 import Icon from './Icon.jsx'
 import { t } from '../lib/i18n.js'
+import { sliderPercent, sliderSteppedValue, sliderValueAtX } from '../lib/slider.js'
 import { useUI } from '../store/useUI.js'
 
 
@@ -140,16 +141,13 @@ export function Stepper({ value, step = 1, onChange, decimal = true, className =
 export function Slider({ value, min = 0, max = 100, step = 1, onChange, className = '', ...rest }) {
   const ref = useRef(null)
   const [drag, setDrag] = useState(false)
-  const pct = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100))
+  const pct = sliderPercent(value, min, max)
 
   const posToValue = useCallback(clientX => {
     const el = ref.current
     if (!el) return value
     const r = el.getBoundingClientRect()
-    const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width))
-    const raw = min + f * (max - min)
-    const snapped = Math.round(raw / step) * step
-    return Math.min(max, Math.max(min, Math.round(snapped * 1000) / 1000))
+    return sliderValueAtX(clientX, r.left, r.width, min, max, step)
   }, [min, max, step, value])
 
   useEffect(() => {
@@ -174,7 +172,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
       : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -step : 0
     if (!d) return
     e.preventDefault()
-    onChange(Math.min(max, Math.max(min, Math.round((value + d) * 1000) / 1000)))
+    onChange(sliderSteppedValue(value, d, min, max))
   }
 
   return (
