@@ -271,4 +271,53 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('6')
     expect(within(container).getAllByText(/24\s*kg/)).toHaveLength(1)
   })
+
+  it('shows no estimate beyond the rep cap, and reps stay whole numbers', async () => {
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    const reps = within(container).getByRole('textbox', { name: 'Reps' })
+    expect(reps.getAttribute('inputmode')).toBe('numeric')
+
+    fireEvent.change(reps, { target: { value: '13' } })
+
+    expect(within(container).getByText('—')).toBeTruthy()
+    expect(container.textContent).toContain('Enter a weight and 1–12 reps — beyond that an estimate is guesswork.')
+    expect(container.textContent).not.toContain('Epley formula')
+
+    fireEvent.change(reps, { target: { value: '2.5' } })
+
+    expect(reps.value).toBe('2')
+    expect(within(container).queryByText('—')).toBeNull()
+    expect(within(container).getAllByText(/21\.3\s*kg/)).toHaveLength(1)
+    expect(container.textContent).toContain('Epley formula — a calculation from one set, not a tested max.')
+  })
+
+  it('hides the estimator for a bodyweight exercise with nothing logged', async () => {
+    const pullUp = { id: 'bw-pull', name: 'Pull-up', bodyPart: 'back', tg: 'lats', eq: 'body weight' }
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={pullUp} close={vi.fn()} />)
+    })
+
+    expect(within(container).queryByRole('heading', { name: 'Estimated 1RM' })).toBeNull()
+    expect(within(container).queryByRole('textbox', { name: 'Weight (kg)' })).toBeNull()
+  })
+
+  it('shows the estimator for a bodyweight exercise once a set is logged', async () => {
+    const pullUp = { id: 'bw-pull', name: 'Pull-up', bodyPart: 'back', tg: 'lats', eq: 'body weight' }
+    logBench([
+      { id: 'w1', date: '2026-02-15', entries: [{ id: 'bw-pull', sets: [{ done: true, weight: 10, r: 8 }] }] },
+    ])
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={pullUp} close={vi.fn()} />)
+    })
+
+    expect(within(container).getByRole('heading', { name: 'Estimated 1RM' })).toBeTruthy()
+    expect(container.textContent).toContain('From your log:')
+    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('10')
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('8')
+  })
 })
