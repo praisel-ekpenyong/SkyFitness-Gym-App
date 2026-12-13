@@ -100,6 +100,7 @@ describe('WorkoutDetail', () => {
     useStore.getState().update(s => { s.workouts = [w] })
     const close = vi.fn()
     await render(<WorkoutDetail w={w} close={close} />)
+    expect(screen().getByText(/Sun 1 Mar/).textContent).toBe(`Sun 1 Mar · 1 min · 500\u00a0kg`)
 
     fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
     expect(useStore.getState().S.workouts).toHaveLength(1)
@@ -220,6 +221,11 @@ describe('Calendar grid, summary and streak', () => {
       ...days(22, 28), '[Week of 22 Jun: broke]',
       '29', '30', '.', '.', '.', '.', '.', '[Week of 29 Jun: open]',
     ])
+    expect(grid().childNodes[8]).toBe(screen().getByRole('button', { name: '1' }))
+    expect(screen().getByText('Trained')).toBeTruthy()
+    expect(screen().getByText('Planned')).toBeTruthy()
+    expect(screen().getByText('Rescheduled')).toBeTruthy()
+    expect(screen().getByText(/Tap a trained day for details/)).toBeTruthy()
   })
 
   it('draws a pictogram on a counted week mark and none on the still-open week', async () => {
@@ -339,6 +345,19 @@ describe('RecapSheet records', () => {
     await render(<RecapSheet start="2026-01-01" close={vi.fn()} />)
     fireEvent.click(screen().getByRole('button', { name: 'Next month' }))
     expect(screen().getByRole('heading', { level: 3 }).textContent).toContain('February 2026')
+  })
+
+  it('opens the month named by the key west of UTC', async () => {
+    const originalTz = process.env.TZ
+    process.env.TZ = 'America/New_York'
+    try {
+      useStore.getState().update(s => { s.workouts = loadOnly })
+      await render(<RecapSheet start="2026-02-01" close={vi.fn()} />)
+      expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('February 2026')
+    } finally {
+      if (originalTz === undefined) delete process.env.TZ
+      else process.env.TZ = originalTz
+    }
   })
 
   it('opens the calendar sheet on the month named', async () => {
