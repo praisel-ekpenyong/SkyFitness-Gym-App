@@ -66,6 +66,7 @@ describe('Modals focus', () => {
     document.body.appendChild(opener)
     opener.focus()
     await setSheets([sheet('a', { render: buttons('First', 'Second') })])
+    expect(dialog().tabIndex).toBe(-1)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'First' }))
     await setSheets([])
     expect(document.activeElement).toBe(opener)
@@ -177,7 +178,9 @@ describe('Modals roles', () => {
   it('shows a full-screen sheet as a dialog and a centred one as an alert dialog', async () => {
     await setSheets([sheet('f', { kind: 'full', label: 'Full' }), sheet('c', { kind: 'center', label: 'Centre' })])
     expect(screen.getByRole('dialog', { name: 'Full', hidden: true }).getAttribute('aria-modal')).toBe('true')
+    expect(screen.getByRole('dialog', { name: 'Full', hidden: true }).tabIndex).toBe(-1)
     expect(screen.getByRole('alertdialog', { name: 'Centre' }).getAttribute('aria-modal')).toBe('true')
+    expect(screen.getByRole('alertdialog', { name: 'Centre' }).tabIndex).toBe(-1)
   })
 
   it('makes a full-screen sheet inert while another sheet is above it', async () => {
@@ -289,6 +292,18 @@ describe('Modals swipe to close', () => {
       expect(touch(el, 'touchmove', 200).defaultPrevented).toBe(false)
       await release(el)
     }
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('does not drag a centred dialog', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await setSheets([sheet('a', { kind: 'center' })])
+    const el = screen.getByRole('alertdialog')
+    el.scrollTop = 0
+    const move = swipe(el, 10, 200)
+    expect(move.defaultPrevented).toBe(false)
+    expect(el.style.transform).toBe('')
+    await release(el)
     expect(ids()).toEqual(['a'])
   })
 
@@ -410,6 +425,15 @@ describe('Modals page inert watcher', () => {
     expect(inner.querySelector('span').hasAttribute('inert')).toBe(false)
   })
 
+  it('keeps a page element that was already inert inert after the dialog closes', async () => {
+    const already = document.createElement('aside')
+    already.setAttribute('inert', '')
+    document.body.appendChild(already)
+    await setSheets([sheet('a')])
+    await setSheets([])
+    expect(already.hasAttribute('inert')).toBe(true)
+  })
+
   it('stops watching the page once the dialog closes', async () => {
     await setSheets([sheet('a')])
     await setSheets([])
@@ -437,6 +461,7 @@ describe('createModalsHost', () => {
     const seen = []
     const off = host.sheets.subscribe(s => seen.push(s.map(x => x.id)))
     await act(async () => { useUI.setState({ sheets: [sheet('a')] }) })
+    expect(seen).toEqual([['a']])
     await act(async () => { useUI.setState({ toasts: [] }) })
     expect(seen).toEqual([['a']])
     off()
