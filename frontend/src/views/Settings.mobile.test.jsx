@@ -79,6 +79,7 @@ describe('Settings workout-day reminder on the native build', () => {
 
     expect(syncReminder).toHaveBeenCalledOnce()
     expect(syncReminder.mock.calls[0][0].reminder).toMatchObject({ on: true, time: '07:15' })
+    expect(syncReminder.mock.calls[0][1]).toBe(true)
     const reminder = useStore.getState().S.reminder
     expect(reminder.on).toBe(true)
     expect(reminder.time).toBe('07:15')
