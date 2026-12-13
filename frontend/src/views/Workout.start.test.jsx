@@ -59,6 +59,7 @@ describe('Start workout chooser', () => {
     show()
 
     expect(screen().getByText("Today's plan").textContent).toBe("Today's plan")
+    expect(screen().getByText(/today is Push day/)).toBeTruthy()
     expect(screen().getByText('2 exercises')).toBeTruthy()
     fireEvent.click(screen().getByRole('button', { name: 'Start Push day' }))
 
@@ -83,6 +84,7 @@ describe('Start workout chooser', () => {
     show()
 
     expect(screen().getByText('Other routines')).toBeTruthy()
+    expect(screen().getByText('Start')).toBeTruthy()
     expect(screen().getAllByText('Push day')).toHaveLength(1)
     fireEvent.click(screen().getByText('Pull day'))
     expect(startedRoutine()).toBe(pull.id)
