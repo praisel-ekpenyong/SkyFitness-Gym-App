@@ -3,7 +3,8 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { fireEvent, within } from '@testing-library/react'
-import { FinishSummary, ExerciseNoteSheet, startFlow, workoutCompleteSheet, finishWorkout } from './session.jsx'
+import { FinishSummary, ExerciseNoteSheet, startFlow, workoutCompleteSheet, finishWorkout, replaceActiveExerciseFlow } from './session.jsx'
+import { pickExercise, sheetField, tapInSheet, topSheet } from '../test/sheet-host.jsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
@@ -806,5 +807,102 @@ describe('finishWorkout gates', () => {
     expect(useUI.getState().sheets).toEqual([])
     expect(useStore.getState().S.workouts).toEqual([])
     expect(screen().queryByRole('heading', { name: 'Workout logged' })).toBeNull()
+  })
+})
+
+describe('replaceActiveExerciseFlow', () => {
+  const entryWith = sets => ({ id: '1001', target: { sets: sets.length, reps: 5 }, sets })
+  const setActive = (entries, extra = {}) => useStore.setState({
+    S: {
+      ...useStore.getState().S,
+      workouts: [],
+      active: { id: 'active', name: 'Session', start: Date.now(), cur: 0, routineId: null, entries },
+      ...extra,
+    },
+  })
+  const renderModals = async () => { await act(async () => { root.render(<Modals />) }) }
+
+  it('refuses to run without the view sender', async () => {
+    expect(() => replaceActiveExerciseFlow(0, undefined)).toThrow("Replacing an exercise needs the view's sender")
+    expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('does nothing without an active workout', async () => {
+    const send = vi.fn()
+    await act(async () => { replaceActiveExerciseFlow(0, send) })
+
+    expect(send).not.toHaveBeenCalled()
+    expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('does nothing for an entry index the workout does not have', async () => {
+    setActive([entryWith([{ weight: 60, r: 5, done: false }])])
+    await renderModals()
+    const send = vi.fn()
+
+    await act(async () => { replaceActiveExerciseFlow(5, send) })
+
+    expect(send).not.toHaveBeenCalled()
+    expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('still opens the picker when the workout changed while the performed-entry confirmation was open', async () => {
+    setActive([entryWith([{ weight: 60, r: 5, done: true }])])
+    await renderModals()
+    const send = vi.fn(() => ({ ok: true }))
+
+    await act(async () => { replaceActiveExerciseFlow(0, send) })
+    expect(within(topSheet()).getByRole('heading', { level: 3 }).textContent).toBe('Replace band single leg split squat?')
+
+    useStore.setState({ S: { ...useStore.getState().S, active: null } })
+    tapInSheet('Replace')
+
+    expect(within(topSheet()).getByRole('heading', { level: 3 }).textContent).toBe('Add exercise')
+  })
+
+  it('seeds the replacement config from the entry sets when it has no work sets, follows the active routine, and toasts when the sender returns nothing', async () => {
+    setActive(
+      [entryWith([
+        { weight: 40, r: 8, done: false, phase: 'warmup' },
+        { weight: 80, r: 8, done: false, phase: 'warmup' },
+      ])],
+      {
+        routines: [
+          { id: 'routine-other', name: 'Wrong Day', prog: 'off', ex: [] },
+          { id: 'routine-legs', name: 'Leg Day', prog: 'double', ex: [{ id: '1001', sets: 3 }] },
+        ],
+      },
+    )
+    useStore.setState({ S: { ...useStore.getState().S, active: { ...useStore.getState().S.active, routineId: 'routine-legs' } } })
+    await renderModals()
+    const send = vi.fn(() => undefined)
+
+    await act(async () => { replaceActiveExerciseFlow(0, send) })
+    pickExercise('band lying straight leg raise')
+
+    expect(within(topSheet()).getByRole('heading', { level: 3 }).textContent).toBe('band lying straight leg raise')
+    expect(sheetField('Sets').value).toBe('2')
+    expect(within(topSheet()).getByText('Follow the routine (Double progression)')).toBeTruthy()
+
+    tapInSheet('Replace')
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send.mock.calls[0][0]).toMatchObject({ type: 'replaceExercise', entry: 0, exId: '1002', target: { sets: 2 } })
+    expect(useUI.getState().toastMsg).toBe('The workout changed. Try again.')
+    expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('still seeds the replacement config when the workout changed while the picker was open', async () => {
+    setActive([entryWith([{ weight: 60, r: 5, done: false }])])
+    await renderModals()
+    const send = vi.fn(() => ({ ok: true }))
+
+    await act(async () => { replaceActiveExerciseFlow(0, send) })
+
+    useStore.setState({ S: { ...useStore.getState().S, active: null } })
+    pickExercise('band lying straight leg raise')
+
+    expect(within(topSheet()).getByRole('heading', { level: 3 }).textContent).toBe('band lying straight leg raise')
+    expect(sheetField('Sets').value).toBe('1')
   })
 })
