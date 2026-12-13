@@ -186,6 +186,7 @@ describe('BirthYearSheet', () => {
   it('strips non-digits as the year is typed', async () => {
     await open(birthYearSheet)
 
+    expect(birthYearInput().value).toBe('')
     fireEvent.change(birthYearInput(), { target: { value: '19a9x0' } })
 
     expect(birthYearInput().value).toBe('1990')
