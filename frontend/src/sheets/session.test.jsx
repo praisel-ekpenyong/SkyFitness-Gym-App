@@ -398,24 +398,204 @@ describe('FinishSummary records', () => {
 describe('FinishSummary figures', () => {
   const longSession = { id: 'w-long', date: '2026-03-01', start: 0, end: (2 * 60 + 25) * 60000,
     entries: [{ id: '0025', sets: Array.from({ length: 19 }, () => ({ weight: 140, r: 12, done: true })) }] }
-  const layout = tooWide => {
+  const layout = scrollWidthFor => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function () { return this.classList.contains('v') ? 130 : 0 })
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function () {
-      return this.classList.contains('v') && tooWide(this) && !this.closest('.finish-kpis.tight') ? 180 : 100
+      return this.classList.contains('v') ? scrollWidthFor(this) : 100
     })
   }
   const render = async () => { await act(async () => { root.render(<FinishSummary w={longSession} prs={[]} close={vi.fn()} />) }) }
+  const isTight = () => container.querySelector('.finish-kpis').classList.contains('tight')
 
   it('keeps the tiles two by two while every figure fits', async () => {
-    layout(() => false)
+    layout(() => 100)
     await render()
-    expect(container.querySelector('.finish-kpis').classList.contains('tight')).toBe(false)
+    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(false)
   })
 
   it('gives Duration and Volume the full width when a figure would not fit its half, so no figure breaks', async () => {
-    layout(v => v.textContent.startsWith('31,920'))
+    layout(v => (v.textContent.startsWith('31,920') && !v.closest('.finish-kpis.tight') ? 180 : 100))
     await render()
-    expect(container.querySelector('.finish-kpis').classList.contains('tight')).toBe(true)
+    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(true)
+  })
+
+  it('keeps the tiles two by two when a figure exactly fits its half', async () => {
+    layout(() => 130)
+    await render()
+    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(false)
+  })
+
+  it('restores the two-by-two tiles only when a resize actually changes the width', async () => {
+    let wide = true
+    let widthValue = 1000
+    vi.spyOn(window, 'innerWidth', 'get').mockImplementation(() => widthValue)
+    layout(() => wide ? 180 : 100)
+    await render()
+
+    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(true)
+
+    wide = false
+    await act(async () => { window.dispatchEvent(new Event('resize')) })
+    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(true)
+
+    widthValue = 1200
+    await act(async () => { window.dispatchEvent(new Event('resize')) })
+    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(false)
+  })
+
+  it('removes its resize listener when unmounted', async () => {
+    layout(() => 100)
+    await render()
+
+    const remove = vi.spyOn(window, 'removeEventListener')
+    await act(async () => { root.render(null) })
+
+    expect(remove.mock.calls.filter(call => call[0] === 'resize').length).toBeGreaterThan(0)
+  })
+})
+
+describe('FinishSummary heading and tiles', () => {
+  const workoutWithSets = sets => ({
+    id: 'w-tiles', date: '2026-03-01', start: 0, end: 40 * 60000,
+    entries: [{ id: '0025', sets }],
+  })
+  const finishRender = async w => {
+    await act(async () => { root.render(<FinishSummary w={w} prs={[]} close={vi.fn()} />) })
+  }
+
+  it('names the workout and its date in the kicker', async () => {
+    await finishRender({ ...workoutWithSets([{ weight: 80, r: 5, done: true }]), name: 'Push Day' })
+    expect(screen().getByText('Push Day · Sun 1 Mar')).toBeTruthy()
+  })
+
+  it('shows only the date in the kicker when the workout has no name', async () => {
+    await finishRender(workoutWithSets([{ weight: 80, r: 5, done: true }]))
+    expect(screen().getByText('Sun 1 Mar')).toBeTruthy()
+  })
+
+  it('shows no warm-up line when no warm-up was performed', async () => {
+    await finishRender(workoutWithSets([{ weight: 80, r: 5, done: true }]))
+    expect(screen().queryByText(/warm-up/)).toBeNull()
+  })
+
+  it('shows a singular warm-up line for one performed warm-up', async () => {
+    await finishRender(workoutWithSets([
+      { weight: 20, r: 10, done: true, phase: 'warmup' },
+      { weight: 80, r: 5, done: true },
+    ]))
+    expect(screen().getByText('1 warm-up')).toBeTruthy()
+  })
+
+  it('shows a plural warm-ups line for two performed warm-ups', async () => {
+    await finishRender(workoutWithSets([
+      { weight: 20, r: 10, done: true, phase: 'warmup' },
+      { weight: 40, r: 10, done: true, phase: 'warmup' },
+      { weight: 80, r: 5, done: true },
+    ]))
+    expect(screen().getByText('2 warm-ups')).toBeTruthy()
+  })
+})
+
+describe('FinishSummary records section', () => {
+  const w = {
+    id: 'w-records-only', date: '2026-03-01', start: 1000, end: 4000,
+    entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
+  }
+
+  it('shows the best estimated 1RM line on its own when there is no new Record', async () => {
+    await act(async () => { root.render(<FinishSummary w={w} prs={[]} e1prs={[{ id: '0025', est: 112.5 }]} close={vi.fn()} />) })
+
+    expect(container.textContent).toContain('Best estimated 1RM:')
+    expect(container.textContent).not.toContain('New record:')
+  })
+
+  it('shows no records section when there is neither a Record nor a best estimated 1RM', async () => {
+    await act(async () => { root.render(<FinishSummary w={w} prs={[]} e1prs={[]} close={vi.fn()} />) })
+
+    expect(container.textContent).not.toContain('New record:')
+    expect(container.textContent).not.toContain('Best estimated 1RM:')
+  })
+})
+
+describe('FinishSummary routine sync labels', () => {
+  const w = {
+    id: 'w-sync-labels', date: '2026-03-01', start: 1000, end: 4000,
+    entries: [
+      { id: '0025', sets: [{ weight: 80, r: 5, done: true }] },
+      { id: '0026', sets: [{ weight: 60, r: 5, done: true }] },
+    ],
+  }
+  const withRoutines = routines => useStore.setState({
+    S: { ...useStore.getState().S, routines },
+  })
+  const syncRender = async routineSync => {
+    await act(async () => { root.render(<FinishSummary w={w} prs={[]} routineSync={routineSync} close={vi.fn()} />) })
+  }
+
+  it('labels a replaced, removed, reordered, superset and unlinked superset change', async () => {
+    withRoutines([{ id: 'routine-push', name: 'Push Day', ex: [{ id: '0025' }, { id: '0026' }, { id: '0027' }] }])
+    await syncRender({
+      hasDiff: true, routineId: 'routine-push', routineName: 'Push Day', syncedEx: [],
+      changes: [
+        { kind: 'replaced', ids: ['0025', '0026'] },
+        { kind: 'removed', ids: ['0027'] },
+        { kind: 'reordered', ids: [] },
+        { kind: 'superset', ids: ['0025', '0026'] },
+        { kind: 'unlinkedSuperset', ids: ['0025', '0027'] },
+      ],
+    })
+
+    for (const label of [
+      '⇄ Replaced Barbell Bench Press → Barbell Bench Squat',
+      '− Barbell Bent Over Row',
+      '⇅ Reordered',
+      'Superset: Barbell Bench Press + Barbell Bench Squat',
+      'Unlinked superset: Barbell Bench Press + Barbell Bent Over Row',
+    ]) expect(screen().getByText(label), label).toBeTruthy()
+  })
+
+  it('names a change from the workout entry, then the originating routine, when both carry the exercise', async () => {
+    withRoutines([
+      { id: 'routine-other', name: 'Other Day', ex: [{ id: '0027', name: 'Wrong Routine Row' }] },
+      { id: 'routine-push', name: 'Push Day', ex: [{ id: 'c-gone', name: 'Routine Only Lift' }] },
+    ])
+    await act(async () => {
+      root.render(<FinishSummary
+        w={{ ...w, entries: [{ id: '0025', name: 'Workout Snap Bench', sets: [{ weight: 80, r: 5, done: true }] }] }}
+        prs={[]}
+        routineSync={{
+          hasDiff: true, routineId: 'routine-push', routineName: 'Push Day', syncedEx: [],
+          changes: [
+            { kind: 'added', ids: ['0025'] },
+            { kind: 'removed', ids: ['c-gone'] },
+          ],
+        }}
+        close={vi.fn()}
+      />)
+    })
+
+    expect(screen().getByText('+ Workout Snap Bench')).toBeTruthy()
+    expect(screen().getByText('− Routine Only Lift')).toBeTruthy()
+  })
+
+  it('falls back to the exercise id for a change whose exercise is in neither the workout nor the routine', async () => {
+    withRoutines([{ id: 'routine-push', name: 'Push Day', ex: [] }])
+    await syncRender({
+      hasDiff: true, routineId: 'missing-routine', routineName: 'Push Day', syncedEx: [],
+      changes: [{ kind: 'removed', ids: ['c-gone'] }],
+    })
+
+    expect(screen().getByText('− C-gone')).toBeTruthy()
+  })
+
+  it('shows the update card with no change tags when the diff lists no changes', async () => {
+    withRoutines([{ id: 'routine-push', name: 'Push Day', ex: [] }])
+    await syncRender({
+      hasDiff: true, routineId: 'routine-push', routineName: 'Push Day', syncedEx: [], changes: [],
+    })
+
+    expect(screen().getByRole('switch', { name: 'Update routine “Push Day”' })).toBeTruthy()
+    expect(container.textContent).not.toContain('Replaced')
   })
 })
 
