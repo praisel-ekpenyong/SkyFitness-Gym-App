@@ -65,6 +65,15 @@ describe('Typed RPE below the scale', () => {
     expect(stored('RPE')).toBe(8.5)
   })
 
+  it('starts an unrated set at the bottom of the scale from its stepper', () => {
+    renderRated('RPE')
+    expect(field('RPE').value).toBe('')
+    expect(field('RPE').getAttribute('placeholder')).toBe('—')
+    const increase = document.querySelector('button[aria-label="Increase Set 1 RPE"]')
+    act(() => { increase.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    expect(stored('RPE')).toBe(6)
+  })
+
   it('stays unrated when the field is cleared', () => {
     renderRated('RPE')
     typeKeys(field('RPE'), '8')
