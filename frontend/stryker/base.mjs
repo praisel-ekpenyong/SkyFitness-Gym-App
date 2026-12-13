@@ -35,6 +35,7 @@ export function layer(name, mutate, tests = ALL_TESTS()) {
     coverageAnalysis: 'perTest',
     ignoreStatic: true,
     timeoutMS: 30000,
+    concurrency: 4,
     incremental: true,
     incrementalFile: `.stryker/${name}/incremental.json`,
     reporters: ['clear-text', 'progress', 'html', 'json'],
