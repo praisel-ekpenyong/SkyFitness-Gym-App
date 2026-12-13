@@ -262,6 +262,13 @@ describe('Modals swipe to close', () => {
     expect(el.style.transform).toBe('')
   })
 
+  it('does not hijack a touch that has not moved down', async () => {
+    const el = await open()
+    const move = swipe(el, 100, 100)
+    expect(move.defaultPrevented).toBe(false)
+    expect(el.style.transform).toBe('')
+  })
+
   it('does not drag a sheet that is scrolled down', async () => {
     const el = await open()
     el.scrollTop = 40
@@ -351,6 +358,13 @@ describe('Modals mouse drag to close', () => {
     expect(mouseMove(el, 50).defaultPrevented).toBe(false)
   })
 
+  it('does not hijack a mouse drag that has not moved down', async () => {
+    const el = await open()
+    mouseDown(el, 100)
+    expect(mouseMove(el, 100).defaultPrevented).toBe(false)
+    expect(el.style.transform).toBe('')
+  })
+
   it('releases the drag when the pointer leaves the sheet', async () => {
     const el = await open()
     mouseDown(el, 10)
@@ -394,6 +408,14 @@ describe('Modals page inert watcher', () => {
     })
     expect(inner.hasAttribute('inert')).toBe(false)
     expect(inner.querySelector('span').hasAttribute('inert')).toBe(false)
+  })
+
+  it('stops watching the page once the dialog closes', async () => {
+    await setSheets([sheet('a')])
+    await setSheets([])
+    const late = document.createElement('aside')
+    await act(async () => { document.body.appendChild(late) })
+    expect(late.hasAttribute('inert')).toBe(false)
   })
 
   it('shuts a page element added behind an open dialog and frees it on close', async () => {
