@@ -80,6 +80,9 @@ describe('import file preview flow', () => {
     expect(Number(bar.value)).toBe(bytes.byteLength)
     expect(bar.getAttribute('max')).toBe(String(bytes.byteLength + 1))
     expect(sheet.locked).toBe(true)
+    expect(sheet.label).toBe('Reading import')
+    expect(within(container).getByRole('heading', { name: 'Reading import' })).toBeTruthy()
+    expect(within(container).getByText(`${bytes.byteLength} of ${bytes.byteLength + 1} bytes read`)).toBeTruthy()
     fireEvent.click(within(container).getByRole('button', { name: 'Cancel import' }))
     await act(async () => { await pending })
 
@@ -87,6 +90,27 @@ describe('import file preview flow', () => {
     expect(useStore.getState().S).toBe(before)
     expect(useUI.getState().toastMsg).toBe('Import cancelled')
     expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('advances the progress bar as more of the file is read', async () => {
+    const first = new TextEncoder().encode('Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5')
+    const second = new TextEncoder().encode('\n2026-01-06,Bench Press,82,5')
+    let streamController
+    const file = {
+      size: first.byteLength + second.byteLength,
+      stream: () => new ReadableStream({
+        start(controller) { streamController = controller; controller.enqueue(first) },
+      }),
+    }
+    const pending = importFromApp(file)
+    await renderSheet(useUI.getState().sheets.at(-1))
+    const bar = () => within(container).getByRole('progressbar', { name: 'File read progress' })
+    expect(Number(bar().value)).toBe(first.byteLength)
+    await act(async () => { streamController.enqueue(second) })
+    expect(Number(bar().value)).toBe(first.byteLength + second.byteLength)
+    fireEvent.click(within(container).getByRole('button', { name: 'Cancel import' }))
+    await act(async () => { await pending })
+    expect(useUI.getState().toastMsg).toBe('Import cancelled')
   })
 
   it('does not change Profile until the successful parse is explicitly confirmed', async () => {
@@ -113,6 +137,10 @@ describe('import file preview flow', () => {
     expect(within(container).queryByRole('status')).toBeNull()
     expect(within(container).queryByText(/sets bring an/)).toBeNull()
     expect(within(container).queryByText(/Not in the library/)).toBeNull()
+    expect(within(container).getByText('Workouts')).toBeTruthy()
+    expect(within(container).getByText('Sets')).toBeTruthy()
+    expect(within(container).getByText('Exercises matched')).toBeTruthy()
+    expect(within(container).getByText('Added as your own')).toBeTruthy()
   })
 
   it('shows the date range and source for a multi-day Hevy file', async () => {
@@ -197,6 +225,8 @@ describe('import file preview flow', () => {
     expect(within(container).queryByText(/does not say which unit/)).toBeNull()
     expect(within(container).queryByText(/sets bring an/)).toBeNull()
     expect(within(container).queryByText(/Not in the library/)).toBeNull()
+    expect(within(container).getByText('Weigh-ins')).toBeTruthy()
+    expect(within(container).getByText('New')).toBeTruthy()
     fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
     expect(useStore.getState().S.bodyweight.map(({ date, weight }) => ({ date, weight })))
       .toEqual([{ date: '2026-01-05', weight: 80 }, { date: '2026-01-06', weight: 81 }])
