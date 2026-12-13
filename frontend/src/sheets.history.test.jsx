@@ -182,3 +182,100 @@ describe('Calendar day taps', () => {
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Push Day')
   })
 })
+
+const MONDAY_RUN = ['2026-05-11', '2026-05-18', '2026-05-25', '2026-06-01', '2026-06-15']
+  .map((d, i) => dayWorkout(`w-run-${i}`, 'Push', d))
+
+describe('Calendar grid, summary and streak', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 6, 1, 12))
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  const renderCalendar = async (workouts, start = '2026-06-01') => {
+    useStore.getState().update(s => { s.workouts = workouts })
+    await render(<Calendar start={start} close={vi.fn()} />)
+  }
+  const grid = () => screen().getByText('Mo').parentElement
+  const timed = (id, date, minutes) => ({
+    id, name: 'Push', date, start: 0, end: minutes * 60000,
+    entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
+  })
+
+  it('lays June 2026 out as days in Monday-first weeks, each row ending in its week mark', async () => {
+    await renderCalendar(MONDAY_RUN)
+    const days = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i))
+    const sequence = [...grid().children].map(el => {
+      const label = el.getAttribute('aria-label')
+      if (label?.startsWith('Week of')) return `[${label}]`
+      if (el.tagName === 'BUTTON') return el.textContent
+      return el.textContent || '.'
+    })
+    expect(sequence).toEqual([
+      'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su', '.',
+      ...days(1, 7), '[Week of 1 Jun: counted]',
+      ...days(8, 14), '[Week of 8 Jun: broke]',
+      ...days(15, 21), '[Week of 15 Jun: counted]',
+      ...days(22, 28), '[Week of 22 Jun: broke]',
+      '29', '30', '.', '.', '.', '.', '.', '[Week of 29 Jun: open]',
+    ])
+  })
+
+  it('draws a pictogram on a counted week mark and none on the still-open week', async () => {
+    await renderCalendar(MONDAY_RUN)
+    expect(screen().getByRole('button', { name: 'Week of 1 Jun: counted' }).querySelector('svg')).toBeTruthy()
+    expect(screen().getByRole('button', { name: 'Week of 29 Jun: open' }).querySelector('svg')).toBeNull()
+  })
+
+  it('pads February 2026 from its Sunday start to 28 days', async () => {
+    await renderCalendar([], '2026-02-01')
+    const dayNames = screen().getAllByRole('button')
+      .map(b => b.textContent)
+      .filter(t => /^\d+$/.test(t))
+    expect(dayNames).toEqual(Array.from({ length: 28 }, (_, i) => String(i + 1)))
+    expect([...grid().children].indexOf(screen().getByRole('button', { name: '1' }))).toBe(14)
+  })
+
+  it('says no workouts for an empty month', async () => {
+    await renderCalendar([])
+    expect(screen().getByText('No workouts this month')).toBeTruthy()
+  })
+
+  it('summarises one workout in the month', async () => {
+    await renderCalendar([timed('w-one', '2026-06-10', 50)])
+    expect(container.textContent).toContain(`1 workout · 50 min · 500\u00a0kg`)
+  })
+
+  it('summarises two workouts in the month', async () => {
+    await renderCalendar([timed('w-a', '2026-06-10', 50), timed('w-b', '2026-06-11', 50)])
+    expect(container.textContent).toContain(`2 workouts · 1h 40m · 1,000\u00a0kg`)
+  })
+
+  it('words a one-week current streak and a longer best streak', async () => {
+    await renderCalendar([...MONDAY_RUN, dayWorkout('w-now', 'Push', '2026-06-29')])
+    expect(screen().getByText('Streak 1 week')).toBeTruthy()
+    expect(screen().getByText('Best 4 weeks')).toBeTruthy()
+  })
+
+  it('words a one-week best streak', async () => {
+    await renderCalendar([dayWorkout('w-solo', 'Push', '2026-06-29')])
+    expect(screen().getByText('Best 1 week')).toBeTruthy()
+  })
+
+  it('words a broken current streak in the plural', async () => {
+    await renderCalendar([dayWorkout('w-old-one', 'Push', '2026-05-11')])
+    expect(screen().getByText('Streak 0 weeks')).toBeTruthy()
+  })
+
+  it('steps to the next month, over the year boundary', async () => {
+    await renderCalendar([])
+    const heading = () => screen().getByRole('heading', { level: 3 }).textContent
+    fireEvent.click(screen().getByRole('button', { name: 'Next month' }))
+    expect(heading()).toBe('July 2026')
+    for (let i = 0; i < 5; i++) fireEvent.click(screen().getByRole('button', { name: 'Next month' }))
+    expect(heading()).toBe('December 2026')
+    fireEvent.click(screen().getByRole('button', { name: 'Next month' }))
+    expect(heading()).toBe('January 2027')
+  })
+})
