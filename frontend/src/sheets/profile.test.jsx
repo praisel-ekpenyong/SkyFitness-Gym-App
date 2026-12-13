@@ -62,6 +62,7 @@ describe('DisplayNameSheet', () => {
     await open(displayNameSheet)
 
     expect(nameInput().value).toBe('')
+    expect(nameInput().getAttribute('placeholder')).toBe('Enter your name')
     expect(container.textContent).toContain('Shown as “Hi, there” on Home. Only on this device.')
     expect(screen().getByText('0/24')).toBeTruthy()
     expect(saveButton().disabled).toBe(true)
@@ -137,6 +138,7 @@ describe('SexSheet', () => {
     await open(sexSheet)
 
     expect(screen().getByRole('heading', { name: 'Sex' })).toBeTruthy()
+    expect(container.textContent).toContain('Only used to pick the strength standards. Stays on this device.')
     expect(screen().queryByRole('button', { name: 'Clear' })).toBeNull()
 
     fireEvent.click(screen().getByRole('button', { name: 'Female' }))
@@ -173,7 +175,9 @@ describe('BirthYearSheet', () => {
     await open(birthYearSheet)
 
     expect(screen().getByRole('heading', { name: 'Birth year' })).toBeTruthy()
+    expect(container.textContent).toContain('Adjusts strength levels from age 40. Stays on this device.')
     expect(birthYearInput().value).toBe('1990')
+    expect(birthYearInput().getAttribute('placeholder')).toBe('1990')
     expect(screen().queryByRole('alert')).toBeNull()
     expect(saveButton().disabled).toBe(false)
     expect(screen().getByRole('button', { name: 'Clear' })).toBeTruthy()

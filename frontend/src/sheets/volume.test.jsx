@@ -58,6 +58,7 @@ describe('RangeEditSheet', () => {
 
     expect(screen().getByRole('heading', { name: 'Chest' })).toBeTruthy()
     expect(container.textContent).toContain('The Standard style gives 10 to 20.')
+    expect(container.textContent).toContain('Whole numbers from 0 to 40, with the low end no higher than the high end.')
     expect(lowEnd().value).toBe('10')
     expect(highEnd().value).toBe('20')
     expect(saveButton().disabled).toBe(false)
@@ -88,6 +89,10 @@ describe('RangeEditSheet', () => {
     fireEvent.change(highEnd(), { target: { value: '20.9' } })
 
     expect(highEnd().value).toBe('20')
+
+    fireEvent.change(lowEnd(), { target: { value: '12.9' } })
+
+    expect(lowEnd().value).toBe('12')
   })
 
   it('caps the high end at 40 however often it is stepped up', async () => {
@@ -151,6 +156,10 @@ describe('VolumeRangesSheet', () => {
     await openList()
 
     expect(screen().getByRole('heading', { name: 'Volume ranges' })).toBeTruthy()
+    expect(container.textContent).toContain('Effective sets a week each muscle is aimed at. The training style sets every range; tap a muscle to change its own.')
+    expect(screen().getByRole('radiogroup', { name: 'Training style' })).toBeTruthy()
+    expect(screen().getByRole('heading', { name: 'Muscles' })).toBeTruthy()
+    expect(container.textContent).toContain('Defaults follow Schoenfeld’s research: about 4 hard sets a week is enough to grow')
     expect(screen().getByRole('radio', { name: 'Standard' }).getAttribute('aria-checked')).toBe('true')
     expect(rowFor('Chest').textContent).toContain('10 to 20')
     expect(rowFor('Biceps').textContent).toContain('8 to 18')

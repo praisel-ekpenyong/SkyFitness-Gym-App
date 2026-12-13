@@ -67,6 +67,7 @@ describe('DayOverride sheet', () => {
 
     expect(screen().getByRole('heading', { name: 'Mon 16 Feb' })).toBeTruthy()
     expect(container.textContent).toContain('Weekly plan: Push Day')
+    expect(container.textContent).toContain('Sick, missed a day or want a different session? Pick what to train instead.')
     expect(container.textContent).not.toContain('changed for this day')
     expect(rowOf('Push Day').textContent).toContain('1 exercise')
     expect(iconsIn('Push Day')).toBe(2)
