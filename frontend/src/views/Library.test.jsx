@@ -356,12 +356,15 @@ describe('Library exercise tiles and sheets', () => {
 
   it('opens the create tile with Enter or Space and ignores other keys', async () => {
     await render()
+    search(container, '  sled  ')
 
     expect(fireEvent.keyDown(createTile(), { key: 'a' })).toBe(true)
     expect(useUI.getState().sheets).toHaveLength(0)
 
     expect(fireEvent.keyDown(createTile(), { key: 'Enter' })).toBe(false)
     expect(useUI.getState().sheets).toHaveLength(1)
+    const sheetHost = await renderSheet()
+    expect(within(sheetHost).getByRole('textbox', { name: 'Exercise name' }).value).toBe('sled')
 
     useUI.setState({ sheets: [] })
     expect(fireEvent.keyDown(createTile(), { key: ' ' })).toBe(false)
