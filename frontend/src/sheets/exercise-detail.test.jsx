@@ -227,3 +227,48 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
     expect(within(container).queryByText(/^Secondary:/)).toBeNull()
   })
 })
+
+describe('ExerciseDetail estimated 1RM from the log', () => {
+  const bench = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
+
+  const logBench = workouts => useStore.getState().update(s => { s.workouts = workouts })
+
+  it('starts from the best estimated set, shows where it came from, and estimates it', async () => {
+    logBench([
+      { id: 'w1', date: '2026-02-14', entries: [{ id: '0025', sets: [{ done: true, weight: 100, r: 1 }] }] },
+      { id: 'w2', date: '2026-02-15', entries: [{ id: '0025', sets: [{ done: true, weight: 90, r: 8 }] }] },
+    ])
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    expect(within(container).getByRole('heading', { name: 'Estimated 1RM' })).toBeTruthy()
+    expect(container.textContent).toContain('From your log:')
+    expect(within(container).getAllByText(/114\s*kg/)).toHaveLength(2)
+    expect(container.textContent).toMatch(/90\s*kg × 8 on Sun 15 Feb/)
+    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('90')
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('8')
+    expect(within(container).queryByText('—')).toBeNull()
+    expect(container.textContent).toContain('Epley formula — a calculation from one set, not a tested max.')
+    expect(container.textContent).not.toContain('beyond that an estimate is guesswork')
+    expect(container.textContent).toContain('last 15 Feb · 90×8')
+  })
+
+  it('starts at 20 kg for 5 reps with no log, and stepping reps updates the estimate', async () => {
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    expect(container.textContent).not.toContain('From your log:')
+    expect(within(container).queryByText(/Best/)).toBeNull()
+    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('20')
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('5')
+    expect(within(container).getAllByText(/23\.3\s*kg/)).toHaveLength(1)
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Increase Reps' }))
+
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('6')
+    expect(within(container).getAllByText(/24\s*kg/)).toHaveLength(1)
+  })
+})
