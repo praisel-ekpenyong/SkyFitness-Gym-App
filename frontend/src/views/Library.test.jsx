@@ -200,3 +200,88 @@ describe('Library pagination', () => {
     expect(tilesIn(container)).toHaveLength(40)
   })
 })
+
+describe('Library filter chips', () => {
+  it('a muscle chip clears the equipment choice and returns to the first page', async () => {
+    await render()
+    fireEvent.click(chipIn(container, 'Barbell'))
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(80)
+
+    fireEvent.click(chipIn(container, 'Chest'))
+    expect(chipIn(container, 'Chest').getAttribute('aria-pressed')).toBe('true')
+    expect(chipIn(container, 'Any equipment').getAttribute('aria-pressed')).toBe('true')
+    expect(chipIn(container, 'Barbell').getAttribute('aria-pressed')).toBe('false')
+    expect(tilesIn(container)).toHaveLength(40)
+  })
+
+  it('the All chip clears the muscle and equipment choices and returns to the first page', async () => {
+    await render()
+    fireEvent.click(chipIn(container, 'Shoulders'))
+    fireEvent.click(chipIn(container, 'Body weight'))
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(80)
+    expect(chipIn(container, 'All').getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.click(chipIn(container, 'All'))
+    expect(chipIn(container, 'All').getAttribute('aria-pressed')).toBe('true')
+    expect(chipIn(container, 'Shoulders').getAttribute('aria-pressed')).toBe('false')
+    expect(chipIn(container, 'Any equipment').getAttribute('aria-pressed')).toBe('true')
+    expect(chipIn(container, 'Body weight').getAttribute('aria-pressed')).toBe('false')
+    expect(tilesIn(container)).toHaveLength(40)
+  })
+
+  it('the Favorites chip clears the equipment choice and returns to the first page', async () => {
+    useStore.getState().update(s => { s.favorites = EXDB.slice(0, 45).map(e => e.id) })
+    await render()
+    fireEvent.click(chipIn(container, 'Body weight'))
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(80)
+
+    fireEvent.click(chipIn(container, 'Favorites (45)'))
+    expect(chipIn(container, 'Favorites (45)').getAttribute('aria-pressed')).toBe('true')
+    expect(chipIn(container, 'Any equipment').getAttribute('aria-pressed')).toBe('true')
+    expect(chipIn(container, 'Body weight').getAttribute('aria-pressed')).toBe('false')
+    expect(tilesIn(container)).toHaveLength(40)
+  })
+
+  it('an equipment chip filters to that equipment and returns to the first page', async () => {
+    await render()
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(80)
+
+    fireEvent.click(chipIn(container, 'Barbell'))
+    expect(chipIn(container, 'Barbell').getAttribute('aria-pressed')).toBe('true')
+    expect(chipIn(container, 'Any equipment').getAttribute('aria-pressed')).toBe('false')
+    expect(tilesIn(container)).toHaveLength(40)
+    expect(tilesIn(container).every(tile => tile.textContent.includes('· Barbell'))).toBe(true)
+  })
+
+  it('the Any equipment chip clears the equipment choice and returns to the first page', async () => {
+    await render()
+    fireEvent.click(chipIn(container, 'Barbell'))
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(80)
+
+    fireEvent.click(chipIn(container, 'Any equipment'))
+    expect(chipIn(container, 'Any equipment').getAttribute('aria-pressed')).toBe('true')
+    expect(chipIn(container, 'Barbell').getAttribute('aria-pressed')).toBe('false')
+    expect(tilesIn(container)).toHaveLength(40)
+  })
+
+  it('shows the equipment chips only when the results offer more than one equipment', async () => {
+    await render()
+    expect(chipIn(container, 'Any equipment')).toBeTruthy()
+
+    fireEvent.click(chipIn(container, 'Shins'))
+    expect(tilesIn(container)).toHaveLength(1)
+    expect(screen().queryByRole('button', { name: 'Any equipment' })).toBeNull()
+    expect(screen().queryByRole('button', { name: 'Smith machine' })).toBeNull()
+
+    fireEvent.click(chipIn(container, 'All'))
+    search(container, 'sled')
+    expect(tilesIn(container)).toHaveLength(16)
+    expect(chipIn(container, 'Any equipment')).toBeTruthy()
+    expect(chipIn(container, 'Hammer')).toBeTruthy()
+  })
+})
