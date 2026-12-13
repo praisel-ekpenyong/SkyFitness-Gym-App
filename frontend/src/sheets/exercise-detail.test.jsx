@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { ExerciseDetail } from './exercise-detail.jsx'
+import { ExerciseDetail, exerciseDetailSheet } from './exercise-detail.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { isoOf } from '../lib/dates.js'
@@ -365,5 +365,81 @@ describe('ExerciseDetail description and how-to steps', () => {
 
     expect(within(container).queryByRole('heading', { name: 'How to' })).toBeNull()
     expect(container.textContent).not.toContain('Lower the bar')
+  })
+})
+
+describe('ExerciseDetail sheet actions', () => {
+  const bench = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
+  const custom = { id: 'c-101', name: 'Hammer Preacher Curl', bodyPart: 'upper arms', tg: 'biceps', sm: [], eq: 'custom', custom: true }
+
+  const renderOpenSheet = async () => {
+    const sheetHost = document.createElement('div')
+    document.body.appendChild(sheetHost)
+    const sheetRoot = createRoot(sheetHost)
+    await act(async () => {
+      sheetRoot.render(useUI.getState().sheets[0].render(() => {}))
+    })
+    return { sheetHost, sheetRoot }
+  }
+
+  const unmountSheet = async ({ sheetHost, sheetRoot }) => {
+    await act(async () => { sheetRoot.unmount() })
+    sheetHost.remove()
+  }
+
+  it('opens the add-to-routine sheet from its button, and a plain exercise has no Edit or Delete', async () => {
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    expect(within(container).queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(within(container).queryByRole('button', { name: 'Delete' })).toBeNull()
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Add to a routine' }))
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheet = await renderOpenSheet()
+    expect(within(sheet.sheetHost).getByRole('heading', { name: 'Add “barbell bench press”' })).toBeTruthy()
+    await unmountSheet(sheet)
+  })
+
+  it('Edit closes this sheet and opens the custom exercise form', async () => {
+    const close = vi.fn()
+    await act(async () => {
+      root.render(<ExerciseDetail ex={custom} close={close} />)
+    })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Edit' }))
+
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheet = await renderOpenSheet()
+    expect(within(sheet.sheetHost).getByRole('heading', { name: 'Edit custom exercise' })).toBeTruthy()
+    await unmountSheet(sheet)
+  })
+
+  it('Delete opens the confirmation naming the exercise', async () => {
+    await act(async () => {
+      root.render(<ExerciseDetail ex={custom} close={vi.fn()} />)
+    })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Delete' }))
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(useUI.getState().sheets[0].kind).toBe('center')
+    const sheet = await renderOpenSheet()
+    expect(within(sheet.sheetHost).getByRole('heading', { name: 'Delete “Hammer Preacher Curl”?' })).toBeTruthy()
+    await unmountSheet(sheet)
+  })
+
+  it('exerciseDetailSheet opens this detail as a sheet', async () => {
+    await act(async () => {
+      exerciseDetailSheet(bench)
+    })
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheet = await renderOpenSheet()
+    expect(within(sheet.sheetHost).getByRole('heading', { level: 3, name: 'barbell bench press' })).toBeTruthy()
+    await unmountSheet(sheet)
   })
 })
