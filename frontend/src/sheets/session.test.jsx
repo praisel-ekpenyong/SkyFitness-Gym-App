@@ -384,8 +384,8 @@ describe('FinishSummary records', () => {
     })
     const lines = [...container.querySelectorAll('.finish-records > *')]
     expect(lines.map(l => l.textContent)).toEqual([
-      expect.stringContaining('New record:'),
-      expect.stringContaining('Best estimated 1RM:'),
+      'New record: barbell bench press',
+      'Best estimated 1RM: barbell bench press · 112.5 kg',
     ])
     for (const line of lines) {
       expect(line.classList.contains('record')).toBe(true)
@@ -506,12 +506,12 @@ describe('FinishSummary records section', () => {
   it('shows the best estimated 1RM line on its own when there is no new Record', async () => {
     await act(async () => { root.render(<FinishSummary w={w} prs={[]} e1prs={[{ id: '0025', est: 112.5 }]} close={vi.fn()} />) })
 
-    expect(container.textContent).toContain('Best estimated 1RM:')
+    expect(container.textContent).toContain('Best estimated 1RM: barbell bench press')
     expect(container.textContent).not.toContain('New record:')
   })
 
   it('shows no records section when there is neither a Record nor a best estimated 1RM', async () => {
-    await act(async () => { root.render(<FinishSummary w={w} prs={[]} e1prs={[]} close={vi.fn()} />) })
+    await act(async () => { root.render(<FinishSummary w={w} prs={[]} close={vi.fn()} />) })
 
     expect(container.textContent).not.toContain('New record:')
     expect(container.textContent).not.toContain('Best estimated 1RM:')
@@ -714,6 +714,19 @@ describe('ExerciseNoteSheet', () => {
     expect(container.textContent).toBe('')
     expect(close).toHaveBeenCalled()
   })
+
+  it('closes itself when the entry goes away while the sheet is open', async () => {
+    withEntries([{ id: '0025', sets: [{ weight: 80, r: 5, done: false }] }])
+    const close = vi.fn()
+    await renderNote(0, close)
+    expect(close).not.toHaveBeenCalled()
+
+    useStore.setState({ S: { ...useStore.getState().S, active: null } })
+    await act(async () => { root.render(<ExerciseNoteSheet entryIdx={0} pin={undefined} close={close} />) })
+
+    expect(container.textContent).toBe('')
+    expect(close).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('workoutCompleteSheet', () => {
@@ -722,7 +735,9 @@ describe('workoutCompleteSheet', () => {
 
     await act(async () => { workoutCompleteSheet() })
 
+    expect(useUI.getState().sheets.at(-1).kind).toBe('center')
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe("That's the whole workout!")
+    expect(container.textContent).toContain('Every exercise done — great work. Finish up, or keep going and add another exercise.')
     fireEvent.click(screen().getByRole('button', { name: 'Continue workout' }))
 
     expect(useUI.getState().sheets).toEqual([])
@@ -775,6 +790,24 @@ describe('finishWorkout gates', () => {
     expect(useStore.getState().S.active).not.toBeNull()
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Nothing logged yet')
     expect(container.textContent).toContain('checked off any sets')
+
+    fireEvent.click(screen().getByRole('button', { name: 'Finish anyway' }))
+
+    expect(useStore.getState().S.active).toBeNull()
+    expect(useStore.getState().S.workouts).toHaveLength(1)
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Workout logged')
+  })
+
+  it('asks before finishing a warm-ups-only workout, and finishes when confirmed', async () => {
+    setActiveEntries([{
+      id: '0025', target: { mode: 'reps', reps: 5, weight: 100 },
+      sets: [{ weight: 40, r: 5, done: true, phase: 'warmup' }, { weight: 100, r: 5, done: false }],
+    }])
+    await act(async () => { root.render(<Modals />) })
+
+    await act(async () => { finishWorkout() })
+
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Only warm-ups logged so far')
 
     fireEvent.click(screen().getByRole('button', { name: 'Finish anyway' }))
 
@@ -847,7 +880,7 @@ describe('replaceActiveExerciseFlow', () => {
   })
 
   it('still opens the picker when the workout changed while the performed-entry confirmation was open', async () => {
-    setActive([entryWith([{ weight: 60, r: 5, done: true }])])
+    setActive([entryWith([{ weight: 60, r: 5, done: true }])], { routines: [{ id: 'routine-legs', name: 'Leg Day', ex: [] }] })
     await renderModals()
     const send = vi.fn(() => ({ ok: true }))
 
