@@ -236,7 +236,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
   it('starts from the best estimated set, shows where it came from, and estimates it', async () => {
     logBench([
       { id: 'w1', date: '2026-02-14', entries: [{ id: '0025', sets: [{ done: true, weight: 100, r: 1 }] }] },
-      { id: 'w2', date: '2026-02-15', entries: [{ id: '0025', sets: [{ done: true, weight: 90, r: 8 }] }] },
+      { id: 'w2', date: '2026-02-15', entries: [{ id: '0025', sets: [{ done: true, weight: 90, r: 8 }, { done: true, weight: 85, r: 6 }] }] },
     ])
 
     await act(async () => {
@@ -252,7 +252,8 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(within(container).queryByText('—')).toBeNull()
     expect(container.textContent).toContain('Epley formula — a calculation from one set, not a tested max.')
     expect(container.textContent).not.toContain('beyond that an estimate is guesswork')
-    expect(container.textContent).toContain('last 15 Feb · 90×8')
+    expect(container.textContent).toMatch(/Best 100\s*kg/)
+    expect(container.textContent).toContain('last 15 Feb · 90×8, 85×6')
   })
 
   it('starts at 20 kg for 5 reps with no log, and stepping reps updates the estimate', async () => {
@@ -262,6 +263,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
 
     expect(container.textContent).not.toContain('From your log:')
     expect(within(container).queryByText(/Best/)).toBeNull()
+    expect(within(container).getByText('Estimate')).toBeTruthy()
     expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('20')
     expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('5')
     expect(within(container).getAllByText(/23\.3\s*kg/)).toHaveLength(1)
