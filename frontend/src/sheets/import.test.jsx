@@ -31,6 +31,17 @@ const renderSheet = async sheet => {
   await act(async () => { root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))) })
 }
 
+const preview = async text => {
+  await act(async () => { await importFromApp(fileWithText(text)) })
+  await renderSheet(useUI.getState().sheets.at(-1))
+}
+
+const alreadyImported = text => {
+  const existing = { ...useStore.getState().S, workouts: [], customEx: [], bodyweight: [] }
+  mergeImport(existing, parseImport(text, catalogueOf(existing.customEx), { unit: existing.unit }))
+  useStore.getState().replaceState(existing)
+}
+
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
@@ -65,8 +76,13 @@ describe('import file preview flow', () => {
     const pending = importFromApp(file)
     const sheet = useUI.getState().sheets.at(-1)
     await renderSheet(sheet)
-    expect(Number(within(container).getByRole('progressbar', { name: 'File read progress' }).value))
-      .toBe(bytes.byteLength)
+    const bar = within(container).getByRole('progressbar', { name: 'File read progress' })
+    expect(Number(bar.value)).toBe(bytes.byteLength)
+    expect(bar.getAttribute('max')).toBe(String(bytes.byteLength + 1))
+    expect(sheet.locked).toBe(true)
+    expect(sheet.label).toBe('Reading import')
+    expect(within(container).getByRole('heading', { name: 'Reading import' })).toBeTruthy()
+    expect(within(container).getByText(`${bytes.byteLength} of ${bytes.byteLength + 1} bytes read`)).toBeTruthy()
     fireEvent.click(within(container).getByRole('button', { name: 'Cancel import' }))
     await act(async () => { await pending })
 
@@ -74,6 +90,27 @@ describe('import file preview flow', () => {
     expect(useStore.getState().S).toBe(before)
     expect(useUI.getState().toastMsg).toBe('Import cancelled')
     expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('advances the progress bar as more of the file is read', async () => {
+    const first = new TextEncoder().encode('Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5')
+    const second = new TextEncoder().encode('\n2026-01-06,Bench Press,82,5')
+    let streamController
+    const file = {
+      size: first.byteLength + second.byteLength,
+      stream: () => new ReadableStream({
+        start(controller) { streamController = controller; controller.enqueue(first) },
+      }),
+    }
+    const pending = importFromApp(file)
+    await renderSheet(useUI.getState().sheets.at(-1))
+    const bar = () => within(container).getByRole('progressbar', { name: 'File read progress' })
+    expect(Number(bar().value)).toBe(first.byteLength)
+    await act(async () => { streamController.enqueue(second) })
+    expect(Number(bar().value)).toBe(first.byteLength + second.byteLength)
+    fireEvent.click(within(container).getByRole('button', { name: 'Cancel import' }))
+    await act(async () => { await pending })
+    expect(useUI.getState().toastMsg).toBe('Import cancelled')
   })
 
   it('does not change Profile until the successful parse is explicitly confirmed', async () => {
@@ -88,6 +125,113 @@ describe('import file preview flow', () => {
 
     expect(useStore.getState().S.workouts).toHaveLength(1)
     expect(useStore.getState().S.workouts[0].entries[0].sets[0]).toMatchObject({ weight: 80, r: 5 })
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('1 workouts imported')
+  })
+
+  it('shows one date and says the unit is unknown for a unitless workout file', async () => {
+    await preview('Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5')
+    expect(within(container).getByText('Mon 5 Jan')).toBeTruthy()
+    expect(within(container).getByRole('heading', { name: 'Import history' })).toBeTruthy()
+    expect(within(container).getByText('The file does not say which unit it uses — numbers are imported as they are.')).toBeTruthy()
+    expect(within(container).queryByRole('status')).toBeNull()
+    expect(within(container).queryByText(/sets bring an/)).toBeNull()
+    expect(within(container).queryByText(/Not in the library/)).toBeNull()
+    expect(within(container).getByText('Workouts')).toBeTruthy()
+    expect(within(container).getByText('Sets')).toBeTruthy()
+    expect(within(container).getByText('Exercises matched')).toBeTruthy()
+    expect(within(container).getByText('Added as your own')).toBeTruthy()
+  })
+
+  it('shows the date range and source for a multi-day Hevy file', async () => {
+    await preview('Date,Exercise Title,Set Index,Weight,Reps\n2026-01-05,Bench Press,1,80,5\n2026-01-06,Bench Press,1,82,5')
+    expect(within(container).getByText('Mon 5 Jan – Tue 6 Jan')).toBeTruthy()
+    expect(within(container).getByRole('heading', { name: 'Import from Hevy' })).toBeTruthy()
+  })
+
+  it('says weights will be converted when the file unit differs from the profile', async () => {
+    await preview('Date,Exercise,Weight,Weight Unit,Reps\n2026-01-05,Bench Press,176,lb,5')
+    expect(within(container).getByText('The file is in lb and your profile is in kg — weights will be converted.')).toBeTruthy()
+    expect(within(container).queryByText(/does not say which unit/)).toBeNull()
+  })
+
+  it('says the file mixes units when it holds both kg and lb', async () => {
+    await preview('Date,Exercise,Weight,Weight Unit,Reps\n2026-01-05,Bench Press,80,kg,5\n2026-01-06,Bench Press,176,lb,5')
+    expect(within(container).getByText('The file mixes kg and lb — each set is converted to kg.')).toBeTruthy()
+    expect(within(container).queryByText(/does not say which unit/)).toBeNull()
+  })
+
+  it('shows no unit note when the file unit already matches the profile', async () => {
+    await preview('Date,Exercise,Weight Kg,Reps\n2026-01-05,Bench Press,80,5')
+    expect(within(container).queryByText(/does not say which unit/)).toBeNull()
+    expect(within(container).queryByText(/weights will be converted/)).toBeNull()
+    expect(within(container).queryByText(/mixes kg and lb/)).toBeNull()
+  })
+
+  it('previews plural duplicate Workouts and offers nothing new when all are duplicates', async () => {
+    const text = 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-06,Bench Press,82,5'
+    alreadyImported(text)
+    await preview(text)
+    expect(within(container).getByRole('status').textContent).toBe('2 duplicate Workouts will be skipped.')
+    expect(within(container).getByRole('button', { name: 'Nothing new to import' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('previews existing weigh-ins that will be left unchanged', async () => {
+    const text = 'Date,Weight\n2026-01-05,80\n2026-01-06,81'
+    alreadyImported(text)
+    await preview(text)
+    expect(within(container).getByRole('status').textContent).toBe('2 existing weigh-ins will be left unchanged.')
+    expect(within(container).getByRole('button', { name: 'Nothing new to import' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('tells a lifter with Effort off that imported sets bring RIR they will not see', async () => {
+    await preview('Date,Exercise,Weight,Reps,RIR\n2026-01-05,Bench Press,80,5,2\n2026-01-05,Squat,100,5,1')
+    expect(within(container).getByText('2 sets bring an RIR with them — switch on Effort per set in Settings to see it.')).toBeTruthy()
+  })
+
+  it('tells a lifter with Effort on that imported sets bring RPE', async () => {
+    useStore.getState().update(s => { s.effort = 'rir' })
+    await preview('Date,Exercise,Weight,Reps,RPE\n2026-01-05,Bench Press,80,5,8\n2026-01-05,Squat,100,5,7')
+    expect(within(container).getByText('2 sets bring an RPE with them.')).toBeTruthy()
+    expect(within(container).queryByText(/switch on Effort/)).toBeNull()
+  })
+
+  it('lists exercises that are not in the library as added as your own', async () => {
+    await preview('Date,Exercise,Weight,Reps\n2026-01-05,Zorb Press,40,8\n2026-01-05,Alpha Move,10,8\n2026-01-05,Bench Press,80,5')
+    expect(within(container).getByText('Not in the library — added as your own exercises')).toBeTruthy()
+    expect(within(container).getByText('Zorb Press')).toBeTruthy()
+    expect(within(container).getByText('Alpha Move')).toBeTruthy()
+    expect(within(container).queryByText(/^\+\d+$/)).toBeNull()
+  })
+
+  it('lists the twelfth unmatched exercise without a more chip', async () => {
+    const names = Array.from({ length: 12 }, (_, i) => `Zorb ${String.fromCharCode(65 + i)} Press`)
+    await preview(['Date,Exercise,Weight,Reps', ...names.map(n => `2026-01-05,${n},40,8`)].join('\n'))
+    expect(within(container).getByText('Zorb L Press')).toBeTruthy()
+    expect(within(container).queryByText(/^\+\d+$/)).toBeNull()
+  })
+
+  it('collapses unmatched exercises past the twelfth into a more chip', async () => {
+    const names = Array.from({ length: 13 }, (_, i) => `Zorb ${String.fromCharCode(65 + i)} Press`)
+    await preview(['Date,Exercise,Weight,Reps', ...names.map(n => `2026-01-05,${n},40,8`)].join('\n'))
+    expect(within(container).getByText('+1')).toBeTruthy()
+    expect(within(container).queryByText('Zorb M Press')).toBeNull()
+  })
+
+  it('previews and imports weigh-ins from a bodyweight file', async () => {
+    await preview('Date,Weight\n2026-01-05,80\n2026-01-06,81')
+    expect(within(container).getByRole('heading', { name: 'Import from Apple Health' })).toBeTruthy()
+    expect(within(container).getByText('Mon 5 Jan – Tue 6 Jan')).toBeTruthy()
+    expect(within(container).queryByText(/does not say which unit/)).toBeNull()
+    expect(within(container).queryByText(/sets bring an/)).toBeNull()
+    expect(within(container).queryByText(/Not in the library/)).toBeNull()
+    expect(within(container).getByText('Weigh-ins')).toBeTruthy()
+    expect(within(container).getByText('New')).toBeTruthy()
+    fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
+    expect(useStore.getState().S.bodyweight.map(({ date, weight }) => ({ date, weight })))
+      .toEqual([{ date: '2026-01-05', weight: 80 }, { date: '2026-01-06', weight: 81 }])
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('2 weigh-ins imported')
   })
 
   it('previews the number of duplicate Workouts that will be skipped', async () => {
@@ -115,5 +259,67 @@ describe('import file preview flow', () => {
     expect(useStore.getState().S).toBe(before)
     expect(useUI.getState().toastMsg).toBe('Could not read that file')
     expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('cancels the preview without importing', async () => {
+    const before = useStore.getState().S
+    await preview('Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5')
+    fireEvent.click(within(container).getByRole('button', { name: 'Cancel' }))
+    expect(useStore.getState().S).toBe(before)
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('')
+  })
+
+  it('reports nothing to import when every row is skipped', async () => {
+    const before = useStore.getState().S
+    let done = false
+    await act(async () => { await importFromApp(fileWithText('Date,Exercise,Weight,Reps\n2026-01-05,,80,5'), () => { done = true }) })
+    expect(useUI.getState().toastMsg).toBe('Nothing to import from that file')
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S).toBe(before)
+    expect(done).toBe(false)
+  })
+
+  it('reports an empty file and opens no preview', async () => {
+    const before = useStore.getState().S
+    let done = false
+    await act(async () => { await importFromApp(fileWithText(''), () => { done = true }) })
+    expect(useUI.getState().toastMsg).toBe('That file is empty')
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S).toBe(before)
+    expect(done).toBe(false)
+  })
+
+  it('reports unrecognised columns and opens no preview', async () => {
+    const before = useStore.getState().S
+    let done = false
+    await act(async () => { await importFromApp(fileWithText('Foo,Bar\n1,2'), () => { done = true }) })
+    expect(useUI.getState().toastMsg).toBe("That file's columns aren't recognised — see the docs for supported apps.")
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S).toBe(before)
+    expect(done).toBe(false)
+  })
+
+  it('calls onDone once the preview is open on success', async () => {
+    let done = false
+    await act(async () => {
+      await importFromApp(fileWithText('Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5'), () => { done = true })
+    })
+    expect(done).toBe(true)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+
+  it('reports Import cancelled when the read aborts itself', async () => {
+    const before = useStore.getState().S
+    const file = {
+      size: 10,
+      stream: () => new ReadableStream({
+        pull(controller) { controller.error(new DOMException('The operation was aborted', 'AbortError')) },
+      }),
+    }
+    await act(async () => { await importFromApp(file) })
+    expect(useUI.getState().toastMsg).toBe('Import cancelled')
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S).toBe(before)
   })
 })
