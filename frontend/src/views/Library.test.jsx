@@ -7,6 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { fireEvent, within } from '@testing-library/react'
+import { EXDB } from '../lib/exercises.js'
 import { chipIn, chipNamesIn, search, tileNamed, tilesIn } from '../test/library-queries.js'
 
 const FILTER_CHIP_LABELS = [
@@ -155,5 +156,47 @@ describe('Library view smoke tests', () => {
     const bench = tileNamed(container, 'bench press')
     expect(within(bench).getByText(/Secondary: Triceps/)).toBeTruthy()
     expect(bench.textContent.toLowerCase()).toContain('chest')
+  })
+})
+
+describe('Library pagination', () => {
+  it('show more reveals forty more exercises at a time', async () => {
+    await render()
+    expect(tilesIn(container)).toHaveLength(40)
+
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(80)
+
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(120)
+  })
+
+  it('shows no Show more when the results exactly fill the page', async () => {
+    useStore.getState().update(s => { s.favorites = EXDB.slice(0, 40).map(e => e.id) })
+    await render()
+
+    fireEvent.click(chipIn(container, 'Favorites (40)'))
+    expect(tilesIn(container)).toHaveLength(40)
+    expect(screen().queryByRole('button', { name: 'Show more' })).toBeNull()
+  })
+
+  it('typing a new search returns to the first page of results', async () => {
+    await render()
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(80)
+
+    search(container, 'press')
+    expect(tilesIn(container)).toHaveLength(40)
+  })
+
+  it('clearing the search returns to the first page of results', async () => {
+    await render()
+    search(container, 'press')
+    fireEvent.click(screen().getByRole('button', { name: 'Show more' }))
+    expect(tilesIn(container)).toHaveLength(80)
+
+    fireEvent.click(screen().getByRole('button', { name: 'Clear' }))
+    expect(screen().getByRole('textbox', { name: 'Search exercises' }).value).toBe('')
+    expect(tilesIn(container)).toHaveLength(40)
   })
 })
