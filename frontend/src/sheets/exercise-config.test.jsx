@@ -783,3 +783,184 @@ describe('Remove from routine confirms', () => {
     host.remove()
   })
 })
+
+describe('ExConfig guards and field formats', () => {
+  let mounts = 0
+  async function renderConfig(ex, existing, extra = {}) {
+    const onSave = vi.fn()
+    const close = vi.fn()
+    await act(async () => { root.render(<ExConfig key={mounts++} ex={ex} existing={existing} onSave={onSave} close={close} {...extra} />) })
+    return { onSave, close }
+  }
+  const save = () => fireEvent.click(primaryAction(container))
+  const labelValue = label => within(container).getByLabelText(label).value
+  const noLabel = label => expect(within(container).queryByLabelText(label)).toBeNull()
+
+  it('tags a cardio exercise Cardio and a loaded exercise with its primary muscle', async () => {
+    await renderConfig(steps, null)
+    expect(within(container).getAllByText('Cardio')).toHaveLength(1)
+    expect(within(container).queryByRole('radiogroup')).toBeNull()
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    expect(within(container).getByText('Chest')).toBeTruthy()
+    expect(within(container).queryAllByText('Cardio')).toHaveLength(0)
+    expect(within(container).getByRole('radiogroup', { name: 'Log mode' })).toBeTruthy()
+    expect(within(container).getByRole('radio', { name: 'Reps' })).toBeTruthy()
+    expect(within(container).getByRole('radio', { name: 'Time' })).toBeTruthy()
+  })
+
+  it('shows the exercise description when it has one', async () => {
+    await renderConfig({ ...bench, desc: 'Keep elbows tucked while pressing.' }, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    expect(within(container).getByText('Keep elbows tucked while pressing.')).toBeTruthy()
+  })
+
+  it('hides progression for cardio, and the step fields when the rule is off', async () => {
+    await renderConfig(steps, null)
+    expect(within(container).queryByText('Progression')).toBeNull()
+    expect(buttonNamed(container, 'Rule')).toBeUndefined()
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', prog: 'off' })
+    expect(within(container).getByText('Progression')).toBeTruthy()
+    expect(buttonNamed(container, 'Rule')).toBeTruthy()
+    noLabel('Step (kg)')
+    noLabel('Reps from')
+
+    fireEvent.click(buttonNamed(container, 'Rule'))
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const sheetRoot = createRoot(host)
+    await act(async () => { sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))) })
+    expect(within(host).getByRole('heading', { name: 'Progression' })).toBeTruthy()
+    await act(async () => { sheetRoot.unmount() })
+    host.remove()
+  })
+
+  it('shows the catalogue step when a stored step is 0, and the range bottom from the reps themselves', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', inc: 0 })
+    expect(labelValue('Step (kg)')).toBe('2.5')
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 12, weight: 60, mode: 'reps', prog: 'double' })
+    expect(labelValue('Reps from')).toBe('10')
+  })
+
+  it('keeps a fractional progression step for weight, and truncates it for seconds', async () => {
+    const weight = await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', inc: 10 })
+    fireEvent.change(within(container).getByLabelText('Step (kg)'), { target: { value: '3.5' } })
+    expect(labelValue('Step (kg)')).toBe('3.5')
+    save()
+    expect(weight.onSave.mock.calls[0][0].inc).toBe(3.5)
+
+    const time = await renderConfig(bench, { id: '0025', sets: 3, sec: 45, weight: 0, mode: 'time', prog: 'time' })
+    fireEvent.change(within(container).getByLabelText('Step (seconds)'), { target: { value: '7.5' } })
+    expect(labelValue('Step (seconds)')).toBe('7')
+    save()
+    expect(time.onSave.mock.calls[0][0].inc).toBe(7)
+  })
+
+  it.each([
+    ['Intervals', steps, { sets: 1, min: 20, speed: 8 }, '2.5', '2', { sets: 2 }],
+    ['Minutes', steps, { sets: 1, min: 20, speed: 8 }, '20.5', '20', { min: 20 }],
+    ['Sets', bench, { sets: 3, sec: 45, weight: 0, mode: 'time' }, '4.5', '4', { sets: 4 }],
+    ['Seconds', bench, { sets: 3, sec: 45, weight: 0, mode: 'time' }, '50.5', '50', { sec: 50 }],
+    ['Sets', bench, { sets: 3, reps: 8, weight: 60, mode: 'reps' }, '4.5', '4', { sets: 4 }],
+    ['Reps', bench, { sets: 3, reps: 8, weight: 60, mode: 'reps' }, '9.5', '9', { reps: 9 }],
+    ['Reps from', bench, { sets: 3, reps: 10, weight: 60, mode: 'reps', prog: 'double' }, '8.5', '8', { repsMin: 8 }],
+    ['Top of the range', pushUp, { sets: 3, reps: 12, weight: 0, mode: 'reps', repsMax: 15 }, '16.5', '16', { repsMax: 16 }],
+  ])('%s truncates a fractional entry', async (label, ex, stored, typed, shown, expected) => {
+    const { onSave } = await renderConfig(ex, { id: ex.id, ...stored })
+    fireEvent.change(within(container).getByLabelText(label), { target: { value: typed } })
+    expect(labelValue(label)).toBe(shown)
+    save()
+    expect(onSave.mock.calls[0][0]).toMatchObject(expected)
+  })
+
+  it('explains the hold timer only for a loaded timed exercise', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, sec: 45, weight: 0, mode: 'time' })
+    expect(within(container).getByText(/A timer runs while you hold the set/)).toBeTruthy()
+
+    await renderConfig(bench, { id: '0025', sets: 3, sec: 45, weight: 0, mode: 'time', bodyweight: true })
+    expect(within(container).queryByText(/A timer runs while you hold the set/)).toBeNull()
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    expect(within(container).queryByText(/A timer runs while you hold the set/)).toBeNull()
+  })
+
+  it('words the Bodyweight switch by whether a weight is asked for', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    expect(within(container).getByText('Bodyweight')).toBeTruthy()
+    expect(within(container).getByText('Ask for a weight on every set.')).toBeTruthy()
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 0, mode: 'reps', bodyweight: true })
+    expect(within(container).getByText('No weight to enter — just log the reps.')).toBeTruthy()
+  })
+
+  it('shows Reps per side only for reps work, with the split spelled out when on', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, sec: 45, weight: 0, mode: 'time' })
+    expect(within(container).queryByRole('switch', { name: 'Reps per side' })).toBeNull()
+
+    await renderConfig(steps, null)
+    expect(within(container).queryByRole('switch', { name: 'Reps per side' })).toBeNull()
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    expect(within(container).getByText('Reps per side')).toBeTruthy()
+    expect(within(container).getByText('For lunges, single-arm rows and the like.')).toBeTruthy()
+    expect(within(container).queryByText(/You still log the total/)).toBeNull()
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 20, mode: 'reps', side: true })
+    expect(within(container).getByText('You still log the total: 8 is 4 per side.')).toBeTruthy()
+  })
+
+  it('shows the added weight a bodyweight exercise is loaded with', async () => {
+    await renderConfig(pushUp, { id: '0662', sets: 3, reps: 12, weight: 5, mode: 'reps' })
+    expect(labelValue('Added (kg)')).toBe('5')
+    expect(within(container).getByText('For dips or pull-ups with a belt. Progression then follows the weight.')).toBeTruthy()
+  })
+
+  it('offers a rep ceiling only for unloaded bodyweight reps work, and words it by the ceiling', async () => {
+    await renderConfig(pushUp, { id: '0662', sets: 3, reps: 12, weight: 0, mode: 'reps', repsMax: 15 })
+    expect(labelValue('Top of the range')).toBe('15')
+    expect(within(container).getByText('Reps climb to 15, then a set is added and the reps start over. At 6 sets it asks you to add weight instead.')).toBeTruthy()
+
+    await renderConfig(pushUp, { id: '0662', sets: 3, reps: 12, weight: 0, mode: 'reps', repsMax: 0 })
+    expect(within(container).getByText('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')).toBeTruthy()
+    expect(within(container).queryByText(/Reps climb to/)).toBeNull()
+
+    await renderConfig(pushUp, { id: '0662', sets: 3, reps: 12, weight: 5, mode: 'reps', repsMax: 15 })
+    noLabel('Top of the range')
+    expect(within(container).queryByText(/Reps climb/)).toBeNull()
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    noLabel('Top of the range')
+    expect(within(container).queryByText(/Reps climb/)).toBeNull()
+
+    await renderConfig(pushUp, { id: '0662', sets: 3, sec: 45, weight: 0, mode: 'time' })
+    noLabel('Top of the range')
+    expect(within(container).queryByText(/Reps climb/)).toBeNull()
+  })
+
+  it('slots a Rest duration from a plan file into the picker in order', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, rest: 75 })
+    fireEvent.click(within(container).getByRole('button', { name: /^Rest duration/ }))
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const sheetRoot = createRoot(host)
+    await act(async () => { sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))) })
+    expect(within(host).getAllByRole('button').map(b => b.textContent)).toEqual(['Default (90s)', '60s', '75s', '90s', '120s', '150s', '180s'])
+    await act(async () => { sheetRoot.unmount() })
+    host.remove()
+  })
+
+  it('offers Edit for a custom exercise, closing this sheet and opening its form', async () => {
+    const custom = await renderConfig({ ...bench, custom: true }, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    fireEvent.click(within(container).getByRole('button', { name: 'Edit or delete this exercise' }))
+    expect(custom.close).toHaveBeenCalledTimes(1)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+
+  it('offers no Edit for a catalogue exercise', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
+    expect(within(container).queryByRole('button', { name: 'Edit or delete this exercise' })).toBeNull()
+  })
+})
