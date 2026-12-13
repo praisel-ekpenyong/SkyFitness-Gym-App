@@ -67,6 +67,8 @@ describe('header controls', () => {
   it('discards after confirmation and goes home', () => {
     view = renderWorkoutApp([entry('0025', sets(true))])
     click(button('Discard workout'))
+    expect(within(topSheet()).getByText('Discard workout?')).toBeTruthy()
+    expect(within(topSheet()).getByText(/sets you logged in this session will be lost/)).toBeTruthy()
     expect(active()).toBeTruthy()
     tapInSheet('Discard')
     expect(active()).toBeFalsy()
@@ -75,6 +77,15 @@ describe('header controls', () => {
 })
 
 describe('previous and next', () => {
+  it('jumps to the next exercise from the big Next key', () => {
+    view = renderWorkout([entry('0025', sets(false)), entry('0047', sets(false))])
+    click(screen().getByRole('checkbox', { name: 'Complete set 1' }))
+    const next = screen().getByRole('button', { name: /Next: barbell incline bench press/ })
+    expect(next.textContent).toBe('Next: barbell incline bench press')
+    click(next)
+    expect(active().cur).toBe(1)
+  })
+
   it('disables Prev on the first exercise and Next on the last', () => {
     view = renderWorkout([entry('0025', sets(false)), entry('0047', sets(false))])
     expect(button('Prev').disabled).toBe(true)
@@ -114,6 +125,24 @@ describe('set ladder tools', () => {
     expect(screen().getAllByText('Warm-up')).toHaveLength(1)
     expect(screen().getByRole('button', { name: 'Warm-up set 2' })).toBeTruthy()
     expect(screen().getByRole('button', { name: 'Set 1 of 1' })).toBeTruthy()
+    expect(screen().getByRole('textbox', { name: 'Warm-up set 1 Weight (kg)' })).toBeTruthy()
+    expect(screen().getByRole('checkbox', { name: 'Complete warm-up set 1' })).toBeTruthy()
+  })
+
+  it('opens on the first set not yet logged', () => {
+    view = renderWorkout([entry('0025', sets(false, false))])
+    expect(screen().getByRole('button', { name: 'Set 1 of 2' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen().getByRole('button', { name: 'Set 2 of 2' }).getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('folds every set once a picked set and the rest are logged', () => {
+    view = renderWorkout([entry('0025', sets(false, false))])
+    click(screen().getByRole('button', { name: 'Set 2 of 2' }))
+    expect(screen().getByRole('button', { name: 'Set 2 of 2' }).getAttribute('aria-expanded')).toBe('true')
+    click(screen().getByRole('checkbox', { name: 'Complete set 1' }))
+    click(screen().getByRole('checkbox', { name: 'Complete set 2' }))
+    expect(screen().getByRole('button', { name: 'Set 1 of 2' }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen().getByRole('button', { name: 'Set 2 of 2' }).getAttribute('aria-expanded')).toBe('false')
   })
 
   it('removes the last set, but not the only one', () => {
@@ -188,6 +217,7 @@ describe('exercise tools', () => {
   it('starts a timed hold from its Start set key and blocks a second', () => {
     view = renderWorkout([{ id: '0025', target: { mode: 'time', sec: 30, sets: 2 }, sets: [{ weight: 0, sec: 30, done: false }, { weight: 0, sec: 30, done: false }] }])
     const keys = screen().getAllByRole('button', { name: 'Start set' })
+    expect(keys[0].textContent).toContain('Start set')
     click(keys[0])
     expect(useUI.getState().work).toBeTruthy()
     expect(screen().getAllByRole('button', { name: 'Start set' }).every(k => k.disabled)).toBe(true)
@@ -206,6 +236,9 @@ describe('supersets', () => {
     expect(within(topSheet()).queryByText('Make superset with previous')).toBeNull()
     click(within(topSheet()).getByText('Make superset with next'))
     expect(screen().getByRole('button', { name: 'Unpair' })).toBeTruthy()
+    expect(button('Unpair').textContent.trim()).toBe('Unpair')
+    click(button('Edit workout'))
+    expect(within(topSheet()).getByText(/barbell bench press \+ barbell incline bench press/)).toBeTruthy()
     click(button('Unpair'))
     expect(screen().queryByRole('button', { name: 'Unpair' })).toBeNull()
   })
@@ -224,6 +257,15 @@ describe('supersets', () => {
     click(within(topSheet()).getByText('Make superset with next'))
     click(button('Edit workout'))
     expect(within(topSheet()).queryByText(/Make superset/)).toBeNull()
+  })
+
+  it('keeps the superset partner folded until its turn', () => {
+    view = renderWorkout([
+      { ...entry('0025', sets(false, false)), group: 'a' },
+      { ...entry('0047', sets(false, false)), group: 'a' },
+    ])
+    expect(screen().getAllByRole('button', { name: 'Set 1 of 2' }).map(b => b.getAttribute('aria-expanded'))).toEqual(['true', 'false'])
+    expect(screen().getAllByRole('button', { name: 'Set 2 of 2' }).map(b => b.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
   })
 
   it('offers pairing with a third exercise from the middle', () => {
@@ -273,6 +315,20 @@ describe('adding an exercise', () => {
     tapInSheet('Add to routine')
     expect(active().entries.map(e => e.id)).toEqual(['0025', '1002'])
   })
+
+  it('inherits the progression of the workout\'s own routine, not another one', () => {
+    view = renderWorkoutApp([entry('0025', sets(false))])
+    const other = { id: 'r-other', name: 'Other', icon: 'pushup', prog: 'linear', ex: [{ id: '0025', sets: 3, reps: 8, weight: 50 }] }
+    const mine = { id: 'r-mine', name: 'Mine', icon: 'pushup', prog: 'off', ex: [{ id: '0025', sets: 3, reps: 8, weight: 50 }] }
+    act(() => useStore.setState(st => ({ S: {
+      ...st.S,
+      routines: [other, mine],
+      active: { ...st.S.active, routineId: 'r-mine' },
+    } })))
+    click(button('Add exercise'))
+    pickExercise('band lying straight leg raise')
+    expect(topSheet().textContent).toContain('Follow the routine (No automatic progression)')
+  })
 })
 
 describe('exercise heading tags', () => {
@@ -289,8 +345,7 @@ describe('exercise heading tags', () => {
 
   it('tags a cardio exercise as Cardio and gives it no muscle', () => {
     view = renderWorkout([{ id: '0025', target: { mode: 'cardio', min: 10, speed: 5 }, sets: [{ min: 10, speed: 5, done: false }] }])
-    expect(tagText()).toMatch(/Cardio/)
-    expect(tagText()).not.toMatch(/Chest/)
+    expect(tagText()).toBe('barbell bench pressCardio · Barbell')
   })
 
   it('says how many reps a side when the target is per side, from the first set still to do', () => {
@@ -312,9 +367,9 @@ describe('exercise heading tags', () => {
     view = renderWorkout([entry('0025', sets(false))])
     expect(screen().queryByText(/^Best/)).toBeNull()
     expect(screen().queryByText(/^Last time/)).toBeNull()
-    withHistory([{ id: 'w1', date: '2026-08-01', name: 'Old', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }] }] }])
+    withHistory([{ id: 'w1', date: '2026-08-01', name: 'Old', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 50, r: 3, done: true }] }] }])
     expect(screen().getByText(/^Best/).textContent.replace(/\s/g, ' ')).toBe('Best 60 kg')
-    expect(screen().getByText(/^Last time/)).toBeTruthy()
+    expect(screen().getByText(/^Last time/).textContent).toMatch(/60×5, 50×3/)
   })
 })
 
@@ -324,13 +379,14 @@ describe('keeping the open set in view', () => {
   const frame = () => act(() => { vi.advanceTimersByTime(50) })
 
   const originalMatchMedia = window.matchMedia
+  const originalFrame = window.requestAnimationFrame
 
   beforeEach(() => {
     scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
     scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   })
-  afterEach(() => { delete Element.prototype.scrollIntoView; window.matchMedia = originalMatchMedia })
+  afterEach(() => { delete Element.prototype.scrollIntoView; window.matchMedia = originalMatchMedia; window.requestAnimationFrame = originalFrame })
 
   const log = (entryIdx, set) => act(() => { useStore.getState().act({ type: 'toggle', entry: entryIdx, set }) })
   const reduceMotion = matches => { window.matchMedia = vi.fn(() => ({ matches })) }
@@ -372,6 +428,31 @@ describe('keeping the open set in view', () => {
     act(() => { useStore.getState().act({ type: 'goTo', entry: 1 }) })
     frame()
     expect(scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+
+  it('does not scroll when the browser cannot schedule a frame', () => {
+    window.requestAnimationFrame = undefined
+    view = renderWorkout([entry('0025', sets(false, false))])
+    log(0, 0)
+    frame()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('does not scroll when the browser cannot scroll an element into view', () => {
+    Element.prototype.scrollIntoView = undefined
+    view = renderWorkout([entry('0025', sets(false, false))])
+    log(0, 0)
+    frame()
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('drops a pending jump to the top when the workout is left before the next frame', () => {
+    view = renderWorkout([entry('0025', sets(false)), entry('0047', sets(false))])
+    act(() => { useStore.getState().act({ type: 'goTo', entry: 1 }) })
+    act(() => view.root.unmount())
+    frame()
+    expect(scrollTo).not.toHaveBeenCalled()
   })
 
   it('drops a pending scroll when the workout is left before the next frame', () => {
