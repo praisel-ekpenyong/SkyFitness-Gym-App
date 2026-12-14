@@ -32,6 +32,7 @@ The repository enforces several rules with lint configuration and with small scr
 - `check-test-only-exports.mjs`: a baseline without an `unimported` section has never recorded one. `--write` seeds it once from the tree, and every later `--write` only lowers it.
 - `check-session-names.mjs`: the GLOSSARY term "session" is allowed in code only inside the GLOSSARY terms that contain it (Session progress, Session body weight, Session boundary, Session muscle distribution). Plurals count. Counts may only fall.
 - `docs-paths.js`: an `exists` check knows only the given repo-relative files and their folders, so a doc that points at an ignored or untracked local file fails here as it fails in CI.
+- `check-name-fit.mjs` derives every width in the `name-fit` table from the shipped Archivo variable font (weight 800, stretch 62%, `avar` applied) with a built-in WOFF2/HVAR parser and fails on any exact divergence at 3 decimal places, so a font bump cannot silently invalidate Routine name fitting. `--write` regenerates the values; a pair test under `npm test` proves the check catches an altered value.
 
 **Lifter-facing text** (`src/i18n-lint.test.js`): lifter text goes through `t()` whole. A string built with a template literal or `+` that reads as prose fails, and the fix is one `t()` string with `{0}` placeholders. Attribute text (`aria-label`, `title`, `placeholder`, `alt`) fails too. The guard skips non-text JSX attributes, `t()` arguments, inline style writes and class-list variables. Machine strings with no space (routes, keys, ISO dates, file names) pass.
 
