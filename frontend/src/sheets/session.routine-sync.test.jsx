@@ -57,8 +57,10 @@ describe('FinishSummary Routine Sync UI Integration', () => {
     date: '2026-10-29',
     start: 1000,
     end: 2000,
+    routineId: 'routine-push',
     entries: [
-      { id: '0025', sets: [{ weight: 80, r: 5, done: true }] },
+      { id: '0025', target: { id: '0025', sets: 3 }, sets: Array.from({ length: 4 }, () => ({ weight: 80, r: 5, done: true, phase: 'work' })) },
+      { id: '0026', target: { id: '0026', sets: 3 }, sets: Array.from({ length: 3 }, () => ({ weight: 60, r: 5, done: true, phase: 'work' })) },
     ],
   }
 
@@ -66,13 +68,10 @@ describe('FinishSummary Routine Sync UI Integration', () => {
     hasDiff: true,
     routineId: 'routine-push',
     routineName: 'Push Day',
+    workoutId: 'w-1',
     changes: [
       { kind: 'added', ids: ['0026'] },
       { kind: 'sets', ids: ['0025'], from: 3, to: 4 },
-    ],
-    syncedEx: [
-      { id: '0025', sets: 4 },
-      { id: '0026', sets: 3 },
     ],
   }
 
@@ -138,6 +137,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
   })
 
   it('commits routine update and emits confirmation toast when dismissed with toggle turned on', async () => {
+    useStore.setState({ S: { ...useStore.getState().S, workouts: [dummyWorkout] } })
     const close = vi.fn()
     await act(async () => {
       root.render(<FinishSummary w={dummyWorkout} prs={[]} routineSync={routineSyncWithDiff} close={close} />)
