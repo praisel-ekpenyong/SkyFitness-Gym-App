@@ -87,6 +87,10 @@ describe('yTickValues', () => {
     expect(yTickValues(-12.4, 12.4)).toEqual([-10, 0, 10])
   })
 
+  it('uses the two-and-a-half step when the range calls for it', () => {
+    expect(yTickValues(0, 7.5)).toEqual([0, 2.5, 5, 7.5])
+  })
+
   it('drops to unit steps for a narrow domain, the flat-series case', () => {
     expect(yTickValues(48.76, 51.24)).toEqual([49, 50, 51])
   })
