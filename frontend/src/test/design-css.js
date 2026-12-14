@@ -70,10 +70,10 @@ function propsOf(rules, selector) {
 
 const SCOPE_PART = /^(?:\[data-theme="light"\]|:not\(\[data-theme="light"\]\)|\[data-accent="([\w-]+)"\])/
 
-function rootScope(selector) {
-  if (!selector.startsWith(':root')) throw new Error(`tokens.css: the design guard cannot read the selector "${selector}"`)
-  const scope = { theme: null, accent: null, spec: 1 }
-  let rest = selector.slice(':root'.length)
+function scopeOf(selector) {
+  const scope = { theme: null, accent: null, spec: 0 }
+  let rest = selector
+  if (rest.startsWith(':root')) { scope.spec++; rest = rest.slice(':root'.length) }
   while (rest) {
     const m = SCOPE_PART.exec(rest)
     if (!m) throw new Error(`tokens.css: the design guard cannot read the selector "${selector}"`)
@@ -82,17 +82,22 @@ function rootScope(selector) {
     scope.spec++
     rest = rest.slice(m[0].length)
   }
+  if (!scope.spec) throw new Error(`tokens.css: the design guard cannot read the selector "${selector}"`)
   return scope
 }
 
 export function readTokens() {
   const css = readFileSync(resolve(STYLES_DIR, 'tokens.css'), 'utf8')
   const rules = cssRules(css)
-  const scoped = rules.filter(r => !r.media).map((r, order) => ({ ...rootScope(r.selector), order, props: propsOf([r], r.selector) }))
+  const scoped = rules.filter(r => !r.media).map((r, order) => ({ ...scopeOf(r.selector), order, props: propsOf([r], r.selector) }))
   const base = propsOf(rules, ':root')
   const light = propsOf(rules, ':root[data-theme="light"]')
   const accents = {}
-  for (const s of scoped) if (s.accent && !s.theme && s.props['--acc']) accents[s.accent] = s.props['--acc']
+  for (const s of scoped) if (s.accent && s.props['--acc']) {
+    if (s.theme) throw new Error(`tokens.css: the design guard cannot read a theme-scoped --acc definition for data-accent="${s.accent}"`)
+    if (Object.hasOwn(accents, s.accent)) throw new Error(`tokens.css: duplicate --acc definition for data-accent="${s.accent}"`)
+    accents[s.accent] = s.props['--acc']
+  }
   const vars = (theme, accent) => Object.assign({}, ...scoped
     .filter(s => (!s.theme || s.theme === (theme === 'light' ? 'light' : 'dark')) && (!s.accent || s.accent === accent))
     .sort((a, b) => a.spec - b.spec || a.order - b.order)
