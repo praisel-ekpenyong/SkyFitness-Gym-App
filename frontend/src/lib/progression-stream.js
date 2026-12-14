@@ -56,9 +56,11 @@ export const MIN_TIME_SEC = 5
 
 /** @typedef {{ workouts: StreamWorkout[], latest: StreamWorkout | null }} Stream */
 
-/** @typedef {StreamWorkout & { workout: Workout, routineId: string | null, routineName: string | null, otherRoutine: boolean, inStream: boolean }} PreviousWorkout */
+/** @typedef {StreamWorkout & { workout: Workout, routineId: string | null, otherRoutineName: string | null, inStream: boolean }} PreviousWorkout */
 
 /** @typedef {{ workout: Workout, stream: StreamWorkout, inStream: boolean }} PreviousCandidate */
+
+/** @typedef {{ S: Partial<Profile>, target: Partial<Target>, routineId: string | null, slot: Slot, unit: Unit, catalogue: Catalogue }} PreviousContext */
 
 /** @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }} Prescribed */
 
@@ -489,12 +491,19 @@ export function streamOf(S, { target, at }) {
 /**
  * @param {Partial<Profile>} S
  * @param {Partial<Target>} target
+ * @param {string | null} routineId
  * @param {Slot} slot
- * @param {Unit} unit
- * @param {Catalogue} catalogue
+ * @returns {PreviousContext}
+ */
+function previousContextOf(S, target, routineId, slot) {
+  return { S, target, routineId, slot, unit: profileUnit(S), catalogue: catalogueOfProfile(S) }
+}
+
+/**
+ * @param {PreviousContext} ctx
  * @returns {PreviousCandidate | null}
  */
-function streamCandidate(S, target, slot, unit, catalogue) {
+function streamCandidate({ S, target, slot, unit, catalogue }) {
   /** @type {PreviousCandidate | null} */
   let best = null
   for (const workout of S.workouts || []) {
@@ -509,16 +518,11 @@ function streamCandidate(S, target, slot, unit, catalogue) {
 }
 
 /**
- * @param {Partial<Profile>} S
- * @param {Partial<Target>} target
- * @param {string | null} routineId
- * @param {Slot} slot
- * @param {Unit} unit
- * @param {Catalogue} catalogue
+ * @param {PreviousContext} ctx
  * @param {boolean} ownEntryOnly
  * @returns {PreviousCandidate | null}
  */
-function fallbackCandidate(S, target, routineId, slot, unit, catalogue, ownEntryOnly) {
+function fallbackCandidate({ S, target, routineId, slot, unit, catalogue }, ownEntryOnly) {
   const pick = prefillEntriesFor(S, target, routineId, slot, unit, catalogue)
   /** @type {PreviousCandidate | null} */
   let best = null
@@ -535,36 +539,29 @@ function fallbackCandidate(S, target, routineId, slot, unit, catalogue, ownEntry
 }
 
 /**
- * @param {Partial<Profile>} S
- * @param {Partial<Target>} target
- * @param {string | null} routineId
- * @param {Slot} slot
- * @param {Unit} unit
- * @param {Catalogue} catalogue
+ * @param {PreviousContext} ctx
  * @returns {PreviousCandidate | null}
  */
-function previousCandidate(S, target, routineId, slot, unit, catalogue) {
-  return streamCandidate(S, target, slot, unit, catalogue)
-    || fallbackCandidate(S, target, routineId, slot, unit, catalogue, true)
-    || (routineId ? fallbackCandidate(S, target, null, slot, unit, catalogue, true) : null)
+function previousCandidate(ctx) {
+  return streamCandidate(ctx)
+    || fallbackCandidate(ctx, true)
+    || (ctx.routineId ? fallbackCandidate({ ...ctx, routineId: null }, true) : null)
 }
 
 /**
- * @param {Partial<Profile>} S
+ * @param {PreviousContext} ctx
  * @param {PreviousCandidate} candidate
- * @param {string | null} routineId
  * @returns {PreviousWorkout}
  */
-function withRoutine(S, candidate, routineId) {
+function withRoutine({ S, routineId }, candidate) {
   const workout = candidate.workout
   const fromRoutine = workout.routineId ?? null
-  const otherRoutine = fromRoutine !== routineId
-  const routineName = !otherRoutine
+  const otherRoutineName = fromRoutine === routineId
     ? null
     : fromRoutine
       ? ((S.routines || []).find(r => r.id === fromRoutine)?.name || workout.name || t('another routine'))
       : t('Freestyle')
-  return { ...candidate.stream, workout, routineId: fromRoutine, routineName, otherRoutine, inStream: candidate.inStream }
+  return { ...candidate.stream, workout, routineId: fromRoutine, otherRoutineName, inStream: candidate.inStream }
 }
 
 /**
@@ -576,11 +573,9 @@ export function previousWorkoutOf(S, options = {}) {
   const { target, at } = options
   const routineId = options.routineId ?? null
   if (!S || !target) return null
-  const unit = profileUnit(S)
-  const catalogue = catalogueOfProfile(S)
-  const slot = slotOfPosition(at, target)
-  const candidate = previousCandidate(S, target, routineId, slot, unit, catalogue)
-  return candidate ? withRoutine(S, candidate, routineId) : null
+  const ctx = previousContextOf(S, target, routineId, slotOfPosition(at, target))
+  const candidate = previousCandidate(ctx)
+  return candidate ? withRoutine(ctx, candidate) : null
 }
 /**
  * @param {Position} at
@@ -598,10 +593,8 @@ function replacementTarget(at, exId) {
  * @returns {StreamWorkout | null}
  */
 export function prefillOf(S, { target, routineId, at }) {
-  const unit = profileUnit(S)
-  const catalogue = catalogueOfProfile(S)
-  const slot = slotOfPosition(at, target)
-  const candidate = fallbackCandidate(S, target, routineId ?? null, slot, unit, catalogue, false)
+  const ctx = previousContextOf(S, target, routineId ?? null, slotOfPosition(at, target))
+  const candidate = fallbackCandidate(ctx, false)
   return candidate?.stream ?? null
 }
 
