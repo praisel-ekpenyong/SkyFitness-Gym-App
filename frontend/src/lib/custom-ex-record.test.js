@@ -10,8 +10,6 @@ describe('customExRecord', () => {
 
   it('omits tg and desc entirely when the draft does not give them', () => {
     const rec = customExRecord({ id: 'c1', name: 'Zercher', bodyPart: 'upper legs' })
-    expect(rec).not.toHaveProperty('tg')
-    expect(rec).not.toHaveProperty('desc')
     expect(Object.hasOwn(rec, 'tg')).toBe(false)
     expect(Object.hasOwn(rec, 'desc')).toBe(false)
   })

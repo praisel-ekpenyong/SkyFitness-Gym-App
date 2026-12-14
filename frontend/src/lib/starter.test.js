@@ -54,6 +54,12 @@ describe('applyStarterPlan — the write seam', () => {
     expect(S.routines).toHaveLength(3)
   })
 
+  it('returns empty ids and assigns no weekdays when the Routine list is not a list, as a corrupted stored Profile can arrive', () => {
+    const S = { routines: 'nope', week: {} }
+    expect(applyStarterPlan(S)).toEqual(['', '', ''])
+    expect(S.week).toEqual({})
+  })
+
   it('leaves overrides and other weekdays alone', () => {
     const S = { routines: [], week: { 0: 'r-something' }, dayPlan: { '2026-01-12': 'rest' } }
     applyStarterPlan(S)

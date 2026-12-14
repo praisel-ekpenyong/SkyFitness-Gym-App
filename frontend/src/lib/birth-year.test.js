@@ -22,8 +22,8 @@ describe('birth year clock', () => {
 
   it('accepts the first four-digit year and rejects the first five-digit year, whatever the clock', () => {
     expect(cleanBirthYear(1000, NOW)).toBe(1000)
-    expect(cleanBirthYear(9999, Date.UTC(9999, 6, 1, 12))).toBe(9999)
-    expect(cleanBirthYear(10000, Date.UTC(10000, 6, 1, 12))).toBeNull()
+    expect(cleanBirthYear(9999, new Date(9999, 6, 1, 12).getTime())).toBe(9999)
+    expect(cleanBirthYear(10000, new Date(10000, 6, 1, 12).getTime())).toBeNull()
   })
 })
 
