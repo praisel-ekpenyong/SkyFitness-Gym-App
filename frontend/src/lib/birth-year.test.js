@@ -19,6 +19,12 @@ describe('birth year clock', () => {
     expect(cleanBirthYear('1990', NOW)).toBeNull()
     expect(cleanBirthYear(1990.5, NOW)).toBeNull()
   })
+
+  it('accepts the first four-digit year and rejects the first five-digit year, whatever the clock', () => {
+    expect(cleanBirthYear(1000, NOW)).toBe(1000)
+    expect(cleanBirthYear(9999, Date.UTC(9999, 6, 1, 12))).toBe(9999)
+    expect(cleanBirthYear(10000, Date.UTC(10000, 6, 1, 12))).toBeNull()
+  })
 })
 
 describe('age coefficient clock', () => {
@@ -26,5 +32,10 @@ describe('age coefficient clock', () => {
     const birthYear = cleanBirthYear(1966, NOW)
     expect(ageCoefficientOf(birthYear, NOW)).toBe(1.3)
     expect(ageCoefficientOf(birthYear, Date.UTC(2000, 0, 1))).toBe(1)
+  })
+
+  it('holds the top coefficient from age 80 on, the last table age included', () => {
+    expect(ageCoefficientOf(1946, NOW)).toBe(2.03)
+    expect(ageCoefficientOf(1940, NOW)).toBe(2.03)
   })
 })
