@@ -54,7 +54,13 @@ if (!journeyPath || !existsSync(journeyPath)) { console.error('usage: drive.mjs 
 const name = basename(journeyPath).replace(/\.m?js$/, '')
 const mod = await import(pathToFileURL(journeyPath).href)
 const seedArg = flags.seed || mod.seed || 'demo'
-const seed = seedArg === 'empty' ? null : seedArg === 'demo' ? buildSeed({ today }) : JSON.parse(readFileSync(seedArg, 'utf8'))
+const seed = seedArg === 'empty'
+  ? null
+  : seedArg === 'demo'
+    ? buildSeed({ today })
+    : typeof seedArg === 'string'
+      ? JSON.parse(readFileSync(seedArg, 'utf8'))
+      : seedArg
 const run = flags.run || new Date().toISOString().replace(/[:.]/g, '-')
 const out = join(VDIR, 'runs', run, name)
 if (existsSync(out)) { console.error(`${out} exists: evidence is never overwritten; pick another --run`); process.exit(2) }
