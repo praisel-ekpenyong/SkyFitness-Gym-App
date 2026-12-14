@@ -392,6 +392,26 @@ describe('exercise heading tags', () => {
     })))
     expect(screen().getByText(/^Last time in Pull Day/).textContent).toMatch(/60×5, 60×5/)
   })
+
+  it('keeps a labelled Last time line after the Routine it came from is deleted', () => {
+    view = renderWorkout([entry('0025', sets(false, false))])
+    act(() => useStore.setState(st => ({
+      S: {
+        ...st.S,
+        routines: [],
+        workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', name: 'Pull Day', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
+      },
+    })))
+    expect(screen().getByText(/^Last time in Pull Day/).textContent).toMatch(/60×5, 60×5/)
+
+    act(() => useStore.setState(st => ({
+      S: {
+        ...st.S,
+        workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
+      },
+    })))
+    expect(screen().getByText(/^Last time in another routine/).textContent).toMatch(/60×5, 60×5/)
+  })
 })
 
 describe('keeping the open set in view', () => {

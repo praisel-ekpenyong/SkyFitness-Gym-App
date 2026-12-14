@@ -488,7 +488,7 @@ function streamCandidate(S, target, slot, unit, catalogue) {
   for (const workout of S.workouts || []) {
     if (!workout) continue
     const entry = readStream(workout, target, slot, unit, catalogue)
-    if (!entry || !doneWorkSets(entry).length) continue
+    if (!entry || !workSets(entry).length) continue
     if (best && compareWorkouts(workout, best.workout) < 0) continue
     const reading = readingOf(entry, workout, target, unit, catalogue)
     best = { workout, stream: streamWorkoutOf(workout, entry, reading, unit) }
@@ -550,7 +550,7 @@ function withRoutine(S, candidate, routineId) {
   const routineName = !otherRoutine
     ? null
     : fromRoutine
-      ? ((S.routines || []).find(r => r.id === fromRoutine)?.name || workout.name || null)
+      ? ((S.routines || []).find(r => r.id === fromRoutine)?.name || workout.name || t('another routine'))
       : t('Freestyle')
   return { ...candidate.stream, workout, routineId: fromRoutine, routineName, otherRoutine }
 }
@@ -600,5 +600,6 @@ export function prefillOf(S, { target, routineId, at }) {
  */
 export function replacementOf(S, { exId, routineId, at }) {
   const target = replacementTarget(at, exId)
-  return previousWorkoutOf(S, { target, routineId, at: { ...at, replacement: target } })
+  const previous = previousWorkoutOf(S, { target, routineId, at: { ...at, replacement: target } })
+  return previous?.sets.length ? previous : null
 }
