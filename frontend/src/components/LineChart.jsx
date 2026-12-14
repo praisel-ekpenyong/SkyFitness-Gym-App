@@ -22,6 +22,16 @@ function useWidth() {
   return [ref, w]
 }
 
+/**
+ * @param {Object} props
+ * @param {Array<{ t: number, y: number | null, date?: string, note?: string, m?: number | null }>} props.points
+ * @param {number} [props.h]
+ * @param {string} [props.unit]
+ * @param {string} [props.color]
+ * @param {boolean} [props.axes]
+ * @param {number | null} [props.goal]
+ * @param {boolean} [props.invert]
+ */
 export default function LineChart({ points, h = 150, unit = '', color = 'var(--data)', axes = true, goal = null, invert = false }) {
   const [wrapRef, W] = useWidth()
   const tipRef = useRef(null)
