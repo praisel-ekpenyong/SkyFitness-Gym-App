@@ -163,6 +163,6 @@ selector. Exception: an array built in the same function.
 **Why:** `lib/strength-exercises.js` (line 56) and `lib/profile/workouts.js`
 (line 24) sort in place.
 **Runs:** oxlint `unicorn/no-array-sort` and `unicorn/no-array-reverse` at error.
-<!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->19 hits in 11 files<!-- /ratchet --> and
+<!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->18 hits in 10 files<!-- /ratchet --> and
 <!-- ratchet: lint-baseline.json#unicorn/no-array-reverse -->5 hits in 4 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may
 only fall. None were autofixed.

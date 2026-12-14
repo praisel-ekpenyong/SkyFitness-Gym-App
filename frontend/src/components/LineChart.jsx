@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { fmtNum, NBSP } from '../lib/format.js'
 import { fmtDate, MONTHS, isoOf } from '../lib/dates.js'
 import { t } from '../lib/i18n.js'
+import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, thinXTicks, tooltipPosition, xTicks, yTickValues } from '../lib/chart-scale.js'
 
 const FALLBACK_W = 340
 
@@ -29,11 +30,9 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--d
   useLayoutEffect(() => {
     const tip = tipRef.current, wrap = wrapRef.current
     if (!hover || !tip || !wrap) return
-    const cw = wrap.clientWidth
-    const tw = tip.offsetWidth, th = tip.offsetHeight
-    const M = 4
-    tip.style.left = Math.max(M, Math.min(cw - tw - M, hover.x - tw / 2)) + 'px'
-    tip.style.top = (hover.y < th + 14 ? Math.min(h - th - M, hover.y + 14) : M) + 'px'
+    const pos = tooltipPosition({ width: wrap.clientWidth, tipWidth: tip.offsetWidth, tipHeight: tip.offsetHeight, x: hover.x, y: hover.y, height: h })
+    tip.style.left = pos.left + 'px'
+    tip.style.top = pos.top + 'px'
   })
 
   if (!points || points.length === 0) return <div className="chart-nodata" ref={wrapRef}>{t('No data yet')}</div>
@@ -41,45 +40,24 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--d
   const P = { l: axes ? 34 : 6, r: 8, t: 10, b: axes ? 22 : 8 }
   const single = points.length === 1
   const pts = single ? [points[0], points[0]] : points
-  const ys = pts.map(p => p.y)
-  let ymin = Math.min(...ys), ymax = Math.max(...ys)
-  if (goal != null && isFinite(goal)) { ymin = Math.min(ymin, goal); ymax = Math.max(ymax, goal) }
-  if (ymin === ymax) { ymin -= 1; ymax += 1 }
-  const pad = (ymax - ymin) * 0.12; ymin -= pad; ymax += pad
-  const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1
-  const X = v => (t1 === t0 ? (P.l + W - P.r) / 2 : P.l + (v - t0) / (t1 - t0) * (W - P.l - P.r))
-  const Y = y => {
-    const f = (y - ymin) / (ymax - ymin)
-    return P.t + (invert ? f : 1 - f) * (H - P.t - P.b)
-  }
+  const { ymin, ymax } = chartDomain(pts.map(p => p.y), goal)
+  const { t0, t1 } = chartTimeRange(pts)
+  const X = chartScaleX(t0, t1, W, P.l, P.r)
+  const Y = chartScaleY(ymin, ymax, H, P.t, P.b, invert)
 
   const grid = []
   if (axes) {
-    const range = ymax - ymin, raw = range / 3
-    const pow = Math.pow(10, Math.floor(Math.log10(raw)))
-    let step = 10 * pow
-    for (const m of [1, 2, 2.5, 5, 10]) if (raw <= m * pow) { step = m * pow; break }
-    for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) {
+    for (const v of yTickValues(ymin, ymax)) {
       const y = Y(v)
       grid.push(<g key={'y' + v}>
         <line x1={P.l} y1={y} x2={W - P.r} y2={y} stroke="var(--sep-op)" strokeWidth="1" />
         <text x={P.l - 7} y={y + 4} textAnchor="end" fill="var(--label-3)">{fmtNum(v)}</text>
       </g>)
     }
-    const d0 = new Date(t0), d1 = new Date(t1)
-    const ticks = []
-    let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1)
-    while (m <= d1) { ticks.push({ t: +m, txt: t(MONTHS[m.getMonth()]) }); m = new Date(m.getFullYear(), m.getMonth() + 1, 1) }
-    if (ticks.length === 0 && !single) {
-      for (let i = 0; i <= 2; i++) {
-        const tv = t0 + (t1 - t0) * i / 2, dd = new Date(tv)
-        ticks.push({ t: tv, txt: t('{0} {1}', dd.getDate(), t(MONTHS[dd.getMonth()])), anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle' })
-      }
-    }
-    const every = Math.max(1, Math.ceil(ticks.length / (W < 480 ? 6 : 10)))
-    ticks.forEach((tk, i) => {
-      if (i % every) return
-      grid.push(<text key={'x' + i} x={X(tk.t)} y={H - 6} textAnchor={tk.anchor || 'middle'} fill="var(--label-3)">{tk.txt}</text>)
+    thinXTicks(xTicks(t0, t1, single), W).forEach((tk, i) => {
+      const dd = new Date(tk.t)
+      const txt = tk.month != null ? t(MONTHS[tk.month]) : t('{0} {1}', dd.getDate(), t(MONTHS[dd.getMonth()]))
+      grid.push(<text key={'x' + i} x={X(tk.t)} y={H - 6} textAnchor={tk.anchor || 'middle'} fill="var(--label-3)">{txt}</text>)
     })
   }
 
@@ -92,10 +70,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--d
     const c = e.touches ? e.touches[0] : e
     if (!c || c.clientX === undefined || !wrapRef.current) return
     const r = wrapRef.current.getBoundingClientRect()
-    const vx = (c.clientX - r.left)
-    let best = hoverPts[0]
-    hoverPts.forEach(p => { if (Math.abs(p.x - vx) < Math.abs(best.x - vx)) best = p })
-    setHover(best)
+    setHover(nearestPoint(hoverPts, c.clientX - r.left))
   }
 
   return (
