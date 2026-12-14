@@ -372,8 +372,7 @@ describe('previousWorkoutOf', () => {
     expect(previous.workout.id).toBe('w-push-2')
     expect(previous.date).toBe('2026-11-02')
     expect(previous.sets.map(s => [s.weight, s.r])).toEqual([[95, 8], [95, 8], [95, 8], [95, 8]])
-    expect(previous.otherRoutine).toBe(false)
-    expect(previous.routineName).toBeNull()
+    expect(previous.otherRoutineName).toBeNull()
   })
 
   it('Run B: reads a newer same-stream Workout in another Routine and names that Routine', () => {
@@ -383,8 +382,7 @@ describe('previousWorkoutOf', () => {
     expect(previous.workout.id).toBe('w-pull-4')
     expect(previous.date).toBe('2026-11-04')
     expect(previous.sets.map(s => s.weight)).toEqual([60, 60, 60, 60])
-    expect(previous.otherRoutine).toBe(true)
-    expect(previous.routineName).toBe('Pull Day')
+    expect(previous.otherRoutineName).toBe('Pull Day')
   })
 
   it('names the same latest stream Workout as the Prescription when its Work sets are all unticked', () => {
@@ -402,14 +400,12 @@ describe('previousWorkoutOf', () => {
     const named = { ...benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 4, reps: 8, weight: 60, mode: 'reps' }, rows4(60, 5)), name: 'Pull Day' }
     const S = { unit: 'kg', routines: [pushDay], workouts: [named] }
     const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
-    expect(previous.otherRoutine).toBe(true)
-    expect(previous.routineName).toBe('Pull Day')
+    expect(previous.otherRoutineName).toBe('Pull Day')
 
     const unnamed = { ...named }
     delete unnamed.name
     const fallback = previousWorkoutOf({ unit: 'kg', routines: [pushDay], workouts: [unnamed] }, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
-    expect(fallback.otherRoutine).toBe(true)
-    expect(fallback.routineName).toBe('another routine')
+    expect(fallback.otherRoutineName).toBe('another routine')
   })
 
   it('shows the latest Workout anywhere, labelled, for an exercise new to this Routine', () => {
@@ -417,8 +413,7 @@ describe('previousWorkoutOf', () => {
     const S = { unit: 'kg', routines: [pushDay, pullDay], workouts: [pullNov4] }
     const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
     expect(previous.workout.id).toBe('w-pull-4')
-    expect(previous.otherRoutine).toBe(true)
-    expect(previous.routineName).toBe('Pull Day')
+    expect(previous.otherRoutineName).toBe('Pull Day')
   })
 
   it('falls back to the same-Routine seed Workout for a baseline before the latest anywhere', () => {
@@ -429,7 +424,7 @@ describe('previousWorkoutOf', () => {
     const S = { unit: 'kg', routines: [routine, pullDay], workouts: [seedNov2, pullNov4] }
     const previous = previousWorkoutOf(S, { target: newSlot, routineId: 'push', at: { entries: routine.ex, index: 0 } })
     expect(previous.workout.id).toBe('w-push-2')
-    expect(previous.otherRoutine).toBe(false)
+    expect(previous.otherRoutineName).toBeNull()
   })
 
   it('shows each duplicate slot only its own Entry sets from the latest Workout', () => {
@@ -444,7 +439,7 @@ describe('previousWorkoutOf', () => {
     const top = previousWorkoutOf(S, { target: CFG_TOP, routineId: 'r1', at: { entries: push.ex, index: 0 } })
     const volume = previousWorkoutOf(S, { target: CFG_VOLUME, routineId: 'r1', at: { entries: push.ex, index: 1 } })
     expect(top.sets.map(s => s.weight)).toEqual([100, 100, 100])
-    expect(top.otherRoutine).toBe(true)
+    expect(top.otherRoutineName).toBe('Pull Day')
     expect(volume.sets.map(s => s.weight)).toEqual([60, 60, 60])
     expect(volume.sets.map(s => s.r)).toEqual([10, 10, 10])
   })
@@ -456,12 +451,10 @@ describe('previousWorkoutOf', () => {
     const at = { entries: [benchSlot], index: 0 }
     const previous = previousWorkoutOf(S, { target: benchSlot, routineId: null, at })
     expect(previous.workout.id).toBe('w-pull-4')
-    expect(previous.otherRoutine).toBe(true)
-    expect(previous.routineName).toBe('Pull Day')
+    expect(previous.otherRoutineName).toBe('Pull Day')
 
     const onlyFree = previousWorkoutOf({ unit: 'kg', routines: [pushDay], workouts: [freeNov3] }, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
-    expect(onlyFree.otherRoutine).toBe(true)
-    expect(onlyFree.routineName).toBe('Freestyle')
+    expect(onlyFree.otherRoutineName).toBe('Freestyle')
   })
 
   it('reads the Previous Workout sets in the Profile unit', () => {

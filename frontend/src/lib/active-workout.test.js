@@ -1597,8 +1597,7 @@ describe('activeEntriesView', () => {
     const [v] = activeEntriesView(S)
     expect(v.last?.date).toBe('2026-11-02')
     expect(v.last?.sets.map(s => [s.weight, s.r])).toEqual([[95, 8], [95, 8], [95, 8], [95, 8]])
-    expect(v.last?.otherRoutine).toBe(false)
-    expect(v.last?.routineName).toBeNull()
+    expect(v.last?.otherRoutineName).toBeNull()
   })
 
   it('shows the Previous session from another Routine for Run B, labelled with that Routine', () => {
@@ -1621,8 +1620,7 @@ describe('activeEntriesView', () => {
     const [v] = activeEntriesView(S)
     expect(v.last?.date).toBe('2026-11-04')
     expect(v.last?.sets.map(s => s.weight)).toEqual([60, 60, 60, 60])
-    expect(v.last?.otherRoutine).toBe(true)
-    expect(v.last?.routineName).toBe('Pull Day')
+    expect(v.last?.otherRoutineName).toBe('Pull Day')
   })
 
   it('shows each duplicate slot only its own Entry sets in the Previous session', () => {
@@ -1668,7 +1666,7 @@ describe('activeEntriesView', () => {
     expect(S.active.entries[0].plan?.why?.join(' ')).toMatch(/Every rep last time/)
     const [v] = activeEntriesView(S)
     expect(v.last?.date).toBe('2026-11-02')
-    expect(v.last?.otherRoutine).toBe(false)
+    expect(v.last?.otherRoutineName).toBeNull()
   })
 
   it('Run B end to end: the rows, the Prescription reason and the labelled line all name the 4 Nov Pull session', () => {
@@ -1688,8 +1686,7 @@ describe('activeEntriesView', () => {
     expect(S.active.entries[0].plan?.why?.join(' ')).toMatch(/Missed reps/)
     const [v] = activeEntriesView(S)
     expect(v.last?.date).toBe('2026-11-04')
-    expect(v.last?.otherRoutine).toBe(true)
-    expect(v.last?.routineName).toBe('Pull Day')
+    expect(v.last?.otherRoutineName).toBe('Pull Day')
   })
 
   it('returns one slice per Entry in order for a superset and an exercise with no history', () => {

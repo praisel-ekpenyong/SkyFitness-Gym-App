@@ -10,7 +10,7 @@ import { useWakeLock } from './platform/wakelock.js'
 
 vi.mock('./platform/sound.js', async orig => (await import('./test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('./platform/mobile.js', async orig => (await import('./test/platform-mocks.js')).mockMobile(await orig()))
-vi.mock('./platform/wakelock.js', async orig => (await import('./test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('./platform/wakelock.js', async orig => (await import('./test/platform-mocks.js')).stubPlatformModule(await orig()))
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
