@@ -113,9 +113,9 @@
   --art-ground: #ffffff;
 }
 
-:root[data-accent="lime"]   { --acc: #a3e635 }
-:root[data-accent="sky"]    { --acc: #5cb8ff }
-:root[data-accent="violet"] { --acc: #b79cff }
-:root[data-accent="pink"]   { --acc: #ff6fa3 }
-:root[data-accent="teal"]   { --acc: #3dd6c4 }
+[data-accent="lime"]   { --acc: #a3e635 }
+[data-accent="sky"]    { --acc: #5cb8ff }
+[data-accent="violet"] { --acc: #b79cff }
+[data-accent="pink"]   { --acc: #ff6fa3 }
+[data-accent="teal"]   { --acc: #3dd6c4 }
 :root:not([data-theme="light"])[data-accent="pink"] { --acc-text: #ff7dac }
