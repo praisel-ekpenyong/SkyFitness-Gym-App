@@ -889,9 +889,9 @@ describe('finishing a workout', () => {
       ])
       S.routines = pushDay([{ id: '0025', sets: 3 }])
       const { routineSync } = act(S, { type: 'finish' }).result
-      expect(routineSync).toMatchObject({ hasDiff: true, routineId: 'routine-push', routineName: 'Push Day' })
+      expect(routineSync).toMatchObject({ hasDiff: true, routineId: 'routine-push', routineName: 'Push Day', workoutId: 'active-1' })
       expect(routineSync.changes.length).toBeGreaterThan(0)
-      expect(routineSync.syncedEx).toEqual([{ id: '0025', sets: 4, reps: 5 }, { id: '0026', sets: 1, reps: 10 }])
+      expect(routineSync).not.toHaveProperty('syncedEx')
       expect(S.active).toBeNull()
     })
 

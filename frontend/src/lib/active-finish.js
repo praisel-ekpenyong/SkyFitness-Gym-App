@@ -15,7 +15,7 @@ import { cleanNote } from './target-config.js'
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./types.js').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string }} RoutineSync */
+/** @typedef {ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string, workoutId: string }} RoutineSync */
 
 /**
  * @param {ActiveWorkout} active
@@ -32,6 +32,7 @@ function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
       sets: entry.sets,
       target: entry.target || null,
     }
+    if (entry.group) completed.group = entry.group
     const note = cleanNote(entry.notes)
     if (note) completed.notes = note
     const prescriptionRecord = prospective.prescriptionRecord(i)
@@ -73,6 +74,7 @@ export function completeActiveWorkout(S) {
           ...diff,
           routineId: routine.id,
           routineName: routine.name,
+          workoutId: A.id,
         }
       }
     }
