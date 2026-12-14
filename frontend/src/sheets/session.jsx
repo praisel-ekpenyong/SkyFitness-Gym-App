@@ -255,7 +255,9 @@ export function finishWorkout() {
 function doFinishWorkout() {
   const { ok, result } = useStore.getState().act({ type: 'finish' })
   if (!ok) return
-  const { workout: w, prs, e1prs, routineSync } = /** @type {NonNullable<ReturnType<typeof import('../lib/active-finish.js').completeActiveWorkout>>} */ (result)
+  const finishResult = /** @type {ReturnType<typeof import('../lib/active-finish.js').completeActiveWorkout>} */ (result)
+  if (!finishResult) return
+  const { workout: w, prs, e1prs, routineSync } = finishResult
   useUI.getState().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })
 }
 

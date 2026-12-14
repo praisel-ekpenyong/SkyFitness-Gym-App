@@ -7,16 +7,16 @@ import { SEED_PLAN } from '../lib/env.js'
 import { seedPlanInto } from '../lib/plans/seed.js'
 import { createStorage, loadLocal, onStorageSync } from '../platform/storage.js'
 import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStoredProfile } from '../lib/profile/index.js'
+import { isRecord } from '../lib/profile/plain.js'
 import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
 import { runEffects, stopTimers } from './effects.js'
 
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 /** @typedef {import('../lib/types.js').Profile} Profile */
-/** @typedef {import('../lib/types.js').Routine} Routine */
-/** @typedef {import('../lib/types.js').Target} Target */
 /** @typedef {import('../lib/active-act.js').ActResult} ActResult */
 /** @typedef {import('../lib/routines.js').RoutineCommand} RoutineCommand */
+/** @typedef {import('../lib/routines.js').RoutineResult} RoutineResult */
 /** @typedef {import('immer').Draft<Profile>} ProfileDraft */
 
 /**
@@ -28,7 +28,7 @@ import { runEffects, stopTimers } from './effects.js'
  * @property {(mut: (draft: ProfileDraft) => void) => void} update
  * @property {(S: Profile) => void} replaceState
  * @property {(command: ActiveCommand, send?: (command: ActiveCommand) => unknown) => ActResult} act
- * @property {(command: RoutineCommand) => { ok: boolean, result?: Routine | Target }} actRoutine
+ * @property {(command: RoutineCommand) => RoutineResult} actRoutine
  * @property {() => Promise<void>} boot
  */
 
@@ -73,10 +73,10 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
     set({ S, storageBlocked: blocked })
   }
 
-  onStorageSync(/** @param {Profile} incoming */ incoming => {
+  onStorageSync(/** @param {unknown} incoming */ incoming => {
     if (isNewerProfile(incoming)) { set({ newerProfile: true }); return }
     const current = get().S
-    const incomingTs = Number(incoming?._ts) || 0
+    const incomingTs = Number(isRecord(incoming) ? incoming._ts : undefined) || 0
     const currentTs = Number(current?._ts) || 0
     if (incomingTs > currentTs) {
       const next = normalizeAtEdge(incoming)
