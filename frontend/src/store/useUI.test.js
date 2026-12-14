@@ -144,6 +144,15 @@ describe('useUI sheets and toast', () => {
     expect(useUI.getState().sheets).toEqual([])
   })
 
+  it('starts with no sheets, no toast and no timers', async () => {
+    vi.resetModules()
+    const fresh = (await import('./useUI.js')).useUI
+    expect(fresh.getState().sheets).toEqual([])
+    expect(fresh.getState().toastMsg).toBe('')
+    expect(fresh.getState().timer).toBeNull()
+    expect(fresh.getState().work).toBeNull()
+  })
+
   it('shows a toast and clears it after 2.2 seconds, restarting the clock on a new toast', async () => {
     const useUI = await load()
     useUI.getState().toast('First')
@@ -214,6 +223,34 @@ describe('useUI work timer', () => {
     vi.advanceTimersByTime(2000)
     expect(playTimerComplete).toHaveBeenCalledWith(false)
     expect(onDone).toHaveBeenCalledWith(3)
+    expect(useUI.getState().work).toBeNull()
+  })
+
+  it('warns when the hold reaches three seconds left', async () => {
+    const useUI = await load()
+    const { playTimerWarning } = await sound()
+    useUI.getState().startWork(4, 'Hold', () => {}, () => true)
+    vi.advanceTimersByTime(1000)
+    expect(useUI.getState().work.left).toBe(3)
+    expect(playTimerWarning).toHaveBeenCalledWith(true)
+  })
+
+  it('ticks the hold on visibility change and ignores a same-second tick', async () => {
+    const useUI = await load()
+    useUI.getState().startWork(10, 'Hold', () => {}, () => true)
+    const before = useUI.getState().work
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(useUI.getState().work).toBe(before)
+
+    vi.setSystemTime(Date.now() + 2000)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(useUI.getState().work.left).toBe(8)
+  })
+
+  it('completing a hold with no onDone callback just stops it', async () => {
+    const useUI = await load()
+    useUI.getState().startWork(1, 'Hold', undefined, () => true)
+    expect(() => vi.advanceTimersByTime(1000)).not.toThrow()
     expect(useUI.getState().work).toBeNull()
   })
 
@@ -342,6 +379,31 @@ describe('useUI rest notifications', () => {
 
     resolveRequest('granted')
     for (let i = 0; i < 10; i++) await Promise.resolve()
+  })
+
+  it('ticks on visibility change even between interval beats', async () => {
+    const useUI = await load()
+    useUI.getState().startRest(10, () => true)
+    vi.setSystemTime(Date.now() + 3000)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(useUI.getState().timer.left).toBe(7)
+  })
+
+  it('sends no notification when the browser has no Notification API', async () => {
+    setHidden(true)
+    const useUI = await finishRest()
+    expect(useUI.getState().timer).toBeNull()
+    expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
+  })
+
+  it('sends nothing when the permission request is refused', async () => {
+    const { made, FakeNotification } = fakeNotification('default')
+    FakeNotification.requestPermission = vi.fn(async () => 'denied')
+    setHidden(true)
+    const useUI = await finishRest()
+    expect(FakeNotification.requestPermission).toHaveBeenCalledTimes(1)
+    expect(made).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
   })
 
   it('sends no notification when requesting permission fails', async () => {
