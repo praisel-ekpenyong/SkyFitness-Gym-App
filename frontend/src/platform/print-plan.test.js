@@ -45,6 +45,7 @@ describe('printPlan', () => {
 
     printPlan(profile(), 'Alex')
 
+    expect(document.createElement).toHaveBeenCalledWith('iframe')
     expect(appended).toBe(ifr)
     expect(ifr.setAttribute).toHaveBeenCalledWith('aria-hidden', 'true')
     expect(ifr.style.cssText).toContain('position:fixed')
