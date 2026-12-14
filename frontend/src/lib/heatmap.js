@@ -23,22 +23,22 @@ export function dailyActivity(S) {
 
 /**
  * @param {Record<string, DayActivity>} agg
- * @returns {{ t1: number, t2: number, t3: number }}
+ * @returns {{ p25: number, p50: number, p75: number }}
  */
 export function heatThresholds(agg) {
   const mins = Object.values(agg).map(a => a.minutes).filter(v => v > 0).toSorted((a, b) => a - b)
   /** @param {number} p @returns {number} */
   const q = p => (mins.length ? mins[Math.min(mins.length - 1, Math.floor(p * mins.length))] : 0)
-  return { t1: q(0.25), t2: q(0.5), t3: q(0.75) }
+  return { p25: q(0.25), p50: q(0.5), p75: q(0.75) }
 }
 
 /**
  * @param {DayActivity | null | undefined} a
- * @param {{ t1: number, t2: number, t3: number }} thresholds
+ * @param {{ p25: number, p50: number, p75: number }} thresholds
  * @returns {number}
  */
-export const heatLevel = (a, { t1, t2, t3 }) =>
-  !a ? 0 : !a.minutes ? 1 : a.minutes >= t3 ? 4 : a.minutes >= t2 ? 3 : a.minutes >= t1 ? 2 : 1
+export const heatLevel = (a, { p25, p50, p75 }) =>
+  !a ? 0 : !a.minutes ? 1 : a.minutes >= p75 ? 4 : a.minutes >= p50 ? 3 : a.minutes >= p25 ? 2 : 1
 
 /**
  * @param {Date} today
