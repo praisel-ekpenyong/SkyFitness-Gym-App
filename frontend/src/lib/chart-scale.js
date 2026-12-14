@@ -21,26 +21,17 @@ export function chartTimeRange(points) {
 }
 
 /**
- * @param {number} t0
- * @param {number} t1
- * @param {number} width
- * @param {number} padL
- * @param {number} padR
+ * @param {{ t0: number, t1: number, width: number, padL: number, padR: number }} args
  * @returns {(v: number) => number}
  */
-export const chartScaleX = (t0, t1, width, padL, padR) =>
+export const chartScaleX = ({ t0, t1, width, padL, padR }) =>
   v => (t1 === t0 ? (padL + width - padR) / 2 : padL + (v - t0) / (t1 - t0) * (width - padL - padR))
 
 /**
- * @param {number} ymin
- * @param {number} ymax
- * @param {number} height
- * @param {number} padT
- * @param {number} padB
- * @param {boolean} invert
+ * @param {{ ymin: number, ymax: number, height: number, padT: number, padB: number, invert: boolean }} args
  * @returns {(y: number) => number}
  */
-export const chartScaleY = (ymin, ymax, height, padT, padB, invert) =>
+export const chartScaleY = ({ ymin, ymax, height, padT, padB, invert }) =>
   y => {
     const f = (y - ymin) / (ymax - ymin)
     return padT + (invert ? f : 1 - f) * (height - padT - padB)

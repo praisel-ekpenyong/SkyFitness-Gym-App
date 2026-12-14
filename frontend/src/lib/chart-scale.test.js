@@ -35,42 +35,42 @@ describe('chartTimeRange', () => {
 
 describe('chartScaleX', () => {
   it('places the ends of the time range at the padding edges on a 340-wide chart', () => {
-    const X = chartScaleX(0, 100, 340, 34, 8)
+    const X = chartScaleX({ t0: 0, t1: 100, width: 340, padL: 34, padR: 8 })
     expect(X(0)).toBe(34)
     expect(X(50)).toBe(183)
     expect(X(100)).toBe(332)
   })
 
   it('offsets from a non-zero start time', () => {
-    const X = chartScaleX(1000, 1100, 340, 34, 8)
+    const X = chartScaleX({ t0: 1000, t1: 1100, width: 340, padL: 34, padR: 8 })
     expect(X(1000)).toBe(34)
     expect(X(1050)).toBe(183)
     expect(X(1100)).toBe(332)
   })
 
   it('centres a single point in time', () => {
-    const X = chartScaleX(42, 42, 340, 34, 8)
+    const X = chartScaleX({ t0: 42, t1: 42, width: 340, padL: 34, padR: 8 })
     expect(X(42)).toBe(183)
   })
 })
 
 describe('chartScaleY', () => {
   it('places the maximum at the top and the minimum at the bottom', () => {
-    const Y = chartScaleY(0, 100, 150, 10, 22, false)
+    const Y = chartScaleY({ ymin: 0, ymax: 100, height: 150, padT: 10, padB: 22, invert: false })
     expect(Y(100)).toBe(10)
     expect(Y(50)).toBe(69)
     expect(Y(0)).toBe(128)
   })
 
   it('maps from a non-zero domain minimum', () => {
-    const Y = chartScaleY(50, 150, 150, 10, 22, false)
+    const Y = chartScaleY({ ymin: 50, ymax: 150, height: 150, padT: 10, padB: 22, invert: false })
     expect(Y(150)).toBe(10)
     expect(Y(100)).toBe(69)
     expect(Y(50)).toBe(128)
   })
 
   it('flips the axis when inverted, so the maximum sits at the bottom', () => {
-    const Y = chartScaleY(0, 100, 150, 10, 22, true)
+    const Y = chartScaleY({ ymin: 0, ymax: 100, height: 150, padT: 10, padB: 22, invert: true })
     expect(Y(100)).toBe(128)
     expect(Y(0)).toBe(10)
   })

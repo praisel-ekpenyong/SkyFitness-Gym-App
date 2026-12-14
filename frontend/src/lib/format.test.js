@@ -210,6 +210,14 @@ describe('format utility module', () => {
       expect(setLabel(CARDIO, { min: 20, speed: 10 }, builtIns)).toBe('20 min @ 10 km/h')
     })
 
+    it('setLabel reads bodyweight from the Target it is given, not the catalogue', () => {
+      expect(setLabel(BW, { weight: 10, r: 12 }, builtIns, { bodyweight: false })).toBe('10×12')
+    })
+
+    it('setLabel finds the exercise from its id argument when the Target carries no id', () => {
+      expect(setLabel(BW, { weight: 10, r: 12 }, builtIns, { mode: 'reps' })).toBe('+10 × 12')
+    })
+
     it('setLabel appends RIR or RPE effort tags', () => {
       expect(setLabel(BARBELL_BENCH, { weight: 100, r: 5, rir: 2 }, builtIns)).toBe('100×5 (RIR 2)')
       expect(setLabel(BARBELL_BENCH, { weight: 100, r: 5, rpe: 8.5 }, builtIns)).toBe('100×5 (RPE 8.5)')

@@ -32,26 +32,26 @@ describe('heatThresholds', () => {
   const agg = Object.fromEntries([50, 10, 80, 30, 70, 20, 60, 40].map((min, i) => [`2026-01-0${i + 1}`, { workouts: 1, tonnage: 0, minutes: min }]))
 
   it('takes the quartiles of days with activity', () => {
-    expect(heatThresholds(agg)).toEqual({ t1: 30, t2: 50, t3: 70 })
+    expect(heatThresholds(agg)).toEqual({ p25: 30, p50: 50, p75: 70 })
   })
 
   it('puts every threshold on the only active day when there is one', () => {
-    expect(heatThresholds({ '2026-01-05': { workouts: 1, tonnage: 0, minutes: 60 } })).toEqual({ t1: 60, t2: 60, t3: 60 })
+    expect(heatThresholds({ '2026-01-05': { workouts: 1, tonnage: 0, minutes: 60 } })).toEqual({ p25: 60, p50: 60, p75: 60 })
   })
 
   it('reads no thresholds when no day has minutes', () => {
-    expect(heatThresholds({})).toEqual({ t1: 0, t2: 0, t3: 0 })
-    expect(heatThresholds({ '2026-01-05': { workouts: 1, tonnage: 0, minutes: 0 } })).toEqual({ t1: 0, t2: 0, t3: 0 })
+    expect(heatThresholds({})).toEqual({ p25: 0, p50: 0, p75: 0 })
+    expect(heatThresholds({ '2026-01-05': { workouts: 1, tonnage: 0, minutes: 0 } })).toEqual({ p25: 0, p50: 0, p75: 0 })
   })
 
   it('ignores days with no minutes when picking the quartiles', () => {
     const withRest = { ...agg, '2025-12-31': { workouts: 1, tonnage: 0, minutes: 0 } }
-    expect(heatThresholds(withRest)).toEqual({ t1: 30, t2: 50, t3: 70 })
+    expect(heatThresholds(withRest)).toEqual({ p25: 30, p50: 50, p75: 70 })
   })
 })
 
 describe('heatLevel', () => {
-  const thresholds = { t1: 30, t2: 50, t3: 70 }
+  const thresholds = { p25: 30, p50: 50, p75: 70 }
   const day = min => ({ workouts: 1, tonnage: 0, minutes: min })
 
   it('shades by which quartile the minutes reach, boundaries inclusive', () => {
