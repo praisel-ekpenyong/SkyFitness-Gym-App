@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
-import { useStore, actActive } from '../store/useStore.js'
+import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
@@ -40,7 +40,7 @@ export function startFlow(routineId) {
  * @param {number | null} [bw]
  */
 export function beginWorkout(routineId, bw) {
-  actActive({ type: 'begin', routineId, bw })
+  useStore.getState().act({ type: 'begin', routineId, bw })
   nav('/workout')
 }
 /** @param {{ entryIdx: number, pin: ReturnType<typeof pinOf>, close: () => void }} props */
@@ -56,7 +56,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
 
   /** @param {string} text */
   const send = text => {
-    if (!actActive({ type: 'note', entry: entryIdx, text, pin }).ok && pin) useUI.getState().toast(CHANGED())
+    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin }).ok && pin) useUI.getState().toast(CHANGED())
     close()
   }
   const save = () => send(val)
@@ -253,9 +253,11 @@ export function finishWorkout() {
   doFinishWorkout()
 }
 function doFinishWorkout() {
-  const { ok, result } = actActive({ type: 'finish' })
+  const { ok, result } = useStore.getState().act({ type: 'finish' })
   if (!ok) return
-  const { workout: w, prs, e1prs, routineSync } = result
+  const finishResult = /** @type {ReturnType<typeof import('../lib/active-finish.js').completeActiveWorkout>} */ (result)
+  if (!finishResult) return
+  const { workout: w, prs, e1prs, routineSync } = finishResult
   useUI.getState().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })
 }
 

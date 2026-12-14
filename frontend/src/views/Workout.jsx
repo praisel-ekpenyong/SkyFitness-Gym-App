@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { nav } from '../platform/nav.js'
-import { useStore, actActive } from '../store/useStore.js'
+import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
 import { routineReading } from '../lib/schedule.js'
@@ -213,7 +213,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
 
 /** @param {ActiveCommand} command */
 const send = command => {
-  const res = actActive(command, send)
+  const res = useStore.getState().act(command, send)
   if (res.effects.some(e => e.type === 'open-finish')) workoutCompleteSheet()
   return res
 }
@@ -227,13 +227,13 @@ function NextLabel({ name }) {
   return <span>{before}<span className="capitalize">{name}</span>{after}</span>
 }
 
-function ActiveWorkout() {
+/** @param {{ A: import('../lib/types.js').ActiveWorkout }} props */
+function ActiveWorkout({ A }) {
   const S = useStore(s => s.S)
   const catalogue = useCatalogue()
   const startRest = useUI(s => s.startRest)
   const resting = useUI(s => !!s.timer)
   const holding = useUI(s => !!s.work)
-  const A = S.active
   const view = activeWorkoutView(A)
   const entryViews = activeEntriesView(S)
   const { cur, steps, stepIdx, progress: prog } = view
@@ -369,5 +369,5 @@ function ActiveWorkout() {
 
 export default function Workout() {
   const active = useStore(s => s.S.active)
-  return active ? <ActiveWorkout /> : <StartChooser />
+  return active ? <ActiveWorkout A={active} /> : <StartChooser />
 }

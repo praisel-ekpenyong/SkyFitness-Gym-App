@@ -121,6 +121,6 @@ function Shell() {
 
 export default function App() {
   const boot = useStore(s => s.boot)
-  useEffect(() => { boot() }, [boot])
+  useEffect(() => { void boot() }, [boot])
   return <HashRouter><Shell /></HashRouter>
 }
