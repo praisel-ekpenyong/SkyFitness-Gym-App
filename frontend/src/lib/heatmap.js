@@ -2,7 +2,7 @@ import { isoOf, mondayIndexOf } from './dates.js'
 import { summarizeWorkouts } from './workout-summary.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {{ n: number, vol: number, min: number }} DayActivity */
+/** @typedef {{ workouts: number, tonnage: number, minutes: number }} DayActivity */
 
 /**
  * @param {Profile} S
@@ -16,7 +16,7 @@ export function dailyActivity(S) {
   const agg = {}
   for (const [d, ws] of Object.entries(byDay)) {
     const sum = summarizeWorkouts(S, ws)
-    agg[d] = { n: sum.workouts, vol: sum.tonnage, min: Math.round(sum.durationMs / 60000) }
+    agg[d] = { workouts: sum.workouts, tonnage: sum.tonnage, minutes: Math.round(sum.durationMs / 60000) }
   }
   return agg
 }
@@ -26,7 +26,7 @@ export function dailyActivity(S) {
  * @returns {{ t1: number, t2: number, t3: number }}
  */
 export function heatThresholds(agg) {
-  const mins = Object.values(agg).map(a => a.min).filter(v => v > 0).toSorted((a, b) => a - b)
+  const mins = Object.values(agg).map(a => a.minutes).filter(v => v > 0).toSorted((a, b) => a - b)
   /** @param {number} p @returns {number} */
   const q = p => (mins.length ? mins[Math.min(mins.length - 1, Math.floor(p * mins.length))] : 0)
   return { t1: q(0.25), t2: q(0.5), t3: q(0.75) }
@@ -38,11 +38,11 @@ export function heatThresholds(agg) {
  * @returns {number}
  */
 export const heatLevel = (a, { t1, t2, t3 }) =>
-  !a ? 0 : !a.min ? 1 : a.min >= t3 ? 4 : a.min >= t2 ? 3 : a.min >= t1 ? 2 : 1
+  !a ? 0 : !a.minutes ? 1 : a.minutes >= t3 ? 4 : a.minutes >= t2 ? 3 : a.minutes >= t1 ? 2 : 1
 
 /**
  * @param {Date} today
- * @returns {Array<{ month: number | null, days: Array<{ key: string, today: boolean, future: boolean }> }>}
+ * @returns {Array<{ key: string, month: number | null, days: Array<{ key: string, today: boolean, future: boolean }> }>}
  */
 export function heatGrid(today) {
   const day0 = new Date(today); day0.setHours(12, 0, 0, 0)
@@ -63,7 +63,7 @@ export function heatGrid(today) {
       const key = isoOf(day)
       days.push({ key, today: key === todayKey, future: day > day0 })
     }
-    weeks.push({ month, days })
+    weeks.push({ key: days[0].key, month, days })
   }
   return weeks
 }
