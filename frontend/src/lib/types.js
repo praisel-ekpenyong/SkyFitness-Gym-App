@@ -166,6 +166,7 @@
  * @property {Unit} [unit]
  * @property {number} [t]
  * @property {Unit} [bwUnit]
+ * @property {string[]} [removedRoutineRowIds]
  * @property {Entry[]} entries
  */
 
