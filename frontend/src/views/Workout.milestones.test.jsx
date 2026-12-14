@@ -427,6 +427,19 @@ describe('Workout milestone badges', () => {
       expect(lineWith(text).classList.contains('up')).toBe(false)
     })
 
+    it('shows no empty reason line for a persisted prescription with no why', () => {
+      const entry = {
+        id: 'barbell-bench-press',
+        target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
+        plan: { kind: 'up', weight: 62.5 },
+        sets: [{ r: 5, weight: 62.5, done: false }]
+      }
+      view = renderWorkout([entry])
+      expect(screen().getByRole('checkbox', { name: 'Complete set 1' })).toBeTruthy()
+      expect(screen().queryByText(/Every rep last time/)).toBeNull()
+      expect(view.container.querySelector('section').textContent).not.toContain('62.5 kg more')
+    })
+
     it('shows nothing when plan.kind is off', () => {
       const entry = {
         id: 'barbell-bench-press',
