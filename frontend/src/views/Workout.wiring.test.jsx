@@ -259,6 +259,15 @@ describe('supersets', () => {
     expect(within(topSheet()).queryByText(/Make superset/)).toBeNull()
   })
 
+  it('names a superset segment for both exercises joined by plus', () => {
+    view = renderWorkout([
+      { ...entry('0025', sets(false)), group: 'a' },
+      { ...entry('0047', sets(false)), group: 'a' },
+    ])
+    expect(screen().getByRole('button', { name: 'Go to barbell bench press + barbell incline bench press' })).toBeTruthy()
+    expect(screen().getAllByRole('button', { name: /^Go to / })).toHaveLength(1)
+  })
+
   it('keeps the superset partner folded until its turn', () => {
     view = renderWorkout([
       { ...entry('0025', sets(false, false)), group: 'a' },
