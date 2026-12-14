@@ -16,7 +16,7 @@ import { DAY_CLASS } from '../components/day-status.js'
 import { monthRecap } from '../lib/recap.js'
 import { recapDelta } from '../lib/recap-delta.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
-import { glyphOf } from '../lib/glyphs.js'
+import { glyphOf, GLYPH_LABELS } from '../lib/glyphs.js'
 import { Thumb } from '../components/Media.jsx'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
@@ -308,7 +308,7 @@ export function WorkoutRow({ w, onClick }) {
       onClick={onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (onClick) onClick() } }}
     >
-      <span className="lrow-i"><Icon name={glyph} aria-label={glyph} aria-hidden={false} /></span>
+      <span className="lrow-i"><Icon name={glyph} aria-label={t(GLYPH_LABELS[glyph] || glyph)} aria-hidden={false} /></span>
       <div className="grow">
         <div className="tt">{w.name}</div>
         <div className="ss">
