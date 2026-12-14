@@ -12,12 +12,35 @@ import { actRoutine } from '../lib/routines.js'
 import { runEffects, stopTimers } from './effects.js'
 
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
+/** @typedef {import('../lib/types.js').Profile} Profile */
+/** @typedef {import('../lib/types.js').Routine} Routine */
+/** @typedef {import('../lib/types.js').Target} Target */
+/** @typedef {import('../lib/active-act.js').ActResult} ActResult */
+/** @typedef {import('../lib/routines.js').RoutineCommand} RoutineCommand */
+/** @typedef {import('immer').Draft<Profile>} ProfileDraft */
+
+/**
+ * @typedef {Object} StoreState
+ * @property {Profile} S
+ * @property {boolean} ready
+ * @property {boolean} storageBlocked
+ * @property {boolean} newerProfile
+ * @property {(mut: (draft: ProfileDraft) => void) => void} update
+ * @property {(S: Profile) => void} replaceState
+ * @property {(command: ActiveCommand, send?: (command: ActiveCommand) => unknown) => ActResult} act
+ * @property {(command: RoutineCommand) => { ok: boolean, result?: Routine | Target }} actRoutine
+ * @property {() => Promise<void>} boot
+ */
 
 setAutoFreeze(import.meta.env.MODE === 'test')
 
 /** @param {unknown} raw */
 const normalizeAtEdge = raw => normalizeState(raw, Date.now())
 
+/**
+ * @param {Profile} S
+ * @returns {Profile}
+ */
 const stamp = S => ({ ...S, _ts: Date.now() })
 
 function loadState(raw = loadLocal()) {
@@ -25,14 +48,19 @@ function loadState(raw = loadLocal()) {
   return { S: normalizeAtEdge(raw), newerProfile: false }
 }
 
+/**
+ * @param {Profile} st
+ * @returns {boolean}
+ */
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
 
 export const appStorage = createStorage()
 
 /** @param {ReturnType<typeof import('../platform/storage.js').createStorage>} [storage] */
-export const createStore = (storage = appStorage) => create((set, get) => {
+export const createStore = (storage = appStorage) => create(/** @type {import('zustand').StateCreator<StoreState>} */ ((set, get) => {
   const initial = loadState()
 
+  /** @param {Profile} S */
   const persist = S => {
     if (get().newerProfile) return
     let blocked = false
@@ -45,7 +73,7 @@ export const createStore = (storage = appStorage) => create((set, get) => {
     set({ S, storageBlocked: blocked })
   }
 
-  onStorageSync(incoming => {
+  onStorageSync(/** @param {Profile} incoming */ incoming => {
     if (isNewerProfile(incoming)) { set({ newerProfile: true }); return }
     const current = get().S
     const incomingTs = Number(incoming?._ts) || 0
@@ -80,7 +108,8 @@ export const createStore = (storage = appStorage) => create((set, get) => {
      * @param {(command: ActiveCommand) => unknown} [send]
      */
     act(command, send) {
-      let res = null
+      /** @type {ActResult} */
+      let res = { ok: false, effects: [] }
       get().update(s => { res = act(s, command) })
       runEffects(res.effects, () => get().S, send)
       return res
@@ -117,24 +146,30 @@ export const createStore = (storage = appStorage) => create((set, get) => {
       set({ ready: true })
     }
   }
-})
+}))
 
 export const useStore = createStore()
 
+/** @typedef {{ S?: Profile | { workouts?: unknown[], bodyweight?: unknown[] }, workouts?: unknown[], bodyweight?: unknown[] } | null | undefined} KeptMoreInput */
+
+/**
+ * @param {KeptMoreInput} obj
+ * @param {'workouts' | 'bodyweight'} key
+ * @returns {number}
+ */
 const countArray = (obj, key) => {
   const S = obj?.S ?? obj
   return Array.isArray(S?.[key]) ? S[key].length : 0
 }
 
+/**
+ * @param {KeptMoreInput} prev
+ * @param {KeptMoreInput} next
+ * @returns {boolean}
+ */
 export function hasKeptMore(prev, next) {
   return countArray(next, 'workouts') > countArray(prev, 'workouts') ||
          countArray(next, 'bodyweight') > countArray(prev, 'bodyweight')
 }
-
-/**
- * @param {ActiveCommand} command
- * @param {(command: ActiveCommand) => unknown} [send]
- */
-export const actActive = (command, send) => useStore.getState().act(command, send)
 
 export { hasData }
