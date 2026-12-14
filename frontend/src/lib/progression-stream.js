@@ -3,7 +3,8 @@ import {
   plannedMode, isBodyweight, isPerformed, workSets, doneWorkSets, hasWorkSet,
 } from './set-row.js'
 import { resolveSetWeight, targetIn, entryUnit, normalizeWeight, setIn, profileUnit } from './units.js'
-import { workoutTimestamp } from './dates.js'
+import { compareWorkouts } from './dates.js'
+import { t } from './i18n.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -54,6 +55,10 @@ export const MIN_TIME_SEC = 5
 }} StreamWorkout */
 
 /** @typedef {{ workouts: StreamWorkout[], latest: StreamWorkout | null }} Stream */
+
+/** @typedef {StreamWorkout & { workout: Workout, routineId: string | null, routineName: string | null, otherRoutine: boolean }} PreviousWorkout */
+
+/** @typedef {{ workout: Workout, stream: StreamWorkout }} PreviousCandidate */
 
 /** @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }} Prescribed */
 
@@ -424,28 +429,6 @@ function prefillEntriesFor(S, cfg, routineId, slot, unit, catalogue) {
 
 /**
  * @param {Workout} workout
- * @returns {number}
- */
-const startOf = workout => {
-  const t = workoutTimestamp(workout)
-  return Number.isFinite(t) ? t : 0
-}
-
-/**
- * @param {Workout} a
- * @param {Workout | null} b
- * @returns {boolean}
- */
-const isLater = (a, b) => {
-  if (!b) return true
-  const da = String(a.date ?? '')
-  const db = String(b.date ?? '')
-  if (da !== db) return da > db
-  return startOf(a) >= startOf(b)
-}
-
-/**
- * @param {Workout} workout
  * @param {Entry[]} entries
  * @param {Partial<Target>} fallback
  * @param {Unit} unit
@@ -478,15 +461,114 @@ export function streamOf(S, { target, at }) {
   const unit = profileUnit(S)
   const catalogue = catalogueOfProfile(S)
   const slot = slotOfPosition(at, target)
-  /** @type {StreamWorkout[]} */
-  const workouts = []
-  for (const workout of S.workouts || []) {
+  /** @type {Array<{ workout: Workout, index: number, stream: StreamWorkout }>} */
+  const paired = []
+  ;(S.workouts || []).forEach((workout, index) => {
     const entry = readStream(workout, target, slot, unit, catalogue)
-    if (!entry || !workSets(entry).length) continue
+    if (!entry || !workSets(entry).length) return
     const reading = readingOf(entry, workout, target, unit, catalogue)
-    workouts.push(streamWorkoutOf(workout, entry, reading, unit))
-  }
+    paired.push({ workout, index, stream: streamWorkoutOf(workout, entry, reading, unit) })
+  })
+  paired.sort((a, b) => compareWorkouts(a.workout, b.workout) || a.index - b.index)
+  const workouts = paired.map(p => p.stream)
   return { workouts, latest: workouts[workouts.length - 1] ?? null }
+}
+
+/**
+ * @param {Partial<Profile>} S
+ * @param {Partial<Target>} target
+ * @param {Slot} slot
+ * @param {Unit} unit
+ * @param {Catalogue} catalogue
+ * @returns {PreviousCandidate | null}
+ */
+function streamCandidate(S, target, slot, unit, catalogue) {
+  /** @type {PreviousCandidate | null} */
+  let best = null
+  for (const workout of S.workouts || []) {
+    if (!workout) continue
+    const entry = readStream(workout, target, slot, unit, catalogue)
+    if (!entry || !doneWorkSets(entry).length) continue
+    if (best && compareWorkouts(workout, best.workout) < 0) continue
+    const reading = readingOf(entry, workout, target, unit, catalogue)
+    best = { workout, stream: streamWorkoutOf(workout, entry, reading, unit) }
+  }
+  return best
+}
+
+/**
+ * @param {Partial<Profile>} S
+ * @param {Partial<Target>} target
+ * @param {string | null} routineId
+ * @param {Slot} slot
+ * @param {Unit} unit
+ * @param {Catalogue} catalogue
+ * @param {boolean} ownEntryOnly
+ * @returns {PreviousCandidate | null}
+ */
+function fallbackCandidate(S, target, routineId, slot, unit, catalogue, ownEntryOnly) {
+  const pick = prefillEntriesFor(S, target, routineId, slot, unit, catalogue)
+  /** @type {PreviousCandidate | null} */
+  let best = null
+  for (const workout of S.workouts || []) {
+    if (!workout || (routineId && workout.routineId !== routineId)) continue
+    const picked = pick(workout)
+    const entries = ownEntryOnly ? picked.filter(hasWorkSet).slice(0, 1) : picked
+    const read = workoutFromEntries(workout, entries, target, unit, catalogue)
+    if (read && (!best || compareWorkouts(workout, best.workout) >= 0)) {
+      best = { workout, stream: read }
+    }
+  }
+  return best
+}
+
+/**
+ * @param {Partial<Profile>} S
+ * @param {Partial<Target>} target
+ * @param {string | null} routineId
+ * @param {Slot} slot
+ * @param {Unit} unit
+ * @param {Catalogue} catalogue
+ * @returns {PreviousCandidate | null}
+ */
+function previousCandidate(S, target, routineId, slot, unit, catalogue) {
+  return streamCandidate(S, target, slot, unit, catalogue)
+    || fallbackCandidate(S, target, routineId, slot, unit, catalogue, true)
+    || (routineId ? fallbackCandidate(S, target, null, slot, unit, catalogue, true) : null)
+}
+
+/**
+ * @param {Partial<Profile>} S
+ * @param {PreviousCandidate} candidate
+ * @param {string | null} routineId
+ * @returns {PreviousWorkout}
+ */
+function withRoutine(S, candidate, routineId) {
+  const workout = candidate.workout
+  const fromRoutine = workout.routineId ?? null
+  const otherRoutine = fromRoutine !== routineId
+  const routineName = !otherRoutine
+    ? null
+    : fromRoutine
+      ? ((S.routines || []).find(r => r.id === fromRoutine)?.name || workout.name || null)
+      : t('Freestyle')
+  return { ...candidate.stream, workout, routineId: fromRoutine, routineName, otherRoutine }
+}
+
+/**
+ * @param {Partial<Profile>} S
+ * @param {{ target?: Partial<Target>, routineId?: string | null, at?: Position | null }} [options]
+ * @returns {PreviousWorkout | null}
+ */
+export function previousWorkoutOf(S, options = {}) {
+  const { target, at } = options
+  const routineId = options.routineId ?? null
+  if (!S || !target) return null
+  const unit = profileUnit(S)
+  const catalogue = catalogueOfProfile(S)
+  const slot = slotOfPosition(at, target)
+  const candidate = previousCandidate(S, target, routineId, slot, unit, catalogue)
+  return candidate ? withRoutine(S, candidate, routineId) : null
 }
 /**
  * @param {Position} at
@@ -507,20 +589,8 @@ export function prefillOf(S, { target, routineId, at }) {
   const unit = profileUnit(S)
   const catalogue = catalogueOfProfile(S)
   const slot = slotOfPosition(at, target)
-  const pick = prefillEntriesFor(S, target, routineId, slot, unit, catalogue)
-  /** @type {StreamWorkout | null} */
-  let latest = null
-  /** @type {Workout | null} */
-  let latestWorkout = null
-  for (const workout of S.workouts || []) {
-    if (!workout || (routineId && workout.routineId !== routineId)) continue
-    const read = workoutFromEntries(workout, pick(workout), target, unit, catalogue)
-    if (read && isLater(workout, latestWorkout)) {
-      latest = read
-      latestWorkout = workout
-    }
-  }
-  return latest
+  const candidate = fallbackCandidate(S, target, routineId ?? null, slot, unit, catalogue, false)
+  return candidate?.stream ?? null
 }
 
 /**
@@ -530,5 +600,5 @@ export function prefillOf(S, { target, routineId, at }) {
  */
 export function replacementOf(S, { exId, routineId, at }) {
   const target = replacementTarget(at, exId)
-  return prefillOf(S, { target, routineId, at: { ...at, replacement: target } })
+  return previousWorkoutOf(S, { target, routineId, at: { ...at, replacement: target } })
 }

@@ -71,10 +71,11 @@ describe('an imported Workout reads like the same Workout logged in Sky', () => 
 describe('CSV import enters through admit and the one Workout order', () => {
   it('round-trips imported Workouts through admit unchanged', () => {
     const parsed = parseWorkoutCSV([
-      'Date,Exercise,Weight,Reps,Set Type,RPE',
-      '2026-08-08,Bench Press,100,5,Warm-up,',
-      '2026-08-08,Bench Press,80,5,Working,8',
-      '2026-08-09,Squat (Barbell),120,3,Working,',
+      'Date,Exercise,Weight,Reps,Set Type,RPE,Seconds',
+      '2026-08-08,Bench Press,100,5,Warm-up,,0',
+      '2026-08-08,Bench Press,80,5,Working,8,0',
+      '2026-08-09,Squat (Barbell),120,3,Working,,0',
+      '2026-08-09,Front Plank,10,0,Working,,60',
     ].join('\n'), builtIns, { unit: 'kg' })
     expect(admit({ workouts: parsed.workouts }).workouts).toEqual(parsed.workouts)
   })
@@ -233,13 +234,13 @@ describe('import custom-exercise body-part fallback', () => {
     expect(customs['zzx qqq cardio thing'].bodyPart).toBe('cardio')
   })
 
-  it("falls back to 'cardio' for time without reps", () => {
+  it("falls back to 'upper legs' for a timed row without reps", () => {
     const csv = [
       'Date,Exercise,Category,Time',
       '2026-08-08,Zzx Qqq Row Thing,Mystery,30:00',
     ].join('\n')
     const customs = byName(parseWorkoutCSV(csv, builtIns, { unit: 'kg' }))
-    expect(customs['zzx qqq row thing'].bodyPart).toBe('cardio')
+    expect(customs['zzx qqq row thing'].bodyPart).toBe('upper legs')
   })
 })
 

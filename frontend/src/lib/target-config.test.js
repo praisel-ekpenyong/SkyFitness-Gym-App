@@ -190,6 +190,23 @@ describe('freestyleConfig', () => {
     ])
   })
 
+  it('inherits from the stream Previous session, not a newer different-shape Workout elsewhere', () => {
+    const S = {
+      workouts: [
+        {
+          date: '2026-01-01', routineId: 'a', unit: 'kg',
+          entries: [{ id: LIFT, target: { mode: 'reps', sets: 3, reps: 10, weight: 50 }, sets: [{ weight: 50, r: 10, done: true }, { weight: 50, r: 10, done: true }, { weight: 50, r: 10, done: true }] }],
+        },
+        {
+          date: '2026-01-02', routineId: 'b', unit: 'kg',
+          entries: [{ id: LIFT, target: { mode: 'reps', sets: 4, reps: 8, weight: 60 }, sets: [{ weight: 60, r: 8, done: true }, { weight: 60, r: 8, done: true }, { weight: 60, r: 8, done: true }, { weight: 60, r: 8, done: true }] }],
+        },
+      ],
+    }
+    expect(freestyleConfig(S, { id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 0 }))
+      .toEqual({ id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
+  })
+
   it('keeps the supplied defaults when there is no completed matching workout', () => {
     const cfg = freestyleConfig(emptyS, { id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
     expect(cfg).toEqual({ id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
@@ -562,6 +579,22 @@ describe('seedForReplacement', () => {
       ],
     }
     expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 0 })).toEqual({ sets: 3, reps: 8, weight: 60, mode: 'reps' })
+  })
+
+  it('seeds a replacement candidate from its Previous session in another Routine', () => {
+    const OTHER = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id
+    const S = {
+      routines: [
+        { id: 'r1', name: 'Push', ex: [{ id: OTHER, sets: 3, reps: 8, weight: 40, mode: 'reps' }] },
+        { id: 'r2', name: 'Pull', ex: [{ id: LIFT, sets: 3, reps: 8, weight: 60, mode: 'reps' }] },
+      ],
+      workouts: [
+        { date: '2026-10-01', routineId: 'r1', unit: 'kg', entries: [{ id: LIFT, target: { sets: 3, reps: 8, weight: 95, mode: 'reps' }, sets: [{ weight: 95, r: 8, done: true }] }] },
+        { date: '2026-10-02', routineId: 'r2', unit: 'kg', entries: [{ id: LIFT, target: { sets: 3, reps: 8, weight: 60, mode: 'reps' }, sets: [{ weight: 60, r: 8, done: true }] }] },
+      ],
+    }
+    expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 0 }))
+      .toEqual({ sets: 3, reps: 8, weight: 60, mode: 'reps' })
   })
 
   it('is slot-aware in Freestyle and skips Best for duplicate slots', () => {
