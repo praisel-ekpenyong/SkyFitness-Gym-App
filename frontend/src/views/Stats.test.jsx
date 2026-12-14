@@ -517,7 +517,7 @@ describe('Stats activity and recent workouts', () => {
     for (const key of ['Enter', ' ']) {
       let accepted
       await act(async () => { accepted = fireEvent.keyDown(day(), { key }) })
-      expect(accepted, 'the page must not also scroll on Space').toBe(false)
+      expect(accepted, 'the key press is claimed, so the page does not scroll').toBe(false)
       expect(openDialog('Solo day')).toBeTruthy()
       useUI.setState({ sheets: [] })
     }
