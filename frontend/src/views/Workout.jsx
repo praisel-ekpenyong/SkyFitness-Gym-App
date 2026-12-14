@@ -227,13 +227,13 @@ function NextLabel({ name }) {
   return <span>{before}<span className="capitalize">{name}</span>{after}</span>
 }
 
-function ActiveWorkout() {
+/** @param {{ A: import('../lib/types.js').ActiveWorkout }} props */
+function ActiveWorkout({ A }) {
   const S = useStore(s => s.S)
   const catalogue = useCatalogue()
   const startRest = useUI(s => s.startRest)
   const resting = useUI(s => !!s.timer)
   const holding = useUI(s => !!s.work)
-  const A = /** @type {import('../lib/types.js').ActiveWorkout} */ (S.active)
   const view = activeWorkoutView(A)
   const entryViews = activeEntriesView(S)
   const { cur, steps, stepIdx, progress: prog } = view
@@ -369,5 +369,5 @@ function ActiveWorkout() {
 
 export default function Workout() {
   const active = useStore(s => s.S.active)
-  return active ? <ActiveWorkout /> : <StartChooser />
+  return active ? <ActiveWorkout A={active} /> : <StartChooser />
 }

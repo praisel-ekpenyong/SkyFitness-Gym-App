@@ -26,6 +26,7 @@ import { catalogueOfProfile } from './catalogue.js'
   workoutId?: string,
   routine?: Partial<Routine>,
 }} RoutineCommand */
+/** @typedef {{ ok: boolean, result?: Routine | Target }} RoutineResult */
 
 /** @returns {{ ok: false }} */
 const refused = () => ({ ok: false })
@@ -284,7 +285,7 @@ function syncFromWorkout(S, command) {
   return command.workoutId && syncRoutineFromWorkout(S, command.workoutId) ? applied() : refused()
 }
 
-/** @type {Record<string, (S: Profile, command: RoutineCommand) => { ok: boolean, result?: Routine | Target }>} */
+/** @type {Record<string, (S: Profile, command: RoutineCommand) => RoutineResult>} */
 const COMMANDS = {
   create,
   import: importRoutine,
@@ -304,6 +305,7 @@ const COMMANDS = {
 /**
  * @param {Profile} S
  * @param {RoutineCommand} command
+ * @returns {RoutineResult}
  */
 export function actRoutine(S, command) {
   const run = COMMANDS[command?.type]
