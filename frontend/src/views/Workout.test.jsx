@@ -78,11 +78,16 @@ describe('workout screen hierarchy', () => {
   })
 
   it('shows each segment\'s progress as its filled width', () => {
-    view = renderWorkoutApp([exercise('0025', [true, false]), exercise('0047', [true])])
+    view = renderWorkoutApp([
+      exercise('0025', [true, false]),
+      exercise('0047', [true]),
+      { id: '1002', target: { mode: 'reps', reps: 5, weight: 0, bodyweight: false }, sets: [{ weight: 0, r: 5, done: false, phase: 'warmup' }] },
+    ])
 
     const widthOf = name => screen().getByRole('button', { name }).querySelector('i').style.transform
     expect(widthOf('Go to barbell bench press'), 'sighted lifter sees half the first segment filled; the inline transform is that width in a layout-free test').toBe('scaleX(0.5)')
     expect(widthOf('Go to barbell incline bench press'), 'sighted lifter sees the second segment filled once its only set is logged').toBe('scaleX(1)')
+    expect(widthOf('Go to band lying straight leg raise'), 'a segment with no work sets yet is empty, not full or NaN-scaled; the inline transform is that width in a layout-free test').toBe('scaleX(0)')
   })
 
   it('offers Note, Replace and Details as keys named for what they do, each with a word', () => {
