@@ -181,7 +181,7 @@ describe('creating Custom exercises for names it cannot match', () => {
     const part = n => parsed.customEx.find(c => c.name === n).bodyPart
     expect(part('zorb a')).toBe('chest')
     expect(part('zorb b')).toBe('cardio')
-    expect(part('zorb c')).toBe('cardio')
+    expect(part('zorb c')).toBe('upper legs')
     expect(part('zorb d')).toBe('upper legs')
     expect(part('zorb e')).toBe('upper legs')
   })
@@ -337,7 +337,7 @@ describe('durations and distances', () => {
     expect(cardio('3, MI ,0:30:00,').speed).toBe(9.7)
     expect(cardio('1000,m,0:30:00,').speed).toBe(2)
     expect(cardio('5,furlong,0:30:00,').speed).toBe(10)
-    expect(cardio('0,km,0:30:00,').speed).toBe(0)
+    expect(cardio('0,km,0:30:00,')).toEqual({ sec: 1800, weight: 0, done: true })
   })
 
   it('uses a distance in km column when the row has one', () => {
@@ -427,7 +427,7 @@ describe('weight units', () => {
 
   it('does not convert a set that has no weight', () => {
     const parsed = parse(['Date,Exercise,Weight,Weight Unit,Time', '2026-08-08,Treadmill,,kg,0:10:00'], { unit: 'lb' })
-    expect(first(parsed).entries[0].sets[0]).toEqual({ min: 10, speed: 0, done: true })
+    expect(first(parsed).entries[0].sets[0]).toEqual({ sec: 600, weight: 0, done: true })
   })
 })
 
@@ -655,7 +655,7 @@ describe('edges found by mutation testing', () => {
     const parsed = parse(['Date,Exercise,Weight,Reps', `"${value}",Bench Press,80,5`])
     return first(parsed) ? first(parsed).date : null
   }
-  const minutes = time => first(parse(['Date,Exercise,Time', `2026-08-08,Treadmill,"${time}"`])).entries[0].sets[0].min
+  const seconds = time => first(parse(['Date,Exercise,Time', `2026-08-08,Treadmill,"${time}"`])).entries[0].sets[0].sec
 
   it('does not read a date that has text in front of it', () => {
     for (const bad of ['x2026-08-08', 'x 8 Aug 2026', 'x Aug 8, 2026', 'x 08/09/2026']) expect(dayOf(bad)).toBeNull()
@@ -674,9 +674,9 @@ describe('edges found by mutation testing', () => {
   })
 
   it('adds up hours, minutes and seconds in a clock time', () => {
-    expect(minutes('1:00:30')).toBe(60.5)
-    expect(minutes('10h 15m')).toBe(615)
-    expect(minutes('1 h 5 m')).toBe(65)
+    expect(seconds('1:00:30')).toBe(3630)
+    expect(seconds('10h 15m')).toBe(36900)
+    expect(seconds('1 h 5 m')).toBe(3900)
   })
 
   it('keeps a weight with no reps as a strength set', () => {
@@ -685,8 +685,8 @@ describe('edges found by mutation testing', () => {
   })
 
   it('marks a cardio warm-up', () => {
-    const parsed = parse(['Date,Exercise,Time,Set Type', '2026-08-08,Treadmill,0:10:00,Warm-up'])
-    expect(first(parsed).entries[0].sets).toEqual([{ min: 10, speed: 0, done: true, phase: 'warmup' }])
+    const parsed = parse(['Date,Exercise,Distance,Time,Set Type', '2026-08-08,Treadmill,2,0:10:00,Warm-up'])
+    expect(first(parsed).entries[0].sets).toEqual([{ min: 10, speed: 12, done: true, phase: 'warmup' }])
     expect(parsed.warmups).toBe(1)
   })
 

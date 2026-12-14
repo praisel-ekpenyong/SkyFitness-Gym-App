@@ -56,7 +56,7 @@
   },
   "src/lib/import-csv.js": {
     "no-restricted-syntax": {
-      "count": 4
+      "count": 3
     }
   },
   "src/lib/onerm.js": {

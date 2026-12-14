@@ -16,7 +16,7 @@
   },
   "src/lib/import-csv.js": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 4
+      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 3
     }
   },
   "src/lib/onerm.js": {
