@@ -311,6 +311,7 @@ describe('Modals swipe to close', () => {
     const el = await open()
     touch(el, 'touchend', 0)
     expect(el.style.transition).toBe('')
+    expect(ids()).toEqual(['a'])
   })
 
   it('stops following the finger after a release', async () => {

@@ -392,13 +392,10 @@ describe('WorkoutRow', () => {
 
   it('shows the routine pictogram, and the default pictogram for a routine that is gone', async () => {
     const flameRow = await loadRow(rowWorkout('r-flame'), vi.fn())
-    const flamePath = flameRow.querySelector('svg path')?.getAttribute('d') ?? ''
-    expect(flamePath).toContain('10.941')
+    expect(within(flameRow).getByLabelText('flame').getAttribute('aria-hidden')).toBe('false')
 
     const goneRow = await loadRow(rowWorkout('r-gone'), vi.fn())
-    const gonePath = goneRow.querySelector('svg path')?.getAttribute('d') ?? ''
-    expect(gonePath).not.toContain('10.941')
-    expect(gonePath).toContain('M6.5 21')
+    expect(within(goneRow).getByLabelText('figureStrength').getAttribute('aria-hidden')).toBe('false')
   })
 
   it('opens on Enter and Space, leaves other keys alone, and stamps the long date in its subheading', async () => {

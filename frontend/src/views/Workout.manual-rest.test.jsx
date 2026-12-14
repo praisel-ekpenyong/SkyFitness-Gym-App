@@ -87,6 +87,15 @@ describe('manual rest control', () => {
     expect(playTimerWarning).toHaveBeenCalledWith(true)
   })
 
+  it('stays silent at the end of a manual rest when sound is off', () => {
+    view = renderWorkoutApp([entry('1001')])
+    act(() => { useStore.getState().update(S => { S.restSec = 5; S.sound = false }) })
+    playTimerWarning.mockClear()
+    click(restControl())
+    act(() => vi.advanceTimersByTime(2000))
+    expect(playTimerWarning).toHaveBeenCalledWith(false)
+  })
+
   it('sits once, with the first exercise’s tools, in a superset too', () => {
     view = renderWorkoutApp([
       { ...entry('1001'), group: 'g1' },

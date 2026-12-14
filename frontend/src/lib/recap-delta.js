@@ -1,8 +1,11 @@
 import { fmtDur, fmtNum, fmtSigned, fmtVol } from './format.js'
 
+/** @typedef {'vol' | 'sets' | 'workouts' | 'durationMs'} DeltaKey */
+/** @typedef {{ deltas?: Record<DeltaKey, number | null>, prev?: Record<DeltaKey, number | null> }} RecapDeltaRec */
+
 /**
- * @param {{ deltas?: Record<string, number | null>, prev?: Record<string, number | null> }} rec
- * @param {string} key
+ * @param {RecapDeltaRec} rec
+ * @param {DeltaKey} key
  * @param {string} unit
  * @param {boolean} isCurrent
  * @returns {{ label: string, tone: 'ahead' | 'behind' | 'level' } | null}

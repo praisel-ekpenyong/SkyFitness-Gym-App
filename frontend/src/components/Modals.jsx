@@ -154,6 +154,7 @@ function Sheet({ sheet, covered }) {
   }, [])
 
   const close = () => closeSheet(sheet.id)
+  const backdrop = <div className="mback" role="presentation" aria-hidden="true" onClick={() => { if (!sheet.locked) close() }} />
   const role = sheet.kind === 'center' ? 'alertdialog' : 'dialog'
   if (sheet.kind === 'full') {
     return (
@@ -165,7 +166,7 @@ function Sheet({ sheet, covered }) {
   if (sheet.kind === 'center') {
     return (
       <div inert={covered}>
-        <div className="mback" role="presentation" aria-hidden="true" onClick={() => { if (!sheet.locked) close() }} />
+        {backdrop}
         <div className="center" ref={centerRef} role={role} aria-modal="true" aria-label={sheet.label} tabIndex={-1} onKeyDown={onKeyDown}>
           {sheet.render(close)}
         </div>
@@ -174,7 +175,7 @@ function Sheet({ sheet, covered }) {
   }
   return (
     <div inert={covered}>
-      <div className="mback" role="presentation" aria-hidden="true" onClick={() => { if (!sheet.locked) close() }} />
+      {backdrop}
       <div className="sheet" ref={ref} role={role} aria-modal="true" aria-label={sheet.label} tabIndex={-1} onKeyDown={onKeyDown}
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>

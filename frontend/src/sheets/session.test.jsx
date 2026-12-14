@@ -703,7 +703,7 @@ describe('ExerciseNoteSheet', () => {
 
     fireEvent.click(screen().getByRole('button', { name: 'Clear note' }))
 
-    expect(useStore.getState().S.active.entries[0].notes).toBeFalsy()
+    expect(useStore.getState().S.active.entries[0].notes).toBeUndefined()
     expect(close).toHaveBeenCalledTimes(1)
   })
 
