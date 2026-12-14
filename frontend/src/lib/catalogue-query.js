@@ -72,7 +72,6 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
       matchesExerciseSearch(exercise, search)
     )
 
-  // Array.prototype.sort is stable: equal scores keep catalogue order (own exercises first).
   if (searchTokens.length > 0) {
     /** @type {Map<string, number>} */
     const scores = new Map()
