@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { fmtVol } from '../lib/format.js'
-import { isoOf, todayISO, mondayIndexOf, DAYS_MONDAY_FIRST_SHORT, MONTHS } from '../lib/dates.js'
-import { summarizeWorkouts } from '../lib/workout-summary.js'
+import { DAYS_MONDAY_FIRST_SHORT, MONTHS } from '../lib/dates.js'
+import { dailyActivity, heatGrid, heatLevel, heatThresholds } from '../lib/heatmap.js'
 import { t } from '../lib/i18n.js'
 
 export default function Heatmap({ S, onDay }) {
@@ -20,47 +20,27 @@ export default function Heatmap({ S, onDay }) {
     return () => el.removeEventListener('scroll', clip)
   }, [])
 
-  const byDay = {}
-  for (const w of S.workouts || []) (byDay[w.date] = byDay[w.date] || []).push(w)
-  const agg = {}
-  for (const [d, ws] of Object.entries(byDay)) {
-    const sum = summarizeWorkouts(S, ws)
-    agg[d] = { n: sum.workouts, vol: sum.tonnage, min: Math.round(sum.durationMs / 60000) }
-  }
-  const mins = Object.values(agg).map(a => a.min).filter(v => v > 0).sort((a, b) => a - b)
-  const q = p => (mins.length ? mins[Math.min(mins.length - 1, Math.floor(p * mins.length))] : 0)
-  const t1 = q(0.25), t2 = q(0.5), t3 = q(0.75)
-  const level = a => !a ? 0 : !a.min ? 1 : a.min >= t3 ? 4 : a.min >= t2 ? 3 : a.min >= t1 ? 2 : 1
+  const agg = dailyActivity(S)
+  const thresholds = heatThresholds(agg)
+  const weeks = heatGrid(new Date())
 
-  const today = new Date(); today.setHours(12, 0, 0, 0)
-  const end = new Date(today); end.setDate(today.getDate() - mondayIndexOf(today))
-  const start = new Date(end); start.setDate(end.getDate() - 52 * 7)
-
-  const months = [], cols = []
-  let lastMonth = -1
-  for (let wk = 0; wk <= 52; wk++) {
-    const colStart = new Date(start); colStart.setDate(start.getDate() + wk * 7)
-    const mo = colStart.getMonth()
-    const showM = mo !== lastMonth && colStart.getDate() <= 7 && wk < 51
-    months.push(<span key={wk}>{showM ? t(MONTHS[mo]) : ''}</span>)
-    if (colStart.getDate() <= 7) lastMonth = mo
-    const cells = []
-    for (let d = 0; d < 7; d++) {
-      const day = new Date(colStart); day.setDate(colStart.getDate() + d)
-      const key = isoOf(day)
+  const months = weeks.map(week => <span key={week.key}>{week.month != null ? t(MONTHS[week.month]) : ''}</span>)
+  const cols = weeks.map(week => {
+    const cells = week.days.map(dayInfo => {
+      const key = dayInfo.key
       const a = agg[key]
-      const cls = 'hm-c l' + level(a) + (key === todayISO() ? ' today' : '') + (day > today ? ' future' : '')
-      const dayLabel = a ? [key, t(a.n === 1 ? '{0} workout' : '{0} workouts', a.n), ...(a.min ? [t('{0} min', a.min)] : []), fmtVol(a.vol, S.unit)].join(' · ') : key
-      cells.push(<div key={d} className={cls}
+      const cls = 'hm-c l' + heatLevel(a, thresholds) + (dayInfo.today ? ' today' : '') + (dayInfo.future ? ' future' : '')
+      const dayLabel = a ? [key, t(a.workouts === 1 ? '{0} workout' : '{0} workouts', a.workouts), ...(a.minutes ? [t('{0} min', a.minutes)] : []), fmtVol(a.tonnage, S.unit)].join(' · ') : key
+      return <div key={key} className={cls}
         role={a ? 'button' : undefined}
         tabIndex={a ? 0 : undefined}
         aria-label={dayLabel}
         title={dayLabel}
         onClick={a ? () => onDay(key) : undefined}
-        onKeyDown={a ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(key) } } : undefined} />)
-    }
-    cols.push(<div key={wk} className="hm-col">{cells}</div>)
-  }
+        onKeyDown={a ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(key) } } : undefined} />
+    })
+    return <div key={week.key} className="hm-col">{cells}</div>
+  })
 
   return <>
     <div className="hm-wrap" ref={wrapRef}>
