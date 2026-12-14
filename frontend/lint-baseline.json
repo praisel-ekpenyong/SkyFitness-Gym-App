@@ -54,9 +54,7 @@
     "react/no-array-index-key": 2
   },
   "src/components/Heatmap.jsx": {
-    "eslint/complexity": 1,
-    "jsx-a11y/no-static-element-interactions": 1,
-    "unicorn/no-array-sort": 1
+    "jsx-a11y/no-static-element-interactions": 1
   },
   "src/components/LineChart.jsx": {
     "eslint/complexity": 1,
