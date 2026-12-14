@@ -8,6 +8,12 @@ describe('customExRecord', () => {
       .toEqual({ id: 'c1', name: 'Zercher', bodyPart: 'upper legs', tg: '', desc: '', eq: 'custom', custom: true })
   })
 
+  it('omits tg and desc entirely when the draft does not give them', () => {
+    const rec = customExRecord({ id: 'c1', name: 'Zercher', bodyPart: 'upper legs' })
+    expect(Object.hasOwn(rec, 'tg')).toBe(false)
+    expect(Object.hasOwn(rec, 'desc')).toBe(false)
+  })
+
   it('drops empty tg and desc with dropEmpty', () => {
     expect(customExRecord({ id: 'c1', name: 'Zercher', bodyPart: 'upper legs', tg: '', sm: '', desc: '' }, { dropEmpty: true }))
       .toEqual({ id: 'c1', name: 'Zercher', bodyPart: 'upper legs', eq: 'custom', custom: true })
