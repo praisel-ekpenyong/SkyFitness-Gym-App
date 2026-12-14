@@ -234,6 +234,7 @@ h4.sec, .sec {
 .swatches { display: flex; flex-wrap: wrap; gap: 8px }
 .swatch {
   width: var(--tap-target); height: var(--tap-target); flex: none; border-radius: var(--r-2); position: relative;
+  background: var(--acc);
   transition: transform var(--fast);
 }
 .swatch:active { transform: scale(.92) }

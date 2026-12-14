@@ -121,6 +121,7 @@ const WORK = {
   '.wday .dot.done': 'D2 trained calendar days: Home’s week strip',
   '.home-badge.done': 'D2 trained calendar days: today’s session is logged',
   '#timer .bar i': 'D2 the rest-dock bar',
+  '.swatch': 'D2 the accent picker swatch: paints its own data-accent --acc, one of the available accents',
   '.progline.up .icn': 'D2 a prescription to add load: its arrow only, the words stay neutral',
   '.pi-body.up .icn': 'D2 Finish progression that adds load: its arrow only',
   '#timer.working .t': 'D2 the rest dock while a timed set is held: the clock is the work itself',
@@ -211,6 +212,17 @@ describe('G2 colour meaning: lime is work, yellow is a record, orange is a runni
       expect(stale, `These allowlist entries no longer match any ${f.name} colour; remove them from src/design-lint.test.js.\n${stale.join('\n')}`).toEqual([])
     })
   }
+})
+
+describe('G2 accent swatches paint from the token', () => {
+  it('.swatch declares background: var(--acc)', () => {
+    const vals = []
+    for (const { css } of sheets) for (const r of cssRules(css)) {
+      if (!selectorList(r.selector).includes('.swatch')) continue
+      for (const d of r.decls) if (d.prop === 'background') vals.push(d.value)
+    }
+    expect(vals, '.swatch must declare exactly one background, var(--acc): tokens.css is the sole definition of each accent, and each swatch carries its own data-accent so its --acc is its own colour. Read DESIGN.md › Tokens › Accent.').toEqual(['var(--acc)'])
+  })
 })
 
 describe('G2 red text keys outrank the ghost key', () => {

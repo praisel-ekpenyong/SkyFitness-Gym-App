@@ -32,17 +32,11 @@ export const smOf = ex => {
  */
 export const mgOf = ex => (ex?.mg && !removedBy(ex).has(muscleKey(ex.mg)) ? ex.mg : undefined)
 
-/**
- * @param {CustomExercise} e
- * @returns {CustomExercise}
- */
-const withRepairedName = e => (e.name?.includes('в°') ? { ...e, name: e.name.replaceAll('в°', '°') } : e)
-
 /** @type {Readonly<Record<string, CustomExercise>>} */
-export const EXIDX = Object.freeze(Object.fromEntries(EXDB.map(withRepairedName).map(e => {
+export const EXIDX = Object.freeze(Object.fromEntries(EXDB.map(e => {
   const curation = CATALOGUE_CURATIONS[e.id]
   if (curation) {
-    const curated = curation.tg ? { ...e, tg: curation.tg } : { ...e }
+    const curated = /** @type {CustomExercise} */ (curation.tg ? { ...e, tg: curation.tg } : { ...e })
     curated.sm = smOf(curated)
     if (curated.mg && !mgOf(curated)) delete curated.mg
     return [e.id, withShoulderHeads(curated)]

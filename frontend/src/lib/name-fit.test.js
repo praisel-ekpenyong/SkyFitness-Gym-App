@@ -28,6 +28,23 @@ describe('fitName per layout', () => {
   })
 })
 
+describe('fitName digit widths', () => {
+  const layoutAt = column => ({ steps: ['roomy', 'tight'], at: { phone: { column, full: column, px: [1000, 500] } } })
+
+  it('fits 1 at a width 8 and 0 cannot use, because 1 is narrower in the font', () => {
+    const layout = layoutAt(400)
+    expect(fitName('1', layout)).toEqual({ step: 'roomy', stacked: [] })
+    expect(fitName('8', layout).step).toBe('tight')
+    expect(fitName('0', layout).step).toBe('tight')
+  })
+
+  it('places 7 between 400 and 370 at 1000px, where 1 still fits', () => {
+    expect(fitName('7', layoutAt(400)).step).toBe('roomy')
+    expect(fitName('7', layoutAt(370)).step).toBe('tight')
+    expect(fitName('1', layoutAt(370)).step).toBe('roomy')
+  })
+})
+
 describe('the stacked layout in CSS', () => {
   const blocks = text => {
     const out = []
