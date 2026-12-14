@@ -679,10 +679,10 @@ describe('ExercisePicker empty states and paging boundary', () => {
     try {
       expect(within(sheet.sheetHost).getByRole('heading', { level: 3, name: 'Add exercise' })).toBeTruthy()
       const first = tilesIn(sheet.sheetHost)[0]
-      const name = first.getAttribute('aria-label')
+      expect(first.getAttribute('aria-label')).toBe('3/4 sit-up')
       fireEvent.click(first)
       expect(onPick).toHaveBeenCalledTimes(1)
-      expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name }))
+      expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: '3/4 sit-up' }))
     } finally {
       await sheet.cleanup()
     }

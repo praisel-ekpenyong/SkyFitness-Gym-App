@@ -308,7 +308,7 @@ export function WorkoutRow({ w, onClick }) {
       onClick={onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (onClick) onClick() } }}
     >
-      <span className="lrow-i"><Icon name={glyph} /></span>
+      <span className="lrow-i"><Icon name={glyph} aria-label={glyph} aria-hidden={false} /></span>
       <div className="grow">
         <div className="tt">{w.name}</div>
         <div className="ss">

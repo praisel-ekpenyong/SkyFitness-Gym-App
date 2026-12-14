@@ -389,7 +389,7 @@ describe('keeping the open set in view', () => {
   afterEach(() => { delete Element.prototype.scrollIntoView; window.matchMedia = originalMatchMedia; window.requestAnimationFrame = originalFrame })
 
   const log = (entryIdx, set) => act(() => { useStore.getState().act({ type: 'toggle', entry: entryIdx, set }) })
-  const reduceMotion = matches => { window.matchMedia = vi.fn(() => ({ matches })) }
+  const reduceMotion = matches => { window.matchMedia = vi.fn(query => ({ matches: matches && query === '(prefers-reduced-motion: reduce)' })) }
 
   it('does not scroll on first show', () => {
     view = renderWorkout([entry('0025', sets(false, false))])
@@ -403,6 +403,7 @@ describe('keeping the open set in view', () => {
     view = renderWorkout([entry('0025', sets(false, false))])
     log(0, 0)
     frame()
+    expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' })
     expect(scrollTo).not.toHaveBeenCalled()
   })
@@ -412,6 +413,7 @@ describe('keeping the open set in view', () => {
     view = renderWorkout([entry('0025', sets(false, false))])
     log(0, 0)
     frame()
+    expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'auto' })
   })
 
