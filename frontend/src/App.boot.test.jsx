@@ -5,9 +5,12 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.jsx'
 import { useStore } from './store/useStore.js'
+import { nav } from './platform/nav.js'
+import { useWakeLock } from './platform/wakelock.js'
 
 vi.mock('./platform/sound.js', async orig => (await import('./test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('./platform/mobile.js', async orig => (await import('./test/platform-mocks.js')).mockMobile(await orig()))
+vi.mock('./platform/wakelock.js', async orig => (await import('./test/platform-mocks.js')).mockSound(await orig()))
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
@@ -140,6 +143,68 @@ describe('boot lands straight in an empty Sky log', () => {
     await act(async () => { useStore.getState().update(s => { s.active = null }) })
     expect(bodyClass(), 'ending the workout removes the active-session class').not.toContain('active-session')
     expect(bodyClass(), 'ending the workout removes the focused-session class').not.toContain('focus-session')
+  })
+
+  it('registers platform navigation, scrolls to the top on route change, and sets the page language', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    await boot()
+    expect(document.documentElement.lang).toBe('en')
+
+    scrollTo.mockClear()
+    fireEvent.click(screen().getByRole('button', { name: 'Stats' }))
+    await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+    expect(window.location.hash).toContain('/stats')
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+
+    await act(async () => { nav('/home') })
+    expect(window.location.hash).toContain('/home')
+    expect(screen().getByRole('button', { name: 'Home' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('asks for the wake lock only while a workout runs and keeping awake is on', async () => {
+    await boot()
+    const lastAsk = () => useWakeLock.mock.calls.at(-1)?.[0]
+
+    await act(async () => { useStore.getState().update(s => { s.keepAwake = true }) })
+    expect(lastAsk(), 'no workout, no wake lock').toBe(false)
+
+    await act(async () => { useStore.getState().update(s => { s.active = { id: 'a1', name: 'Push', date: '2026-08-11', start: Date.now(), cur: 0, entries: [] } }) })
+    expect(lastAsk(), 'a running workout asks to keep the screen awake').toBe(true)
+
+    await act(async () => { useStore.getState().update(s => { s.keepAwake = false }) })
+    expect(lastAsk(), 'keeping awake switched off overrides the running workout').toBe(false)
+
+    await act(async () => { useStore.getState().update(s => { s.active = null }) })
+    expect(lastAsk(), 'no workout again, no wake lock').toBe(false)
+  })
+
+  it('clears the session body classes when the app unmounts mid-workout', async () => {
+    await boot()
+    await act(async () => { useStore.getState().update(s => { s.active = { id: 'a1', name: 'Push', date: '2026-08-11', start: Date.now(), cur: 0, entries: [] } }) })
+    fireEvent.click(screen().getByRole('button', { name: 'Resume' }))
+    await act(async () => { await new Promise(r => setTimeout(r, 50)) })
+    expect(document.body.getAttribute('class') ?? '').toContain('focus-session')
+
+    await act(async () => { root.unmount() })
+    root = null
+    const bodyClass = document.body.getAttribute('class') ?? ''
+    expect(bodyClass, 'leaving the app removes the active-session class').not.toContain('active-session')
+    expect(bodyClass, 'leaving the app removes the focused-session class').not.toContain('focus-session')
+  })
+
+  it('cancels the pending art warm-up when the app unmounts', async () => {
+    window.requestIdleCallback = vi.fn(() => 42)
+    window.cancelIdleCallback = vi.fn()
+    try {
+      await boot()
+      expect(window.requestIdleCallback).toHaveBeenCalled()
+      await act(async () => { root.unmount() })
+      root = null
+      expect(window.cancelIdleCallback).toHaveBeenCalledWith(42)
+    } finally {
+      delete window.requestIdleCallback
+      delete window.cancelIdleCallback
+    }
   })
 
   it('redirects an unknown route to Home', async () => {
