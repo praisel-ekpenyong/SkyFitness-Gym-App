@@ -387,6 +387,31 @@ describe('previousWorkoutOf', () => {
     expect(previous.routineName).toBe('Pull Day')
   })
 
+  it('names the same latest stream Workout as the Prescription when its Work sets are all unticked', () => {
+    const unticked = rows4(60, 5).map(set => ({ ...set, done: false }))
+    const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 4, reps: 8, weight: 60, mode: 'reps' }, unticked)
+    const S = { unit: 'kg', routines: [pushDay, pullDay], workouts: [pushNov2, pullNov4] }
+    const at = { entries: pushDay.ex, index: 0 }
+    expect(streamOf(S, { target: benchSlot, at }).latest.date).toBe('2026-11-04')
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at })
+    expect(previous.workout.id).toBe('w-pull-4')
+    expect(previous.date).toBe('2026-11-04')
+  })
+
+  it('keeps the Routine label from the Workout name after that Routine is deleted, and a labelled fallback when it has no name', () => {
+    const named = { ...benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 4, reps: 8, weight: 60, mode: 'reps' }, rows4(60, 5)), name: 'Pull Day' }
+    const S = { unit: 'kg', routines: [pushDay], workouts: [named] }
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(previous.otherRoutine).toBe(true)
+    expect(previous.routineName).toBe('Pull Day')
+
+    const unnamed = { ...named }
+    delete unnamed.name
+    const fallback = previousWorkoutOf({ unit: 'kg', routines: [pushDay], workouts: [unnamed] }, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(fallback.otherRoutine).toBe(true)
+    expect(fallback.routineName).toBe('another routine')
+  })
+
   it('shows the latest Workout anywhere, labelled, for an exercise new to this Routine', () => {
     const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 3, reps: 5, weight: 60, mode: 'reps' }, rowsOf(60, 5))
     const S = { unit: 'kg', routines: [pushDay, pullDay], workouts: [pullNov4] }
