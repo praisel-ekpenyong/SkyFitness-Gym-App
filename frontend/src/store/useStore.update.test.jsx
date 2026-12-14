@@ -62,8 +62,8 @@ describe('act results outlive the update', () => {
     const res = useStore.getState().act({ type: 'finish' })
     const sync = res.result.routineSync
     expect(sync.hasDiff).toBe(true)
-    expect(JSON.parse(JSON.stringify(sync)).syncedEx.map(e => e.id)).toEqual(['a', 'b'])
+    expect(sync).not.toHaveProperty('syncedEx')
     expect(res.result.workout.entries.map(e => e.sets.length)).toEqual([1, 1])
-    expect(useStore.getState().actRoutine({ type: 'syncFromWorkout', routineId: sync.routineId, syncedEx: sync.syncedEx }).ok).toBe(true)
+    expect(useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: sync.workoutId }).ok).toBe(true)
   })
 })

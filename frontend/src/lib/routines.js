@@ -23,7 +23,7 @@ import { catalogueOfProfile } from './catalogue.js'
   target?: Partial<Target>,
   index?: number,
   dir?: number,
-  syncedEx?: Target[],
+  workoutId?: string,
   routine?: Partial<Routine>,
 }} RoutineCommand */
 
@@ -281,7 +281,7 @@ function toggleSuperset(S, command) {
  * @param {RoutineCommand} command
  */
 function syncFromWorkout(S, command) {
-  return command.routineId && command.syncedEx && syncRoutineFromWorkout(S, command.routineId, command.syncedEx) ? applied() : refused()
+  return command.workoutId && syncRoutineFromWorkout(S, command.workoutId) ? applied() : refused()
 }
 
 /** @type {Record<string, (S: Profile, command: RoutineCommand) => { ok: boolean, result?: Routine | Target }>} */
