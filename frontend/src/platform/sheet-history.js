@@ -18,6 +18,7 @@ import { backRewindsHistory, createSheetHistoryState, consumesBack, isProgrammat
 
 const REWIND_WAIT_MS = 500
 /** @typedef {import('../lib/sheet-history.js').SheetHistoryAction} SheetHistoryTransition */
+/** @typedef {import('../lib/sheet-history.js').SheetHistoryEffect} SheetHistoryEffect */
 
 /**
  * @param {SheetHistoryHost} host
@@ -28,8 +29,12 @@ export function createSheetHistory(host) {
   let disposed = false
   /** @type {Array<() => void>} */
   let held = []
+  /** @type {SheetHistoryEffect[]} */
+  let heldEffects = []
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let heldTimer
+  let rewindInFlight = false
+  let flushingEffects = false
 
   const flushHeld = () => {
     clearTimeout(heldTimer)
@@ -42,23 +47,54 @@ export function createSheetHistory(host) {
     heldTimer = undefined
     if (!disposed) apply({ type: 'rewind-timeout' })
   }
+  const syncTimer = () => {
+    if (disposed) return
+    if (held.length === 0 && heldEffects.length === 0) {
+      clearTimeout(heldTimer)
+      heldTimer = undefined
+      return
+    }
+    if (heldTimer === undefined) heldTimer = setTimeout(onTimeout, REWIND_WAIT_MS)
+  }
   const gate = (/** @type {() => void} */ run) => {
     if (disposed || !isProgrammaticRewindPending(state)) { run(); return }
     held.push(run)
-    if (heldTimer === undefined) heldTimer = setTimeout(onTimeout, REWIND_WAIT_MS)
+    syncTimer()
+  }
+
+  /** @param {SheetHistoryEffect} effect */
+  const runEffect = effect => {
+    if (effect.type === 'push') host.history.push()
+    else if (effect.type === 'rewind') { rewindInFlight = true; host.history.rewind(effect.count) }
+    else if (effect.type === 'close') host.sheets.closeSheet(effect.id)
+    else throw new TypeError('Unknown sheet history effect')
+  }
+  const flushHeldEffects = () => {
+    if (flushingEffects || disposed) return
+    flushingEffects = true
+    try {
+      while (!rewindInFlight) {
+        const effect = heldEffects.shift()
+        if (!effect) break
+        runEffect(effect)
+      }
+    } finally { flushingEffects = false }
   }
 
   /** @param {SheetHistoryTransition} action */
   const apply = action => {
+    const pendingBefore = isProgrammaticRewindPending(state)
     const result = transitionSheetHistory(state, action)
     state = result.state
+    if ((action.type === 'pop' && pendingBefore) || action.type === 'rewind-timeout') rewindInFlight = false
     for (const effect of result.effects) {
-      if (effect.type === 'push') host.history.push()
-      else if (effect.type === 'rewind') host.history.rewind(effect.count)
-      else if (effect.type === 'close') host.sheets.closeSheet(effect.id)
-      else throw new TypeError('Unknown sheet history effect')
+      if (effect.type === 'close') runEffect(effect)
+      else if (rewindInFlight || heldEffects.length > 0) heldEffects.push(effect)
+      else runEffect(effect)
     }
+    flushHeldEffects()
     if (held.length > 0 && !isProgrammaticRewindPending(state)) flushHeld()
+    syncTimer()
   }
 
   const onSheetsChanged = () => {
@@ -84,6 +120,8 @@ export function createSheetHistory(host) {
   return () => {
     if (disposed) return
     disposed = true
+    heldEffects = []
+    rewindInFlight = false
     unsubscribeSheets()
     unsubscribePop()
     unregisterBack()
