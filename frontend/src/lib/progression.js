@@ -569,6 +569,7 @@ function unlockedCue(verdict, extra) {
  * @property {Unit} unit
  * @property {number} oldWeight
  * @property {boolean} isLoadless
+ * @property {number} plannedCount
  */
 
 /**
@@ -709,13 +710,13 @@ function greyskullMilestone(ctx) {
  * @param {SummaryContext} ctx
  * @returns {string}
  */
-function repUpSummaryText({ p, unit, oldWeight, isLoadless }) {
+function repUpSummaryText({ p, plannedCount, unit, oldWeight, isLoadless }) {
   if (!isLoadless) {
     const weight = Number(p.weight)
     const delta = Math.round((weight - oldWeight) * 10) / 10
     return `${fmtNum(oldWeight)} ${unit} → ${fmtNum(weight)} ${unit} (${fmtSigned(delta)} ${unit})`
   }
-  if (p.sets != null) return t('{0} sets ({1} set)', p.sets, fmtSigned(1))
+  if (p.sets != null && p.sets > plannedCount) return t('{0} sets ({1} set)', p.sets, fmtSigned(p.sets - plannedCount))
   return t('Aim for {0} reps', p.reps)
 }
 
@@ -861,7 +862,12 @@ function evaluateWorkoutProgression(entry, state, reading) {
   const { prescription: p, unit, judged } = reading
   const policy = p.policy
   const oldWeight = judged.weight ?? 0
-  const text = POLICIES[policy].summaryText({ p, entry, unit, oldWeight, isLoadless: p.weight === 0 })
+  const plannedCount = plannedSetCount(
+    prescribedOf(entry),
+    entry.target || {},
+    reading.cfg.sets == null ? judged.count ?? workSets(entry).length : Math.max(1, reading.cfg.sets),
+  )
+  const text = POLICIES[policy].summaryText({ p, entry, unit, oldWeight, isLoadless: p.weight === 0, plannedCount })
 
   return {
     id: entry.id,

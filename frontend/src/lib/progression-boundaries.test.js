@@ -117,9 +117,9 @@ describe('Progression summary text', () => {
 })
 
 describe('Progression summary text by policy', () => {
-  const summaryOf = (target, rows, history) => {
+  const summaryOf = (target, rows, history, plan) => {
     const S = { unit: 'kg', workouts: history }
-    const entry = { id: LIFT, target, sets: rows }
+    const entry = { id: LIFT, target, sets: rows, ...(plan ? { plan } : {}) }
     const active = { id: 'a', date: '2026-02-01', start: 0, routineId: null, name: '', bw: null, unit: 'kg', cur: 0, entries: [entry] }
     const reading = readProspectivePrescription(active, S)
     return workoutProgressionItems({ id: 'w', routineId: null, entries: [entry] }, S, reading.items)[0].text
@@ -153,6 +153,33 @@ describe('Progression summary text by policy', () => {
   it('bodyweight linear: holds on reps, then aims for one more', () => {
     expect(text(BW, reps(0, 5), 1)).toBe('Hold at 10 reps to solidify volume')
     expect(text(BW, reps(0, 10), 1)).toBe('Aim for 11 reps')
+  })
+  it('bodyweight linear: a rep advance carrying the recorded set count aims for reps, not an added set', () => {
+    const plan = { kind: 'up', weight: 0, reps: 10, sets: 3 }
+    expect(summaryOf(BW, reps(0, 10), [], plan)).toBe('Aim for 11 reps')
+  })
+  it('bodyweight linear: a rep advance at a previously added set count still aims for reps', () => {
+    const plan = { kind: 'up', weight: 0, reps: 10, sets: 4 }
+    expect(summaryOf(BW, reps(0, 10, 4), [], plan)).toBe('Aim for 11 reps')
+  })
+  it('bodyweight linear: names the added set at the rep ceiling', () => {
+    const plan = { kind: 'up', weight: 0, reps: 10, sets: 3 }
+    expect(summaryOf(BW, reps(0, 15), [], plan)).toBe('4 sets (+1 set)')
+  })
+  it('bodyweight linear: names the added set at the rep ceiling after a set was already added', () => {
+    const plan = { kind: 'up', weight: 0, reps: 10, sets: 4 }
+    expect(summaryOf(BW, reps(0, 15, 4), [], plan)).toBe('5 sets (+1 set)')
+  })
+  it('bodyweight linear: names the added set at the ceiling when neither the Target nor the plan names a set count', () => {
+    const noSets = { id: LIFT, reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear' }
+    expect(summaryOf(noSets, reps(0, 15, 2), [])).toBe('4 sets (+1 set)')
+    expect(summaryOf(noSets, reps(0, 15, 4), [])).toBe('4 sets (+1 set)')
+  })
+  it('bodyweight linear: names the added set at the ceiling when the Target set count is not a positive number', () => {
+    const zeroSets = { id: LIFT, sets: 0, reps: 10, repsMax: 15, weight: 0, bodyweight: true, prog: 'linear' }
+    expect(summaryOf(zeroSets, reps(0, 15, 2), [])).toBe('2 sets (+1 set)')
+    const stringSets = { ...zeroSets, sets: '3' }
+    expect(summaryOf(stringSets, reps(0, 15, 2), [])).toBe('4 sets (+1 set)')
   })
   it('time: shows the old and new hold with the gain', () => {
     expect(text(TT, holds(50), 1)).toBe('45s → 55s (+10s)')
