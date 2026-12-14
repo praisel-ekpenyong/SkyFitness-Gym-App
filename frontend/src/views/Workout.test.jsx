@@ -72,6 +72,17 @@ describe('workout screen hierarchy', () => {
     expect(segments[0].getAttribute('aria-current')).toBe('step')
     expect(segments[1].getAttribute('aria-current')).toBeNull()
     expect(screen().getByText(/0\/3 sets/)).toBeTruthy()
+    expect(screen().getByRole('group', { name: 'Exercises in this workout' })).toBeTruthy()
+    expect(screen().getByRole('button', { name: 'Go to barbell bench press' })).toBeTruthy()
+    expect(screen().getByRole('button', { name: 'Go to barbell incline bench press' })).toBeTruthy()
+  })
+
+  it('shows each segment\'s progress as its filled width', () => {
+    view = renderWorkoutApp([exercise('0025', [true, false]), exercise('0047', [true])])
+
+    const widthOf = name => screen().getByRole('button', { name }).querySelector('i').style.transform
+    expect(widthOf('Go to barbell bench press'), 'sighted lifter sees half the first segment filled; the inline transform is that width in a layout-free test').toBe('scaleX(0.5)')
+    expect(widthOf('Go to barbell incline bench press'), 'sighted lifter sees the second segment filled once its only set is logged').toBe('scaleX(1)')
   })
 
   it('offers Note, Replace and Details as keys named for what they do, each with a word', () => {
@@ -87,6 +98,7 @@ describe('workout screen hierarchy', () => {
 
     const finishes = screen().getAllByRole('button', { name: /finish/i })
     expect(finishes).toHaveLength(1)
+    expect(finishes[0].textContent.trim(), 'a sighted lifter sees the Finish word, not an empty key only its aria-label names').toBe('Finish')
     expect(within(screen().getByRole('banner')).getByRole('button', { name: 'Finish' })).toBe(finishes[0])
     expect(finishes[0].classList.contains('done'), 'not yet emphasised').toBe(false)
     expect(view.container.textContent).not.toContain('Finish workout early')

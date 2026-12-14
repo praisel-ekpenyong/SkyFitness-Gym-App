@@ -154,8 +154,8 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         {restKey}
       </div>
     </div>
-    {last && <div className="small dim ex-last">{t('Last time')} {fmtDate(last.date)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
-    {prescription && why && prescription.kind !== 'off' && <div className={'progline' + progressClass(prescription)}>
+    {last && <div className="small dim ex-last">{last.otherRoutineName ? t('Last time in {0}', last.otherRoutineName) : t('Last time')} {fmtDate(last.date)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
+    {prescription && prescription.kind !== 'off' && why && <div className={'progline' + progressClass(prescription)}>
       <Icon name={prescriptionIcon(prescription, { workoutView: true })} />
       <span>{t(...why)}</span>
     </div>}

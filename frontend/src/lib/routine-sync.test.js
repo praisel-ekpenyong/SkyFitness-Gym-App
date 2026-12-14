@@ -35,23 +35,21 @@ describe('diffRoutineWithWorkout', () => {
   }
 
   describe('guards and edge cases', () => {
-    it('returns hasDiff: false and empty syncedEx when routine is null or missing', () => {
+    it('returns hasDiff: false and no changes when routine is null or missing', () => {
       const session = { id: 's1', routineId: 'r1', entries: [makeEntry(ex1, 3)] }
       const res = diffRoutineWithWorkout(null, session)
       expect(res).toEqual({
         hasDiff: false,
         changes: [],
-        syncedEx: [],
       })
     })
 
-    it('returns hasDiff: false and routine.ex when activeWorkout is null', () => {
+    it('returns hasDiff: false and no changes when activeWorkout is null', () => {
       const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1 }] }
       const res = diffRoutineWithWorkout(routine, null)
       expect(res).toEqual({
         hasDiff: false,
         changes: [],
-        syncedEx: [{ ...ex1 }],
       })
     })
 
@@ -61,7 +59,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, freeSession)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
-      expect(res.syncedEx).toEqual([{ ...ex1 }])
     })
 
     it('returns hasDiff: false when both routine.ex and session entries are empty', () => {
@@ -71,7 +68,6 @@ describe('diffRoutineWithWorkout', () => {
       expect(res).toEqual({
         hasDiff: false,
         changes: [],
-        syncedEx: [],
       })
     })
   })
@@ -87,9 +83,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
-      expect(res.syncedEx).toHaveLength(2)
-      expect(res.syncedEx[0].sets).toBe(3)
-      expect(res.syncedEx[1].sets).toBe(3)
     })
   })
 
@@ -104,8 +97,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'added', ids: ['0026'] })
-      expect(res.syncedEx).toHaveLength(2)
-      expect(res.syncedEx[1].id).toBe(ex2.id)
     })
   })
 
@@ -120,8 +111,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'removed', ids: ['0026'] })
-      expect(res.syncedEx).toHaveLength(1)
-      expect(res.syncedEx[0].id).toBe(ex1.id)
     })
   })
 
@@ -136,9 +125,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'replaced', ids: ['0026', '0027'] })
-      expect(res.syncedEx).toHaveLength(2)
-      expect(res.syncedEx[0].id).toBe(ex1.id)
-      expect(res.syncedEx[1].id).toBe(ex3.id)
     })
   })
 
@@ -153,7 +139,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'reordered', ids: [] })
-      expect(res.syncedEx.map(e => e.id)).toEqual([ex2.id, ex1.id, ex3.id])
     })
   })
 
@@ -168,8 +153,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'superset', ids: ['0025', '0026'] })
-      expect(res.syncedEx[0].group).toBe('sg-1')
-      expect(res.syncedEx[1].group).toBe('sg-1')
     })
 
     it('detects unpaired supersets in session', () => {
@@ -186,8 +169,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'unlinkedSuperset', ids: ['0025', '0026'] })
-      expect(res.syncedEx[0].group).toBeUndefined()
-      expect(res.syncedEx[1].group).toBeUndefined()
     })
 
     it('preserves superset without false diff when an exercise within it was replaced', () => {
@@ -205,8 +186,6 @@ describe('diffRoutineWithWorkout', () => {
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'replaced', ids: ['0026', '0027'] })
       expect(res.changes.filter(c => c.kind === 'superset' || c.kind === 'unlinkedSuperset')).toHaveLength(0)
-      expect(res.syncedEx[0].group).toBe('sg-1')
-      expect(res.syncedEx[1].group).toBe('sg-1')
     })
   })
 
@@ -221,7 +200,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'sets', ids: ['0025'], from: 3, to: 4 })
-      expect(res.syncedEx[0].sets).toBe(4)
     })
 
     it('detects decreased work sets and updates target set count', () => {
@@ -234,7 +212,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'sets', ids: ['0025'], from: 3, to: 2 })
-      expect(res.syncedEx[0].sets).toBe(2)
     })
 
     it('ignores warm-up sets when calculating performed work sets count', () => {
@@ -247,7 +224,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
-      expect(res.syncedEx[0].sets).toBe(3)
     })
 
     it('preserves planned target sets for skipped exercises (zero work sets performed)', () => {
@@ -260,8 +236,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
-      expect(res.syncedEx).toHaveLength(1)
-      expect(res.syncedEx[0].sets).toBe(3)
     })
 
     it('preserves target sets for skipped exercise alongside another exercise that changed', () => {
@@ -274,8 +248,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toEqual([{ kind: 'sets', ids: ['0025'], from: 3, to: 4 }])
-      expect(res.syncedEx[0].sets).toBe(4)
-      expect(res.syncedEx[1].sets).toBe(3)
     })
 
     it('preserves target sets when an added exercise has zero performed sets', () => {
@@ -288,7 +260,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'added', ids: ['0026'] })
-      expect(res.syncedEx[1].sets).toBe(4)
     })
   })
 
@@ -309,12 +280,9 @@ describe('diffRoutineWithWorkout', () => {
           ],
         }],
       }
-      const res = diffRoutineWithWorkout(routine, session)
-      expect(res.syncedEx[0].mode).toBe('time')
-      expect(res.syncedEx[0].sec).toBe(60)
-      expect(res.syncedEx[0].prog).toBe('double')
-      expect(res.syncedEx[0].inc).toBe(5)
-      expect(res.syncedEx[0].weight).toBe(10)
+      const S = { routines: [routine], workouts: [session] }
+      expect(syncRoutineFromWorkout(S, 's1')).toBe(true)
+      expect(S.routines[0].ex[0]).toMatchObject({ mode: 'time', sec: 60, prog: 'double', inc: 5, weight: 10 })
     })
   })
 
@@ -329,7 +297,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'noteUpdated', ids: ['0025'] })
-      expect(res.syncedEx[0].notes).toBe('Seat height 5, pin 8')
     })
 
     it('detects modified note as a noteUpdated change', () => {
@@ -342,7 +309,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'noteUpdated', ids: ['0025'] })
-      expect(res.syncedEx[0].notes).toBe('Seat height 5')
     })
 
     it('detects cleared note as a noteRemoved change', () => {
@@ -355,7 +321,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'noteRemoved', ids: ['0025'] })
-      expect(res.syncedEx[0].notes).toBeUndefined()
     })
 
     it('treats whitespace-only note as cleared and removes note', () => {
@@ -368,7 +333,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'noteRemoved', ids: ['0025'] })
-      expect(res.syncedEx[0].notes).toBeUndefined()
     })
 
     it('produces no diff when notes match identically (including trimming)', () => {
@@ -381,7 +345,6 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
-      expect(res.syncedEx[0].notes).toBe('Seat height 5')
     })
 
     it('produces no diff when neither routine nor session has a note', () => {
@@ -394,10 +357,9 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       expect(res.changes).toEqual([])
-      expect(res.syncedEx[0].notes).toBeUndefined()
     })
 
-    it('preserves note on newly added exercise in syncedEx without duplicate note tag', () => {
+    it('reports an added exercise with a note without a duplicate note tag', () => {
       const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1 }] }
       const session = {
         id: 's1',
@@ -411,22 +373,6 @@ describe('diffRoutineWithWorkout', () => {
       expect(res.hasDiff).toBe(true)
       expect(res.changes).toContainEqual({ kind: 'added', ids: ['0026'] })
       expect(res.changes.filter(c => c.kind === 'noteUpdated' || c.kind === 'noteRemoved')).toHaveLength(0)
-      expect(res.syncedEx).toHaveLength(2)
-      expect(res.syncedEx[1].notes).toBe('Incline bench at 30°')
-    })
-
-    it('trims note and clamps to 500 characters on syncedEx', () => {
-      const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1 }] }
-      const longNote = 'A'.repeat(600)
-      const session = {
-        id: 's1',
-        routineId: 'r1',
-        entries: [makeEntry(ex1, 3, { notes: `  ${longNote}  ` })],
-      }
-      const res = diffRoutineWithWorkout(routine, session)
-      expect(res.hasDiff).toBe(true)
-      expect(res.syncedEx[0].notes).toHaveLength(500)
-      expect(res.syncedEx[0].notes).toBe('A'.repeat(500))
     })
 
     it('matches multiple instances of the same exercise ID by position/unmatched index', () => {
@@ -462,8 +408,6 @@ describe('diffRoutineWithWorkout', () => {
       const resModified = diffRoutineWithWorkout(routine, modifiedSecondSession)
       expect(resModified.hasDiff).toBe(true)
       expect(resModified.changes).toEqual([{ kind: 'noteUpdated', ids: ['0025'] }])
-      expect(resModified.syncedEx[0].notes).toBe('Flat bench cue')
-      expect(resModified.syncedEx[1].notes).toBe('Close-grip bench cue (elbows tucked)')
 
       const clearedFirstSession = {
         id: 's1',
@@ -476,8 +420,6 @@ describe('diffRoutineWithWorkout', () => {
       const resCleared = diffRoutineWithWorkout(routine, clearedFirstSession)
       expect(resCleared.hasDiff).toBe(true)
       expect(resCleared.changes).toEqual([{ kind: 'noteRemoved', ids: ['0025'] }])
-      expect(resCleared.syncedEx[0].notes).toBeUndefined()
-      expect(resCleared.syncedEx[1].notes).toBe('Close-grip bench cue')
     })
   })
   describe('Rest duration', () => {
@@ -486,16 +428,21 @@ describe('diffRoutineWithWorkout', () => {
       const session = { id: 's1', routineId: 'r1', entries: [makeEntry({ ...ex1, rest: 180 }, 3), makeEntry(ex2, 3)] }
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
-      expect(res.syncedEx[0].rest).toBe(180)
-      expect(res.syncedEx[1]).not.toHaveProperty('rest')
+      const S = { routines: [routine], workouts: [session] }
+      expect(syncRoutineFromWorkout(S, 's1')).toBe(true)
+      expect(S.routines[0].ex.map(e => e.id)).toEqual([ex1.id, ex2.id])
+      expect(S.routines[0].ex[0].rest).toBe(180)
+      expect(S.routines[0].ex[1]).not.toHaveProperty('rest')
     })
 
-    it('writes a replacement\'s own Rest duration back to the Routine', () => {
+    it('inserts a newly trained exercise with its own Rest duration, keeping the untouched row', () => {
       const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1, rest: 180 }] }
       const session = { id: 's1', routineId: 'r1', entries: [makeEntry({ ...ex3, rest: 90 }, 3)] }
-      const S = { routines: [routine] }
-      expect(syncRoutineFromWorkout(S, 'r1', diffRoutineWithWorkout(routine, session).syncedEx)).toBe(true)
-      expect(S.routines[0].ex[0]).toMatchObject({ id: ex3.id, rest: 90 })
+      const S = { routines: [routine], workouts: [session] }
+      expect(syncRoutineFromWorkout(S, 's1')).toBe(true)
+      expect(S.routines[0].ex.map(e => e.id)).toEqual([ex1.id, ex3.id])
+      expect(S.routines[0].ex[0].rest).toBe(180)
+      expect(S.routines[0].ex[1].rest).toBe(90)
     })
   })
 })
@@ -580,7 +527,7 @@ describe('diffRoutineWithWorkout: which changes are reported', () => {
 describe('diffRoutineWithWorkout: a workout from another routine', () => {
   const routine = { id: 'r1', name: 'Push', ex: [{ id: 'A', sets: 3 }, { id: 'B', sets: 4 }] }
 
-  it('reports no diff and hands back a copy of the routine as it is', () => {
+  it('reports no diff for a workout from another routine', () => {
     const res = diffRoutineWithWorkout(routine, {
       id: 's1',
       routineId: 'r-other',
@@ -588,45 +535,108 @@ describe('diffRoutineWithWorkout: a workout from another routine', () => {
     })
     expect(res.hasDiff).toBe(false)
     expect(res.changes).toEqual([])
-    expect(res.syncedEx).toEqual(routine.ex)
-    expect(res.syncedEx).not.toBe(routine.ex)
   })
 })
 
-describe('diffRoutineWithWorkout: what a projected row carries', () => {
-  const routine = { id: 'r1', ex: [{ id: 'A', sets: 3, group: 'old', notes: 'old note' }] }
-  const run = entry => diffRoutineWithWorkout(routine, { id: 's1', routineId: 'r1', entries: [entry] })
+describe('syncRoutineFromWorkout: applying a finished Workout', () => {
+  const done = n => Array.from({ length: n }, () => ({ weight: 20, r: 8, done: true, phase: 'work' }))
+  const sync = (ex, entries) => {
+    const S = { routines: [{ id: 'r1', ex }], workouts: [{ id: 'w1', routineId: 'r1', entries }] }
+    expect(syncRoutineFromWorkout(S, 'w1')).toBe(true)
+    return S.routines[0].ex
+  }
+  const strip = ex => ex.map(({ rowId, ...rest }) => rest)
 
-  it('carries neither a group nor a note the workout entry dropped, even if its target had them', () => {
-    const entry = { id: 'A', target: { id: 'A', sets: 3, group: 'old', notes: 'old note' }, sets: [] }
-    expect(run(entry).syncedEx).toStrictEqual([{ id: 'A', sets: 3 }])
+  it('carries neither a group nor a note the finished entry dropped, even if its target had them', () => {
+    const ex = sync(
+      [{ id: 'A', sets: 3, group: 'old', notes: 'old note' }],
+      [{ id: 'A', target: { id: 'A', sets: 3, group: 'old', notes: 'old note' }, sets: done(3) }],
+    )
+    expect(strip(ex)).toStrictEqual([{ id: 'A', sets: 3 }])
   })
 
-  it('drops a lone superset tag from the projected rows', () => {
-    const second = { id: 'B', target: { id: 'B', sets: 3 }, sets: [] }
-    const entry = { id: 'A', group: 'g1', target: { id: 'A', sets: 3 }, sets: [] }
-    const res = diffRoutineWithWorkout(
-      { id: 'r1', ex: [{ id: 'A', sets: 3 }, { id: 'B', sets: 3 }] },
-      { id: 's1', routineId: 'r1', entries: [entry, second] },
+  it('drops a lone superset tag from the synced rows', () => {
+    const ex = sync(
+      [{ id: 'A', sets: 3 }, { id: 'B', sets: 3 }],
+      [
+        { id: 'A', group: 'g1', target: { id: 'A', sets: 3 }, sets: done(3) },
+        { id: 'B', target: { id: 'B', sets: 3 }, sets: done(3) },
+      ],
     )
-    expect(res.syncedEx.map(e => e.group)).toEqual([undefined, undefined])
+    expect(ex.map(e => e.group)).toEqual([undefined, undefined])
+  })
+
+  it('keeps the Routine as it is now for a trained exercise, apart from performed sets and notes', () => {
+    const ex = sync(
+      [{ id: 'A', sets: 3, reps: 8, weight: 12, mode: 'time', sec: 60, prog: 'double', inc: 5 }],
+      [{
+        id: 'A',
+        target: { id: 'A', sets: 3, reps: 8, weight: 10, mode: 'time', sec: 60, prog: 'double', inc: 5 },
+        sets: [
+          { sec: 75, weight: 20, done: true, phase: 'work' },
+          { sec: 80, weight: 25, done: true, phase: 'work' },
+        ],
+      }],
+    )
+    expect(ex[0]).toMatchObject({ sets: 2, weight: 12, sec: 60, prog: 'double', inc: 5 })
+  })
+
+  it('trims a synced note and clamps it to 500 characters', () => {
+    const ex = sync(
+      [{ id: 'A', sets: 3 }],
+      [{ id: 'A', target: { id: 'A', sets: 3 }, notes: `  ${'A'.repeat(600)}  `, sets: done(3) }],
+    )
+    expect(ex[0].notes).toHaveLength(500)
+    expect(ex[0].notes).toBe('A'.repeat(500))
+  })
+
+  it('carries a note on an exercise inserted from the session', () => {
+    const ex = sync(
+      [{ id: 'A', sets: 3 }],
+      [
+        { id: 'A', target: { id: 'A', sets: 3 }, sets: done(3) },
+        { id: 'B', target: { id: 'B', sets: 3 }, notes: 'Incline bench at 30°', sets: done(3) },
+      ],
+    )
+    expect(ex.map(e => e.id)).toEqual(['A', 'B'])
+    expect(ex[1].notes).toBe('Incline bench at 30°')
+  })
+
+  it('reorders trained exercises around an untouched one kept in its slot', () => {
+    const ex = sync(
+      [{ id: 'A', sets: 3 }, { id: 'X', sets: 3 }, { id: 'B', sets: 3 }],
+      [
+        { id: 'B', target: { id: 'B', sets: 3 }, sets: done(3) },
+        { id: 'A', target: { id: 'A', sets: 3 }, sets: done(3) },
+      ],
+    )
+    expect(ex.map(e => e.id)).toEqual(['B', 'X', 'A'])
+  })
+
+  it('matches two repeats of one exercise to their own slots when syncing notes', () => {
+    const ex = sync(
+      [{ id: 'A', sets: 3, notes: 'Flat bench cue' }, { id: 'A', sets: 3, notes: 'Close-grip bench cue' }],
+      [
+        { id: 'A', target: { id: 'A', sets: 3 }, notes: 'Flat bench cue', sets: done(3) },
+        { id: 'A', target: { id: 'A', sets: 3 }, notes: 'Close-grip bench cue (elbows tucked)', sets: done(3) },
+      ],
+    )
+    expect(ex.map(e => e.notes)).toEqual(['Flat bench cue', 'Close-grip bench cue (elbows tucked)'])
   })
 })
 
 describe('syncRoutineFromWorkout: row ids', () => {
-  const sync = syncedEx => {
-    const S = { routines: [{ id: 'r1', ex: [] }] }
-    expect(syncRoutineFromWorkout(S, 'r1', syncedEx)).toBe(true)
-    return S.routines[0].ex
-  }
-
   it('keeps a row id it has, and gives a fresh one to a row without a usable id', () => {
-    const [kept, none, empty, numeric] = sync([
-      { id: 'A', rowId: 'row-1' },
-      { id: 'B' },
-      { id: 'C', rowId: '' },
-      { id: 'D', rowId: 7 },
-    ])
+    const done = n => Array.from({ length: n }, () => ({ weight: 20, r: 8, done: true, phase: 'work' }))
+    const S = {
+      routines: [{ id: 'r1', ex: [{ id: 'A', rowId: 'row-1' }, { id: 'B' }, { id: 'C', rowId: '' }, { id: 'D', rowId: 7 }] }],
+      workouts: [{
+        id: 'w1', routineId: 'r1',
+        entries: ['A', 'B', 'C', 'D'].map(id => ({ id, target: { id, sets: 3 }, sets: done(3) })),
+      }],
+    }
+    expect(syncRoutineFromWorkout(S, 'w1')).toBe(true)
+    const [kept, none, empty, numeric] = S.routines[0].ex
     expect(kept.rowId).toBe('row-1')
     for (const row of [none, empty, numeric]) {
       expect(row.rowId).toEqual(expect.any(String))

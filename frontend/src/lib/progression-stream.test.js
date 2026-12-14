@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prefillOf, readWorkout, replacementOf, streamOf } from './progression-stream.js'
+import { prefillOf, previousWorkoutOf, readWorkout, replacementOf, streamOf } from './progression-stream.js'
 import { catalogueOf } from './catalogue.js'
 import { EXDB } from './exercises.js'
 
@@ -345,5 +345,154 @@ describe('prefillOf picks the latest session', () => {
   })
   it('and the later one in the log when two start together', () => {
     expect(latest([at('2026-01-01', 1000, 90), at('2026-01-01', 1000, 100)]).target.weight).toBe(100)
+  })
+  it('by t on the same day for a Workout with only t', () => {
+    const byT = { id: 'w-t', date: '2026-01-01', t: 2000, unit: 'kg', entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: rowsOf(100, 5) }] }
+    const byStart = { id: 'w-start', date: '2026-01-01', start: 1000, unit: 'kg', entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: 90, mode: 'reps' }, sets: rowsOf(90, 5) }] }
+    expect(latest([byStart, byT]).target.weight).toBe(100)
+    expect(latest([byT, byStart]).target.weight).toBe(100)
+  })
+})
+
+describe('previousWorkoutOf', () => {
+  const benchSlot = { id: LIFT, sets: 4, reps: 8, weight: 95, mode: 'reps' }
+  const pushDay = { id: 'push', name: 'Push Day', ex: [benchSlot] }
+  const pullDay = { id: 'pull', name: 'Pull Day', ex: [{ id: LIFT, sets: 3, reps: 5, weight: 60, mode: 'reps' }] }
+  const rows4 = (w, r) => [work(w, r), work(w, r), work(w, r), work(w, r)]
+  const benchWorkout = (id, date, routineId, target, sets) => ({
+    id, date, routineId, unit: 'kg',
+    entries: [{ id: LIFT, target, sets }],
+  })
+  const pushNov2 = benchWorkout('w-push-2', '2026-11-02', 'push', { sets: 4, reps: 8, weight: 95, mode: 'reps' }, rows4(95, 8))
+
+  it('Run A: reads the latest Workout in the slot stream, not a newer different-stream Workout elsewhere', () => {
+    const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 3, reps: 5, weight: 60, mode: 'reps' }, rowsOf(60, 5))
+    const S = { unit: 'kg', routines: [pushDay, pullDay], workouts: [pushNov2, pullNov4] }
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(previous.workout.id).toBe('w-push-2')
+    expect(previous.date).toBe('2026-11-02')
+    expect(previous.sets.map(s => [s.weight, s.r])).toEqual([[95, 8], [95, 8], [95, 8], [95, 8]])
+    expect(previous.otherRoutineName).toBeNull()
+  })
+
+  it('Run B: reads a newer same-stream Workout in another Routine and names that Routine', () => {
+    const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 4, reps: 8, weight: 60, mode: 'reps' }, rows4(60, 5))
+    const S = { unit: 'kg', routines: [pushDay, pullDay], workouts: [pushNov2, pullNov4] }
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(previous.workout.id).toBe('w-pull-4')
+    expect(previous.date).toBe('2026-11-04')
+    expect(previous.sets.map(s => s.weight)).toEqual([60, 60, 60, 60])
+    expect(previous.otherRoutineName).toBe('Pull Day')
+  })
+
+  it('names the same latest stream Workout as the Prescription when its Work sets are all unticked', () => {
+    const unticked = rows4(60, 5).map(set => ({ ...set, done: false }))
+    const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 4, reps: 8, weight: 60, mode: 'reps' }, unticked)
+    const S = { unit: 'kg', routines: [pushDay, pullDay], workouts: [pushNov2, pullNov4] }
+    const at = { entries: pushDay.ex, index: 0 }
+    expect(streamOf(S, { target: benchSlot, at }).latest.date).toBe('2026-11-04')
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at })
+    expect(previous.workout.id).toBe('w-pull-4')
+    expect(previous.date).toBe('2026-11-04')
+  })
+
+  it('keeps the Routine label from the Workout name after that Routine is deleted, and a labelled fallback when it has no name', () => {
+    const named = { ...benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 4, reps: 8, weight: 60, mode: 'reps' }, rows4(60, 5)), name: 'Pull Day' }
+    const S = { unit: 'kg', routines: [pushDay], workouts: [named] }
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(previous.otherRoutineName).toBe('Pull Day')
+
+    const unnamed = { ...named }
+    delete unnamed.name
+    const fallback = previousWorkoutOf({ unit: 'kg', routines: [pushDay], workouts: [unnamed] }, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(fallback.otherRoutineName).toBe('another routine')
+  })
+
+  it('shows the latest Workout anywhere, labelled, for an exercise new to this Routine', () => {
+    const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 3, reps: 5, weight: 60, mode: 'reps' }, rowsOf(60, 5))
+    const S = { unit: 'kg', routines: [pushDay, pullDay], workouts: [pullNov4] }
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(previous.workout.id).toBe('w-pull-4')
+    expect(previous.otherRoutineName).toBe('Pull Day')
+  })
+
+  it('falls back to the same-Routine seed Workout for a baseline before the latest anywhere', () => {
+    const newSlot = { id: LIFT, sets: 3, reps: 12, weight: 50, mode: 'reps' }
+    const routine = { id: 'push', name: 'Push Day', ex: [newSlot] }
+    const seedNov2 = benchWorkout('w-push-2', '2026-11-02', 'push', { sets: 3, reps: 5, weight: 70, mode: 'reps' }, rowsOf(70, 5))
+    const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 3, reps: 5, weight: 60, mode: 'reps' }, rowsOf(60, 5))
+    const S = { unit: 'kg', routines: [routine, pullDay], workouts: [seedNov2, pullNov4] }
+    const previous = previousWorkoutOf(S, { target: newSlot, routineId: 'push', at: { entries: routine.ex, index: 0 } })
+    expect(previous.workout.id).toBe('w-push-2')
+    expect(previous.otherRoutineName).toBeNull()
+  })
+
+  it('shows each duplicate slot only its own Entry sets from the latest Workout', () => {
+    const both = {
+      id: 'w-pull-4', date: '2026-11-04', routineId: 'pull', unit: 'kg',
+      entries: [
+        { id: LIFT, target: { sets: 3, reps: 5, weight: 100, mode: 'reps' }, sets: rowsOf(100, 5) },
+        { id: LIFT, target: { sets: 3, reps: 10, weight: 60, mode: 'reps' }, sets: rowsOf(60, 10) },
+      ],
+    }
+    const S = { unit: 'kg', routines: [push, pullDay], workouts: [pushSession('2026-11-02'), both] }
+    const top = previousWorkoutOf(S, { target: CFG_TOP, routineId: 'r1', at: { entries: push.ex, index: 0 } })
+    const volume = previousWorkoutOf(S, { target: CFG_VOLUME, routineId: 'r1', at: { entries: push.ex, index: 1 } })
+    expect(top.sets.map(s => s.weight)).toEqual([100, 100, 100])
+    expect(top.otherRoutineName).toBe('Pull Day')
+    expect(volume.sets.map(s => s.weight)).toEqual([60, 60, 60])
+    expect(volume.sets.map(s => s.r)).toEqual([10, 10, 10])
+  })
+
+  it('names the Workout Routine in Freestyle, and Freestyle when the Workout had no Routine', () => {
+    const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 4, reps: 8, weight: 60, mode: 'reps' }, rows4(60, 5))
+    const freeNov3 = benchWorkout('w-free-3', '2026-11-03', null, { sets: 4, reps: 8, weight: 80, mode: 'reps' }, rows4(80, 8))
+    const S = { unit: 'kg', routines: [pushDay, pullDay], workouts: [freeNov3, pullNov4] }
+    const at = { entries: [benchSlot], index: 0 }
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: null, at })
+    expect(previous.workout.id).toBe('w-pull-4')
+    expect(previous.otherRoutineName).toBe('Pull Day')
+
+    const onlyFree = previousWorkoutOf({ unit: 'kg', routines: [pushDay], workouts: [freeNov3] }, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(onlyFree.otherRoutineName).toBe('Freestyle')
+  })
+
+  it('reads the Previous Workout sets in the Profile unit', () => {
+    const S = {
+      unit: 'kg',
+      routines: [pushDay],
+      workouts: [{
+        id: 'w-lb', date: '2026-11-02', routineId: 'push', unit: 'lb',
+        entries: [{ id: LIFT, target: { sets: 4, reps: 8, weight: 220, mode: 'reps' }, sets: rows4(220, 8) }],
+      }],
+    }
+    const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
+    expect(previous.sets[0].weight).toBeCloseTo(99.79, 1)
+    expect(previous.target.weight).toBeCloseTo(99.79, 1)
+  })
+
+  it('keeps the lone-slot row merge for rows while the line shows only one Entry', () => {
+    const logged = (w, r) => ({ id: LIFT, target: { sets: 3, reps: r, weight: w, mode: 'reps' }, sets: rowsOf(w, r) })
+    const session = { id: 'w1', date: '2026-01-01', routineId: 'r1', unit: 'kg', entries: [logged(50, 8), logged(30, 12)] }
+    const S = { unit: 'kg', workouts: [session] }
+    const previous = previousWorkoutOf(S, { target: CFG_TOP, routineId: 'r1' })
+    expect(previous.sets.map(s => s.weight)).toEqual([50, 50, 50])
+    expect(prefillOf(S, { target: CFG_TOP, routineId: 'r1' }).sets.map(s => s.weight)).toEqual([50, 50, 50, 30, 30, 30])
+  })
+
+  it('reads a replacement exercise through the same stream rule across Routines', () => {
+    const routine = {
+      id: 'push',
+      name: 'Push Day',
+      ex: [
+        { id: OTHER, sets: 3, reps: 8, weight: 40, mode: 'reps' },
+      ],
+    }
+    const pullNov4 = benchWorkout('w-pull-4', '2026-11-04', 'pull', { sets: 3, reps: 8, weight: 60, mode: 'reps' }, rowsOf(60, 8))
+    const pushNov2 = benchWorkout('w-push-2', '2026-11-02', 'push', { sets: 3, reps: 8, weight: 95, mode: 'reps' }, rowsOf(95, 8))
+    const S = { unit: 'kg', routines: [routine, pullDay], workouts: [pushNov2, pullNov4] }
+    const read = replacementOf(S, { exId: LIFT, routineId: 'push', at: { entries: routine.ex, index: 0 } })
+    expect(read.date).toBe('2026-11-04')
+    expect(read.sets.map(s => s.weight)).toEqual([60, 60, 60])
   })
 })

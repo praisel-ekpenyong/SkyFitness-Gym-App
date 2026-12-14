@@ -1,7 +1,7 @@
 import { catalogueOfProfile } from './catalogue.js'
-import { best, lastExerciseWorkout, lastExerciseWorkoutInRoutine } from './training-log.js'
+import { best } from './training-log.js'
 import { policyFor, policyHasRepRange, defaultBottomReps } from './progression.js'
-import { replacementOf } from './progression-stream.js'
+import { prefillOf, previousWorkoutOf, replacementOf, targetInStream } from './progression-stream.js'
 import { isEntryIndex } from './session-progress.js'
 import {
   plannedMode,
@@ -156,7 +156,7 @@ export function cleanNote(value) {
  * @returns {Target}
  */
 export function freestyleConfig(S, cfg) {
-  const last = lastExerciseWorkout(S, cfg.id)
+  const last = previousWorkoutOf(S, { target: cfg, routineId: null })
   if (!last) return { ...cfg }
   return {
     ...cfg,
@@ -191,7 +191,7 @@ export function seedForReplacement(S, exId, routineId, setsCount, position) {
   const at = replacementSlot(position)
   const last = at
     ? replacementOf(S, { exId, routineId, at })
-    : (routineId ? lastExerciseWorkoutInRoutine(S, exId, routineId) : lastExerciseWorkout(S, exId))
+    : prefillOf(S, { target: { ...base, id: exId }, routineId: routineId ?? null })
   const duplicate = !!at && at.entries.some((entry, i) => i !== at.index && entry?.id === exId)
   const bestWeight = routineId || duplicate ? 0 : best(S, exId)
   const seed = {
@@ -248,15 +248,49 @@ function buildRepsSets({ n, cfg, prevAt, bestWeight, preferLast, seedWeightOnly 
 /**
  * @param {Profile} S
  * @param {Target} cfg
- * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, last?: import('./progression-stream.js').StreamWorkout | null }} [options]
+ * @param {string | null} routineId
+ * @param {Position | null | undefined} at
+ * @param {{ sets: SetRow[] } | null | undefined} supplied
+ * @param {Catalogue} catalogue
+ * @returns {{ last: { sets: SetRow[] } | null, usePrevious: boolean, duplicate: boolean }}
+ */
+function seedWorkoutOf(S, cfg, routineId, at, supplied, catalogue) {
+  const duplicate = !!at?.entries?.some((entry, i) => i !== at.index && entry?.id === cfg.id)
+  if (supplied !== undefined) return { last: supplied, usePrevious: false, duplicate }
+  const previous = at ? previousWorkoutOf(S, { target: cfg, routineId, at }) : null
+  const prefill = prefillOf(S, { target: cfg, routineId, at })
+  const usePrevious = !!previous?.inStream
+    && previous.routineId !== routineId
+    && (!prefill || targetInStream(cfg, prefill.target, catalogue))
+  return { last: usePrevious ? previous : prefill, usePrevious, duplicate }
+}
+
+/**
+ * @param {Profile} S
+ * @param {Target} cfg
+ * @param {string | null} routineId
+ * @param {boolean} duplicate
+ * @param {{ sets: SetRow[] } | null} last
+ * @param {Position | null | undefined} at
+ * @returns {number}
+ */
+function workingHintWeight(S, cfg, routineId, duplicate, last, at) {
+  if (routineId || duplicate) return 0
+  return last || !previousWorkoutOf(S, { target: cfg, routineId: null, at }) ? best(S, cfg.id) : 0
+}
+
+/**
+ * @param {Profile} S
+ * @param {Target} cfg
+ * @param {{ routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, at?: Position | null, last?: import('./progression-stream.js').StreamWorkout | null }} [options]
  * @returns {SetRow[]}
  */
 export function buildSets(S, cfg, options = {}) {
   const routineId = options.routineId || null
-  /** @type {{ sets: SetRow[] } | null} */
-  const last = options.last === undefined ? lastExerciseWorkoutInRoutine(S, cfg.id, routineId) : options.last
+  const catalogue = catalogueOfProfile(S)
+  const { last, usePrevious, duplicate } = seedWorkoutOf(S, cfg, routineId, options.at, options.last, catalogue)
   const n = Math.max(1, cfg.sets || 1)
-  const mode = plannedMode(cfg, catalogueOfProfile(S))
+  const mode = plannedMode(cfg, catalogue)
   /**
    * @param {number} i
    * @returns {SetRow | null}
@@ -269,14 +303,13 @@ export function buildSets(S, cfg, options = {}) {
   if (mode === 'time') {
     return buildTimeSets(n, cfg, prevAt, !!options.seedWeightOnly)
   }
-  const useExWeights = !routineId && (!!last || !lastExerciseWorkout(S, cfg.id))
-  const bestWeight = useExWeights ? best(S, cfg.id) : 0
+  const bestWeight = workingHintWeight(S, cfg, routineId, duplicate, last, options.at)
   return buildRepsSets({
     n,
     cfg,
     prevAt,
     bestWeight,
     preferLast: !!options.preferLast,
-    seedWeightOnly: !!options.seedWeightOnly,
+    seedWeightOnly: !!options.seedWeightOnly || usePrevious,
   })
 }

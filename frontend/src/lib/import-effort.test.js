@@ -110,6 +110,29 @@ describe('importing effort from another app', () => {
   })
 })
 
+describe('importing a timed hold', () => {
+  it('reads a Strong plank with seconds and weight as a time row', () => {
+    const p = rows(STRONG, '2026-11-07 18:00:00,Core,Front Plank,1,10,0,60,')
+    expect(setsOf(p)[0]).toEqual({ sec: 60, weight: 10, done: true })
+  })
+
+  it('reads a FitNotes plank with a time and no distance as a time row', () => {
+    const p = rows(FITNOTES, '2026-11-07,Front Plank,Abs,10,,,,00:00:45')
+    expect(setsOf(p)[0]).toEqual({ sec: 45, weight: 10, done: true })
+  })
+
+  it('keeps the warm-up phase on an imported timed hold', () => {
+    const p = rows('Date,Exercise,Weight,Reps,Seconds,Set Type', '2026-11-07,Front Plank,0,0,30,Warm-up')
+    expect(setsOf(p)[0]).toEqual({ sec: 30, weight: 0, done: true, phase: 'warmup' })
+  })
+
+  it('shows the seconds in the Last time line for an imported hold', () => {
+    const p = rows(STRONG, '2026-11-07 18:00:00,Core,Front Plank,1,10,0,60,')
+    const entry = p.workouts[0].entries[0]
+    expect(setLabel(entry.id, entry.sets[0], builtIns, null)).toBe('1:00 · 10')
+  })
+})
+
 describe('effort in a backup', () => {
   const DEF_LIKE = { unit: 'kg', workouts: [], routines: [], effort: null }
   const roundTrip = S => Object.assign({ ...DEF_LIKE }, JSON.parse(JSON.stringify(S)))
