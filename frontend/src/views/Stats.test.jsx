@@ -507,6 +507,22 @@ describe('Stats activity and recent workouts', () => {
     expect(openDialog('January 2026')).toBeTruthy()
   })
 
+  it('opens the workout from a day with Enter or Space, and not from another key', async () => {
+    await mount({ workouts: [workout('solo', 3, [entry(BENCH, [set()])], { name: 'Solo day' })] })
+    const heatmap = within(screen.getByRole('heading', { name: /^Activity/ }).closest('section'))
+    const day = () => heatmap.getByRole('button', { name: new RegExp('^' + dayIso(3)) })
+
+    expect(fireEvent.keyDown(day(), { key: 'a' })).toBe(true)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    for (const key of ['Enter', ' ']) {
+      let accepted
+      await act(async () => { accepted = fireEvent.keyDown(day(), { key }) })
+      expect(accepted, 'the key press is claimed, so the page does not scroll').toBe(false)
+      expect(openDialog('Solo day')).toBeTruthy()
+      useUI.setState({ sheets: [] })
+    }
+  })
+
   it('lists the latest workouts, opens one, and goes to the full history', async () => {
     await mount({ workouts: [
       workout('old', 9, [entry(BENCH, [set()])], { name: 'Older push' }),
