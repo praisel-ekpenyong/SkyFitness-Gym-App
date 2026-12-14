@@ -25,10 +25,18 @@ describe('exercise dataset integrity and helpers', () => {
     }
   })
 
-  it('repairs the garbled 45° in catalogue names without touching the dataset', () => {
-    expect(EXIDX['0739'].name).toBe('sled 45° leg press')
-    expect(EXDB.find(e => e.id === '0739').name).toBe('sled 45в° leg press')
-    expect(Object.values(EXIDX).filter(e => /[Ѐ-ӿ]/.test(e.name)).map(e => e.id)).toEqual([])
+  it('keeps catalogue names free of garbled degree signs in the raw dataset', () => {
+    const sledNames = [
+      ['0738', 'sled 45° calf press'],
+      ['0739', 'sled 45° leg press'],
+      ['0740', 'sled 45° leg wide press'],
+      ['1464', 'sled 45° leg press (back pov)'],
+    ]
+    for (const [id, name] of sledNames) {
+      expect(EXDB.find(e => e.id === id).name).toBe(name)
+      expect(EXIDX[id].name).toBe(name)
+    }
+    expect(EXDB.filter(e => /[Ѐ-ӿ]/.test(e.name) || e.name.includes('в°')).map(e => e.id)).toEqual([])
   })
 
   it('enriches secondary muscles with smOf without mutating dataset', () => {
