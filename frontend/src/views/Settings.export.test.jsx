@@ -60,6 +60,32 @@ describe('Backup export', () => {
     expect(file.bodyweight[0]).not.toHaveProperty('weight')
     expect(normalizeState(file, Date.now()).workouts[0].date).toBe('2026-11-01')
   })
+
+  it('stamps the last-export time and confirms once the file is saved', async () => {
+    useStore.getState().replaceState(structuredClone(DEF))
+    await act(async () => { root.render(<Settings />) })
+    const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
+    const before = Date.now()
+    await act(async () => { button.click() })
+    const after = Date.now()
+
+    expect(saveJsonFile.mock.calls.at(-1)[0]).toMatch(/^sky-backup-\d{4}-\d{2}-\d{2}\.json$/)
+    const S = useStore.getState().S
+    expect(S.lastExport).toBeGreaterThanOrEqual(before)
+    expect(S.lastExport).toBeLessThanOrEqual(after)
+    expect(useUI.getState().toastMsg).toBe('Backup exported')
+  })
+
+  it('says nothing and stamps nothing when saving the backup fails', async () => {
+    saveJsonFile.mockResolvedValueOnce('failed')
+    useStore.getState().replaceState(structuredClone(DEF))
+    await act(async () => { root.render(<Settings />) })
+    const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
+    await act(async () => { button.click() })
+
+    expect(useStore.getState().S.lastExport).toBeNull()
+    expect(useUI.getState().toastMsg).toBe('')
+  })
 })
 
 describe('Backup import', () => {
@@ -91,6 +117,33 @@ describe('Backup import', () => {
     expect(S.customEx).toEqual([])
     expect(S.bodyweight).toEqual([])
     expect(useUI.getState().toastMsg).toBe('Backup imported (2 skipped)')
+    await act(async () => { sheetRoot.unmount() })
+    sheetContainer.remove()
+  })
+
+  it('a clean backup asks without a skipped-records warning and commits on confirm', async () => {
+    useStore.getState().replaceState({ ...structuredClone(DEF), displayName: 'Mine' })
+    await act(async () => { root.render(<Settings />) })
+    await chooseBackup(JSON.stringify({
+      schemaVersion: DEF.schemaVersion,
+      displayName: 'From file',
+      workouts: [],
+      routines: [],
+      customEx: [],
+      bodyweight: [],
+    }))
+
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(sheet).toBeTruthy()
+    const sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    const sheetRoot = createRoot(sheetContainer)
+    await act(async () => { sheetRoot.render(sheet.render(() => {})) })
+    expect(within(sheetContainer).getByText('This replaces all current data with the backup file.')).toBeTruthy()
+    expect(within(sheetContainer).queryByText(/damaged records/)).toBeNull()
+    await act(async () => { within(sheetContainer).getByRole('button', { name: 'Import' }).click() })
+
+    expect(useStore.getState().S.displayName).toBe('From file')
     await act(async () => { sheetRoot.unmount() })
     sheetContainer.remove()
   })

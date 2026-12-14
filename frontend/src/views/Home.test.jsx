@@ -1,13 +1,18 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import Home from './Home.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
-import { todayISO, isoOf } from '../lib/dates.js'
+import { useUI } from '../store/useUI.js'
+import Modals from '../components/Modals.jsx'
+import { todayISO, isoOf, fmtDate } from '../lib/dates.js'
+import { openSheets, topSheet } from '../test/sheet-host.jsx'
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }))
 
 let container
 let root
@@ -34,6 +39,8 @@ beforeEach(() => {
   localStorage.clear()
   visibilityStateDescriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState')
   useStore.getState().replaceState(JSON.parse(JSON.stringify(DEF)))
+  useUI.setState({ sheets: [], toastMsg: '' })
+  navigate.mockClear()
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -450,5 +457,394 @@ describe('Home hero long Routine names', () => {
 
   it('treats a hyphenated word as one word', async () => {
     expect(await heroFor('Posterior-chain Conditioning')).toMatchObject({ step: 'xs', stacked: ['phone', 'desktop'] })
+  })
+})
+
+const WED = new Date(2026, 6, 1, 12)
+const BENCH = '0025'
+const lift = (date, extra = {}) => ({ id: 'w-' + date, date, name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }], ...extra })
+
+async function renderHome() {
+  await act(async () => { root.render(<><Home /><Modals /></>) })
+}
+
+function seed(fn) {
+  useStore.getState().update(s => {
+    s.routines = []
+    s.week = {}
+    s.dayPlan = {}
+    s.workouts = []
+    s.active = null
+    s.bodyweight = []
+    fn(s)
+  })
+}
+
+const patch = fn => act(() => { useStore.getState().update(fn) })
+
+function scheduleToday(routine, fn = () => {}) {
+  seed(s => {
+    s.routines = [routine]
+    s.week = { [weekdayFromISO(todayISO())]: routine.id }
+    fn(s)
+  })
+}
+
+const click = el => act(async () => { fireEvent.click(el) })
+const named = name => screen.getByRole('button', { name })
+const SIX_IDS = [BENCH, '1001', '1002', '0003', '0009', '0013']
+const plannedEx = ids => ids.map(id => ({ id, mode: 'reps', reps: 10, weight: 50, sets: 3 }))
+const activeNow = (extra = {}) => ({ id: 'a1', date: todayISO(), name: 'Push', start: Date.now(), routineId: 'r1', bw: null, cur: 0, entries: [], ...extra })
+const exerciseSection = () => screen.getByRole('heading', { name: "Today's exercises" }).parentElement
+const jun = d => isoOf(new Date(2026, 5, d, 12))
+const dayBeforeToday = () => isoOf(new Date(Date.now() - 86400000))
+
+async function atWednesday(fn, toFake = ['Date']) {
+  vi.useFakeTimers({ toFake })
+  try {
+    vi.setSystemTime(WED)
+    await fn()
+  } finally {
+    vi.useRealTimers()
+  }
+}
+
+describe('Home wiring to the rest of the app', () => {
+  it('opens Settings from the header key', async () => {
+    seed(s => { s.routines = [routineWithEx(1)] })
+    await renderHome()
+    await click(named('Settings'))
+    expect(navigate).toHaveBeenCalledWith('/settings')
+  })
+
+  it('opens the Plan from "Build my own plan" on a new profile', async () => {
+    await renderHome()
+    await click(named('Build my own plan'))
+    expect(navigate).toHaveBeenCalledWith('/plan')
+  })
+
+  it('opens the day sheet for today from "Edit schedule"', async () => {
+    scheduleToday(routineWithEx(2))
+    await renderHome()
+    await click(named('Edit schedule'))
+    expect(within(topSheet()).getByText(/Weekly plan:/)).toBeTruthy()
+    expect(within(topSheet()).getByRole('heading').textContent).toBe(fmtDate(todayISO(), true))
+  })
+
+  it('offers "Pick a workout for today" on a rest day and opens the day sheet', async () => {
+    seed(s => { s.routines = [routineWithEx(2)] })
+    await renderHome()
+    await click(named('Pick a workout for today'))
+    expect(within(topSheet()).getByText(/Weekly plan:/)).toBeTruthy()
+  })
+
+  it('resumes the Active workout on the Workout screen', async () => {
+    scheduleToday(routineWithEx(1), s => {
+      s.active = activeNow({ entries: [{ id: BENCH, target: { sets: 1, reps: 1 }, sets: [{ weight: 0, r: 1, done: true }] }] })
+    })
+    await renderHome()
+    expect(screen.getByText('1 sets logged')).toBeTruthy()
+    await click(named('Resume workout'))
+    expect(navigate).toHaveBeenCalledWith('/workout')
+    expect(screen.queryByRole('button', { name: 'Start workout' })).toBeNull()
+  })
+
+  it('asks for a weigh-in before starting when none is logged today', async () => {
+    scheduleToday(routineWithEx(2))
+    await renderHome()
+    await click(named('Start workout'))
+    expect(openSheets()).toHaveLength(1)
+    expect(within(topSheet()).getByRole('button', { name: 'Save and start workout' })).toBeTruthy()
+    expect(useStore.getState().S.active).toBeNull()
+  })
+
+  it('starts the scheduled Routine straight away when today is already weighed', async () => {
+    scheduleToday(routineWithEx(2), s => { s.bodyweight = [{ date: todayISO(), weight: 80, t: 1 }] })
+    await renderHome()
+    await click(named('Start workout'))
+    expect(useStore.getState().S.active.routineId).toBe('r1')
+  })
+
+  it('offers another session once today is trained and starts that Routine', async () => {
+    scheduleToday(routineWithEx(2), s => {
+      s.bodyweight = [{ date: todayISO(), weight: 80, t: 1 }]
+      s.workouts = [lift(todayISO(), { routineId: 'r1' })]
+    })
+    await renderHome()
+    expect(screen.queryByRole('button', { name: 'Start workout' })).toBeNull()
+    await click(named('Start another session'))
+    expect(useStore.getState().S.active.routineId).toBe('r1')
+  })
+
+  it('opens the calendar from the weekly progress card', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(1)] })
+      await renderHome()
+      await click(named('Weekly progress and calendar'))
+      expect(openSheets()).toHaveLength(1)
+      expect(within(topSheet()).getByText(WED.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))).toBeTruthy()
+    })
+  })
+
+  it('opens the weigh-in sheet from Log and the goal sheet from the goal key', async () => {
+    seed(s => { s.routines = [routineWithEx(1)] })
+    await renderHome()
+    await click(named('Log'))
+    expect(within(topSheet()).getByRole('button', { name: 'Save' })).toBeTruthy()
+    act(() => { useUI.setState({ sheets: [] }) })
+    await click(named('Set goal weight'))
+    expect(within(topSheet()).getByRole('heading', { name: 'Goal weight' })).toBeTruthy()
+  })
+})
+
+describe('Home today\'s exercises', () => {
+  const six = () => ({ ...routineWithEx(0), ex: plannedEx(SIX_IDS) })
+  const section = exerciseSection
+
+  it('lists four, then "2 more" opens the Routine', async () => {
+    scheduleToday(six())
+    await renderHome()
+    expect(within(section()).getAllByRole('button')).toHaveLength(5)
+    await click(within(section()).getByRole('button', { name: '2 more' }))
+    expect(navigate).toHaveBeenCalledWith('/plan/r/r1')
+  })
+
+  it('shows exactly four with no "more" key, and one more says "1 more"', async () => {
+    scheduleToday({ ...six(), ex: six().ex.slice(0, 4) })
+    await renderHome()
+    expect(within(section()).getAllByRole('button')).toHaveLength(4)
+    expect(within(section()).queryByText(/more/)).toBeNull()
+    act(() => { root.unmount() })
+    root = createRoot(container)
+    scheduleToday({ ...six(), ex: six().ex.slice(0, 5) })
+    await renderHome()
+    expect(within(section()).getByRole('button', { name: '1 more' })).toBeTruthy()
+  })
+
+  it('lists no exercises once the day is trained or a workout is active', async () => {
+    scheduleToday(six(), s => { s.workouts = [lift(todayISO())] })
+    await renderHome()
+    expect(screen.queryByRole('heading', { name: "Today's exercises" })).toBeNull()
+  })
+
+  it('lists no exercises on an empty Routine', async () => {
+    scheduleToday(routineWithEx(0))
+    await renderHome()
+    expect(screen.queryByRole('heading', { name: "Today's exercises" })).toBeNull()
+  })
+
+  it('opens the exercise from a tap, Enter or Space, and not from another key', async () => {
+    scheduleToday(six())
+    await renderHome()
+    const row = () => within(section()).getAllByRole('button')[0]
+    const reset = () => act(() => { useUI.setState({ sheets: [] }) })
+
+    expect(fireEvent.keyDown(row(), { key: 'a' })).toBe(true)
+    expect(openSheets()).toHaveLength(0)
+    for (const key of ['Enter', ' ']) {
+      let accepted
+      await act(async () => { accepted = fireEvent.keyDown(row(), { key }) })
+      expect(accepted, 'the page must not also scroll on Space').toBe(false)
+      expect(openSheets()).toHaveLength(1)
+      reset()
+    }
+    await click(row())
+    expect(openSheets()).toHaveLength(1)
+  })
+})
+
+describe('Home week strip and progress', () => {
+  const strip = () => screen.getAllByRole('button').filter(b => /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day /.test(b.getAttribute('aria-label') ?? ''))
+
+  it('steps through weeks, labels them and returns with "Today"', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(1)] })
+      await renderHome()
+      expect(screen.getByText('This week')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Today' })).toBeNull()
+      expect(strip().map(b => b.getAttribute('aria-label'))[0]).toMatch(/Monday.*29/)
+
+      await click(named('Previous week'))
+      expect(screen.getByText(/22 Jun – 28 Jun|Jun 22 – Jun 28/)).toBeTruthy()
+      expect(strip()).toHaveLength(7)
+      expect(strip()[0].getAttribute('aria-label')).toMatch(/Monday.*22/)
+
+      await click(named('Next week'))
+      await click(named('Next week'))
+      expect(screen.getByText(/6 Jul – 12 Jul|Jul 6 – Jul 12/)).toBeTruthy()
+
+      await click(named('Today'))
+      expect(screen.getByText('This week')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Today' })).toBeNull()
+    })
+  })
+
+  it('opens the day sheet for the tapped day', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(1)] })
+      await renderHome()
+      await click(strip()[0])
+      expect(within(topSheet()).getByRole('heading').textContent).toBe(fmtDate(jun(29), true))
+    })
+  })
+
+  it('counts this week: none, one, several', async () => {
+    await atWednesday(async () => {
+      seed(() => {})
+      await renderHome()
+      expect(screen.getByText('No workouts this week')).toBeTruthy()
+      patch(s => { s.workouts = [lift(jun(29))] })
+      expect(screen.getByText('1 workout this week')).toBeTruthy()
+      patch(s => { s.workouts = [lift(jun(29)), lift(jun(30))] })
+      expect(screen.getByText('2 workouts this week')).toBeTruthy()
+    })
+  })
+
+  it('counts a past week without saying "this week"', async () => {
+    await atWednesday(async () => {
+      seed(() => {})
+      await renderHome()
+      await click(named('Previous week'))
+      expect(screen.getByText('No workouts')).toBeTruthy()
+      patch(s => { s.workouts = [lift(jun(23))] })
+      expect(screen.getByText('1 workout')).toBeTruthy()
+      patch(s => { s.workouts = [lift(jun(23)), lift(jun(24))] })
+      expect(screen.getByText('2 workouts')).toBeTruthy()
+    })
+  })
+
+  it('counts planned workouts for this and a past week', async () => {
+    await atWednesday(async () => {
+      seed(s => {
+        s.routines = [routineWithEx(1)]
+        s.week = { 1: 'r1', 3: 'r1', 5: 'r1' }
+        s.workouts = [lift(jun(29))]
+      })
+      await renderHome()
+      expect(screen.getByText('1 of 3 workouts this week')).toBeTruthy()
+      await click(named('Previous week'))
+      expect(screen.getByText('0 of 3 workouts')).toBeTruthy()
+    })
+  })
+})
+
+describe('Home hero notes', () => {
+  it('shows the Routine muscles, at most three', async () => {
+    scheduleToday({ ...routineWithEx(0), ex: plannedEx(SIX_IDS) })
+    await renderHome()
+    expect(screen.getByText(/^[A-Za-z ]+ · [A-Za-z ]+ · [A-Za-z ]+$/)).toBeTruthy()
+    expect(screen.queryByText(/^[A-Za-z ]+( · [A-Za-z ]+){3,}$/)).toBeNull()
+  })
+
+  it('shows the last time for a scheduled Routine and no summary yet', async () => {
+    await atWednesday(async () => {
+      scheduleToday(routineWithEx(2), s => { s.workouts = [lift(dayBeforeToday(), { routineId: 'r1' })] })
+      await renderHome()
+      expect(screen.getByText(/Last time/)).toBeTruthy()
+      expect(screen.queryByText(/ sets · /)).toBeNull()
+    })
+  })
+
+  it('shows today\'s summary instead of the last time once trained', async () => {
+    await atWednesday(async () => {
+      scheduleToday(routineWithEx(2), s => { s.workouts = [lift(dayBeforeToday(), { routineId: 'r1' }), lift(todayISO(), { routineId: 'r1' })] })
+      await renderHome()
+      expect(screen.getByText(/1 sets · /)).toBeTruthy()
+      expect(screen.queryByText(/Last time/)).toBeNull()
+    })
+  })
+
+  it('shows no summary or last time while a workout is active', async () => {
+    scheduleToday(routineWithEx(1), s => {
+      s.workouts = [lift(todayISO(), { routineId: 'r1' })]
+      s.active = activeNow()
+    })
+    await renderHome()
+    expect(screen.queryByText(/ sets · /)).toBeNull()
+    expect(screen.queryByText(/Last time/)).toBeNull()
+  })
+
+  it('badges a day rescheduled by override instead of a scheduled one', async () => {
+    await atWednesday(async () => {
+      const other = { ...routineWithEx(0), id: 'r2', name: 'Legs' }
+      scheduleToday(routineWithEx(2), s => { s.routines = [s.routines[0], other]; s.dayPlan = { [todayISO()]: 'r2' } })
+      await renderHome()
+      expect(screen.getByRole('heading', { name: 'Legs' })).toBeTruthy()
+      expect(screen.getByText('Rescheduled today')).toBeTruthy()
+      expect(screen.queryByText('Scheduled today')).toBeNull()
+    })
+  })
+
+  it('shows the recovery map on a rest day only once there are Workouts', async () => {
+    seed(s => { s.routines = [routineWithEx(1)] })
+    await renderHome()
+    expect(screen.queryByText('Every muscle is recovered.')).toBeNull()
+    patch(s => { s.workouts = [lift('2026-01-01')] })
+    expect(screen.getByText('Every muscle is recovered.')).toBeTruthy()
+  })
+
+  it('lists at most three recovering muscles', async () => {
+    await atWednesday(async () => {
+      const sets = Array.from({ length: 6 }, () => ({ done: true, weight: 100, r: 5 }))
+      seed(s => { s.workouts = [{ id: 'w', date: todayISO(), start: Date.now(), entries: SIX_IDS.map(id => ({ id, sets })) }] })
+      await renderHome()
+      const note = screen.getByText(/Still recovering: /)
+      expect(note.textContent.replace('Still recovering: ', '').split(' · ')).toHaveLength(3)
+    })
+  })
+
+  it('stops its refresh timer when Home closes', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.workouts = [lift('2026-01-01')] })
+      await renderHome()
+      expect(vi.getTimerCount()).toBe(1)
+      act(() => { root.unmount() })
+      expect(vi.getTimerCount()).toBe(0)
+      root = createRoot(container)
+    }, ['Date', 'setInterval', 'clearInterval'])
+  })
+})
+
+describe('Home header name and body weight', () => {
+  it('trims the name and treats a blank one as none', async () => {
+    seed(s => { s.displayName = '  Sam  ' })
+    await renderHome()
+    expect(screen.getByRole('heading', { name: 'Hi Sam' })).toBeTruthy()
+    patch(s => { s.displayName = '   ' })
+    expect(screen.getByRole('heading', { name: 'Hi there' })).toBeTruthy()
+  })
+
+  it('shows the latest weigh-in with its weekday date', async () => {
+    seed(s => { s.bodyweight = [{ date: '2026-06-20', weight: 80, t: 1 }] })
+    await renderHome()
+    expect(screen.getByText(fmtDate('2026-06-20', true))).toBeTruthy()
+  })
+
+  it('shows the distance to the goal weight', async () => {
+    seed(s => { s.unit = 'kg'; s.targetW = 75; s.bodyweight = [{ date: '2026-06-20', weight: 80, t: 1 }] })
+    await renderHome()
+    expect(screen.getByRole('button', { name: 'Goal weight: 75 kg' })).toBeTruthy()
+    expect(screen.getByText(/Goal 75 kg · 5 kg to lose/)).toBeTruthy()
+    patch(s => { s.targetW = 85 })
+    expect(screen.getByText(/Goal 85 kg · 5 kg to gain/)).toBeTruthy()
+    patch(s => { s.targetW = 80.04 })
+    expect(screen.getByText(/reached!/)).toBeTruthy()
+    patch(s => { s.targetW = 80.06 })
+    expect(screen.getByText(/to gain/)).toBeTruthy()
+  })
+
+  it('charts at most the last thirty weigh-ins', async () => {
+    seed(s => {
+      s.unit = 'kg'
+      s.bodyweight = Array.from({ length: 35 }, (_, i) => ({ date: isoOf(new Date(2026, 0, 1 + i, 12)), weight: 70 + i, t: i + 1 }))
+    })
+    await renderHome()
+    expect(screen.getByRole('img', { name: /Chart of 30 readings, latest 104/ })).toBeTruthy()
+  })
+
+  it('shows no goal line without a goal', async () => {
+    seed(s => { s.targetW = null; s.bodyweight = [{ date: '2026-06-20', weight: 80, t: 1 }] })
+    await renderHome()
+    expect(screen.queryByText(/Goal .* · /)).toBeNull()
   })
 })

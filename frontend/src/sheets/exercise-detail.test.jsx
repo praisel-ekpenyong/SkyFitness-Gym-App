@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { ExerciseDetail } from './exercise-detail.jsx'
+import { ExerciseDetail, exerciseDetailSheet } from './exercise-detail.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { isoOf } from '../lib/dates.js'
@@ -225,5 +225,223 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
     expect(within(container).queryByText(/^Primary:/)).toBeNull()
     expect(within(container).getByText('Custom')).toBeTruthy()
     expect(within(container).queryByText(/^Secondary:/)).toBeNull()
+  })
+})
+
+describe('ExerciseDetail estimated 1RM from the log', () => {
+  const bench = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
+
+  const logBench = workouts => useStore.getState().update(s => { s.workouts = workouts })
+
+  it('starts from the best estimated set, shows where it came from, and estimates it', async () => {
+    logBench([
+      { id: 'w1', date: '2026-02-14', entries: [{ id: '0025', sets: [{ done: true, weight: 100, r: 1 }] }] },
+      { id: 'w2', date: '2026-02-15', entries: [{ id: '0025', sets: [{ done: true, weight: 90, r: 8 }, { done: true, weight: 85, r: 6 }] }] },
+    ])
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    expect(within(container).getByRole('heading', { name: 'Estimated 1RM' })).toBeTruthy()
+    expect(container.textContent).toContain('From your log:')
+    expect(within(container).getAllByText(/114\s*kg/)).toHaveLength(2)
+    expect(container.textContent).toMatch(/90\s*kg × 8 on Sun 15 Feb/)
+    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('90')
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('8')
+    expect(within(container).queryByText('—')).toBeNull()
+    expect(container.textContent).toContain('Epley formula — a calculation from one set, not a tested max.')
+    expect(container.textContent).not.toContain('beyond that an estimate is guesswork')
+    expect(container.textContent).toMatch(/Best 100\s*kg/)
+    expect(container.textContent).toContain('last 15 Feb · 90×8, 85×6')
+  })
+
+  it('starts at 20 kg for 5 reps with no log, and stepping reps updates the estimate', async () => {
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    expect(container.textContent).not.toContain('From your log:')
+    expect(within(container).queryByText(/Best/)).toBeNull()
+    expect(within(container).getByText('Estimate')).toBeTruthy()
+    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('20')
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('5')
+    expect(within(container).getAllByText(/23\.3\s*kg/)).toHaveLength(1)
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Increase Reps' }))
+
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('6')
+    expect(within(container).getAllByText(/24\s*kg/)).toHaveLength(1)
+  })
+
+  it('shows no estimate beyond the rep cap, and reps stay whole numbers', async () => {
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    const reps = within(container).getByRole('textbox', { name: 'Reps' })
+    expect(reps.getAttribute('inputmode')).toBe('numeric')
+
+    fireEvent.change(reps, { target: { value: '13' } })
+
+    expect(within(container).getByText('—')).toBeTruthy()
+    expect(container.textContent).toContain('Enter a weight and 1–12 reps — beyond that an estimate is guesswork.')
+    expect(container.textContent).not.toContain('Epley formula')
+
+    fireEvent.change(reps, { target: { value: '2.5' } })
+
+    expect(reps.value).toBe('2')
+    expect(within(container).queryByText('—')).toBeNull()
+    expect(within(container).getAllByText(/21\.3\s*kg/)).toHaveLength(1)
+    expect(container.textContent).toContain('Epley formula — a calculation from one set, not a tested max.')
+  })
+
+  it('hides the estimator for a bodyweight exercise with nothing logged', async () => {
+    const pullUp = { id: 'bw-pull', name: 'Pull-up', bodyPart: 'back', tg: 'lats', eq: 'body weight' }
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={pullUp} close={vi.fn()} />)
+    })
+
+    expect(within(container).queryByRole('heading', { name: 'Estimated 1RM' })).toBeNull()
+    expect(within(container).queryByRole('textbox', { name: 'Weight (kg)' })).toBeNull()
+  })
+
+  it('shows the estimator for a bodyweight exercise once a set is logged', async () => {
+    const pullUp = { id: 'bw-pull', name: 'Pull-up', bodyPart: 'back', tg: 'lats', eq: 'body weight' }
+    logBench([
+      { id: 'w1', date: '2026-02-15', entries: [{ id: 'bw-pull', sets: [{ done: true, weight: 10, r: 8 }] }] },
+    ])
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={pullUp} close={vi.fn()} />)
+    })
+
+    expect(within(container).getByRole('heading', { name: 'Estimated 1RM' })).toBeTruthy()
+    expect(container.textContent).toContain('From your log:')
+    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('10')
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('8')
+  })
+
+  it('shows no estimator for a cardio exercise', async () => {
+    const bike = { id: '1160', name: 'stationary bike walk', bodyPart: 'cardio', tg: 'cardiovascular system', eq: 'leverage machine' }
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bike} close={vi.fn()} />)
+    })
+
+    expect(within(container).queryByRole('heading', { name: 'Estimated 1RM' })).toBeNull()
+    expect(within(container).queryByRole('textbox', { name: 'Weight (kg)' })).toBeNull()
+    expect(within(container).queryByRole('textbox', { name: 'Reps' })).toBeNull()
+  })
+})
+
+describe('ExerciseDetail description and how-to steps', () => {
+  it('shows the description and each step when the exercise has them', async () => {
+    const ex = {
+      id: '0025',
+      name: 'barbell bench press',
+      bodyPart: 'chest',
+      tg: 'pectorals',
+      eq: 'barbell',
+      desc: 'Lower the bar to your chest with control.',
+      st: ['Brace your core and plant your feet', 'Press the bar evenly to lockout'],
+    }
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={ex} close={vi.fn()} />)
+    })
+
+    expect(within(container).getByText('Lower the bar to your chest with control.')).toBeTruthy()
+    expect(within(container).getByRole('heading', { name: 'How to' })).toBeTruthy()
+    expect(within(container).getByText('Brace your core and plant your feet')).toBeTruthy()
+    expect(within(container).getByText('Press the bar evenly to lockout')).toBeTruthy()
+  })
+
+  it('shows no description or How to section when the exercise has neither', async () => {
+    const ex = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={ex} close={vi.fn()} />)
+    })
+
+    expect(within(container).queryByRole('heading', { name: 'How to' })).toBeNull()
+    expect(container.textContent).not.toContain('Lower the bar')
+  })
+})
+
+describe('ExerciseDetail sheet actions', () => {
+  const bench = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
+  const custom = { id: 'c-101', name: 'Hammer Preacher Curl', bodyPart: 'upper arms', tg: 'biceps', sm: [], eq: 'custom', custom: true }
+
+  const renderOpenSheet = async () => {
+    const sheetHost = document.createElement('div')
+    document.body.appendChild(sheetHost)
+    const sheetRoot = createRoot(sheetHost)
+    await act(async () => {
+      sheetRoot.render(useUI.getState().sheets[0].render(() => {}))
+    })
+    return { sheetHost, sheetRoot }
+  }
+
+  const unmountSheet = async ({ sheetHost, sheetRoot }) => {
+    await act(async () => { sheetRoot.unmount() })
+    sheetHost.remove()
+  }
+
+  it('opens the add-to-routine sheet from its button, and a plain exercise has no Edit or Delete', async () => {
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    expect(within(container).queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(within(container).queryByRole('button', { name: 'Delete' })).toBeNull()
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Add to a routine' }))
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheet = await renderOpenSheet()
+    expect(within(sheet.sheetHost).getByRole('heading', { name: 'Add “barbell bench press”' })).toBeTruthy()
+    await unmountSheet(sheet)
+  })
+
+  it('Edit closes this sheet and opens the custom exercise form', async () => {
+    const close = vi.fn()
+    await act(async () => {
+      root.render(<ExerciseDetail ex={custom} close={close} />)
+    })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Edit' }))
+
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheet = await renderOpenSheet()
+    expect(within(sheet.sheetHost).getByRole('heading', { name: 'Edit custom exercise' })).toBeTruthy()
+    await unmountSheet(sheet)
+  })
+
+  it('Delete opens the confirmation naming the exercise', async () => {
+    await act(async () => {
+      root.render(<ExerciseDetail ex={custom} close={vi.fn()} />)
+    })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Delete' }))
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(useUI.getState().sheets[0].kind).toBe('center')
+    const sheet = await renderOpenSheet()
+    expect(within(sheet.sheetHost).getByRole('heading', { name: 'Delete “Hammer Preacher Curl”?' })).toBeTruthy()
+    await unmountSheet(sheet)
+  })
+
+  it('exerciseDetailSheet opens this detail as a sheet', async () => {
+    await act(async () => {
+      exerciseDetailSheet(bench)
+    })
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    const sheet = await renderOpenSheet()
+    expect(within(sheet.sheetHost).getByRole('heading', { level: 3, name: 'barbell bench press' })).toBeTruthy()
+    await unmountSheet(sheet)
   })
 })

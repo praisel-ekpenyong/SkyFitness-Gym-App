@@ -1,0 +1,480 @@
+// @vitest-environment happy-dom
+import React, { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { fireEvent, screen } from '@testing-library/dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Modals, { createModalsHost } from './Modals.jsx'
+import { useUI } from '../store/useUI.js'
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+const h = React.createElement
+let container
+let root
+
+const sheet = (id, { locked = false, kind = 'sheet', label = id, render = () => h('div') } = {}) =>
+  ({ id, locked, kind, label, render })
+const setSheets = sheets => act(async () => { useUI.setState({ sheets }) })
+const ids = () => useUI.getState().sheets.map(s => s.id)
+const buttons = (...names) => () => h('div', null, ...names.map(n => h('button', { key: n }, n)))
+
+const touch = (target, type, clientY) => {
+  const event = new window.Event(type, { bubbles: true, cancelable: true })
+  Object.defineProperty(event, 'touches', { value: [{ clientY }] })
+  act(() => { target.dispatchEvent(event) })
+  return event
+}
+const mouseMove = (target, clientY) => {
+  const event = new window.Event('mousemove', { bubbles: true, cancelable: true })
+  Object.defineProperties(event, { button: { value: 0 }, clientY: { value: clientY } })
+  act(() => { target.dispatchEvent(event) })
+  return event
+}
+const mouseDown = (target, clientY, button = 0) => {
+  const event = new window.Event('mousedown', { bubbles: true, cancelable: true })
+  Object.defineProperties(event, { button: { value: button }, clientY: { value: clientY } })
+  act(() => { target.dispatchEvent(event) })
+}
+const dialog = () => screen.getByRole('dialog')
+const tab = (el, shiftKey = false) => {
+  const event = new window.KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })
+  act(() => { el.dispatchEvent(event) })
+  return event
+}
+
+beforeEach(async () => {
+  document.body.innerHTML = ''
+  document.body.removeAttribute('style')
+  useUI.setState({ sheets: [] })
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+  await act(async () => { root.render(h(Modals, { host: { sheets: { subscribe: () => () => {}, getSheets: () => [], closeSheet() {} }, history: { href: () => '', push() {}, rewind() {}, onPop: () => () => {} }, back: { install: () => () => {} }, nav: { install: () => () => {} } } })) })
+})
+
+afterEach(async () => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+  await act(async () => { root.unmount() })
+  container.remove()
+})
+
+describe('Modals focus', () => {
+  it('moves focus to the first control and gives it back when the sheet closes', async () => {
+    const opener = document.createElement('button')
+    document.body.appendChild(opener)
+    opener.focus()
+    await setSheets([sheet('a', { render: buttons('First', 'Second') })])
+    expect(dialog().tabIndex).toBe(-1)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'First' }))
+    await setSheets([])
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('leaves focus on a control the sheet already focused itself', async () => {
+    await setSheets([sheet('a', { render: () => h('div', null, h('button', null, 'First'), h('input', { 'aria-label': 'Weight', autoFocus: true })) })])
+    expect(document.activeElement).toBe(screen.getByLabelText('Weight'))
+  })
+
+  it('focuses the dialog itself when it has nothing to press', async () => {
+    await setSheets([sheet('a', { kind: 'center', render: () => h('p', null, 'Saved') })])
+    expect(document.activeElement).toBe(screen.getByRole('alertdialog'))
+  })
+
+  it('skips disabled controls when picking the first one', async () => {
+    await setSheets([sheet('a', { render: () => h('div', null, h('button', { disabled: true }, 'Off'), h('button', null, 'On')) })])
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'On' }))
+  })
+})
+
+describe('Modals Tab trap', () => {
+  beforeEach(async () => {
+    await setSheets([sheet('a', { render: buttons('First', 'Middle', 'Last') })])
+  })
+  const btn = name => screen.getByRole('button', { name })
+
+  it('wraps Tab from the last control to the first', () => {
+    btn('Last').focus()
+    expect(tab(btn('Last')).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(btn('First'))
+  })
+
+  it('wraps Shift+Tab from the first control to the last', () => {
+    btn('First').focus()
+    expect(tab(btn('First'), true).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(btn('Last'))
+  })
+
+  it('lets Tab move normally between the inner controls', () => {
+    btn('Middle').focus()
+    expect(tab(btn('Middle')).defaultPrevented).toBe(false)
+    expect(tab(btn('Middle'), true).defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(btn('Middle'))
+  })
+
+  it('does not wrap Tab from the first control or Shift+Tab from the last', () => {
+    btn('First').focus()
+    expect(tab(btn('First')).defaultPrevented).toBe(false)
+    btn('Last').focus()
+    expect(tab(btn('Last'), true).defaultPrevented).toBe(false)
+  })
+
+  it('pulls focus back in when it has escaped the dialog', () => {
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    outside.focus()
+    expect(tab(dialog()).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(btn('First'))
+    outside.focus()
+    expect(tab(dialog(), true).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(btn('Last'))
+  })
+
+  it('ignores other keys', () => {
+    btn('Last').focus()
+    const event = new window.KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true })
+    act(() => { btn('Last').dispatchEvent(event) })
+    expect(event.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(btn('Last'))
+  })
+
+  it('leaves Tab alone when the dialog has nothing to focus', async () => {
+    await setSheets([sheet('b', { kind: 'center', render: () => h('p', null, 'Saved') })])
+    expect(tab(screen.getByRole('alertdialog')).defaultPrevented).toBe(false)
+  })
+})
+
+describe('Modals dismiss', () => {
+  it.each(['sheet', 'center'])('closes a %s when the backdrop is tapped', async kind => {
+    await setSheets([sheet('a', { kind })])
+    fireEvent.click(screen.getByRole('presentation', { hidden: true }))
+    expect(ids()).toEqual([])
+  })
+
+  it.each(['sheet', 'center'])('keeps a locked %s open when the backdrop is tapped', async kind => {
+    await setSheets([sheet('a', { kind, locked: true })])
+    fireEvent.click(screen.getByRole('presentation', { hidden: true }))
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('closes only the top sheet on Escape', async () => {
+    await setSheets([sheet('under'), sheet('over')])
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(ids()).toEqual(['under'])
+  })
+
+  it('keeps a locked sheet open on Escape, and ignores other keys', async () => {
+    await setSheets([sheet('a', { locked: true })])
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(ids()).toEqual(['a'])
+    await setSheets([sheet('b')])
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(ids()).toEqual(['b'])
+  })
+})
+
+describe('Modals roles', () => {
+  it('shows a full-screen sheet as a dialog and a centred one as an alert dialog', async () => {
+    await setSheets([sheet('f', { kind: 'full', label: 'Full' }), sheet('c', { kind: 'center', label: 'Centre' })])
+    expect(screen.getByRole('dialog', { name: 'Full', hidden: true }).getAttribute('aria-modal')).toBe('true')
+    expect(screen.getByRole('dialog', { name: 'Full', hidden: true }).tabIndex).toBe(-1)
+    expect(screen.getByRole('alertdialog', { name: 'Centre' }).getAttribute('aria-modal')).toBe('true')
+    expect(screen.getByRole('alertdialog', { name: 'Centre' }).tabIndex).toBe(-1)
+  })
+
+  it('makes a full-screen sheet inert while another sheet is above it', async () => {
+    await setSheets([sheet('f', { kind: 'full', label: 'Full' }), sheet('o', { label: 'Over' })])
+    expect(screen.getByLabelText('Full', { selector: '[role=dialog]' }).hasAttribute('inert')).toBe(true)
+    expect(screen.getByLabelText('Over').closest('[inert]')).toBeNull()
+  })
+
+  it('keeps a heading id the sheet already set as the dialog name', async () => {
+    await setSheets([sheet('a', { label: null, render: () => h('h2', { id: 'mine' }, 'Mine') })])
+    expect(screen.getByRole('dialog', { name: 'Mine' }).getAttribute('aria-labelledby')).toBe('mine')
+  })
+
+  it('drops the heading name when the heading goes away, and falls back to the label', async () => {
+    let show = true
+    const render = () => show ? h('h2', null, 'Title') : h('p', null, 'No heading')
+    await setSheets([sheet('a', { label: 'Fallback', render })])
+    expect(screen.getByRole('dialog', { name: 'Title' })).toBeTruthy()
+    show = false
+    await setSheets([sheet('a', { label: 'Fallback', render })])
+    expect(screen.getByRole('dialog', { name: 'Fallback' })).toBeTruthy()
+  })
+
+  it('logs instead of throwing on an unnamed dialog outside development', async () => {
+    vi.stubEnv('DEV', false)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await setSheets([sheet('bare', { label: null })])
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/unnamed dialog/))
+  })
+})
+
+describe('Modals swipe to close', () => {
+  const open = async (opts = {}) => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await setSheets([sheet('a', opts)])
+    const el = screen.getByRole('dialog')
+    el.scrollTop = 0
+    return el
+  }
+  const swipe = (el, from, to) => {
+    touch(el, 'touchstart', from)
+    return touch(el, 'touchmove', to)
+  }
+  const release = async el => {
+    touch(el, 'touchend', 0)
+    await act(async () => { vi.advanceTimersByTime(200) })
+  }
+
+  it('follows the finger and closes the sheet after a swipe past 90px', async () => {
+    const el = await open()
+    const move = swipe(el, 10, 120)
+    expect(move.defaultPrevented).toBe(true)
+    expect(el.style.transform).toBe('translateY(110px)')
+    expect(el.style.transition).toBe('none')
+    touch(el, 'touchend', 0)
+    expect(el.style.transform).toBe('translateY(110%)')
+    expect(ids()).toEqual(['a'])
+    await act(async () => { vi.advanceTimersByTime(200) })
+    expect(ids()).toEqual([])
+  })
+
+  it('snaps back at exactly 90px', async () => {
+    const el = await open()
+    swipe(el, 10, 100)
+    await release(el)
+    expect(el.style.transform).toBe('')
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('snaps a locked sheet back', async () => {
+    const el = await open({ locked: true })
+    swipe(el, 10, 200)
+    await release(el)
+    expect(el.style.transform).toBe('')
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('does not drag upward', async () => {
+    const el = await open()
+    const move = swipe(el, 100, 50)
+    expect(move.defaultPrevented).toBe(false)
+    expect(el.style.transform).toBe('')
+  })
+
+  it('does not hijack a touch that has not moved down', async () => {
+    const el = await open()
+    const move = swipe(el, 100, 100)
+    expect(move.defaultPrevented).toBe(false)
+    expect(el.style.transform).toBe('')
+  })
+
+  it('does not drag a sheet that is scrolled down', async () => {
+    const el = await open()
+    el.scrollTop = 40
+    const move = swipe(el, 10, 200)
+    expect(move.defaultPrevented).toBe(false)
+    await release(el)
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('does not drag from a slider or a no-drag area', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await setSheets([sheet('a', { render: () => h('div', null, h('input', { type: 'range', 'aria-label': 'Slide' }), h('div', { 'data-nodrag': '', 'aria-label': 'Pad' })) })])
+    const el = screen.getByRole('dialog')
+    el.scrollTop = 0
+    for (const name of ['Slide', 'Pad']) {
+      const target = screen.getByLabelText(name)
+      touch(target, 'touchstart', 10)
+      expect(touch(el, 'touchmove', 200).defaultPrevented).toBe(false)
+      await release(el)
+    }
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('does not drag a centred dialog', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await setSheets([sheet('a', { kind: 'center' })])
+    const el = screen.getByRole('alertdialog')
+    el.scrollTop = 0
+    const move = swipe(el, 10, 200)
+    expect(move.defaultPrevented).toBe(false)
+    expect(el.style.transform).toBe('')
+    await release(el)
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('ignores a touch end that follows no drag', async () => {
+    const el = await open()
+    touch(el, 'touchend', 0)
+    expect(el.style.transition).toBe('')
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('stops following the finger after a release', async () => {
+    const el = await open()
+    swipe(el, 10, 50)
+    await release(el)
+    expect(touch(el, 'touchmove', 200).defaultPrevented).toBe(false)
+  })
+})
+
+describe('Modals listeners', () => {
+  it('stops a swipe once the sheet is gone', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await setSheets([sheet('a')])
+    const el = screen.getByRole('dialog')
+    el.scrollTop = 0
+    touch(el, 'touchstart', 10)
+    await setSheets([])
+    expect(touch(el, 'touchmove', 200).defaultPrevented).toBe(false)
+  })
+})
+
+describe('Modals mouse drag to close', () => {
+  const open = async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await setSheets([sheet('a')])
+    const el = screen.getByRole('dialog')
+    el.scrollTop = 0
+    return el
+  }
+
+  it('closes the sheet after a drag past 90px', async () => {
+    const el = await open()
+    mouseDown(el, 10)
+    expect(mouseMove(el, 120).defaultPrevented).toBe(true)
+    expect(el.style.transform).toBe('translateY(110px)')
+    act(() => { window.dispatchEvent(new window.Event('mouseup')) })
+    expect(el.style.transform).toBe('translateY(110%)')
+    await act(async () => { vi.advanceTimersByTime(200) })
+    expect(ids()).toEqual([])
+  })
+
+  it('ignores a drag started with another mouse button', async () => {
+    const el = await open()
+    mouseDown(el, 10, 2)
+    expect(mouseMove(el, 120).defaultPrevented).toBe(false)
+    expect(el.style.transform).toBe('')
+  })
+
+  it('does not drag a sheet that is scrolled down', async () => {
+    const el = await open()
+    el.scrollTop = 40
+    mouseDown(el, 10)
+    expect(mouseMove(el, 120).defaultPrevented).toBe(false)
+  })
+
+  it('does not drag upward', async () => {
+    const el = await open()
+    mouseDown(el, 100)
+    expect(mouseMove(el, 50).defaultPrevented).toBe(false)
+  })
+
+  it('does not hijack a mouse drag that has not moved down', async () => {
+    const el = await open()
+    mouseDown(el, 100)
+    expect(mouseMove(el, 100).defaultPrevented).toBe(false)
+    expect(el.style.transform).toBe('')
+  })
+
+  it('releases the drag when the pointer leaves the sheet', async () => {
+    const el = await open()
+    mouseDown(el, 10)
+    mouseMove(el, 50)
+    expect(el.style.transform).toBe('translateY(40px)')
+    act(() => { fireEvent.mouseOut(el) })
+    expect(el.style.transform).toBe('')
+  })
+})
+
+describe('Modals page scroll lock', () => {
+  it('pins the page where it was and restores the scroll on close', async () => {
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(120)
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    await setSheets([sheet('a')])
+    const b = document.body.style
+    expect([b.position, b.top, b.left, b.right, b.width]).toEqual(['fixed', '-120px', '0px', '0px', '100%'])
+    await setSheets([sheet('a'), sheet('b')])
+    expect(scrollTo).not.toHaveBeenCalled()
+    await setSheets([])
+    expect([b.position, b.top, b.left, b.right, b.width]).toEqual(['', '', '', '', ''])
+    expect(scrollTo).toHaveBeenCalledWith(0, 120)
+  })
+
+  it('pins a page at the top with no offset', async () => {
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0)
+    await setSheets([sheet('a')])
+    expect(document.body.style.position).toBe('fixed')
+    expect(document.body.style.top).toBe('0px')
+  })
+})
+
+describe('Modals page inert watcher', () => {
+  it('leaves a text node or a nested descendant added behind an open dialog alone', async () => {
+    await act(async () => { root.render(h(React.Fragment, null, h('main', { id: 'page' }, h('div', { id: 'inner' })), h(Modals))) })
+    await setSheets([sheet('a')])
+    const inner = document.getElementById('inner')
+    await act(async () => {
+      inner.appendChild(document.createTextNode('x'))
+      inner.appendChild(document.createElement('span'))
+    })
+    expect(inner.hasAttribute('inert')).toBe(false)
+    expect(inner.querySelector('span').hasAttribute('inert')).toBe(false)
+  })
+
+  it('keeps a page element that was already inert inert after the dialog closes', async () => {
+    const already = document.createElement('aside')
+    already.setAttribute('inert', '')
+    document.body.appendChild(already)
+    await setSheets([sheet('a')])
+    await setSheets([])
+    expect(already.hasAttribute('inert')).toBe(true)
+  })
+
+  it('stops watching the page once the dialog closes', async () => {
+    await setSheets([sheet('a')])
+    await setSheets([])
+    const late = document.createElement('aside')
+    await act(async () => { document.body.appendChild(late) })
+    expect(late.hasAttribute('inert')).toBe(false)
+  })
+
+  it('shuts a page element added behind an open dialog and frees it on close', async () => {
+    await act(async () => { root.render(h(React.Fragment, null, h('main', { id: 'page' }), h(Modals))) })
+    await setSheets([sheet('a')])
+    const late = document.createElement('aside')
+    await act(async () => { document.body.appendChild(late) })
+    expect(late.hasAttribute('inert')).toBe(true)
+    await setSheets([])
+    expect(late.hasAttribute('inert')).toBe(false)
+  })
+})
+
+describe('createModalsHost', () => {
+  beforeEach(() => { useUI.setState({ sheets: [] }) })
+
+  it('tells subscribers about sheet changes only', async () => {
+    const host = createModalsHost()
+    const seen = []
+    const off = host.sheets.subscribe(s => seen.push(s.map(x => x.id)))
+    await act(async () => { useUI.setState({ sheets: [sheet('a')] }) })
+    expect(seen).toEqual([['a']])
+    await act(async () => { useUI.setState({ toasts: [] }) })
+    expect(seen).toEqual([['a']])
+    off()
+    await act(async () => { useUI.setState({ sheets: [] }) })
+    expect(seen).toEqual([['a']])
+  })
+
+  it('reads and closes sheets through the store', async () => {
+    const host = createModalsHost()
+    useUI.setState({ sheets: [sheet('a'), sheet('b')] })
+    expect(host.sheets.getSheets().map(s => s.id)).toEqual(['a', 'b'])
+    host.sheets.closeSheet('b')
+    expect(ids()).toEqual(['a'])
+  })
+})

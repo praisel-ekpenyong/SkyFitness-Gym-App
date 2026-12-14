@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
+import { playTimerWarning } from '../platform/sound.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
@@ -75,6 +76,24 @@ describe('manual rest control', () => {
     expect(timerBarText()).toMatch(/^1:30/)
     act(() => vi.advanceTimersByTime(3000))
     expect(timerBarText()).toMatch(/^1:27/)
+  })
+
+  it('warns at the end of a manual rest only when sound is on', () => {
+    view = renderWorkoutApp([entry('1001')])
+    act(() => { useStore.getState().update(S => { S.restSec = 5; S.sound = true }) })
+    playTimerWarning.mockClear()
+    click(restControl())
+    act(() => vi.advanceTimersByTime(2000))
+    expect(playTimerWarning).toHaveBeenCalledWith(true)
+  })
+
+  it('stays silent at the end of a manual rest when sound is off', () => {
+    view = renderWorkoutApp([entry('1001')])
+    act(() => { useStore.getState().update(S => { S.restSec = 5; S.sound = false }) })
+    playTimerWarning.mockClear()
+    click(restControl())
+    act(() => vi.advanceTimersByTime(2000))
+    expect(playTimerWarning).toHaveBeenCalledWith(false)
   })
 
   it('sits once, with the first exercise’s tools, in a superset too', () => {

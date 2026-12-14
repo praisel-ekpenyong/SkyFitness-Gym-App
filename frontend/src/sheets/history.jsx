@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { fmtNum, fmtSigned, fmtVol, fmtDur, durPart } from '../lib/format.js'
+import { fmtNum, fmtVol, fmtDur, durPart } from '../lib/format.js'
 import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
 import { readSet } from '../lib/units.js'
@@ -14,8 +14,9 @@ import { workoutSummary, summarizeWorkouts } from '../lib/workout-summary.js'
 import { rangeReading, streakReading } from '../lib/schedule.js'
 import { DAY_CLASS } from '../components/day-status.js'
 import { monthRecap } from '../lib/recap.js'
+import { recapDelta } from '../lib/recap-delta.js'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.js'
-import { glyphOf } from '../lib/glyphs.js'
+import { glyphOf, GLYPH_LABELS } from '../lib/glyphs.js'
 import { Thumb } from '../components/Media.jsx'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
@@ -203,6 +204,8 @@ export function Calendar({ start, close }) {
 }
 export const calendarSheet = start => useUI.getState().openSheet(close => <Calendar start={start} close={close} />)
 
+const DELTA_COLORS = { ahead: 'var(--acc-text)', behind: 'var(--red-text)', level: 'var(--label-2)' }
+
 export function RecapSheet({ start, close }) {
   const st = useStore(s => s.S)
   const catalogue = useCatalogue()
@@ -218,21 +221,8 @@ export function RecapSheet({ start, close }) {
   const viewedEmpty = rec.workouts === 0
 
   const deltaBadge = (key) => {
-    if (isCurrent) return null
-    const v = rec.deltas?.[key]
-    if (v == null) return null
-    const prevVal = rec.prev?.[key]
-    const isAbs = prevVal === 0 || prevVal == null
-    let label = ''
-    if (isAbs) {
-      if (key === 'vol') label = fmtSigned(v, n => fmtVol(n, st.unit))
-      else if (key === 'durationMs') label = v ? fmtSigned(v, fmtDur) : '—'
-      else label = fmtSigned(v)
-    } else {
-      label = fmtSigned(Math.round(v), n => fmtNum(n) + '%')
-    }
-    const color = v > 0 ? 'var(--acc-text)' : v < 0 ? 'var(--red-text)' : 'var(--label-2)'
-    return <span className="delta-pill" style={{ color }}>{label}</span>
+    const delta = recapDelta(rec, key, st.unit, isCurrent)
+    return delta ? <span className="delta-pill" style={{ color: DELTA_COLORS[delta.tone] }}>{delta.label}</span> : null
   }
 
   const MetricRow = ({ label, value, deltaKey }) => (
@@ -318,7 +308,7 @@ export function WorkoutRow({ w, onClick }) {
       onClick={onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (onClick) onClick() } }}
     >
-      <span className="lrow-i"><Icon name={glyph} /></span>
+      <span className="lrow-i"><Icon name={glyph} aria-label={t(GLYPH_LABELS[glyph] || glyph)} aria-hidden={false} /></span>
       <div className="grow">
         <div className="tt">{w.name}</div>
         <div className="ss">
