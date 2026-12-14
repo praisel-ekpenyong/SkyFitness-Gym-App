@@ -56,9 +56,9 @@ export const MIN_TIME_SEC = 5
 
 /** @typedef {{ workouts: StreamWorkout[], latest: StreamWorkout | null }} Stream */
 
-/** @typedef {StreamWorkout & { workout: Workout, routineId: string | null, routineName: string | null, otherRoutine: boolean }} PreviousWorkout */
+/** @typedef {StreamWorkout & { workout: Workout, routineId: string | null, routineName: string | null, otherRoutine: boolean, inStream: boolean }} PreviousWorkout */
 
-/** @typedef {{ workout: Workout, stream: StreamWorkout }} PreviousCandidate */
+/** @typedef {{ workout: Workout, stream: StreamWorkout, inStream: boolean }} PreviousCandidate */
 
 /** @typedef {{ prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }} Prescribed */
 
@@ -216,6 +216,18 @@ function inStream(reading, cfg, mode, catalogue) {
   const haveSets = positive(target.sets)
   if (wantSets != null && haveSets != null && haveSets !== wantSets) return false
   return true
+}
+
+/**
+ * @param {Partial<Target>} cfg
+ * @param {Partial<Target> | null | undefined} target
+ * @param {Catalogue} catalogue
+ * @returns {boolean}
+ */
+export function targetInStream(cfg, target, catalogue) {
+  if (!target) return false
+  const mode = plannedMode(cfg, catalogue)
+  return inStream({ mode: plannedMode({ ...target, id: target.id ?? cfg.id }, catalogue), target }, cfg, mode, catalogue)
 }
 
 /**
@@ -491,7 +503,7 @@ function streamCandidate(S, target, slot, unit, catalogue) {
     if (!entry || !workSets(entry).length) continue
     if (best && compareWorkouts(workout, best.workout) < 0) continue
     const reading = readingOf(entry, workout, target, unit, catalogue)
-    best = { workout, stream: streamWorkoutOf(workout, entry, reading, unit) }
+    best = { workout, stream: streamWorkoutOf(workout, entry, reading, unit), inStream: true }
   }
   return best
 }
@@ -516,7 +528,7 @@ function fallbackCandidate(S, target, routineId, slot, unit, catalogue, ownEntry
     const entries = ownEntryOnly ? picked.filter(hasWorkSet).slice(0, 1) : picked
     const read = workoutFromEntries(workout, entries, target, unit, catalogue)
     if (read && (!best || compareWorkouts(workout, best.workout) >= 0)) {
-      best = { workout, stream: read }
+      best = { workout, stream: read, inStream: false }
     }
   }
   return best
@@ -552,7 +564,7 @@ function withRoutine(S, candidate, routineId) {
     : fromRoutine
       ? ((S.routines || []).find(r => r.id === fromRoutine)?.name || workout.name || t('another routine'))
       : t('Freestyle')
-  return { ...candidate.stream, workout, routineId: fromRoutine, routineName, otherRoutine }
+  return { ...candidate.stream, workout, routineId: fromRoutine, routineName, otherRoutine, inStream: candidate.inStream }
 }
 
 /**
