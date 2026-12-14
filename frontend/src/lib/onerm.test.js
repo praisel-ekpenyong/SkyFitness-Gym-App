@@ -66,6 +66,12 @@ describe('estimate1RM', () => {
     expect(estimate1RM(220.462, 5, 'epley', 'lb', 'kg')).toBe(116.7)
     expect(estimate1RM(100, 5, 'epley', 'kg', 'kg')).toBe(116.7)
   })
+
+  it('does not convert when only one of the set unit or the target unit is given', () => {
+    expect(estimate1RM(100, 1, 'epley', 'lb')).toBe(100)
+    expect(estimate1RM(100, 1, 'epley', null, 'lb')).toBe(100)
+    expect(estimate1RM(100, 5, 'epley', 'lb')).toBe(116.7)
+  })
 })
 
 describe('cappedEpley1RM', () => {
