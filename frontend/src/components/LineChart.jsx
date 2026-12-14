@@ -42,8 +42,8 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--d
   const pts = single ? [points[0], points[0]] : points
   const { ymin, ymax } = chartDomain(pts.map(p => p.y), goal)
   const { t0, t1 } = chartTimeRange(pts)
-  const X = chartScaleX(t0, t1, W, P.l, P.r)
-  const Y = chartScaleY(ymin, ymax, H, P.t, P.b, invert)
+  const X = chartScaleX({ t0, t1, width: W, padL: P.l, padR: P.r })
+  const Y = chartScaleY({ ymin, ymax, height: H, padT: P.t, padB: P.b, invert })
 
   const grid = []
   if (axes) {
