@@ -55,9 +55,8 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--d
       </g>)
     }
     thinXTicks(xTicks(t0, t1, single), W).forEach((tk, i) => {
-      const dd = new Date(tk.t)
-      const txt = tk.month != null ? t(MONTHS[tk.month]) : t('{0} {1}', dd.getDate(), t(MONTHS[dd.getMonth()]))
-      grid.push(<text key={'x' + i} x={X(tk.t)} y={H - 6} textAnchor={tk.anchor || 'middle'} fill="var(--label-3)">{txt}</text>)
+      const txt = tk.day != null ? t('{0} {1}', tk.day, t(MONTHS[tk.month])) : t(MONTHS[tk.month])
+      grid.push(<text key={'x' + i} x={X(tk.t)} y={H - 6} textAnchor={tk.anchor} fill="var(--label-3)">{txt}</text>)
     })
   }
 

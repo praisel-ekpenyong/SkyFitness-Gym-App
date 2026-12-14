@@ -24,13 +24,13 @@ export default function Heatmap({ S, onDay }) {
   const thresholds = heatThresholds(agg)
   const weeks = heatGrid(new Date())
 
-  const months = weeks.map(week => <span key={week.days[0].key}>{week.month != null ? t(MONTHS[week.month]) : ''}</span>)
+  const months = weeks.map(week => <span key={week.key}>{week.month != null ? t(MONTHS[week.month]) : ''}</span>)
   const cols = weeks.map(week => {
     const cells = week.days.map(dayInfo => {
       const key = dayInfo.key
       const a = agg[key]
       const cls = 'hm-c l' + heatLevel(a, thresholds) + (dayInfo.today ? ' today' : '') + (dayInfo.future ? ' future' : '')
-      const dayLabel = a ? [key, t(a.n === 1 ? '{0} workout' : '{0} workouts', a.n), ...(a.min ? [t('{0} min', a.min)] : []), fmtVol(a.vol, S.unit)].join(' · ') : key
+      const dayLabel = a ? [key, t(a.workouts === 1 ? '{0} workout' : '{0} workouts', a.workouts), ...(a.minutes ? [t('{0} min', a.minutes)] : []), fmtVol(a.tonnage, S.unit)].join(' · ') : key
       return <div key={key} className={cls}
         role={a ? 'button' : undefined}
         tabIndex={a ? 0 : undefined}
@@ -39,7 +39,7 @@ export default function Heatmap({ S, onDay }) {
         onClick={a ? () => onDay(key) : undefined}
         onKeyDown={a ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(key) } } : undefined} />
     })
-    return <div key={week.days[0].key} className="hm-col">{cells}</div>
+    return <div key={week.key} className="hm-col">{cells}</div>
   })
 
   return <>

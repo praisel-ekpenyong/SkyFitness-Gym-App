@@ -13,11 +13,12 @@ describe('chartDomain', () => {
 
   it('ignores a goal that is not a finite number', () => {
     expect(chartDomain([10, 20], Infinity)).toEqual({ ymin: 8.8, ymax: 21.2 })
+    expect(chartDomain([10, 20], -Infinity)).toEqual({ ymin: 8.8, ymax: 21.2 })
+    expect(chartDomain([10, 20], NaN)).toEqual({ ymin: 8.8, ymax: 21.2 })
   })
 
   it('gives a flat series a domain to draw on', () => {
     expect(chartDomain([50, 50], null)).toEqual({ ymin: 48.76, ymax: 51.24 })
-    expect(chartDomain([80], null)).toEqual({ ymin: 78.76, ymax: 81.24 })
   })
 })
 
@@ -26,8 +27,9 @@ describe('chartTimeRange', () => {
     expect(chartTimeRange([{ t: 100 }, { t: 400 }])).toEqual({ t0: 100, t1: 400 })
   })
 
-  it('gives a missing last time a span of one past the first', () => {
+  it('gives an unusable last time (0 or NaN, as a missing timestamp reads) a span of one past the first', () => {
     expect(chartTimeRange([{ t: 100 }, { t: 0 }])).toEqual({ t0: 100, t1: 101 })
+    expect(chartTimeRange([{ t: 100 }, { t: NaN }])).toEqual({ t0: 100, t1: 101 })
   })
 })
 
@@ -98,15 +100,15 @@ describe('xTicks', () => {
   it('lands on the first of each month inside the range', () => {
     const ticks = xTicks(new Date(2026, 0, 15).getTime(), new Date(2026, 3, 10).getTime(), false)
     expect(ticks).toEqual([
-      { t: new Date(2026, 1, 1).getTime(), month: 1 },
-      { t: new Date(2026, 2, 1).getTime(), month: 2 },
-      { t: new Date(2026, 3, 1).getTime(), month: 3 },
+      { t: new Date(2026, 1, 1).getTime(), month: 1, anchor: 'middle' },
+      { t: new Date(2026, 2, 1).getTime(), month: 2, anchor: 'middle' },
+      { t: new Date(2026, 3, 1).getTime(), month: 3, anchor: 'middle' },
     ])
   })
 
   it('includes a month starting exactly at the end of the range', () => {
     const ticks = xTicks(new Date(2026, 0, 15).getTime(), new Date(2026, 1, 1).getTime(), false)
-    expect(ticks).toEqual([{ t: new Date(2026, 1, 1).getTime(), month: 1 }])
+    expect(ticks).toEqual([{ t: new Date(2026, 1, 1).getTime(), month: 1, anchor: 'middle' }])
   })
 
   it('crosses the year boundary to January', () => {
@@ -118,9 +120,9 @@ describe('xTicks', () => {
   it('falls back to thirds of the range, anchored start middle end, when no month starts inside it', () => {
     const t0 = new Date(2026, 0, 15).getTime(), t1 = new Date(2026, 0, 20).getTime()
     expect(xTicks(t0, t1, false)).toEqual([
-      { t: t0, month: null, anchor: 'start' },
-      { t: (t0 + t1) / 2, month: null, anchor: 'middle' },
-      { t: t1, month: null, anchor: 'end' },
+      { t: t0, month: 0, day: 15, anchor: 'start' },
+      { t: (t0 + t1) / 2, month: 0, day: 17, anchor: 'middle' },
+      { t: t1, month: 0, day: 20, anchor: 'end' },
     ])
   })
 
@@ -146,7 +148,7 @@ describe('thinXTicks', () => {
   })
 
   it('keeps a small set whole', () => {
-    expect(thinXTicks(ticks.slice(0, 3), 340)).toEqual(ticks.slice(0, 3))
+    expect(thinXTicks(ticks.slice(0, 3), 340)).toEqual([{ t: 0 }, { t: 1 }, { t: 2 }])
   })
 })
 

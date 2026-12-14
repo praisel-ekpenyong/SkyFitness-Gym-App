@@ -65,16 +65,18 @@ export function yTickValues(ymin, ymax) {
  * @param {number} t0
  * @param {number} t1
  * @param {boolean} single
- * @returns {Array<{ t: number, month: number | null, anchor?: string }>}
+ * @returns {Array<{ t: number, month: number, day?: number, anchor: 'start' | 'middle' | 'end' }>}
  */
 export function xTicks(t0, t1, single) {
   const d0 = new Date(t0), d1 = new Date(t1)
+  /** @type {Array<{ t: number, month: number, day?: number, anchor: 'start' | 'middle' | 'end' }>} */
   const ticks = []
   let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1)
-  while (m <= d1) { ticks.push({ t: +m, month: m.getMonth() }); m = new Date(m.getFullYear(), m.getMonth() + 1, 1) }
+  while (m <= d1) { ticks.push({ t: +m, month: m.getMonth(), anchor: 'middle' }); m = new Date(m.getFullYear(), m.getMonth() + 1, 1) }
   if (ticks.length === 0 && !single) {
     for (let i = 0; i <= 2; i++) {
-      ticks.push({ t: t0 + (t1 - t0) * i / 2, month: null, anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle' })
+      const tv = t0 + (t1 - t0) * i / 2, dd = new Date(tv)
+      ticks.push({ t: tv, month: dd.getMonth(), day: dd.getDate(), anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle' })
     }
   }
   return ticks

@@ -12,14 +12,14 @@ describe('dailyActivity', () => {
       workout('2026-01-06', 0, 45 * 60000, [set(20, 10)]),
     ] }
     expect(dailyActivity(S)).toEqual({
-      '2026-01-05': { n: 2, vol: 700, min: 120 },
-      '2026-01-06': { n: 1, vol: 200, min: 45 },
+      '2026-01-05': { workouts: 2, tonnage: 700, minutes: 120 },
+      '2026-01-06': { workouts: 1, tonnage: 200, minutes: 45 },
     })
   })
 
   it('rounds a part minute away', () => {
     const S = { unit: 'kg', workouts: [workout('2026-01-05', 0, 89 * 60000 + 40000, [set(10, 1)])] }
-    expect(dailyActivity(S)['2026-01-05'].min).toBe(90)
+    expect(dailyActivity(S)['2026-01-05'].minutes).toBe(90)
   })
 
   it('reads a Profile with no workouts as no activity', () => {
@@ -29,30 +29,30 @@ describe('dailyActivity', () => {
 })
 
 describe('heatThresholds', () => {
-  const agg = Object.fromEntries([50, 10, 80, 30, 70, 20, 60, 40].map((min, i) => [`2026-01-0${i + 1}`, { n: 1, vol: 0, min }]))
+  const agg = Object.fromEntries([50, 10, 80, 30, 70, 20, 60, 40].map((min, i) => [`2026-01-0${i + 1}`, { workouts: 1, tonnage: 0, minutes: min }]))
 
   it('takes the quartiles of days with activity', () => {
     expect(heatThresholds(agg)).toEqual({ t1: 30, t2: 50, t3: 70 })
   })
 
   it('puts every threshold on the only active day when there is one', () => {
-    expect(heatThresholds({ '2026-01-05': { n: 1, vol: 0, min: 60 } })).toEqual({ t1: 60, t2: 60, t3: 60 })
+    expect(heatThresholds({ '2026-01-05': { workouts: 1, tonnage: 0, minutes: 60 } })).toEqual({ t1: 60, t2: 60, t3: 60 })
   })
 
   it('reads no thresholds when no day has minutes', () => {
     expect(heatThresholds({})).toEqual({ t1: 0, t2: 0, t3: 0 })
-    expect(heatThresholds({ '2026-01-05': { n: 1, vol: 0, min: 0 } })).toEqual({ t1: 0, t2: 0, t3: 0 })
+    expect(heatThresholds({ '2026-01-05': { workouts: 1, tonnage: 0, minutes: 0 } })).toEqual({ t1: 0, t2: 0, t3: 0 })
   })
 
   it('ignores days with no minutes when picking the quartiles', () => {
-    const withRest = { ...agg, '2025-12-31': { n: 1, vol: 0, min: 0 } }
+    const withRest = { ...agg, '2025-12-31': { workouts: 1, tonnage: 0, minutes: 0 } }
     expect(heatThresholds(withRest)).toEqual({ t1: 30, t2: 50, t3: 70 })
   })
 })
 
 describe('heatLevel', () => {
   const thresholds = { t1: 30, t2: 50, t3: 70 }
-  const day = min => ({ n: 1, vol: 0, min })
+  const day = min => ({ workouts: 1, tonnage: 0, minutes: min })
 
   it('shades by which quartile the minutes reach, boundaries inclusive', () => {
     expect(heatLevel(day(29), thresholds)).toBe(1)
@@ -77,6 +77,8 @@ describe('heatGrid', () => {
 
   it('runs 53 Monday-first weeks ending with the current week', () => {
     expect(weeks).toHaveLength(53)
+    expect(weeks[0].key).toBe('2025-01-13')
+    expect(weeks[52].key).toBe('2026-01-12')
     expect(days).toHaveLength(371)
     expect(days[0].key).toBe('2025-01-13')
     expect(weeks[52].days.map(d => d.key)).toEqual([
