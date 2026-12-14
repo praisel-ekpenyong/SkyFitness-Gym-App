@@ -55,11 +55,9 @@ export function exerciseContext(ex) {
 }
 
 /**
- * Checks whether a single token matches an exercise across any of its attributes.
- *
- * @param {string} token - Query token to match.
- * @param {SearchableExercise} ex - Exercise object.
- * @param {ExerciseSearchContext | null} ctx - exerciseContext(ex), computed once per exercise.
+ * @param {string} token
+ * @param {SearchableExercise} ex
+ * @param {ExerciseSearchContext | null} ctx
  * @returns {boolean}
  */
 export function tokenMatchesExercise(token, ex, ctx) {
