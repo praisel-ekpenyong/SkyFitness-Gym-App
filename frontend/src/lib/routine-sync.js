@@ -118,24 +118,24 @@ export function detectStructuralChanges(routineExercises, workoutEntries) {
 
 /**
  * @param {Target[]} routineExercises
- * @param {Target[]} syncedExercises
+ * @param {Target[]} projectedExercises
  * @param {Array<{ from: string, to: string }>} replacements
  * @returns {SyncChange[]}
  */
 export function detectSupersetChanges(
   routineExercises,
-  syncedExercises,
+  projectedExercises,
   replacements
 ) {
   const repMap = new Map(replacements.map(r => [r.from, r.to]))
   const routineGroups = supersetGroups(routineExercises).filter(g => g.length >= 2)
-  const workoutGroups = supersetGroups(syncedExercises).filter(g => g.length >= 2)
+  const workoutGroups = supersetGroups(projectedExercises).filter(g => g.length >= 2)
 
   const routineSupersets = routineGroups.map(g => g.map(idx => {
     const origId = routineExercises[idx].id ?? ''
     return repMap.get(origId) || origId
   }))
-  const workoutSupersets = workoutGroups.map(g => g.map(idx => syncedExercises[idx].id ?? ''))
+  const workoutSupersets = workoutGroups.map(g => g.map(idx => projectedExercises[idx].id ?? ''))
 
   /** @param {string[]} ids */
   const keyOf = ids => ids.join('+')
@@ -184,9 +184,41 @@ function matchedRoutineEntries(routineExercises, workoutEntries) {
 }
 
 /**
+ * @param {Entry} entry
+ * @returns {Target}
+ */
+function projectWorkoutEntry(entry) {
+  const target = entry.target || {}
+  const doneCount = doneWorkSets(entry).length
+  const sets = doneCount > 0 ? doneCount : (target.sets || 3)
+
+  /** @type {Target} */
+  const projected = {
+    ...target,
+    id: entry.id,
+    sets,
+  }
+
+  if (entry.group) {
+    projected.group = entry.group
+  } else {
+    delete projected.group
+  }
+
+  const note = cleanNote(entry.notes)
+  if (note) {
+    projected.notes = note
+  } else {
+    delete projected.notes
+  }
+
+  return projected
+}
+
+/**
  * @param {Routine | null | undefined} routine
  * @param {ActiveWorkout | Workout | null | undefined} activeWorkout
- * @returns {{ hasDiff: boolean, changes: SyncChange[], syncedEx: Target[] }}
+ * @returns {{ hasDiff: boolean, changes: SyncChange[] }}
  */
 export function diffRoutineWithWorkout(routine, activeWorkout) {
   if (
@@ -199,7 +231,6 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
     return {
       hasDiff: false,
       changes: [],
-      syncedEx: routine && Array.isArray(routine.ex) ? [...routine.ex] : [],
     }
   }
 
@@ -207,39 +238,12 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
     return {
       hasDiff: false,
       changes: [],
-      syncedEx: [...routine.ex],
     }
   }
 
-  const syncedEx = activeWorkout.entries.map(entry => {
-    const target = entry.target || {}
-    const doneCount = doneWorkSets(entry).length
-    const sets = doneCount > 0 ? doneCount : (target.sets || 3)
+  const projected = activeWorkout.entries.map(projectWorkoutEntry)
 
-    /** @type {Target} */
-    const projected = {
-      ...target,
-      id: entry.id,
-      sets,
-    }
-
-    if (entry.group) {
-      projected.group = entry.group
-    } else {
-      delete projected.group
-    }
-
-    const note = cleanNote(entry.notes)
-    if (note) {
-      projected.notes = note
-    } else {
-      delete projected.notes
-    }
-
-    return projected
-  })
-
-  cleanupSg(syncedEx)
+  cleanupSg(projected)
 
   const routineExercises = routine.ex
   const workoutEntries = activeWorkout.entries
@@ -251,7 +255,7 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
 
   const supersetChanges = detectSupersetChanges(
     routineExercises,
-    syncedEx,
+    projected,
     replacements
   )
 
@@ -289,23 +293,91 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
   return {
     hasDiff,
     changes,
-    syncedEx,
   }
 }
 
 /**
  * @param {Profile} S
- * @param {string} routineId
- * @param {Target[]} syncedEx
+ * @param {string} workoutId
  * @returns {boolean}
  */
-export function syncRoutineFromWorkout(S, routineId, syncedEx) {
-  if (!S || !Array.isArray(S.routines) || !routineId || !Array.isArray(syncedEx)) {
+export function syncRoutineFromWorkout(S, workoutId) {
+  if (!S || !Array.isArray(S.routines) || !Array.isArray(S.workouts) || !workoutId) {
     return false
   }
-  const routine = S.routines.find(r => r && r.id === routineId)
-  if (!routine) return false
+  const workout = S.workouts.find(w => w && w.id === workoutId)
+  if (!workout?.routineId || !Array.isArray(workout.entries)) return false
+  const routine = S.routines.find(r => r && r.id === workout.routineId)
+  if (!routine || !Array.isArray(routine.ex)) return false
 
-  routine.ex = syncedEx.map(e => ({ ...e, rowId: typeof e.rowId === 'string' && e.rowId ? e.rowId : uid() }))
+  const entries = workout.entries
+  const routineEx = routine.ex
+  const projected = entries.map(projectWorkoutEntry)
+
+  const matchedByRoutine = new Map()
+  const usedRoutine = new Set()
+  entries.forEach((entry, wIdx) => {
+    const inPlace =
+      routineEx.length === entries.length &&
+      routineEx[wIdx]?.id === entry.id &&
+      !usedRoutine.has(wIdx)
+    const rIdx = inPlace
+      ? wIdx
+      : routineEx.findIndex((e, i) => e?.id === entry.id && !usedRoutine.has(i))
+    if (rIdx === -1) return
+    usedRoutine.add(rIdx)
+    matchedByRoutine.set(rIdx, wIdx)
+  })
+
+  const matchedWorkout = new Set(matchedByRoutine.values())
+
+  const working = routineEx.map((row, rIdx) => {
+    const wIdx = matchedByRoutine.get(rIdx)
+    if (wIdx === undefined) {
+      return { row: { ...row }, wIdx: null }
+    }
+    const entry = entries[wIdx]
+    const merged = { ...row }
+    const doneCount = doneWorkSets(entry).length
+    if (doneCount > 0) merged.sets = doneCount
+    const workoutNote = cleanNote(entry.notes)
+    if (workoutNote) merged.notes = workoutNote
+    else delete merged.notes
+    if (entry.group) merged.group = entry.group
+    else delete merged.group
+    return { row: merged, wIdx }
+  })
+
+  const placed = new Set(matchedWorkout)
+  entries.forEach((entry, wIdx) => {
+    if (placed.has(wIdx)) return
+    const item = { row: { ...projected[wIdx] }, wIdx }
+    let anchor = -1
+    for (let prev = wIdx - 1; prev >= 0; prev--) {
+      const at = working.findIndex(other => other.wIdx === prev)
+      if (at !== -1) { anchor = at; break }
+    }
+    if (anchor !== -1) {
+      working.splice(anchor + 1, 0, item)
+    } else {
+      let before = -1
+      for (let next = wIdx + 1; next < entries.length; next++) {
+        const at = working.findIndex(other => other.wIdx === next)
+        if (at !== -1) { before = at; break }
+      }
+      if (before !== -1) working.splice(before, 0, item)
+      else working.push(item)
+    }
+    placed.add(wIdx)
+  })
+
+  const trained = working.filter(item => item.wIdx !== null).toSorted((a, b) => a.wIdx - b.wIdx)
+  let slot = 0
+  const ex = working.map(item => item.wIdx === null ? item.row : trained[slot++].row)
+  for (const row of ex) {
+    if (typeof row.rowId !== 'string' || !row.rowId) row.rowId = uid()
+  }
+  cleanupSg(ex)
+  routine.ex = ex
   return true
 }

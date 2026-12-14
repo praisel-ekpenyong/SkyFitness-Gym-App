@@ -122,9 +122,6 @@
   "src/lib/recovery.js": {
     "unicorn/no-array-sort": 1
   },
-  "src/lib/routine-sync.js": {
-    "eslint/complexity": 1
-  },
   "src/lib/stats-selectors.js": {
     "eslint/complexity": 3,
     "unicorn/no-array-reverse": 2,
