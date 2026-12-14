@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { ACCENT_HEX } from './components/accent-colors.js'
 import { colourOf, contrast, hexOf, hueGap, okHue, readTokens } from './test/design-css.js'
 
 const tokens = readTokens()
@@ -8,6 +7,7 @@ const SURFACES = ['--bg', '--bg-el', '--surface', '--surface-2', '--surface-3']
 const INKS = ['--label', '--label-2', '--label-3']
 const STATUS = ['--red', '--orange', '--yellow']
 const ACCENT_KEYS = Object.keys(tokens.accents)
+const EXPECTED_ACCENTS = { lime: '#a3e635', sky: '#5cb8ff', violet: '#b79cff', pink: '#ff6fa3', teal: '#3dd6c4' }
 const TEXT = 4.5
 
 const colour = (theme, name, accent = 'lime') => colourOf(`var(${name})`, tokens.vars(theme, accent))
@@ -26,13 +26,10 @@ function pairFailures(theme, fgs, bgs, min, rule, accent) {
 }
 
 describe('G1 colour tokens (styles/tokens.css)', () => {
-  it('declares the five accents of D1 and nothing else, matching ACCENT_HEX in components/accent-colors.js', () => {
-    expect([...ACCENT_KEYS].sort(), 'Accents: lime, sky, violet, pink, teal. Gold, red and orange read as status colours (DESIGN.md › Tokens › Accent).')
-      .toEqual(['lime', 'pink', 'sky', 'teal', 'violet'])
-    for (const k of ACCENT_KEYS) {
-      expect(tokens.accents[k].toLowerCase(), `tokens.css data-accent="${k}" and ACCENT_HEX.${k} must be the same colour (the Settings swatch draws ACCENT_HEX)`)
-        .toBe(ACCENT_HEX[k].toLowerCase())
-    }
+  it('declares exactly the five accents of D1 and nothing else, pinning their values in tokens.css', () => {
+    const got = Object.fromEntries(Object.entries(tokens.accents).map(([k, v]) => [k, v.toLowerCase()]))
+    expect(got, 'Accents: lime, sky, violet, pink, teal. Gold, red and orange read as status colours (DESIGN.md › Tokens › Accent). tokens.css [data-accent] rules are the sole definition of each accent colour: the Settings swatches paint that same --acc through their own data-accent. These pinned hex values are the test oracle.')
+      .toEqual(EXPECTED_ACCENTS)
   })
 
   for (const theme of THEMES) {
