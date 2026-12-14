@@ -343,6 +343,7 @@ describe('Superset replacement flow', () => {
     click(footerReplaceButton())
 
     expect(useUI.getState().sheets.length).toBeGreaterThan(0)
+    expect(view.container.textContent).toContain('Replace exercise')
     expect(view.container.textContent).toContain('Which exercise in this superset do you want to replace?')
 
     const items = [...view.container.querySelectorAll('.list .item')]
