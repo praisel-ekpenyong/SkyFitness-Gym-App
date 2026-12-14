@@ -82,6 +82,18 @@ describe('History view', () => {
     expect(screen().getByText('/stats')).toBeTruthy()
   })
 
+  it('updates the list when workouts arrive while the screen is open', async () => {
+    await renderHistory([])
+    expect(screen().getByText('No workouts yet.')).toBeTruthy()
+
+    await act(async () => {
+      useStore.getState().replaceState({ ...JSON.parse(JSON.stringify(DEF)), workouts: [workout('w-late', 'Late Day', '2026-03-02')] })
+    })
+    expect(screen().getByText('1 workout')).toBeTruthy()
+    expect(screen().getByRole('button', { name: /Late Day,/ })).toBeTruthy()
+    expect(screen().queryByText('No workouts yet.')).toBeNull()
+  })
+
   it('opens the tapped workout\'s detail sheet', async () => {
     await renderHistory([
       workout('w-old', 'Old Day', '2026-02-01'),
