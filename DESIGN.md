@@ -125,8 +125,12 @@ clock is the largest size there is. Labels are sentence case and untracked.
   included, in both themes (G1). `--label-4` is for marks only, never words. `--ink` / `--on-ink`
   are the inverted primary.
 - **Accent:** `--acc` (fill, per profile via `data-accent`, default lime `#a3e635`, the app icon's
-  own colour), `--acc-text` (accent as words), `--data` (accent as chart ink). Five accents: lime,
-  sky, violet, pink, teal (G1 checks them against `ACCENTS` in `lib/format.js`). Gold, red and
+  own colour), `--acc-text` (accent as words), `--data` (accent as chart ink). The token layer
+  (`styles/tokens.css`) is the sole definition of the five accent colours: a bare
+  `[data-accent="<key>"]` rule sets `--acc` for the document root and for each Settings swatch,
+  which carries its own `data-accent` and paints from `.swatch { background: var(--acc) }` — one
+  edit to a token changes the painted accent and its swatch together. Five accents: lime, sky,
+  violet, pink, teal (G1 pins their exact values). Gold, red and
   orange are retired because they read as a Record, a deletion and a running workout; a stored
   profile on one of them reads as lime, and the stored value is left as it was. Every accent
   carries a black `--on-acc` label at 4.5:1 and stays at least 20° of hue from `--red`, `--orange`

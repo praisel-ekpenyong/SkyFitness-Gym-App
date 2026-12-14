@@ -4,7 +4,6 @@ import { useStore, hasData } from '../store/useStore.js'
 import { DEF, prepareBackup, toStoredProfile } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { ACCENT_KEYS } from '../lib/format.js'
-import { ACCENT_HEX } from '../components/accent-colors.js'
 import { todayISO, localTZ } from '../lib/dates.js'
 import { effortOf } from '../lib/effort.js'
 import { switchUnit } from '../lib/units.js'
@@ -137,8 +136,8 @@ export default function Settings() {
           {ACCENT_KEYS.map(k => {
             const on = (S.accent || 'lime') === k
             return (
-              <button key={k} className={'swatch' + (on ? ' on' : '')}
-                style={{ background: ACCENT_HEX[k] }} onClick={() => update(s => { s.accent = k })}
+              <button key={k} className={'swatch' + (on ? ' on' : '')} data-accent={k}
+                onClick={() => update(s => { s.accent = k })}
                 role="radio" aria-checked={on}
                 aria-label={t('Accent {0}', k)} />
             )

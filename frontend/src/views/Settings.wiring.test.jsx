@@ -254,6 +254,19 @@ describe('Settings accent colour', () => {
     await act(async () => { radioOf(groupOf('Accent color'), 'Accent violet').click() })
     expect(useStore.getState().S.accent).toBe('violet')
   })
+
+  it('each swatch carries its own data-accent and no inline background', async () => {
+    setS(s => { s.accent = 'sky' })
+    await renderSettings()
+    const group = groupOf('Accent color')
+    const rendered = within(group).getAllByRole('radio').map(r => r.getAttribute('data-accent'))
+    expect([...rendered].sort(), 'the picker renders exactly the five accent swatches').toEqual(['lime', 'pink', 'sky', 'teal', 'violet'])
+    for (const k of ['lime', 'sky', 'violet', 'pink', 'teal']) {
+      const radio = radioOf(group, `Accent ${k}`)
+      expect(radio.getAttribute('data-accent'), `Accent ${k} swatch`).toBe(k)
+      expect(radio.getAttribute('style') ?? '', `Accent ${k} swatch must not paint its colour inline`).toBe('')
+    }
+  })
 })
 
 describe('Settings rest duration', () => {
