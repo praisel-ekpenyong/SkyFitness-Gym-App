@@ -536,6 +536,69 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(P.routines[0].ex[0].sets).toBe(4)
       expect(P.routines[0].ex[1]).toMatchObject({ sets: 2, reps: 10, weight: 50 })
     })
+
+    it('applies an in-session removal at Done while keeping an exercise added after the finish', () => {
+      const P = {
+        unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+        routines: [{ id: 'r-push', name: 'Push Day', ex: [
+          { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' },
+          { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
+        ] }],
+      }
+      act(P, { type: 'begin', routineId: 'r-push', bw: 80 })
+      act(P, { type: 'removeExercise', entry: 1 })
+      for (let i = 0; i < 3; i++) act(P, { type: 'toggle', entry: 0, set: i })
+      const { result } = act(P, { type: 'finish' })
+      expect(result.routineSync.changes).toContainEqual({ kind: 'removed', ids: ['0026'] })
+
+      actRoutine(P, { type: 'addExercise', routineId: 'r-push', exId: '0027', target: { sets: 2, reps: 12, weight: 15 } })
+      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id })
+      expect(res.ok).toBe(true)
+      expect(P.routines[0].ex.map(e => e.id)).toEqual(['0025', '0027'])
+      expect(P.routines[0].ex[1]).toMatchObject({ sets: 2, reps: 12, weight: 15 })
+    })
+
+    it('applies an in-session replacement at Done, drops the old row and keeps a post-finish addition', () => {
+      const P = {
+        unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+        routines: [{ id: 'r-push', name: 'Push Day', ex: [
+          { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' },
+          { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
+        ] }],
+      }
+      act(P, { type: 'begin', routineId: 'r-push', bw: 80 })
+      act(P, { type: 'replaceExercise', entry: 1, exId: '0028' })
+      for (let i = 0; i < 3; i++) act(P, { type: 'toggle', entry: 0, set: i })
+      for (let i = 0; i < P.active.entries[1].sets.length; i++) act(P, { type: 'toggle', entry: 1, set: i })
+      const { result } = act(P, { type: 'finish' })
+      expect(result.routineSync.changes).toContainEqual({ kind: 'replaced', ids: ['0026', '0028'] })
+
+      actRoutine(P, { type: 'addExercise', routineId: 'r-push', exId: '0027', target: { sets: 2, reps: 12, weight: 15 } })
+      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id })
+      expect(res.ok).toBe(true)
+      expect(P.routines[0].ex.map(e => e.id)).toEqual(['0025', '0028', '0027'])
+    })
+
+    it('keeps a skipped exercise that was never removed, alongside a post-finish addition', () => {
+      const P = {
+        unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+        routines: [{ id: 'r-push', name: 'Push Day', ex: [
+          { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' },
+          { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
+        ] }],
+      }
+      act(P, { type: 'begin', routineId: 'r-push', bw: 80 })
+      act(P, { type: 'addSet', entry: 0 })
+      for (let i = 0; i < 4; i++) act(P, { type: 'toggle', entry: 0, set: i })
+      const { result } = act(P, { type: 'finish' })
+
+      actRoutine(P, { type: 'addExercise', routineId: 'r-push', exId: '0027', target: { sets: 2, reps: 12, weight: 15 } })
+      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id })
+      expect(res.ok).toBe(true)
+      expect(P.routines[0].ex.map(e => e.id)).toEqual(['0025', '0026', '0027'])
+      expect(P.routines[0].ex[0].sets).toBe(4)
+      expect(P.routines[0].ex[1]).toMatchObject({ sets: 3, reps: 10, weight: 50 })
+    })
   })
 
   describe('actRoutine: replaceExercise (sheet update with same exercise id)', () => {

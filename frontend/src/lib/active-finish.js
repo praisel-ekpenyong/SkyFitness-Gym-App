@@ -3,7 +3,7 @@ import { isPerformed } from './set-row.js'
 import { loadRecords, e1rmRecords } from './training-log.js'
 import { catalogueOfProfile } from './catalogue.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
-import { diffRoutineWithWorkout } from './routine-sync.js'
+import { diffRoutineWithWorkout, removedRoutineRowIds } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { profileUnit } from './units.js'
@@ -65,9 +65,12 @@ export function completeActiveWorkout(S) {
   const A = S.active
   if (!A) return null
   let routineSync = null
+  /** @type {string[]} */
+  let removedIds = []
   if (A.routineId && Array.isArray(S.routines)) {
     const routine = S.routines.find(r => r.id === A.routineId)
     if (routine) {
+      removedIds = removedRoutineRowIds(routine.ex || [], A.entries || [])
       const diff = diffRoutineWithWorkout(routine, A)
       if (diff?.hasDiff) {
         routineSync = {
@@ -90,6 +93,7 @@ export function completeActiveWorkout(S) {
     },
     profile: S,
   })
+  if (removedIds.length) w.removedRoutineRowIds = removedIds
 
   const prs = loadRecords(S, w).map(r => r.id)
   const e1prs = e1rmRecords(S, w)

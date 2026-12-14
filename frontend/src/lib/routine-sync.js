@@ -297,6 +297,35 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
 }
 
 /**
+ * @param {Target[]} routineEx
+ * @param {Entry[]} entries
+ * @returns {string[]}
+ */
+export function removedRoutineRowIds(routineEx, entries) {
+  const matched = new Set()
+  entries.forEach((entry, wIdx) => {
+    const rowId = entry.target?.rowId
+    let idx = typeof rowId === 'string' && rowId
+      ? routineEx.findIndex((e, i) => e.rowId === rowId && e.id === entry.id && !matched.has(i))
+      : -1
+    if (idx === -1) {
+      const inPlace =
+        routineEx.length === entries.length &&
+        routineEx[wIdx]?.id === entry.id &&
+        !matched.has(wIdx)
+      idx = inPlace
+        ? wIdx
+        : routineEx.findIndex((e, i) => e.id === entry.id && !matched.has(i))
+    }
+    if (idx !== -1) matched.add(idx)
+  })
+  routineEx.forEach(row => {
+    if (typeof row.rowId !== 'string' || !row.rowId) row.rowId = uid()
+  })
+  return routineEx.filter((_, i) => !matched.has(i)).map(row => /** @type {string} */ (row.rowId))
+}
+
+/**
  * @param {Profile} S
  * @param {string} workoutId
  * @returns {boolean}
@@ -311,7 +340,13 @@ export function syncRoutineFromWorkout(S, workoutId) {
   if (!routine || !Array.isArray(routine.ex)) return false
 
   const entries = workout.entries
-  const routineEx = routine.ex
+  const removed = new Set(
+    (Array.isArray(workout.removedRoutineRowIds) ? workout.removedRoutineRowIds : [])
+      .filter(id => typeof id === 'string' && id),
+  )
+  const routineEx = removed.size
+    ? routine.ex.filter(row => !(typeof row.rowId === 'string' && removed.has(row.rowId)))
+    : routine.ex
   const projected = entries.map(projectWorkoutEntry)
 
   const matchedByRoutine = new Map()
