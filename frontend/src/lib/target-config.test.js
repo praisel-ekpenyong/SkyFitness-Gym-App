@@ -329,6 +329,42 @@ describe('buildSets', () => {
       .toEqual([{ weight: 60, r: 12, done: false }])
   })
 
+  it('seeds the working weight from the Previous session in another Routine at the slot target reps, not the same-Routine seed', () => {
+    const cfg = { id: LIFT, sets: 4, reps: 8, weight: 95, mode: 'reps' }
+    const rows = (w, r, n) => Array.from({ length: n }, () => ({ weight: w, r, done: true }))
+    const S = {
+      unit: 'kg',
+      workouts: [
+        { id: 'w-push', date: '2026-11-02', routineId: 'r1', unit: 'kg', entries: [{ id: LIFT, target: { sets: 4, reps: 8, weight: 95, mode: 'reps' }, sets: rows(95, 8, 4) }] },
+        { id: 'w-pull', date: '2026-11-04', routineId: 'other', unit: 'kg', entries: [{ id: LIFT, target: { sets: 4, reps: 8, weight: 60, mode: 'reps' }, sets: rows(60, 5, 4) }] },
+      ],
+    }
+    expect(buildSets(S, cfg, { routineId: 'r1', at: { entries: [cfg], index: 0 } }))
+      .toEqual(Array.from({ length: 4 }, () => ({ weight: 60, r: 8, done: false })))
+  })
+
+  it('seeds timed rows from the Previous session in another Routine when the slot has a stream there', () => {
+    const cfg = { id: LIFT, mode: 'time', sets: 2, sec: 45, weight: 5 }
+    const holds = (sec, weight) => [{ sec, weight, done: true }, { sec, weight, done: true }]
+    const S = {
+      unit: 'kg',
+      workouts: [
+        { id: 'w-push', date: '2026-11-02', routineId: 'r1', unit: 'kg', entries: [{ id: LIFT, target: { mode: 'time', sets: 2, sec: 45, weight: 10 }, sets: holds(30, 10) }] },
+        { id: 'w-pull', date: '2026-11-04', routineId: 'other', unit: 'kg', entries: [{ id: LIFT, target: { mode: 'time', sets: 2, sec: 45, weight: 20 }, sets: holds(70, 20) }] },
+      ],
+    }
+    expect(buildSets(S, cfg, { routineId: 'r1', at: { entries: [cfg], index: 0 } }))
+      .toEqual([{ sec: 70, weight: 20, done: false }, { sec: 70, weight: 20, done: false }])
+  })
+
+  it('keeps the lone-slot row merge for a slot with no stream entry, seeding from every Entry of the latest Workout', () => {
+    const cfg = { id: LIFT, sets: 6, reps: 5, weight: 100, mode: 'reps' }
+    const logged = (w, r) => ({ id: LIFT, target: { sets: 3, reps: r, weight: w, mode: 'reps' }, sets: Array.from({ length: 3 }, () => ({ weight: w, r, done: true })) })
+    const S = { unit: 'kg', workouts: [{ id: 'w1', date: '2026-01-01', routineId: 'r1', unit: 'kg', entries: [logged(50, 8), logged(30, 12)] }] }
+    expect(buildSets(S, cfg, { routineId: 'r1', at: { entries: [cfg], index: 0 } }).map(s => [s.weight, s.r]))
+      .toEqual([[50, 8], [50, 8], [50, 8], [30, 12], [30, 12], [30, 12]])
+  })
+
   it('carries the Routine\'s working weight onto a new timed stream but not the old duration', () => {
     const S = {
       exWeights: {},

@@ -1,7 +1,6 @@
 import { buildSets, defaultConfig, cleanNote } from './target-config.js'
 import { liveActive } from './session-progress.js'
 import { nextPrescription, applyPrescription } from './progression.js'
-import { prefillOf } from './progression-stream.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
 import { todayISO } from './dates.js'
@@ -28,7 +27,7 @@ function seedSets(S, cfg, routineId, prescription, at) {
   return buildSets(S, cfg, {
     routineId,
     seedWeightOnly: prescription.kind === 'first',
-    last: prefillOf(S, { target: cfg, routineId, at }),
+    at,
   })
 }
 
@@ -111,7 +110,7 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   const prescription = freestyle ? null : nextPrescription(S, full, routine, at)
   const baseSets = prescription
     ? seedSets(S, full, S?.active?.routineId, prescription, at)
-    : buildSets(S, full, { preferLast: true, last: prefillOf(S, { target: full, routineId: null, at }) })
+    : buildSets(S, full, { preferLast: true, at })
   const sets = (freestyle ? baseSets : applyPrescription(baseSets, prescription)).map(withSetId)
   /** @type {Partial<Target>} */
   const target = { ...targetCfg }
