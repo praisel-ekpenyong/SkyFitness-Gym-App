@@ -1,7 +1,7 @@
 import { isWarmupRow, doneWorkSets, loggedMode, metricRowsForEntry } from './set-row.js'
 import { resolveSetWeight, normalizeWeight, entryUnit, round1, setIn, targetIn, profileUnit } from './units.js'
 import { estimate1RM } from './onerm.js'
-import { workoutTimestamp } from './dates.js'
+import { workoutTimestamp, compareWorkouts } from './dates.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -14,7 +14,7 @@ import { workoutTimestamp } from './dates.js'
 
 /**
  * @typedef {{ workout: Workout, sets: SetRow[], target: Target | Partial<Target> | null, unit: Unit | null }} RawWorkoutSlot
- * @typedef {{ any: RawWorkoutSlot | null, byRoutine: Map<string, RawWorkoutSlot>, latest: Workout | null }} ExWorkoutSlots
+ * @typedef {{ any: RawWorkoutSlot | null, latest: Workout | null }} ExWorkoutSlots
  * @typedef {{ date: string, sets: SetRow[], target: Partial<Target> | null }} PublicWorkout
  * @typedef {{ load: number, loadSet: SetRow | null, est: number, estSet: { set: SetRow, weight: number } | null }} ExWorkoutSummary
  * @typedef {{ pos: number, date: string, start: number, load: number, est: number }} TimelinePoint
@@ -172,13 +172,7 @@ const startOf = workout => {
  * @param {Workout | null | undefined} b
  * @returns {boolean}
  */
-const isLater = (a, b) => {
-  if (!b) return true
-  const da = String(a.date ?? '')
-  const db = String(b.date ?? '')
-  if (da !== db) return da > db
-  return startOf(a) >= startOf(b)
-}
+const isLater = (a, b) => !b || compareWorkouts(a, b) >= 0
 
 /**
  * @param {Workout} workout
@@ -226,10 +220,9 @@ function workoutIndexFor(workouts) {
         const slot = slotOf(workout, entries)
         if (!slot) continue
         let slots = index.get(exId)
-        if (!slots) index.set(exId, slots = { any: null, byRoutine: new Map(), latest: null })
+        if (!slots) index.set(exId, slots = { any: null, latest: null })
         if (isLater(workout, slots.latest)) slots.latest = workout
         slots.any = keepLater(slots.any, slot)
-        if (workout.routineId != null) slots.byRoutine.set(workout.routineId, keepLater(slots.byRoutine.get(workout.routineId), slot))
       }
     }
   }
@@ -258,20 +251,6 @@ export function lastExerciseWorkout(S, exId) {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
   return publicWorkout(workoutIndexFor(workouts).get(exId)?.any, profileUnit(S))
-}
-
-/**
- * @param {Profile | null | undefined} S
- * @param {string | null | undefined} exId
- * @param {string | null | undefined} routineId
- * @returns {PublicWorkout | null}
- */
-export function lastExerciseWorkoutInRoutine(S, exId, routineId) {
-  const workouts = logOf(S)
-  if (!workouts || !exId) return null
-  const unit = profileUnit(S)
-  if (!routineId) return lastExerciseWorkout(S, exId)
-  return publicWorkout(workoutIndexFor(workouts).get(exId)?.byRoutine.get(routineId), unit)
 }
 
 /**
@@ -357,7 +336,7 @@ function summarize(workout, unit) {
  * @param {{ pos: number, date: string, start: number }} b
  * @returns {number}
  */
-const cmpPoint = (a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.start !== b.start ? a.start - b.start : a.pos - b.pos)
+const cmpPoint = (a, b) => compareWorkouts(a, b) || a.pos - b.pos
 
 /**
  * @param {Workout[]} workouts

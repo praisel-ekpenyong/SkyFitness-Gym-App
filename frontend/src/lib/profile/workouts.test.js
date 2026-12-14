@@ -21,15 +21,24 @@ describe('the one Workout order', () => {
     expect(input.map(w => w.id)).toEqual(['b', 'a'])
   })
 
-  it('reads a missing or unreadable start as zero and never throws', () => {
+  it('reads a missing or unreadable start through t, then the date, and never throws', () => {
     const out = sortWorkouts([
       { id: 'b', date: '2026-01-01', start: 5 },
       { id: 'a', date: '2026-01-01' },
       { id: 'c', date: '2026-01-01', start: 'nope' },
     ])
-    expect(out.map(w => w.id)).toEqual(['a', 'c', 'b'])
+    expect(out.map(w => w.id)).toEqual(['b', 'a', 'c'])
     expect(sortWorkouts(null)).toEqual([])
     expect(sortWorkouts(undefined)).toEqual([])
+  })
+
+  it('orders a same-day Workout with only t by that t against one with start', () => {
+    const out = sortWorkouts([
+      { id: 't-only', date: '2026-01-01', t: 3000 },
+      { id: 'by-start', date: '2026-01-01', start: 2000 },
+      { id: 'early-t', date: '2026-01-01', t: 1000 },
+    ])
+    expect(out.map(w => w.id)).toEqual(['early-t', 'by-start', 't-only'])
   })
 })
 

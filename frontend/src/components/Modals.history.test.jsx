@@ -143,6 +143,21 @@ describe('closing sheets from the screen', () => {
     expect(page()).toBe('workout')
   })
 
+  it('leaves the lifter where they were when a sheet opens straight after another closes', async () => {
+    await setSheets([sheet('first')])
+    await act(async () => { useUI.setState({ sheets: [] }); useUI.setState({ sheets: [sheet('second')] }) })
+    await settle()
+    expect(ids()).toEqual(['second'])
+    expect(page()).toBe('sheet')
+
+    await setSheets([])
+    await settle()
+    expect(page()).toBe('workout')
+    expect(location.hash).toBe('#/workout')
+    await back()
+    expect(page()).toBe('home')
+  })
+
   it('drains a lower tombstone when the remaining top sheet is explicitly closed', async () => {
     await setSheets([sheet('lower'), sheet('upper')])
     await act(async () => { useUI.getState().closeSheet('lower') })

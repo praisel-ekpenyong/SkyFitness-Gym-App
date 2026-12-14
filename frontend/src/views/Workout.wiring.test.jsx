@@ -380,6 +380,18 @@ describe('exercise heading tags', () => {
     expect(screen().getByText(/^Best/).textContent.replace(/\s/g, ' ')).toBe('Best 60 kg')
     expect(screen().getByText(/^Last time/).textContent).toMatch(/60×5, 50×3/)
   })
+
+  it('labels the Last time line with the Routine it came from when it is not the current one', () => {
+    view = renderWorkout([entry('0025', sets(false, false))])
+    act(() => useStore.setState(st => ({
+      S: {
+        ...st.S,
+        routines: [{ id: 'pull', name: 'Pull Day', ex: [] }],
+        workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', name: 'Pull Day', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
+      },
+    })))
+    expect(screen().getByText(/^Last time in Pull Day/).textContent).toMatch(/60×5, 60×5/)
+  })
 })
 
 describe('keeping the open set in view', () => {

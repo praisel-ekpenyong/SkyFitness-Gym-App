@@ -4,7 +4,8 @@ import { isWarmupRow, workSets, doneWorkSets, isPerformed, plannedMode, columnsF
 import { catalogueOfProfile } from './catalogue.js'
 import { effortOf } from './effort.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
-import { best, lastExerciseWorkout } from './training-log.js'
+import { best } from './training-log.js'
+import { previousWorkoutOf } from './progression-stream.js'
 import { profileUnit } from './units.js'
 
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
@@ -49,7 +50,11 @@ export function activeEntriesView(S) {
       ex,
       mode,
       columns: columnsFor(entry, catalogue, { unit, effort }),
-      last: lastExerciseWorkout(S, entry.id),
+      last: previousWorkoutOf(S, {
+        target: { ...(entry.target || {}), id: entry.id },
+        routineId: S.active?.routineId ?? null,
+        at: { entries, index: entryIdx },
+      }),
       best: mode === 'cardio' ? 0 : best(S, entry.id),
       reading: prospective.items[entryIdx] ?? null,
       milestone: (/** @type {number} */ setIdx) => prospective.milestone(entryIdx, setIdx),

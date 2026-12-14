@@ -207,6 +207,57 @@ describe('navigation requested while a close rewind is pending', () => {
     } finally { vi.useRealTimers() }
   })
 
+  it('pushes a sheet opened while a close rewind is pending after the rewind pop lands, so closing it ends where it started', () => {
+    const h = harness([], { deferPops: true })
+    h.openSheets([sheet('reading')])
+    h.openSheets([])
+    h.openSheets([sheet('preview')])
+    expect(h.calls.push).toHaveLength(1)
+    expect(h.calls.rewind).toEqual([1])
+
+    h.landPops()
+    expect(h.calls.push).toHaveLength(2)
+
+    h.openSheets([])
+    expect(h.calls.rewind).toEqual([1, 1])
+    h.landPops()
+    expect(h.handle()).toBe(false)
+  })
+
+  it('runs a held push and rewind in order when the new sheet closes before the first rewind lands', () => {
+    const h = harness([], { deferPops: true })
+    h.openSheets([sheet('reading')])
+    h.openSheets([])
+    h.openSheets([sheet('preview')])
+    h.openSheets([])
+    expect(h.calls.push).toHaveLength(1)
+    expect(h.calls.rewind).toEqual([1])
+
+    h.landPops()
+    expect(h.calls.push).toHaveLength(2)
+    expect(h.calls.rewind).toEqual([1, 1])
+
+    h.landPops()
+    expect(h.handle()).toBe(false)
+  })
+
+  it('pushes a held sheet entry after the rewind wait if its pop never lands', () => {
+    vi.useFakeTimers()
+    try {
+      const h = harness([], { deferPops: true })
+      h.openSheets([sheet('reading')])
+      h.openSheets([])
+      h.openSheets([sheet('preview')])
+      expect(h.calls.push).toHaveLength(1)
+
+      vi.advanceTimersByTime(1000)
+      expect(h.calls.push).toHaveLength(2)
+
+      h.openSheets([])
+      expect(h.calls.rewind).toEqual([1, 1])
+    } finally { vi.useRealTimers() }
+  })
+
   it('holds navigation across a multi-sheet close rewind until its single pop lands', () => {
     const h = harness([sheet('lower'), sheet('upper')], { deferPops: true })
     h.openSheets([])
