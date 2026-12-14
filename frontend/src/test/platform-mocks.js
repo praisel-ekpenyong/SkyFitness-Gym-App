@@ -6,6 +6,8 @@ const stubFunctions = actual => Object.fromEntries(
 
 export const mockSound = actual => stubFunctions(actual)
 
+export const stubPlatformModule = actual => stubFunctions(actual)
+
 export const mockMobile = (actual, overrides = {}) => ({
   ...stubFunctions(actual),
   MOBILE: false,

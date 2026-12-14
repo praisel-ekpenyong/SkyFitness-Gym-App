@@ -1,5 +1,5 @@
 import { isBodyweight } from './set-row.js'
-import { plannedMode } from './set-row.js'
+import { loggedMode } from './set-row.js'
 import { EFFORT } from './effort-scales.js'
 import { fmtNum, fmtSigned, fmtSec } from './format.js'
 
@@ -24,7 +24,7 @@ const effortTail = s => {
  */
 export function setLabel(id, s, catalogue, cfg) {
   const c = cfg || { id }
-  const mode = plannedMode(c, catalogue)
+  const mode = loggedMode(s, { target: c })
   const w = Number(s.weight)
   if (mode === 'cardio') return `${s.min || 0} min @ ${fmtNum(s.speed || 0)} km/h`
   if (mode === 'time') return fmtSec(Number(s.sec) || 0) + (w > 0 ? ` · ${fmtNum(w)}` : '')

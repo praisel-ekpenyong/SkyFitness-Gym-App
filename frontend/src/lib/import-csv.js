@@ -9,6 +9,7 @@ import { mergeWeighIns, weighInsPreview } from './bodyweight.js'
 import { normalizeWeight, round1 } from './units.js'
 import { sortWorkouts } from './profile/index.js'
 import { cleanNote } from './target-config.js'
+import { loggedMode } from './set-row.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').Workout} Workout */
@@ -333,17 +334,23 @@ const hm = (h, mi, sec) => (h === undefined ? null : (parseInt(h, 10) || 0) * 36
  * @param {unknown} v
  * @returns {number}
  */
-function toMinutes(v) {
+function toSeconds(v) {
   const s = String(v ?? '').trim()
   if (!s) return 0
   if (s.includes(':')) {
     const p = s.split(':').map(x => parseInt(x, 10) || 0)
-    const sec = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]
-    return Math.round(sec / 60 * 10) / 10
+    return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + (p[1] || 0)
   }
   const m = s.match(/(\d+)\s*h/i), mm = s.match(/(\d+)\s*m/i)
-  if (m || mm) return (m ? +m[1] * 60 : 0) + (mm ? +mm[1] : 0)
-  return Math.round(num(s) * 10) / 10
+  if (m || mm) return (m ? +m[1] * 3600 : 0) + (mm ? +mm[1] * 60 : 0)
+  return num(s) * 60
+}
+/**
+ * @param {unknown} v
+ * @returns {number}
+ */
+function toMinutes(v) {
+  return Math.round(toSeconds(v) / 60 * 10) / 10
 }
 /** @type {Record<string, number>} */
 const KM = { m: 0.001, km: 1, cm: 0.00001, in: 0.0000254, ft: 0.0003048, yd: 0.0009144, mi: 1.609344 }
@@ -420,6 +427,12 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       ? num(cell(r, 'distanceKm'))
       : toKm(cell(r, 'distance'), cell(r, 'distanceUnit'))
     if (!w && !reps && !mins && !km) { skipped++; continue }
+    const durationSec = secs > 0 ? secs : toSeconds(cell(r, 'time'))
+    const cardioSpeed = km > 0 && mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0
+    const mode = loggedMode({
+      ...(km > 0 ? { min: mins || 0, speed: cardioSpeed } : {}),
+      ...(reps ? { r: reps } : durationSec > 0 ? { sec: durationSec } : {}),
+    })
     const warmup = /warm/i.test(cell(r, 'setType'))
     if (warmup) warmups++
 
@@ -435,7 +448,7 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       if (!c) {
         c = customExRecord({
           id: 'im' + uid(), name: name.toLowerCase(), tg: '', desc: '',
-          bodyPart: CATEGORY_BP[cell(r, 'category').toLowerCase()] || (km || (mins && !reps) ? 'cardio' : 'upper legs'),
+          bodyPart: CATEGORY_BP[cell(r, 'category').toLowerCase()] || (mode === 'cardio' ? 'cardio' : 'upper legs'),
         })
         created.set(key, c)
         unmatched.add(name)
@@ -443,12 +456,13 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
       id = c.id
     }
 
-    const isCardio = (km > 0 || mins > 0) && !reps
     /** @type {SetRow & { u?: string }} */
-    const set = isCardio
-      ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
-      : { weight: w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
-    if (!isCardio) {
+    const set = mode === 'cardio'
+      ? { min: mins || 0, speed: cardioSpeed, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+      : mode === 'time'
+        ? { sec: durationSec, weight: w, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
+        : { weight: w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
+    if (mode === 'reps') {
       const rir = effortNum(cell(r, 'rir'), 'rir')
       const rpe = rir == null ? effortNum(cell(r, 'rpe'), 'rpe') : null
       if (rir != null) { set.rir = rir; rirSets++ }

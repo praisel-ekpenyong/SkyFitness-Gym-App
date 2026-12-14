@@ -259,6 +259,15 @@ describe('supersets', () => {
     expect(within(topSheet()).queryByText(/Make superset/)).toBeNull()
   })
 
+  it('names a superset segment for both exercises joined by plus', () => {
+    view = renderWorkout([
+      { ...entry('0025', sets(false)), group: 'a' },
+      { ...entry('0047', sets(false)), group: 'a' },
+    ])
+    expect(screen().getByRole('button', { name: 'Go to barbell bench press + barbell incline bench press' })).toBeTruthy()
+    expect(screen().getAllByRole('button', { name: /^Go to / })).toHaveLength(1)
+  })
+
   it('keeps the superset partner folded until its turn', () => {
     view = renderWorkout([
       { ...entry('0025', sets(false, false)), group: 'a' },
@@ -370,6 +379,38 @@ describe('exercise heading tags', () => {
     withHistory([{ id: 'w1', date: '2026-08-01', name: 'Old', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 50, r: 3, done: true }] }] }])
     expect(screen().getByText(/^Best/).textContent.replace(/\s/g, ' ')).toBe('Best 60 kg')
     expect(screen().getByText(/^Last time/).textContent).toMatch(/60×5, 50×3/)
+  })
+
+  it('labels the Last time line with the Routine it came from when it is not the current one', () => {
+    view = renderWorkout([entry('0025', sets(false, false))])
+    act(() => useStore.setState(st => ({
+      S: {
+        ...st.S,
+        routines: [{ id: 'pull', name: 'Pull Day', ex: [] }],
+        workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', name: 'Pull Day', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
+      },
+    })))
+    expect(screen().getByText(/^Last time in Pull Day/).textContent).toMatch(/60×5, 60×5/)
+  })
+
+  it('keeps a labelled Last time line after the Routine it came from is deleted', () => {
+    view = renderWorkout([entry('0025', sets(false, false))])
+    act(() => useStore.setState(st => ({
+      S: {
+        ...st.S,
+        routines: [],
+        workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', name: 'Pull Day', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
+      },
+    })))
+    expect(screen().getByText(/^Last time in Pull Day/).textContent).toMatch(/60×5, 60×5/)
+
+    act(() => useStore.setState(st => ({
+      S: {
+        ...st.S,
+        workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
+      },
+    })))
+    expect(screen().getByText(/^Last time in another routine/).textContent).toMatch(/60×5, 60×5/)
   })
 })
 

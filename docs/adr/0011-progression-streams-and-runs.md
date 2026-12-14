@@ -93,6 +93,8 @@ One limit is accepted: the config sheet's suggestion when an exercise is added i
 - In Freestyle (`routineId` null), replacement is likewise slot-aware against the Active workout's Entries, and `Best` overrides weight only for a lone slot so a duplicate slot keeps its own weight or starts from the default config.
 - Adding an exercise in Freestyle still reads Last session's Target as noted above.
 
+2026-12-14 amendment (#454): the "Last time" line in an Active workout is read from the slot's Previous session and shows only that slot's own Entry's sets, not every Entry of the exercise merged. This supersedes the "Last time" part of the #283 note above; Last session in the Training log ([0031](0031-the-training-log-is-the-only-reading.md)) still spans every Entry, and row pre-filling still follows the #283 rules.
+
 ## Amendment 2026-12-08 (rep-range and load rules).
 
 The double-progression floor, the same-load rule for rep progress and the progression cue's policy are recorded in [ADR 0049](./0049-domain-formulas-dates-and-progression-rules.md).

@@ -150,9 +150,9 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const syncName = id => toTitleCase(catalogue.name(w.entries.find((/** @type {Entry} */ e) => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
 
   const onDismiss = () => {
-    if (syncChecked && routineSync?.routineId && routineSync?.syncedEx) {
-      useStore.getState().actRoutine({ type: 'syncFromWorkout', routineId: routineSync.routineId, syncedEx: routineSync.syncedEx })
-      useUI.getState().toast(t('Routine “{0}” updated', routineSync.routineName))
+    if (syncChecked && routineSync?.workoutId) {
+      const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: routineSync.workoutId })
+      if (res?.ok) useUI.getState().toast(t('Routine “{0}” updated', routineSync.routineName))
     }
     close()
     nav('/home')

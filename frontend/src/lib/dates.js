@@ -110,3 +110,20 @@ export function workoutTimestamp(w) {
   const t = parseDay(w.date).getTime()
   return Number.isFinite(t) ? t : NaN
 }
+
+/**
+ * @param {Partial<Workout> | Partial<ActiveWorkout> | Partial<WeighIn> | { date?: string, start?: number } | null | undefined} a
+ * @param {Partial<Workout> | Partial<ActiveWorkout> | Partial<WeighIn> | { date?: string, start?: number } | null | undefined} b
+ * @returns {number}
+ */
+export function compareWorkouts(a, b) {
+  const da = String(a?.date ?? '')
+  const db = String(b?.date ?? '')
+  if (da !== db) return da < db ? -1 : 1
+  const ta = workoutTimestamp(/** @type {Workout | ActiveWorkout | WeighIn | null | undefined} */ (a))
+  const tb = workoutTimestamp(/** @type {Workout | ActiveWorkout | WeighIn | null | undefined} */ (b))
+  const na = Number.isFinite(ta) ? ta : 0
+  const nb = Number.isFinite(tb) ? tb : 0
+  if (na !== nb) return na < nb ? -1 : 1
+  return 0
+}

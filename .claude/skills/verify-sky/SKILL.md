@@ -39,7 +39,7 @@ node $V/drive.mjs .claude/skills/verify-sky/journeys/workout.mjs --run=<run-id> 
 $V/sky-verify journeys <run-id>                                                    # every journey, PASS/FAIL per line
 ```
 
-`drive.mjs` flags: `--seed=demo|empty|<file.json>` (default: the journey's `export const seed`, else `demo`), `--vp=phone|desktop` (default phone, 390x844 touch), `--today=YYYY-MM-DD` (default 2026-11-09, a Monday), `--headed`, `--run=<id>` (default a timestamp). It exits 0 on PASS and 1 on FAIL. A run id plus journey name is never overwritten, so use a new `--run` for each attempt.
+`drive.mjs` flags: `--seed=demo|empty|<file.json>` (default: the journey's `export const seed` — `'demo'`, `'empty'`, or a seed object — else `demo`), `--vp=phone|desktop` (default phone, 390x844 touch), `--today=YYYY-MM-DD` (default 2026-11-09, a Monday), `--headed`, `--run=<id>` (default a timestamp). It exits 0 on PASS and 1 on FAIL. A run id plus journey name is never overwritten, so use a new `--run` for each attempt.
 
 Fixed conditions: the clock is frozen to `today` 10:12 UTC with the timezone set to UTC, reduced motion is on, and service workers are blocked. The browser is `SKY_BROWSER`, then chromium or chrome on PATH, then Playwright's bundled Chromium.
 

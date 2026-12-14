@@ -536,7 +536,7 @@ describe('FinishSummary routine sync labels', () => {
   it('labels a replaced, removed, reordered, superset and unlinked superset change', async () => {
     withRoutines([{ id: 'routine-push', name: 'Push Day', ex: [{ id: '0025' }, { id: '0026' }, { id: '0027' }] }])
     await syncRender({
-      hasDiff: true, routineId: 'routine-push', routineName: 'Push Day', syncedEx: [],
+      hasDiff: true, routineId: 'routine-push', routineName: 'Push Day',
       changes: [
         { kind: 'replaced', ids: ['0025', '0026'] },
         { kind: 'removed', ids: ['0027'] },
@@ -565,7 +565,7 @@ describe('FinishSummary routine sync labels', () => {
         w={{ ...w, entries: [{ id: '0025', name: 'Workout Snap Bench', sets: [{ weight: 80, r: 5, done: true }] }] }}
         prs={[]}
         routineSync={{
-          hasDiff: true, routineId: 'routine-push', routineName: 'Push Day', syncedEx: [],
+          hasDiff: true, routineId: 'routine-push', routineName: 'Push Day',
           changes: [
             { kind: 'added', ids: ['0025'] },
             { kind: 'removed', ids: ['c-gone'] },
@@ -582,7 +582,7 @@ describe('FinishSummary routine sync labels', () => {
   it('falls back to the exercise id for a change whose exercise is in neither the workout nor the routine', async () => {
     withRoutines([{ id: 'routine-push', name: 'Push Day', ex: [] }])
     await syncRender({
-      hasDiff: true, routineId: 'missing-routine', routineName: 'Push Day', syncedEx: [],
+      hasDiff: true, routineId: 'missing-routine', routineName: 'Push Day',
       changes: [{ kind: 'removed', ids: ['c-gone'] }],
     })
 
@@ -592,7 +592,7 @@ describe('FinishSummary routine sync labels', () => {
   it('shows the update card with no change tags when the diff lists no changes', async () => {
     withRoutines([{ id: 'routine-push', name: 'Push Day', ex: [] }])
     await syncRender({
-      hasDiff: true, routineId: 'routine-push', routineName: 'Push Day', syncedEx: [], changes: [],
+      hasDiff: true, routineId: 'routine-push', routineName: 'Push Day', changes: [],
     })
 
     expect(screen().getByRole('switch', { name: 'Update routine “Push Day”' })).toBeTruthy()

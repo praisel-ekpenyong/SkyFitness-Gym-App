@@ -3,7 +3,7 @@ import { isPerformed } from './set-row.js'
 import { loadRecords, e1rmRecords } from './training-log.js'
 import { catalogueOfProfile } from './catalogue.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
-import { diffRoutineWithWorkout } from './routine-sync.js'
+import { diffRoutineWithWorkout, removedRoutineRowIds } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { profileUnit } from './units.js'
@@ -15,7 +15,7 @@ import { cleanNote } from './target-config.js'
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Unit} Unit */
 /** @typedef {import('./types.js').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string }} RoutineSync */
+/** @typedef {ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string, workoutId: string }} RoutineSync */
 
 /**
  * @param {ActiveWorkout} active
@@ -32,6 +32,7 @@ function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
       sets: entry.sets,
       target: entry.target || null,
     }
+    if (entry.group) completed.group = entry.group
     const note = cleanNote(entry.notes)
     if (note) completed.notes = note
     const prescriptionRecord = prospective.prescriptionRecord(i)
@@ -64,15 +65,19 @@ export function completeActiveWorkout(S) {
   const A = S.active
   if (!A) return null
   let routineSync = null
+  /** @type {string[]} */
+  let removedIds = []
   if (A.routineId && Array.isArray(S.routines)) {
     const routine = S.routines.find(r => r.id === A.routineId)
     if (routine) {
+      removedIds = removedRoutineRowIds(routine.ex || [], A.entries || [])
       const diff = diffRoutineWithWorkout(routine, A)
       if (diff?.hasDiff) {
         routineSync = {
           ...diff,
           routineId: routine.id,
           routineName: routine.name,
+          workoutId: A.id,
         }
       }
     }
@@ -88,6 +93,7 @@ export function completeActiveWorkout(S) {
     },
     profile: S,
   })
+  if (removedIds.length) w.removedRoutineRowIds = removedIds
 
   const prs = loadRecords(S, w).map(r => r.id)
   const e1prs = e1rmRecords(S, w)
