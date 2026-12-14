@@ -1577,6 +1577,121 @@ describe('activeEntriesView', () => {
     expect(cardio.reading?.id).toBe('ex-cardio')
   })
 
+  it('shows the Previous session in the slot stream for Run A, with no Routine label', () => {
+    const bench = '0025'
+    const slot = { id: bench, sets: 4, reps: 8, weight: 95, prog: 'linear', inc: 2.5 }
+    const S = blankProfile()
+    S.routines = [
+      { id: 'push', name: 'Push Day', ex: [slot] },
+      { id: 'pull', name: 'Pull Day', ex: [{ id: bench, sets: 3, reps: 5, weight: 60 }] },
+    ]
+    const rows = (w, r, n) => Array.from({ length: n }, () => ({ weight: w, r, done: true }))
+    S.workouts = [
+      { id: 'w2', date: '2026-11-02', routineId: 'push', unit: 'kg', entries: [{ id: bench, target: { sets: 4, reps: 8, weight: 95 }, sets: rows(95, 8, 4) }] },
+      { id: 'w4', date: '2026-11-04', routineId: 'pull', unit: 'kg', entries: [{ id: bench, target: { sets: 3, reps: 5, weight: 60 }, sets: rows(60, 5, 3) }] },
+    ]
+    S.active = {
+      id: 'a1', date: '2026-11-09', start: 1000, routineId: 'push', name: 'Push Day', bw: null, unit: 'kg', cur: 0,
+      entries: [{ id: bench, target: { ...slot }, sets: [{ id: 1, weight: 97.5, r: 8, done: false }] }],
+    }
+    const [v] = activeEntriesView(S)
+    expect(v.last?.date).toBe('2026-11-02')
+    expect(v.last?.sets.map(s => [s.weight, s.r])).toEqual([[95, 8], [95, 8], [95, 8], [95, 8]])
+    expect(v.last?.otherRoutine).toBe(false)
+    expect(v.last?.routineName).toBeNull()
+  })
+
+  it('shows the Previous session from another Routine for Run B, labelled with that Routine', () => {
+    const bench = '0025'
+    const slot = { id: bench, sets: 4, reps: 8, weight: 95, prog: 'linear', inc: 2.5 }
+    const S = blankProfile()
+    S.routines = [
+      { id: 'push', name: 'Push Day', ex: [slot] },
+      { id: 'pull', name: 'Pull Day', ex: [{ id: bench, sets: 4, reps: 8, weight: 60 }] },
+    ]
+    const rows = (w, r, n) => Array.from({ length: n }, () => ({ weight: w, r, done: true }))
+    S.workouts = [
+      { id: 'w2', date: '2026-11-02', routineId: 'push', unit: 'kg', entries: [{ id: bench, target: { sets: 4, reps: 8, weight: 95 }, sets: rows(95, 8, 4) }] },
+      { id: 'w4', date: '2026-11-04', routineId: 'pull', unit: 'kg', entries: [{ id: bench, target: { sets: 4, reps: 8, weight: 60 }, sets: rows(60, 5, 4) }] },
+    ]
+    S.active = {
+      id: 'a1', date: '2026-11-09', start: 1000, routineId: 'push', name: 'Push Day', bw: null, unit: 'kg', cur: 0,
+      entries: [{ id: bench, target: { ...slot }, sets: [{ id: 1, weight: 60, r: 8, done: false }] }],
+    }
+    const [v] = activeEntriesView(S)
+    expect(v.last?.date).toBe('2026-11-04')
+    expect(v.last?.sets.map(s => s.weight)).toEqual([60, 60, 60, 60])
+    expect(v.last?.otherRoutine).toBe(true)
+    expect(v.last?.routineName).toBe('Pull Day')
+  })
+
+  it('shows each duplicate slot only its own Entry sets in the Previous session', () => {
+    const bench = '0025'
+    const top = { id: bench, sets: 3, reps: 5, weight: 100, prog: 'off' }
+    const volume = { id: bench, sets: 3, reps: 10, weight: 60, prog: 'off' }
+    const S = blankProfile()
+    S.routines = [{ id: 'push', name: 'Push Day', ex: [top, volume] }]
+    const rows = (w, r) => Array.from({ length: 3 }, () => ({ weight: w, r, done: true }))
+    S.workouts = [{
+      id: 'w1', date: '2026-11-02', routineId: 'push', unit: 'kg',
+      entries: [
+        { id: bench, target: { sets: 3, reps: 5, weight: 100 }, sets: rows(100, 5) },
+        { id: bench, target: { sets: 3, reps: 10, weight: 60 }, sets: rows(60, 10) },
+      ],
+    }]
+    S.active = {
+      id: 'a1', date: '2026-11-09', start: 1000, routineId: 'push', name: 'Push Day', bw: null, unit: 'kg', cur: 0,
+      entries: [
+        { id: bench, target: { ...top }, sets: [{ id: 1, weight: 100, r: 5, done: false }] },
+        { id: bench, target: { ...volume }, sets: [{ id: 2, weight: 60, r: 10, done: false }] },
+      ],
+    }
+    const views = activeEntriesView(S)
+    expect(views[0].last?.sets.map(s => s.weight)).toEqual([100, 100, 100])
+    expect(views[1].last?.sets.map(s => s.weight)).toEqual([60, 60, 60])
+  })
+
+  it('Run A end to end: the rows, the Prescription reason and the line all name the 2 Nov Push session', () => {
+    const bench = '0025'
+    const rows = (w, r, n) => Array.from({ length: n }, () => ({ weight: w, r, done: true }))
+    const S = blankProfile()
+    S.routines = [
+      { id: 'push', name: 'Push Day', ex: [{ id: bench, sets: 4, reps: 8, weight: 95, prog: 'linear', inc: 2.5 }] },
+      { id: 'pull', name: 'Pull Day', ex: [{ id: bench, sets: 3, reps: 5, weight: 60 }] },
+    ]
+    S.workouts = [
+      { id: 'w2', date: '2026-11-02', routineId: 'push', unit: 'kg', entries: [{ id: bench, target: { sets: 4, reps: 8, weight: 95, prog: 'linear', inc: 2.5 }, sets: rows(95, 8, 4) }] },
+      { id: 'w4', date: '2026-11-04', routineId: 'pull', unit: 'kg', entries: [{ id: bench, target: { sets: 3, reps: 5, weight: 60 }, sets: rows(60, 5, 3) }] },
+    ]
+    act(S, { type: 'begin', routineId: 'push' })
+    expect(S.active.entries[0].sets[0]).toMatchObject({ weight: 97.5, r: 8 })
+    expect(S.active.entries[0].plan?.why?.join(' ')).toMatch(/Every rep last time/)
+    const [v] = activeEntriesView(S)
+    expect(v.last?.date).toBe('2026-11-02')
+    expect(v.last?.otherRoutine).toBe(false)
+  })
+
+  it('Run B end to end: the rows, the Prescription reason and the labelled line all name the 4 Nov Pull session', () => {
+    const bench = '0025'
+    const rows = (w, r, n) => Array.from({ length: n }, () => ({ weight: w, r, done: true }))
+    const S = blankProfile()
+    S.routines = [
+      { id: 'push', name: 'Push Day', ex: [{ id: bench, sets: 4, reps: 8, weight: 95, prog: 'linear', inc: 2.5 }] },
+      { id: 'pull', name: 'Pull Day', ex: [{ id: bench, sets: 4, reps: 8, weight: 60 }] },
+    ]
+    S.workouts = [
+      { id: 'w2', date: '2026-11-02', routineId: 'push', unit: 'kg', entries: [{ id: bench, target: { sets: 4, reps: 8, weight: 95, prog: 'linear', inc: 2.5 }, sets: rows(95, 8, 4) }] },
+      { id: 'w4', date: '2026-11-04', routineId: 'pull', unit: 'kg', entries: [{ id: bench, target: { sets: 4, reps: 8, weight: 60 }, sets: rows(60, 5, 4) }] },
+    ]
+    act(S, { type: 'begin', routineId: 'push' })
+    expect(S.active.entries[0].sets[0]).toMatchObject({ weight: 60, r: 8 })
+    expect(S.active.entries[0].plan?.why?.join(' ')).toMatch(/Missed reps/)
+    const [v] = activeEntriesView(S)
+    expect(v.last?.date).toBe('2026-11-04')
+    expect(v.last?.otherRoutine).toBe(true)
+    expect(v.last?.routineName).toBe('Pull Day')
+  })
+
   it('returns one slice per Entry in order for a superset and an exercise with no history', () => {
     const S = withActive([
       { id: '0025', group: 1, target: { id: '0025', sets: 2, reps: 8, weight: 50 }, sets: [{ id: 1, weight: 50, r: 8, done: false }] },

@@ -1,26 +1,6 @@
+import { compareWorkouts } from '../dates.js'
+
 /** @typedef {import('../types.js').Workout} Workout */
-
-/**
- * @param {Partial<Workout> | null | undefined} workout
- * @returns {number}
- */
-function startOf(workout) {
-  const start = Number(workout?.start)
-  return Number.isFinite(start) ? start : 0
-}
-
-/**
- * @param {Partial<Workout> | null | undefined} a
- * @param {Partial<Workout> | null | undefined} b
- * @returns {number}
- */
-function compareWorkouts(a, b) {
-  const da = String(a?.date ?? '')
-  const db = String(b?.date ?? '')
-  if (da < db) return -1
-  if (da > db) return 1
-  return startOf(a) - startOf(b)
-}
 
 /**
  * @param {import('../types.js').Profile} S
