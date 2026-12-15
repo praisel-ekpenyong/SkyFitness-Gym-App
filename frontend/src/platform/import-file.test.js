@@ -49,6 +49,29 @@ describe('browser file-import seam', () => {
     })
   })
 
+  it('imports a workout CSV whose first header cell starts with < as workouts, set by set (#508)', async () => {
+    const file = fileWithChunks([
+      '<Exercise Name,Date,Weight kg,Reps,Sets\nBarbell Bench Press,2026-06-15,60,10,3\nBarbell Bench Press,2026-06-15,60,8,3\n',
+    ])
+
+    await expect(importFile(file, catalogueOf([]), { unit: 'kg' })).resolves.toMatchObject({
+      kind: 'workouts',
+      workouts: [{ entries: [{ sets: [
+        { weight: 60, r: 10, done: true },
+        { weight: 60, r: 8, done: true },
+      ] }] }],
+    })
+  })
+
+  it('imports a bodyweight CSV whose first header cell starts with < as weigh-ins (#508)', async () => {
+    const file = fileWithChunks(['<Date,Weight\n2026-03-10,75.5\n'])
+
+    await expect(importFile(file, catalogueOf([]), { unit: 'kg' })).resolves.toMatchObject({
+      kind: 'bodyweight',
+      bodyweight: [{ date: '2026-03-10', weight: 75.5 }],
+    })
+  })
+
   it('cancels the active file read and rejects without returning partial records', async () => {
     const controller = new AbortController()
     let cancelled = false
@@ -79,6 +102,20 @@ describe('browser file-import seam', () => {
     await expect(importFile(file, catalogueOf([]))).rejects.toThrow('disk read failed')
   })
 
+  it('rejects a file truncated inside the Apple Health opener as malformed XML', async () => {
+    const file = fileWithChunks(['<HealthData'])
+
+    await expect(importFile(file, catalogueOf([]))).rejects.toThrow(/XML|Apple Health/i)
+  })
+
+  it('rejects malformed Apple Health XML when the opener is split across chunks', async () => {
+    const file = fileWithChunks([
+      '<Hea',
+      'lthData><Record type="HKQuantityTypeIdentifierHeight" unit="cm" startDate="2026-01-05 08:00:00 +0000" value="180"/>',
+    ])
+
+    await expect(importFile(file, catalogueOf([]))).rejects.toThrow(/XML|Apple Health/i)
+  })
   it('rejects with the caller abort reason when it is an Error', async () => {
     const controller = new AbortController()
     controller.abort(new Error('stop here'))
