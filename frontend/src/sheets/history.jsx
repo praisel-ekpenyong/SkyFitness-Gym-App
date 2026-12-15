@@ -133,7 +133,7 @@ export function Calendar({ start, close }) {
             <>
               <h3>{fmtDate(iso, true)}</h3>
               <div className="list">
-                {ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}
+                {ws.map(w => <WorkoutRow key={w.id} data={workoutRowData(st, w)} onClick={() => { c2(); workoutDetailSheet(w) }} />)}
               </div>
             </>
           ))
@@ -294,11 +294,22 @@ export function RecapSheet({ start, close }) {
 /** @param {string} start */
 export const recapSheet = (start) => useUI.getState().openSheet(close => <RecapSheet start={start} close={close} />)
 
-export function WorkoutRow({ w, onClick }) {
-  const st = useStore(s => s.S)
-  const glyph = glyphOf((st.routines.find(r => r.id === w.routineId) || {}).icon, ICON_NAMES)
-  const recordCount = loadRecords(st, w).length
-  const sum = workoutSummary(st, w)
+/**
+ * @param {import('../lib/types.js').Profile} S
+ * @param {Workout} w
+ */
+export function workoutRowData(S, w) {
+  return {
+    w,
+    glyph: glyphOf((S.routines.find(r => r.id === w.routineId) || {}).icon, ICON_NAMES),
+    recordCount: loadRecords(S, w).length,
+    sum: workoutSummary(S, w),
+    unit: S.unit,
+  }
+}
+
+export function WorkoutRow({ data, onClick }) {
+  const { w, glyph, recordCount, sum, unit } = data
   return (
     <div
       className="item"
@@ -312,7 +323,7 @@ export function WorkoutRow({ w, onClick }) {
       <div className="grow">
         <div className="tt">{w.name}</div>
         <div className="ss">
-          {[fmtDate(w.date, true), ...durPart(sum.durationMs), t('{0} sets', fmtNum(sum.workSets)), fmtVol(sum.tonnage, st.unit)].join(' · ')}
+          {[fmtDate(w.date, true), ...durPart(sum.durationMs), t('{0} sets', fmtNum(sum.workSets)), fmtVol(sum.tonnage, unit)].join(' · ')}
         </div>
       </div>
       {recordCount > 0 && <span className="pr"><Icon name="trophy" />{t(recordCount === 1 ? '{0} record' : '{0} records', fmtNum(recordCount))}</span>}
