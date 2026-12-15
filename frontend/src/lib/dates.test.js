@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { workoutTimestamp, parseDay, compareWorkouts } from './dates.js'
+import { workoutTimestamp, parseDay, compareWorkouts, monthKey, assertClock, localTZ, todayISO, isoOf } from './dates.js'
 
 describe('dates: date-only workoutTimestamp and parseDay', () => {
   const origTZ = process.env.TZ
@@ -44,5 +44,40 @@ describe('dates: date-only workoutTimestamp and parseDay', () => {
     expect(dt.getTime()).toBe(new Date('2026-03-10T12:00:00').getTime())
     expect(Number.isNaN(parseDay('').getTime())).toBe(true)
     expect(Number.isNaN(parseDay(null).getTime())).toBe(true)
+  })
+
+  it('names the clock that was not a finite timestamp in the refusal', () => {
+    expect(() => assertClock(NaN)).toThrow(TypeError)
+    expect(() => assertClock(NaN)).toThrow(/now must be a finite millisecond timestamp/)
+    expect(() => assertClock('soon', 'streak')).toThrow(/streak must be a finite millisecond timestamp/)
+    expect(() => assertClock(0)).not.toThrow()
+  })
+
+  it('reads no month from a missing value and the month from a day key or a dated record', () => {
+    expect(monthKey(null)).toBe('')
+    expect(monthKey(undefined)).toBe('')
+    expect(monthKey('')).toBe('')
+    expect(monthKey('2026-02-03')).toBe('2026-02')
+    expect(monthKey({ date: '2026-02-03' })).toBe('2026-02')
+    expect(monthKey(null)).toBe('')
+    expect(monthKey(undefined)).toBe('')
+  })
+
+  it('orders a missing Workout before a dated one', () => {
+    expect(compareWorkouts(null, { date: '2026-01-01' })).toBeLessThan(0)
+    expect(compareWorkouts({ date: '2026-01-01' }, null)).toBeGreaterThan(0)
+    expect(compareWorkouts(null, undefined)).toBe(0)
+    expect(compareWorkouts({}, { date: '2026-01-01' })).toBeLessThan(0)
+  })
+
+  it('names this process time zone and stamps today in local time', () => {
+    expect(localTZ()).toEqual(expect.any(String))
+    expect(localTZ()).not.toBe('')
+    expect(localTZ()).toBe(localTZ())
+    const before = isoOf(new Date())
+    const today = todayISO()
+    const after = isoOf(new Date())
+    expect([before, after]).toContain(today)
+    expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 })

@@ -37,7 +37,7 @@ const embeddedOf = own => (own.exercise && typeof own.exercise === 'object' ? ow
  * @param {Named} own
  * @returns {string}
  */
-const statedName = own => own.muscleSnapshot?.name || own.name || own.name || own.target?.name || own.target?.name || ''
+const statedName = own => own.muscleSnapshot?.name || own.name || own.target?.name || ''
 
 /**
  * @param {CustomExercise[]} customEx

@@ -92,6 +92,25 @@ describe('import file preview flow', () => {
     expect(useUI.getState().sheets).toEqual([])
   })
 
+  it('shows a bar with a maximum of 1 while an empty file is read', async () => {
+    const file = {
+      size: 0,
+      stream: () => new ReadableStream({
+        pull(controller) { controller.close() },
+      }),
+    }
+    const pending = importFromApp(file)
+    await renderSheet(useUI.getState().sheets.at(-1))
+
+    const bar = within(container).getByRole('progressbar', { name: 'File read progress' })
+    expect(Number(bar.value)).toBe(0)
+    expect(bar.getAttribute('max')).toBe('1')
+    expect(within(container).getByText('0 of 0 bytes read')).toBeTruthy()
+
+    await act(async () => { await pending })
+    expect(useUI.getState().toastMsg).toBe('That file is empty')
+  })
+
   it('advances the progress bar as more of the file is read', async () => {
     const first = new TextEncoder().encode('Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5')
     const second = new TextEncoder().encode('\n2026-01-06,Bench Press,82,5')
