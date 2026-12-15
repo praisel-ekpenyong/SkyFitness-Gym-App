@@ -85,7 +85,7 @@ The code wins; these are the facts on `main`.
 `views/Workout.jsx` previously imported `lib/prospective-prescription.js`, `lib/training-log.js`, `lib/set-row.js`, `lib/effort.js`, `lib/catalogue.js` and `lib/units.js` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.js` as `activeEntriesView(S)` keeps the Workout view behind one seam.
 
 - `activeEntriesView(S)` takes the Profile `S` (returning `[]` when `S.active` has no Entries) and returns one slice per Entry in `S.active.entries` order: `{ entry, ex, mode, columns, last, best, reading, milestone, unit }`.
-- It runs `readProspectivePrescription(S.active, S)` once for the whole Active workout (ADR 0037), resolves `ex` via `catalogueOfProfile(S)` and `columns` via `columnsFor(entry, catalogue, { unit, effort })`, reads `last` (`previousWorkoutOf(S, { target, routineId, at })`, the slot's Previous session — #454 unified Last time, row seeding and Prescription on this stream-scoped reading, superseding the `lastExerciseWorkout(S, entry.id)` reading originally written here) and `best` (`0` for cardio, otherwise `best(S, entry.id)`), and binds `milestone(setIdx)` to `prospective.milestone(entryIdx, setIdx)`.
+- It runs `readProspectivePrescription(S.active, S)` once for the whole Active workout (ADR 0037), resolves `ex` via `catalogueOfProfile(S)` and `columns` via `columnsFor(entry, catalogue, { unit, effort })`, reads `last` (`lastExerciseWorkout(S, entry.id)`) and `best` (`0` for cardio, otherwise `best(S, entry.id)`), and binds `milestone(setIdx)` to `prospective.milestone(entryIdx, setIdx)`.
 - `activeWorkoutView(active)` remains the session- and Step-level read model; `activeEntriesView(S)` is the per-Entry read model alongside it.
 
 ## History
@@ -96,3 +96,7 @@ The code wins; these are the facts on `main`.
 ## Amendment 2026-12-08 (command contract and pins).
 
 The per-command checks, pinned positions, hold references and fresh command results are in [ADR 0045](./0045-active-workout-pins-and-command-contract.md).
+
+## Amendment 2026-12-15 (`last` reads the Previous session; `stopHold`).
+
+#454 unified Last time, row seeding and Prescription on the stream-scoped Previous session, so `activeEntriesView`'s `last` is `previousWorkoutOf(S, { target, routineId, at })`, superseding the 2026-12-07 amendment's `lastExerciseWorkout(S, entry.id)` reading above. The replace flow also stops a running hold by sending the new `stopHold` command (effect `hold:stop`) through `act`, so `runEffects` performs that stop like every other `act` effect.

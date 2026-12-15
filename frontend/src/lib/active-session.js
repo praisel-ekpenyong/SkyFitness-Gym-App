@@ -7,6 +7,7 @@ import { todayISO } from './dates.js'
 import { t } from './i18n.js'
 import { catalogueOfProfile } from './catalogue.js'
 import { profileUnit } from './units.js'
+import { cloneProfile } from './profile/plain.js'
 
 /** @typedef {import('./types.js').Profile} Profile */
 /** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
@@ -45,7 +46,7 @@ export function createActiveWorkout(S, routineId, bw) {
     const prescription = nextPrescription(S, cfg, routine, at)
     const sets = applyPrescription(seedSets(S, cfg, routine?.id, prescription, at), prescription).map(withSetId)
     /** @type {Target} */
-    const target = { ...cfg }
+    const target = cloneProfile(cfg)
     /** @type {Entry} */
     const entry = { id: cfg.id ?? '', group: cfg.group, target, sets, plan: prescription }
     const note = cleanNote(cfg.notes)
@@ -113,7 +114,7 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
     : buildSets(S, full, { preferLast: true, at })
   const sets = (freestyle ? baseSets : applyPrescription(baseSets, prescription)).map(withSetId)
   /** @type {Partial<Target>} */
-  const target = { ...targetCfg }
+  const target = cloneProfile(targetCfg)
   /** @type {Entry} */
   const entry = { id: exId, target, sets, plan: prescription }
   const note = cleanNote(targetCfg.notes)
