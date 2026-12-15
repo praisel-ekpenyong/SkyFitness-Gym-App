@@ -20,7 +20,7 @@ The repository enforces several rules with lint configuration and with small scr
 - The rest of `platform/` owns `Notification` and `navigator.serviceWorker`. The four files above are excluded because their overrides also drop the API that file owns.
 - `lib/` takes the clock as an argument. `uid()` and `todayISO()` own the reads.
 - Tests clear `localStorage` in setup. Tests are skipped by `ignorePatterns`, and the test override stays so a linted test may still clear storage and still bans every other global.
-- The TypeScript plugin's correctness rules are switched off one by one, because oxlint's `categories` are global. The list was generated against oxlint 1.95.0, so regenerate it when oxlint is upgraded. Only the rows named in CODING_STANDARDS.md are rules.
+- The TypeScript plugin's correctness rules are switched off one by one, because oxlint's `categories` are global. The list was generated against oxlint 1.95.0, so regenerate it when oxlint is upgraded. Only the rows named in `CODING_STANDARDS.md` are rules.
 - Override blocks repeat restricted properties, because an override replaces the rule's options.
 - The offline harness drives Chromium from Node. It clears `localStorage` to test the IndexedDB restore, so it is allowed to.
 

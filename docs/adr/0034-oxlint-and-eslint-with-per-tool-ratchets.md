@@ -4,7 +4,7 @@ Status: Accepted, 2026-11-24.
 
 ## Context
 
-Sky lints with ESLint 10 only (`frontend/eslint.config.js`, `npm run lint`, in CI and the pre-commit hook), on `@eslint/js` recommended plus `react-hooks/rules-of-hooks` and `react-hooks/exhaustive-deps` (a warning, so 12 findings pass CI). CODING_STANDARDS.md names a tooth for each rule, and most of those teeth are lint rules the code breaks today: 54 functions over complexity 15, 18 index keys, 57 accessibility findings, 27 in-place sorts (counts re-measured 2026-11-24). A tooth the code already fails needs a ratchet: a recorded count that may only shrink.
+Sky lints with ESLint 10 only (`frontend/eslint.config.js`, `npm run lint`, in CI and the pre-commit hook), on `@eslint/js` recommended plus `react-hooks/rules-of-hooks` and `react-hooks/exhaustive-deps` (a warning, so 12 findings pass CI). [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md) names a tooth for each rule, and most of those teeth are lint rules the code breaks today: 54 functions over complexity 15, 18 index keys, 57 accessibility findings, 27 in-place sorts (counts re-measured 2026-11-24). A tooth the code already fails needs a ratchet: a recorded count that may only shrink.
 
 _(Superseded by the 2026-11-25 amendment below: ESLint runs in CI only; the pre-commit hook runs the oxlint ratchet and tsc.)_
 
@@ -27,7 +27,7 @@ ESLint's native suppressions were checked against ESLint 10.15.0: `--suppress-ru
 
 - The pre-commit hook gets faster once ESLint leaves it, and the cheap checks (oxlint, tsc) run on every commit.
 - Two linters exist, so the split has to stay clean: a new rule goes in oxlint unless it needs an AST selector or a `react-hooks` rule.
-- CODING_STANDARDS.md lists each rule as **To add** until its tool exists (and its ratchet file, where today's code is over the bar), then as **Runs**.
+- [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md) lists each rule as **To add** until its tool exists (and its ratchet file, where today's code is over the bar), then as **Runs**.
 
 ## Amendment 2026-11-25: `no-unused-vars` keeps ESLint's options
 
@@ -47,7 +47,7 @@ The Decision said a disable comment for a ratcheted rule is illegal, but nothing
 
 ## Amendment 2026-11-25: ESLint left the pre-commit hook
 
-The Context line saying ESLint runs "in CI and the pre-commit hook" is superseded. `.githooks/pre-commit` now runs the oxlint ratchet (`node scripts/check-lint-baseline.mjs`) and `npm run typecheck` (the tsc ratchet); ESLint runs only in CI as the second half of `npm run lint`. CODING_STANDARDS.md states the same split. No rule moved between the two tools, and neither ratchet file changed.
+The Context line saying ESLint runs "in CI and the pre-commit hook" is superseded. `.githooks/pre-commit` now runs the oxlint ratchet (`node scripts/check-lint-baseline.mjs`) and `npm run typecheck` (the tsc ratchet); ESLint runs only in CI as the second half of `npm run lint`. `CODING_STANDARDS.md` states the same split. No rule moved between the two tools, and neither ratchet file changed.
 
 ## Amendment 2026-11-26: ESLint suppressions are ratcheted per selector
 
