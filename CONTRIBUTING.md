@@ -1,41 +1,83 @@
 # Contributing to Sky
 
-Sky is a personal, backend-free gym and body-weight tracker. It is intentionally small, local-only, and dependency-light.
+Sky is a personal, backend-free gym and body-weight tracker. It is intentionally small, local-only, and dependency-light. This file is the short version: how to set up, how to work, and how to check a change. The rules with teeth live in [CODING_STANDARDS.md](CODING_STANDARDS.md) and the `docs/*_STANDARDS.md` files it points to; why things are the way they are lives in [docs/adr/](docs/adr/); what the words mean lives in [GLOSSARY.md](GLOSSARY.md).
 
 ## Project layout
 
 ```
-frontend/  React 19 + Vite app (src/views, src/components, src/store, src/lib). Builds to static files.
-           android/ + ios/ are the Capacitor shells for the standalone mobile app (docs/MOBILE.md).
-docs/      Architecture documentation, ADRs, and agent guides.
-scripts/   Exercise dataset tools and property tests.
-assets/    App screenshots and banner art.
+frontend/          React 19 + Vite PWA; the entire app lives here
+  src/lib/         pure training logic with Vitest tests beside it (progression, 1RM, recovery, imports)
+  src/platform/    browser and device edges (storage dual-write, sound, wakelock, back button, Capacitor file backup, print)
+  src/store/       the two Zustand stores: the profile store and the ephemeral UI store
+  src/views/       one file per screen;  src/sheets/ one module per sheet;  src/components/ shared controls
+  src/styles/      the design tokens and component CSS (see DESIGN.md)
+  android/, ios/   stock Capacitor shells around the same interface (docs/MOBILE.md)
+docs/              architecture, ADRs, standards, hosting and mobile guides, agent guides in docs/agents/
+scripts/           exercise dataset and media tools
+landing/           the landing page (one static HTML file)
+assets/            app screenshots and banner art
 ```
 
-## Running for development
+Two layout facts that bite newcomers:
 
-No Docker, no backend, and no environment files required:
+- **Stored keys are short, in-memory keys are long.** On disk a profile says `n`, `bp`, `d`, `w`, `sg`; after `admit` the code reads `name`, `bodyPart`, `date`, `weight`, `group`. Search for both spellings before you decide a field does not exist. See [docs/architecture.md](docs/architecture.md).
+- **Two files are generated — do not edit them:** `lib/exercises-data.js` (the 1,324-exercise dataset) and `lib/body-paths.js` (muscle-map geometry). Exercise images and animations are licensed media and are never committed; they stream from a pinned CDN unless you fetch them locally with `npm run media:fetch` in `frontend/` (about 140 MB, into the gitignored `frontend/public/media/`).
+
+## Set up
+
+You need Node.js 20.19 or newer, or 22.12 or newer (CI uses Node 22). No Docker, no backend, no environment files required.
 
 ```bash
-# Start local dev server
 cd frontend
 npm install
-npm run dev
-
-# Run Vitest test suite
-npm test
-
-# Run production static build
-npm run build
+npm run dev        # http://localhost:5173
 ```
+
+One-time per clone, point git at the hooks in this repo:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The pre-commit hook refuses commits from the root checkout (see Worktrees below), runs the lint ratchets and typecheck, then runs the tests related to your staged files.
+
+## Worktrees — one per ticket, never the root checkout
+
+Every session that changes files works in its own worktree on its own branch. Only the merger touches `main`, and merges happen by pull request only.
+
+```bash
+git worktree add .worktrees/<name> -b ticket/<name> main
+cd .worktrees/<name>
+git rev-parse --show-toplevel   # must print the worktree path; abort if it prints the root checkout
+ln -s "$(realpath <main-checkout>/frontend/node_modules)" frontend/node_modules
+```
+
+Link `node_modules` to the real folder in the main checkout, never through another worktree's link — a link chained through a worktree breaks silently when that worktree is removed or its checkout moves. Replace `<main-checkout>` with the absolute path of the root `SkyFitness-Iron` checkout.
+
+## Check a change
+
+Run these from `frontend/` before opening a pull request. CI runs the same set (`.github/workflows/test.yml` is the source of truth, and it also runs the fatigue probe, one timezone-pinned test file, and the React Doctor floor).
+
+```bash
+npm run lint             # oxlint ratchet, ESLint selector and export checks, then ESLint (CI; the hook runs the ratchets only)
+npm run typecheck        # strict tsc over the JavaScript, ratcheted against frontend/tsc-baseline.json
+npm test                 # doc-count check, then the full Vitest suite (a few minutes; run one file with: npx vitest run src/lib/progression.test.js)
+npm run build            # production static build into frontend/dist/
+npm run test:fatigue-probe   # property check: fatigue never rises across a rest day (too slow for the unit suite; CI runs it)
+```
+
+Where today's code is over the bar, the check is a ratchet: a baseline file records the current hit counts and may only shrink. A new hit fails; a stale entry fails too, so fixing a hit means lowering its file as well. Never raise a baseline to make a change pass — fix the hit, or split the work. The refresh commands (`npm run lint:baseline`, `npm run typecheck:baseline`, and siblings in `frontend/package.json`) only ever lower counts.
 
 ## Guidelines
 
-- **Keep it dependency-light.** The frontend is built on React 19, React Router and Zustand. New runtime dependencies need a reason recorded in an ADR; Capacitor is used only for the mobile shells.
-- **Match the style.** Small components, clear names, comments only where the "why" isn't obvious. State lives in the Zustand store (`src/store/useStore.js`); pure helpers live in `src/lib/`.
-- **All persistence goes through `src/platform/storage.js`.** State is mirrored between `localStorage` and `IndexedDB` with timestamp-based reconciliation at boot.
-- **Test the flow you touched.** Click through the affected screens (and workout flow) in a browser before finishing changes.
-- **Training logic gets a unit test.** Anything deciding what you lift next, calculating progression, estimating 1RM, computing recovery fatigue, or parsing imported workouts belongs in a pure helper in `src/lib/` with Vitest tests beside it (`npm test`).
+- **Keep it dependency-light.** Runtime stack is React, React Router, Zustand, Immer and Vite. New runtime dependencies need a reason recorded in an ADR; Capacitor is used only for the mobile shells.
+- **Read the standards for the area you touch.** [CODING_STANDARDS.md](CODING_STANDARDS.md) is the index; state, effects, display formatting, interface shape and testing each have their own `docs/*_STANDARDS.md`. Where a rule and the code disagree, the rule stands and the code is baselined debt.
+- **Comments are banned in source** ([ADR 0056](docs/adr/0056-comments-are-banned-except-types-and-directives.md)). The exemptions are JSDoc blocks holding only type tags and tool directives. A decision goes in an ADR; a workaround that needs an excuse gets its own issue. No comment names a ticket or issue number.
+- **`lib/` stays pure, and training logic gets a test beside it.** Anything that decides what you lift next, calculates progression, estimates 1RM, computes recovery, or parses an import belongs in a pure helper in `frontend/src/lib/` with a Vitest test next to it. Mock only at system boundaries (storage, audio, the clock, the wake lock, Capacitor) — never our own modules.
+- **Persistence goes through `frontend/src/platform/storage.js`, and every profile enters through `admit`** (`frontend/src/lib/profile/admit.js`): boot, multi-tab sync, and backup restore. State is dual-written to `localStorage` and IndexedDB (plus a native file in the mobile build) with timestamp reconciliation at boot. Never inject a raw object into the store.
+- **Use the glossary's words.** Domain terms are defined in [GLOSSARY.md](GLOSSARY.md) with the synonyms to avoid — a **Workout** is the finished record, a **Set** is spelled `done` when performed, and "session" in code is restricted by a ratchet to glossary terms that contain it.
+- **Test the flow you touched in a real browser**, not only in Vitest. For screenshots and measured checks (overflow, tap size, contrast) against a seeded demo profile, use the review harness; the `.claude/skills/run-sky/SKILL.md` skill documents the commands. Seed before the first load or the app saves an empty profile over your demo data.
+- **Issues and pull requests** live on GitHub (`praisel-ekpenyong/SkyFitness-Gym-App`) via the `gh` CLI; conventions are in [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md). Merge by PR only, after the Tests check passes, and open the branch's Cloudflare preview before merging. Never push to `main` directly, and undo a bad deploy with a Cloudflare rollback, not a push.
 
 ## License
 
