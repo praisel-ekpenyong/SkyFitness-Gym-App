@@ -714,6 +714,78 @@ describe('Training log: ordering and boundaries', () => {
     expect(tonnage(S([w]), w)).toBe(100)
   })
 
+  it('keeps the first Set when two Sets estimate the same 1RM', () => {
+    const w = day('2026-11-01', [lift([work(120, 1), work(100, 6)])])
+    w.start = 9
+    expect(e1rmSeries({ unit: 'kg', workouts: [w] }, 'bench')).toEqual([
+      { t: 9, date: '2026-11-01', y: 120, weight: 120, r: 1 },
+    ])
+  })
+
+  it('keeps the first Entry set when a second Entry ties its load', () => {
+    const a = day('2026-11-01', [lift([work(90)])])
+    const firstSet = work(100, 5)
+    const b = day('2026-11-08', [lift([firstSet]), lift([work(100, 3)])])
+    const [r] = loadRecords({ unit: 'kg', workouts: [a, b] }, b)
+    expect(r).toMatchObject({ weight: 100, r: 5, prev: 90 })
+    expect(r.set).toBe(firstSet)
+  })
+
+  it('reports a legacy top weight Record with no Set behind it', () => {
+    const a = day('2026-11-01', [lift([work(90)])])
+    const b = day('2026-11-08', [lift([work(100, 5)], { topW: 120, target: { mode: 'reps' } })])
+    const [r] = loadRecords({ unit: 'kg', workouts: [a, b] }, b)
+    expect(r).toMatchObject({ weight: 120, r: 0, prev: 90 })
+    expect(r.set).toBeNull()
+  })
+
+  it('does not count a legacy top weight on a timed Entry in Best', () => {
+    const hold = { id: 'hold', target: { mode: 'time' }, topW: 200, sets: [{ sec: 60, weight: 20, done: true }] }
+    expect(best({ unit: 'kg', workouts: [day('2026-11-01', [hold])] }, 'hold')).toBe(20)
+  })
+
+  it('scores a hold of infinite seconds as nothing', () => {
+    const hold = { id: 'hold', target: { mode: 'time' }, sets: [{ sec: Infinity, done: true }] }
+    expect(metric({ unit: 'kg' }, day('2026-11-01', [hold]), hold)).toBe(0)
+  })
+
+  it('reads a later Record after a loaded Set too full of reps to estimate', () => {
+    const a = day('2026-11-01', [lift([work(20, 20)])])
+    const b = day('2026-11-08', [lift([work(25, 5)])])
+    const [r] = loadRecords({ unit: 'kg', workouts: [a, b] }, b)
+    expect(r).toMatchObject({ weight: 25, prev: 20 })
+  })
+
+  it('judges a Record against the heaviest earlier load, not the last one', () => {
+    const a = day('2026-11-01', [lift([work(100)])])
+    const b = day('2026-11-08', [lift([work(90)])])
+    const c = day('2026-11-15', [lift([work(110)])])
+    const [r] = loadRecords({ unit: 'kg', workouts: [a, b, c] }, c)
+    expect(r).toMatchObject({ weight: 110, prev: 100 })
+  })
+
+  it('judges an Estimated 1RM Record against the highest earlier estimate, not the last one', () => {
+    const a = day('2026-11-01', [lift([work(100, 3)])])
+    const b = day('2026-11-08', [lift([work(80, 5)])])
+    const c = day('2026-11-15', [lift([work(90, 10)])])
+    const [r] = e1rmRecords({ unit: 'kg', workouts: [a, b, c] }, c)
+    expect(r).toMatchObject({ est: 120, prev: 110 })
+  })
+
+  it('reads a load Record Set past a missing Entry in the same Workout', () => {
+    const a = day('2026-11-01', [lift([work(90)])])
+    const b = day('2026-11-08', [null, lift([work(100)])])
+    const [r] = loadRecords({ unit: 'kg', workouts: [a, b] }, b)
+    expect(r).toMatchObject({ weight: 100, prev: 90 })
+  })
+
+  it('reads an undated Workout before a dated one on the Records timeline', () => {
+    const undated = { start: 1, entries: [lift([work(90)])] }
+    const dated = { date: '2026-11-08', start: 2, entries: [lift([work(100)])] }
+    const [r] = loadRecords({ unit: 'kg', workouts: [undated, dated] }, dated)
+    expect(r).toMatchObject({ weight: 100, prev: 90 })
+  })
+
   it('reads a load Record Set in the unit of its own Entry', () => {
     const a = day('2026-11-01', [lift([work(100)])])
     const b = day('2026-11-08', [lift([work(60)]), lift([{ weight: 250, r: 2, done: true }], { unit: 'lb' })])

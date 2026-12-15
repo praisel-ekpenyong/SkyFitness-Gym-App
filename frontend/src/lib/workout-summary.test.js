@@ -30,6 +30,14 @@ describe('workoutSummary', () => {
 
   it('reads an empty or malformed Workout as nothing', () => {
     expect(workoutSummary(S, { entries: null })).toEqual({ workSets: 0, warmups: 0, durationMs: null, tonnage: 0 })
+    expect(workoutSummary(S, null)).toEqual({ workSets: 0, warmups: 0, durationMs: null, tonnage: 0 })
+    expect(workoutSummary(S, undefined)).toEqual({ workSets: 0, warmups: 0, durationMs: null, tonnage: 0 })
+  })
+
+  it('reads the duration as unknown when the start is not a finite time', () => {
+    expect(workoutSummary(S, workout({ start: -Infinity, end: 60000, entries: [] })).durationMs).toBeNull()
+    expect(workoutSummary(S, workout({ start: 'later', end: 60000, entries: [] })).durationMs).toBeNull()
+    expect(workoutSummary(S, workout({ start: 0, end: Infinity, entries: [] })).durationMs).toBeNull()
   })
 })
 
