@@ -8,6 +8,36 @@ const throwIfAborted = signal => {
   if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : abortError()
 }
 
+/** @type {string[]} */
+const XML_OPENERS = ['<?xml', '<!DOCTYPE', '<HealthData', '<Record']
+
+/**
+ * @param {string} head
+ * @returns {'xml' | 'csv' | ''}
+ */
+const xmlOrCsv = head => {
+  if (!head.startsWith('<')) return 'csv'
+  let prefixOfOpener = false
+  for (const opener of XML_OPENERS) {
+    if (head.startsWith(opener)) {
+      const next = head[opener.length]
+      if (next === undefined) return ''
+      return /[\s>/?]/.test(next) ? 'xml' : 'csv'
+    }
+    if (opener.startsWith(head)) prefixOfOpener = true
+  }
+  return prefixOfOpener ? '' : 'csv'
+}
+
+/**
+ * @param {string} undecided
+ * @returns {'xml' | 'csv'}
+ */
+const eofModeFor = undecided => {
+  const first = undecided.search(/\S/)
+  return first >= 0 && xmlOrCsv(undecided.slice(first)) === '' ? 'xml' : 'csv'
+}
+
 /**
  * @param {File} file
  * @param {import('../lib/catalogue.js').Catalogue} catalogue
@@ -22,17 +52,22 @@ export async function importFile(file, catalogue, { unit = 'kg', signal, onProgr
   let csv = ''
   const xmlParser = /** @type {{ current: ReturnType<typeof createAppleHealthBodyweightParser> | null }} */ ({ current: null })
 
+  const beginXml = () => {
+    xmlParser.current = createAppleHealthBodyweightParser({ unit })
+    xmlParser.current.write(undecided)
+  }
+
   /** @param {string} chunk */
   const acceptText = chunk => {
     if (!mode) {
       undecided += chunk
       const first = undecided.search(/\S/)
       if (first < 0) return
-      mode = undecided[first] === '<' ? 'xml' : 'csv'
-      if (mode === 'xml') {
-        xmlParser.current = createAppleHealthBodyweightParser({ unit })
-        xmlParser.current.write(undecided)
-      } else csv = undecided
+      const decision = xmlOrCsv(undecided.slice(first))
+      if (!decision) return
+      mode = decision
+      if (mode === 'xml') beginXml()
+      else csv = undecided
       undecided = ''
     } else if (mode === 'xml') xmlParser.current?.write(chunk)
     else csv += chunk
@@ -43,6 +78,13 @@ export async function importFile(file, catalogue, { unit = 'kg', signal, onProgr
     loaded += bytes.byteLength
     acceptText(decoder.decode(bytes, { stream: true }))
     onProgress({ loaded, total })
+  }
+
+  const finishUndecided = () => {
+    if (mode) return
+    mode = eofModeFor(undecided)
+    if (mode === 'xml') beginXml()
+    else csv = undecided
   }
 
   onProgress({ loaded, total })
@@ -77,10 +119,7 @@ export async function importFile(file, catalogue, { unit = 'kg', signal, onProgr
 
   throwIfAborted(signal)
   acceptText(decoder.decode())
-  if (!mode) {
-    mode = 'csv'
-    csv = undecided
-  }
+  finishUndecided()
   if (mode === 'xml') {
     if (!xmlParser.current) throw new SyntaxError('Malformed Apple Health XML')
     return xmlParser.current.finish()
