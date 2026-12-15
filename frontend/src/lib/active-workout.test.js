@@ -31,6 +31,16 @@ describe('beginning a workout', () => {
     expect(S.active.entries).toHaveLength(1)
     expect(S.active.entries[0].target).toEqual({ id: '0025', sets: 3, reps: 8, weight: 50 })
     expect(S.active.entries[0].target).not.toBe(S.routines[0].ex[0])
+    S.routines[0].ex[0].weight = 999
+    expect(S.active.entries[0].target.weight).toBe(50)
+  })
+
+  it('deep-freezes the Entry target, nested values included', () => {
+    const S = blankProfile()
+    S.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8, weight: 50, probe: { a: 1 } }] }]
+    act(S, { type: 'begin', routineId: 'r1', bw: 80 })
+    S.routines[0].ex[0].probe.a = 42
+    expect(S.active.entries[0].target.probe.a).toBe(1)
   })
 
   it('seeds an Entry note from the Routine note, and none from a blank one', () => {
@@ -1170,6 +1180,13 @@ describe('act', () => {
     expect(res).toEqual({ ok: true, effects: [{ type: 'hold:stop' }] })
     expect(S.active.entries.map(e => e.id)).toEqual(['b'])
     expect(S.active.cur).toBe(0)
+  })
+
+  it('stops a running hold through the hold:stop effect, and refuses with no Active workout', () => {
+    const S = profile([entry('a', [work(true)])])
+    expect(act(S, { type: 'stopHold' })).toEqual({ ok: true, effects: [{ type: 'hold:stop' }] })
+    expect(S.active.entries[0].sets[0].done).toBe(true)
+    expect(act({ ...S, active: null }, { type: 'stopHold' })).toEqual({ ok: false, effects: [] })
   })
 
   it('replaces and moves an Exercise without asking', () => {

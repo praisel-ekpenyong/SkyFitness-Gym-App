@@ -28,6 +28,7 @@ import { cleanupSg } from './supersetFlow.js'
   toggle: { entry: number, set: number },
   startHold: { entry: number, set: number },
   completeHold: { ref: HoldRef, elapsed?: number },
+  stopHold: {},
   addExercise: { exId: string, target?: Partial<Target> },
   goTo: { entry: number },
   prev: {},
@@ -183,6 +184,7 @@ const stepBy = dir => S => {
 /** @type {{ [K in CommandType]: (S: Profile, command: CommandOf<K>) => ActResult }} */
 const COMMANDS = {
   begin, discard, finish, toggle, addExercise, goTo, startHold, completeHold,
+  stopHold: () => applied(true, [effect('hold:stop')]),
   prev: stepBy(-1),
   next: stepBy(1),
   editSet(S, { entry, set, field, value }) {
@@ -218,7 +220,7 @@ const COMMANDS = {
 
 /** @type {Partial<Record<CommandType, 'active' | 'entry' | 'set' | 'pair'>>} */
 const NEEDS = {
-  discard: 'active', finish: 'active', addExercise: 'active', prev: 'active', next: 'active',
+  discard: 'active', finish: 'active', addExercise: 'active', prev: 'active', next: 'active', stopHold: 'active',
   goTo: 'entry', addSet: 'entry', removeSet: 'entry', addWarmup: 'entry', removeExercise: 'entry',
   replaceExercise: 'entry', moveExercise: 'entry', note: 'entry', unpair: 'entry',
   toggle: 'set', startHold: 'set', editSet: 'set',
