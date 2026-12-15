@@ -53,7 +53,6 @@ function stampRows(rows, key) {
  * @returns {Record<string, unknown>}
  */
 function stampProfileRows(S) {
-  if (!isRecord(S)) return S
   const active = isRecord(S.active) ? S.active : null
   const entries = active?.entries
   if (Array.isArray(entries)) {

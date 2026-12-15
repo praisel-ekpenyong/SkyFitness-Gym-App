@@ -122,6 +122,58 @@ describe('monthRecap', () => {
     expect(monthRecap({ unit: 'kg', workouts }, '2026-01').prev.e1prs).toEqual([])
   })
 
+  it('reads the month before January and December, and no month before a month that does not exist', () => {
+    const on = date => mkWorkout({ date, start: 1000, entries: [mkEntry('bench', [s(100, 5)])] })
+    const S = workouts => ({ unit: 'kg', workouts })
+    expect(monthRecap(S([on('2025-12-10')]), '2026-01').prev.workouts).toBe(1)
+    expect(monthRecap(S([on('2026-11-10')]), '2026-12').prev.workouts).toBe(1)
+    expect(monthRecap(S([on('2025-11-10')]), '2026-00').prev.workouts).toBe(0)
+    expect(monthRecap(S([on('2026-12-10')]), '2026-13').prev.workouts).toBe(0)
+    for (const ym of ['x-02', '2026-x', '', null]) {
+      const mar = monthRecap(S([on('2026-01-10')]), ym)
+      expect(mar.workouts).toBe(0)
+      expect(mar.prev.workouts).toBe(0)
+      expect(mar.deltas.vol).toBeNull()
+    }
+  })
+
+  it('reads a missing Profile as an empty month', () => {
+    const feb = monthRecap(null, '2026-02')
+    expect(feb).toMatchObject({ vol: 0, sets: 0, workouts: 0, durationMs: 0, prs: [], e1prs: [] })
+    expect(feb.prev.workouts).toBe(0)
+    expect(feb.deltas).toEqual({ vol: null, sets: null, workouts: null, durationMs: null })
+  })
+
+  it('reads a duration change from a previous month with workouts but no known duration as the current duration', () => {
+    const workouts = [
+      mkWorkout({ date: '2026-01-10', start: 1000, end: 1000, entries: [mkEntry('bench', [s(100, 5)])] }),
+      mkWorkout({ date: '2026-02-10', start: 2000, end: 62000, entries: [mkEntry('bench', [s(100, 5)])] }),
+    ]
+    const feb = monthRecap({ unit: 'kg', workouts }, '2026-02')
+    expect(feb.prev.workouts).toBe(1)
+    expect(feb.prev.durationMs).toBe(0)
+    expect(feb.deltas.durationMs).toBe(60000)
+  })
+
+  it('reads no duration change when neither month knows a duration', () => {
+    const workouts = [
+      mkWorkout({ date: '2026-01-10', start: 1000, end: 1000, entries: [mkEntry('bench', [s(100, 5)])] }),
+      mkWorkout({ date: '2026-02-10', start: 2000, end: 2000, entries: [mkEntry('bench', [s(100, 5)])] }),
+    ]
+    const feb = monthRecap({ unit: 'kg', workouts }, '2026-02')
+    expect(feb.prev.durationMs).toBe(0)
+    expect(feb.durationMs).toBe(0)
+    expect(feb.deltas.durationMs).toBe(0)
+  })
+
+  it('reads a duration percent change when both months know a duration', () => {
+    const workouts = [
+      mkWorkout({ date: '2026-01-10', start: 1000, end: 61000, entries: [mkEntry('bench', [s(100, 5)])] }),
+      mkWorkout({ date: '2026-02-10', start: 2000, end: 122000, entries: [mkEntry('bench', [s(100, 5)])] }),
+    ]
+    expect(monthRecap({ unit: 'kg', workouts }, '2026-02').deltas.durationMs).toBeCloseTo(100)
+  })
+
   it('deduplicates PRs across multiple workouts in the same month', () => {
     const workouts = [
       mkWorkout({ date: '2026-01-05', start: 500, entries: [mkEntry('bench', [s(90, 5)]), mkEntry('squat', [s(100, 5)])] }),

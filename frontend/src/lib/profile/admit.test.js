@@ -25,6 +25,7 @@ describe('normalizeState (admit)', () => {
 
   it('keeps a real effort value ahead of the legacy flag', () => {
     expect(admit({ showRir: true, effort: 'rpe' }).effort).toBe('rpe')
+    expect(admit({ showRir: false, effort: 'rir' }).effort).toBe('rir')
     expect(admit({ showRir: true, effort: 'none' }).effort).toBe('none')
     expect(admit({ showRir: false }).effort).toBe('none')
     expect(admit({ effort: 'nope', showRir: true }).effort).toBe('rir')
@@ -67,6 +68,27 @@ describe('normalizeState (admit)', () => {
     expect(raw.workouts[0].entries[0].sets[0]).toEqual({ warmup: true, weight: 40, r: 5, done: true, topW: 55, asked: true })
   })
 
+  it('upgrades only a boolean-true warmup flag, and an empty phase counts as none', () => {
+    const out = admit({
+      workouts: [{
+        date: '2026-01-01', start: 1,
+        entries: [{
+          id: 'e',
+          sets: [
+            { phase: '', warmup: true, weight: 60 },
+            { warmup: 1, weight: 40 },
+            { warmup: true, phase: 0, weight: 20 },
+          ],
+        }],
+      }],
+    })
+    expect(out.workouts[0].entries[0].sets).toEqual([
+      { weight: 60, phase: 'warmup' },
+      { warmup: 1, weight: 40 },
+      { weight: 20, phase: 0 },
+    ])
+  })
+
   it('keeps an explicit phase authoritative and still drops the legacy flag', () => {
     const out = admit({ workouts: [{ date: '2026-01-01', start: 1, entries: [{ id: 'e', sets: [{ phase: 'work', warmup: true, weight: 60 }] }] }] })
     expect(out.workouts[0].entries[0].sets[0]).toEqual({ phase: 'work', weight: 60 })
@@ -100,6 +122,29 @@ describe('normalizeState (admit)', () => {
     expect(again.routines[0].ex[0].rowId).toBe(out.routines[0].ex[0].rowId)
     expect(raw.active.entries[0].sets[0]).toEqual({ weight: 40, r: 5, done: false })
     expect(raw.routines[0].ex[0]).toEqual({ id: '0025', sets: 3 })
+  })
+
+  it('leaves a null Active entry alone while stamping the rows after it', () => {
+    const out = admit({
+      active: { id: 'a1', entries: [null, { id: 'e', sets: [{ weight: 40 }] }] },
+    })
+    expect(out.active.entries[0]).toBeNull()
+    expect(out.active.entries[1].sets[0].id).toEqual(expect.any(String))
+  })
+
+  it('stamps empty and numeric ids, and leaves a null set row alone', () => {
+    const out = admit({
+      active: { id: 'a1', entries: [{ id: 'e', sets: [null, { id: '', weight: 40 }, { id: 5, weight: 50 }] }] },
+      routines: [{ id: 'r1', ex: [{ id: '0025', rowId: '' }, { id: '0026', rowId: 7 }] }],
+    })
+    const sets = out.active.entries[0].sets
+    expect(sets[0]).toBeNull()
+    expect(sets[1].id).toEqual(expect.any(String))
+    expect(sets[1].id).not.toBe('')
+    expect(sets[2].id).toEqual(expect.any(String))
+    expect(out.routines[0].ex[0].rowId).toEqual(expect.any(String))
+    expect(out.routines[0].ex[0].rowId).not.toBe('')
+    expect(out.routines[0].ex[1].rowId).toEqual(expect.any(String))
   })
 
   it('is idempotent', () => {
