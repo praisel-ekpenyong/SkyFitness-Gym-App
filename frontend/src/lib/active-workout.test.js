@@ -1172,6 +1172,13 @@ describe('act', () => {
     expect(S.active.cur).toBe(0)
   })
 
+  it('stops a running hold through the hold:stop effect, and refuses with no Active workout', () => {
+    const S = profile([entry('a', [work(true)])])
+    expect(act(S, { type: 'stopHold' })).toEqual({ ok: true, effects: [{ type: 'hold:stop' }] })
+    expect(S.active.entries[0].sets[0].done).toBe(true)
+    expect(act({ ...S, active: null }, { type: 'stopHold' })).toEqual({ ok: false, effects: [] })
+  })
+
   it('replaces and moves an Exercise without asking', () => {
     const S = profile([entry('a', [work(true)]), entry('b', [work()])])
     expect(act(S, { type: 'replaceExercise', entry: 0, exId: '0025', target: { sets: 1 } }).ok).toBe(true)
