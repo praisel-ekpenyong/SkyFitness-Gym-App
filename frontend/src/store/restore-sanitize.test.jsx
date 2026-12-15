@@ -86,6 +86,23 @@ describe('Restore skips bad Entries', () => {
     container.remove()
   })
 
+  it('a clean backup reports no skipped rows', async () => {
+    const { restoreFromBackup } = await import('./restore.js')
+    expect(restoreFromBackup(cloneDef())).toBe(0)
+    expect(useUI.getState().toastMsg).toBe('Backup imported')
+  })
+
+  it('a backup with exactly one dropped row names that one row', async () => {
+    const { restoreFromBackup } = await import('./restore.js')
+    const backup = {
+      ...cloneDef(),
+      workouts: [goodWorkout('w-good'), { id: 'w-bad', date: todayISO() }],
+      routines: [goodRoutine('r-good')],
+    }
+    expect(restoreFromBackup(backup)).toBe(1)
+    expect(useUI.getState().toastMsg).toBe('Backup imported (1 skipped)')
+  })
+
   it('a wholly malformed Workout element is skipped while good Workouts still land', async () => {
     const { restoreFromBackup } = await import('./restore.js')
     const backup = {

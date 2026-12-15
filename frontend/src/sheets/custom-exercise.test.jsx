@@ -84,6 +84,50 @@ describe('deleteCustomEx cascading deletion', () => {
     })
     confirmContainer.remove()
   })
+
+  it('refuses at once, with no confirmation, while the exercise is in the active workout', async () => {
+    const customEx = { id: 'c123', name: 'My Custom Curl', bodyPart: 'arms', tg: '', eq: 'custom', custom: true }
+    useStore.getState().update(s => {
+      s.customEx = [customEx]
+      s.active = { id: 'a1', entries: [{ id: 'c123', sets: [{ weight: 10, r: 8, done: false }] }] }
+    })
+
+    const afterDelete = vi.fn()
+    deleteCustomEx(customEx, afterDelete)
+
+    expect(useUI.getState().toastMsg).toBe('Finish your current workout first')
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(useStore.getState().S.customEx.map(e => e.id)).toEqual(['c123'])
+    expect(afterDelete).not.toHaveBeenCalled()
+  })
+
+  it('refuses at confirmation time when a workout using the exercise started meanwhile', async () => {
+    const customEx = { id: 'c123', name: 'My Custom Curl', bodyPart: 'arms', tg: '', eq: 'custom', custom: true }
+    useStore.getState().update(s => { s.customEx = [customEx] })
+
+    const afterDelete = vi.fn()
+    deleteCustomEx(customEx, afterDelete)
+
+    const sheet = useUI.getState().sheets.at(-1)
+    let confirmContainer = document.createElement('div')
+    document.body.appendChild(confirmContainer)
+    const confirmRoot = createRoot(confirmContainer)
+    await act(async () => {
+      confirmRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
+    })
+
+    useStore.getState().update(s => {
+      s.active = { id: 'a1', entries: [{ id: 'c123', sets: [{ weight: 10, r: 8, done: false }] }] }
+    })
+    fireEvent.click(within(confirmContainer).getByRole('button', { name: 'Delete' }))
+
+    expect(useUI.getState().toastMsg).toBe('Finish your current workout first')
+    expect(useStore.getState().S.customEx.map(e => e.id)).toEqual(['c123'])
+    expect(afterDelete).not.toHaveBeenCalled()
+
+    await act(async () => { confirmRoot.unmount() })
+    confirmContainer.remove()
+  })
 })
 
 describe('CustomExForm canonical muscle selection and editing', () => {
@@ -118,6 +162,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
     fireEvent.click(bicepsPrimary)
     expect(isOn(bicepsPrimary)).toBe(true)
+    expect(isOn(chipRow(container, 0).find(c => c.textContent.trim() === 'Chest'))).toBe(false)
 
     expect(chipRows(container)).toHaveLength(2)
     const secondaryChips = chipRow(container, 1)
@@ -338,6 +383,12 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
     const secChips = chipRow(container, 1)
     expect(secChips.some(c => isOn(c))).toBe(false)
+
+    fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Biceps'))
+    fireEvent.click(primaryAction(container))
+    const updated = useStore.getState().S.customEx.find(c => c.id === 'c-legacy-1')
+    expect(updated.tg).toBe('biceps')
+    expect(updated.sm ?? []).toEqual([])
   })
 
   it('pre-fills primary and secondary muscles from multi-muscle bodypart fallback when editing legacy custom exercise', async () => {
@@ -419,5 +470,191 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     })
     expect(useUI.getState().toastMsg).toBe('“Existing Move” already exists')
     expect(useStore.getState().S.customEx.length).toBe(1)
+  })
+
+  it('treats a duplicate name in another case as the same name', async () => {
+    useStore.getState().update(s => {
+      s.customEx = [{ id: 'c-existing', name: 'Existing Move', bodyPart: 'chest', tg: 'chest', sm: [], custom: true }]
+    })
+    const close = vi.fn()
+    await act(async () => {
+      root.render(<CustomExForm onDone={vi.fn()} close={close} />)
+    })
+
+    typeInto(within(container).getByRole('textbox', { name: 'Exercise name' }), 'existing move')
+    fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Biceps'))
+    fireEvent.click(primaryAction(container))
+
+    expect(useUI.getState().toastMsg).toBe('“Existing Move” already exists')
+    expect(useStore.getState().S.customEx).toHaveLength(1)
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('saves the trimmed name and description', async () => {
+    await act(async () => {
+      root.render(<CustomExForm onDone={vi.fn()} close={vi.fn()} />)
+    })
+
+    typeInto(within(container).getByRole('textbox', { name: 'Exercise name' }), '  Hammer Curl  ')
+    typeInto(within(container).getByRole('textbox', { name: 'Description' }), '  Strict form  ')
+    fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Biceps'))
+    fireEvent.click(primaryAction(container))
+
+    const created = useStore.getState().S.customEx.at(-1)
+    expect(created.name).toBe('Hammer Curl')
+    expect(created.desc).toBe('Strict form')
+    expect(useUI.getState().toastMsg).toBe('“Hammer Curl” created')
+  })
+
+  it('does not save the new primary muscle as its own secondary when the primary switches', async () => {
+    await act(async () => {
+      root.render(<CustomExForm onDone={vi.fn()} close={vi.fn()} />)
+    })
+
+    typeInto(within(container).getByRole('textbox', { name: 'Exercise name' }), 'Switching Raise')
+    fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Chest'))
+    fireEvent.click(chipRow(container, 1).find(c => c.textContent.trim() === 'Side delts'))
+    fireEvent.click(chipRow(container, 1).find(c => c.textContent.trim() === 'Triceps'))
+    fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Side delts'))
+    fireEvent.click(primaryAction(container))
+
+    const created = useStore.getState().S.customEx.at(-1)
+    expect(created.tg).toBe('side-delts')
+    expect(created.sm).toEqual(['triceps'])
+  })
+
+  it('saves a changed primary muscle even when the secondaries are untouched', async () => {
+    const existing = {
+      id: 'c-test-101',
+      name: 'Press Variation',
+      bodyPart: 'chest',
+      tg: 'chest',
+      sm: ['triceps'],
+      desc: '',
+      eq: 'custom',
+      custom: true,
+    }
+    useStore.getState().update(s => { s.customEx = [existing] })
+    await act(async () => {
+      root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={vi.fn()} />)
+    })
+
+    fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Biceps'))
+    fireEvent.click(primaryAction(container))
+
+    const updated = useStore.getState().S.customEx.find(c => c.id === 'c-test-101')
+    expect(updated.tg).toBe('biceps')
+    expect(updated.sm).toEqual(['triceps'])
+  })
+
+  it('caps a stored description longer than the form allows at a thousand characters on save', async () => {
+    const existing = {
+      id: 'c-longdesc',
+      name: 'Verbose Move',
+      bodyPart: 'chest',
+      tg: 'chest',
+      sm: [],
+      desc: 'a'.repeat(999) + 'b' + 'c'.repeat(10),
+      eq: 'custom',
+      custom: true,
+    }
+    useStore.getState().update(s => { s.customEx = [{ ...existing }] })
+    await act(async () => {
+      root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={vi.fn()} />)
+    })
+
+    fireEvent.click(primaryAction(container))
+
+    const updated = useStore.getState().S.customEx.find(c => c.id === 'c-longdesc')
+    expect(updated.desc).toHaveLength(1000)
+    expect(updated.desc.endsWith('b')).toBe(true)
+  })
+
+  it('saves an edit that only removes a secondary muscle', async () => {
+    const existing = {
+      id: 'c-test-100',
+      name: 'My Custom Deadlift',
+      bodyPart: 'back',
+      tg: 'lower-back',
+      sm: ['gluteal', 'hamstring'],
+      desc: '',
+      eq: 'custom',
+      custom: true,
+    }
+    useStore.getState().update(s => { s.customEx = [existing] })
+    await act(async () => {
+      root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={vi.fn()} />)
+    })
+
+    fireEvent.click(chipRow(container, 1).find(c => c.textContent.trim() === 'Hamstrings'))
+    fireEvent.click(primaryAction(container))
+
+    const updated = useStore.getState().S.customEx.find(c => c.id === 'c-test-100')
+    expect(updated.sm).toEqual(['gluteal'])
+    expect(useUI.getState().toastMsg).toBe('Saved')
+  })
+
+  it('saves an existing exercise that carries no description', async () => {
+    const existing = { id: 'c-nodesc', name: 'No Desc Move', bodyPart: 'chest', tg: 'chest', sm: [], eq: 'custom', custom: true }
+    useStore.getState().update(s => { s.customEx = [{ ...existing }] })
+    await act(async () => {
+      root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={vi.fn()} />)
+    })
+
+    fireEvent.click(primaryAction(container))
+
+    const updated = useStore.getState().S.customEx.find(c => c.id === 'c-nodesc')
+    expect(updated.name).toBe('No Desc Move')
+    expect(updated.desc).toBe('')
+    expect(useUI.getState().toastMsg).toBe('Saved')
+  })
+
+  it('creates the exercise when the form was given no onDone, and offers no Delete while creating', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const close = vi.fn()
+    await act(async () => {
+      root.render(<CustomExForm close={close} />)
+    })
+
+    expect(within(container).queryByRole('button', { name: 'Delete' })).toBeNull()
+    typeInto(within(container).getByRole('textbox', { name: 'Exercise name' }), 'Solo Move')
+    fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Biceps'))
+    fireEvent.click(primaryAction(container))
+
+    expect(errors.mock.calls.flat().join(' ')).not.toContain('is not a function')
+    expect(useStore.getState().S.customEx.map(e => e.name)).toContain('Solo Move')
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('Delete in the form closes it and deletes the exercise once confirmed', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const existing = { id: 'c-del', name: 'Doomed Move', bodyPart: 'chest', tg: 'chest', sm: [], desc: '', eq: 'custom', custom: true }
+    useStore.getState().update(s => { s.customEx = [{ ...existing }] })
+    const close = vi.fn()
+    await act(async () => {
+      root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={close} />)
+    })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Delete' }))
+
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(useStore.getState().S.customEx.map(e => e.id)).toEqual(['c-del'])
+
+    const sheet = useUI.getState().sheets.at(-1)
+    const confirmContainer = document.createElement('div')
+    document.body.appendChild(confirmContainer)
+    const confirmRoot = createRoot(confirmContainer)
+    await act(async () => {
+      confirmRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
+    })
+    fireEvent.click(within(confirmContainer).getByRole('button', { name: 'Delete' }))
+
+    expect(errors.mock.calls.flat().join(' ')).not.toContain('is not a function')
+    expect(useStore.getState().S.customEx).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('Exercise deleted')
+
+    await act(async () => { confirmRoot.unmount() })
+    confirmContainer.remove()
   })
 })

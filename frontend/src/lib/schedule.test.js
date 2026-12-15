@@ -143,6 +143,7 @@ describe('routineReading — one date’s Week schedule and Day override', () =>
 
   it('refuses a malformed day key', () => {
     expect(() => routineReading(mkState(), '2026-1-5')).toThrow(TypeError)
+    expect(() => routineReading(mkState(), '2026-1-5')).toThrow(/2026-1-5/)
     expect(() => routineReading(mkState(), '2026-02-30')).toThrow(TypeError)
   })
 })
@@ -196,12 +197,14 @@ describe('rangeReading — a clock-free span of days', () => {
 
   it('refuses a reversed span and malformed endpoints', () => {
     expect(() => rangeReading(mkState(), '2026-10-17', '2026-10-15')).toThrow(RangeError)
+    expect(() => rangeReading(mkState(), '2026-10-17', '2026-10-15')).toThrow(/2026-10-17 > 2026-10-15/)
     expect(() => rangeReading(mkState(), '2026-1-5', '2026-10-15')).toThrow(TypeError)
     expect(() => rangeReading(mkState(), '2026-10-15', 'nope')).toThrow(TypeError)
   })
 
   it('a nullish Profile reads as empty days', () => {
     const r = rangeReading(null, '2026-10-16', '2026-10-17')
+    expect(r.days.map(d => d.workouts)).toEqual([[], []])
     expect(r.days.map(d => d.status)).toEqual(['none', 'none'])
     expect(r.planned).toBe(0)
     expect(r.trained).toBe(0)
@@ -384,6 +387,24 @@ describe('schedule readings of a sparse or damaged Profile', () => {
   it('refuses a clock that is not a finite timestamp', () => {
     expect(() => streakReading({ workouts: [] }, NaN)).toThrow(TypeError)
     expect(() => weekReading({ workouts: [] }, NaN)).toThrow(TypeError)
+  })
+})
+
+describe('schedule write refusals name what was refused', () => {
+  it('names the unknown routine, the weekday and the day in its refusals', () => {
+    const s = mkState()
+    expect(() => setDayOverride(s, '2026-10-16', 'ghost')).toThrow(/Unknown routine for day override: ghost/)
+    expect(() => assignWeekday(s, 9, 'r1')).toThrow(/Weekday out of range: 9/)
+    expect(() => assignWeekday(s, 2, 'ghost')).toThrow(/Unknown routine for weekday 2: ghost/)
+    expect(() => setDayOverride(null, '2026-10-16', 'r1')).toThrow(/Unknown routine for day override: r1/)
+  })
+
+  it('detaching a falsy routine id sweeps nothing', () => {
+    const s = mkState({ week: { 1: '' }, dayPlan: { '2026-10-16': '' } })
+    detachRoutine(s, '')
+    detachRoutine(s, null)
+    expect(s.week).toEqual({ 1: '' })
+    expect(s.dayPlan).toEqual({ '2026-10-16': '' })
   })
 })
 

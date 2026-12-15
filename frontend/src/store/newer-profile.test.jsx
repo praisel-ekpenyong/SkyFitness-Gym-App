@@ -90,6 +90,14 @@ describe('another tab', () => {
     expect(useStore.getState().newerProfile).toBe(true)
   })
 
+  it('ignores another tab copy stamped the same or earlier than this tab', () => {
+    useStore.setState({ S: { ...cloneDef(), _ts: 10, displayName: 'Mine' } })
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: JSON.stringify({ ...cloneDef(), _ts: 10, displayName: 'Theirs' }) }))
+    expect(useStore.getState().S.displayName).toBe('Mine')
+    window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: JSON.stringify({ ...cloneDef(), _ts: 9, displayName: 'Theirs' }) }))
+    expect(useStore.getState().S.displayName).toBe('Mine')
+  })
+
   it('still admits a current Profile', () => {
     useStore.setState({ S: { ...cloneDef(), _ts: 1 } })
     const theirs = { ...cloneDef(), _ts: 2, displayName: 'Theirs' }

@@ -31,6 +31,16 @@ afterEach(() => {
   appStorage.flush()
 })
 
+describe('another tab starts a workout where this tab had none', () => {
+  it('adopts it without stopping a manually running rest', () => {
+    useStore.setState({ S: { ...useStore.getState().S, active: null } })
+    useUI.getState().startRest(90, () => false)
+    otherTabWrites(newer(active('w2')))
+    expect(useStore.getState().S.active?.id).toBe('w2')
+    expect(useUI.getState().timer).not.toBeNull()
+  })
+})
+
 describe.each(Object.entries(TIMERS))('the %s timer when another tab changes the Active workout', (_name, timer) => {
   beforeEach(() => timer.start())
 
