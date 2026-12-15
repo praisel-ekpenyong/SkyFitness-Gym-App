@@ -44,6 +44,11 @@ describe('foreign exercise names resolve to the catalogue', () => {
     expect(resolveId('Deadlift')).toBe('0032')
   })
 
+  it('resolves abbreviation aliases no catalogue name contains', () => {
+    expect(resolveId('ohp')).toBe('0091')
+    expect(resolveId('rdl')).toBe('0085')
+  })
+
   it('still refuses to guess', () => {
     expect(resolveId('Some Movement I Invented')).toBe(null)
     expect(resolveId('')).toBe(null)

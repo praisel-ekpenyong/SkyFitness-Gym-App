@@ -162,6 +162,14 @@ describe('strength levels: thresholds and next level', () => {
     expect(liftOf(S).next).toEqual({ level: 'Intermediate', weight: 122.5 })
   })
 
+  it('reaches the next level at the latest weigh-in, not an earlier one', () => {
+    const S = profile({
+      bodyweight: [weighIn(10, 60), weighIn(5, 81)],
+      workouts: [session(SQUAT.id, 10, [single(100)], { bw: 80 })],
+    })
+    expect(liftOf(S).next).toEqual({ level: 'Intermediate', weight: 122.5 })
+  })
+
   it('has no next level at Elite', () => {
     const S = profile({ workouts: [session(SQUAT.id, 10, [single(240)], { bw: 80 })] })
     const lift = liftOf(S)

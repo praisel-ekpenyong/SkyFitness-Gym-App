@@ -773,6 +773,25 @@ describe('session ordering and scan window', () => {
   })
 })
 
+describe('missing workouts, entries and sets', () => {
+  it('reads no fatigue and floor strength from no workouts at all', () => {
+    for (const workouts of [null, undefined]) {
+      expect(fatigueOf(workouts, NOW, builtIns)).toEqual(zeroFatigue())
+      expect(strengthOf(workouts, NOW, builtIns)).toEqual(floorStrength())
+    }
+  })
+
+  it('reads nothing from a workout with no entries and an entry with no sets', () => {
+    const workouts = [
+      { date: new Date(NOW).toISOString(), start: NOW },
+      { date: new Date(NOW).toISOString(), start: NOW, entries: [{ id: SINGLE.id }] },
+      { date: new Date(NOW).toISOString(), start: NOW, entries: [{ id: SINGLE.id, sets: [] }] },
+    ]
+    expect(fatigueOf(workouts, NOW, builtIns)).toEqual(zeroFatigue())
+    expect(strengthOf(workouts, NOW, builtIns)).toEqual(floorStrength())
+  })
+})
+
 describe('fatigueStateOf thresholds', () => {
   it('is ready for a missing or non-numeric value', () => {
     for (const value of [null, undefined, NaN]) expect(fatigueStateOf(value)).toBe('ready')

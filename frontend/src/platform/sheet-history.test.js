@@ -70,6 +70,8 @@ function harness(initial = [], { deferPops = false } = {}) {
     pop: () => popHandler?.(),
     openSheets: next => { sheets = next; emitSheets() },
     closeSheet: id => sheetsAdapter.closeSheet(id),
+    rawHandle: () => handle,
+    rawGate: () => gate,
     sheetListenerCount: () => sheetListeners.size,
     backInstalls: () => backInstalls,
     hasPopListener: () => popHandler !== null,
@@ -256,6 +258,61 @@ describe('navigation requested while a close rewind is pending', () => {
       h.openSheets([])
       expect(h.calls.rewind).toEqual([1, 1])
     } finally { vi.useRealTimers() }
+  })
+
+  it('consumes a Back press while a close rewind is pending, without rewinding again', () => {
+    const h = harness([sheet('goal')], { deferPops: true })
+    h.closeSheet('goal')
+    expect(h.calls.rewind).toEqual([1])
+    expect(h.handle()).toBe(true)
+    expect(h.calls.rewind).toEqual([1])
+    h.landPops()
+    expect(h.handle()).toBe(false)
+  })
+
+  it('ignores a Back press delivered after dispose', () => {
+    const h = harness([sheet('goal')])
+    const raw = h.rawHandle()
+    h.dispose()
+    expect(raw()).toBe(false)
+    expect(h.calls.rewind).toEqual([])
+    expect(h.calls.close).toEqual([])
+  })
+
+  it('runs navigation handed to the gate after dispose instead of holding it forever', () => {
+    const h = harness([sheet('goal')], { deferPops: true })
+    h.closeSheet('goal')
+    const rawGate = h.rawGate()
+    h.dispose()
+    const ran = []
+    rawGate(() => ran.push('late'))
+    expect(ran).toEqual(['late'])
+  })
+
+  it('flushes held navigation when the rewind wait elapses, timed from the first held request', () => {
+    vi.useFakeTimers()
+    try {
+      const h = harness([sheet('goal')], { deferPops: true })
+      h.closeSheet('goal')
+      const ran = []
+      h.navigate(() => ran.push('a'))
+      vi.advanceTimersByTime(499)
+      expect(ran).toEqual([])
+      h.navigate(() => ran.push('b'))
+      vi.advanceTimersByTime(1)
+      expect(ran).toEqual(['a', 'b'])
+    } finally { vi.useRealTimers() }
+  })
+
+  it('keeps navigation held while a rewind is pending even when sheets change meanwhile', () => {
+    const h = harness([sheet('goal')], { deferPops: true })
+    h.closeSheet('goal')
+    const ran = []
+    h.navigate(() => ran.push('workout'))
+    h.openSheets([sheet('preview')])
+    expect(ran).toEqual([])
+    h.landPops()
+    expect(ran).toEqual(['workout'])
   })
 
   it('holds navigation across a multi-sheet close rewind until its single pop lands', () => {

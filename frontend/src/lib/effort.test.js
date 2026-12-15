@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   rirOf, toScale, displayScale, avgRir, effortSummary, hasEffort, effortWeeks,
-  effortHistogram, isHardSet, HARD_RIR, MIN_RATED
+  effortHistogram, isHardSet, HARD_RIR, MIN_RATED,
+  stepEffort, capEffort, floorEffort, effortOf, scaleName
 } from './effort.js'
 import { isoOf } from './dates.js'
 
@@ -177,6 +178,171 @@ describe('effortHistogram', () => {
   it('is all zeroes, not NaN, when nothing is rated', () => {
     const h = effortHistogram(S(W(2, [{}])), 0, NOW)
     expect(h.every(b => b.n === 0 && b.pct === 0)).toBe(true)
+  })
+})
+
+describe('stepEffort', () => {
+  it('starts an unrated set at the bottom of the scale, and not below it', () => {
+    expect(stepEffort('rir', null, 1)).toBe(0)
+    expect(stepEffort('rpe', null, 1)).toBe(6)
+    expect(stepEffort('rir', null, -1)).toBe(null)
+    expect(stepEffort('rpe', undefined, -1)).toBe(null)
+  })
+
+  it('steps back past the bottom of the scale to unrated instead of flooring', () => {
+    expect(stepEffort('rir', 0, -1)).toBe(null)
+    expect(stepEffort('rpe', 6, -1)).toBe(null)
+    expect(stepEffort('rpe', 6.2, -1)).toBe(null)
+    expect(stepEffort('rir', 0.4, -1)).toBe(null)
+  })
+
+  it('steps by half a point and caps at the top of the scale', () => {
+    expect(stepEffort('rir', 2, 1)).toBe(2.5)
+    expect(stepEffort('rir', 2, -1)).toBe(1.5)
+    expect(stepEffort('rpe', 7, -1)).toBe(6.5)
+    expect(stepEffort('rir', 10, 1)).toBe(10)
+    expect(stepEffort('rpe', 9.8, 1)).toBe(10)
+    expect(stepEffort('rir', 9.7, 1)).toBe(10)
+  })
+
+  it('rounds the stepped value to hundredths', () => {
+    expect(stepEffort('rir', 2.25, 1)).toBe(2.75)
+    expect(stepEffort('rpe', 7.24, 1)).toBe(7.74)
+  })
+
+  it('leaves the value alone for an unknown scale', () => {
+    expect(stepEffort('bogus', 5, 1)).toBe(5)
+    expect(stepEffort('bogus', null, 1)).toBe(null)
+  })
+
+  it('treats a zero step as no step, starting unrated at the scale bottom', () => {
+    expect(stepEffort('rir', null, 0)).toBe(0)
+    expect(stepEffort('rpe', null, 0)).toBe(6)
+    expect(stepEffort('rir', 2, 0)).toBe(2)
+    expect(stepEffort('rir', 12, 0)).toBe(12)
+    expect(stepEffort('rpe', 3, 0)).toBe(6)
+  })
+
+  it('lands exactly on the bottom of the scale instead of dropping to unrated', () => {
+    expect(stepEffort('rpe', 6.5, -1)).toBe(6)
+    expect(stepEffort('rir', 0.5, -1)).toBe(0)
+    expect(stepEffort('rpe', 5, 1)).toBe(5.5)
+  })
+})
+
+describe('capEffort and floorEffort', () => {
+  it('caps a rating at the top of its scale without raising a low one', () => {
+    expect(capEffort('rpe', 12)).toBe(10)
+    expect(capEffort('rir', 3)).toBe(3)
+    expect(capEffort('rpe', 3)).toBe(3)
+    expect(capEffort('rir', null)).toBe(null)
+    expect(capEffort('bogus', 99)).toBe(99)
+    expect(capEffort('rir', undefined)).toBe(undefined)
+  })
+
+  it('floors a rating at the bottom of its scale without lowering a high one', () => {
+    expect(floorEffort('rpe', 3)).toBe(6)
+    expect(floorEffort('rir', -2)).toBe(0)
+    expect(floorEffort('rpe', 9)).toBe(9)
+    expect(floorEffort('rir', null)).toBe(null)
+    expect(floorEffort('bogus', -5)).toBe(-5)
+  })
+})
+
+describe('effortOf and scaleName', () => {
+  it('reads a stored scale and treats anything else as none', () => {
+    expect(effortOf({ effort: 'rir' })).toBe('rir')
+    expect(effortOf({ effort: 'rpe' })).toBe('rpe')
+    expect(effortOf({ effort: 'none' })).toBe('none')
+    expect(effortOf({ effort: 'bogus' })).toBe('none')
+    expect(effortOf({})).toBe('none')
+    expect(effortOf(null)).toBe('none')
+    expect(effortOf(undefined)).toBe('none')
+  })
+
+  it('names the two scales as the lifter sees them', () => {
+    expect(scaleName('rir')).toBe('RIR')
+    expect(scaleName('rpe')).toBe('RPE')
+  })
+})
+
+describe('displayScale ties and warm-ups', () => {
+  it('falls back to RIR when both scales are equally present', () => {
+    expect(displayScale({ effort: 'none', ...S(W(3, [{ rir: 2 }, { rpe: 8 }])) })).toBe('rir')
+    expect(displayScale(null)).toBe('rir')
+  })
+
+  it('lets the profile setting win over a history written in the other scale', () => {
+    expect(displayScale({ effort: 'rir', ...S(W(3, [{ rpe: 8 }, { rpe: 9 }])) })).toBe('rir')
+    expect(displayScale({ effort: 'rpe', ...S(W(3, [{ rir: 1 }, { rir: 2 }])) })).toBe('rpe')
+  })
+
+  it('does not count warm-up sets when picking the scale', () => {
+    const warmRpe = W(3, [
+      { rpe: 8, phase: 'warmup' }, { rpe: 9, phase: 'warmup' }, { rir: 2 },
+    ])
+    expect(displayScale({ effort: 'none', ...S(warmRpe) })).toBe('rir')
+  })
+})
+
+describe('effort windows at the edge', () => {
+  const at = offset => ({
+    workouts: [{
+      id: 'w',
+      date: isoOf(new Date(NOW + offset)),
+      start: NOW + offset,
+      entries: [{ id: 'x', sets: [{ weight: 60, r: 8, done: true, rir: 1 }] }],
+    }],
+  })
+
+  it('excludes a workout logged exactly at the window edge', () => {
+    expect(effortSummary(at(-7 * 86400000), 7, NOW).done).toBe(0)
+    expect(effortSummary(at(-7 * 86400000 + 1), 7, NOW).done).toBe(1)
+  })
+
+  it('reads a missing profile as no effort at all', () => {
+    expect(effortSummary(null, 0, NOW)).toEqual({ done: 0, rated: 0, hard: 0, avg: null, hardPct: null })
+    expect(hasEffort(null)).toBe(false)
+    expect(hasEffort(undefined)).toBe(false)
+  })
+
+  it('skips a missing workout in the list and counts the rest', () => {
+    const S2 = { workouts: [null, W(2, [{ rir: 1 }])] }
+    expect(hasEffort(S2)).toBe(true)
+    expect(effortSummary(S2, 0, NOW).done).toBe(1)
+  })
+
+  it('reports the hard share once the sample is exactly large enough', () => {
+    const enough = S(W(2, new Array(MIN_RATED).fill({ rir: 2 })))
+    expect(effortSummary(enough, 0, NOW).hardPct).toBe(1)
+    const few = S(W(2, new Array(MIN_RATED - 1).fill({ rir: 2 })))
+    expect(effortSummary(few, 0, NOW).hardPct).toBe(null)
+  })
+})
+
+describe('effortWeeks window and week start', () => {
+  it('stamps each point on the Monday of its week', () => {
+    const pts = effortWeeks(S(W(1, [{ rir: 1 }, { rir: 3 }])), 0, NOW)
+    expect(pts[0].t).toBe(new Date(2026, 6, 13, 12).getTime())
+  })
+
+  it('leaves weeks outside the window out', () => {
+    const pts = effortWeeks(S(W(30, [{ rir: 3 }, { rir: 3 }]), W(1, [{ rir: 1 }, { rir: 1 }])), 7, NOW)
+    expect(pts.map(p => p.rir)).toEqual([1])
+  })
+})
+
+describe('effortHistogram clamping', () => {
+  it('puts out-of-range ratings in the first and tail bins', () => {
+    const h = effortHistogram(S(W(2, [{ rir: -1 }, { rir: 0 }, { rir: 3.9 }, { rir: 4 }, { rir: 100 }])), 0, NOW)
+    expect(h.map(b => b.n)).toEqual([2, 0, 0, 1, 2])
+    expect(h.map(b => b.tail)).toEqual([false, false, false, false, true])
+    expect(h[0].pct).toBe(0.4)
+  })
+
+  it('leaves workouts outside the window out of the bins', () => {
+    const h = effortHistogram(S(W(30, [{ rir: 0 }]), W(1, [{ rir: 1 }])), 7, NOW)
+    expect(h.map(b => b.n)).toEqual([0, 1, 0, 0, 0])
   })
 })
 
