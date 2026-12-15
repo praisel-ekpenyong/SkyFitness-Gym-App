@@ -1167,3 +1167,77 @@ describe('exercise stats effort and records', () => {
     expect(st.e1rmBest).toBe(null)
   })
 })
+
+describe('mode resolution across entries', () => {
+  const timedEntry = { id: LIFT.id, target: { mode: 'time' }, sets: [{ done: true, sec: 60, weight: 10 }] }
+  const mixedUndone = {
+    id: LIFT.id,
+    sets: [{ done: false, weight: 60, r: 8 }, { done: false, sec: 30, weight: 10 }],
+  }
+  const mixedDone = {
+    id: LIFT.id,
+    sets: [{ done: true, weight: 80, r: 5 }, { done: true, sec: 30, weight: 10 }],
+  }
+  const logWith = (...entries) => ({
+    unit: 'kg',
+    workouts: [{ id: 'w', date: isoOfTs(NOW - DAY), start: NOW - DAY, entries }],
+  })
+
+  it('falls back to an earlier entry\'s Mode when the latest entry has none', () => {
+    const st = selectExerciseStats(logWith(timedEntry, mixedUndone), LIFT.id, { now: NOW, catalogue })
+    expect(st.mode).toBe('time')
+  })
+
+  it('falls back to the planned Mode when no entry carries one', () => {
+    const st = selectExerciseStats(logWith(mixedUndone), LIFT.id, { now: NOW, catalogue })
+    expect(st.mode).toBe('reps')
+    expect(st.points).toEqual([])
+  })
+
+  it('reads a mixed done entry as reps and charts only its reps rows', () => {
+    const st = selectExerciseStats(logWith(timedEntry, mixedDone), LIFT.id, { now: NOW, catalogue })
+    expect(st.mode).toBe('reps')
+    expect(st.points.map(p => p.y)).toEqual([80])
+  })
+})
+
+describe('window rated flags read only counted sets', () => {
+  it('is not rated by an unchecked or warm-up rating', () => {
+    const unchecked = { workouts: [workoutAt(LIFT.id, 1, [{ done: false, weight: 60, r: 8, rir: 0 }])] }
+    expect(selectStatsOverview(unchecked, { now: NOW, catalogue }).muscles.rated).toBe(false)
+    const warmOnly = { workouts: [workoutAt(LIFT.id, 1, [{ done: true, phase: 'warmup', weight: 60, r: 8, rir: 0 }])] }
+    const over = selectStatsOverview(warmOnly, { now: NOW, catalogue, hardOnly: true })
+    expect(over.muscles.rated).toBe(false)
+    expect(over.muscles.hardActive).toBe(false)
+  })
+})
+
+describe('logged snapshot edges', () => {
+  it('ignores muscle weights carried on an array snapshot and falls back to the catalogue', () => {
+    const snapshot = ['quadriceps']
+    snapshot.muscleWeights = { quadriceps: 1 }
+    const S = { unit: 'kg', workouts: [workoutAt(LIFT.id, 1, [doneSet(60, 8)])] }
+    S.workouts[0].entries[0].exercise = snapshot
+    const load = selectStatsOverview(S, { now: NOW, catalogue }).muscles.load
+    expect([load.chest, load.quadriceps]).toEqual([1, 0])
+  })
+
+  it('names a deleted exercise from its snapshot in the muscle drilldown', () => {
+    const workout = workoutAt('gone', 1, [doneSet(60, 8)])
+    workout.entries[0].exercise = { name: 'Old bench', muscleWeights: { chest: 1 } }
+    const over = selectStatsOverview({ workouts: [workout] }, { now: NOW, catalogue })
+    expect(over.exercisesFor('chest')[0].name).toBe('Old bench')
+  })
+
+  it('counts an Active workout by its date ahead of a stale start from another week', () => {
+    const S = {
+      workouts: [],
+      active: {
+        date: isoOfTs(NOW - DAY),
+        start: NOW - 40 * DAY,
+        entries: [{ id: LIFT.id, sets: [doneSet(60, 8), doneSet(60, 8)] }],
+      },
+    }
+    expect(selectStatsOverview(S, { now: NOW, catalogue }).weeklyVolume.muscles.chest.done).toBe(2)
+  })
+})
