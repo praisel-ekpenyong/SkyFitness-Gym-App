@@ -16,7 +16,7 @@ The files behind it are internal: `active-act`, `active-session`, `active-sets`,
 - `toggle`, `editSet`, `addSet`, `removeSet`, `addWarmup`;
 - `addExercise`, `removeExercise`, `replaceExercise`, `moveExercise`, `note`, `pair`, `unpair`;
 - `goTo(entry)`, `prev`, `next`, where Prev and Next move by Step;
-- `startHold`, `completeHold`.
+- `startHold`, `completeHold`, `stopHold`.
 
 Commands never ask for confirmation. `begin` returns `ok: false` while an Active workout with a performed Set exists. `finish` returns `{ workout, prs, e1prs, routineSync }`: the Workout, its load and Estimated 1RM Records read from the Training log before it joins the log (ADR 0031), and the Routine sync diff. `addExercise` returns the new Entry.
 
@@ -96,3 +96,7 @@ The code wins; these are the facts on `main`.
 ## Amendment 2026-12-08 (command contract and pins).
 
 The per-command checks, pinned positions, hold references and fresh command results are in [ADR 0045](./0045-active-workout-pins-and-command-contract.md).
+
+## Amendment 2026-12-15 (`last` reads the Previous session; `stopHold`).
+
+#454 unified Last time, row seeding and Prescription on the stream-scoped Previous session, so `activeEntriesView`'s `last` is `previousWorkoutOf(S, { target, routineId, at })`, superseding the 2026-12-07 amendment's `lastExerciseWorkout(S, entry.id)` reading above. The replace flow also stops a running hold by sending the new `stopHold` command (effect `hold:stop`) through `act`, so `runEffects` performs that stop like every other `act` effect.
