@@ -23,13 +23,16 @@ describe('saveJsonFile', () => {
 
   it('downloads through an anchor on the web and revokes the object URL', async () => {
     const { saveJsonFile } = await load(false)
-    const create = vi.fn(() => 'blob:x'), revoke = vi.fn()
+    let createdBlob = null
+    const create = vi.fn((/** @type {any} */ blob) => { createdBlob = blob; return 'blob:x' }), revoke = vi.fn()
     vi.spyOn(URL, 'createObjectURL').mockImplementation(create)
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revoke)
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
       expect(/** @type {HTMLAnchorElement} */ (this).download).toBe('a.json')
     })
     expect(await saveJsonFile('a.json', '{}')).toBe('downloaded')
+    expect(createdBlob.type).toBe('application/json')
+    expect(await createdBlob.text()).toBe('{}')
     expect(click).toHaveBeenCalledOnce()
     expect(revoke).toHaveBeenCalledWith('blob:x')
     expect(cap.shared).toEqual([])
@@ -52,5 +55,22 @@ describe('readTextFile', () => {
   it('resolves with the file text', async () => {
     const { readTextFile } = await load(false)
     expect(await readTextFile(new File(['hello'], 'a.txt'))).toBe('hello')
+  })
+
+  it('rejects with the reader error when the read fails', async () => {
+    const { readTextFile } = await load(false)
+    const failure = new Error('read failed')
+    const original = globalThis.FileReader
+    globalThis.FileReader = class {
+      readAsText() {
+        this.error = failure
+        if (this.onerror) this.onerror()
+      }
+    }
+    try {
+      await expect(readTextFile(new File(['hello'], 'a.txt'))).rejects.toThrow('read failed')
+    } finally {
+      globalThis.FileReader = original
+    }
   })
 })

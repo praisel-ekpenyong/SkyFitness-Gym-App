@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 
-const { useStore, appStorage } = await import('./useStore.js')
+const { useStore, appStorage, hasData } = await import('./useStore.js')
 const { DEF } = await import('../lib/profile/index.js')
 
 const done = { id: 'w0', date: '2026-11-01', name: 'Push', entries: [{ id: 'a', sets: [{ weight: 50, r: 8, done: true }] }] }
@@ -36,6 +36,23 @@ describe('update copies only what changed', () => {
     useStore.setState({ S: { ...DEF } })
     useStore.getState().update(s => { s.restSec = 120 })
     expect(Object.isFrozen(useStore.getState().S)).toBe(true)
+  })
+})
+
+describe('replaceState stamps the incoming Profile', () => {
+  it('gives the stored Profile a fresh timestamp', () => {
+    useStore.getState().replaceState({ ...DEF, _ts: 5 })
+    expect(useStore.getState().S._ts).toBeGreaterThan(5)
+  })
+})
+
+describe('hasData', () => {
+  it('is false for a Profile with no kept history and true for any one collection', () => {
+    expect(hasData({})).toBe(false)
+    expect(hasData({ workouts: [], routines: [], bodyweight: [] })).toBe(false)
+    expect(hasData({ workouts: [{ id: 'w1' }] })).toBe(true)
+    expect(hasData({ routines: [{ id: 'r1' }] })).toBe(true)
+    expect(hasData({ bodyweight: [{ date: '2026-11-20', weight: 80 }] })).toBe(true)
   })
 })
 

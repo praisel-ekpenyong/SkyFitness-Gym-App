@@ -776,3 +776,64 @@ describe('the Apple Health parser, chunk by chunk', () => {
     for (const bad of ['80kg', 'x80', '8 0']) expect(written([`<H>${rec(bad)}</H>`]).finish()).toEqual({ error: 'unrecognised' })
   })
 })
+
+describe('date spellings and unit columns at the edges', () => {
+  const dayOf = value => {
+    const parsed = parse(['Date,Exercise,Weight,Reps', `"${value}",Bench Press,80,5`])
+    return first(parsed) ? [first(parsed).date, ...hm(first(parsed).start)] : null
+  }
+
+  it('reads month-name dates with wide gaps, a two-digit day and a spaced time', () => {
+    expect(dayOf('8 Aug   2026')[0]).toBe('2026-08-08')
+    expect(dayOf('Aug 18, 2026')[0]).toBe('2026-08-18')
+    expect(dayOf('8 Aug 2026  09:30')).toEqual(['2026-08-08', 9, 30, 0])
+    expect(dayOf('Aug 8, 2026  9:30')).toEqual(['2026-08-08', 9, 30, 0])
+  })
+
+  it('does not read a one-digit second as part of the time', () => {
+    expect(dayOf('Aug 8, 2026 9:30:5')).toEqual(['2026-08-08', 9, 30, 0])
+  })
+
+  it('reads the twelfth month over twelve as December', () => {
+    expect(dayOf('12/13/2026')[0]).toBe('2026-12-13')
+  })
+
+  it('reads the plain weight column when both unit columns are empty', () => {
+    const parsed = parse([
+      'Date,Exercise,Weight (kg),Weight (lbs),Weight,Weight Unit,Reps',
+      '2026-08-08,Bench Press,,,80,kg,5',
+    ], { unit: 'kg' })
+    expect(first(parsed).entries[0].sets).toEqual([{ weight: 80, r: 5, done: true }])
+    expect(parsed).toMatchObject({ fileUnit: 'kg', converted: false })
+  })
+
+  it('keeps an earlier end time when a later row names only the end date', () => {
+    const parsed = parse([
+      'Date,Start Time,End Time,Exercise,Weight,Reps',
+      '2026-08-08,09:00,2026-08-08 10:15,Bench Press,80,5',
+      '2026-08-08,09:00,2026-08-08,Squat,100,5',
+    ])
+    expect(hm(first(parsed).end)).toEqual([10, 15, 0])
+  })
+})
+
+describe('Apple Health tag spellings at the edges', () => {
+  const xmlWeights = text => parseImport(text, builtIns, { unit: 'kg' })
+
+  it('reads a spaced self-close and a closing tag with space before its bracket', () => {
+    const parsed = xmlWeights('<HealthData><Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-08-08 07:30:00 +0100" value="80" / ></HealthData >')
+    expect(parsed.bodyweight[0].weight).toBe(80)
+  })
+
+  it('reads attributes written with spaces around the equals sign', () => {
+    const parsed = xmlWeights('<HealthData><Record type = "HKQuantityTypeIdentifierBodyMass" unit = "kg" startDate = "2026-08-08 07:30:00 +0100" value = "80"/></HealthData>')
+    expect(parsed.bodyweight[0].weight).toBe(80)
+  })
+
+  it('does not let a stray bracket end a comment or CDATA section early', () => {
+    const hidden = '<Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-08-09 07:30:00 +0100" value="1"/>'
+    const real = '<Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-08-08 07:30:00 +0100" value="80"/>'
+    const parsed = xmlWeights(`<HealthData><!-- > ${hidden} --><![CDATA[ > ${hidden} ]]>${real}</HealthData>`)
+    expect(parsed.bodyweight.map(b => b.weight)).toEqual([80])
+  })
+})

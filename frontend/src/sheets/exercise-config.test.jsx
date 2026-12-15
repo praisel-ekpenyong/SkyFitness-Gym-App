@@ -695,6 +695,15 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
       expect(entry()).not.toHaveProperty('side')
     })
 
+    it('Reps per side rounds an odd rep count up to the next pair when switched on', async () => {
+      await openEntry(bench, { sets: 3, reps: 7, weight: 20, mode: 'reps' })
+      fireEvent.click(switchOf('Reps per side'))
+
+      expect(within(container).getByText('You still log the total: 8 is 4 per side.')).toBeTruthy()
+      await save()
+      expect(entry()).toMatchObject({ side: true, reps: 8 })
+    })
+
     it('Log mode stores the mode picked, the shown one included', async () => {
       await openEntry(bench, { sets: 3, reps: 8, weight: 60 })
       fireEvent.click(within(container).getByRole('radio', { checked: true }))
@@ -807,6 +816,7 @@ describe('ExConfig guards and field formats', () => {
     expect(within(container).getByRole('radiogroup', { name: 'Log mode' })).toBeTruthy()
     expect(within(container).getByRole('radio', { name: 'Reps' })).toBeTruthy()
     expect(within(container).getByRole('radio', { name: 'Time' })).toBeTruthy()
+    expect(within(container).queryByRole('button', { name: 'Remove from routine' })).toBeNull()
   })
 
   it('shows the exercise description when it has one', async () => {
@@ -842,6 +852,37 @@ describe('ExConfig guards and field formats', () => {
 
     await renderConfig(bench, { id: '0025', sets: 3, reps: 12, weight: 60, mode: 'reps', prog: 'double' })
     expect(labelValue('Reps from')).toBe('10')
+  })
+
+  it('shows the step but no rep range for a linear rule, which adds weight rather than reps', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', prog: 'linear' })
+
+    expect(labelValue('Step (kg)')).toBe('2.5')
+    noLabel('Reps from')
+  })
+
+  it('derives the range bottom when none is stored, never below 1, from the row default when reps itself is missing', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 12, weight: 60, mode: 'reps', prog: 'double', repsMin: 0 })
+    expect(labelValue('Reps from')).toBe('10')
+
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 2, weight: 60, mode: 'reps', prog: 'double' })
+    expect(labelValue('Reps from')).toBe('1')
+
+    await renderConfig(bench, { id: '0025', sets: 3, weight: 60, mode: 'reps', prog: 'double' })
+    expect(labelValue('Reps from')).toBe('8')
+  })
+
+  it('does not offer a stored Rest duration twice when it is already on the list', async () => {
+    await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, rest: 90 })
+    fireEvent.click(within(container).getByRole('button', { name: /^Rest duration/ }))
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const sheetRoot = createRoot(host)
+    await act(async () => { sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))) })
+    expect(within(host).getAllByRole('button').map(b => b.textContent)).toEqual(['Default (90s)', '60s', '90s', '120s', '150s', '180s'])
+    await act(async () => { sheetRoot.unmount() })
+    host.remove()
   })
 
   it('keeps a fractional progression step for weight, and truncates it for seconds', async () => {

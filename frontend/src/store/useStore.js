@@ -58,6 +58,8 @@ export const appStorage = createStorage()
 
 /** @param {ReturnType<typeof import('../platform/storage.js').createStorage>} [storage] */
 export const createStore = (storage = appStorage) => create(/** @type {import('zustand').StateCreator<StoreState>} */ ((set, get) => {
+  storage.onSinkFailure?.(() => { if (!get().newerProfile && !get().storageBlocked) set({ storageBlocked: true }) })
+
   const initial = loadState()
 
   /** @param {Profile} S */
