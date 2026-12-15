@@ -10,7 +10,7 @@ import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStor
 import { isRecord } from '../lib/profile/plain.js'
 import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
-import { runEffects, stopTimers } from './effects.js'
+import { runEffects } from './effects.js'
 
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 /** @typedef {import('../lib/types.js').Profile} Profile */
@@ -82,7 +82,7 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
     const currentTs = Number(current?._ts) || 0
     if (incomingTs > currentTs) {
       const next = normalizeAtEdge(incoming)
-      if (current.active && current.active.id !== next.active?.id) stopTimers()
+      if (current.active && current.active.id !== next.active?.id) runEffects([{ type: 'rest:stop' }, { type: 'hold:stop' }], () => get().S)
       set({ S: next })
     }
   })
