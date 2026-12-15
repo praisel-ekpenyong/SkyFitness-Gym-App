@@ -401,3 +401,44 @@ describe('each duplicate Entry follows its own logged sets (#282)', () => {
     expect(S.active.entries[0].plan).toMatchObject({ kind: 'up', weight: 102.5 })
   })
 })
+
+describe('readProspectivePrescription edge inputs', () => {
+  it('freezes the stand-in Workout, its Entries list and each Entry', () => {
+    const result = readProspectivePrescription(activeOf([bench(hits(2))]), profileOf())
+    expect(Object.isFrozen(result.workout)).toBe(true)
+    expect(Object.isFrozen(result.workout.entries)).toBe(true)
+    expect(Object.isFrozen(result.workout.entries[0])).toBe(true)
+  })
+
+  it('leaves a logged Workout unfrozen when it reads it back', () => {
+    const logged = {
+      id: 'a-1', date: '2026-06-15', start: 0, end: 1, routineId: 'r-1', name: '', bw: null,
+      unit: 'kg', entries: [bench(hits(3))],
+    }
+    const result = readProspectivePrescription(activeOf([bench(hits(1))]), profileOf({ workouts: [logged] }))
+    expect(result.workout).toBe(logged)
+    expect(Object.isFrozen(logged)).toBe(false)
+    expect(Object.isFrozen(logged.entries)).toBe(false)
+    expect(Object.isFrozen(logged.entries[0])).toBe(false)
+  })
+
+  it('answers null for a Prescription record or cue past the last Entry', () => {
+    const result = readProspectivePrescription(activeOf([bench(hits(2))]), profileOf())
+    expect(result.prescriptionRecord(99)).toBeNull()
+    expect(result.milestone(99, 0)).toBeNull()
+  })
+
+  it('reads no Active workout and no Profile as an empty reading', () => {
+    const result = readProspectivePrescription(null, null)
+    expect(result.items).toEqual([])
+    expect(result.workout.id).toBe('prospective-prescription')
+    expect(result.progressionItems()).toEqual([])
+    expect(result.prescriptionRecord(0)).toBeNull()
+  })
+
+  it('summarises a legacy Entry with no Target and no Prescription record', () => {
+    const legacy = { id: 'barbell-bench-press', sets: [{ weight: 0, r: 10, done: true }] }
+    const result = readProspectivePrescription(activeOf([legacy]), profileOf())
+    expect(result.progressionItems()[0].text).toBe('Hold at 10 reps to solidify volume')
+  })
+})

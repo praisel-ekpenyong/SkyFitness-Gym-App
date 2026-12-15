@@ -116,6 +116,21 @@ describe('exercise dataset integrity and helpers', () => {
     ]
     expect(equipmentOf(list)).toEqual(['dumbbell', 'barbell', 'cable'])
   })
+
+  it('breaks an equipment tie alphabetically, not in list order, and skips missing equipment', () => {
+    expect(equipmentOf([{ eq: 'cable' }, { eq: '' }, {}, { eq: 'barbell' }])).toEqual(['barbell', 'cable'])
+    expect(equipmentOf([])).toEqual([])
+  })
+
+  it('reads cardio and bodyweight equipment through missing and untidy values', () => {
+    expect(isCardio(null)).toBe(false)
+    expect(isCardio(undefined)).toBe(false)
+    expect(isCardio({ tg: ' Cardio ' })).toBe(true)
+    expect(isCardio({ tg: 'CARDIOVASCULAR SYSTEM' })).toBe(true)
+    expect(isCardio({})).toBe(false)
+    expect(isBodyweightEq(null)).toBe(false)
+    expect(isBodyweightEq({})).toBe(false)
+  })
 })
 
 describe('curated secondary muscles (smOf, mgOf)', () => {
@@ -142,11 +157,20 @@ describe('curated secondary muscles (smOf, mgOf)', () => {
     expect(mgOf(raw('0085'))).toBe(raw('0085').mg)
     expect(mgOf({ id: 'c-custom', mg: 'hip flexors' })).toBe('hip flexors')
     expect(mgOf({ id: 'c-custom' })).toBeUndefined()
+    expect(mgOf(null)).toBeUndefined()
+    expect(mgOf(undefined)).toBeUndefined()
   })
 
   it('leaves an uncurated or custom exercise\'s secondaries as stored', () => {
     expect(smOf({ id: 'c-custom', sm: ['hip flexors', 'lower back'] })).toEqual(['hip flexors', 'lower back'])
     expect(smOf({ id: 'c-custom', sm: 'chest' })).toEqual(['chest'])
     expect(smOf(null)).toEqual([])
+  })
+
+  it('deduplicates secondaries and reads a missing or empty list as none', () => {
+    expect(smOf({ id: 'c-custom', sm: ['abs', 'abs', 'obliques'] })).toEqual(['abs', 'obliques'])
+    expect(smOf({ id: 'c-custom', sm: '' })).toEqual([])
+    expect(smOf({ id: 'c-custom' })).toEqual([])
+    expect(smOf(undefined)).toEqual([])
   })
 })
