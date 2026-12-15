@@ -283,7 +283,7 @@ export function replaceActiveExerciseFlow(idx, send) {
   }
 
   const proceedToPicker = () => {
-    if (useUI.getState().work) useUI.getState().stopWork()
+    if (useUI.getState().work) send({ type: 'stopHold' })
     const s = useStore.getState().S
     replaceFlow({
       seed,

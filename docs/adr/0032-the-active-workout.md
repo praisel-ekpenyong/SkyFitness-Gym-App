@@ -16,7 +16,7 @@ The files behind it are internal: `active-act`, `active-session`, `active-sets`,
 - `toggle`, `editSet`, `addSet`, `removeSet`, `addWarmup`;
 - `addExercise`, `removeExercise`, `replaceExercise`, `moveExercise`, `note`, `pair`, `unpair`;
 - `goTo(entry)`, `prev`, `next`, where Prev and Next move by Step;
-- `startHold`, `completeHold`.
+- `startHold`, `completeHold`, `stopHold`.
 
 Commands never ask for confirmation. `begin` returns `ok: false` while an Active workout with a performed Set exists. `finish` returns `{ workout, prs, e1prs, routineSync }`: the Workout, its load and Estimated 1RM Records read from the Training log before it joins the log (ADR 0031), and the Routine sync diff. `addExercise` returns the new Entry.
 
