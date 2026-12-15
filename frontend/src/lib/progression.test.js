@@ -140,6 +140,12 @@ describe('linear progression', () => {
     expect(p.why).toEqual(['Nothing logged yet — this session sets the baseline.'])
   })
 
+  it('reads a Target with no exercise id as a first session, never against a phantom one', () => {
+    const p = nextPrescription(hist(LIFT, [[60, 5, 5, 5]]), { sets: 3, reps: 5, weight: 60, prog: 'linear' })
+    expect(p.kind).toBe('first')
+    expect(p.why).toEqual(['Nothing logged yet — this session sets the baseline.'])
+  })
+
   it('says a changed Target starts a new baseline when the exercise has history', () => {
     const p = nextPrescription(hist(LIFT, [[60, 8, 8, 8]], { sets: 3, reps: 8, weight: 60 }), cfg)
     expect(p.kind).toBe('first')

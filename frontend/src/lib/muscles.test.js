@@ -832,3 +832,37 @@ describe('isSecondaryMuscleMatch edge cases', () => {
     expect(isSecondaryMuscleMatch(null, 'shoulders')).toBe(false)
   })
 })
+
+describe('muscles mutation edges', () => {
+  it('passes a body part name through bodypartForMuscle unchanged', () => {
+    expect(bodypartForMuscle('upper legs')).toBe('upper legs')
+    expect(bodypartForMuscle('waist')).toBe('waist')
+    expect(bodypartForMuscle('neck')).toBe('neck')
+  })
+
+  it('credits only the front head for a plain Shoulders weight under a full share', () => {
+    expect(musclesOf({ muscleWeights: { shoulders: 0.99 } })).toEqual({ 'front-delts': 0.4 })
+  })
+
+  it('keeps a back snapshot when the exercise names its muscles in tg or sm', () => {
+    expect(musclesOf({ bodyPart: 'back', muscleWeights: { 'upper-back': 0.75 }, tg: 'lats' }))
+      .toEqual({ 'upper-back': 0.75 })
+    expect(musclesOf({ bodyPart: 'back', muscleWeights: { 'upper-back': 0.75 }, sm: ['biceps'] }))
+      .toEqual({ 'upper-back': 0.75 })
+  })
+
+  it('ignores a muscle snapshot that is not an object', () => {
+    expect(musclesOf({ muscleSnapshot: 'chest' })).toEqual({})
+    expect(musclesOf({ muscleSnapshot: 42 })).toEqual({})
+  })
+
+  it('reads weights and shoulders groups from an Entry muscleSnapshot', () => {
+    expect(musclesOf({ muscleSnapshot: { muscleWeights: { chest: 1 } } })).toEqual({ chest: 1 })
+    expect(musclesOf({ muscleSnapshot: { muscleGroups: ['shoulders'] } }))
+      .toEqual({ 'front-delts': 1, 'side-delts': 0.4, 'rear-delts': 0.4 })
+  })
+
+  it('matches the cardio chip on the Entry body part even when its snapshot names another Primary', () => {
+    expect(matchesMuscleFilter({ bodyPart: 'cardio', muscleSnapshot: { tg: 'chest' } }, 'cardio')).toBe(true)
+  })
+})
