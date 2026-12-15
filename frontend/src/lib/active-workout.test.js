@@ -1705,3 +1705,247 @@ describe('activeEntriesView', () => {
     expect(views[1].reading?.id).toBe('0043')
   })
 })
+
+describe('beginning and adding through the seam', () => {
+  it('names a workout begun with no Routine, or an unknown one, Freestyle', () => {
+    const S = blankProfile()
+    act(S, { type: 'begin', routineId: null, bw: 80 })
+    expect(S.active.name).toBe('Freestyle')
+    expect(S.active.routineId).toBeNull()
+    expect(S.active.entries).toEqual([])
+
+    const T = blankProfile()
+    T.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 1, reps: 8, weight: 50 }] }]
+    act(T, { type: 'begin', routineId: 'missing', bw: 80 })
+    expect(T.active.name).toBe('Freestyle')
+    expect(T.active.routineId).toBeNull()
+    expect(T.active.entries).toEqual([])
+  })
+
+  it('prescribes an added Exercise by its own Routine progression when the target names none', () => {
+    const S = {
+      ...blankProfile(),
+      routines: [
+        { id: 'other', name: 'Pull', prog: 'linear', ex: [] },
+        { id: 'r1', name: 'Push', prog: 'double', ex: [] },
+      ],
+      active: { id: 'a1', routineId: 'r1', entries: [], cur: 0 },
+    }
+    const res = act(S, { type: 'addExercise', exId: '0025', target: { sets: 3, reps: 5, weight: 60 } })
+    expect(res.effects).toEqual([])
+    expect(res.result.plan.policy).toBe('double')
+    expect(res.result.sets.map(s => s.weight)).toEqual([60, 60, 60])
+  })
+
+  it('copies a Freestyle added Exercise\'s per-set weights from the last session, not the best ever', () => {
+    const S = blankProfile()
+    S.workouts = [
+      { id: 'w-best', date: '2026-08-01', entries: [{ id: '0025', sets: [{ weight: 80, r: 5, done: true }] }] },
+      {
+        id: 'w-last', date: '2026-08-10',
+        entries: [{ id: '0025', sets: [{ weight: 60, r: 10, done: true }, { weight: 50, r: 8, done: true }] }],
+      },
+    ]
+    S.active = { id: 'a1', routineId: null, entries: [], cur: 0 }
+    const { result: entry } = act(S, { type: 'addExercise', exId: '0025', target: { sets: 2 } })
+    expect(entry.sets.map(s => [s.weight, s.r])).toEqual([[60, 10], [50, 8]])
+  })
+
+  it('adds a set and a warm-up from the Target on an Entry with no rows', () => {
+    const S = withActive([{ id: 'a', target: { reps: 8, weight: 60 }, sets: [] }])
+    act(S, { type: 'addSet', entry: 0 })
+    expect(S.active.entries[0].sets[0]).toMatchObject({ weight: 60, r: 8, done: false })
+
+    const T = withActive([{ id: 'a', target: { reps: 8, weight: 60 }, sets: [] }])
+    act(T, { type: 'addWarmup', entry: 0 })
+    expect(T.active.entries[0].sets[0]).toMatchObject({ weight: 60, r: 8, done: false, phase: 'warmup' })
+  })
+})
+
+describe('act refusals and layout pins', () => {
+  const plain = id => ({ id, sets: [{ weight: 0, r: 1, done: false }] })
+
+  it('throws a named error for an unknown or missing command', () => {
+    const S = withActive([plain('a')])
+    expect(() => act(S, { type: 'bogus' })).toThrow('Unknown Active workout command: bogus')
+    expect(() => act(S, null)).toThrow('Unknown Active workout command: undefined')
+    expect(() => act(S, {})).toThrow('Unknown Active workout command: undefined')
+  })
+
+  it('counts each layout change once in the pin a sheet carries', () => {
+    const S = withActive([plain('a'), plain('b'), plain('c')])
+    expect(pinOf(S.active, 0).layout).toBe(0)
+    act(S, { type: 'removeExercise', entry: 2 })
+    expect(pinOf(S.active, 0).layout).toBe(1)
+    act(S, { type: 'removeExercise', entry: 0 })
+    expect(pinOf(S.active, 0).layout).toBe(2)
+  })
+
+  it('refuses an edit naming no field and changes nothing', () => {
+    const S = withActive([{ id: 'a', sets: [{ weight: 50, r: 5, done: false }] }])
+    const before = clone(S)
+    expect(act(S, { type: 'editSet', entry: 0, set: 0, value: 60 })).toEqual({ ok: false, effects: [] })
+    expect(S).toEqual(before)
+  })
+
+  it('removes the named middle set, not the last one', () => {
+    const S = withActive([{ id: 'a', sets: [{ weight: 50, r: 5, done: false }, { weight: 60, r: 5, done: false }, { weight: 70, r: 5, done: false }] }])
+    expect(act(S, { type: 'removeSet', entry: 0, set: 1 }).ok).toBe(true)
+    expect(S.active.entries[0].sets.map(s => s.weight)).toEqual([50, 70])
+  })
+
+  it('clears an Entry note when a note command carries no text', () => {
+    const S = withActive([{ id: 'a', notes: 'old cue', sets: [{ weight: 50, r: 5, done: false }] }])
+    expect(act(S, { type: 'note', entry: 0 }).ok).toBe(true)
+    expect('notes' in S.active.entries[0]).toBe(false)
+  })
+})
+
+describe('toggling edge cases', () => {
+  const work = (done = false, w = 80) => ({ weight: w, r: 5, done })
+
+  it('notices a timed Exercise reached under a warm-up', () => {
+    const S = withActive([
+      { id: 'ex-timed', target: { mode: 'time', sec: 45 }, sets: [{ sec: 20, done: false, phase: 'warmup' }, { sec: 45, done: false }] },
+      { id: 'ex2', target: { reps: 5, weight: 80 }, sets: [work()] },
+    ])
+    const res = act(S, { type: 'toggle', entry: 0, set: 1 })
+    expect(res.effects).toContainEqual({ type: 'notice', notice: 'timed' })
+  })
+
+  it('opens no finish sheet when a performed warm-up is unticked on a completed last Step', () => {
+    const S = withActive([{ id: 'ex1', target: { reps: 5, weight: 80 }, sets: [work(true), { weight: 40, r: 5, done: true, phase: 'warmup' }] }])
+    expect(act(S, { type: 'toggle', entry: 0, set: 1 }).effects).toEqual([])
+    expect(S.active.entries[0].sets[1].done).toBe(false)
+  })
+
+  it('starts no rest and keeps the high-water mark when a set is unticked above it', () => {
+    const S = withActive([{ id: 'ex1', target: { reps: 5, weight: 80 }, hw: 1, sets: [work(true), work(true), work(true), work(false)] }])
+    expect(act(S, { type: 'toggle', entry: 0, set: 0 }).effects).toEqual([])
+    expect(S.active.entries[0].hw).toBe(1)
+    expect(S.active.entries[0].sets.map(s => s.done)).toEqual([false, true, true, false])
+  })
+
+  it('rests a Superset round for its own duration when the Profile names no Rest duration', () => {
+    const lift = (id, rest) => ({
+      id, group: 's1',
+      target: { reps: 5, weight: 80, ...(rest ? { rest } : {}) },
+      sets: [work(), work()],
+    })
+    const S = withActive([lift('a', 180), lift('b', null)], { cur: 1 })
+    delete S.restSec
+    act(S, { type: 'toggle', entry: 0, set: 0 })
+    expect(act(S, { type: 'toggle', entry: 1, set: 0 }).effects)
+      .toContainEqual({ type: 'rest:start', sec: 180 })
+  })
+})
+
+describe('finishing edge cases', () => {
+  const done = { weight: 60, r: 8, done: true }
+
+  it('keeps a Superset group on the finished Entry and no group key without one', () => {
+    const S = withActive([
+      { id: 'a', group: 'g1', sets: [done] },
+      { id: 'b', sets: [done] },
+    ])
+    const w = finished(S)
+    expect(w.entries[0].group).toBe('g1')
+    expect('group' in w.entries[1]).toBe(false)
+  })
+
+  it('stamps the Active workout unit, else the Profile unit, on the finished Workout', () => {
+    const inLb = withActive([{ id: 'a', sets: [done] }], { unit: 'lb' })
+    expect(finished(inLb).unit).toBe('lb')
+
+    const noUnit = withActive([{ id: 'a', sets: [done] }])
+    delete noUnit.active.unit
+    noUnit.unit = 'lb'
+    expect(finished(noUnit).unit).toBe('lb')
+  })
+
+  it('finishes when the Profile carries no Routine list or no Training log', () => {
+    const noRoutines = withActive([{ id: '0025', sets: [done], target: { sets: 1, reps: 8 } }], { routineId: 'r1' })
+    delete noRoutines.routines
+    const res = act(noRoutines, { type: 'finish' })
+    expect(res.ok).toBe(true)
+    expect(res.result.routineSync).toBeNull()
+    expect(res.result.workout.entries).toHaveLength(1)
+
+    const noLog = withActive([{ id: 'a', sets: [done] }])
+    delete noLog.workouts
+    act(noLog, { type: 'finish' })
+    expect(noLog.workouts.map(w => w.id)).toEqual(['a1'])
+  })
+
+  it('finishes a Routine workout whose Routine names no exercises', () => {
+    const S = withActive([{ id: '0025', sets: [done], target: { sets: 1, reps: 8 } }], { routineId: 'r1' })
+    S.routines = [{ id: 'r1', name: 'Push' }]
+    const res = act(S, { type: 'finish' })
+    expect(res.ok).toBe(true)
+    expect(res.result.routineSync).toBeNull()
+    expect(res.result.workout.entries).toHaveLength(1)
+  })
+
+  it('diffs the finished workout against the Routine it names, among others', () => {
+    const sets = Array.from({ length: 4 }, () => ({ weight: 80, r: 5, done: true }))
+    const S = withActive([{ id: '0026', sets, target: { sets: 3, reps: 5 } }], { routineId: 'r2', name: 'Push' })
+    S.routines = [
+      { id: 'r1', name: 'Pull day', ex: [{ id: '0026', sets: 3 }] },
+      { id: 'r2', name: 'Push', ex: [{ id: '0026', sets: 3 }] },
+    ]
+    const { routineSync } = act(S, { type: 'finish' }).result
+    expect(routineSync).toMatchObject({ routineId: 'r2', routineName: 'Push', hasDiff: true })
+  })
+})
+
+describe('activeWorkoutView edge inputs', () => {
+  const entry = id => ({ id, target: { reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: false }] })
+
+  it('reads a missing Active workout as an empty view', () => {
+    expect(activeWorkoutView(null)).toMatchObject({
+      steps: [], cur: 0, stepIdx: -1, step: null, nextStep: null,
+      canPrev: false, canNext: false, finishGate: 'empty',
+    })
+    expect(activeWorkoutView({ cur: 0 }).steps).toEqual([])
+  })
+
+  it('clamps a cursor past the last Entry and offers no Next before the first', () => {
+    expect(activeWorkoutView({ cur: 99, entries: [entry('a'), entry('b')] }).cur).toBe(1)
+    const beforeFirst = activeWorkoutView({ cur: -1, entries: [entry('a'), entry('b')] })
+    expect(beforeFirst.canNext).toBe(false)
+    expect(beforeFirst.step).toBeNull()
+  })
+})
+
+describe('activeEntriesView edge inputs', () => {
+  it('names the Profile unit and the reps unit in the columns', () => {
+    const S = withActive([{ id: '0025', target: { sets: 2, reps: 8, weight: 60 }, sets: [{ id: 1, weight: 60, r: 8, done: false }] }])
+    const [v] = activeEntriesView(S)
+    expect(v.columns.col1.hd).toBe('Weight (kg)')
+    expect(v.columns.col2.unit).toBe('reps')
+  })
+
+  it('shows identical duplicate slots their own Entries, in order', () => {
+    const bench = '0025'
+    const slot = { id: bench, sets: 1, reps: 5, weight: 100, prog: 'off' }
+    const S = blankProfile()
+    S.routines = [{ id: 'r1', name: 'Push', ex: [slot, slot] }]
+    S.workouts = [{
+      id: 'w1', date: '2026-11-02', routineId: 'r1', unit: 'kg',
+      entries: [
+        { id: bench, target: { sets: 1, reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: true }] },
+        { id: bench, target: { sets: 1, reps: 5, weight: 100 }, sets: [{ weight: 90, r: 5, done: true }] },
+      ],
+    }]
+    S.active = {
+      id: 'a1', date: '2026-11-09', start: 1000, routineId: 'r1', name: 'Push', bw: null, unit: 'kg', cur: 0,
+      entries: [
+        { id: bench, target: { ...slot }, sets: [{ id: 1, weight: 100, r: 5, done: false }] },
+        { id: bench, target: { ...slot }, sets: [{ id: 2, weight: 100, r: 5, done: false }] },
+      ],
+    }
+    const views = activeEntriesView(S)
+    expect(views[0].last?.sets.map(s => s.weight)).toEqual([100])
+    expect(views[1].last?.sets.map(s => s.weight)).toEqual([90])
+  })
+})

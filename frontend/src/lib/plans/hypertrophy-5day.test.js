@@ -153,6 +153,24 @@ describe('applyHypertrophyPlan', () => {
     expect(squat.rest).toBe(REST_COMPOUND)
   })
 
+  it('returns only the new routine ids when the Profile already has a routine', () => {
+    const S = { ...fresh(), routines: [{ id: 'mine', name: 'Mine', ex: [] }] }
+    const { routineIds } = applyHypertrophyPlan(S)
+    expect(S.routines).toHaveLength(6)
+    expect(routineIds).toHaveLength(5)
+    expect(routineIds).not.toContain('mine')
+    expect(Object.values(S.week)).toEqual(expect.arrayContaining(routineIds))
+  })
+
+  it('loads into a bare Profile with no routines, week or custom exercises yet', () => {
+    const S = {}
+    const { routineIds } = applyHypertrophyPlan(S)
+    expect(S.routines.map(r => r.name)).toEqual(['Upper', 'Lower', 'Push', 'Pull', 'Legs'])
+    expect(S.customEx).toHaveLength(5)
+    expect(Object.keys(S.week)).toHaveLength(5)
+    expect(routineIds).toHaveLength(5)
+  })
+
   it('starts a 180 s rest after a set on a compound lift', () => {
     const S = { ...fresh(), unit: 'kg', workouts: [], bodyweight: [], dayPlan: {} }
     const { routineIds } = applyHypertrophyPlan(S)
