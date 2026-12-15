@@ -72,7 +72,7 @@ export function completeActiveWorkout(S) {
     if (routine) {
       removedIds = removedRoutineRowIds(routine.ex || [], A.entries || [])
       const diff = diffRoutineWithWorkout(routine, A)
-      if (diff?.hasDiff) {
+      if (diff.hasDiff) {
         routineSync = {
           ...diff,
           routineId: routine.id,
