@@ -361,7 +361,7 @@ the exercise id changes, and only for a clash
 ### Active workout targets are frozen at inception
 
 When a workout begins, `act(S, { type: 'begin', routineId, bw })` freezes a
-copy of each Routine exercise into `active.entries[].target` (every Target field is a scalar, so the copy isolates it; a future nested Target field must be cloned deeply)
+deep copy of each Routine exercise into `active.entries[].target`
 ([ADR 0032](./docs/adr/0032-the-active-workout.md)). Subsequent edits or
 deletions of a Routine or custom exercise in the plan sheet cannot alter an
 in-progress workout or produce stranded writes. Exception: none.

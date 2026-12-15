@@ -31,6 +31,16 @@ describe('beginning a workout', () => {
     expect(S.active.entries).toHaveLength(1)
     expect(S.active.entries[0].target).toEqual({ id: '0025', sets: 3, reps: 8, weight: 50 })
     expect(S.active.entries[0].target).not.toBe(S.routines[0].ex[0])
+    S.routines[0].ex[0].weight = 999
+    expect(S.active.entries[0].target.weight).toBe(50)
+  })
+
+  it('deep-freezes the Entry target, nested values included', () => {
+    const S = blankProfile()
+    S.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8, weight: 50, probe: { a: 1 } }] }]
+    act(S, { type: 'begin', routineId: 'r1', bw: 80 })
+    S.routines[0].ex[0].probe.a = 42
+    expect(S.active.entries[0].target.probe.a).toBe(1)
   })
 
   it('seeds an Entry note from the Routine note, and none from a blank one', () => {

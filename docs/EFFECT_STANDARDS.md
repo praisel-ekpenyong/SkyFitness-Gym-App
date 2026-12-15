@@ -78,7 +78,7 @@ their roles.
   `purity.test.js` holds this. A function under `lib/active-*` that starts a
   timer "just this once" has left the boundary, and a unit test of `act`
   will not see it.
-- **`runEffects` is the only store code that performs `act` effects.** Sound goes
+- **`runEffects` is the only store code that touches `useUI`.** Sound goes
   through `platform/sound.js`. At the start of the run it reads the Profile
   once. `rest:start` without `sec` uses that `restSec`. `sound:set` and
   `sound:finish` use that `sound`. The timer tick is the live read: `soundOn`
