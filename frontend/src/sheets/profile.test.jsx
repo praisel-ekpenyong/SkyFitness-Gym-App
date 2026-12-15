@@ -187,6 +187,7 @@ describe('BirthYearSheet', () => {
     await open(birthYearSheet)
 
     expect(birthYearInput().value).toBe('')
+    expect(screen().queryByRole('alert')).toBeNull()
     fireEvent.change(birthYearInput(), { target: { value: '19a9x0' } })
 
     expect(birthYearInput().value).toBe('1990')

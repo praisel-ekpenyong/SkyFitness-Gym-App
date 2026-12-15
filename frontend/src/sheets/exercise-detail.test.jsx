@@ -274,6 +274,20 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(within(container).getAllByText(/24\s*kg/)).toHaveLength(1)
   })
 
+  it('starts at the heaviest logged load when no set earns an estimated 1RM', async () => {
+    logBench([
+      { id: 'w1', date: '2026-02-14', entries: [{ id: '0025', sets: [{ done: true, weight: 100, r: 15 }] }] },
+    ])
+
+    await act(async () => {
+      root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
+    })
+
+    expect(container.textContent).not.toContain('From your log:')
+    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('100')
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('5')
+  })
+
   it('shows no estimate beyond the rep cap, and reps stay whole numbers', async () => {
     await act(async () => {
       root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
