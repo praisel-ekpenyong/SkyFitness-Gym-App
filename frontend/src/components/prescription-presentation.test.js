@@ -25,6 +25,14 @@ describe('prescriptionIcon', () => {
     expect(prescriptionIcon({ kind: 'hold', policy: 'linear', reps: 10 })).toBe('check')
   })
 
+  it('needs reps on a double-progression hold before it is a target', () => {
+    expect(prescriptionIcon('hold', { policy: 'double' })).toBe('check')
+    expect(prescriptionIcon('hold', { policy: 'double', reps: 0 })).toBe('target')
+    expect(prescriptionIcon({ kind: 'hold', reps: 10 }, { policy: 'double' })).toBe('target')
+    expect(prescriptionIcon('off', { policy: 'double', reps: 10 })).toBe('check')
+    expect(prescriptionIcon(null)).toBe('check')
+  })
+
   it('returns lightbulb for non-directional prescriptions when workoutView is true', () => {
     expect(prescriptionIcon('up', { workoutView: true })).toBe('arrowUp')
     expect(prescriptionIcon({ kind: 'down' }, { workoutView: true })).toBe('arrowDown')
@@ -78,6 +86,12 @@ describe('progressionPresentation', () => {
 
   it('shows a double-progression hold with reps as a target', () => {
     expect(progressionPresentation({ exName: 'Row', policy: 'double', kind: 'hold', reps: 10, text: 'x' }).iconName).toBe('target')
+  })
+
+  it('names an unknown policy by its own name in the aria label', () => {
+    const p = progressionPresentation({ exName: 'Bench', policy: 'custom', kind: 'hold', text: 'x' })
+    expect(p.policyName).toBe('custom')
+    expect(p.ariaLabel).toBe('Bench: custom, x')
   })
 
   it('shows a deload as info and a drop as a down arrow', () => {

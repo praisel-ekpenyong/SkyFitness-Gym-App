@@ -553,6 +553,61 @@ describe('plan files from a sparse or damaged Profile and file', () => {
   })
 })
 
+describe('plan files from a bare Profile and a bare bundle', () => {
+  it('builds an empty bundle from a Profile with no routines or customs, and keeps a Routine progression', () => {
+    const bare = buildPlanBundle({})
+    expect(bare.routines).toEqual([])
+    expect(bare.customEx).toEqual([])
+    expect(bare.week).toEqual({})
+    expect(bare.name).toBe('')
+    const bundle = buildPlanBundle({ routines: [{ id: 'r1', name: 'A', prog: 'linear' }, { id: 'r2', name: 'B', ex: [] }] })
+    expect(bundle.routines[0]).toMatchObject({ prog: 'linear', ex: [] })
+    expect(bundle.routines[1]).not.toHaveProperty('prog')
+  })
+
+  it('starts a Profile with no custom exercises at an empty list when merging', () => {
+    const s = { routines: [] }
+    mergePlan(s, { unit: null, routines: [], week: {}, customEx: [] })
+    expect(s.customEx).toEqual([])
+  })
+
+  it('merges nothing, and refuses nothing loudly, into a Profile with no routine list', () => {
+    const s = { customEx: [] }
+    expect(() => mergePlan(s, { unit: null, routines: [{ id: 'r1', name: 'X', ex: [] }], week: {}, customEx: [] })).not.toThrow()
+    expect(mergePlan(s, { unit: null, routines: [{ id: 'r1', name: 'X', ex: [] }], week: {}, customEx: [] })).toEqual({ routines: 1 })
+  })
+
+  it('treats a nameless custom exercise as the same exercise as a nameless one already held', () => {
+    const s = { routines: [], customEx: [{ id: 'mine', bodyPart: 'legs' }], week: {} }
+    mergePlan(s, { unit: null, routines: [{ id: 'r1', name: 'Legs', ex: [{ id: 'f1', sets: 3 }] }], week: {}, customEx: [{ id: 'f1', bodyPart: 'legs' }] })
+    expect(s.customEx).toHaveLength(1)
+    expect(s.routines[0].ex[0].id).toBe('mine')
+  })
+
+  it('imports a routine with no name, no exercise list, and a superset group intact', () => {
+    const s = { routines: [], customEx: [], week: {} }
+    mergePlan(s, {
+      unit: null,
+      routines: [
+        { id: 'r1', ex: [{ id: BARBELL_BENCH, sets: 3, group: 'sg-1' }, { id: BARBELL_BENCH, sets: 3, group: 'sg-1' }] },
+        { id: 'r2', name: 'Bare' },
+      ],
+      week: {},
+      customEx: [],
+    })
+    expect(s.routines[0].name).toBe('Shared routine')
+    expect(s.routines[0].ex.map(e => e.group)).toEqual(['sg-1', 'sg-1'])
+    expect(s.routines[1].ex).toEqual([])
+  })
+
+  it('imports an exercise row with no id as an id-less row', () => {
+    const s = { routines: [], customEx: [], week: {} }
+    mergePlan(s, { unit: null, routines: [{ id: 'r1', name: 'Odd', ex: [{ sets: 3 }] }], week: {}, customEx: [] })
+    expect(s.routines[0].ex).toHaveLength(1)
+    expect(s.routines[0].ex[0].id).toBe('')
+  })
+})
+
 describe('planPrintData on a sparse Profile', () => {
   it('shows each exercise’s body part, except cardio, and reads a Profile with no week', () => {
     const plan = planPrintData({

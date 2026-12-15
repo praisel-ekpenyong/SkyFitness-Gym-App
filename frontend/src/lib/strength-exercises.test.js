@@ -3,6 +3,8 @@ import { strengthExerciseRowsForMuscle } from './strength-exercises.js'
 import { loadOfWorkouts } from './muscle-load.js'
 import { catalogueOf } from './catalogue.js'
 import { isoOf } from './dates.js'
+import { STRENGTH_FLOOR } from './recovery.js'
+import { round1 } from './units.js'
 
 const DAY = 86400000
 const NOW = Date.UTC(2026, 7, 8, 12)
@@ -130,6 +132,20 @@ describe('primary muscle resolution through strengthExerciseRowsForMuscle', () =
     expect(chestRows.find(r => r.id === 'empty')).toBeUndefined()
   })
 
+  it('keeps the first-listed muscle as primary when two muscles carry the same weight', () => {
+    const tied = { id: 'bench', name: 'Bench Press', muscleWeights: { chest: 1, triceps: 1 }, sets: bench.sets }
+    const [row] = strengthExerciseRowsForMuscle(unitState([workout(3, [tied])]), NOW, 'chest')
+    expect(row.primary).toBe('chest')
+    expect(row.weight).toBe(1)
+  })
+
+  it('keeps the first entry seen for an exercise when it is logged again', () => {
+    const again = { id: 'bench', name: 'Bench Press', muscleWeights: { chest: 0.4, triceps: 1 }, sets: bench.sets }
+    const [row] = strengthExerciseRowsForMuscle(unitState([workout(3, [bench, again])]), NOW, 'chest')
+    expect(row.weight).toBe(1)
+    expect(row.primary).toBe('chest')
+  })
+
   it('reads the same entry weights the body map reads', () => {
     const entry = {
       id: 'gone',
@@ -139,5 +155,44 @@ describe('primary muscle resolution through strengthExerciseRowsForMuscle', () =
     const [row] = strengthExerciseRowsForMuscle(unitState([workout(3, [entry])]), NOW, 'chest')
     expect(row.primary).toBe('chest')
     expect(loadOfWorkouts([{ entries: [entry] }], withCustoms).chest).toBe(1)
+  })
+})
+
+describe('strengthExerciseRowsForMuscle: names, order and missing data', () => {
+  const sets = [{ phase: 'work', weight: 80, r: 8, done: true, unit: 'kg' }]
+
+  it('reads nothing from a missing Profile or a Workout with no entries', () => {
+    expect(strengthExerciseRowsForMuscle(null, NOW, 'chest')).toEqual([])
+    expect(strengthExerciseRowsForMuscle({ unit: 'kg', workouts: [{ id: 'w', date: '2026-08-01' }] }, NOW, 'chest')).toEqual([])
+  })
+
+  it('floors the decay when the clock is not a finite time', () => {
+    const [row] = strengthExerciseRowsForMuscle(unitState([workout(3, [bench])]), NaN, 'chest')
+    expect(row.decay).toBe(STRENGTH_FLOOR)
+    expect(row.current).toBe(round1(row.est * STRENGTH_FLOOR))
+  })
+
+  it('names a row from the catalogue, and orders rows by current strength, not by name or logging order', () => {
+    const customs = [
+      { id: 'zebra', name: 'Zebra Press', tg: 'chest' },
+      { id: 'apple', name: 'Apple Fly', tg: 'chest' },
+    ]
+    const apple = { id: 'apple', muscleWeights: { chest: 1 }, sets: [{ phase: 'work', weight: 20, r: 12, done: true, unit: 'kg' }] }
+    const zebra = { id: 'zebra', muscleWeights: { chest: 1 }, sets: [{ phase: 'work', weight: 85, r: 6, done: true, unit: 'kg' }] }
+    const S = { unit: 'kg', workouts: [workout(3, [apple, zebra])], customEx: customs }
+    const rows = strengthExerciseRowsForMuscle(S, NOW, 'chest')
+    expect(rows.map(r => r.id)).toEqual(['zebra', 'apple'])
+    expect(rows.map(r => r.name)).toEqual(['Zebra Press', 'Apple Fly'])
+    expect(rows[0].current).toBeGreaterThan(rows[1].current)
+  })
+
+  it('names a deleted exercise from its snapshot, and a snapshot-less one from its own name', () => {
+    const S = unitState([workout(3, [
+      { id: 'gone-snap', muscleSnapshot: { name: 'Gone Lift', muscleWeights: { chest: 1 } }, sets },
+      { id: 'gone-own', name: 'Own Lift', muscleWeights: { chest: 1 }, sets },
+    ])])
+    const rows = strengthExerciseRowsForMuscle(S, NOW, 'chest')
+    expect(rows.find(r => r.id === 'gone-snap')?.name).toBe('Gone Lift')
+    expect(rows.find(r => r.id === 'gone-own')?.name).toBe('Own Lift')
   })
 })

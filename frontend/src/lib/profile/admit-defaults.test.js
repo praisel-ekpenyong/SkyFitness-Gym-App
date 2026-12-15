@@ -17,6 +17,13 @@ describe('admit fills nested defaults from the factory defaults Sky ships', () =
     expect(out.reminder).toEqual({ on: true, time: '08:00', tz: null })
   })
 
+  it('fills a stored reminder without mutating the stored object', () => {
+    const raw = stored({ reminder: { on: true } })
+    const out = admit(raw)
+    expect(out.reminder).toEqual({ on: true, time: '08:00', tz: null })
+    expect(raw.reminder).toEqual({ on: true })
+  })
+
   it('fills an absent reminder with the shipped default object', () => {
     expect(admit(stored()).reminder).toEqual({ on: false, time: '08:00', tz: null })
   })

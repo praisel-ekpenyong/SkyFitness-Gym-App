@@ -342,3 +342,29 @@ describe('the Body-weight log on a sparse or damaged Profile', () => {
     expect(deltaTowardGoal(80, 80, -1)).toBe('toward')
   })
 })
+
+describe('bodyweight reads and merges with no entries to add', () => {
+  const kg = (date, weight) => ({ date, weight })
+
+  it('merges and previews nothing when no entries are given', () => {
+    const S = { bodyweight: [kg('2026-01-02', 79), kg('2026-01-01', 80)] }
+    expect(weighInsPreview(S)).toEqual({ added: 0, skipped: 0 })
+    expect(mergeWeighIns(S)).toEqual({ added: 0, skipped: 0 })
+    expect(S.bodyweight.map(b => b.date)).toEqual(['2026-01-01', '2026-01-02'])
+    expect(weighInsPreview({})).toEqual({ added: 0, skipped: 0 })
+    expect(mergeWeighIns({})).toEqual({ added: 0, skipped: 0 })
+  })
+
+  it('merges and previews nothing when the entry list is null', () => {
+    const S = { bodyweight: [kg('2026-01-01', 80)] }
+    expect(weighInsPreview(S, null)).toEqual({ added: 0, skipped: 0 })
+    expect(mergeWeighIns(S, null)).toEqual({ added: 0, skipped: 0 })
+    expect(S.bodyweight).toEqual([kg('2026-01-01', 80)])
+  })
+
+  it('reads the first row when a stored log repeats the latest or previous day', () => {
+    const S = { bodyweight: [kg('2026-01-10', 80), kg('2026-01-10', 85), kg('2026-01-05', 81), kg('2026-01-05', 82), kg('2026-01-01', 83)] }
+    expect(latestWeighIn(S)).toEqual(kg('2026-01-10', 80))
+    expect(prevWeighIn(S)).toEqual(kg('2026-01-05', 81))
+  })
+})

@@ -739,3 +739,157 @@ describe('cleanTarget', () => {
     expect(out).not.toHaveProperty('id')
   })
 })
+
+describe('cleanTarget defaults and cleaning', () => {
+  const BENCH = EXDB.find(e => /barbell bench press/i.test(e.name)).id
+  const PUSH_UP = EXDB.find(e => e.name === 'push-up').id
+  const at = (cfg, mode = 'reps', routine = null) => cleanTarget({ id: BENCH, ...cfg }, mode, builtIns, routine)
+  const pw = cfg => cleanTarget({ id: PUSH_UP, ...cfg }, 'reps', builtIns)
+
+  it('fills each mode\'s defaults when the config carries nothing', () => {
+    expect(at({})).toEqual({ sets: 3, mode: 'reps', reps: 10, weight: 0 })
+    expect(at({}, 'time')).toEqual({ sets: 3, mode: 'time', sec: 45, weight: 0 })
+    expect(at({}, 'cardio')).toEqual({ sets: 1, min: 20, speed: 8 })
+  })
+
+  it('falls back when a count is blank, null or unreadable, and rounds and clamps the rest', () => {
+    expect(at({ sets: '' }).sets).toBe(3)
+    expect(at({ sets: null }).sets).toBe(3)
+    expect(at({ sets: 'abc' }).sets).toBe(3)
+    expect(at({ sets: 2.6 }).sets).toBe(3)
+    expect(at({ sets: 0 }).sets).toBe(1)
+    expect(at({ sets: -4 }).sets).toBe(1)
+    expect(at({ reps: 'x' }).reps).toBe(10)
+    expect(at({ min: 'x' }, 'cardio').min).toBe(20)
+    expect(at({ sec: null }, 'time').sec).toBe(45)
+    expect(at({ speed: 'x' }, 'cardio').speed).toBe(8)
+    expect(at({ speed: 0 }, 'cardio').speed).toBe(0)
+  })
+
+  it('keeps an unreadable weight at zero and drops a non-positive increment', () => {
+    expect(at({ weight: 'abc' }).weight).toBe(0)
+    expect(at({ weight: 12.5 }).weight).toBe(12.5)
+    expect(at({ inc: 0 })).not.toHaveProperty('inc')
+    expect(at({ inc: -1 })).not.toHaveProperty('inc')
+    expect(at({ inc: 2.5 }).inc).toBe(2.5)
+    expect(at({ prog: '' })).not.toHaveProperty('prog')
+    expect(at({ rest: 0 })).not.toHaveProperty('rest')
+    expect(at({ rest: 90 }).rest).toBe(90)
+  })
+
+  it('defaults the bottom of a rep range to two under the top when none is readable', () => {
+    expect(at({ reps: 8, prog: 'double' }).repsMin).toBe(6)
+    expect(at({ reps: 8, prog: 'double', repsMin: 0 }).repsMin).toBe(6)
+    expect(at({ reps: 8, prog: 'double', repsMin: 'x' }).repsMin).toBe(6)
+    expect(at({ reps: 2, prog: 'double' }).repsMin).toBe(1)
+  })
+
+  it('drops a rep-range top of zero or none on an unloaded bodyweight exercise', () => {
+    expect(pw({ reps: 12, repsMax: 0 })).not.toHaveProperty('repsMax')
+    expect(pw({ reps: 12 })).not.toHaveProperty('repsMax')
+  })
+
+  it('stores a bodyweight flag only when it differs from the catalogue, and never for cardio', () => {
+    expect(pw({ reps: 12, bodyweight: false }).bodyweight).toBe(false)
+    expect(pw({ reps: 12, bodyweight: true })).not.toHaveProperty('bodyweight')
+    expect(at({ bodyweight: true }).bodyweight).toBe(true)
+    expect(cleanTarget({ id: PUSH_UP, bodyweight: false, sets: 2 }, 'cardio', builtIns))
+      .not.toHaveProperty('bodyweight')
+  })
+})
+
+describe('pickTargetFields with a field no mode carries', () => {
+  it('ignores the unknown field instead of failing', () => {
+    expect(pickTargetFields({ sets: 2, reps: 8, somethingElse: 9 }, 'reps')).toEqual({ sets: 2, reps: 8 })
+  })
+})
+
+describe('buildSets with a supplied previous session', () => {
+  const OTHER = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id
+  const historyS = {
+    workouts: [{
+      date: '2026-01-01',
+      entries: [{
+        id: LIFT,
+        target: { sets: 1, reps: 8, weight: 50, mode: 'reps' },
+        sets: [{ weight: 75, r: 5, done: true }],
+      }],
+    }],
+  }
+  const cfg = { id: LIFT, sets: 1, reps: 8, weight: 50 }
+  const supplied = { sets: [{ weight: 33, r: 9, done: true }] }
+
+  it('seeds reps from the supplied sets but the weight from the confirmed working weight', () => {
+    expect(buildSets(historyS, cfg, { last: supplied })).toEqual([{ weight: 75, r: 9, done: false }])
+  })
+
+  it('falls back to the plan when a supplied empty previous session says there is none', () => {
+    expect(buildSets(historyS, cfg, { last: null })).toEqual([{ weight: 50, r: 8, done: false }])
+  })
+
+  it('carries only the weight of a supplied timed set when seeding by weight, and the whole set otherwise', () => {
+    const timed = { id: LIFT, mode: 'time', sets: 1, sec: 60, weight: 5 }
+    const last = { sets: [{ sec: 30, weight: 20, done: true }] }
+    expect(buildSets(historyS, timed, { last, seedWeightOnly: true }))
+      .toEqual([{ sec: 60, weight: 20, done: false }])
+    expect(buildSets(historyS, timed, { last }))
+      .toEqual([{ sec: 30, weight: 20, done: false }])
+  })
+
+  it('reads the working-weight hint for a lone slot and for a slot beside another exercise', () => {
+    expect(buildSets(historyS, cfg, { last: supplied, at: { entries: [{ id: LIFT }], index: 0 } }))
+      .toEqual([{ weight: 75, r: 9, done: false }])
+    expect(buildSets(historyS, cfg, { last: supplied, at: { entries: [{ id: OTHER }, { id: LIFT }], index: 1 } }))
+      .toEqual([{ weight: 75, r: 9, done: false }])
+    expect(buildSets(historyS, cfg, { last: supplied, at: { entries: [null, { id: LIFT }], index: 1 } }))
+      .toEqual([{ weight: 75, r: 9, done: false }])
+    expect(buildSets(historyS, cfg, { last: supplied, at: { index: 0 } }))
+      .toEqual([{ weight: 75, r: 9, done: false }])
+  })
+
+  it('keeps the supplied set\'s weight for a duplicate slot instead of the working-weight hint', () => {
+    expect(buildSets(historyS, cfg, { last: supplied, at: { entries: [{ id: LIFT }, { id: OTHER }], index: 1 } }))
+      .toEqual([{ weight: 33, r: 9, done: false }])
+  })
+})
+
+describe('seedForReplacement best weight', () => {
+  const OTHER = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id
+
+  it('does not seed a bodyweight exercise with its best weight', () => {
+    const S = {
+      workouts: [{
+        date: '2026-10-01',
+        entries: [{
+          id: BW,
+          target: { reps: 15, weight: 0, sets: 3 },
+          sets: [{ weight: 20, r: 15, done: true }],
+        }],
+      }],
+    }
+    const res = seedForReplacement(S, BW, null, 3, null)
+    expect(res.weight).toBe(0)
+    expect(res.reps).toBe(15)
+  })
+
+  it('seeds the best weight when replacing into a slot beside a different exercise', () => {
+    const S = {
+      workouts: [{
+        date: '2026-10-01',
+        entries: [{
+          id: LIFT,
+          target: { reps: 10, weight: 50, sets: 3 },
+          sets: [{ weight: 85, r: 3, done: true }],
+        }],
+      }],
+      active: {
+        routineId: null,
+        entries: [
+          { id: OTHER, target: { sets: 3, reps: 8, weight: 40 }, sets: [] },
+          { id: LIFT, target: { sets: 3, reps: 12, weight: 40 }, sets: [] },
+        ],
+      },
+    }
+    expect(seedForReplacement(S, LIFT, null, 3, { entries: S.active.entries, index: 1 }).weight).toBe(85)
+  })
+})
