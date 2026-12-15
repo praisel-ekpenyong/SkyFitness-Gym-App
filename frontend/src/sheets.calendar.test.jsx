@@ -122,6 +122,11 @@ describe('Calendar week marks', () => {
 })
 
 describe('Calendar month from a day-only start', () => {
+  it('opens on the current month when no day is named', async () => {
+    await render(undefined)
+    expect([...container.querySelectorAll('h3')].map(h => h.textContent)).toContain(`${MONTHS_LONG[6]} 2026`)
+  })
+
   it('opens the month named by the key west of UTC', async () => {
     const originalTz = process.env.TZ
     process.env.TZ = 'America/New_York'

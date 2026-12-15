@@ -40,6 +40,12 @@ describe('catalogueOf', () => {
     expect(cat.has('toString')).toBe(false)
   })
 
+  it('reads a numeric id as no id, even when a custom stored one', () => {
+    const cat = catalogueOf([{ id: 5, name: 'Five', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', custom: true }])
+    expect(cat.get(5)).toBeUndefined()
+    expect(cat.has(5)).toBe(false)
+  })
+
   it('lets a custom exercise shadow a built-in of the same id', () => {
     expect(catalogueOf([custom(BUILT_IN)]).get(BUILT_IN)?.name).toBe(`Mine ${BUILT_IN}`)
   })
@@ -59,6 +65,12 @@ describe('catalogueOf', () => {
     })
     it('reads the raw id for an entry it cannot find', () => {
       expect(cat.name({ id: 'gone' })).toBe('gone')
+    })
+    it('reads "Unknown exercise" for a missing entry and no name for an entry with no string id', () => {
+      expect(cat.name(null)).toBe('Unknown exercise')
+      expect(cat.name(undefined)).toBe('Unknown exercise')
+      expect(cat.name({})).toBe('')
+      expect(cat.name({ id: 42 })).toBe('')
     })
     it("prefers the frozen name, then the entry's own, then the catalogue's", () => {
       expect(cat.name({ id: 'c1', name: 'Own', muscleSnapshot: { name: 'Frozen' } })).toBe('Frozen')
@@ -94,6 +106,18 @@ describe('catalogueOf', () => {
     expect(unknown.id).toBe('unknown-999')
     expect(unknown.missing).toBe(true)
     expect(unknown.name).toBe('Unknown exercise')
+    expect(unknown.bodyPart).toBe('')
+    expect(unknown.tg).toBe('')
+    expect(unknown.eq).toBe('')
+    expect(unknown.sm).toEqual([])
+    expect(unknown.st).toEqual([])
+  })
+
+  it('lists a shadowing custom in the built-in slot of all(), not the built-in it shadows', () => {
+    const all = catalogueOf([custom(BUILT_IN)]).all()
+    const slot = 1 + EXDB.findIndex(e => e.id === BUILT_IN)
+    expect(all[slot]?.id).toBe(BUILT_IN)
+    expect(all[slot]?.name).toBe(`Mine ${BUILT_IN}`)
   })
 
   describe('exerciseFor', () => {
@@ -108,6 +132,15 @@ describe('catalogueOf', () => {
       const bare = { id: 'gone', tg: 'pectorals' }
       expect(exerciseFor(bare, cat)).toBe(bare)
       expect(exerciseFor(null, cat)).toBeNull()
+    })
+    it('reads a bare id or number as no entry at all', () => {
+      expect(exerciseFor(BUILT_IN, cat)).toBeNull()
+      expect(exerciseFor(42, cat)).toBeNull()
+      expect(exerciseFor(undefined, cat)).toBeNull()
+    })
+    it("falls back to the entry itself when its embedded exercise is not an object", () => {
+      const bare = { id: 'gone', exercise: 'Embedded string' }
+      expect(exerciseFor(bare, cat)).toBe(bare)
     })
   })
 })

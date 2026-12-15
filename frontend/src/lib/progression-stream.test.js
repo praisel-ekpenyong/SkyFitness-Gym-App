@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prefillOf, previousWorkoutOf, readWorkout, replacementOf, streamOf } from './progression-stream.js'
+import { prefillOf, previousWorkoutOf, readWorkout, replacementOf, streamOf, targetInStream } from './progression-stream.js'
 import { catalogueOf } from './catalogue.js'
 import { EXDB } from './exercises.js'
 
@@ -494,5 +494,97 @@ describe('previousWorkoutOf', () => {
     const read = replacementOf(S, { exId: LIFT, routineId: 'push', at: { entries: routine.ex, index: 0 } })
     expect(read.date).toBe('2026-11-04')
     expect(read.sets.map(s => s.weight)).toEqual([60, 60, 60])
+  })
+})
+
+describe('streamOf orders the log', () => {
+  const logged = (id, date, start, w) => ({
+    id, date, start, unit: 'kg',
+    entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: w, mode: 'reps' }, sets: rowsOf(w, 5) }],
+  })
+
+  it('sorts by date and start, keeping log order on a tie', () => {
+    const S = {
+      unit: 'kg',
+      workouts: [
+        logged('w-new', '2026-01-02', 0, 100),
+        logged('w-tie-a', '2026-01-01', 1000, 90),
+        logged('w-tie-b', '2026-01-01', 1000, 95),
+      ],
+    }
+    const { workouts, latest } = streamOf(S, { target: CFG_TOP })
+    expect(workouts.map(w => w.sets[0].weight)).toEqual([90, 95, 100])
+    expect(latest.sets[0].weight).toBe(100)
+  })
+})
+
+describe('previousWorkoutOf edge inputs', () => {
+  const benchWorkout = (id, date, start, w, sets) => ({
+    id, date, start, routineId: 'r1', unit: 'kg',
+    entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: w, mode: 'reps' }, sets: sets ?? rowsOf(w, 5) }],
+  })
+
+  it('reads no previous session with no Profile, no Target or no log', () => {
+    expect(previousWorkoutOf(null, { target: CFG_TOP })).toBeNull()
+    expect(previousWorkoutOf({ unit: 'kg', workouts: [] }, {})).toBeNull()
+    expect(previousWorkoutOf({ unit: 'kg' }, { target: CFG_TOP })).toBeNull()
+  })
+
+  it('picks the latest stream Workout whatever the log order, and the later log entry on a tie', () => {
+    const newer = benchWorkout('w-new', '2026-01-05', 0, 100)
+    const older = benchWorkout('w-old', '2026-01-01', 0, 90)
+    expect(previousWorkoutOf({ unit: 'kg', workouts: [newer, older] }, { target: CFG_TOP }).workout.id).toBe('w-new')
+
+    const tieA = benchWorkout('w-a', '2026-01-01', 1000, 90)
+    const tieB = benchWorkout('w-b', '2026-01-01', 1000, 100)
+    expect(previousWorkoutOf({ unit: 'kg', workouts: [tieA, tieB] }, { target: CFG_TOP }).sets[0].weight).toBe(100)
+  })
+
+  it('skips a newer stream Workout whose Entry holds no Work sets', () => {
+    const older = benchWorkout('w-old', '2026-01-01', 0, 90)
+    const empty = benchWorkout('w-empty', '2026-01-05', 0, 100, [])
+    const previous = previousWorkoutOf({ unit: 'kg', workouts: [older, empty] }, { target: CFG_TOP })
+    expect(previous.workout.id).toBe('w-old')
+    expect(previous.sets.map(s => s.weight)).toEqual([90, 90, 90])
+  })
+
+  it('skips a missing Workout in the log', () => {
+    const valid = benchWorkout('w-valid', '2026-01-01', 0, 90)
+    expect(previousWorkoutOf({ unit: 'kg', workouts: [null, valid] }, { target: CFG_TOP }).workout.id).toBe('w-valid')
+  })
+
+  it('shows only the first performed Entry of the latest Workout anywhere for a new slot', () => {
+    const newSlot = { id: LIFT, sets: 3, reps: 5, weight: 60, mode: 'reps' }
+    const elsewhere = {
+      id: 'w-pull', date: '2026-01-04', routineId: 'pull', name: 'Pull Day', unit: 'kg',
+      entries: [
+        { id: LIFT, target: { sets: 3, reps: 8, weight: 50, mode: 'reps' }, sets: rowsOf(50, 8) },
+        { id: LIFT, target: { sets: 3, reps: 12, weight: 30, mode: 'reps' }, sets: rowsOf(30, 12) },
+      ],
+    }
+    const S = {
+      unit: 'kg',
+      routines: [
+        { id: 'push', name: 'Push Day', ex: [newSlot] },
+        { id: 'pull', name: 'Pull Day', ex: [] },
+      ],
+      workouts: [elsewhere],
+    }
+    const previous = previousWorkoutOf(S, { target: newSlot, routineId: 'push', at: { entries: [newSlot], index: 0 } })
+    expect(previous.sets.map(s => s.weight)).toEqual([50, 50, 50])
+    expect(previous.otherRoutineName).toBe('Pull Day')
+  })
+})
+
+describe('targetInStream edge inputs', () => {
+  const builtIns = catalogueOf([])
+
+  it('is false for a missing Target', () => {
+    expect(targetInStream(CFG_TOP, null, builtIns)).toBe(false)
+  })
+
+  it('reads a Target with no id under the exercise it is tested for', () => {
+    const cardio = EXDB.find(e => e.bodyPart === 'cardio').id
+    expect(targetInStream({ id: cardio, sets: 1 }, { sets: 1 }, builtIns)).toBe(true)
   })
 })
