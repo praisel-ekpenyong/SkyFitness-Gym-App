@@ -363,4 +363,32 @@ describe('columnsFor: input kind and bodyweight loads', () => {
     const entry = { id: BW, target: {}, sets: [{ done: false, weight: 0 }, { done: false, weight: 10 }] }
     expect(cols(entry).col1).toMatchObject({ f: 'weight', hd: 'Added (kg)' })
   })
+
+  it('names the unit under every column heading', () => {
+    const reps = cols({ id: LIFT, target: { mode: 'reps' }, sets: [{ done: false }] }, { effort: 'rir' })
+    expect(reps.col1).toMatchObject({ f: 'weight', hd: 'Weight (kg)', unit: 'kg' })
+    expect(reps.col2).toMatchObject({ f: 'r', hd: 'Reps', unit: 'reps' })
+    expect(reps.col3).toMatchObject({ f: 'rir', hd: 'RIR', unit: 'RIR' })
+
+    const time = cols({ id: LIFT, target: { mode: 'time' }, sets: [{ done: false }] })
+    expect(time.col1).toMatchObject({ f: 'sec', hd: 'Seconds', unit: 'sec' })
+    expect(time.col2).toMatchObject({ f: 'weight', hd: 'Weight (kg)', unit: 'kg' })
+
+    const cardio = cols({ id: CARDIO, target: {}, sets: [{ done: false }] })
+    expect(cardio.col1).toMatchObject({ f: 'min', hd: 'Duration (min)', unit: 'min' })
+    expect(cardio.col2).toMatchObject({ f: 'speed', hd: 'Speed (km/h)', unit: 'km/h' })
+  })
+})
+
+describe('loggedMode: reps fields on the Target win over a timed set', () => {
+  it('reads any one reps field on the Target as reps mode', () => {
+    expect(loggedMode({ sec: 30 }, { target: { reps: 5 } })).toBe('reps')
+    expect(loggedMode({ sec: 30 }, { target: { r: 5 } })).toBe('reps')
+    expect(loggedMode({ sec: 30 }, { target: { actualReps: 5 } })).toBe('reps')
+  })
+
+  it('reads an Entry-shaped object with only a Target by that Target', () => {
+    expect(loggedMode({ target: { mode: 'time' } })).toBe('time')
+    expect(loggedMode({ target: { sec: 30 } })).toBe('time')
+  })
 })
