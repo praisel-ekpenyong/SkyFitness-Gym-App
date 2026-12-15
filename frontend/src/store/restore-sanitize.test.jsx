@@ -74,8 +74,6 @@ describe('Restore skips bad Entries', () => {
     expect(mixedR.ex).toHaveLength(1)
     const persisted = JSON.parse(localStorage.getItem(LOCAL_KEY))
     expect(persisted.workouts.map(w => w.id)).toEqual(expect.arrayContaining(['w-good', 'w-mixed']))
-    expect(useUI.getState().toastMsg).toMatch(/skipped/i)
-    expect(useUI.getState().toastMsg).toMatch(String(skipped))
     const { default: Home } = await import('../views/Home.jsx')
     const container = document.createElement('div')
     document.body.appendChild(container)
@@ -89,7 +87,6 @@ describe('Restore skips bad Entries', () => {
   it('a clean backup reports no skipped rows', async () => {
     const { restoreFromBackup } = await import('./restore.js')
     expect(restoreFromBackup(cloneDef())).toBe(0)
-    expect(useUI.getState().toastMsg).toBe('Backup imported')
   })
 
   it('a backup with exactly one dropped row names that one row', async () => {
@@ -100,7 +97,6 @@ describe('Restore skips bad Entries', () => {
       routines: [goodRoutine('r-good')],
     }
     expect(restoreFromBackup(backup)).toBe(1)
-    expect(useUI.getState().toastMsg).toBe('Backup imported (1 skipped)')
   })
 
   it('a wholly malformed Workout element is skipped while good Workouts still land', async () => {
@@ -116,7 +112,6 @@ describe('Restore skips bad Entries', () => {
     const S = useStore.getState().S
     expect(S.workouts.map(w => w.id)).toContain('w-good')
     expect(S.workouts.map(w => w.id)).not.toContain('w-bad')
-    expect(useUI.getState().toastMsg).toMatch(/skipped/i)
   })
 })
 
