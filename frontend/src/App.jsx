@@ -91,7 +91,7 @@ function Shell() {
       {storageBlocked && (
         <div role="alert" className="missed-banner storage-banner">
           <div className="missed-banner-title"><Icon name="alert" /><span>{t('Storage blocked')}</span></div>
-          <div className="small">{t('Changes will not persist on this device — training still works for this session.')}</div>
+          <div className="small">{t('Changes may not persist on this device — training still works for this session.')}</div>
         </div>
       )}
       <div id="app" className="vfade" key={loc.pathname}>

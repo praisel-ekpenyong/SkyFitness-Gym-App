@@ -256,6 +256,55 @@ describe('sink write failures', () => {
     expect(() => { save({ name: 3 }); flush() }).not.toThrow()
     expect(loadLocal()).toEqual({ name: 3 })
   })
+
+  it('reports a rejected sink write through onSinkFailure with the sink and the error', async () => {
+    const onSinkFailure = vi.fn()
+    use([sinkOf('idb', 0, async () => null, async () => { throw new Error('boom') })])
+    storage.onSinkFailure(onSinkFailure)
+    save({ name: 1 })
+    flush()
+    await new Promise(r => setTimeout(r, 10))
+    expect(onSinkFailure).toHaveBeenCalledTimes(1)
+    expect(onSinkFailure.mock.calls[0][0]).toMatchObject({ id: 'idb' })
+    expect(onSinkFailure.mock.calls[0][1]).toMatchObject({ message: 'boom' })
+    expect(loadLocal()).toEqual({ name: 1 })
+  })
+
+  it('reports a synchronously throwing sink and still writes the next sink', () => {
+    const onSinkFailure = vi.fn()
+    let written = null
+    use([
+      sinkOf('idb', 0, async () => null, () => { throw new Error('boom') }),
+      sinkOf('native', 1, async () => null, snapshot => { written = snapshot }),
+    ])
+    storage.onSinkFailure(onSinkFailure)
+    save({ name: 4 })
+    flush()
+    expect(onSinkFailure).toHaveBeenCalledTimes(1)
+    expect(onSinkFailure.mock.calls[0][1]).toMatchObject({ message: 'boom' })
+    expect(written).toMatchObject({ name: 4 })
+  })
+
+  it('reports nothing for a successful sink write', () => {
+    const onSinkFailure = vi.fn()
+    use([sinkOf('idb', 0, async () => null, () => {})])
+    storage.onSinkFailure(onSinkFailure)
+    save({ name: 5 })
+    flush()
+    expect(onSinkFailure).not.toHaveBeenCalled()
+  })
+
+  it('a throwing failure handler does not break the drain', () => {
+    let written = null
+    use([
+      sinkOf('idb', 0, async () => null, () => { throw new Error('boom') }),
+      sinkOf('native', 1, async () => null, snapshot => { written = snapshot }),
+    ])
+    storage.onSinkFailure(() => { throw new Error('handler boom') })
+    expect(() => { save({ name: 6 }); flush() }).not.toThrow()
+    expect(written).toMatchObject({ name: 6 })
+    expect(loadLocal()).toEqual({ name: 6 })
+  })
 })
 
 describe('onStorageSync', () => {
