@@ -3,7 +3,7 @@ import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
-import { RecapSheet, workoutDetailSheet, WorkoutRow } from './sheets/history.jsx'
+import { RecapSheet, workoutDetailSheet, WorkoutRow, workoutRowData } from './sheets/history.jsx'
 import { finishWorkout } from './sheets/session.jsx'
 import { weighInSheet, goalSheet } from './sheets/bodyweight.jsx'
 import { useStore } from './store/useStore.js'
@@ -279,18 +279,18 @@ describe('Record badges', () => {
   it('shows no Record on the first session of an exercise', async () => {
     const w = recordWorkout()
     useStore.getState().update(s => { s.workouts = [w] })
-    await act(async () => { root.render(<WorkoutRow w={w} onClick={vi.fn()} />) })
+    await act(async () => { root.render(<WorkoutRow data={workoutRowData(useStore.getState().S, w)} onClick={vi.fn()} />) })
     expect(screen().queryByText(/record/i)).toBeNull()
   })
 
   it('counts Records on a Workout row: 1 record, 2 records', async () => {
     const one = recordWorkout()
     logged(one)
-    await act(async () => { root.render(<WorkoutRow w={one} onClick={vi.fn()} />) })
+    await act(async () => { root.render(<WorkoutRow data={workoutRowData(useStore.getState().S, one)} onClick={vi.fn()} />) })
     expect(screen().getByText(/record/i).textContent).toBe('1 record')
     const two = recordWorkout(65)
     logged(two)
-    await act(async () => { root.render(<WorkoutRow w={two} onClick={vi.fn()} />) })
+    await act(async () => { root.render(<WorkoutRow data={workoutRowData(useStore.getState().S, two)} onClick={vi.fn()} />) })
     expect(screen().getByText(/record/i).textContent).toBe('2 records')
   })
 })
@@ -317,7 +317,7 @@ describe('WorkoutRow', () => {
       entries: [{ id: '0025', sets: [{ weight: 20, r: 10, done: true, phase: 'warmup' }, { weight: 40, r: 5, done: true, phase: 'warmup' }, { weight: 95, r: 8, done: true }, { weight: 95, r: 8, done: true }] }],
     }
     useStore.getState().update(s => { s.workouts = [w] })
-    await act(async () => { root.render(<WorkoutRow w={w} onClick={vi.fn()} />) })
+    await act(async () => { root.render(<WorkoutRow data={workoutRowData(useStore.getState().S, w)} onClick={vi.fn()} />) })
     expect(screen().getByRole('button', { name: 'Push Day, Sun 1 Mar, 2 sets' })).toBeTruthy()
     expect(screen().getByText(/2 sets/).textContent).toContain('2 sets')
   })
