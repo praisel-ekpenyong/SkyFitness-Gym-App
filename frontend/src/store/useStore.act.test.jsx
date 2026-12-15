@@ -69,6 +69,12 @@ describe('store.act runs the effects', () => {
     expect(useUI.getState().toastMsg).toBe('Cardio logged')
   })
 
+  it('shows a timed-hold notice as a toast', () => {
+    withActive([{ id: 'y', target: { mode: 'time', sec: 45 }, sets: [{ sec: 45, done: false }] }, entry('a', [work()])])
+    useStore.getState().act({ type: 'toggle', entry: 0, set: 0 })
+    expect(useUI.getState().toastMsg).toBe('Hold logged')
+  })
+
   it('finishing stops rest and a running hold, and plays the finish sound', () => {
     withActive([entry('a', [work(true)])])
     useUI.getState().startWork(30, 'Plank', () => {}, () => true)
@@ -91,6 +97,13 @@ describe('store.act runs the effects', () => {
     beforeEach(() => { vi.useFakeTimers() })
     afterEach(() => { vi.useRealTimers() })
     const plays = fn => fn.mock.calls.filter(([on]) => on).length
+
+    it('warns with the live sound setting while sound is on', () => {
+      withActive([entry('a', [work(), work()])], { restSec: 5, sound: true })
+      useStore.getState().act({ type: 'toggle', entry: 0, set: 0 })
+      vi.advanceTimersByTime(2_000)
+      expect(playTimerWarning).toHaveBeenCalledWith(true)
+    })
 
     it('muting during a rest silences that rest\'s warning and end sounds', () => {
       withActive([entry('a', [work(), work()])], { restSec: 5 })
@@ -123,7 +136,7 @@ describe('store.act runs the effects', () => {
 
     it('refuses to start without a sender, so its finish cannot be lost', () => {
       withActive([hold()])
-      expect(() => useStore.getState().act({ type: 'startHold', entry: 0, set: 0 })).toThrow(/sender/)
+      expect(() => useStore.getState().act({ type: 'startHold', entry: 0, set: 0 })).toThrow(/A hold needs a sender for its completeHold/)
       expect(useUI.getState().work).toBe(null)
     })
 

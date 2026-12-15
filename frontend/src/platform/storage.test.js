@@ -117,6 +117,12 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
     const out = await boot(null, [sinkOf('idb', 0, async () => null)])
     expect(out.state).toBeNull()
   })
+
+  it('reports a sink missing when its read comes back undefined', async () => {
+    const out = await boot(null, [sinkOf('idb', 0, async () => undefined)])
+    expect(out.state).toBeNull()
+    expect(out.missing.map(s => s.id)).toEqual(['idb'])
+  })
 })
 
 const WEEKS = 14 * 24 * 60 * 60 * 1000
@@ -172,6 +178,14 @@ describe('save / flush', () => {
     save(snapshot)
     expect(JSON.parse(localStorage.getItem(LOCAL_KEY))).toEqual({ workouts: ['w1'], _ts: 1_234_567_890 })
     expect(loadLocal()).toEqual(snapshot)
+  })
+
+  it('drains the snapshot as it was at save time, not as the caller later mutates it', () => {
+    const snapshot = { name: 1 }
+    save(snapshot)
+    snapshot.name = 2
+    flush()
+    expect(writes).toEqual([{ name: 1 }])
   })
 
   it('drains the mirrors once, on the trailing edge, with the newest snapshot', () => {
@@ -417,7 +431,9 @@ describe('persistOnFirstKeep', () => {
   it('does nothing without the manager API or without predicate', async () => {
     const store = fakeStore({ workouts: [] })
     persistOnFirstKeep(store.subscribe, undefined, () => true)
+    persistOnFirstKeep(store.subscribe, {}, () => true)
     persistOnFirstKeep(store.subscribe, manager(), undefined)
+    expect(store.listeners()).toBe(0)
     expect(() => store.change({ workouts: [{ id: 'w1' }] })).not.toThrow()
     await settle()
     expect(store.listeners()).toBe(0)
@@ -511,7 +527,7 @@ describe('a denied localStorage write', () => {
   })
 
   it('recognises a denial by its message when the browser gives only a DOMException with an unknown name', () => {
-    for (const message of ['Storage QUOTA reached', 'Access Is Denied', 'The operation is Not Allowed', 'Blocked by policy', 'No Permission']) {
+    for (const message of ['Storage QUOTA reached', 'Storage exceeded the limit', 'Security check refused the write', 'Access Is Denied', 'The operation is Not Allowed', 'Blocked by policy', 'No Permission']) {
       throwing(new DOMException(message, 'UnknownError'))
       expect(outcome(), message).toEqual({ returned: false })
     }

@@ -78,6 +78,26 @@ describe('prepareBackup reports the rows admit dropped', () => {
     expect(droppedByCollection).toEqual({ week: 1, dayPlan: 1, favorites: 1 })
   })
 
+  it('counts nothing for collections and rows that are not lists or records', () => {
+    const untidy = prepareBackup({
+      ...blank(),
+      week: 'nope',
+      dayPlan: ['2026-01-05'],
+      bodyweight: 'abc',
+      favorites: {},
+    }, NOW)
+    expect(untidy.profile.week).toEqual({})
+    expect(untidy.profile.dayPlan).toEqual({})
+    expect(untidy.droppedByCollection).toEqual({})
+    expect(untidy.skipped).toBe(0)
+
+    const good = { id: 'w-good', entries: [{ id: 'ex-push', sets: [] }] }
+    const result = prepareBackup({ ...blank(), workouts: [null, good, { id: 'w-bad', entries: 'no' }] }, NOW)
+    expect(result.profile.workouts.map(w => w.id)).toEqual(['w-good'])
+    expect(result.droppedByCollection).toEqual({ workouts: 2 })
+    expect(result.skipped).toBe(2)
+  })
+
   it('counts a dropped Workout, Entry, Routine and Routine exercise once each', () => {
     const goodWorkout = {
       id: 'w-good', date: '2026-01-01', start: 1, end: 2, name: 'Push',

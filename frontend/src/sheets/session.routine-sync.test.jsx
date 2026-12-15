@@ -167,6 +167,41 @@ describe('FinishSummary Routine Sync UI Integration', () => {
     expect(navTarget).toBe('/home')
   })
 
+  it('reports nothing when the routine update is refused on dismiss, and leaves the routine untouched', async () => {
+    const close = vi.fn()
+    await act(async () => {
+      root.render(<FinishSummary w={dummyWorkout} prs={[]} routineSync={routineSyncWithDiff} close={close} />)
+    })
+
+    const toggle = container.querySelector('button[role="switch"]')
+    await act(async () => { toggle.click() })
+    const doneBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent.includes('Done'))
+    await act(async () => { doneBtn.click() })
+
+    const routine = useStore.getState().S.routines.find(r => r.id === 'routine-push')
+    expect(routine.ex).toEqual([{ id: '0025', sets: 3 }])
+    expect(useUI.getState().toastMsg).toBe('')
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(navTarget).toBe('/home')
+  })
+
+  it('leaves routines untouched when dismissed with the toggle off, even with the workout stored', async () => {
+    useStore.setState({ S: { ...useStore.getState().S, workouts: [dummyWorkout] } })
+    const close = vi.fn()
+    await act(async () => {
+      root.render(<FinishSummary w={dummyWorkout} prs={[]} routineSync={routineSyncWithDiff} close={close} />)
+    })
+
+    const doneBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent.includes('Done'))
+    await act(async () => { doneBtn.click() })
+
+    const routine = useStore.getState().S.routines.find(r => r.id === 'routine-push')
+    expect(routine.ex).toEqual([{ id: '0025', sets: 3 }])
+    expect(useUI.getState().toastMsg).toBe('')
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(navTarget).toBe('/home')
+  })
+
   it('integrates with finishWorkout(): computes routineSync and surfaces toggle in opened sheet', async () => {
     useStore.setState({
       S: {

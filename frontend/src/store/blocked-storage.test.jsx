@@ -28,6 +28,13 @@ function blockWrites(name) {
 }
 
 describe('blocked storage stays usable in memory', () => {
+  it('a write failure that is no storage denial surfaces, with the blocked flag set and the change kept', () => {
+    denial = new Error('disk boom')
+    expect(() => store.getState().update(s => { s.displayName = 'Pb' })).toThrow('disk boom')
+    expect(store.getState().S.displayName).toBe('Pb')
+    expect(store.getState().storageBlocked).toBe(true)
+  })
+
   it('a SecurityError denial keeps update() working in memory with a visible blocked flag', () => {
     blockWrites('SecurityError')
     expect(() => store.getState().update(s => { s.displayName = 'Pb' })).not.toThrow()
