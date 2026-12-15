@@ -1,9 +1,15 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nav, setNav, setNavGate } from './nav.js'
 
 describe('nav gate', () => {
   let off = () => {}
-  afterEach(() => { off(); setNav(() => {}) })
+  afterEach(() => { off(); off = () => {}; setNav(() => {}) })
+
+  it('does nothing, without throwing, before any handler is registered', async () => {
+    vi.resetModules()
+    const fresh = await import('./nav.js')
+    expect(() => fresh.nav('/home')).not.toThrow()
+  })
 
   it('navigates immediately without a gate', () => {
     const seen = []

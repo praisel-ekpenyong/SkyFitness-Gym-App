@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { Switch, Segmented } from './ui.jsx'
-import BodyMap from './BodyMap.jsx'
+import BodyMap, { BodyMapLegend } from './BodyMap.jsx'
 import { MUSCLES, muscleName } from '../lib/muscles.js'
 
 let container
@@ -119,5 +119,66 @@ describe('accessibility rendered-role seam', () => {
       await act(async () => { head(name).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
       expect(onMuscle).toHaveBeenLastCalledWith(slug)
     }
+  })
+
+  it('names the static map by how many muscles carry load, ignoring zero load', async () => {
+    await render(<BodyMap load={{ chest: 2, calves: 0 }} />)
+    const deadline = Date.now() + 3000
+    while (!container.querySelector('svg') && Date.now() < deadline) {
+      await act(async () => { await new Promise(r => setTimeout(r, 25)) })
+    }
+    const names = [...container.querySelectorAll('[role="img"]')].map(el => el.getAttribute('aria-label'))
+    expect(names).toContain('Trained muscles map (1 muscles trained)')
+
+    await render(<BodyMap load={{ chest: 0 }} />)
+    const emptyNames = [...container.querySelectorAll('[role="img"]')].map(el => el.getAttribute('aria-label'))
+    expect(emptyNames).toContain('Trained muscles map')
+    expect(emptyNames.some(n => n?.includes('muscles trained'))).toBe(false)
+  })
+
+  it('activates a muscle with Space, marks the selected one pressed, and ignores other keys', async () => {
+    const onMuscle = vi.fn()
+    await render(<BodyMap load={{}} onMuscle={onMuscle} selected="chest" />)
+    const deadline = Date.now() + 3000
+    const chest = () => container.querySelector('[role="button"][aria-label="Chest"]')
+    while (!chest() && Date.now() < deadline) {
+      await act(async () => { await new Promise(r => setTimeout(r, 25)) })
+    }
+    expect(chest()?.getAttribute('aria-pressed')).toBe('true')
+    expect(chest()?.getAttribute('aria-hidden')).toBeNull()
+    const interactiveHidden = container.querySelectorAll('path[aria-hidden="true"]').length
+    expect(container.querySelector('[role="button"][aria-label="Calves"]')?.getAttribute('aria-pressed')).toBe('false')
+    expect(container.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Body map')
+
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+    await act(async () => { chest()?.dispatchEvent(space) })
+    expect(space.defaultPrevented).toBe(true)
+    expect(onMuscle).toHaveBeenCalledWith('chest')
+
+    await act(async () => { chest()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true })) })
+    expect(onMuscle).toHaveBeenCalledTimes(1)
+
+    await render(<BodyMap load={{}} />)
+    const staticHidden = container.querySelectorAll('path[aria-hidden="true"]').length
+    expect(staticHidden).toBeLessThan(interactiveHidden)
+  })
+
+  it('labels the ends of the load legend', async () => {
+    await render(<BodyMapLegend />)
+    expect(container.textContent).toContain('Less')
+    expect(container.textContent).toContain('More')
+  })
+
+  it('falls back to the male map for a body the paths do not have', async () => {
+    const onMuscle = vi.fn()
+    await render(<BodyMap load={{}} body="no-such-body" onMuscle={onMuscle} />)
+    const deadline = Date.now() + 3000
+    let stops = []
+    while (Date.now() < deadline) {
+      await act(async () => { await new Promise(r => setTimeout(r, 25)) })
+      stops = [...container.querySelectorAll('[tabindex="0"]')]
+      if (stops.length >= MUSCLES.length) break
+    }
+    expect(stops).toHaveLength(MUSCLES.length)
   })
 })

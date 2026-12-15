@@ -110,18 +110,29 @@ async function readSink(sink) {
 
 /**
  * @param {{ sinks?: Sink[], localWrite?: (key: string, value: string) => void }} [options]
- * @returns {{ save: (snapshot: Profile) => boolean, load: (args: { running: any, overlay: (stored: any) => any }) => Promise<{ state: any, missing: Sink[] }>, flush: () => void, registerSink: (sink: Sink) => void }}
+ * @returns {{ save: (snapshot: Profile) => boolean, load: (args: { running: any, overlay: (stored: any) => any }) => Promise<{ state: any, missing: Sink[] }>, flush: () => void, registerSink: (sink: Sink) => void, onSinkFailure: (handler: (sink: Sink, error: unknown) => void) => void }}
  */
 export function createStorage({ sinks: initialSinks = [idbSink], localWrite = defaultLocalWrite } = {}) {
   const sinks = [...initialSinks]
   let tm = null
   let pending = null
+  /** @type {((sink: Sink, error: unknown) => void) | null} */
+  let sinkFailureHandler = null
+
+  /**
+   * @param {Sink} sink
+   * @param {unknown} error
+   */
+  function notifySinkFailure(sink, error) {
+    if (!sinkFailureHandler) return
+    try { sinkFailureHandler(sink, error) } catch (e) { }
+  }
 
   function writeToSink(sink, snapshot) {
     try {
       const r = sink.write(snapshot)
-      if (r && typeof r.then === 'function') void r.catch(() => {})
-    } catch (e) { }
+      if (r && typeof r.then === 'function') void r.catch(/** @param {unknown} e */ e => notifySinkFailure(sink, e))
+    } catch (e) { notifySinkFailure(sink, e) }
   }
 
   function drain() {
@@ -134,6 +145,10 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
   return {
     registerSink(sink) {
       sinks.push(sink)
+    },
+
+    onSinkFailure(handler) {
+      sinkFailureHandler = handler
     },
 
     /** @returns {void} */

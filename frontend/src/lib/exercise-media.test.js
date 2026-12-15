@@ -30,6 +30,15 @@ describe('exercise media sources', () => {
     )
   })
 
+  it('defaults to the still local image when no playback options are given', () => {
+    expect(mediaSrc(sampleEx)).toBe('media/images/0001-2gPfomN.jpg')
+    expect(mediaSrc(sampleEx, {})).toBe('media/images/0001-2gPfomN.jpg')
+    expect(mediaSrc(sampleEx, { playing: true })).toBe('media/videos/0001-2gPfomN.gif')
+    expect(mediaSrc(sampleEx, { fallback: true })).toBe(
+      `https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@${commit}/images/0001-2gPfomN.jpg`
+    )
+  })
+
   it('handles empty or missing media properties safely', () => {
     expect(imgSrc(null)).toBe('')
     expect(imgSrc({})).toBe('')
@@ -39,5 +48,7 @@ describe('exercise media sources', () => {
     expect(mediaSrc({})).toBe('')
     expect(mediaSrc(null, { fallback: true })).toBe('')
     expect(mediaSrc(null, { playing: true, fallback: true })).toBe('')
+    expect(imgSrc({ img: '' })).toBe('')
+    expect(gifSrc({ gif: '' })).toBe('')
   })
 })
