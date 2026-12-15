@@ -1,6 +1,6 @@
 # Comments are banned except type annotations and tool directives
 
-Status: Accepted, 2026-12-08. Supersedes the Comments rule in CODING_STANDARDS.md that allowed concise JSDoc on public entry points.
+Status: Accepted, 2026-12-08. Supersedes the Comments rule in `CODING_STANDARDS.md` that allowed concise JSDoc on public entry points.
 
 ## Context
 

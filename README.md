@@ -161,7 +161,7 @@ frontend/              React 19 + Vite app; builds to static files
   src/lib/             training logic (progression, 1RM, recovery, imports) with tests beside it
   src/store/           the Zustand store that holds all app state
   ios/, android/       Capacitor shells for the native apps
-docs/                  ADRs, user guide, hosting and mobile guides
+docs/                  architecture, ADRs, user guide, hosting and mobile guides
 landing/               the landing page
 scripts/               dataset and media tools
 ```
