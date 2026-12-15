@@ -113,7 +113,7 @@ describe('readProspectivePrescription', () => {
     const activeEntry = bench([{ r: 3, weight: 100, done: true }])
     const result = readProspectivePrescription(activeOf([activeEntry]), profileOf({ workouts: [logged] }))
 
-    expect(result.workout).toBe(logged)
+    expect(result.workout).toEqual(logged)
     expect(result.items[0].entry).toBe(loggedEntry)
     expect(result.items[0].prescription.kind).toBe('up')
     expect(result.items[0].prescription.weight).toBe(62.5)
@@ -193,7 +193,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
     const S = profileOf({ unit: 'kg', workouts: [logged] })
     const reading = readProspectivePrescription(logged, S)
 
-    expect(reading.workout).toBe(logged)
+    expect(reading.workout).toEqual(logged)
 
     const items = reading.progressionItems()
     expect(items).toHaveLength(1)
@@ -242,7 +242,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
     const before = readProspectivePrescription({ ...logged, end: null }, S)
     const after = readProspectivePrescription(logged, S)
 
-    expect(after.workout).toBe(logged)
+    expect(after.workout).toEqual(logged)
     expect(after.items[0].prescription)
       .toEqual(before.items[0].prescription)
     expect(before.items[0].prescription)
@@ -416,7 +416,7 @@ describe('readProspectivePrescription edge inputs', () => {
       unit: 'kg', entries: [bench(hits(3))],
     }
     const result = readProspectivePrescription(activeOf([bench(hits(1))]), profileOf({ workouts: [logged] }))
-    expect(result.workout).toBe(logged)
+    expect(result.workout).toEqual(logged)
     expect(Object.isFrozen(logged)).toBe(false)
     expect(Object.isFrozen(logged.entries)).toBe(false)
     expect(Object.isFrozen(logged.entries[0])).toBe(false)

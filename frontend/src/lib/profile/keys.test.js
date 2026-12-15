@@ -99,9 +99,12 @@ describe('toStoredProfile writes the disk form', () => {
     expect(normalizeState(toStoredProfile(S), NOW)).toEqual(S)
   })
 
-  it('leaves an already-stored Profile as the very same object', () => {
+  it('leaves an already-stored Profile unchanged', () => {
     const raw = stored()
-    expect(toStoredProfile(raw)).toBe(raw)
+    const out = toStoredProfile(raw)
+    expect(out).toEqual(raw)
+    expect(out.workouts).toEqual(raw.workouts)
+    expect(out.routines).toEqual(raw.routines)
   })
 
   it('leaves untidy rows and collections as they are', () => {

@@ -38,6 +38,19 @@ describe('planPrintHTML', () => {
     expect(html).toContain('Alex')
   })
 
+  it('prints a missing name as empty, not as the words null or undefined', () => {
+    for (const name of [null, undefined]) {
+      const html = planPrintHTML({
+        unit: 'kg',
+        routines: [{ id: 'r1', name, ex: [{ id: BARBELL_BENCH, sets: 3, reps: 10, weight: 80 }] }],
+        week: {},
+      })
+      expect(html).toContain('<h2></h2>')
+      expect(html).not.toContain('<h2>null</h2>')
+      expect(html).not.toContain('<h2>undefined</h2>')
+    }
+  })
+
   it('renders placeholder when no routines exist', () => {
     const html = planPrintHTML({ routines: [] })
     expect(html).toContain('No routines yet.')

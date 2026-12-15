@@ -9,7 +9,7 @@ import { planPrintData } from '../lib/plan-share.js'
  * @param {unknown} str
  * @returns {string}
  */
-const esc = str => String(str)
+const esc = str => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const STYLE = `  @page { margin: 16mm 15mm; }

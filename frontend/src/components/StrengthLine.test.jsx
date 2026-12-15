@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ExerciseStrengthLine, strengthWordsOf } from './StrengthLine.jsx'
+import { ExerciseStrengthLine } from './StrengthLine.jsx'
 
 let container
 let root
@@ -47,6 +47,8 @@ describe('ExerciseStrengthLine', () => {
     expect(text).toContain('Novice')
     expect(text).toContain('Peak Intermediate')
     expect(text).toContain('Next: Advanced at 120')
+    expect(text).not.toContain('Needs a weigh-in')
+    expect(text).not.toContain('not trained')
   })
 
   it('calls a level-less current reading Below Beginner', async () => {
@@ -71,14 +73,5 @@ describe('ExerciseStrengthLine', () => {
     const text = await show({ trainedLately: false, everTrained: false, current: null, peak: null, next: null })
     expect(text).toContain('not trained yet')
     expect(text).not.toContain('not trained lately')
-  })
-})
-
-describe('strengthWordsOf', () => {
-  it('leaves untrained and lapsed empty for a lift trained lately', () => {
-    const w = strengthWordsOf(reading({}), 'kg')
-    expect(w.untrained).toBeNull()
-    expect(w.lapsed).toBeNull()
-    expect(w.needsWeighIn).toBeNull()
   })
 })

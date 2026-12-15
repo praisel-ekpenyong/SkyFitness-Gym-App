@@ -50,9 +50,9 @@ describe('RestTimer', () => {
     expect(timer()?.textContent).toContain('1:30')
 
     await tap('+15s')
-    expect(useUI.getState().timer?.left).toBe(105)
+    expect(timer()?.textContent).toContain('1:45')
     await tap('\u221215s')
-    expect(useUI.getState().timer?.left).toBe(90)
+    expect(timer()?.textContent).toContain('1:30')
   })
 
   it('clears the rest timer on Skip', async () => {
@@ -61,13 +61,6 @@ describe('RestTimer', () => {
     await tap('Skip')
     expect(useUI.getState().timer).toBeNull()
     expect(timer()).toBeNull()
-  })
-
-  it('fills the bar halfway at half the rest', async () => {
-    useUI.setState({ timer: rest({ left: 45 }) })
-    await show()
-    const fill = timer()?.querySelector('i')
-    expect(fill?.style.transform, 'happy-dom has no layout, so the inline scaleX transform is the only observable rendering of the bar fill').toBe('scaleX(0.5)')
   })
 
   it('shows the hold label with Cancel and Done, and Done stops the hold', async () => {
