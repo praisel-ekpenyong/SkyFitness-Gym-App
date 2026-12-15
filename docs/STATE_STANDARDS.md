@@ -72,7 +72,7 @@ Exception: none.
 positives; only the ref in `components/ui.jsx:15` was real.
 **Runs:** the `React Doctor` step in `.github/workflows/test.yml` calls
 `frontend/scripts/check-react-doctor-floor.mjs` against
-`frontend/react-doctor-floor.json` (`{ "score": <!-- ratchet: react-doctor-floor.json#score -->57<!-- /ratchet --> }`), with
+`frontend/react-doctor-floor.json` (`{ "score": <!-- ratchet: react-doctor-floor.json#score -->62<!-- /ratchet --> }`), with
 `frontend/doctor.config.mjs` excluding `scripts/` and tests, disabling
 `.oxlintrc.json` adoption (already covered by `npm run lint`), and ignoring
 `react-doctor/no-json-parse-stringify-clone` and
