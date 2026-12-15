@@ -34,7 +34,7 @@ Preconditions:
 - **Finish.** Use "Finish" in the `banner`. The alertdialog "Finish early?" appears. Choose "Finish workout". The dialog "Workout logged" shows Volume 780 kg and Sets 1. Choose "Done".
 - **Proof.** `state('after')` shows `active: null` and one more workout `{d: '2026-11-09', name: 'Push Day'}`. `#/history` shows "40 workouts" and the button "Push Day, Mon 9 Nov, 1 sets".
 
-Run: `node .claude/skills/verify-sky/scripts/drive.mjs .claude/skills/verify-sky/journeys/workout.mjs`.
+Run: `node frontend/scripts/verify/drive.mjs frontend/scripts/verify/journeys/workout.mjs`.
 
 `journeys/workout-skip-weigh-in.mjs` covers the other check-in exit and discarding. It chooses "Start without weighing in" in the dialog "Quick check-in" and lands on `#/workout` with no weigh-in stored for today. It then chooses "Discard workout" and "Discard" in the alertdialog "Discard workout?". That leaves `#/workout` (`check('discard-leaves-workout')`), `active` becomes `null`, the workout count is unchanged, and Home offers "Start workout" again.
 

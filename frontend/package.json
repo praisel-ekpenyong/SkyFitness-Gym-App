@@ -16,6 +16,8 @@
     "typecheck": "node scripts/check-ts-comments.mjs && node scripts/check-tsc-baseline.mjs",
     "typecheck:baseline": "node scripts/check-tsc-baseline.mjs --write",
     "test": "node scripts/check-doc-counts.mjs && vitest run",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "verify": "scripts/verify/sky-verify",
     "test:watch": "vitest",
     "doc-counts:baseline": "node scripts/check-doc-counts.mjs --write",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
