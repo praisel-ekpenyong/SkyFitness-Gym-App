@@ -26,7 +26,7 @@ Preconditions:
 - **Proof.** `#/history` shows "39 workouts".
 - **Import from another app.** On `#/settings`, choose "Import from another app", pick a Strong CSV through the `filechooser` event, and choose "Import" in the "Import preview" sheet ("Import from Strong"). The toast reads "1 workouts imported", one Workout is added, and the URL stays `#/settings` (`check('import-app-ends-on-settings')`). The journey runs it twice: Settings reached through the Home gear, then Settings loaded straight at `#/settings` as the app's first entry (`check('import-app-direct-ends-on-settings')`, which fails by leaving the app to `about:blank` if confirming rewinds one entry too many).
 
-Run: `node .claude/skills/verify-sky/scripts/drive.mjs .claude/skills/verify-sky/journeys/backup.mjs`. Not covered yet: the export reminder and a malformed backup file ("Import failed: …").
+Run: `node frontend/scripts/verify/drive.mjs frontend/scripts/verify/journeys/backup.mjs`. Not covered yet: the export reminder and a malformed backup file ("Import failed: …").
 
 ## Gotchas
 

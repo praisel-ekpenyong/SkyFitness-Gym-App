@@ -30,7 +30,7 @@ Preconditions:
 - **Schedule.** Choose the "Plan" back button, then "Tuesday: Rest". In the dialog "Tuesday", choose "Goblet Day". The row reads "Tuesday: Goblet Day". `state()` has `week[2]` equal to the new routine's id, and its `ex` is `[{sets: 3, reps: 10, weight: 24}]`.
 - **Proof.** On Home choose "Tuesday 10 November". The dialog "Tue 10 Nov" says "Weekly plan: Goblet Day".
 
-Run: `node .claude/skills/verify-sky/scripts/drive.mjs .claude/skills/verify-sky/journeys/plan-routines.mjs`. Not covered yet: the 5-day plan, starter plans from Settings, editing (reorder, superset, rule, icon, delete), "Edit schedule", and plan sharing.
+Run: `node frontend/scripts/verify/drive.mjs frontend/scripts/verify/journeys/plan-routines.mjs`. Not covered yet: the 5-day plan, starter plans from Settings, editing (reorder, superset, rule, icon, delete), "Edit schedule", and plan sharing.
 
 ## Gotchas
 

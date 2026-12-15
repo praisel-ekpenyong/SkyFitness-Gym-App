@@ -1,10 +1,10 @@
 # Sky verification map
 
-This folder is the maintained source for verifying Sky's user-facing behaviour. Read this index before you drive the app, then use the matching feature file as the recipe. Each feature has a runnable journey in `../journeys/`. A proof that drives one entry point is incomplete when the feature file lists others: drive them or report them as not covered.
+This folder is the maintained source for verifying Sky's user-facing behaviour. Read this index before you drive the app, then use the matching feature file as the recipe. Each feature has a runnable journey in `frontend/scripts/verify/journeys/`. A proof that drives one entry point is incomplete when the feature file lists others: drive them or report them as not covered.
 
 ## Baseline preconditions
 
-- `.claude/skills/verify-sky/scripts/sky-verify launch` printed `DOCTOR OK` in this checkout, and `sky-verify doctor` still does.
+- `frontend/scripts/verify/sky-verify launch` printed `DOCTOR OK` in this checkout, and `sky-verify doctor` still does.
 - The journey runs in a fresh browser context with the clock frozen to Monday 2026-11-09, 10:12 UTC.
 - Seed `demo`: lifter Sam, kg, Push Day Mon, Pull Day Wed, Leg Day Fri, 39 workouts, latest weigh-in 82.8 kg on Sat 7 Nov, goal 80 kg, favourites barbell bench press and barbell full squat.
 - Seed `empty`: nothing in storage, a true first run.

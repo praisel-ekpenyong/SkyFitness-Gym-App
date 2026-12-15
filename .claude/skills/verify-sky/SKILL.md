@@ -7,9 +7,9 @@ description: Prove a Sky (gym tracker PWA) feature works by driving the built ap
 
 Sky is a static React PWA with no backend. All state is one profile in `localStorage` (`gym_state_v1`) and an IndexedDB mirror (`sky-state`). So a proof is a user action in the real built app, the screen that results, and the stored profile read back from both stores.
 
-Everything lives in this folder. `scripts/` holds the tooling, `journeys/` holds one runnable journey per feature, and `features/` maps every feature's entry points. Read `features/README.md` before driving.
+Everything lives in this folder. `frontend/scripts/verify/` holds the tooling, its `journeys/` holds one runnable journey per feature, and `features/` maps every feature's entry points. Read `features/README.md` before driving.
 
-Paths below are relative to the repo root (the checkout or worktree you are in). Set `V=.claude/skills/verify-sky/scripts`.
+Paths below are relative to the repo root (the checkout or worktree you are in). Set `V=frontend/scripts/verify`.
 
 ## Launch
 
@@ -35,7 +35,7 @@ It is read-only. It fails unless all of these hold: the recorded pid is alive an
 ## Drive
 
 ```bash
-node $V/drive.mjs .claude/skills/verify-sky/journeys/workout.mjs --run=<run-id>    # one journey
+node $V/drive.mjs frontend/scripts/verify/journeys/workout.mjs --run=<run-id>    # one journey
 $V/sky-verify journeys <run-id>                                                    # every journey, PASS/FAIL per line
 ```
 

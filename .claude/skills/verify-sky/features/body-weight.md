@@ -28,7 +28,7 @@ Preconditions:
 - **Delete.** Open Log, choose "Delete entry for Sat 7 Nov", then "Delete" in the alertdialog "Delete entry for Sat 7 Nov?". The row goes away, and `state()` has no `2026-11-07` entry.
 - **Proof.** On `#/stats`, the img "Chart of N readings, latest 81.5 kg" is visible.
 
-Run: `node .claude/skills/verify-sky/scripts/drive.mjs .claude/skills/verify-sky/journeys/body-weight.mjs`. Not covered yet: goal weight, and the lb unit.
+Run: `node frontend/scripts/verify/drive.mjs frontend/scripts/verify/journeys/body-weight.mjs`. Not covered yet: goal weight, and the lb unit.
 
 ## Gotchas
 

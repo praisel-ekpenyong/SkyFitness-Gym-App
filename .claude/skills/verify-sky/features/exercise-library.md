@@ -28,7 +28,7 @@ Preconditions:
 - **State.** `state()` shows `favorites` grew by one, and `customEx` is `[{n: 'Verify Sled Push', tg: 'quadriceps', custom: true}]`.
 - **Proof.** Reload `#/library` and search `verify sled`. The row "Verify Sled Push" reads "Quads · Custom".
 
-Run: `node .claude/skills/verify-sky/scripts/drive.mjs .claude/skills/verify-sky/journeys/exercise-library.mjs`. Not covered yet: muscle and equipment filters, details and the 1RM calculator, editing or deleting a custom exercise, and "Add to a routine".
+Run: `node frontend/scripts/verify/drive.mjs frontend/scripts/verify/journeys/exercise-library.mjs`. Not covered yet: muscle and equipment filters, details and the 1RM calculator, editing or deleting a custom exercise, and "Add to a routine".
 
 ## Gotchas
 
