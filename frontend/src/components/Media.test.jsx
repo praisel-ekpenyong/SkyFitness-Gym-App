@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import Media, { Thumb } from './Media.jsx'
 import { CDN_IMG_BASE, CDN_GIF_BASE } from '../lib/media-cdn.js'
@@ -214,5 +215,65 @@ describe('Media component', () => {
     expect(container.querySelector('.exmedia').getAttribute('aria-label')).toBe('tap to pause')
     await act(async () => { toggle.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
     expect(container.querySelector('.exmedia').classList.contains('mini')).toBe(true)
+  })
+})
+
+describe('Media keyboard and size wiring', () => {
+  const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
+  const player = () => within(container).getByRole('button', { name: /tap to (pause|play)/ })
+  const keyOn = async (el, key) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    await act(async () => { el.dispatchEvent(event) })
+    return event
+  }
+
+  it('toggles play with Space and Enter on the player, and not with another key', async () => {
+    await act(async () => { root.render(<Media ex={ex} />) })
+    expect(player().getAttribute('aria-label')).toBe('tap to pause')
+
+    const space = await keyOn(player(), ' ')
+    expect(space.defaultPrevented).toBe(true)
+    expect(player().getAttribute('aria-label')).toBe('tap to play')
+
+    await keyOn(player(), 'Enter')
+    expect(player().getAttribute('aria-label')).toBe('tap to pause')
+
+    await keyOn(player(), 'x')
+    expect(player().getAttribute('aria-label')).toBe('tap to pause')
+  })
+
+  it('does not toggle play for a key press that starts on the art itself', async () => {
+    await act(async () => { root.render(<Media ex={ex} />) })
+    const img = within(container).getByRole('img', { name: ex.name })
+    await keyOn(img, 'Enter')
+    expect(player().getAttribute('aria-label')).toBe('tap to pause')
+  })
+
+  it('stores the size from Minimize and Expand without pausing the art', async () => {
+    useStore.getState().update(s => { s.gifSize = 'full' })
+    await act(async () => { root.render(<Media ex={ex} minimizable />) })
+
+    await act(async () => { within(container).getByRole('button', { name: 'Minimize' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    expect(useStore.getState().S.gifSize).toBe('mini')
+    expect(player().getAttribute('aria-label')).toBe('tap to pause')
+
+    await act(async () => { within(container).getByRole('button', { name: 'Expand' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    expect(useStore.getState().S.gifSize).toBe('full')
+    expect(player().getAttribute('aria-label')).toBe('tap to pause')
+  })
+
+  it('offers no size key when the art is not minimizable', async () => {
+    await act(async () => { root.render(<Media ex={ex} />) })
+    expect(within(container).queryByRole('button', { name: 'Minimize' })).toBeNull()
+    expect(within(container).queryByRole('button', { name: 'Expand' })).toBeNull()
+  })
+
+  it('renders nothing for Media without an exercise and the fallback tile for Thumb', async () => {
+    await act(async () => { root.render(<Media ex={undefined} />) })
+    expect(container.textContent).toBe('')
+
+    await act(async () => { root.render(<Thumb ex={undefined} />) })
+    expect(within(container).queryByRole('img')).toBeNull()
+    expect(container.querySelector('svg')).toBeTruthy()
   })
 })

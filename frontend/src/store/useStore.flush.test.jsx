@@ -27,6 +27,15 @@ afterEach(() => {
 })
 
 describe('hiding the app', () => {
+  it('does not flush while the app is still visible', () => {
+    useStore.getState().update(s => { s.restSec = 120 })
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(writes).toEqual([])
+    hide()
+    expect(writes).toHaveLength(1)
+  })
+
   it('writes the pending Profile to the mirror without waiting for the debounce', () => {
     useStore.getState().update(s => { s.restSec = 120 })
     expect(writes).toEqual([])

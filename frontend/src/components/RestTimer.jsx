@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useUI } from '../store/useUI.js'
 import { fmtSec, fmtSigned } from '../lib/format.js'
+import { timerFraction } from '../lib/timer-scale.js'
 import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
 
@@ -17,7 +18,7 @@ export default function RestTimer() {
     return () => document.body.classList.remove('resting')
   }, [!!on])
   if (!on) return null
-  const scale = on.total > 0 ? Math.max(0, Math.min(1, on.left / on.total)) : 0
+  const scale = timerFraction(on.left, on.total)
   const bar = <div className="bar"><i style={{ transform: `scaleX(${scale})` }} /></div>
 
   if (work) return (
