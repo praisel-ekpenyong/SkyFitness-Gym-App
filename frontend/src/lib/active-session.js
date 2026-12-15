@@ -138,8 +138,6 @@ export function addActiveExercise(S, exId, targetCfg = {}) {
   const cleanTarget = { ...targetCfg }
   delete cleanTarget.notes
   const entry = buildActiveEntry(S, exId, cleanTarget)
-  delete entry.notes
-  if (entry.target) delete entry.target.notes
   A.entries.push(entry)
   A.cur = A.entries.length - 1
   return entry

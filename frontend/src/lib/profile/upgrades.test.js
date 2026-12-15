@@ -27,6 +27,8 @@ describe('Profile schema version', () => {
   })
 
   it('reads a Profile with no version as version 0', () => {
+    expect(schemaVersionOf(null)).toBe(0)
+    expect(schemaVersionOf(undefined)).toBe(0)
     expect(schemaVersionOf({})).toBe(0)
     expect(schemaVersionOf(legacy())).toBe(0)
     expect(schemaVersionOf({ schemaVersion: 0 })).toBe(0)
@@ -93,6 +95,15 @@ describe('upgrade runs ordered steps from the stored version', () => {
 })
 
 describe('a Profile from a newer Sky is never admitted', () => {
+  it('names the refusal and carries the version it refused', () => {
+    let err
+    try { admit(newer()) } catch (e) { err = e }
+    expect(err).toBeInstanceOf(NewerProfileError)
+    expect(err.name).toBe('NewerProfileError')
+    expect(err.version).toBe(SCHEMA_VERSION + 1)
+    expect(err.message).toBe('this Profile was saved by a newer version of Sky')
+  })
+
   it('admit and normalizeState refuse it', () => {
     expect(isNewerProfile(newer())).toBe(true)
     expect(() => admit(newer())).toThrow(NewerProfileError)
@@ -162,6 +173,21 @@ describe('the 1 → 2 step: old set keys and the dead exWeights cache', () => {
     expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ weight: 60, r: 10 }, { weight: 0, sec: 50 }])
   })
 
+  it('keeps a zero current key rather than taking the old value', () => {
+    const raw = v1()
+    raw.workouts[0].entries[0].sets = [{ weight: 60, r: 0, reps: 8 }, { weight: 0, sec: 0, seconds: 45 }]
+    expect(admit(raw).workouts[0].entries[0].sets).toEqual([{ weight: 60, r: 0 }, { weight: 0, sec: 0 }])
+  })
+
+  it('renames around null sets, entries and Workouts in an old Profile', () => {
+    const raw = v1()
+    raw.workouts = [null, { id: 'w2', entries: [null, { id: '0025', sets: [null, { weight: 60, reps: 5 }] }] }]
+    raw.active = null
+    const out = admit(raw)
+    expect(out.workouts).toHaveLength(1)
+    expect(out.workouts[0].entries).toEqual([{ id: '0025', sets: [null, { weight: 60, r: 5 }] }])
+  })
+
   it('takes the old value when the current key is null, as the old read did', () => {
     const raw = v1()
     raw.workouts[0].entries[0].sets = [{ weight: 60, r: null, reps: 8 }, { weight: 0, sec: null, seconds: 45 }]
@@ -214,6 +240,22 @@ describe('the 2 → 3 step: Routine emoji becomes icon', () => {
     expect(out.routines[1]).toEqual({ id: 'r2', name: 'Pull', icon: 'pullup', ex: [] })
     expect(out.routines[1]).not.toHaveProperty('emoji')
     expect(raw.routines[0].emoji).toBe('💪')
+  })
+
+  it('keeps a null icon rather than reviving the emoji, skips routines without one, and tolerates untidy rows', () => {
+    const out = admit({
+      schemaVersion: 2,
+      routines: [
+        null,
+        { id: 'r1', name: 'Push', icon: null, emoji: '💪', ex: [] },
+        { id: 'r2', name: 'Pull', icon: 'barbell', ex: [] },
+      ],
+    })
+    expect(out.routines).toEqual([
+      { id: 'r1', name: 'Push', icon: null, ex: [] },
+      { id: 'r2', name: 'Pull', icon: 'barbell', ex: [] },
+    ])
+    expect(admit({ schemaVersion: 2, routines: 'nope' }).routines).toEqual([])
   })
 
   it('keeps icon when a routine carries both icon and emoji, and removes emoji', () => {
