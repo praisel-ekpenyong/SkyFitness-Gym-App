@@ -476,6 +476,34 @@ describe('streamed Apple Health bodyweight parsing', () => {
   })
 })
 
+describe('a CSV whose first header cell starts with < is not Apple Health XML (#505)', () => {
+  it('parses a workout CSV headed by <Exercise Name as workouts, set by set', () => {
+    const csv = '<Exercise Name,Date,Weight kg,Reps,Sets\nBarbell Bench Press,2026-06-15,60,10,3\nBarbell Bench Press,2026-06-15,60,8,3\n'
+    const parsed = parseWorkoutCSV(csv, builtIns, { unit: 'kg' })
+    expect(parsed.kind).toBe('workouts')
+    expect(parsed.workouts).toHaveLength(1)
+    expect(parsed.workouts[0].entries[0].sets).toEqual([
+      { weight: 60, r: 10, done: true },
+      { weight: 60, r: 8, done: true },
+    ])
+    expect(parsed.bodyweight).toBeUndefined()
+  })
+
+  it('still parses a bodyweight CSV headed by <Date as weigh-ins', () => {
+    const csv = '<Date,Weight\n2026-03-10,75.5\n'
+    const parsed = parseBodyweight(csv, { unit: 'kg' })
+    expect(parsed.kind).toBe('bodyweight')
+    expect(parsed.bodyweight).toEqual([expect.objectContaining({ date: '2026-03-10', weight: 75.5 })])
+  })
+
+  it('still routes Apple Health XML to bodyweight', () => {
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><HealthData><Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-01-05 08:00:00 +0000" value="80"/></HealthData>'
+    const parsed = parseBodyweight(xml, { unit: 'kg' })
+    expect(parsed.kind).toBe('bodyweight')
+    expect(parsed.bodyweight).toEqual([expect.objectContaining({ date: '2026-01-05', weight: 80 })])
+  })
+})
+
 describe('CSV import rejects a calendar date that does not exist', () => {
   it('skips a row dated 31 February instead of filing it under March', () => {
     const csv = [
