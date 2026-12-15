@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 async function loadEnv(vars = {}) {
   vi.resetModules()
   for (const [key, value] of Object.entries(vars)) vi.stubEnv(key, value)
-  const { MOBILE, IMG_BASE, GIF_BASE, BASE_URL } = await import('./env.js')
-  return { MOBILE, IMG_BASE, GIF_BASE, BASE_URL }
+  const { MOBILE, IMG_BASE, GIF_BASE, BASE_URL, SEED_PLAN } = await import('./env.js')
+  return { MOBILE, IMG_BASE, GIF_BASE, BASE_URL, SEED_PLAN }
 }
 
 afterEach(() => {
@@ -49,6 +49,34 @@ describe('env seam validates every environment-gated behavior', () => {
     expect((await loadEnv({ BASE_URL: '/' })).BASE_URL).toBe('/')
     expect((await loadEnv({ BASE_URL: '/sky/' })).BASE_URL).toBe('/sky/')
     expect((await loadEnv({ BASE_URL: '/sky' })).BASE_URL).toBe('/sky/')
+  })
+
+  it('reads a seed plan only outside production, trimmed and never blank', async () => {
+    const loadSeedPlanInDev = async value => {
+      vi.resetModules()
+      const prod = import.meta.env.PROD
+      vi.stubEnv('VITE_SEED_PLAN', value)
+      import.meta.env.PROD = false
+      try {
+        const { SEED_PLAN } = await import('./env.js')
+        return SEED_PLAN
+      } finally {
+        import.meta.env.PROD = prod
+        vi.unstubAllEnvs()
+      }
+    }
+    expect(await loadSeedPlanInDev('plans/starter.csv')).toBe('plans/starter.csv')
+    expect(await loadSeedPlanInDev('  plans/starter.csv  ')).toBe('plans/starter.csv')
+    expect(await loadSeedPlanInDev('   ')).toBeUndefined()
+    expect(await loadSeedPlanInDev('')).toBeUndefined()
+    expect((await loadEnv({ VITE_SEED_PLAN: 'plans/starter.csv', PROD: 'true' })).SEED_PLAN).toBeUndefined()
+    expect((await loadEnv({ VITE_SEED_PLAN: 'plans/starter.csv', PROD: true })).SEED_PLAN).toBeUndefined()
+  })
+
+  it('reads whitespace-only media bases as unset and trims padded ones', async () => {
+    expect((await loadEnv({ VITE_IMG_BASE: '   ' })).IMG_BASE).toBe('media/images/')
+    expect((await loadEnv({ VITE_IMG_BASE: '  custom/img  ' })).IMG_BASE).toBe('custom/img/')
+    expect((await loadEnv({ BASE_URL: '  /sky  ' })).BASE_URL).toBe('/sky/')
   })
 
   it('is documented by a tracked example covering every variable', () => {
