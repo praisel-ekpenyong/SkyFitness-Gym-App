@@ -29,8 +29,4 @@ export function runEffects(effects, getS, send) {
   }
 }
 
-export function stopTimers() {
-  const ui = useUI.getState()
-  ui.stopRest()
-  ui.stopWork()
-}
+

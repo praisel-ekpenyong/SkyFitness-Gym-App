@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
@@ -139,5 +139,53 @@ describe('command types', () => {
   it('are the keys of COMMANDS and the list in ADR 0032', () => {
     expect(adr()).toContain('completeHold')
     expect(commandProblems(commandTypes(read('lib/active-act.js')), adr())).toEqual([])
+  })
+})
+
+const TIMER_CONTROLS = new Set(['startRest', 'stopRest', 'startWork', 'stopWork', 'finishWorkEarly', 'addRest'])
+const TIMER_ALLOW = {
+  'store/useUI.js': TIMER_CONTROLS,
+  'store/effects.js': TIMER_CONTROLS,
+  'components/RestTimer.jsx': new Set(['stopRest', 'stopWork', 'finishWorkEarly', 'addRest']),
+  'views/Workout.jsx': new Set(['startRest']),
+}
+
+function timerNamesIn(code) {
+  const names = new Set()
+  walk(parseAst(code, { lang: 'jsx' }), node => {
+    if (node.type === 'Identifier' && TIMER_CONTROLS.has(node.name)) names.add(node.name)
+  })
+  return names
+}
+
+function timerProblems(files) {
+  return files.flatMap(({ rel, code }) => {
+    const allowed = TIMER_ALLOW[rel] ?? new Set()
+    return [...timerNamesIn(code)].filter(name => !allowed.has(name)).map(name => `${rel}: ${name} touches a timer outside runEffects (see EFFECT_STANDARDS.md)`)
+  })
+}
+
+function appSourceFiles(dir) {
+  return readdirSync(dir).flatMap(name => {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) return name === 'test' ? [] : appSourceFiles(path)
+    return /\.jsx?$/.test(name) && !/\.(test|spec)\./.test(name) ? [path] : []
+  })
+}
+
+describe('timer controls', () => {
+  it('fail when a file outside the allowlist touches a timer', () => {
+    expect(timerProblems([{ rel: 'sheets/session.jsx', code: 'useUI.getState().stopWork()' }]))
+      .toEqual(['sheets/session.jsx: stopWork touches a timer outside runEffects (see EFFECT_STANDARDS.md)'])
+    expect(timerProblems([{ rel: 'views/Workout.jsx', code: 'useUI.getState().stopWork()' }]))
+      .toEqual(['views/Workout.jsx: stopWork touches a timer outside runEffects (see EFFECT_STANDARDS.md)'])
+  })
+
+  it('are touched only by the runner, the timer store, the timer UI and Manual rest', () => {
+    const files = appSourceFiles(SRC).map(path => ({
+      rel: relative(SRC, path).split('/').join('/'),
+      code: readFileSync(path, 'utf8'),
+    }))
+    expect(timerProblems(files)).toEqual([])
   })
 })
