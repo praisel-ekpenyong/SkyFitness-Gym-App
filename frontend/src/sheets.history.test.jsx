@@ -3,7 +3,7 @@ import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
-import { WorkoutDetail, workoutDetailSheet, Calendar, calendarSheet, RecapSheet, recapSheet, WorkoutRow } from './sheets/history.jsx'
+import { WorkoutDetail, workoutDetailSheet, Calendar, calendarSheet, RecapSheet, recapSheet, WorkoutRow, workoutRowData } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
 import { DEF } from './lib/profile/index.js'
 import { useUI } from './store/useUI.js'
@@ -381,7 +381,7 @@ describe('WorkoutRow', () => {
       s.workouts = [w]
       s.routines = [{ id: 'r-flame', name: 'Hot', icon: 'flame', ex: [] }]
     })
-    await render(<WorkoutRow w={w} onClick={onClick} />)
+    await render(<WorkoutRow data={workoutRowData(useStore.getState().S, w)} onClick={onClick} />)
     return screen().getByRole('button', { name: /Push Day/ })
   }
   const keyDown = async (el, key) => {
@@ -422,7 +422,7 @@ describe('WorkoutRow', () => {
     const errors = vi.spyOn(console, 'error')
     const w = rowWorkout('r-flame')
     useStore.getState().update(s => { s.workouts = [w] })
-    await render(<WorkoutRow w={w} />)
+    await render(<WorkoutRow data={workoutRowData(useStore.getState().S, w)} />)
     const row = screen().getByRole('button', { name: /Push Day/ })
     await keyDown(row, 'Enter')
     expect(errors.mock.calls.flat().join(' ')).not.toContain('is not a function')

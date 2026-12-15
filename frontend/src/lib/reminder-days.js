@@ -1,4 +1,16 @@
+import { DEF } from './profile/def.js'
+
 /** @typedef {import('./types.js').Profile} Profile */
+/** @typedef {import('./types.js').Reminder} Reminder */
+
+/**
+ * @param {Profile} S
+ * @param {Partial<Reminder>} patch
+ * @param {string} tz
+ */
+export function setReminder(S, patch, tz) {
+  S.reminder = { ...(S.reminder || DEF.reminder), ...patch, tz }
+}
 
 /**
  * @param {Pick<Partial<Profile>, 'week' | 'routines'>} S
