@@ -64,7 +64,8 @@ owners below are the legal ones, including the call sites that exist today.
 | `localStorage`, `indexedDB` | `frontend/src/platform/storage.js` |
 | `AudioContext`, `webkitAudioContext`, `navigator.vibrate` | `frontend/src/platform/sound.js` |
 | `wakeLock` | `frontend/src/platform/wakelock.js` |
-| `Notification`, `navigator.serviceWorker` | `platform/`. Today `store/useUI.js` calls both (`Notification`, and `navigator.serviceWorker.getRegistration`) and `main.jsx` registers the worker. They are the allowlist until that code moves into `platform/`. `platform/media-warm.js` already reads `navigator.serviceWorker`. |
+| `Notification` | `frontend/src/platform/rest-notifications.js` |
+| `navigator.serviceWorker` | `platform/`: `rest-notifications.js` (`getRegistration`), `media-warm.js` (reads state). `main.jsx` registers the worker and is allowlisted for that call alone. |
 | `Date.now()`, `new Date()` | See "The clock is an argument in `lib/`". `useStore.js` stamps `_ts`. |
 | `Math.random()` | `uid()` in `lib/format.js` |
 | `console` | `components/ErrorBoundary.jsx`, `components/Modals.jsx` |
@@ -75,8 +76,7 @@ other browser globals inside `lib/` only.
 **Runs:** oxlint `eslint/no-restricted-globals` and
 `eslint/no-restricted-properties` (`checkGlobalObject`, so `window.AudioContext`
 and `window.webkitAudioContext` count) for every row but the clock, failing outside the owner file. Allowlisted
-with a reason until that code moves into `platform/`: `store/useUI.js` and
-`main.jsx` (`Notification` and `navigator.serviceWorker`). Tests that clear
+with a reason: `main.jsx` (`navigator.serviceWorker` registration alone). Tests that clear
 `localStorage` are an overrides entry for `**/*.test.js` and `**/*.test.jsx`;
 `ignorePatterns` still skips tests. Non-owner hits in `scripts/` and
 `vite.config.js` sit in `frontend/lint-baseline.json` and may only fall:
