@@ -234,3 +234,23 @@ describe('G2 red text keys outrank the ghost key', () => {
     })
   }
 })
+
+describe('surfaces stay flat (styles/*.css)', () => {
+  const FLOATS = new Set(['.center', '#toast'])
+  const BANNED = [/gradient\(/, /(^|\s)(backdrop-filter|text-shadow)\s*:/, /drop-shadow\(/, /url\(\s*['"]?https?:/, /@import\s+(url\()?\s*['"]?https?:/]
+  const bannedIn = css => stripComments(css).split('\n').flatMap((line, i) => BANNED.some(b => b.test(line)) ? [`${i + 1}: ${line.trim()}`] : [])
+  const blurred = value => splitShadows(value).some(s => !/\binset\b/.test(s) && (parseFloat(s.trim().split(/\s+/)[2]) || 0) > 0)
+  const splitShadows = value => value.split(/,(?![^(]*\))/)
+
+  it('no gradient, glass, glow or third-party asset', () => {
+    expect(sheets.flatMap(({ name, css }) => bannedIn(css).map(l => `styles/${name}:${l}`))).toEqual([])
+    expect(bannedIn('.a { background: linear-gradient(red, blue) }\n.b { color: red }\n.c { backdrop-filter: blur(2px) }')).toHaveLength(2)
+  })
+
+  it('only a dialog or a toast casts a blurred shadow', () => {
+    const cast = declsOf('box-shadow').filter(d => blurred(d.value) && !selectorList(d.selector).every(s => FLOATS.has(s)))
+    expect(cast.map(d => d.where)).toEqual([])
+    expect(blurred('0 2px 8px red')).toBe(true)
+    expect(blurred('0 0 0 2px red, inset 0 0 8px red')).toBe(false)
+  })
+})

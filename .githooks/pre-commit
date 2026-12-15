@@ -2,7 +2,7 @@
 
 if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
   echo "pre-commit: this is the shared root checkout. Commit from a worktree:" >&2
-  echo "  git worktree add .worktrees/<name> -b ticket/<name> main  (setup: AGENTS.md)" >&2
+  echo "  scripts/worktree.sh <name>" >&2
   exit 1
 fi
 
