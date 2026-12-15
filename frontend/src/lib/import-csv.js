@@ -722,7 +722,7 @@ function parseBodyweight(text, { unit = 'kg' } = {}) {
  */
 export function parseImport(text, catalogue, opts) {
   const s = String(text)
-  if (s.includes('HKQuantityTypeIdentifier') || /^\s*</.test(s)) return parseBodyweight(s, opts)
+  if (s.includes('HKQuantityTypeIdentifier')) return parseBodyweight(s, opts)
   const asWorkouts = parseWorkoutCSV(s, catalogue, opts)
   if (!asWorkouts.error) return asWorkouts
   const asWeights = parseBodyweight(s, opts)
