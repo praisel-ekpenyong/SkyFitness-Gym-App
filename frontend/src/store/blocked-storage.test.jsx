@@ -54,6 +54,46 @@ describe('blocked storage stays usable in memory', () => {
     expect(store.getState().storageBlocked).toBe(true)
   })
 
+  it('a rejecting mirror sink raises the blocked flag while the local save still lands', async () => {
+    const sinkStorage = createStorage({
+      sinks: [{ id: 'idb', rank: 0, read: async () => null, write: async () => { throw new Error('idb gone') } }],
+      localWrite: (key, value) => localStorage.setItem(key, value),
+    })
+    const sinkStore = createStore(sinkStorage)
+    sinkStore.setState({ S: freshProfile() })
+    sinkStore.getState().update(s => { s.displayName = 'Kept locally' })
+    sinkStorage.flush()
+    await new Promise(r => setTimeout(r, 10))
+    expect(sinkStore.getState().storageBlocked).toBe(true)
+    expect(localStorage.getItem('gym_state_v1')).toContain('Kept locally')
+  })
+
+  it('a throwing mirror sink raises the blocked flag without breaking the update', () => {
+    const sinkStorage = createStorage({
+      sinks: [{ id: 'idb', rank: 0, read: async () => null, write: () => { throw new Error('idb gone') } }],
+      localWrite: (key, value) => localStorage.setItem(key, value),
+    })
+    const sinkStore = createStore(sinkStorage)
+    sinkStore.setState({ S: freshProfile() })
+    expect(() => sinkStore.getState().update(s => { s.displayName = 'Sync kept' })).not.toThrow()
+    sinkStorage.flush()
+    expect(sinkStore.getState().storageBlocked).toBe(true)
+    expect(sinkStore.getState().S.displayName).toBe('Sync kept')
+  })
+
+  it('a successful mirror write leaves the blocked flag clear', async () => {
+    const sinkStorage = createStorage({
+      sinks: [{ id: 'idb', rank: 0, read: async () => null, write: async () => {} }],
+      localWrite: (key, value) => localStorage.setItem(key, value),
+    })
+    const sinkStore = createStore(sinkStorage)
+    sinkStore.setState({ S: freshProfile() })
+    sinkStore.getState().update(s => { s.displayName = 'Mirrored' })
+    sinkStorage.flush()
+    await new Promise(r => setTimeout(r, 10))
+    expect(sinkStore.getState().storageBlocked).toBe(false)
+  })
+
   it('a successful write after a denial clears the blocked flag', () => {
     blockWrites('SecurityError')
     store.getState().update(s => { s.displayName = 'Blocked' })
