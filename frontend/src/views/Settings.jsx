@@ -6,6 +6,7 @@ import { useUI } from '../store/useUI.js'
 import { ACCENT_KEYS } from '../lib/format.js'
 import { todayISO, localTZ } from '../lib/dates.js'
 import { effortOf } from '../lib/effort.js'
+import { setReminder } from '../lib/reminder-days.js'
 import { switchUnit } from '../lib/units.js'
 import { REST_CHOICES } from '../lib/target-config.js'
 import { wakeLockSupported } from '../platform/wakelock.js'
@@ -32,6 +33,11 @@ export default function Settings() {
   const IS_ANDROID = /android/i.test(navigator.userAgent)
 
   const stampExported = () => update(s => { s.lastExport = Date.now() })
+  const previewReminder = () => {
+    const candidate = { ...S }
+    setReminder(candidate, { on: true }, localTZ())
+    return syncReminder(candidate, true)
+  }
   const setUnit = v => {
     if (v === S.unit) return
     if (S.active) { toast(t('Finish or discard the workout in progress to switch units.')); return }
@@ -111,7 +117,7 @@ export default function Settings() {
       </Row>
     </Section>
 
-    {MOBILE && <NotificationsCard S={S} update={update} toast={toast} />}
+    {MOBILE && <NotificationsCard reminder={S.reminder} update={update} toast={toast} previewReminder={previewReminder} />}
 
     <Section title={t('Appearance')}>
       <Row icon="moon" title={t('Theme')}>
@@ -201,26 +207,32 @@ function effortHelpSheet() {
   </>)
 }
 
-function NotificationsCard({ S, update, toast }) {
-  const setReminder = patch => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })
+/** @typedef {import('../lib/types.js').Profile} Profile */
+/** @typedef {import('../lib/types.js').Reminder} Reminder */
+/** @typedef {import('immer').Draft<Profile>} ProfileDraft */
+/** @typedef {{ reminder: Reminder | null, update: (mut: (draft: ProfileDraft) => void) => void, toast: (msg: string) => void, previewReminder: () => Promise<boolean> }} NotificationsCardProps */
+
+/** @param {NotificationsCardProps} props */
+function NotificationsCard({ reminder, update, toast, previewReminder }) {
+  const saveReminder = patch => update(s => { setReminder(s, patch, localTZ()) })
   const toggle = async () => {
-    const on = !S.reminder?.on
+    const on = !reminder?.on
     if (on) {
-      const ok = await syncReminder({ ...S, reminder: { ...(S.reminder || DEF.reminder), on: true } }, true)
+      const ok = await previewReminder()
       if (!ok) { toast(t('Could not change notification settings')); return }
     }
-    setReminder({ on })
+    saveReminder({ on })
   }
   return (
     <Section title={t('Notifications')}
-      footer={S.reminder?.on ? t('Reminds you at this time on days that have a routine planned.') : null}>
+      footer={reminder?.on ? t('Reminds you at this time on days that have a routine planned.') : null}>
       <Row icon="calendar" title={t('Workout day reminder')}>
-        <Switch checked={!!S.reminder?.on} label={t('Workout day reminder')} onChange={toggle} />
+        <Switch checked={!!reminder?.on} label={t('Workout day reminder')} onChange={toggle} />
       </Row>
-      {S.reminder?.on && (
+      {reminder?.on && (
         <Row icon="clock" title={t('Reminder time')}>
-          <input type="time" className="timef" aria-label={t('Reminder time')} value={S.reminder?.time || DEF.reminder.time}
-            onChange={e => setReminder({ time: e.target.value })} />
+          <input type="time" className="timef" aria-label={t('Reminder time')} value={reminder?.time || DEF.reminder.time}
+            onChange={e => saveReminder({ time: e.target.value })} />
         </Row>
       )}
     </Section>

@@ -32,6 +32,7 @@ vi.mock('../sheets/history.jsx', async importOriginal => {
     calendarSheet: () => {},
     workoutDetailSheet: () => {},
     WorkoutRow: () => React.createElement('div'),
+    workoutRowData: () => ({}),
   }
 })
 vi.mock('../sheets/volume.jsx', () => ({ volumeRangesSheet: vi.fn() }))
