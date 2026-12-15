@@ -117,6 +117,12 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
     const out = await boot(null, [sinkOf('idb', 0, async () => null)])
     expect(out.state).toBeNull()
   })
+
+  it('reports a sink missing when its read comes back undefined', async () => {
+    const out = await boot(null, [sinkOf('idb', 0, async () => undefined)])
+    expect(out.state).toBeNull()
+    expect(out.missing.map(s => s.id)).toEqual(['idb'])
+  })
 })
 
 const WEEKS = 14 * 24 * 60 * 60 * 1000
@@ -172,6 +178,14 @@ describe('save / flush', () => {
     save(snapshot)
     expect(JSON.parse(localStorage.getItem(LOCAL_KEY))).toEqual({ workouts: ['w1'], _ts: 1_234_567_890 })
     expect(loadLocal()).toEqual(snapshot)
+  })
+
+  it('drains the snapshot as it was at save time, not as the caller later mutates it', () => {
+    const snapshot = { name: 1 }
+    save(snapshot)
+    snapshot.name = 2
+    flush()
+    expect(writes).toEqual([{ name: 1 }])
   })
 
   it('drains the mirrors once, on the trailing edge, with the newest snapshot', () => {
@@ -255,6 +269,55 @@ describe('sink write failures', () => {
     use([sinkOf('idb', 0, async () => null, () => { throw new Error('boom') })])
     expect(() => { save({ name: 3 }); flush() }).not.toThrow()
     expect(loadLocal()).toEqual({ name: 3 })
+  })
+
+  it('reports a rejected sink write through onSinkFailure with the sink and the error', async () => {
+    const onSinkFailure = vi.fn()
+    use([sinkOf('idb', 0, async () => null, async () => { throw new Error('boom') })])
+    storage.onSinkFailure(onSinkFailure)
+    save({ name: 1 })
+    flush()
+    await new Promise(r => setTimeout(r, 10))
+    expect(onSinkFailure).toHaveBeenCalledTimes(1)
+    expect(onSinkFailure.mock.calls[0][0]).toMatchObject({ id: 'idb' })
+    expect(onSinkFailure.mock.calls[0][1]).toMatchObject({ message: 'boom' })
+    expect(loadLocal()).toEqual({ name: 1 })
+  })
+
+  it('reports a synchronously throwing sink and still writes the next sink', () => {
+    const onSinkFailure = vi.fn()
+    let written = null
+    use([
+      sinkOf('idb', 0, async () => null, () => { throw new Error('boom') }),
+      sinkOf('native', 1, async () => null, snapshot => { written = snapshot }),
+    ])
+    storage.onSinkFailure(onSinkFailure)
+    save({ name: 4 })
+    flush()
+    expect(onSinkFailure).toHaveBeenCalledTimes(1)
+    expect(onSinkFailure.mock.calls[0][1]).toMatchObject({ message: 'boom' })
+    expect(written).toMatchObject({ name: 4 })
+  })
+
+  it('reports nothing for a successful sink write', () => {
+    const onSinkFailure = vi.fn()
+    use([sinkOf('idb', 0, async () => null, () => {})])
+    storage.onSinkFailure(onSinkFailure)
+    save({ name: 5 })
+    flush()
+    expect(onSinkFailure).not.toHaveBeenCalled()
+  })
+
+  it('a throwing failure handler does not break the drain', () => {
+    let written = null
+    use([
+      sinkOf('idb', 0, async () => null, () => { throw new Error('boom') }),
+      sinkOf('native', 1, async () => null, snapshot => { written = snapshot }),
+    ])
+    storage.onSinkFailure(() => { throw new Error('handler boom') })
+    expect(() => { save({ name: 6 }); flush() }).not.toThrow()
+    expect(written).toMatchObject({ name: 6 })
+    expect(loadLocal()).toEqual({ name: 6 })
   })
 })
 
@@ -368,7 +431,9 @@ describe('persistOnFirstKeep', () => {
   it('does nothing without the manager API or without predicate', async () => {
     const store = fakeStore({ workouts: [] })
     persistOnFirstKeep(store.subscribe, undefined, () => true)
+    persistOnFirstKeep(store.subscribe, {}, () => true)
     persistOnFirstKeep(store.subscribe, manager(), undefined)
+    expect(store.listeners()).toBe(0)
     expect(() => store.change({ workouts: [{ id: 'w1' }] })).not.toThrow()
     await settle()
     expect(store.listeners()).toBe(0)
@@ -462,7 +527,7 @@ describe('a denied localStorage write', () => {
   })
 
   it('recognises a denial by its message when the browser gives only a DOMException with an unknown name', () => {
-    for (const message of ['Storage QUOTA reached', 'Access Is Denied', 'The operation is Not Allowed', 'Blocked by policy', 'No Permission']) {
+    for (const message of ['Storage QUOTA reached', 'Storage exceeded the limit', 'Security check refused the write', 'Access Is Denied', 'The operation is Not Allowed', 'Blocked by policy', 'No Permission']) {
       throwing(new DOMException(message, 'UnknownError'))
       expect(outcome(), message).toEqual({ returned: false })
     }

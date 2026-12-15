@@ -85,6 +85,10 @@ describe('toStoredProfile writes the disk form', () => {
     expect(out.bodyweight[0]).toMatchObject({ d: '2026-01-02', w: 80.5 })
     expect(out.workouts[0].entries[0].sets[0]).toMatchObject({ w: 60 })
     expect(out.workouts[0].entries[0]).toMatchObject({ sg: 's1', n: 'Bench' })
+    expect(out.workouts[0].entries[0].target).toMatchObject({ sg: 's1', weight: 60 })
+    expect(out.workouts[0].entries[0].target).not.toHaveProperty('group')
+    expect(out.workouts[0].entries[0].muscleSnapshot).toEqual({ n: 'Bench', bp: 'chest' })
+    expect(out.workouts[0].entries[0].exercise).toEqual({ id: '0025', n: 'Bench', bp: 'chest' })
     expect(out.workouts[0]).toMatchObject({ name: 'Push', bw: 80 })
     expect(out.customEx[0]).toMatchObject({ n: 'Cable fly', bp: 'chest' })
     expect(out.active.entries[0].sets[0].w).toBe(40)
@@ -93,6 +97,24 @@ describe('toStoredProfile writes the disk form', () => {
   it('round-trips: admit(toStoredProfile(admit(x))) equals admit(x)', () => {
     const S = normalizeState(stored(), NOW)
     expect(normalizeState(toStoredProfile(S), NOW)).toEqual(S)
+  })
+
+  it('leaves an already-stored Profile unchanged', () => {
+    const raw = stored()
+    const out = toStoredProfile(raw)
+    expect(out).toEqual(raw)
+    expect(out.workouts).toEqual(raw.workouts)
+    expect(out.routines).toEqual(raw.routines)
+  })
+
+  it('leaves untidy rows and collections as they are', () => {
+    const untidy = { workouts: [null, { date: '2026-01-02', entries: [null, { name: 'Bench', sets: [null] }] }], routines: 'nope' }
+    const out = toStoredProfile(untidy)
+    expect(out.workouts[0]).toBeNull()
+    expect(out.workouts[1].d).toBe('2026-01-02')
+    expect(out.workouts[1].entries[0]).toBeNull()
+    expect(out.workouts[1].entries[1]).toEqual({ n: 'Bench', sets: [null] })
+    expect(out.routines).toBe('nope')
   })
 
   it('does not change its input', () => {
