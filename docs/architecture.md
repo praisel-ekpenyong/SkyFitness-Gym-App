@@ -10,6 +10,25 @@ Navigation is a HashRouter over `/home /plan /plan/r/:id /workout /stats /histor
 
 The Exercise picker stays open after Add to routine, so a lifter can add several exercises in a row. A Replace, in the routine editor or the Active workout, runs through one flow module, `sheets/replace-flow.js` (`replaceFlow({ seed, commit, routine, actionLabel })`), which owns the picker → seed → config → close → commit order: it opens the picker, seeds the picked exercise with the seed the screen supplied, opens its config sheet, closes the picker on save and hands the saved Target to the screen's commit. Cancelling the config sheet returns to the picker to choose again, and closing the picker without a pick commits nothing. Each screen keeps only its adapter: `sheets/session.jsx`'s `replaceActiveExerciseFlow` owns the Active workout's confirm-on-performed check, hold-stop, position pin and command sender; `views/RoutineEdit.jsx` owns the Routine's slot seeding, superset group and commit. A refused commit stays with the adapter that owns its copy. `sheets/replace-flow.test.jsx`, `views/RoutineEdit.test.jsx` and `views/Workout.replace.test.jsx` drive them through the sheet host.
 
+## Seams and owners
+
+Each load-bearing reading has one owner; a second reading anywhere else is the bug. The detail sections below expand the rows that need it.
+
+| Seam | Sole owner | Forbidden | Oracle test |
+|---|---|---|---|
+| Active workout mutation | `act()` in `lib/active-act.js` (behind `lib/active-workout.js`); store wrapper in `store/useStore.js` | Views or sheets mutating `S.active`; a sheet-launched command after a wait without its `pin` | `lib/active-workout.test.js`, `views/Workout.pin.test.jsx` |
+| Active workout read models | `activeWorkoutView` / `activeEntriesView` in `lib/session-view.js` | Session math in views | `lib/session-progress.test.js` |
+| Prospective / recorded Prescription | `readProspectivePrescription` in `lib/prospective-prescription.js`; `lib/active-finish.js` records the same reading at the Session boundary | A second prescription calculation in a sheet — the Milestone cue reads the same `reading` | `lib/prospective-prescription.test.js` |
+| Progression stream | `streamOf` in `lib/progression-stream.js` | Per-screen readings of exercise history | `lib/progression-stream.test.js` |
+| Progression policies | `POLICIES` / `POLICIES_FOR` in `lib/progression.js`; pickers derive their options from `POLICIES_FOR` | Policy logic inline in views or sheets; picker option lists hardcoded apart from `POLICIES_FOR` | `lib/progression.test.js`, `lib/progression-semantics.test.js`, `lib/progression-runs.test.js` |
+| Profile admission and persistence | `admit` / `normalizeState` in `lib/profile/`; sinks in `platform/storage.js`; writes only through the store's `persist` | A raw Profile entering the store or storage bypassing `normalizeState` (boot, multi-tab sync and Restore all admit); a newer saved Profile is refused and written to no more | `lib/profile/admit.test.js`, `lib/profile/upgrades.test.js`, `lib/profile/profile-keys.test.js`, `platform/storage.test.js` |
+| Training-log derivations | `lib/training-log.js` (`best`, Records, `e1rmSeries`, `tonnage`); Stats numbers through `lib/stats-selectors.js` | A stored Best or `exWeights` cache — Best and Records are read from the Training log, so deleting a Workout takes them with it (ADR 0031) | `lib/training-log.test.js`, `lib/stats-selectors.test.js` |
+| Catalogue reads | `catalogueOfProfile` in `lib/catalogue.js`; `queryCatalogue` in `lib/catalogue-query.js` | `catalogueOf` in app code — the Catalogue is read through `useCatalogue()` or `catalogueOfProfile()` | `catalogue-reads.test.js`, `lib/catalogue.test.js` |
+| Units | `switchUnit`, `readSet` and the one `LB_TO_KG` in `lib/units.js` | Rewriting a logged weight in place (logged numbers are read in the Profile's unit from their stamp; plans and settings convert — ADR 0031); conversion literals elsewhere | `lib/units.test.js` |
+| Backup, Restore and Import | `prepareBackup` in `lib/profile/backup.js` and `commitBackup` in `store/restore.js` (Restore); `mergeImport` in `lib/import-csv.js` (Import) | A Restore that overlays defaults before admitting; an Import that overwrites an existing day instead of merging | `lib/profile/backup.test.js`, `lib/import-csv.test.js` |
+
+`lib/` stays pure behind these seams: it imports nothing from `store/`, `components/`, `sheets/`, `views/` or `platform/`, and no React, Zustand, Capacitor or browser global (enforced by `lib/purity.test.js`, with an empty allowlist). Effects returned by `act` are performed only by `runEffects` in `store/effects.js`, with two designed exceptions: `open-finish` is left to the view that owns the finish sheet, and a Manual rest is the view calling `startRest` itself.
+
 ## Catalogue browsing (`lib/catalogue-query.js`)
 
 The Library page and ExercisePicker share one pure query module for catalogue reads. `queryCatalogue({ profile, scope, search, equipment })` owns the policy for combining the built-in catalogue with custom exercises, resolving canonical muscle filters, searching names and muscle metadata, applying Favorites or Chosen scope, deriving usage counts, and producing equipment facets. It returns enriched rows with the original exercise plus favorite, usage, primary-muscle, and match-attribution facts.
@@ -113,7 +132,7 @@ Policy stays in `lib/progression.js`: `nextPrescription`, `judgeNextPrescription
 Fatigue per session: intensity-weighted tonnage `load × reps × (load / bestEpley)^1.5` distributed over muscles by snapshot weights (cardio counts minutes × 50 kg proxy). Unlike `estimate1RM`, which returns `null` above `REP_CAP`, `bestEpley` deliberately clamps reps at `REP_CAP` using `cappedEpley1RM` from `lib/onerm.js` so high-rep sets keep an intensity weight rather than falling back to 1.0 raw tonnage. Sessions are normalized against a causal EWMA reference built only from *earlier* sessions, then accumulated with a half-life of `FATIGUE_HALF_LIFE_MS` (36 h) through saturating `1 − e^−v`, scanned over `FATIGUE_SCAN_MS` (30 days). Deleting a workout can therefore never raise fatigue. Strength retention holds at full for `STRENGTH_FULL_MS` (14 days) then decays with a `STRENGTH_HALF_LIFE_MS` (28-day) half-life toward a 0.5 floor. The monotonicity invariant is enforced as a property test by `scripts/fatigue-monotonic-probe.mjs` (`npm run test:fatigue-probe`).
 
 ### Muscle mapping (`lib/muscles.js`)
-Effective-set weights: target 1.0, synergist/secondary 0.4. Free-text muscle names collapse onto 19 drawable slugs via a curated alias table; customs without metadata fall back to by-bodypart distributions.
+Effective-set weights: target 1.0, synergist/secondary 0.4. Free-text muscle names collapse onto 21 drawable slugs via a curated alias table; customs without metadata fall back to by-bodypart distributions.
 
 ## Import / export
 
