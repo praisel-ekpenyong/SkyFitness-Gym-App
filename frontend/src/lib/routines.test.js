@@ -45,6 +45,14 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(S.routines[1]).toEqual(res.result)
     })
 
+    it('keeps an id the caller provides, and defaults an empty name or icon', () => {
+      const named = actRoutine(S, { type: 'create', id: 'r-legs', name: '', icon: '' })
+      expect(named.result.id).toBe('r-legs')
+      expect(named.result.name).toBe(t('New routine'))
+      expect(named.result.icon).toBe(DEFAULT_GLYPH)
+      expect(S.routines.at(-1).id).toBe('r-legs')
+    })
+
     it('respects custom name and icon if provided', () => {
       const res = actRoutine(S, { type: 'create', name: 'Leg Day', icon: '🦵' })
       expect(res.ok).toBe(true)
@@ -78,6 +86,13 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       const res = actRoutine(S, { type: 'rename', routineId: 'r-push', name: 'Upper Body Power' })
       expect(res.ok).toBe(true)
       expect(S.routines[0].name).toBe('Upper Body Power')
+    })
+
+    it('clears the name when the command names none', () => {
+      expect(actRoutine(S, { type: 'rename', routineId: 'r-push' }).ok).toBe(true)
+      expect(S.routines[0].name).toBe('')
+      expect(actRoutine(S, { type: 'setGlyph', routineId: 'r-push' }).ok).toBe(true)
+      expect(S.routines[0].icon).toBe('')
     })
 
     it('returns { ok: false } for unknown routineId', () => {
@@ -188,6 +203,13 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(actRoutine(S, { type: 'addExercise', routineId: 'r-push', exId: null }).ok).toBe(false)
     })
 
+    it('starts the exercise list of a Routine that has none', () => {
+      S.routines.push({ id: 'r-bare', name: 'Bare' })
+      const res = actRoutine(S, { type: 'addExercise', routineId: 'r-bare', exId: '0001' })
+      expect(res.ok).toBe(true)
+      expect(S.routines[1].ex.map(e => e.id)).toEqual(['0001'])
+    })
+
     it('adds a registered custom exercise', () => {
       S.customEx = [customLift]
       const res = actRoutine(S, { type: 'addExercise', routineId: 'r-push', exId: 'c-custom' })
@@ -243,6 +265,18 @@ describe('Routine Domain Module (lib/routines.js)', () => {
 
     it('refuses a Profile with no Routine list', () => {
       expect(actRoutine({}, { type: 'import', routine: { name: 'X', ex: [] } })).toStrictEqual({ ok: false })
+    })
+
+    it('defaults the name and glyph and reads a missing exercise list as empty', () => {
+      const res = actRoutine(S, { type: 'import', routine: { ex: 'nope' } })
+      expect(res.ok).toBe(true)
+      expect(res.result.name).toBe(t('New routine'))
+      expect(res.result.icon).toBe(DEFAULT_GLYPH)
+      expect(res.result.ex).toEqual([])
+      const noId = actRoutine(S, { type: 'import', routine: { name: 'NoId', ex: [{ sets: 3 }] } })
+      expect(noId.ok).toBe(true)
+      expect(noId.result.ex[0].id).toBe('')
+      expect(noId.result.ex[0].sets).toBe(3)
     })
   })
 
@@ -456,6 +490,14 @@ describe('Routine Domain Module (lib/routines.js)', () => {
       expect(resUnpair.ok).toBe(true)
       expect(S.routines[0].ex[0].group).toBeUndefined()
       expect(S.routines[0].ex[1].group).toBeUndefined()
+    })
+
+    it('pairs two rows that carry different groups into one group', () => {
+      S.routines[0].ex[0].group = 'g1'
+      S.routines[0].ex[1].group = 'g2'
+      const res = actRoutine(S, { type: 'toggleSuperset', routineId: 'r-push', index: 0 })
+      expect(res.ok).toBe(true)
+      expect(S.routines[0].ex.slice(0, 2).map(e => e.group)).toEqual(['g1', 'g1'])
     })
 
     it('returns { ok: false } when index is out of bounds', () => {
