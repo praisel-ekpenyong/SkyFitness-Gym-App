@@ -170,10 +170,9 @@ scripts/               dataset and media tools
 
 - [docs/user-guide.md](docs/user-guide.md): how to use every part of the app
 - [GLOSSARY.md](GLOSSARY.md): what words like workout, entry, set and target mean in Sky
-- [docs/architecture.md](docs/architecture.md): the data model, storage and the algorithms
 - [docs/adr/](docs/adr/): decisions and why they were made
 - [DESIGN.md](DESIGN.md): the visual system
-- [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md)
+- [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md)
 
 ## License and third-party notices
 

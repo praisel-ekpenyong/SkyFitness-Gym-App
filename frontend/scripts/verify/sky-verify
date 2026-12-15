@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch, check and stop the Sky instance that verify-sky journeys drive.
+# Launch, check and stop the Sky instance that the verify journeys drive.
 # Usage: sky-verify launch [--no-build] | doctor | journeys [<run-id>] | stop | port | where
 set -euo pipefail
 

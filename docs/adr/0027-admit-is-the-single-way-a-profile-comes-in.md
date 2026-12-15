@@ -109,7 +109,7 @@ the next registration deleted it. Sky never creates such an id; it takes an edit
    reference showed the custom exercise, so the lifter sees what they saw and the built-in comes back.
 2. This is the one case where `admit` rewrites ids, finished Workouts included, on every admission path: only the
    exercise id changes, and only for a clash. It is an exception to "values are never rewritten" and to "completed
-   workouts are immutable" (`CODING_STANDARDS.md`).
+   workouts are immutable" (CODING_STANDARDS.md).
 3. It is not an upgrade step: a clash can arrive in a Profile at any schema version, so it runs on every admission
    and `SCHEMA_VERSION` stays. A Profile with no clash is left as it was, and a second admission finds none.
 

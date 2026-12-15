@@ -24,6 +24,6 @@ body:
       label: Dependencies
       description: >
         Sky is intentionally dependency-light — new packages are a hard
-        sell. See [CONTRIBUTING.md](../../CONTRIBUTING.md).
+        sell.
       options:
         - label: This doesn't require adding a new dependency
