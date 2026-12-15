@@ -9,7 +9,7 @@ import { planPrintData } from '../lib/plan-share.js'
  * @param {unknown} str
  * @returns {string}
  */
-const esc = str => String(str == null ? '' : str)
+const esc = str => String(str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const STYLE = `  @page { margin: 16mm 15mm; }
@@ -71,7 +71,7 @@ function routineHTML(r) {
   }).join('')
   return `<section class="routine">
     <div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(r.count)}</span></div>
-    <div class="ex-list">${rows || `<div class="ex empty">${esc(t('No exercises yet.'))}</div>`}</div>
+    <div class="ex-list">${rows}</div>
   </section>`
 }
 
@@ -106,7 +106,7 @@ ${STYLE}</style></head>
   <header>
     <div class="kicker">Sky</div>
     <h1>${esc(t('Weekly Training Plan'))}</h1>
-    ${sub ? `<div class="sub">${sub}</div>` : ''}
+    <div class="sub">${sub}</div>
   </header>
   <h3 class="block">${esc(t('Week schedule'))}</h3>
   ${weekHTML(plan.week)}
