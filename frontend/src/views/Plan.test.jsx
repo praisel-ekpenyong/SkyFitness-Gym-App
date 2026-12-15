@@ -3,11 +3,18 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Plan from './Plan.jsx'
+import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.js'
 import { DAYN } from '../lib/dates.js'
+import { fireEvent, screen, within } from '@testing-library/react'
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  nav: vi.fn(),
+}))
+
+vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../components/BodyMap.jsx', () => ({ default: () => null }))
 
 let container
@@ -16,6 +23,8 @@ let root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
+  mocks.nav.mockReset()
+  useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
   useStore.getState().replaceState(JSON.parse(JSON.stringify(DEF)))
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -110,5 +119,64 @@ describe('Plan Routine cards with long names', () => {
 
   it('moves the map below a word too wide for the column, keeping the whole name', async () => {
     expect(await cardFor('Supercompensation Block')).toEqual({ stacked: ['phone', 'desktop'], name: 'Supercompensation Block', label: 'Supercompensation Block, 1 exercise' })
+  })
+})
+
+describe('Plan week rows and routine cards', () => {
+  const entry = { id: '0025', sets: 3, reps: 8, weight: 60 }
+
+  it('names the routine assigned to a day and counts its exercises, not the first routine', async () => {
+    const other = (new Date().getDay() + 2) % 7
+    useStore.getState().update(s => {
+      s.routines = [
+        { id: 'first', name: 'First Day', icon: 'barbell', ex: [entry] },
+        { id: 'second', name: 'Second Day', icon: 'barbell', ex: [entry, entry] },
+      ]
+      s.week = { [other]: 'second' }
+    })
+    await act(async () => { root.render(<Plan />) })
+
+    const row = within(container).getByRole('button', { name: `${DAYN[other]}: Second Day` })
+    expect(row.textContent).toContain('2 exercises')
+  })
+
+  it('opens the day sheet when a week row is tapped', async () => {
+    const other = (new Date().getDay() + 2) % 7
+    useStore.getState().update(s => {
+      s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [entry] }]
+      s.week = { [other]: 'push' }
+    })
+    await act(async () => { root.render(<><Plan /><Modals /></>) })
+
+    fireEvent.click(within(container).getByRole('button', { name: `${DAYN[other]}: Push Day` }))
+
+    expect(screen.getByRole('heading', { name: DAYN[other] })).toBeTruthy()
+    expect(screen.getByText('Rest day')).toBeTruthy()
+  })
+
+  it('New creates a routine and opens it', async () => {
+    useStore.getState().update(s => {
+      s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [entry] }]
+      s.week = {}
+    })
+    await act(async () => { root.render(<Plan />) })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'New' }))
+
+    const routines = useStore.getState().S.routines
+    expect(routines).toHaveLength(2)
+    expect(mocks.nav).toHaveBeenCalledWith('/plan/r/' + routines[1].id)
+  })
+
+  it('tapping a routine card opens that routine', async () => {
+    useStore.getState().update(s => {
+      s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [entry] }]
+      s.week = {}
+    })
+    await act(async () => { root.render(<Plan />) })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Push Day, 1 exercise' }))
+
+    expect(mocks.nav).toHaveBeenCalledWith('/plan/r/push')
   })
 })

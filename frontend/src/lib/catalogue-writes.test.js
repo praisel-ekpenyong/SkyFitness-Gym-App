@@ -71,6 +71,16 @@ describe('deleteCustomEx — the delete cascade', () => {
     expect(unnamed).not.toHaveProperty('muscleSnapshot')
   })
 
+  it('gives the exercise name to an Entry whose snapshot carries no name', () => {
+    const S = baseState()
+    S.workouts[0].entries[1].muscleSnapshot = { bodyPart: 'chest' }
+    S.workouts[0].entries.push({ id: 'ex-fly', sets: [], muscleSnapshot: { name: '' } })
+    deleteCustomEx(S, custom())
+    expect(S.workouts[0].entries[1].name).toBe('Homemade fly')
+    expect(S.workouts[0].entries[2].name).toBe('Homemade fly')
+    expect(S.workouts[0].entries[0]).not.toHaveProperty('name')
+  })
+
   it('keeps an Entry\'s own name when it has no frozen name', () => {
     const S = baseState()
     S.workouts[0].entries[1].name = 'Fly as logged'
@@ -199,5 +209,30 @@ describe('isUsedByActiveWorkout', () => {
     expect(isUsedByActiveWorkout(S, 'a')).toBe(true)
     expect(isUsedByActiveWorkout(S, 'b')).toBe(false)
     expect(isUsedByActiveWorkout({ active: null }, 'a')).toBe(false)
+    expect(isUsedByActiveWorkout({}, 'a')).toBe(false)
+    expect(isUsedByActiveWorkout({ active: {} }, 'a')).toBe(false)
+  })
+})
+
+describe('catalogue writes through untidy drafts and states', () => {
+  it('keeps the stored body part when an edit names no target muscle', () => {
+    const S = { customEx: [{ id: 'ex-c', name: 'Old', tg: 'pectorals', sm: [], bodyPart: 'chest', eq: 'custom', custom: true }] }
+    upsertCustomEx(S, { id: 'ex-c', name: 'New', tg: undefined, sm: [], desc: '' })
+    expect(S.customEx[0].bodyPart).toBe('chest')
+    expect(S.customEx[0]).not.toHaveProperty('tg')
+  })
+
+  it('creates a fresh exercise for an empty-string id rather than editing nothing', () => {
+    const S = { customEx: [] }
+    const res = upsertCustomEx(S, { id: '', name: 'First', tg: 'chest', sm: [], desc: '' })
+    expect(S.customEx).toHaveLength(1)
+    expect(res).toBe(S.customEx[0].id)
+    expect(res).not.toBe('')
+  })
+
+  it('tolerates a finished Workout with no entries when deleting a custom exercise', () => {
+    const S = { customEx: [custom()], workouts: [{}], routines: [], favorites: [] }
+    expect(deleteCustomEx(S, custom())).toEqual({ ok: true, reason: null })
+    expect(S.customEx).toEqual([])
   })
 })
