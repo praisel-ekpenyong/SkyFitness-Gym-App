@@ -16,7 +16,7 @@
     "typecheck": "node scripts/check-ts-comments.mjs && node scripts/check-tsc-baseline.mjs",
     "typecheck:baseline": "node scripts/check-tsc-baseline.mjs --write",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "check": "npm run lint && npm run typecheck && npm test && TZ=Pacific/Kiritimati npx vitest run src/lib/stats-selectors.test.js && npm run build && npm run test:fatigue-probe && node scripts/check-react-doctor-floor.mjs",
     "verify": "scripts/verify/sky-verify",
     "test:watch": "vitest",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
