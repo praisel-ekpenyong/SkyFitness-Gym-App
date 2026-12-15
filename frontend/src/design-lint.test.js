@@ -12,7 +12,7 @@ const SIZE = Object.fromEntries(Object.entries(tokens.base)
   .filter(([k]) => k.startsWith('--fs-'))
   .map(([k, v]) => [k, parseFloat(v)]))
 const WEIGHTS = new Set(['400', '600', '700', '800'])
-const READ = 'Read DESIGN.md › Type and the scale at the top of styles/tokens.css.'
+const READ = 'See the scale at the top of styles/tokens.css.'
 
 function declsOf(prop, { skipTokens = true } = {}) {
   const out = []
@@ -92,7 +92,7 @@ describe('G2 type scale (styles/*.css)', () => {
 const ACCENT_TOKENS = ['--acc', '--acc-2', '--acc-text', '--acc-soft', '--acc-line', '--data']
 const RECORD_TOKENS = ['--goal-text', '--yellow']
 const RUNNING_TOKENS = ['--orange', '--orange-text', '--orange-wash', '--orange-wash-2', '--on-orange']
-const COLOUR_READ = 'Read DESIGN.md › The five rules › 3 (Colour is work) and › Tokens › Status (yellow is a Record: a Set that beat the Best or the best estimated 1RM). The standing Best figure is neutral ink, never yellow: design-review-fixes/04 (E12) narrows D3. Orange is a running workout only (spec D20): a rescheduled day is an ink mark and warnings are neutral.'
+const COLOUR_READ = 'Colour is work (yellow is a Record: a Set that beat the Best or the best estimated 1RM). The standing Best figure is neutral ink, never yellow: design-review-fixes/04 (E12) narrows D3. Orange is a running workout only (spec D20): a rescheduled day is an ink mark and warnings are neutral.'
 
 const WORK = {
   '.btn.go': 'D2 the one .go key on a screen',
@@ -136,7 +136,7 @@ const RECORD = {
 const WORK_JS = [
   { file: 'components/LineChart.jsx', has: "color = 'var(--data)'", why: 'D2 chart ink: the line’s default colour' },
   { file: 'sheets/history.jsx', has: "background: 'var(--data)'", why: 'D2 trained calendar days: the calendar legend' },
-  { file: 'sheets/history.jsx', has: "ahead: 'var(--acc-text)'", why: 'D2 good or bad: a month ahead of the last (DESIGN.md › Conventions › Colour says good or bad)' },
+  { file: 'sheets/history.jsx', has: "ahead: 'var(--acc-text)'", why: 'D2 good or bad: a month ahead of the last' },
   { file: 'components/goal-delta-color.js', has: "return 'var(--acc-text)'", why: 'D2 the weight delta keeps its good/bad colouring' },
 ]
 
@@ -221,7 +221,7 @@ describe('G2 accent swatches paint from the token', () => {
       if (!selectorList(r.selector).includes('.swatch')) continue
       for (const d of r.decls) if (d.prop === 'background') vals.push(d.value)
     }
-    expect(vals, '.swatch must declare exactly one background, var(--acc): tokens.css is the sole definition of each accent, and each swatch carries its own data-accent so its --acc is its own colour. Read DESIGN.md › Tokens › Accent.').toEqual(['var(--acc)'])
+    expect(vals, '.swatch must declare exactly one background, var(--acc): tokens.css is the sole definition of each accent, and each swatch carries its own data-accent so its --acc is its own colour. ').toEqual(['var(--acc)'])
   })
 })
 
@@ -229,7 +229,7 @@ describe('G2 red text keys outrank the ghost key', () => {
   for (const key of ['wk-discard', 'rt-delete']) {
     it(`.${key} is red through .btn.ghost.${key}`, () => {
       const red = declsOf('color').filter(d => d.value === 'var(--red-text)' && selectorList(d.selector).some(s => s.includes('.' + key)))
-      expect(red.map(d => d.selector), `.${key} sets no red text. Read DESIGN.md › Component vocabulary.`).not.toEqual([])
+      expect(red.map(d => d.selector), `.${key} sets no red text.`).not.toEqual([])
       for (const d of red) expect(selectorList(d.selector), `${d.where}: .btn.ghost (controls.css) outranks this; write .btn.ghost.${key}`).toContain(`.btn.ghost.${key}`)
     })
   }
