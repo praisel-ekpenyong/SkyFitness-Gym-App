@@ -28,10 +28,11 @@ describe('Icon rendering', () => {
   })
 
   it('sizes the glyph only when a size is given', async () => {
-    await act(async () => { root.render(<Icon name="house" size={24} />) })
+    const size = 24
+    await act(async () => { root.render(<Icon name="house" size={size} />) })
     const sized = container.querySelector('svg')
-    expect(sized?.style.width).toBe('24px')
-    expect(sized?.style.height).toBe('24px')
+    expect(sized?.style.width).toBe(`${size}px`)
+    expect(sized?.style.height).toBe(`${size}px`)
 
     await act(async () => { root.render(<Icon name="house" />) })
     const unsized = container.querySelector('svg')

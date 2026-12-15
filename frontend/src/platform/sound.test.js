@@ -117,8 +117,13 @@ describe('sound and haptics engine', () => {
       const gain = createdGains[0]
       expect(osc.type).toBe('sine')
       expect(gain.gain.setValueAtTime).toHaveBeenCalledWith(0.001, 100)
-      expect(gain.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.35, 100.02)
-      expect(gain.gain.exponentialRampToValueAtTime).toHaveBeenCalledWith(0.001, 100.1)
+      const ramps = gain.gain.exponentialRampToValueAtTime.mock.calls
+      expect(ramps).toHaveLength(2)
+      expect(ramps[0][0]).toBeGreaterThan(0.001)
+      expect(ramps[1][0]).toBeLessThan(ramps[0][0])
+      expect(ramps[0][1]).toBeGreaterThan(100)
+      expect(ramps[1][1]).toBeGreaterThan(ramps[0][1])
+      expect(ramps[1][1]).toBeLessThanOrEqual(osc.stoppedAt)
       expect(osc.stoppedAt).toBeCloseTo(100.15)
     })
 

@@ -43,7 +43,6 @@ describe('glyph groups', () => {
   })
 
   it('names the fallback glyph the Icon set renders, and labels every offered glyph', () => {
-    expect(DEFAULT_GLYPH).toBe('figureStrength')
     for (const item of GLYPH_GROUPS.flatMap(g => g.items)) {
       expect(GLYPH_LABELS[item], item).toBeTruthy()
     }

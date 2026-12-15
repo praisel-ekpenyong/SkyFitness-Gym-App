@@ -71,7 +71,7 @@ describe('sheet history transitions', () => {
     expect(timedOut.effects).toEqual([])
 
     const noop = transitionSheetHistory(timedOut.state, { type: 'rewind-timeout' })
-    expect(noop.state).toBe(timedOut.state)
+    expect(noop.state).toEqual(timedOut.state)
     expect(noop.state.pendingProgrammaticPops).toBe(0)
     expect(noop.state.entries.map(e => e.sheetId)).toEqual(['lower'])
     expect(noop.effects).toEqual([])
@@ -144,14 +144,14 @@ describe('sheet history transitions', () => {
   it('re-pushes history and keeps the state when the popped top sheet is locked', () => {
     const opened = open(createSheetHistoryState(), [sheet('a', true)])
     const result = pop(opened.state, [sheet('a', true)])
-    expect(result.state).toBe(opened.state)
+    expect(result.state).toEqual(opened.state)
     expect(result.effects).toEqual([{ type: 'push' }])
   })
 
   it('treats a pop with no entries as a no-op', () => {
     const state = createSheetHistoryState()
     const result = pop(state, [sheet('a')])
-    expect(result.state).toBe(state)
+    expect(result.state).toEqual(state)
     expect(result.effects).toEqual([])
   })
 

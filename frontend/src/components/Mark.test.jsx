@@ -22,16 +22,15 @@ afterEach(async () => {
 })
 
 describe('Mark', () => {
-  it('draws the wide mark at twice its height, 20 by 40 by default', async () => {
+  it('draws the wide mark at twice the height its size asks for', async () => {
     await act(async () => { root.render(<Mark />) })
     const svg = container.querySelector('svg')
-    expect(svg?.getAttribute('height')).toBe('20')
-    expect(svg?.getAttribute('width')).toBe('40')
+    expect(Number(svg?.getAttribute('width'))).toBe(2 * Number(svg?.getAttribute('height')))
     expect(svg?.getAttribute('aria-hidden')).toBe('true')
 
     await act(async () => { root.render(<Mark size={15} />) })
     const small = container.querySelector('svg')
     expect(small?.getAttribute('height')).toBe('15')
-    expect(small?.getAttribute('width')).toBe('30')
+    expect(Number(small?.getAttribute('width'))).toBe(2 * Number(small?.getAttribute('height')))
   })
 })

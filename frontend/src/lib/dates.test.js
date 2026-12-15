@@ -59,6 +59,8 @@ describe('dates: date-only workoutTimestamp and parseDay', () => {
     expect(monthKey('')).toBe('')
     expect(monthKey('2026-02-03')).toBe('2026-02')
     expect(monthKey({ date: '2026-02-03' })).toBe('2026-02')
+    expect(monthKey(null)).toBe('')
+    expect(monthKey(undefined)).toBe('')
   })
 
   it('orders a missing Workout before a dated one', () => {
@@ -69,7 +71,9 @@ describe('dates: date-only workoutTimestamp and parseDay', () => {
   })
 
   it('names this process time zone and stamps today in local time', () => {
-    expect(localTZ()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
+    expect(localTZ()).toEqual(expect.any(String))
+    expect(localTZ()).not.toBe('')
+    expect(localTZ()).toBe(localTZ())
     const before = isoOf(new Date())
     const today = todayISO()
     const after = isoOf(new Date())

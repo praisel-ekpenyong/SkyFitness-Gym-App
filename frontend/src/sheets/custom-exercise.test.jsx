@@ -162,6 +162,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
     fireEvent.click(bicepsPrimary)
     expect(isOn(bicepsPrimary)).toBe(true)
+    expect(isOn(chipRow(container, 0).find(c => c.textContent.trim() === 'Chest'))).toBe(false)
 
     expect(chipRows(container)).toHaveLength(2)
     const secondaryChips = chipRow(container, 1)
@@ -382,6 +383,12 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
     const secChips = chipRow(container, 1)
     expect(secChips.some(c => isOn(c))).toBe(false)
+
+    fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Biceps'))
+    fireEvent.click(primaryAction(container))
+    const updated = useStore.getState().S.customEx.find(c => c.id === 'c-legacy-1')
+    expect(updated.tg).toBe('biceps')
+    expect(updated.sm ?? []).toEqual([])
   })
 
   it('pre-fills primary and secondary muscles from multi-muscle bodypart fallback when editing legacy custom exercise', async () => {
