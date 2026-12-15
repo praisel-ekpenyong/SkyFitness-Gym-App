@@ -275,6 +275,40 @@ describe('SessionMuscleDistribution Component', () => {
     expect(container.querySelectorAll('.smd-row').length).toBe(4)
   })
 
+  it('words a lone direct set and a lone assist exactly, with no direct share on the assist row', async () => {
+    const workout = {
+      id: 'w-exact-words',
+      entries: [{ id: '0025', sets: [{ weight: 80, r: 5, done: true }] }],
+    }
+    await act(async () => {
+      root.render(<SessionMuscleDistribution workout={workout} />)
+    })
+
+    const rows = within(container).getAllByRole('button').filter(b => !b.getAttribute('aria-label'))
+    const rowFor = name => rows.find(r => r.textContent.startsWith(name))
+    expect(rowFor('Chest')?.textContent).toBe('Chest1 direct set1 sets')
+    expect(rowFor('Triceps')?.textContent).toBe('Triceps0.4 assist (1 compound set)0.4 sets')
+  })
+
+  it('lists all four rows with no Show all key when the distribution has exactly four muscles', async () => {
+    const workout = {
+      id: 'w-four',
+      entries: [{
+        id: 'weighted',
+        muscleWeights: { biceps: 1, triceps: 1, chest: 1, calves: 1 },
+        sets: [{ weight: 10, r: 8, done: true }, { weight: 10, r: 8, done: true }],
+      }],
+    }
+
+    await act(async () => {
+      root.render(<SessionMuscleDistribution workout={workout} />)
+    })
+
+    const rows = within(container).getAllByRole('button').filter(b => !b.getAttribute('aria-label'))
+    expect(rows).toHaveLength(4)
+    expect(within(container).queryByRole('button', { name: /Show all/ })).toBeNull()
+  })
+
   it('shades the BodyMap and lists the rows from one distribution for a bodypart-only custom', async () => {
     useStore.getState().update(s => {
       s.customEx = [{ id: 'c-back', name: 'Old Pull', bodyPart: 'back', eq: 'custom', custom: true }]

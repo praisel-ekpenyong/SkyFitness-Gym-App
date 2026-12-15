@@ -191,6 +191,22 @@ describe('what a lifter can find by typing', () => {
     expect(matchesExerciseSearch('bench', 'bench')).toBe(false)
   })
 
+  it('drops every joining word from a longer query', async () => {
+    const { tokenizeSearchQuery } = await import('./exercise-search.js')
+    for (const w of ['with', 'on', 'in', 'for', 'the', 'to', 'at', 'and', 'or', 'an']) {
+      expect(tokenizeSearchQuery(`bench ${w} press`), w).toEqual(['bench', 'press'])
+      expect(tokenizeSearchQuery(w), w).toEqual([w])
+    }
+  })
+
+  it('finds a muscle by a display name the slug does not contain', async () => {
+    const { matchesExerciseSearch, secondaryMatchForQuery } = await import('./exercise-search.js')
+    expect(matchesExerciseSearch({ id: 't', name: 'Zed', tg: 'tibialis' }, 'shin')).toBe(true)
+    const ex = { id: 't', name: 'Zed', tg: 'chest', sm: ['tibialis'] }
+    expect(matchesExerciseSearch(ex, 'shin')).toBe(true)
+    expect(secondaryMatchForQuery(ex, 'shin')).toBe('tibialis')
+  })
+
   it('splits a query on any run of spaces', async () => {
     const { tokenizeSearchQuery } = await import('./exercise-search.js')
     expect(tokenizeSearchQuery('  bench   press\tflat ')).toEqual(['bench', 'press', 'flat'])

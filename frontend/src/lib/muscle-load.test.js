@@ -462,6 +462,40 @@ describe('sessionMuscleDistribution: exercise names and order', () => {
     expect(rows[0].exercises).toEqual([])
   })
 
+  it('puts the muscle with more primary sets first when effective sets tie at nonzero primarySets', () => {
+    const customs = catalogueOf([
+      { id: 'c-bi', name: 'Curl', tg: 'biceps' },
+      { id: 'c-fo', name: 'Wrist Curl', tg: 'forearm', sm: ['biceps'] },
+    ])
+    const workout = {
+      entries: [
+        { id: 'c-bi', sets: sets(1) },
+        { id: 'c-fo', sets: sets(5) },
+        { id: '0025', sets: sets(3) },
+      ],
+    }
+    const rows = sessionMuscleDistribution(workout, customs)
+    const chest = rows.find(m => m.slug === 'chest')
+    const biceps = rows.find(m => m.slug === 'biceps')
+    expect([chest.effectiveSets, chest.primarySets]).toEqual([3, 3])
+    expect([biceps.effectiveSets, biceps.primarySets, biceps.secondarySets]).toEqual([3, 1, 5])
+    expect(rows.map(m => m.slug).slice(1, 3)).toEqual(['chest', 'biceps'])
+  })
+
+  it('orders a name tie by muscle name, not by slug, when the two orders disagree', () => {
+    const customs = catalogueOf([
+      { id: 'c-side', name: 'Side Raise', tg: 'side-delts' },
+      { id: 'c-shin', name: 'Shin Raise', tg: 'tibialis' },
+    ])
+    const workout = {
+      entries: [
+        { id: 'c-side', sets: sets(1) },
+        { id: 'c-shin', sets: sets(1) },
+      ],
+    }
+    expect(sessionMuscleDistribution(workout, customs).map(m => m.slug)).toEqual(['tibialis', 'side-delts'])
+  })
+
   it('puts the muscle with more primary sets first when effective sets tie', () => {
     const workout = {
       entries: [

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { useStore } from '../store/useStore.js'
@@ -66,6 +67,16 @@ describe('ErrorBoundary inline two-step discard', () => {
     expect(useStore.getState().S.active).toBeNull()
     expect(useUI.getState().timer).toBeNull()
     expect(useUI.getState().work).toBeNull()
+    expect(location.reload).toHaveBeenCalledOnce()
+  })
+
+  it('offers no discard when no workout is running, and Reload Sky reloads', async () => {
+    await act(async () => { root.render(<ErrorBoundary><Bomb /></ErrorBoundary>) })
+    const names = [...container.querySelectorAll('button')].map(b => b.textContent)
+    expect(names).not.toContain('Discard the running workout')
+    await act(async () => {
+      within(container).getByRole('button', { name: 'Reload Sky' }).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
     expect(location.reload).toHaveBeenCalledOnce()
   })
 

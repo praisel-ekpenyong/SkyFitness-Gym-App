@@ -556,6 +556,37 @@ describe('Catalogue query ranking and filtering details', () => {
     expect(ids(queryCatalogue({ profile, search: 'snarf', equipment: 'band' }))).toEqual(['bar', 'cab'])
   })
 
+  it('weighs eleven title hits above a twelfth word matched only in a description', () => {
+    const words = Array.from({ length: 12 }, (_, i) => `w${i + 1}`)
+    const profile = profileOf([
+      named('desc', 'Zulu', { desc: words.join(' ') }),
+      named('title', words.slice(0, 11).join(' ')),
+    ])
+    expect(ids(queryCatalogue({ profile, search: words.join(' ') })).slice(0, 2)).toEqual(['title', 'desc'])
+  })
+
+  it('answers a call with no arguments with the whole Catalogue', () => {
+    expect(queryCatalogue().rows.length).toBe(queryCatalogue({ profile: null }).rows.length)
+    expect(queryCatalogue().rows.length).toBeGreaterThan(0)
+    expect(queryCatalogue().catalogueCount).toBe(queryCatalogue().rows.length)
+  })
+
+  it('search relevance outranks own-first favourites when searching', () => {
+    const profile = profileOf([
+      named('fav', 'Zulu', { desc: 'alpha' }),
+      named('other', 'Alpha'),
+    ], { favorites: ['fav'] })
+    expect(ids(queryCatalogue({ profile, search: 'alpha', ownFirst: true })).slice(0, 2)).toEqual(['other', 'fav'])
+  })
+
+  it('does not credit a nameless exercise with the word "undefined" in its title', () => {
+    const profile = profileOf([
+      { ...named('nameless', 'x'), name: undefined, tg: 'undefinedmuscle' },
+      named('titled', 'Zed undefined'),
+    ])
+    expect(ids(queryCatalogue({ profile, search: 'undefined' })).slice(0, 2)).toEqual(['titled', 'nameless'])
+  })
+
   it('tolerates a missing scope, bad profile and junk entries', () => {
     const profile = profileOf([named('a', 'Alpha')], {
       workouts: [null, { entries: [{ id: 'a' }] }, {}],

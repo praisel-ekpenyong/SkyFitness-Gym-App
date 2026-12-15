@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { diffRoutineWithWorkout, syncRoutineFromWorkout, toTitleCase } from './routine-sync.js'
+import { diffRoutineWithWorkout, syncRoutineFromWorkout, toTitleCase, removedRoutineRowIds } from './routine-sync.js'
 
 describe('diffRoutineWithWorkout', () => {
   const ex1 = { id: '0025', name: 'Barbell Bench Press', sets: 3, reps: 8, weight: 60, mode: 'reps' }
@@ -643,6 +643,239 @@ describe('syncRoutineFromWorkout: row ids', () => {
       expect(row.rowId).not.toBe('')
     }
     expect(new Set([none.rowId, empty.rowId, numeric.rowId]).size).toBe(3)
+  })
+})
+
+describe('syncRoutineFromWorkout: placement and preserved sets', () => {
+  const done = n => Array.from({ length: n }, () => ({ weight: 20, r: 8, done: true, phase: 'work' }))
+  const undone = { weight: 20, r: 8, done: false, phase: 'work' }
+  const syncWith = (ex, entries, extra = {}) => {
+    const S = { routines: [{ id: 'r1', ex }], workouts: [{ id: 'w1', routineId: 'r1', entries, ...extra }] }
+    expect(syncRoutineFromWorkout(S, 'w1')).toBe(true)
+    return S.routines[0].ex
+  }
+
+  it('inserts a new exercise before every matched one when it was trained first', () => {
+    const ex = syncWith(
+      [{ id: 'A', sets: 3 }],
+      [
+        { id: 'X', target: { id: 'X', sets: 2 }, sets: done(2) },
+        { id: 'A', target: { id: 'A', sets: 3 }, sets: done(3) },
+      ],
+    )
+    expect(ex.map(e => e.id)).toEqual(['X', 'A'])
+    expect(ex[0].sets).toBe(2)
+  })
+
+  it('inserts a new exercise between the matched ones around it', () => {
+    const ex = syncWith(
+      [{ id: 'A', sets: 3 }, { id: 'B', sets: 3 }],
+      [
+        { id: 'A', target: { id: 'A', sets: 3 }, sets: done(3) },
+        { id: 'X', target: { id: 'X', sets: 2 }, sets: done(2) },
+        { id: 'B', target: { id: 'B', sets: 3 }, sets: done(3) },
+      ],
+    )
+    expect(ex.map(e => e.id)).toEqual(['A', 'X', 'B'])
+  })
+
+  it('keeps the routine sets for a trained exercise with nothing finished', () => {
+    const ex = syncWith(
+      [{ id: 'A', sets: 3 }],
+      [{ id: 'A', target: { id: 'A', sets: 3 }, sets: [undone] }],
+    )
+    expect(ex[0].sets).toBe(3)
+  })
+
+  it('keeps a superset group the finished workout paired', () => {
+    const ex = syncWith(
+      [{ id: 'A', sets: 3 }, { id: 'B', sets: 3 }],
+      [
+        { id: 'A', group: 'g', target: { id: 'A', sets: 3 }, sets: done(3) },
+        { id: 'B', group: 'g', target: { id: 'B', sets: 3 }, sets: done(3) },
+      ],
+    )
+    expect(ex.map(e => e.group)).toEqual(['g', 'g'])
+  })
+
+  it('seeds an inserted exercise from its finished sets, its target sets, or three', () => {
+    const ex = syncWith(
+      [{ id: 'A', sets: 3 }],
+      [
+        { id: 'A', target: { id: 'A', sets: 3 }, sets: done(3) },
+        { id: 'X', target: { id: 'X', sets: 5 }, sets: [undone] },
+        { id: 'Y', target: { id: 'Y', sets: 5 }, sets: done(2) },
+        { id: 'Z', target: { id: 'Z' }, sets: [undone] },
+      ],
+    )
+    expect(ex.map(e => [e.id, e.sets])).toEqual([['A', 3], ['X', 5], ['Y', 2], ['Z', 3]])
+  })
+
+  it('drops a target group and note the finished entry does not carry', () => {
+    const ex = syncWith(
+      [{ id: 'A', sets: 3 }],
+      [
+        { id: 'A', target: { id: 'A', sets: 3 }, sets: done(3) },
+        { id: 'X', target: { id: 'X', sets: 2, group: 'old', notes: 'old note' }, sets: done(2) },
+      ],
+    )
+    expect(ex[1]).not.toHaveProperty('group')
+    expect(ex[1]).not.toHaveProperty('notes')
+  })
+
+  it('matches a repeated exercise to the slot beside it when syncing a shuffled workout', () => {
+    const ex = syncWith(
+      [
+        { id: 'X', sets: 3, reps: 5, weight: 100, rowId: 'r0' },
+        { id: 'X', sets: 3, reps: 10, weight: 60, rowId: 'r1' },
+        { id: 'B', sets: 3, reps: 8, rowId: 'r2' },
+      ],
+      [
+        { id: 'B', target: { id: 'B', sets: 3 }, sets: done(3) },
+        { id: 'X', target: { id: 'X', sets: 3 }, sets: done(3) },
+        { id: 'X', target: { id: 'X', sets: 3 }, sets: done(3) },
+      ],
+    )
+    expect(ex.map(e => [e.id, e.reps])).toEqual([['B', 8], ['X', 10], ['X', 5]])
+  })
+
+  it('finds the named workout past a missing entry and a different workout', () => {
+    const S = {
+      routines: [{ id: 'r1', ex: [{ id: 'A', sets: 3 }] }],
+      workouts: [
+        null,
+        { id: 'other', routineId: 'r1', entries: [{ id: 'B', target: { id: 'B', sets: 3 }, sets: done(3) }] },
+        { id: 'w1', routineId: 'r1', entries: [{ id: 'A', target: { id: 'A', sets: 3 }, sets: done(2) }] },
+      ],
+    }
+    expect(syncRoutineFromWorkout(S, 'w1')).toBe(true)
+    expect(S.routines[0].ex.map(e => [e.id, e.sets])).toEqual([['A', 2]])
+  })
+
+  it('applies only the usable removed row ids recorded on the workout', () => {
+    const ex = syncWith(
+      [
+        { id: 'A', sets: 3, rowId: 'row-a' },
+        { id: 'B', sets: 3, rowId: 'row-b' },
+        { id: 'C', sets: 3, rowId: '' },
+      ],
+      [
+        { id: 'A', target: { id: 'A', sets: 3 }, sets: done(3) },
+        { id: 'C', target: { id: 'C', sets: 3 }, sets: done(3) },
+      ],
+      { removedRoutineRowIds: [7, '', 'row-b'] },
+    )
+    expect(ex.map(e => e.id)).toEqual(['A', 'C'])
+  })
+
+  it('ignores a removed row id list that is not a list', () => {
+    const ex = syncWith(
+      [{ id: 'A', sets: 3, rowId: 'row-a' }],
+      [{ id: 'A', target: { id: 'A', sets: 3 }, sets: done(2) }],
+      { removedRoutineRowIds: 'bogus' },
+    )
+    expect(ex.map(e => [e.id, e.sets])).toEqual([['A', 2]])
+  })
+
+  it('tolerates a missing routine row while matching', () => {
+    const ex = syncWith(
+      [null, { id: 'A', sets: 3, rowId: 'row-a' }],
+      [{ id: 'A', target: { id: 'A', sets: 3 }, sets: done(2) }],
+    )
+    expect(ex).toHaveLength(2)
+    expect(ex[1]).toMatchObject({ id: 'A', sets: 2 })
+  })
+})
+
+describe('diffRoutineWithWorkout: repeated exercises by slot', () => {
+  const rowOf = (id, extra = {}) => ({ id, sets: 3, reps: 8, weight: 20, mode: 'reps', ...extra })
+  const entryOf = (id, doneCount, extra = {}) => ({
+    id,
+    target: rowOf(id),
+    sets: Array.from({ length: doneCount }, () => ({ weight: 20, r: 8, done: true, phase: 'work' })),
+    ...extra,
+  })
+  const diff = (ex, entries) => diffRoutineWithWorkout({ id: 'r1', ex }, { id: 's1', routineId: 'r1', entries })
+
+  it('compares a shuffled repeat with the slot beside it, not the first of its id', () => {
+    const res = diff(
+      [rowOf('X', { sets: 3 }), rowOf('X', { sets: 5 }), rowOf('B')],
+      [entryOf('B', 3), entryOf('X', 3), entryOf('X', 5)],
+    )
+    expect(res.changes.filter(c => c.kind === 'sets')).toEqual([
+      { kind: 'sets', ids: ['X'], from: 5, to: 3 },
+      { kind: 'sets', ids: ['X'], from: 3, to: 5 },
+    ])
+  })
+
+  it('does not pair the same dropped and new ids twice in two stretches', () => {
+    const res = diff(
+      [rowOf('R'), rowOf('A'), rowOf('R'), rowOf('X')],
+      [entryOf('W', 3), entryOf('A', 3), entryOf('W', 3)],
+    )
+    expect(res.changes).toEqual([
+      { kind: 'replaced', ids: ['R', 'W'] },
+      { kind: 'removed', ids: ['X'] },
+    ])
+  })
+
+  it('pairs a later new exercise with the dropped one still unmatched in its stretch', () => {
+    const res = diff(
+      [rowOf('R'), rowOf('A'), rowOf('R'), rowOf('X')],
+      [entryOf('W', 3), entryOf('A', 3), entryOf('W2', 3)],
+    )
+    expect(res.changes).toEqual([
+      { kind: 'replaced', ids: ['R', 'W'] },
+      { kind: 'replaced', ids: ['X', 'W2'] },
+    ])
+  })
+})
+
+describe('removedRoutineRowIds', () => {
+  it('matches an entry to the row its target row id names', () => {
+    const rows = [{ id: 'A', rowId: 'r1' }, { id: 'A', rowId: 'r2' }]
+    expect(removedRoutineRowIds(rows, [{ id: 'A', target: { rowId: 'r2' } }])).toEqual(['r1'])
+  })
+
+  it('falls back to the exercise id when the entry carries no target row id', () => {
+    const rows = [{ id: 'A', rowId: 'r1' }, { id: 'A', rowId: 'r2' }]
+    expect(removedRoutineRowIds(rows, [{ id: 'A' }])).toEqual(['r2'])
+  })
+
+  it('does not match a row by an empty target row id', () => {
+    const rows = [{ id: 'A', rowId: 'x' }, { id: 'A', rowId: '' }]
+    const removed = removedRoutineRowIds(rows, [{ id: 'A', target: { rowId: '' } }])
+    expect(removed).toHaveLength(1)
+    expect(removed[0]).not.toBe('x')
+    expect(rows[1].rowId).toEqual(expect.any(String))
+    expect(rows[1].rowId).not.toBe('')
+  })
+
+  it('keeps usable row ids and gives fresh ones to rows without one', () => {
+    const rows = [{ id: 'A', rowId: 'keep' }, { id: 'B', rowId: '' }, { id: 'C' }]
+    const removed = removedRoutineRowIds(rows, [{ id: 'A' }])
+    expect(rows[0].rowId).toBe('keep')
+    expect(removed).toHaveLength(2)
+    for (const id of removed) {
+      expect(id).toEqual(expect.any(String))
+      expect(id).not.toBe('')
+    }
+    expect(new Set(removed).size).toBe(2)
+  })
+
+  it('matches repeats by the first unmatched row when the counts differ', () => {
+    const rows = [{ id: 'X', rowId: 'r0' }, { id: 'X', rowId: 'r1' }, { id: 'B', rowId: 'r2' }]
+    expect(removedRoutineRowIds(rows, [{ id: 'A' }, { id: 'X' }])).toEqual(['r1', 'r2'])
+  })
+
+  it('matches the slot beside an entry when the counts are equal', () => {
+    const rows = [{ id: 'X', rowId: 'r0' }, { id: 'X', rowId: 'r1' }, { id: 'B', rowId: 'r2' }]
+    expect(removedRoutineRowIds(rows, [{ id: 'B' }, { id: 'X' }, { id: 'A' }])).toEqual(['r0'])
+  })
+
+  it('finds an unmatched row by exercise id', () => {
+    const rows = [{ id: 'B', rowId: 'rb' }, { id: 'A', rowId: 'ra' }]
+    expect(removedRoutineRowIds(rows, [{ id: 'A' }])).toEqual(['rb'])
   })
 })
 

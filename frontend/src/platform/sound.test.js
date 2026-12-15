@@ -111,6 +111,50 @@ describe('sound and haptics engine', () => {
       expect(osc.stoppedAt).toBeGreaterThan(osc.startedAt)
     })
 
+    it('shapes the tone with a sine wave and a short attack and release envelope', () => {
+      playTimerWarning(true)
+      const osc = createdOscillators[0]
+      const gain = createdGains[0]
+      expect(osc.type).toBe('sine')
+      expect(gain.gain.setValueAtTime).toHaveBeenCalledWith(0.001, 100)
+      const ramps = gain.gain.exponentialRampToValueAtTime.mock.calls
+      expect(ramps).toHaveLength(2)
+      expect(ramps[0][0]).toBeGreaterThan(0.001)
+      expect(ramps[1][0]).toBeLessThan(ramps[0][0])
+      expect(ramps[0][1]).toBeGreaterThan(100)
+      expect(ramps[1][1]).toBeGreaterThan(ramps[0][1])
+      expect(ramps[1][1]).toBeLessThanOrEqual(osc.stoppedAt)
+      expect(osc.stoppedAt).toBeCloseTo(100.15)
+    })
+
+    it('falls back to the webkit-prefixed AudioContext where that is all the browser has', () => {
+      globalThis.window = { webkitAudioContext: globalThis.window.AudioContext }
+      playTimerWarning(true)
+      expect(audioContextInstances).toHaveLength(1)
+      expect(createdOscillators).toHaveLength(1)
+    })
+
+    it('stays silent where the browser has no AudioContext at all', () => {
+      globalThis.window = {}
+      expect(() => playTimerWarning(true)).not.toThrow()
+      expect(createdOscillators).toHaveLength(0)
+    })
+
+    it('stays silent where there is no window', () => {
+      delete globalThis.window
+      expect(() => playTimerWarning(true)).not.toThrow()
+      expect(createdOscillators).toHaveLength(0)
+    })
+
+    it('still plays the tone when resuming a suspended context is refused', () => {
+      const Fake = globalThis.window.AudioContext
+      globalThis.window.AudioContext = class extends Fake {
+        async resume() { throw new Error('resume refused') }
+      }
+      playTimerWarning(true)
+      expect(createdOscillators).toHaveLength(1)
+    })
+
     it('delays a later tone of a multi-tone cue by its offset', () => {
       playTimerComplete(true)
       const starts = createdOscillators.map(o => o.startedAt)
@@ -162,13 +206,24 @@ describe('sound and haptics engine', () => {
       })
       expect(() => vibrate(100)).not.toThrow()
     })
+
+    it('swallows an error when the browser refuses the vibration', () => {
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { vibrate: () => { throw new Error('vibration refused') } },
+        configurable: true,
+        writable: true,
+      })
+      expect(() => vibrate(100)).not.toThrow()
+    })
   })
 
   describe('semantic audio & haptic cue helpers', () => {
     it('playSetComplete plays one short tone and a haptic pulse', () => {
       playSetComplete(true)
       expect(createdOscillators.length).toBe(1)
-      expect(navigator.vibrate).toHaveBeenCalledOnce()
+      expect(createdOscillators[0].frequency.value).toBe(1040)
+      expect(createdOscillators[0].stoppedAt).toBeCloseTo(100.17)
+      expect(navigator.vibrate).toHaveBeenCalledWith(30)
     })
 
     it('a cue is silent when sound is off', () => {
@@ -183,15 +238,17 @@ describe('sound and haptics engine', () => {
 
     it('playTimerComplete is a multi-tone alert with a vibration pattern', () => {
       playTimerComplete(true)
-      expect(createdOscillators.length).toBeGreaterThan(1)
-      expect(navigator.vibrate).toHaveBeenCalledOnce()
+      expect(createdOscillators.map(o => o.frequency.value)).toEqual([880, 880, 1320])
+      expect(navigator.vibrate).toHaveBeenCalledWith([200, 100, 200])
     })
 
     it('playWorkoutComplete plays a rising fanfare', () => {
       playWorkoutComplete(true)
       const pitches = createdOscillators.map(o => o.frequency.value)
-      expect(pitches.length).toBeGreaterThan(1)
-      expect(pitches).toEqual([...pitches].sort((a, b) => a - b))
+      expect(pitches).toEqual([880, 1100, 1320])
+      const starts = createdOscillators.map(o => o.startedAt)
+      expect(starts[1] - starts[0]).toBeCloseTo(0.18)
+      expect(starts[2] - starts[0]).toBeCloseTo(0.36)
     })
   })
 })

@@ -69,4 +69,28 @@ describe('shared superset Entry chooser', () => {
     expect(onPick).toHaveBeenCalledWith(1)
     expect(useUI.getState().sheets).toHaveLength(0)
   })
+
+  it('still renders when an entry leaves the workout while it is open', async () => {
+    seedActiveWorkout([entry('1001'), entry('1002')])
+    await act(async () => { root.render(<Modals />) })
+    await act(async () => {
+      supersetEntryChooser({
+        title: 'Remove exercise',
+        prompt: 'Which exercise in this superset do you want to remove?',
+        entryIndices: [0, 1],
+        catalogue,
+        onPick: vi.fn(),
+      })
+    })
+
+    await act(async () => {
+      useStore.setState(st => ({
+        S: { ...st.S, active: { ...st.S.active, entries: [entry('1001')] } },
+      }))
+    })
+
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Remove exercise' })).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: 'Exercise 1001' })).toBeTruthy()
+  })
 })
