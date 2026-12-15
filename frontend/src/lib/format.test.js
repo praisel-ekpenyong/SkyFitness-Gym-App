@@ -42,6 +42,8 @@ describe('format utility module', () => {
 
     it('durPart filters out sub-minute noise', () => {
       expect(durPart(30000)).toEqual([])
+      expect(durPart(59999)).toEqual([])
+      expect(durPart(60000)).toEqual(['1 min'])
       expect(durPart(120000)).toEqual(['2 min'])
     })
 
@@ -122,6 +124,8 @@ describe('format utility module', () => {
       expect(sentenceCase('leverage machine')).toBe('Leverage machine')
       expect(sentenceCase('Upper back')).toBe('Upper back')
       expect(sentenceCase('')).toBe('')
+      expect(sentenceCase(null)).toBe('')
+      expect(sentenceCase(undefined)).toBe('')
     })
 
     it('keeps the names that are not ordinary words', () => {
@@ -230,6 +234,13 @@ describe('format utility module', () => {
       expect(exLine({ sets: 1, min: 20, speed: 0, mode: 'cardio' }, 'kg', builtIns)).toBe('20 min @ 0 km/h')
       expect(exLine({ sets: 1, min: 20, mode: 'cardio' }, 'kg', builtIns)).toBe('20 min @ 8 km/h')
       expect(exLine({ sets: 3, reps: 16, weight: 0, side: true }, 'kg', builtIns)).toBe('3 × 16 · 8/side')
+    })
+
+    it('exLine repeats a multi-set cardio line and keeps its own minutes and seconds', () => {
+      expect(exLine({ sets: 3, min: 30, speed: 9, mode: 'cardio' }, 'kg', builtIns)).toBe('3 × 30 min @ 9 km/h')
+      expect(exLine({ sets: 1, min: 0, speed: 9, mode: 'cardio' }, 'kg', builtIns)).toBe('20 min @ 9 km/h')
+      expect(exLine({ sets: 2, sec: 30, mode: 'time' }, 'kg', builtIns)).toBe('2 × 0:30')
+      expect(exLine({ sets: 1, sec: 0, mode: 'time' }, 'kg', builtIns)).toBe('1 × 0:45')
     })
   })
 })

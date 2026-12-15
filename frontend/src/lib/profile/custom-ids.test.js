@@ -95,6 +95,55 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
     expect(S.workouts[0].entries[0].id).toBe(id)
   })
 
+  it('gives two customs clashing on the same built-in id the same new id', () => {
+    const S = admit({
+      customEx: [
+        { id: BUILT_IN, name: 'Mine one', bodyPart: 'chest' },
+        { id: BUILT_IN, name: 'Mine two', bodyPart: 'back' },
+      ],
+      favorites: [BUILT_IN],
+      workouts: [{ id: 'w', entries: [{ id: BUILT_IN, sets: [] }] }],
+    })
+    expect(S.customEx[0].id).toBe(S.customEx[1].id)
+    expect(S.customEx[0].id).not.toBe(BUILT_IN)
+    expect(S.customEx[0].id).toMatch(/^c/)
+    expect(S.favorites).toEqual([S.customEx[0].id])
+    expect(S.workouts[0].entries[0].id).toBe(S.customEx[0].id)
+  })
+
+  it('renames around untidy references without inventing rows for them', () => {
+    const S = admit({
+      customEx: [{ id: BUILT_IN, name: 'Mine', bodyPart: 'chest' }],
+      favorites: 'nope',
+      routines: [{ id: 'r', ex: [null, { id: BUILT_IN, sets: 3 }] }],
+      active: null,
+      workouts: [{
+        id: 'w',
+        entries: [{ id: BUILT_IN, target: 'junk', exercise: 42, sets: [] }],
+      }],
+    })
+    const id = S.customEx[0].id
+    expect(id).not.toBe(BUILT_IN)
+    expect(S.favorites).toEqual([])
+    expect(S.routines[0].ex.map(e => e.id)).toEqual([id])
+    expect(S.active).toBeNull()
+    expect(S.workouts[0].entries[0].id).toBe(id)
+    expect(S.workouts[0].entries[0].target).toBe('junk')
+    expect(S.workouts[0].entries[0].exercise).toBe(42)
+    expect(S.workouts[0]).not.toHaveProperty('prs')
+    expect(S.workouts[0].id).toBe('w')
+  })
+
+  it('does not invent target or exercise keys on an entry that has none', () => {
+    const S = admit({
+      customEx: [{ id: BUILT_IN, name: 'Mine', bodyPart: 'chest' }],
+      workouts: [{ id: 'w2', entries: [{ id: 'other-ex', sets: [] }] }],
+    })
+    expect(S.workouts[0].entries[0]).not.toHaveProperty('target')
+    expect(S.workouts[0].entries[0]).not.toHaveProperty('exercise')
+    expect(S.workouts[0].id).toBe('w2')
+  })
+
   it('drops malformed collections and rows, keeping the one custom exercise', () => {
     const S = admit({
       customEx: [null, { id: BUILT_IN, name: 'Mine' }],

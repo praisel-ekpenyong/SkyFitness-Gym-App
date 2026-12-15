@@ -12,6 +12,10 @@ describe('fitName per layout', () => {
     expect(fitName('Push Day', NAME_LAYOUTS.card)).toEqual({ step: 'heading', stacked: [] })
   })
 
+  it('measures a padded name by its words, not its padding', () => {
+    expect(fitName('            Push Day            ', NAME_LAYOUTS.hero)).toEqual({ step: 'poster', stacked: [] })
+  })
+
   it('stacks a name only on the layouts where its longest word cannot sit beside the map', () => {
     expect(fitName('Upper Body Hypertrophy', NAME_LAYOUTS.hero)).toEqual({ step: 's', stacked: ['phone', 'desktop'] })
     expect(fitName('Supercompensation Block', NAME_LAYOUTS.card)).toEqual({ step: 'heading', stacked: ['phone', 'desktop'] })
@@ -42,6 +46,41 @@ describe('fitName digit widths', () => {
     expect(fitName('7', layoutAt(400)).step).toBe('roomy')
     expect(fitName('7', layoutAt(370)).step).toBe('tight')
     expect(fitName('1', layoutAt(370)).step).toBe('roomy')
+  })
+
+  it('places each remaining glyph at its measured width at 1000px', () => {
+    const measured = [
+      ['G', .532], ['J', .426], ['Q', .543], ['V', .473], ['W', .703], ['X', .487], ['Z', .463],
+      ['2', .417], ['3', .424], ['4', .414], ['5', .426], ['6', .427], ['9', .427],
+      ['-', .24], ['/', .271], ['&', .534], ["'", .199], ['.', .212], [',', .212],
+      ['é', .452], ['€', .7],
+    ]
+    for (const [ch, em] of measured) {
+      const width = em * 1.02 * 1000
+      const below = Number.isInteger(width) ? width - 1 : Math.floor(width)
+      expect(fitName(ch, layoutAt(Math.ceil(width))).step, ch).toBe('roomy')
+      expect(fitName(ch, layoutAt(below)).step, ch).toBe('tight')
+    }
+  })
+
+  it('fits a word that exactly fills the column, without stacking', () => {
+    const layout = { steps: ['roomy', 'tight'], at: { phone: { column: 969, full: 969, px: [2500, 1250] } } }
+    expect(fitName('7', layout)).toEqual({ step: 'roomy', stacked: [] })
+    expect(fitName('', layoutAt(0))).toEqual({ step: 'roomy', stacked: [] })
+  })
+
+  it('falls back to the full width, then to the last step', () => {
+    const fullOnly = { steps: ['big', 'mid', 'small'], at: { phone: { column: 50, full: 120, px: [100, 90, 80] } } }
+    expect(fitName('11', fullOnly).step).toBe('big')
+    expect(fitName('WWWW', fullOnly).step).toBe('small')
+  })
+
+  it('starts a long name one step down only past the long-name length', () => {
+    const layout = { steps: ['big', 'mid', 'small'], longName: 5, at: { phone: { column: 10000, full: 10000, px: [100, 90, 80] } } }
+    expect(fitName('12345', layout).step).toBe('big')
+    expect(fitName('123456', layout).step).toBe('mid')
+    const noLongName = { steps: ['big', 'mid'], at: { phone: { column: 10000, full: 10000, px: [100, 90] } } }
+    expect(fitName('123456789', noLongName).step).toBe('big')
   })
 })
 

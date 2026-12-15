@@ -115,6 +115,12 @@ describe('units module', () => {
       expect(resolveSetWeight({ weight: undefined }, null, null, 'kg')).toBe(0)
       expect(resolveSetWeight({ weight: NaN }, null, null, 'kg')).toBe(0)
     })
+
+    it('reads an assisted (negative) load as no load, in either Profile unit', () => {
+      expect(resolveSetWeight({ weight: -20 }, null, null, 'kg')).toBe(0)
+      expect(resolveSetWeight({ weight: -20, unit: 'lb' }, null, null, 'lb')).toBe(0)
+      expect(resolveSetWeight({ weight: 0 }, null, null, 'kg')).toBe(0)
+    })
   })
 })
 
@@ -155,6 +161,8 @@ describe('targetIn: a Target (ExCfg) in another unit', () => {
     expect(targetIn(cfg, 'kg', 'kg')).toBe(cfg)
     expect(targetIn(cfg, 'kgs', 'KG')).toBe(cfg)
     expect(targetIn(null, 'kg', 'lb')).toBe(null)
+    const unloaded = { id: 'dip', weight: 0 }
+    expect(targetIn(unloaded, 'kg', 'lb')).toBe(unloaded)
   })
 })
 
@@ -273,6 +281,14 @@ describe('switchUnit: the Settings switch (ADR 0031)', () => {
     const before = structuredClone(S)
     expect(switchUnit(S, 'kg')).toBe(false)
     expect(S).toEqual(before)
+  })
+
+  it('skips a missing Routine row or one with no exercises while switching', () => {
+    const S = { unit: 'kg', routines: [null, { id: 'r', ex: [{ id: 'bench', weight: 100 }] }, {}], workouts: [], bodyweight: [] }
+    expect(switchUnit(S, 'lb')).toBe(true)
+    expect(S.routines[0]).toBeNull()
+    expect(S.routines[1].ex[0].weight).toBe(220.5)
+    expect(S.unit).toBe('lb')
   })
 
   it('reads a Profile with no unit as kg and tolerates missing collections', () => {
