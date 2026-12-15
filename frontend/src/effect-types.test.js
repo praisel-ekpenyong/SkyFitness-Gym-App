@@ -9,6 +9,12 @@ const read = file => readFileSync(join(SRC, file), 'utf8')
 
 const EFFECT_TYPES = ['rest:start', 'rest:stop', 'hold:start', 'hold:stop', 'sound:set', 'sound:finish', 'notice', 'open-finish']
 const VIEW_TYPES = ['open-finish']
+const COMMAND_TYPES = new Set([
+  'addExercise', 'addSet', 'addWarmup', 'begin', 'completeHold', 'discard',
+  'editSet', 'finish', 'goTo', 'moveExercise', 'next', 'note',
+  'pair', 'prev', 'removeExercise', 'removeSet', 'replaceExercise', 'startHold',
+  'stopHold', 'toggle', 'unpair',
+])
 
 function walk(node, visit) {
   if (!node || typeof node.type !== 'string') return
@@ -71,20 +77,12 @@ function commandTypes(code) {
   return keys
 }
 
-function adrCommands(markdown) {
-  const list = markdown.split('The commands are:')[1]?.split(/\n\s*\n/)[1]
-  if (!list) throw new Error('ADR 0032 has no "The commands are:" list')
-  return new Set([...list.matchAll(/`(\w+)/g)].map(m => m[1]))
-}
-
-function commandProblems(commands, adr) {
+function commandProblems(commands, closed) {
   return [
-    ...sorted(commands).filter(c => !adr.has(c)).map(c => `${c}: in COMMANDS, not in ADR 0032`),
-    ...sorted(adr).filter(c => !commands.has(c)).map(c => `${c}: in ADR 0032, not in COMMANDS`),
+    ...sorted(commands).filter(c => !closed.has(c)).map(c => `${c}: in COMMANDS, not in COMMAND_TYPES`),
+    ...sorted(closed).filter(c => !commands.has(c)).map(c => `${c}: in COMMAND_TYPES, not in COMMANDS`),
   ]
 }
-
-const adr = () => adrCommands(read('../../docs/adr/0032-the-active-workout.md'))
 
 const current = () => ({
   producer: producedTypes(read('lib/active-act.js')),
@@ -123,22 +121,22 @@ describe('effect types', () => {
 })
 
 describe('command types', () => {
-  it('fail on a command ADR 0032 does not list', () => {
+  it('fail on a command the closed set does not list', () => {
     const commands = commandTypes("const COMMANDS = { begin, 'pause': (S) => S }")
     expect(commands).toEqual(new Set(['begin', 'pause']))
-    expect(commandProblems(new Set([...commandTypes(read('lib/active-act.js')), ...commands]), adr()))
-      .toEqual(['pause: in COMMANDS, not in ADR 0032'])
+    expect(commandProblems(new Set([...commandTypes(read('lib/active-act.js')), ...commands]), COMMAND_TYPES))
+      .toEqual(['pause: in COMMANDS, not in COMMAND_TYPES'])
   })
 
-  it('fail on a command ADR 0032 lists and COMMANDS lacks', () => {
+  it('fail on a closed-set command COMMANDS lacks', () => {
     const commands = commandTypes(read('lib/active-act.js'))
     commands.delete('unpair')
-    expect(commandProblems(commands, adr())).toEqual(['unpair: in ADR 0032, not in COMMANDS'])
+    expect(commandProblems(commands, COMMAND_TYPES)).toEqual(['unpair: in COMMAND_TYPES, not in COMMANDS'])
   })
 
-  it('are the keys of COMMANDS and the list in ADR 0032', () => {
-    expect(adr()).toContain('completeHold')
-    expect(commandProblems(commandTypes(read('lib/active-act.js')), adr())).toEqual([])
+  it('are the keys of COMMANDS and nothing else', () => {
+    expect(COMMAND_TYPES).toContain('completeHold')
+    expect(commandProblems(commandTypes(read('lib/active-act.js')), COMMAND_TYPES)).toEqual([])
   })
 })
 
