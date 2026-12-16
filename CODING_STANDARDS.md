@@ -1,7 +1,8 @@
 # Coding standards
 
-The rules a human or an agent holds in their head while writing and reviewing
-code in Sky. Each rule's essence is here; the longer reasoning lives in the doc it
+For the code reviewer, not the implementer. The implementer works from the code and
+the failure messages of `npm run check`; the reviewer checks the diff against the
+rules here. Each rule's essence is here; the longer reasoning lives in the doc it
 links.
 
 Sky is a single-user, no-login, backend-free gym and body-weight tracker built
@@ -548,7 +549,7 @@ Read [`docs/INTERFACE_STANDARDS.md`](./docs/INTERFACE_STANDARDS.md) when a chang
 
 ## Comments
 
-Comments are banned in source. The exemptions are a JSDoc block that holds only type tags (tsc reads them under checkJs) and tool directives such as `eslint-disable` or `@ts-expect-error`. A decision goes into an ADR under `docs/adr/`, and a workaround an excuse covers gets its own issue. A comment names no ticket or issue number. The rule is `sky/no-comments`; [ADR 0056](./docs/adr/0056-comments-are-banned-except-types-and-directives.md) records why. `/delete-comment` runs the removal for a file or folder.
+Comments are banned in source. The exemptions are a JSDoc block that holds only type tags (tsc reads them under checkJs) and tool directives such as `eslint-disable` or `@ts-expect-error`. A decision goes into an ADR under `docs/adr/`, and a workaround an excuse covers gets its own issue. A comment names no ticket or issue number. The rule is `sky/no-comments`; [ADR 0056](./docs/adr/0056-comments-are-banned-except-types-and-directives.md) records why.
 
 **Why:** most comments restated the code, excused a workaround, or described code that had since changed. The ones that were true of the design moved into ADRs 0042 to 0055, so the reasons are kept where the next editor looks for them.
 **Runs:** `frontend/eslint-rules/no-comments.mjs`, enabled in `frontend/eslint.config.js` for every source file, with its own test at `frontend/src/eslint-no-comments.test.js`. Its ratchet is `frontend/eslint-suppressions.json`: an entry may only fall. `frontend/src/comments.test.js` still runs the ticket-number guard over non-test source.
@@ -587,7 +588,7 @@ names every one:
 - filters stay in sync with the entity;
 - action consistency rules 1, 2, 3, 4, 7 and 8 (wording and order of actions);
 - sheet rules 1 and 3 and the focus trap;
-- the Epley and timestamp copies, and the rest of Single-owner formatting
+- the timestamp copies, and the rest of Single-owner formatting
   (One owner per derived value, `docs/DISPLAY_STANDARDS.md`);
 - deep modules (beyond test-only `lib/` exports), and design for testability (`docs/INTERFACE_STANDARDS.md`);
 - the first bullet of Session performance (`docs/INTERFACE_STANDARDS.md`);

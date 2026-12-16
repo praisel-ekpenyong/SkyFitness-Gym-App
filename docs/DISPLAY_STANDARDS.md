@@ -22,8 +22,7 @@ inline. A second copy drifts. Exception: none; a copy is deleted, not allowliste
 `24f1969` and `c4e36a8` (kind to icon), `2ce7f79` (unit), `9c89dd8` (streak). The
 review on 2026-11-25 found `latestWorkSetAt` re-implementing `workoutTimestamp`,
 four copies of `round1` and the length of a day spelled seven ways; all three
-now import the owner. Still live: `lib/recovery.js` re-writes Epley with a
-different rep cap.
+now import the owner.
 **Runs:** ESLint `no-restricted-syntax` selectors in `frontend/eslint.config.js`,
 each failing outside its owner with a message naming the owner:
 `Identifier[name='LB_TO_KG']` and the literals `2.2046` and `0.4535` (0 hits; the
@@ -37,8 +36,9 @@ copies in `lib/import-csv.js` and `lib/bodyweight.js` are fixed);
 (no hits outside `lib/dates.js`). The `% 7` selector does not hit `padded.length % 7`
 (`sheets/history.jsx`). Every hit is baselined in
 `frontend/eslint-suppressions.json`; `frontend/scripts/owner-selectors.test.mjs`
-pins each selector and its owner. Epley and the timestamp copies are judgement calls, no tooth;
-a duplicate-code tool would be noise.
+pins each selector and its owner. A division by 30 outside `lib/onerm.js` fails as an
+Epley copy (`EPLEY_SYNTAX`, pinned in `frontend/scripts/prose-rules-lint.test.mjs`).
+Timestamp copies are a judgement call, no tooth; a duplicate-code tool would be noise.
 
 ### Local dates, never UTC
 

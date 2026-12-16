@@ -4,7 +4,7 @@ import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 
-const FRONTEND = resolve(import.meta.dirname, '../../../../frontend')
+const FRONTEND = resolve(import.meta.dirname, '../..')
 const { buildSeed, findBrowser, freezeClock, parseArgs, seedStorage } = await import(pathToFileURL(join(FRONTEND, 'scripts/review/lib.mjs')).href)
 const { chromium, expect } = createRequire(join(FRONTEND, 'package.json'))('@playwright/test')
 

@@ -126,8 +126,7 @@ is the view. No allowlist: the set is closed at `rest:start`, `rest:stop`,
 `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and
 `open-finish`. A fixture with a made-up producer type must fail, so the parse
 cannot rot into always-green. The same file holds the closed set of command
-types: the keys of `COMMANDS` in `active-act.js` against the list in
-[ADR 0032](./adr/0032-the-active-workout.md). In JavaScript this pair stands in for
+types: the keys of `COMMANDS` in `active-act.js` against its own `COMMAND_TYPES`. In JavaScript this pair stands in for
 `typescript/switch-exhaustiveness-check`, which needs `tsconfig`.
 
 **Runs:** `lib/active-workout.test.js` asserts that
