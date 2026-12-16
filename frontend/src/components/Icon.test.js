@@ -24,6 +24,6 @@ function namedIcons() {
 describe('Icon', () => {
   it('names every icon used by the app', () => {
     const missing = namedIcons().filter(u => !ICON_NAMES.includes(u.name)).map(u => `${u.name} at ${u.where}`)
-    expect(missing, 'Add the glyph to components/Icon.jsx (DESIGN.md › Icons) or use an existing name').toEqual([])
+    expect(missing, 'Add the glyph to components/Icon.jsx or use an existing name').toEqual([])
   })
 })

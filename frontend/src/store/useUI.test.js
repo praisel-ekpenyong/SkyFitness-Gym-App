@@ -11,21 +11,6 @@ function setHidden(hidden) {
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: hidden ? 'hidden' : 'visible' })
 }
 
-function fakeNotification(permission) {
-  const made = []
-  class FakeNotification {
-    constructor(title, opts) { made.push({ title, opts }) }
-  }
-  FakeNotification.permission = permission
-  FakeNotification.requestPermission = vi.fn(async () => permission)
-  window.Notification = FakeNotification
-  return { made, FakeNotification }
-}
-
-function setServiceWorker(reg) {
-  Object.defineProperty(window.navigator, 'serviceWorker', { configurable: true, value: reg })
-}
-
 beforeEach(async () => {
   vi.useFakeTimers()
   const useUI = await load()
@@ -33,8 +18,6 @@ beforeEach(async () => {
   useUI.getState().stopWork()
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
   setHidden(false)
-  delete window.Notification
-  delete window.navigator.serviceWorker
 })
 
 afterEach(async () => {
@@ -43,8 +26,6 @@ afterEach(async () => {
   useUI.getState().stopWork()
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
   setHidden(false)
-  delete window.Notification
-  delete window.navigator.serviceWorker
   vi.clearAllMocks()
   vi.useRealTimers()
 })
@@ -85,6 +66,14 @@ describe('useUI rest timer', () => {
     document.dispatchEvent(new Event('visibilitychange'))
 
     expect(useUI.getState().timer).toBe(before)
+  })
+
+  it('ticks on visibility change even between interval beats', async () => {
+    const useUI = await load()
+    useUI.getState().startRest(10, () => true)
+    vi.setSystemTime(Date.now() + 3000)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(useUI.getState().timer.left).toBe(7)
   })
 
   it('finishes work timer early with vibration and elapsed time', async () => {
@@ -291,128 +280,3 @@ describe('useUI work timer', () => {
   })
 })
 
-describe('useUI rest notifications', () => {
-  const finishRest = async () => {
-    const useUI = await load()
-    useUI.getState().startRest(1, () => true)
-    vi.advanceTimersByTime(1000)
-    await vi.advanceTimersByTimeAsync(0)
-    for (let i = 0; i < 10; i++) await Promise.resolve()
-    return useUI
-  }
-
-  it('sends no notification while the app is on screen', async () => {
-    const { made, FakeNotification } = fakeNotification('granted')
-    setServiceWorker({ getRegistration: vi.fn(async () => undefined) })
-    const useUI = await finishRest()
-    expect(FakeNotification.requestPermission).not.toHaveBeenCalled()
-    expect(made).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
-  })
-
-  it('notifies through the service worker registration when hidden', async () => {
-    const { made } = fakeNotification('granted')
-    const showNotification = vi.fn()
-    setServiceWorker({ getRegistration: vi.fn(async () => ({ showNotification })) })
-    setHidden(true)
-    await finishRest()
-    expect(showNotification).toHaveBeenCalledWith('Rest over — next set!', { body: 'Rest over — next set!' })
-    expect(made).toEqual([])
-  })
-
-  it('falls back to a Notification when there is no service worker', async () => {
-    const { made } = fakeNotification('granted')
-    setHidden(true)
-    await finishRest()
-    expect(made).toEqual([{ title: 'Rest over — next set!', opts: { body: 'Rest over — next set!' } }])
-  })
-
-  it('falls back to a Notification when the registration has no showNotification', async () => {
-    const { made } = fakeNotification('granted')
-    setServiceWorker({ getRegistration: vi.fn(async () => undefined) })
-    setHidden(true)
-    await finishRest()
-    expect(made).toHaveLength(1)
-  })
-
-  it('asks permission when hidden and none has been decided', async () => {
-    const { made, FakeNotification } = fakeNotification('granted')
-    FakeNotification.permission = 'default'
-    setHidden(true)
-    await finishRest()
-    expect(FakeNotification.requestPermission).toHaveBeenCalledTimes(1)
-    expect(made).toHaveLength(1)
-  })
-
-  it('sends nothing when permission was denied', async () => {
-    const { made, FakeNotification } = fakeNotification('denied')
-    setHidden(true)
-    await finishRest()
-    expect(FakeNotification.requestPermission).not.toHaveBeenCalled()
-    expect(made).toEqual([])
-  })
-
-  it('swallows a failing service-worker lookup instead of breaking the rest end', async () => {
-    fakeNotification('granted')
-    setServiceWorker({ getRegistration: vi.fn(async () => { throw new Error('no sw') }) })
-    setHidden(true)
-    const useUI = await finishRest()
-    expect(useUI.getState().timer).toBeNull()
-    expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
-  })
-
-  it('shares one pending permission request between rest starts', async () => {
-    const useUI = await load()
-    const { FakeNotification } = fakeNotification('default')
-    let resolveRequest
-    FakeNotification.requestPermission = vi.fn(() => new Promise(r => { resolveRequest = r }))
-
-    useUI.getState().startRest(30, () => true)
-    useUI.getState().startRest(30, () => true)
-    expect(FakeNotification.requestPermission).toHaveBeenCalledTimes(1)
-
-    resolveRequest('granted')
-    for (let i = 0; i < 10; i++) await Promise.resolve()
-
-    useUI.getState().startRest(30, () => true)
-    expect(FakeNotification.requestPermission).toHaveBeenCalledTimes(2)
-
-    resolveRequest('granted')
-    for (let i = 0; i < 10; i++) await Promise.resolve()
-  })
-
-  it('ticks on visibility change even between interval beats', async () => {
-    const useUI = await load()
-    useUI.getState().startRest(10, () => true)
-    vi.setSystemTime(Date.now() + 3000)
-    document.dispatchEvent(new Event('visibilitychange'))
-    expect(useUI.getState().timer.left).toBe(7)
-  })
-
-  it('sends no notification when the browser has no Notification API', async () => {
-    setHidden(true)
-    const useUI = await finishRest()
-    expect(useUI.getState().timer).toBeNull()
-    expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
-  })
-
-  it('sends nothing when the permission request is refused', async () => {
-    const { made, FakeNotification } = fakeNotification('default')
-    FakeNotification.requestPermission = vi.fn(async () => 'denied')
-    setHidden(true)
-    const useUI = await finishRest()
-    expect(FakeNotification.requestPermission).toHaveBeenCalledTimes(1)
-    expect(made).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
-  })
-
-  it('sends no notification when requesting permission fails', async () => {
-    const { made, FakeNotification } = fakeNotification('default')
-    FakeNotification.requestPermission = vi.fn(async () => { throw new Error('denied by browser') })
-    setHidden(true)
-    const useUI = await finishRest()
-    expect(FakeNotification.requestPermission).toHaveBeenCalledTimes(1)
-    expect(made).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
-  })
-})

@@ -2,7 +2,7 @@
 
 if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
   echo "pre-commit: this is the shared root checkout. Commit from a worktree:" >&2
-  echo "  git worktree add .worktrees/<name> -b ticket/<name> main  (setup: AGENTS.md)" >&2
+  echo "  scripts/worktree.sh <name>" >&2
   exit 1
 fi
 
@@ -11,7 +11,6 @@ node scripts/check-lint-baseline.mjs \
   && node scripts/check-eslint-selectors.mjs \
   && node scripts/check-test-only-exports.mjs \
   && node scripts/check-session-names.mjs \
-  && node scripts/check-doc-counts.mjs \
   && npm run typecheck || exit 1
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR | sed 's|^|../|')

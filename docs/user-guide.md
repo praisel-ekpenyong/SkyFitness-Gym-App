@@ -1,7 +1,7 @@
 # Sky user guide
 
 How to use each part of Sky. The formulas behind the numbers are in
-[architecture.md](architecture.md), and the words Sky uses are defined in the
+the code under `frontend/src/lib/`, and the words Sky uses are defined in the
 [glossary](../GLOSSARY.md).
 
 ## Getting around

@@ -1,5 +1,7 @@
 # Testing standards
 
+For the code reviewer, not the implementer.
+
 The worked examples behind the testing rules in
 [`CODING_STANDARDS.md`](../CODING_STANDARDS.md). Read those two rules first —
 behaviour through public interfaces, and mocking at system boundaries only.
@@ -157,7 +159,7 @@ Red flags:
   hook (`.githooks/pre-commit`) runs Vitest from `frontend/` with
   `GIT_DIR` set, so git takes the working directory as the top and
   `git ls-files` prints paths from the root. The test passes alone and fails
-  on commit. `docs.test.js` and `comments.test.js` show the fix.
+  on commit. **Runs:** ESLint `GIT_CWD_SYNTAX` in `frontend/eslint.config.js`.
 
 ## Mocking at a boundary
 
@@ -236,8 +238,8 @@ boundary. The rule is wider than `lib/` and `store/`: <!-- ratchet: eslint-selec
 **Runs:** ESLint `no-restricted-syntax` on `src/**/*.test.jsx` (`noCssQueryInUiTests` in
 `frontend/eslint.config.js`, fixture in `frontend/scripts/eslint-test-rules.test.mjs`)
 fails `querySelector` and `querySelectorAll` with a class, id or class-attribute
-selector (<!-- ratchet: eslint-selector-suppressions.json#Find elements by role, label or text, not by CSS class or id (TESTING_STANDARDS.md). Give the control an aria-label or role in the component first. -->159 hits in 24 files<!-- /ratchet -->), and `toHaveClass`, `classList` and `className`
-(<!-- ratchet: eslint-selector-suppressions.json#Do not assert on a CSS class (TESTING_STANDARDS.md). Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message. -->29 hits in 11 files<!-- /ratchet -->). A tag or a role attribute selector passes. Those hits are baselined in
+selector (<!-- ratchet: eslint-selector-suppressions.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first. -->159 hits in 24 files<!-- /ratchet -->), and `toHaveClass`, `classList` and `className`
+(<!-- ratchet: eslint-selector-suppressions.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message. -->29 hits in 11 files<!-- /ratchet -->). A tag or a role attribute selector passes. Those hits are baselined in
 `frontend/eslint-selector-suppressions.json` and only shrink; a new test that queries by
 class fails. The fix is the one the section above gives: query by role, label or text,
 adding an `aria-label` or role to the component first.

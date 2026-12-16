@@ -10,6 +10,7 @@ import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStor
 import { isRecord } from '../lib/profile/plain.js'
 import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
+import { setReminder } from '../lib/reminder-days.js'
 import { runEffects } from './effects.js'
 
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
@@ -141,7 +142,8 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
 
       const tz = localTZ()
       if (S.reminder?.on && S.reminder.tz !== tz) {
-        S = { ...S, reminder: { ...S.reminder, tz } }
+        S = { ...S }
+        setReminder(S, {}, tz)
       }
       if (S !== get().S) persist(stamp(S))
       else if (missing.length > 0) persist(S._ts ? S : stamp(S))
