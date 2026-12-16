@@ -292,7 +292,7 @@ describe('Home recovery map', () => {
   })
 })
 
-describe('Home declarative weekly progress card (non-gamified PRODUCT.md voice)', () => {
+describe('Home declarative weekly progress card (non-gamified)', () => {
   it('renders declarative progress without streaks or flame iconography', async () => {
     const today = todayISO()
     const wd = weekdayFromISO(today)

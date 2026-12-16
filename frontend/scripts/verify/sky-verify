@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Launch, check and stop the Sky instance that verify-sky journeys drive.
+# Launch, check and stop the Sky instance that the verify journeys drive.
 # Usage: sky-verify launch [--no-build] | doctor | journeys [<run-id>] | stop | port | where
 set -euo pipefail
 
-SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
 FRONTEND="$REPO/frontend"
 VDIR="$FRONTEND/.tmp/verify"
 INSTANCE="$VDIR/instance.json"
@@ -36,7 +36,7 @@ launch() {
   fi
   local owner; owner="$(listener_pid "$p")"
   if [[ -n "$owner" ]]; then
-    echo "port $p is held by pid $owner, which this skill did not start. Set SKY_VERIFY_PORT=<free port>; never kill it." >&2; exit 1
+    echo "port $p is held by pid $owner, which sky-verify did not start. Set SKY_VERIFY_PORT=<free port>; never kill it." >&2; exit 1
   fi
   if (( build )); then
     local src; src="$(stamp)"
@@ -68,7 +68,7 @@ doctor() {
   local now; now="$(stamp)"
   [[ "$built" == "$now" ]] || bad+=("build is stale: built from $built, source is now $now. Run 'sky-verify stop && sky-verify launch'")
   if ((${#bad[@]} == 0)); then
-    node "$SKILL_DIR/scripts/drive.mjs" --boot-check >/dev/null 2>"$VDIR/boot-check.err" || bad+=("app did not boot to Home: $(tail -3 "$VDIR/boot-check.err" | tr '\n' ' ')")
+    node "$HERE/drive.mjs" --boot-check >/dev/null 2>"$VDIR/boot-check.err" || bad+=("app did not boot to Home: $(tail -3 "$VDIR/boot-check.err" | tr '\n' ' ')")
   fi
   if ((${#bad[@]})); then printf 'DOCTOR FAIL: %s\n' "${bad[@]}"; exit 1; fi
   echo "DOCTOR OK: pid $pid serves $FRONTEND/dist at $base, build $built, app boots to Home"
@@ -85,8 +85,8 @@ stop() {
 
 journeys() {
   local run="${1:-all-$(date -u +%Y%m%dT%H%M%SZ)}" fails=0
-  for j in "$SKILL_DIR"/journeys/*.mjs; do
-    node "$SKILL_DIR/scripts/drive.mjs" "$j" --run="$run" | grep -E "^(PASS|FAIL) " | cut -c1-200 || fails=$((fails + 1))
+  for j in "$HERE"/journeys/*.mjs; do
+    node "$HERE/drive.mjs" "$j" --run="$run" | grep -E "^(PASS|FAIL) " | cut -c1-200 || fails=$((fails + 1))
   done
   echo "evidence: $VDIR/runs/$run"
   return $(( fails > 0 ))
@@ -99,5 +99,15 @@ case "${1:-}" in
   journeys) shift; journeys "$@" ;;
   port) port ;;
   where) echo "$VDIR/runs" ;;
-  *) echo "usage: sky-verify launch [--no-build] | doctor | journeys [<run-id>] | stop | port | where" >&2; exit 2 ;;
+  all) shift; launch; rc=0; journeys "$@" || rc=1; stop; exit $rc ;;
+  *) cat >&2 <<'USAGE'
+usage: npm run verify -- all                     build, serve, run every journey, stop
+       npm run verify -- launch [--no-build] | doctor | journeys [<run-id>] | stop | port | where
+       node scripts/verify/drive.mjs <journey.mjs> [--run=<new id>] [--seed=demo|empty|<file.json>] [--vp=phone|desktop] [--today=YYYY-MM-DD] [--headed]
+Journeys drive the built app like a lifter. Copy one in scripts/verify/journeys/ to cover a new flow.
+Each gets { page, context, expect, go, step, check, state, note, out, seed, today, base }: step(label, fn) acts and saves a
+screenshot and an ARIA snapshot; state(label) reads back localStorage and IndexedDB once they agree.
+Seed storage with --seed or `export const seed`, never after boot: the app saves an empty profile if it starts with none.
+USAGE
+     exit 2 ;;
 esac
