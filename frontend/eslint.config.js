@@ -79,14 +79,30 @@ const CLOCK_SYNTAX = [{
 }]
 const DIRECT_PROTECTED_WRITE = [
   {
-    selector: "AssignmentExpression[left.type='MemberExpression'][left.property.name=/^(active|routines)$/]",
-    message: 'Only lib/ and store/ assign .active or .routines; call a named store entry point instead.',
+    selector: "AssignmentExpression[left.type='MemberExpression'][left.property.name=/^(active|routines|workouts)$/]",
+    message: 'Only lib/ and store/ assign .active, .routines or .workouts; call a named store entry point instead.',
   },
   {
-    selector: "AssignmentExpression[left.type='MemberExpression'][left.computed=true][left.property.value=/^(active|routines)$/]",
-    message: 'Only lib/ and store/ assign .active or .routines; call a named store entry point instead.',
+    selector: "AssignmentExpression[left.type='MemberExpression'][left.computed=true][left.property.value=/^(active|routines|workouts)$/]",
+    message: 'Only lib/ and store/ assign .active, .routines or .workouts; call a named store entry point instead.',
+  },
+  {
+    selector: "CallExpression[callee.property.name=/^(push|pop|shift|unshift|splice)$/][callee.object.type='MemberExpression'][callee.object.property.name=/^(routines|workouts)$/]",
+    message: 'Only lib/ and store/ change .routines or .workouts; call a named store entry point instead.',
   },
 ]
+const EPLEY_SYNTAX = [{
+  selector: "BinaryExpression[operator='/'][right.value=30]",
+  message: 'Estimate a 1RM with estimate1RM or cappedEpley1RM from lib/onerm.js; do not rewrite Epley.',
+}]
+const COPY_SYNTAX = [{
+  selector: "CallExpression[callee.name='t'] > Literal.arguments:first-child[value=/&|\\.\\.\\./]",
+  message: 'Lifter-facing copy says "and", never "&", and uses "…", never "...".',
+}]
+const GIT_CWD_SYNTAX = [{
+  selector: "CallExpression[callee.name=/^(exec|execFile|spawn)(Sync)?$/][arguments.0.value=/^git\\b/]:not(:has(Property[key.name='cwd']))",
+  message: 'Pass cwd: the pre-commit hook sets GIT_DIR, so git reads the working directory as the top and prints other paths.',
+}]
 
 const noOwnModuleMock = {
   selector: "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/][arguments.0.value=/^\\.(?!.*platform\\x2F)/]",
@@ -94,15 +110,15 @@ const noOwnModuleMock = {
 }
 const noTestSnapshots = {
   selector: 'CallExpression[callee.property.name=/^(toMatch(Inline|File)?|toThrowErrorMatching(Inline)?)Snapshot$/]',
-  message: 'Do not use snapshot tests (TESTING_STANDARDS.md); assert observable behaviour instead.',
+  message: 'Do not use snapshot tests; assert observable behaviour instead.',
 }
 const noActiveInternalImports = {
   selector: ':matches(ImportDeclaration, ImportExpression)[source.value=/^\\..*active-(act|finish|session|sets|toggle)(\\.js)?$/]',
-  message: 'Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md).',
+  message: 'Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals.',
 }
 
-const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS class or id (TESTING_STANDARDS.md). Give the control an aria-label or role in the component first.'
-const UI_TEST_CLASS_MESSAGE = 'Do not assert on a CSS class (TESTING_STANDARDS.md). Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.'
+const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.'
+const UI_TEST_CLASS_MESSAGE = 'Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.'
 const noCssQueryInUiTests = [
   {
     selector: "CallExpression[callee.property.name=/^querySelector(All)?$/][arguments.0.value=/^[.#]|\\s[.#]|\\[class/]",
@@ -122,6 +138,9 @@ const restrictedSyntax = [
   { selectors: STORE_SYNTAX },
   { selectors: DIRECT_PROTECTED_WRITE, files: [SRC], exempt: ['src/lib/**', 'src/store/**', ...TESTS] },
   { selectors: DAY_KEY_SYNTAX, files: [SRC], exempt: ['src/lib/dates.js', 'src/lib/format.js', ...TESTS] },
+  { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.js', ...TESTS] },
+  { selectors: COPY_SYNTAX, files: [SRC], exempt: TESTS },
+  { selectors: GIT_CWD_SYNTAX, files: TESTS },
   { selectors: LB_SYNTAX, exempt: ['src/lib/units.js', 'src/lib/units.test.js'] },
   { selectors: WEEKDAY_SYNTAX, exempt: ['src/lib/dates.js', 'src/lib/dates.test.js'] },
   { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.js'], exempt: ['src/lib/format.js', 'src/lib/dates.js', ...TESTS] },

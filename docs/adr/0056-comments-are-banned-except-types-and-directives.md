@@ -24,4 +24,4 @@ Most comments in the codebase were one of four things: a restatement of the code
 
 - A reader who needs the reason for a line finds it in an ADR, not in the source.
 - Lines of code fall by the number of comment lines removed. The type annotations that remain are counted in the code.
-- The `/delete-comment` skill (`.claude/skills/delete-comment/SKILL.md`) repeats the removal process for a file or a directory.
+- The `/delete-comment` skill (.claude/skills/delete-comment/SKILL.md) repeats the removal process for a file or a directory.
