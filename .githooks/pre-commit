@@ -12,6 +12,7 @@ node scripts/check-lint-baseline.mjs \
   && node scripts/check-test-only-exports.mjs \
   && node scripts/check-session-names.mjs \
   && node scripts/check-doc-counts.mjs \
+  && node scripts/check-doc-paths.mjs \
   && npm run typecheck || exit 1
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR | sed 's|^|../|')

@@ -15,7 +15,7 @@
     "lint:session-names:baseline": "node scripts/check-session-names.mjs --write",
     "typecheck": "node scripts/check-ts-comments.mjs && node scripts/check-tsc-baseline.mjs",
     "typecheck:baseline": "node scripts/check-tsc-baseline.mjs --write",
-    "test": "node scripts/check-doc-counts.mjs && vitest run",
+    "test": "node scripts/check-doc-counts.mjs && node scripts/check-doc-paths.mjs && vitest run",
     "test:watch": "vitest",
     "doc-counts:baseline": "node scripts/check-doc-counts.mjs --write",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
