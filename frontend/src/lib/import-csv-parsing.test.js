@@ -519,6 +519,32 @@ describe('Apple Health body weight', () => {
     expect(kept.bodyweight[0].weight).toBe(180)
   })
 
+  describe('a file that mixes kg and lb', () => {
+    const inKg = record({ ...body, startDate: '2026-08-08 07:00:00 +0100', value: '80' })
+    const inLb = record({ ...body, unit: 'lb', startDate: '2026-08-09 07:00:00 +0100', value: '180' })
+    const readers = {
+      'read whole': weights,
+      'streamed in small chunks': (text, opts) => {
+        const parser = createAppleHealthBodyweightParser(opts)
+        for (const chunk of text.match(/[^]{1,7}/g)) parser.write(chunk)
+        return parser.finish()
+      },
+    }
+
+    it.each(Object.entries(readers))('converts each weigh-in from its own unit, %s', (_, read) => {
+      for (const text of [xml(inKg, inLb), xml(inLb, inKg)]) {
+        expect(read(text, { unit: 'kg' })).toMatchObject({ bodyweight: [{ weight: 80 }, { weight: 81.6 }] })
+        expect(read(text, { unit: 'lb' })).toMatchObject({ bodyweight: [{ weight: 176.4 }, { weight: 180 }] })
+      }
+    })
+
+    it('says so, unless only one unit is left after keeping the last reading of each day', () => {
+      expect(weights(xml(inKg, inLb), { unit: 'kg' })).toMatchObject({ fileUnit: '', mixedUnits: true, converted: true })
+      const replaced = inLb.replace('2026-08-09 07', '2026-08-08 06')
+      expect(weights(xml(replaced, inKg), { unit: 'kg' })).toMatchObject({ fileUnit: 'kg', mixedUnits: false, converted: false })
+    })
+  })
+
   it('stamps each weigh-in with the time it was taken', () => {
     const parsed = weights(xml(record(body)))
     expect(parsed.bodyweight[0].t).toBe(new Date('2026-08-08 07:30:00 +0100').getTime())
