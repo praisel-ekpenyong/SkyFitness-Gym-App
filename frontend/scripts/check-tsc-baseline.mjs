@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -7,6 +7,13 @@ import { fileURLToPath } from 'node:url'
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const tscBin = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc')
 
+const TEST = /\.(?:test|spec)\.[^/]+$|(?:^|\/)src\/test\//
+const PROJECTS = [
+  { config: 'tsconfig.json', owns: () => true },
+  { config: 'tsconfig.scripts.json', owns: path => !path.startsWith('src/') && !TEST.test(path) },
+  { config: 'tsconfig.tests.json', owns: path => TEST.test(path) },
+]
+
 const DIAG_LINE = /^([^\r\n]+?)\((\d+),(\d+)\): error (TS\d+): (.*)$/
 
 function option(name) {
@@ -14,13 +21,19 @@ function option(name) {
   return i === -1 ? undefined : process.argv[i + 1]
 }
 
-function typecheck(root) {
-  const tsconfig = join(root, 'tsconfig.json')
-  const r = spawnSync(process.execPath, [tscBin, '-p', tsconfig, '--pretty', 'false'], { cwd: root, encoding: 'utf8' })
-  if (r.error) throw r.error
+function runTsc(root, config) {
+  const args = [tscBin, '-p', join(root, config), '--pretty', 'false']
+  return new Promise((done, fail) => {
+    execFile(process.execPath, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+      if (error && typeof error.code !== 'number') fail(error)
+      else done({ status: error ? error.code : 0, output: stdout + (stderr ? '\n' + stderr : '') })
+    })
+  })
+}
 
+async function typecheck(root, { config, owns }) {
+  const { status, output } = await runTsc(root, config)
   const hits = []
-  const output = (r.stdout || '') + (r.stderr ? '\n' + r.stderr : '')
   for (const line of output.split(/\r?\n/)) {
     const m = DIAG_LINE.exec(line)
     if (m) {
@@ -31,13 +44,13 @@ function typecheck(root) {
         message: m[5],
       })
     } else if (/^error TS\d+:/.test(line)) {
-      throw new Error(`tsc reported a global error that cannot be baselined:\n${line}`)
+      throw new Error(`tsc reported a global error on ${config} that cannot be baselined:\n${line}`)
     }
   }
-  if (r.status !== 0 && hits.length === 0) {
-    throw new Error(`tsc failed without file diagnostics (exit ${r.status}):\n${output.trim()}`)
+  if (status !== 0 && hits.length === 0) {
+    throw new Error(`tsc failed without file diagnostics on ${config} (exit ${status}):\n${output.trim()}`)
   }
-  return hits
+  return hits.filter(h => owns(h.path))
 }
 
 function countHits(hits) {
@@ -71,7 +84,8 @@ function lowerBaseline(actual, recorded) {
 const root = resolve(option('--root') ?? frontend)
 const baselineFile = join(root, 'tsc-baseline.json')
 let recorded = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')) : {}
-const hits = typecheck(root)
+const projects = PROJECTS.filter(({ config }) => config === 'tsconfig.json' || existsSync(join(root, config)))
+const hits = (await Promise.all(projects.map(project => typecheck(root, project)))).flat()
 const actual = countHits(hits)
 if (process.argv.includes('--write')) {
   recorded = lowerBaseline(actual, recorded)
