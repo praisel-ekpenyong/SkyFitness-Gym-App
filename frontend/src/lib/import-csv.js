@@ -438,7 +438,7 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
     const km = map.distanceKm !== undefined && cell(r, 'distanceKm')
       ? num(cell(r, 'distanceKm'))
       : toKm(cell(r, 'distance'), cell(r, 'distanceUnit'))
-    if (!w && !reps && !mins && !km) { skipped++; continue }
+    if (w < 0 || reps < 0 || Math.max(w, reps, mins, km) <= 0) { skipped++; continue }
     const durationSec = secs > 0 ? secs : toSeconds(cell(r, 'time'))
     const cardioSpeed = km > 0 && mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0
     const mode = loggedMode({
@@ -567,18 +567,17 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
  * @returns {ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined }}
  */
 function finishBodyweight(out, unit, source) {
-  if (!out.size) return { error: 'unrecognised' }
   const units = new Set([...out.values()].map(item => item.unit).filter(u => u !== ''))
   const mixedUnits = units.size > 1
   const [fileUnit = ''] = mixedUnits ? [] : units
-  const days = [...out].toSorted(([a], [b]) => a.localeCompare(b))
+  const bodyweight = [...out].toSorted(([a], [b]) => a.localeCompare(b)).map(([d, item]) => ({
+    date: d, weight: round1(normalizeWeight(item.w, item.unit || fileUnit || unit, unit)), t: item.t || parseDay(d).getTime(),
+  })).filter(weighIn => weighIn.weight > 0)
+  if (!bodyweight.length) return { error: 'unrecognised' }
   return {
-    kind: 'bodyweight', source,
-    bodyweight: days.map(([d, item]) => ({
-      date: d, weight: round1(normalizeWeight(item.w, item.unit || fileUnit || unit, unit)), t: item.t || parseDay(d).getTime(),
-    })),
+    kind: 'bodyweight', source, bodyweight,
     fileUnit, mixedUnits, converted: mixedUnits || (!!fileUnit && fileUnit !== unit),
-    from: days[0][0], to: days[days.length - 1][0],
+    from: bodyweight[0].date, to: bodyweight[bodyweight.length - 1].date,
   }
 }
 
@@ -633,10 +632,11 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
     const date = attrs.startDate || attrs.creationDate
     if (!date) return null
     const when = parseWhen(date)
-    if (!when) return null
+    const w = parseFloat(attrs.value)
+    if (!when || !(w > 0)) return null
     return {
       d: when.d,
-      w: parseFloat(attrs.value),
+      w,
       t: new Date(date).getTime() || null,
       unit: attrs.unit,
     }
@@ -709,7 +709,7 @@ function parseBodyweight(text, { unit = 'kg' } = {}) {
   for (let i = 1; i < rows.length; i++) {
     const when = parseWhen(String(rows[i][dCol] ?? ''))
     const { w, unit: rowUnit } = weightOf(rows[i], map)
-    if (!when || !w) continue
+    if (!when || !(w > 0)) continue
     const t = when.t != null
       ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
       : parseDay(when.d).getTime()
