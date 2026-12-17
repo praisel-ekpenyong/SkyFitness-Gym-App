@@ -10,6 +10,18 @@ import { t } from '../lib/i18n.js'
 import { catalogueOfProfile } from '../lib/catalogue.js'
 import { importFile } from '../platform/import-file.js'
 
+/**
+ * @param {import('../lib/import-csv.js').ParsedWorkoutsImport | import('../lib/import-csv.js').ParsedBodyweightImport} parsed
+ * @param {import('../lib/types.js').Unit} unit
+ * @returns {string}
+ */
+const conversionNote = (parsed, unit) => {
+  if (!parsed.mixedUnits) return t('The file is in {0} and your profile is in {1} — weights will be converted.', parsed.fileUnit, unit)
+  return parsed.kind === 'bodyweight'
+    ? t('The file mixes kg and lb — each weigh-in is converted to {0}.', unit)
+    : t('The file mixes kg and lb — each set is converted to {0}.', unit)
+}
+
 export function ImportSummary({ parsed, close }) {
   const st = useStore(s => s.S)
   const { added: fresh, skipped: have } = importPreview(st, parsed)
@@ -47,15 +59,7 @@ export function ImportSummary({ parsed, close }) {
         )}
       </div>
 
-      {parsed.mixedUnits ? (
-        <div className="warn-note">
-          {t('The file mixes kg and lb — each set is converted to {0}.', st.unit)}
-        </div>
-      ) : parsed.converted ? (
-        <div className="warn-note">
-          {t('The file is in {0} and your profile is in {1} — weights will be converted.', parsed.fileUnit, st.unit)}
-        </div>
-      ) : null}
+      {parsed.converted && <div className="warn-note">{conversionNote(parsed, st.unit)}</div>}
       {!isWeighIns && !parsed.fileUnit && !parsed.mixedUnits && (
         <div className="dim-note small dim">
           {t('The file does not say which unit it uses — numbers are imported as they are.')}

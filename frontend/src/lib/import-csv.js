@@ -45,6 +45,7 @@ import { loggedMode } from './set-row.js'
   source: string,
   bodyweight: WeighIn[],
   fileUnit: Unit | '',
+  mixedUnits: boolean,
   converted: boolean,
   from: string,
   to: string,
@@ -122,6 +123,28 @@ function mapHeader(header) {
     }
   })
   return map
+}
+
+/**
+ * @param {string[]} row
+ * @param {Record<string, number>} map
+ * @param {string} field
+ * @returns {string}
+ */
+const cellOf = (row, map, field) => (map[field] === undefined ? '' : String(row[map[field]] ?? '').trim())
+
+/**
+ * @param {string[]} row
+ * @param {Record<string, number>} map
+ * @returns {{ w: number, unit: Unit | '' }}
+ */
+function weightOf(row, map) {
+  const inKg = cellOf(row, map, 'weightKg')
+  if (inKg) return { w: num(inKg), unit: 'kg' }
+  const inLb = cellOf(row, map, 'weightLb')
+  if (inLb) return { w: num(inLb), unit: 'lb' }
+  const named = cellOf(row, map, 'weightUnit').toLowerCase()
+  return { w: num(cellOf(row, map, 'weight')), unit: named.startsWith('lb') ? 'lb' : named.startsWith('kg') ? 'kg' : '' }
 }
 
 /**
@@ -390,12 +413,8 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
   let sets = 0, skipped = 0, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
   let sawLb = false, sawKg = false
 
-  /**
-   * @param {string[]} r
-   * @param {string} f
-   * @returns {string}
-   */
-  const cell = (r, f) => (map[f] === undefined ? '' : String(r[map[f]] ?? '').trim())
+  /** @type {(r: string[], f: string) => string} */
+  const cell = (r, f) => cellOf(r, map, f)
 
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
@@ -409,14 +428,7 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
     }
     if (!name || !when) { skipped++; continue }
 
-    let w = 0, rowUnit = ''
-    if (map.weightKg !== undefined && cell(r, 'weightKg')) { w = num(cell(r, 'weightKg')); rowUnit = 'kg' }
-    else if (map.weightLb !== undefined && cell(r, 'weightLb')) { w = num(cell(r, 'weightLb')); rowUnit = 'lb' }
-    else {
-      w = num(cell(r, 'weight'))
-      const u = cell(r, 'weightUnit').toLowerCase()
-      rowUnit = u.startsWith('lb') ? 'lb' : u.startsWith('kg') ? 'kg' : ''
-    }
+    const { w, unit: rowUnit } = weightOf(r, map)
     if (rowUnit === 'lb') sawLb = true
     if (rowUnit === 'kg') sawKg = true
 
@@ -546,27 +558,26 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
 }
 
 
+/** @typedef {{ w: number, t: number | null, unit: Unit | '' }} RawWeighIn */
+
 /**
- * @param {Map<string, { w: number, t: number | null }>} out
- * @param {Unit | ''} fileUnit
+ * @param {Map<string, RawWeighIn>} out
  * @param {Unit} unit
  * @returns {ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined }}
  */
-function finishBodyweight(out, fileUnit, unit) {
+function finishBodyweight(out, unit) {
   if (!out.size) return { error: 'unrecognised' }
-  const converted = !!fileUnit && fileUnit !== unit
-  /** @type {(x: number) => number} */
-  const conv = converted
-    ? x => normalizeWeight(x, fileUnit, unit)
-    : round1
-  const dates = [...out.keys()].sort()
+  const units = new Set([...out.values()].map(item => item.unit).filter(u => u !== ''))
+  const mixedUnits = units.size > 1
+  const [fileUnit = ''] = mixedUnits ? [] : units
+  const days = [...out].toSorted(([a], [b]) => a.localeCompare(b))
   return {
     kind: 'bodyweight', source: 'Apple Health',
-    bodyweight: dates.map(d => {
-      const item = out.get(d)
-      return { date: d, weight: conv(item?.w ?? 0), t: item?.t || parseDay(d).getTime() }
-    }),
-    fileUnit, converted, from: dates[0], to: dates[dates.length - 1],
+    bodyweight: days.map(([d, item]) => ({
+      date: d, weight: round1(normalizeWeight(item.w, item.unit || fileUnit || unit, unit)), t: item.t || parseDay(d).getTime(),
+    })),
+    fileUnit, mixedUnits, converted: mixedUnits || (!!fileUnit && fileUnit !== unit),
+    from: days[0][0], to: days[days.length - 1][0],
   }
 }
 
@@ -575,10 +586,8 @@ function finishBodyweight(out, fileUnit, unit) {
  * @returns {{ write: (chunk: string) => void, finish: () => ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined } }}
  */
 export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
-  /** @type {Map<string, { w: number, t: number | null }>} */
+  /** @type {Map<string, RawWeighIn>} */
   const out = new Map()
-  /** @type {Unit | ''} */
-  let fileUnit = ''
   /** @type {string | null} */
   let tag = null
   let quote = ''
@@ -638,8 +647,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
     if (!info || info.name !== 'Record') return
     const record = bodyMassOf(attributesOf(value))
     if (!record) return
-    if (record.unit) fileUnit = /lb/i.test(record.unit) ? 'lb' : 'kg'
-    out.set(record.d, { w: record.w, t: record.t })
+    out.set(record.d, { w: record.w, t: record.t, unit: !record.unit ? '' : /lb/i.test(record.unit) ? 'lb' : 'kg' })
   }
 
   return {
@@ -672,7 +680,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
       if (finished) throw new Error('Apple Health parser is already finished')
       finished = true
       if (tag !== null || skipMarker || elements.length) throw new SyntaxError('Malformed Apple Health XML')
-      return finishBodyweight(out, fileUnit, unit)
+      return finishBodyweight(out, unit)
     },
   }
 }
@@ -690,28 +698,23 @@ function parseBodyweight(text, { unit = 'kg' } = {}) {
     return parser.finish()
   }
 
-  /** @type {Map<string, { w: number, t: number | null }>} */
+  /** @type {Map<string, RawWeighIn>} */
   const out = new Map()
-  /** @type {Unit | ''} */
-  let fileUnit = ''
   const rows = parseCSV(s)
   if (rows.length < 2) return { error: 'empty' }
   const map = mapHeader(rows[0])
-  const wCol = map.weightKg ?? map.weightLb ?? map.weight
   const dCol = map.date ?? map.startTime
-  if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
-  if (map.weightKg !== undefined) fileUnit = 'kg'
-  else if (map.weightLb !== undefined) fileUnit = 'lb'
+  if ((map.weightKg ?? map.weightLb ?? map.weight) === undefined || dCol === undefined) return { error: 'unrecognised' }
   for (let i = 1; i < rows.length; i++) {
     const when = parseWhen(String(rows[i][dCol] ?? ''))
-    const w = num(rows[i][wCol])
+    const { w, unit: rowUnit } = weightOf(rows[i], map)
     if (!when || !w) continue
     const t = when.t != null
       ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
       : parseDay(when.d).getTime()
-    out.set(when.d, { w, t })
+    out.set(when.d, { w, t, unit: rowUnit })
   }
-  return finishBodyweight(out, fileUnit, unit)
+  return finishBodyweight(out, unit)
 }
 
 /**
