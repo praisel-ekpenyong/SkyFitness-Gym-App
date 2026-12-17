@@ -3,7 +3,7 @@ import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
-import { isComponentFile } from './test/source-files.js'
+import { isComponentFile, langOf } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
 const READ = 'Write it as one t() string with placeholders: t(\'{0}: {1}\', a, b). See the header of src/i18n-lint.test.js.'
@@ -14,7 +14,7 @@ const CSS_UNIT = /^(px|em|rem|vh|vw|deg|ms)$/
 const isProse = s => /\s|[·–—…]/.test(s) || (/^[A-Za-z]+$/.test(s) && !CSS_UNIT.test(s))
 
 function parsed(file, code = readFileSync(join(SRC, file), 'utf8')) {
-  return { code, ast: parseAst(code, { lang: file.endsWith('.tsx') ? 'tsx' : 'jsx' }) }
+  return { code, ast: parseAst(code, { lang: langOf(file) }) }
 }
 
 const children = node => Object.values(node).flatMap(v => (Array.isArray(v) ? v : [v])).filter(c => c && typeof c === 'object' && typeof c.type === 'string')
