@@ -6,7 +6,7 @@
   },
   "src/App.boot.test.jsx": {
     "no-restricted-syntax": {
-      "count": 1
+      "count": 2
     }
   },
   "src/components/Barbell.test.jsx": {
@@ -41,7 +41,7 @@
   },
   "src/components/accessibility.test.jsx": {
     "no-restricted-syntax": {
-      "count": 1
+      "count": 2
     }
   },
   "src/lib/effort.js": {
@@ -155,6 +155,11 @@
   "src/views/Settings.test.jsx": {
     "no-restricted-syntax": {
       "count": 10
+    }
+  },
+  "src/views/Stats.recovery-bands.test.jsx": {
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "src/views/Stats.recovery.test.jsx": {

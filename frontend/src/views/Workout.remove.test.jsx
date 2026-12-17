@@ -104,7 +104,7 @@ describe('removing a set from the ladder', () => {
   const warm = (w, r) => ({ weight: w, r, done: false, phase: 'warmup' })
 
   function weightInputs() {
-    return [...view.container.querySelectorAll('input.num')].filter(el => el.getAttribute('aria-label').includes('Weight'))
+    return /** @type {HTMLInputElement[]} */ (within(view.container).getAllByRole('textbox', { name: /Weight/ }))
   }
 
   function typeInto(input, text) {
@@ -123,7 +123,7 @@ describe('removing a set from the ladder', () => {
     typeInto(weights[1], '80.')
     expect(weights[1].value).toBe('80.')
 
-    const removeMiddle = view.container.querySelectorAll('button.set-x')[1]
+    const removeMiddle = within(view.container).getAllByRole('button', { name: 'Remove set' })[1]
     act(() => { removeMiddle.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 
     expect(weightInputs().map(el => el.value)).toEqual(['40', '80'])
