@@ -1,8 +1,9 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
+import { sourceFiles } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
 const read = file => readFileSync(join(SRC, file), 'utf8')
@@ -163,14 +164,6 @@ function timerProblems(files) {
   })
 }
 
-function appSourceFiles(dir) {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name)
-    if (statSync(path).isDirectory()) return name === 'test' ? [] : appSourceFiles(path)
-    return /\.jsx?$/.test(name) && !/\.(test|spec)\./.test(name) ? [path] : []
-  })
-}
-
 describe('timer controls', () => {
   it('fail when a file outside the allowlist touches a timer', () => {
     expect(timerProblems([{ rel: 'sheets/session.jsx', code: 'useUI.getState().stopWork()' }]))
@@ -180,7 +173,7 @@ describe('timer controls', () => {
   })
 
   it('are touched only by the runner, the timer store, the timer UI and Manual rest', () => {
-    const files = appSourceFiles(SRC).map(path => ({
+    const files = sourceFiles(SRC).map(path => ({
       rel: relative(SRC, path).split('/').join('/'),
       code: readFileSync(path, 'utf8'),
     }))

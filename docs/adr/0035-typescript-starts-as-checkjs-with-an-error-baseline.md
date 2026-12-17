@@ -34,3 +34,16 @@ The CI fatigue probe logged each set's load as `w` while the app reads `weight`,
 - `tsconfig.tests.json`: tests and `src/test/`, with `noImplicitAny` and `strictNullChecks` off. A test runs, so a null fails by itself; a wrong field name may not. This leaves 3028 recorded errors instead of 8908.
 
 Checking alone does not flag a wrong key in an untyped fixture. Give a fixture builder a `@returns` or `@type` from `lib/types.js`, as the probe's `set` does. `check-ts-comments.mjs` now covers tests and `.mjs` files, so they cannot opt out. `@types/node` becomes a declared dev dependency.
+
+## Amendment 2026-12-17: how `lib/` is renamed to `.ts`
+
+The typedefs are in and `lib/` has 3 recorded errors, so the rename starts. `lib/` is converted first; the other app folders are planned after it, tests come last, and `scripts/` stays as type-checked `.mjs`.
+
+- **A conversion changes types only.** TypeScript ignores JSDoc types in a `.ts` file, so they are rewritten in the same change as the rename. `npm run compare:stripped` prints each changed file without its types and comments, and fails when the code differs from `origin/main`. A bug the types reveal gets its own issue.
+- **Imports name the real file** (`./units.ts`). Vite accepts `./units.js` for a `.ts` file, but Node does not, and the fatigue probe imports `lib/` through Node. `allowImportingTsExtensions`, `erasableSyntaxOnly` and `verbatimModuleSyntax` hold this: only syntax Node can strip is allowed, and a type-only import says `import type`.
+- **A rename carries its baseline entries.** `npm run baseline:move -- <old> <new>` moves them unchanged, and refuses when the new path already has an entry.
+- **Casts carry over as `as`.** `lib/` has 64 JSDoc casts, and a type guard in their place would change behaviour. `typescript/no-unsafe-type-assertion` runs on `lib/` with its 44 existing hits in `frontend/lint-baseline.json`, so they can only shrink.
+- **Two TypeScript versions.** typescript-eslint needs the compiler API, which TypeScript 7 does not ship yet (it accepts `<6.1.0`). The package name `typescript` is therefore an alias for `@typescript/typescript6`, Microsoft's side-by-side package, and TypeScript 7 is installed as `typescript-7`. `tsc`, `npm run typecheck` and oxlint's type-aware rules stay on 7. `npm overrides` cannot give a direct dependency its own TypeScript, and `@babel/eslint-parser` 7 does not list ESLint 10 while version 8 needs Babel 8 ([0052](0052-dependency-ci-and-hook-policy.md)). Once typescript-eslint supports TypeScript 7, `typescript` becomes 7 again and `typescript-7` goes.
+- **Deferred:** `no-unnecessary-condition` (261 hits in `lib/`; some of those checks may protect against damaged saved data), `strict-boolean-expressions` (410), and branded `Kg` and `Lb` types. The `no-unsafe-*` rules join for `lib/` once it is converted.
+
+Every check that matched only `.js` and `.jsx` now covers `.ts` and `.tsx`. The fixtures are in `frontend/scripts/typescript-files.test.mjs` and beside each check, and the guard tests share `frontend/src/test/source-files.js`.

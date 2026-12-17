@@ -9,10 +9,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 const TICKET_ID = /(?<![\w&])#\d+\b|\b(issue|ticket|pr|pull request)s?\s+#?\d+/i
 
+const isScanned = f => /\.(?:[jt]sx?|mjs)$/.test(f) && !f.includes('.test.') && !f.startsWith('frontend/src/test/') && !f.includes('/fixtures/')
+
 function sourceFiles() {
-  return execFileSync('git', ['ls-files', 'frontend/*.js', 'frontend/*.jsx', 'frontend/*.mjs', 'scripts/*.js', 'scripts/*.mjs'], { cwd: ROOT, encoding: 'utf8' })
-    .split('\n')
-    .filter(f => f && !f.includes('.test.') && !f.startsWith('frontend/src/test/') && !f.includes('/fixtures/'))
+  return execFileSync('git', ['ls-files', 'frontend', 'scripts'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(isScanned)
 }
 
 function ticketIdsIn(file, code = readFileSync(join(ROOT, file), 'utf8')) {
@@ -37,6 +37,12 @@ describe('comments', () => {
       'fixture.js:2: Reported in issue 74',
       'fixture.js:3: see ticket 04',
     ])
+  })
+
+  it('are scanned in TypeScript files too', () => {
+    expect(['frontend/src/lib/a.ts', 'frontend/src/views/A.tsx'].every(isScanned)).toBe(true)
+    expect(isScanned('frontend/src/lib/a.test.ts')).toBe(false)
+    expect(ticketIdsIn('fixture.ts', '// Fixed in #97.\nexport const a: number = 1\n')).toEqual(['fixture.ts:1: Fixed in #97.'])
   })
 
   it('in non-test source name no ticket or issue number', () => {

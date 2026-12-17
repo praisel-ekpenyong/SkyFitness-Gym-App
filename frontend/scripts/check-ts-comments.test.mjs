@@ -27,7 +27,7 @@ describe('ts-comment check', () => {
     expect(r.stderr).toContain('bad.js:6')
   })
 
-  it.each(['a.test.js', 'tool.mjs'])('fails %s, since tests and scripts are type-checked too', name => {
+  it.each(['a.test.js', 'tool.mjs', 'a.ts', 'a.tsx'])('fails %s, since every source file is type-checked', name => {
     const root = mkdtempSync(join(tmpdir(), 'ts-comments-'))
     try {
       writeFileSync(join(root, name), ['//', '@ts-nocheck'].join(' ') + '\n')

@@ -358,7 +358,7 @@
       }
     },
     {
-      "files": ["src/platform/*.js"],
+      "files": ["src/platform/*.js", "src/platform/*.ts"],
       "excludeFiles": [
         "src/platform/storage.js",
         "src/platform/sound.js",
@@ -454,8 +454,12 @@
       }
     },
     {
-      "files": ["src/lib/**/*.js"],
-      "excludeFiles": ["src/lib/format.js", "src/lib/dates.js", "**/*.test.js"],
+      "files": ["src/lib/**"],
+      "rules": { "typescript/no-unsafe-type-assertion": "error" }
+    },
+    {
+      "files": ["src/lib/**/*.js", "src/lib/**/*.ts"],
+      "excludeFiles": ["src/lib/format.js", "src/lib/dates.js", "**/*.test.js", "**/*.test.ts"],
       "rules": {
         "eslint/no-restricted-properties": [
           "error",
@@ -468,7 +472,7 @@
       }
     },
     {
-      "files": ["**/*.test.js", "**/*.test.jsx"],
+      "files": ["**/*.test.js", "**/*.test.jsx", "**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",
