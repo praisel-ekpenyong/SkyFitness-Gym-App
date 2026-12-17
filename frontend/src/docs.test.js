@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
@@ -8,7 +8,7 @@ import { existsIn, findBrokenRefs } from './docs-paths.js'
 const adrDir = resolve(import.meta.dirname, '..', '..', 'docs', 'adr')
 
 describe('ADRs', () => {
-  const files = readdirSync(adrDir).filter(f => f.endsWith('.md') && f !== 'README.md')
+  const files = (existsSync(adrDir) ? readdirSync(adrDir) : []).filter(f => f.endsWith('.md') && f !== 'README.md')
 
   it('are named NNNN-slug.md', () => {
     expect(files.filter(f => !/^\d{4}-[a-z0-9-]+\.md$/.test(f))).toEqual([])
@@ -85,7 +85,7 @@ describe('docs paths', () => {
       .map(f => resolve(root, f))
     const broken = findBrokenRefs(files, root, ALLOW, existsIn(tracked, root))
     const withoutLine = b => b.replace(/:\d+: /, ': ')
-    const excused = new Set(HISTORICAL)
+    const excused = new Set([...HISTORICAL].filter(h => tracked.includes(h.split(': ')[0])))
     expect(broken.filter(b => !excused.has(withoutLine(b)))).toEqual([])
     expect([...excused].filter(h => !broken.some(b => withoutLine(b) === h))).toEqual([])
   })

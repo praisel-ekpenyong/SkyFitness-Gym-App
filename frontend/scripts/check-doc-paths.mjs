@@ -11,6 +11,7 @@ const PREFIXES = ['frontend/', 'docs/', '.github/', '.githooks/']
 const LINK = /\]\(([^)\s]+)\)/g
 const TICK = /`([^`]+)`/g
 
+/** @param {string} name */
 function option(name) {
   const i = process.argv.indexOf(name)
   return i === -1 ? undefined : process.argv[i + 1]
