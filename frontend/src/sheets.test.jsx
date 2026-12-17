@@ -14,7 +14,11 @@ let container
 let root
 
 const screen = () => within(container)
-const rowOf = label => screen().getByText(label).closest('.lrow')
+const rowOf = label => {
+  let row = screen().getByText(label)
+  while (row.textContent === label) row = row.parentElement
+  return row
+}
 const typeInto = (field, value) => fireEvent.change(field, { target: { value } })
 const nextTo = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 

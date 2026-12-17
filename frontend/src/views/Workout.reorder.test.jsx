@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, Profiler } from 'react'
+import { within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.js'
@@ -188,7 +189,7 @@ describe('Workout exercise reorder sheet interaction', () => {
 
 describe('set rows keep their figures when the ladder shifts', () => {
   function weightInputs() {
-    return [...view.container.querySelectorAll('input.num')].filter(el => el.getAttribute('aria-label').includes('Weight'))
+    return /** @type {HTMLInputElement[]} */ (within(view.container).getAllByRole('textbox', { name: /Weight/ }))
   }
 
   function typeInto(input, text) {

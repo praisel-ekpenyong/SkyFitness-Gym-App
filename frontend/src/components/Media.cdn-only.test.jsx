@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 await vi.hoisted(async () => {
@@ -35,7 +36,7 @@ const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001
 describe('art served from the CDN only', () => {
   it('Thumb shows the dumbbell tile after the one URL fails', async () => {
     await act(async () => { root.render(<Thumb ex={ex} />) })
-    const img = container.querySelector('img.thumb')
+    const img = within(container).getByRole('presentation')
     expect(img.getAttribute('src')).toBe(cdnImgSrc(ex))
     await act(async () => { img.dispatchEvent(new Event('error')) })
     expect(container.querySelector('img')).toBeNull()
