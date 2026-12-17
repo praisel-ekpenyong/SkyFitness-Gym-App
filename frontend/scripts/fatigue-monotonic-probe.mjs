@@ -1,5 +1,6 @@
 import { FATIGUE_SCAN_MS, fatigueOf } from '../src/lib/recovery.js'
 import { catalogueOf } from '../src/lib/catalogue.js'
+import { isoOf } from '../src/lib/dates.js'
 
 const builtIns = catalogueOf([])
 
@@ -8,15 +9,30 @@ const DAY = 24 * HOUR
 const BASE = Date.UTC(2026, 0, 31, 12)
 const ID = '1254'
 
+/**
+ * @param {number} weight
+ * @returns {import('../src/lib/types.js').SetRow}
+ */
+const set = weight => ({ done: true, weight, r: 8 })
+
+/**
+ * @param {number} start
+ * @param {number} weight
+ * @param {number} [count]
+ * @returns {import('../src/lib/types.js').Workout}
+ */
 const workout = (start, weight, count = 8) => ({
-  d: new Date(start).toISOString(),
+  id: String(start),
+  date: isoOf(new Date(start)),
   start,
-  entries: [{
-    id: ID,
-    sets: Array.from({ length: count }, () => ({ done: true, weight, r: 8 })),
-  }],
+  end: start + HOUR,
+  routineId: null,
+  name: 'Probe',
+  bw: null,
+  entries: [{ id: ID, target: null, sets: Array.from({ length: count }, () => set(weight)) }],
 })
 
+/** @param {number} weight */
 const chestAfter = weight => fatigueOf(
   [workout(BASE - 9 * DAY, 100), workout(BASE - 6 * DAY, 100), workout(BASE - DAY, weight)],
   BASE,
