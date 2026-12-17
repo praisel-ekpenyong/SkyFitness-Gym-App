@@ -1,8 +1,9 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { cssRules, readTokens, selectorList, styleSheets, stripComments } from './test/design-css.js'
+import { isComponentFile, sourceFiles } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
 const tokens = readTokens()
@@ -69,17 +70,8 @@ describe('G2 type scale (styles/*.css)', () => {
   })
 
   it('no component sets font size or weight inline (JSX)', () => {
-    const files = []
-    const walk = dir => {
-      for (const f of readdirSync(dir)) {
-        const p = resolve(dir, f)
-        if (statSync(p).isDirectory()) walk(p)
-        else if (/\.jsx$/.test(f) && !/\.test\.jsx$/.test(f)) files.push(p)
-      }
-    }
-    walk(SRC)
     const bad = []
-    for (const p of files) {
+    for (const p of sourceFiles(SRC).filter(isComponentFile)) {
       stripComments(readFileSync(p, 'utf8')).split('\n').forEach((line, i) => {
         if (/\bfont(Size|Weight)\b|font-(size|weight)\s*:/.test(line)) bad.push(`${relative(SRC, p)}:${i + 1}: ${line.trim()}`)
       })
@@ -169,18 +161,12 @@ function cssUses(family) {
 
 function jsUses(family) {
   const out = []
-  const walk = dir => {
-    for (const f of readdirSync(dir)) {
-      const p = resolve(dir, f)
-      if (statSync(p).isDirectory()) { if (f !== 'test') walk(p); continue }
-      if (!/\.jsx?$/.test(f) || /\.test\.jsx?$/.test(f)) continue
-      stripComments(readFileSync(p, 'utf8')).split('\n').forEach((line, i) => {
-        const used = tokenUses(line, family)
-        if (used.length) out.push({ file: relative(SRC, p), line, used, where: `${relative(SRC, p)}:${i + 1}: ${line.trim()}` })
-      })
-    }
+  for (const p of sourceFiles(SRC)) {
+    stripComments(readFileSync(p, 'utf8')).split('\n').forEach((line, i) => {
+      const used = tokenUses(line, family)
+      if (used.length) out.push({ file: relative(SRC, p), line, used, where: `${relative(SRC, p)}:${i + 1}: ${line.trim()}` })
+    })
   }
-  walk(SRC)
   return out
 }
 

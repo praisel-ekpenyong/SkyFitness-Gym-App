@@ -59,6 +59,17 @@ describe('check-test-only-exports', () => {
     expect(r.out).not.toContain("'save'")
   })
 
+  it('flags a TypeScript export only a test imports, and leaves exported types alone', () => {
+    project({
+      'src/lib/math.ts': 'export const add = (a: number) => a\nexport const helper = 1\nexport interface Shape { a: number }\nexport type Id = string\ntype Own = number\nexport type { Own }\n',
+      'src/views/App.tsx': "import { add } from '../lib/math.ts'\nexport default () => <p>{add(1)}</p>\n",
+      'src/lib/math.test.ts': "import { helper } from './math.ts'\nvoid helper\n",
+    })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toBe("src/lib/math.ts: export 'helper' is only imported by tests. Test through the module's public seam or drop the export.\n")
+  })
+
   it('does not add new platform exports to either baseline section', () => {
     project({
       'src/platform/mobile.js': 'export const helper = 1\nexport const orphan = 2\n',

@@ -61,9 +61,11 @@ in review. Each rule is an imperative that names its one legal exception, and a
   pre-commit hook and in CI (`npm run typecheck`, ratcheted by
   `frontend/tsc-baseline.json` via `frontend/scripts/check-tsc-baseline.mjs`).
   `frontend/scripts/check-ts-comments.mjs`, also in `npm run typecheck`, fails
-  `@ts-ignore` and `@ts-nocheck` in `.js`/`.jsx`/`.mjs` files, tests included: oxlint's
-  `ban-ts-comment` does not flag them there. Fixture:
+  `@ts-ignore` and `@ts-nocheck` in every source file, tests included: oxlint's
+  `ban-ts-comment` does not flag them in JavaScript or tests. Fixture:
   `check-ts-comments.test.mjs`.
+  `tsc` is TypeScript 7, installed as `typescript-7`. The package name `typescript`
+  is TypeScript 6, for the ESLint parser (ADR 0035).
   oxlint's type-aware rows run against the same `tsconfig.json`.
 - **Vitest guard tests** (`npm test`) and `frontend/scripts/check-*.mjs`
   scripts cover what no linter can express.
@@ -94,6 +96,10 @@ recorded count above the real count), so a fix has to lower the file too.
 | Test-only `lib/` and `platform/` exports | `frontend/test-only-exports-baseline.json` (exported symbol names per file) | `npm run lint:exports:baseline` (`frontend/scripts/check-test-only-exports.mjs --write`), which lowers entries and never adds one (a baseline with no `unimported` section is seeded once) |
 | Disallowed "session" names | `frontend/session-names-baseline.json` (identifier count per file) | `npm run lint:session-names:baseline` (`frontend/scripts/check-session-names.mjs --write`), which lowers counts and never raises one |
 | tsc | `frontend/tsc-baseline.json` (error count per file) | `npm run typecheck:baseline` |
+
+A renamed file keeps its entries: `npm run baseline:move -- <old> <new>` moves
+them in every ratchet file, unchanged, and refuses when the new path already has
+an entry (fixture: `move-baseline.test.mjs`).
 
 Every check script has a fixture that must fail, so the check cannot rot into
 always-green. A file that is not in a baseline must be clean. A disable comment
@@ -277,9 +283,9 @@ caller omit this today, and what does the function assume when it does?
 
 ## Types and TypeScript migration
 
-The target is strict TypeScript, reached by checking the JavaScript first. The
-tree is JavaScript today (`frontend/` has no `.ts` file yet), checked by
-`frontend/tsconfig.json`.
+The target is strict TypeScript, reached by checking the JavaScript first. Files
+are then renamed folder by folder, `lib/` first, and `frontend/tsconfig.json`
+checks both kinds.
 
 ### The checker comes first
 
@@ -309,6 +315,20 @@ starting with `lib/`. Tests join last.
 
 **Judgement call, no tooth.** The baseline shows the work shrinking.
 
+### A conversion changes types only
+
+Renaming a file to `.ts` rewrites its JSDoc types as TypeScript in the same
+change, and leaves the code alone. An object shape becomes an `interface`, a
+union or alias becomes a `type`, and a JSDoc cast becomes `as`. An import names
+the real file (`./units.ts`), and a type-only import says `import type`. A bug
+the types reveal gets its own issue.
+
+**Runs:** `npm run compare:stripped` compares each changed file with
+`origin/main` once types and comments are gone, and is run by hand for a
+conversion (fixture: `compare-stripped.test.mjs`). `erasableSyntaxOnly`,
+`verbatimModuleSyntax` and `allowImportingTsExtensions` in
+`frontend/tsconfig.json` (fixture: `typescript-files.test.mjs`).
+
 ### Every `any` is a leak
 
 An `any` switches off the type checker for every value that flows through it.
@@ -331,8 +351,11 @@ boundary is the stand-in, not a cast.
 and `typescript/ban-ts-comment` at error, 0 hits each today (the JSDoc
 `{any}` in `platform/storage.js` is a comment, not a TypeScript node), so no
 baseline entry. A new hit is fixed, never baselined.
+`typescript/no-unsafe-type-assertion` runs on `lib/` at error
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->44 hits in 17 files<!-- /ratchet -->): the recorded casts predate the rule, and a
+new one is narrowed with a type guard instead.
 
-**Deferred, not rules now:** `typescript/no-unsafe-*` and
+**Deferred, not rules now:** the other `typescript/no-unsafe-*` rules and
 `typescript/no-unnecessary-condition` (117 hits in the probe on `ea9b171`).
 Today they fire hundreds to thousands of times and mean nothing, because every
 value is an implicit `any`. Each becomes a rule, with a baseline, once the
@@ -589,6 +612,7 @@ names every one:
 
 - optional parameters (Function signatures);
 - the JSDoc-first order of the migration (Name the entities in JSDoc first);
+- running `compare:stripped` on a conversion (A conversion changes types only);
 - absent versus 0, until `tsconfig` (Absent is not 0);
 - a `switch` that names every member, until `tsconfig`;
 - a `catch` that hides a refusal in `lib/`, and the wording of an error a lifter
@@ -614,8 +638,8 @@ names every one:
 | Vitest guard tests, in `npm test` | `purity.test.js`, `import-cycles.test.js`, `design-tokens.test.js`, `design-lint.test.js`, `env.test.js`, `eslint-store-selectors.test.mjs`, `eslint-test-rules.test.mjs`, `i18n-lint.test.js`, `sheets/dialog-names.test.jsx`, `components/Modals.interaction.test.jsx` (focus trap, hidden controls, Escape, drag), `docs.test.js`, `platform-no-store.test.js`, `catalogue-reads.test.js` (the Catalogue is read through `useCatalogue()` or `catalogueOfProfile()`, never `catalogueOf` in app code), `catalogue-facets.test.js` (every built-in exercise's muscles are filter options), `platform/storage.test.js` (the 800ms debounce), `comments.test.js`, `effect-types.test.js`, the `warmArt` test (`App.warm-art.test.jsx`), the `flush()` test (`store/useStore.flush.test.jsx`), the save round-trip tests (`sheets/exercise-config.test.jsx`, `views/RoutineEdit.test.jsx`), `lib/profile/profile-keys.test.js` | |
 | ESLint 10, `npm run lint` after the oxlint ratchet (CI only) | `react-hooks/set-state-in-effect`, `react-hooks/no-deriving-state-in-effects`, `react-hooks/set-state-in-render`, `react-hooks/immutability`, `react-hooks/preserve-manual-memoization`, `react-hooks/globals`, all at error, 0 hits. `static-components` (<!-- ratchet: eslint-suppressions.json#react-hooks/static-components -->9 hits in 2 files<!-- /ratchet -->) and `purity` (<!-- ratchet: eslint-suppressions.json#react-hooks/purity -->5 hits in 4 files<!-- /ratchet -->), at error with `frontend/eslint-suppressions.json`. `react-hooks/todo` stays off. `no-restricted-syntax` selectors, one table in `frontend/eslint.config.js`: One-owner (`LB_TO_KG` and the `2.2046` and `0.4535` literals at 0 suppressions, inline `Math.round(x * 10) / 10`, `(getDay() + 6) % 7`, `\|\| 'kg'`), `% 60`, local dates (including hand-padded day keys), store selectors, assignments to `.active` and `.routines` outside `lib/`, `store/` and tests (including computed access), writes to `.workouts` in `lib/` and `store/` outside `LOG_WRITERS`, `locked` sheets outside `LOCKED_SHEETS`, the `lib/` clock, `import.meta.env` and `process.env`, the CommonJS shim, and `vi.mock`/`vi.doMock` scope, snapshots, and `lib/active-*` internal imports in tests. `noInlineConfig`, with `--max-warnings 0`, so no disable comment hides a hit. Ratchets: `frontend/eslint-suppressions.json` for counts, and `frontend/eslint-selector-suppressions.json` for the selector message of each suppressed `no-restricted-syntax` hit — `check-eslint-selectors.mjs` runs in `npm run lint` with its fixture | nothing |
 | oxlint, ratchet in the pre-commit hook and in `npm run lint` (CI) | `correctness` category (with the `no-unused-vars` carve-out: ESLint's old options, 0 hits, no baseline entry), `react/rules-of-hooks`, `react/exhaustive-deps`, `complexity`, restricted globals and properties (including `Date.now` in `lib/`), `unicorn/no-array-sort`, `unicorn/no-array-reverse`, `react/no-array-index-key`, `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role`, `jsx-a11y/no-autofocus`, all at error. `frontend/.oxlintrc.tests.json` adds the `jest` rules `expect-expect`, `no-conditional-expect`, `no-focused-tests`, `no-disabled-tests` and `no-identical-title` on test files, 0 hits. Ratchet: `frontend/lint-baseline.json`, checked by `scripts/check-lint-baseline.mjs` with its failing fixture in `npm test` | nothing |
-| tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in `.js`/`.jsx`/`.mjs` files. `tsconfig.scripts.json` (strict) and `tsconfig.tests.json` (shapes only) feed the same ratchet | `noImplicitAny` and `strictNullChecks` in tests (last) |
-| oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->10 hits in 7 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits. Failing fixture: `check-lint-baseline.test.mjs` with a floating promise | `no-unsafe-*`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
+| tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in every source file. `tsconfig.scripts.json` (strict) and `tsconfig.tests.json` (shapes only) feed the same ratchet | `noImplicitAny` and `strictNullChecks` in tests (last) |
+| oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->10 hits in 7 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits; `no-unsafe-type-assertion` on `lib/` (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->44 hits in 17 files<!-- /ratchet -->). Failing fixtures: `check-lint-baseline.test.mjs` with a floating promise, `typescript-files.test.mjs` with a cast | the other `no-unsafe-*`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
 | `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` and `platform/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->15 hits in 10 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-module-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |

@@ -25,9 +25,10 @@ import { planImportSheet } from './plan-tools.jsx'
 import { exerciseNoteSheet, finishWorkout } from './session.jsx'
 import { ImportSummary } from './import.jsx'
 import { ReorderExercisesSheet, EditWorkoutSheet } from './edit-workout.jsx'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sourceFiles } from '../test/source-files.js'
 
 const ex = () => catalogueOf([]).get('0025')
 const workout = { id: 'w1', date: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, entries: [] }
@@ -77,14 +78,6 @@ const OPENERS = {
 }
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..')
-
-function sourceFiles(dir) {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name)
-    if (statSync(path).isDirectory()) return name === 'test' ? [] : sourceFiles(path)
-    return /\.jsx?$/.test(name) && !/\.(test|spec)\./.test(name) ? [path] : []
-  })
-}
 
 function callText(text, open) {
   let depth = 0

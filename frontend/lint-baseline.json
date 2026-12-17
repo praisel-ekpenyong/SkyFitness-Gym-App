@@ -83,6 +83,9 @@
     "jsx-a11y/prefer-tag-over-role": 3,
     "react/no-array-index-key": 1
   },
+  "src/lib/active-act.js": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
   "src/lib/active-finish.js": {
     "eslint/no-restricted-properties": 1
   },
@@ -95,6 +98,9 @@
   "src/lib/catalogue-query.js": {
     "eslint/complexity": 1
   },
+  "src/lib/dates.js": {
+    "typescript/no-unsafe-type-assertion": 2
+  },
   "src/lib/effort.js": {
     "unicorn/no-array-sort": 1
   },
@@ -106,19 +112,52 @@
   },
   "src/lib/import-csv.js": {
     "eslint/complexity": 1,
+    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-sort": 6
+  },
+  "src/lib/muscle-load.js": {
+    "typescript/no-unsafe-type-assertion": 2
+  },
+  "src/lib/muscles.js": {
+    "typescript/no-unsafe-type-assertion": 11
   },
   "src/lib/onerm.js": {
     "eslint/complexity": 1
   },
+  "src/lib/profile/admit.js": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "src/lib/profile/keys.js": {
+    "typescript/no-unsafe-type-assertion": 5
+  },
+  "src/lib/profile/normalize.js": {
+    "typescript/no-unsafe-type-assertion": 7
+  },
   "src/lib/profile/workouts.js": {
     "unicorn/no-array-sort": 1
   },
+  "src/lib/progression.js": {
+    "typescript/no-unsafe-type-assertion": 3
+  },
+  "src/lib/prospective-prescription.js": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
   "src/lib/recovery.js": {
+    "typescript/no-unsafe-type-assertion": 3,
     "unicorn/no-array-sort": 1
+  },
+  "src/lib/routine-sync.js": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "src/lib/session-progress.js": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "src/lib/set-row.js": {
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/stats-selectors.js": {
     "eslint/complexity": 3,
+    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-reverse": 2,
     "unicorn/no-array-sort": 1
   },
@@ -128,11 +167,17 @@
   "src/lib/strength-level.js": {
     "unicorn/no-array-sort": 1
   },
+  "src/lib/target-config.js": {
+    "typescript/no-unsafe-type-assertion": 2
+  },
   "src/lib/training-log.js": {
     "eslint/complexity": 1
   },
   "src/lib/units.js": {
     "eslint/complexity": 1
+  },
+  "src/lib/volume-ranges.js": {
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/main.jsx": {
     "typescript/no-misused-promises": 1

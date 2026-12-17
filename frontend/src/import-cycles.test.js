@@ -1,23 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sourceFiles } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
 const SPECIFIER = /\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm
 
-function sourceFiles(dir) {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name)
-    if (statSync(path).isDirectory()) return name === 'test' ? [] : sourceFiles(path)
-    return /\.jsx?$/.test(name) && !/\.(test|spec)\./.test(name) ? [path] : []
-  })
-}
-
 function resolveLocal(from, spec) {
   if (!spec.startsWith('.')) return null
   const base = resolve(dirname(from), spec)
-  return [base, base + '.js', base + '.jsx', join(base, 'index.js')].find(p => existsSync(p) && statSync(p).isFile()) ?? null
+  return [base, base + '.js', base + '.jsx', base + '.ts', base + '.tsx', join(base, 'index.js'), join(base, 'index.ts')].find(p => existsSync(p) && statSync(p).isFile()) ?? null
 }
 
 function graph() {

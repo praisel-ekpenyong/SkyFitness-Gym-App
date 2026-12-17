@@ -5,7 +5,8 @@
     "lint-baseline.json#typescript/no-misused-promises": 2,
     "eslint-suppressions.json#react-hooks/static-components": 1,
     "eslint-suppressions.json#react-hooks/purity": 1,
-    "test-only-exports-baseline.json#*": 1
+    "test-only-exports-baseline.json#*": 1,
+    "lint-baseline.json#typescript/no-unsafe-type-assertion": 2
   },
   "docs/TESTING_STANDARDS.md": {
     "eslint-selector-suppressions.json#Do not vi.mock our own modules; mock only the boundary (platform/, localStorage, Capacitor).": 1,

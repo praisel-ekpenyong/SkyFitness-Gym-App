@@ -62,6 +62,13 @@ describe('check-session-names', () => {
     expect(check().code).toBe(1)
   })
 
+  it('counts names in a TypeScript file, types included', () => {
+    project({ 'src/lib/a.ts': 'export interface LastSession { a: number }\nexport const b: number = 1\n' })
+    const r = check()
+    expect(r.code).toBe(1)
+    expect(r.out).toContain('src/lib/a.ts: 1 disallowed')
+  })
+
   it('ignores test files, strings and comments', () => {
     project({
       'src/lib/a.js': "// the session\nexport const label = 'session'\n",

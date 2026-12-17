@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const SOURCE = /\.(?:js|jsx|mjs)$/
+const SOURCE = /\.(?:[jt]sx?|mjs)$/
 const DIRECTIVE = /^\s*(?:(?:\/\/|\/\*+|\*+)\s*)?@ts-(?:ignore|nocheck)\b/
 const SKIP = new Set(['node_modules', '.git', 'dist', 'android', 'ios', 'public', 'coverage', 'fixtures'])
 
