@@ -180,6 +180,12 @@ describe('import file preview flow', () => {
     expect(within(container).queryByText(/does not say which unit/)).toBeNull()
   })
 
+  it('says an Apple Health file mixes units when its weigh-ins hold both kg and lb', async () => {
+    const weighIn = (day, unit, value) => `<Record type="HKQuantityTypeIdentifierBodyMass" unit="${unit}" startDate="${day} 07:00:00 +0000" value="${value}"/>`
+    await preview(`<HealthData>${weighIn('2026-01-05', 'kg', 80)}${weighIn('2026-01-06', 'lb', 180)}</HealthData>`)
+    expect(within(container).getByText('The file mixes kg and lb — each weigh-in is converted to kg.')).toBeTruthy()
+  })
+
   it('shows no unit note when the file unit already matches the profile', async () => {
     await preview('Date,Exercise,Weight Kg,Reps\n2026-01-05,Bench Press,80,5')
     expect(within(container).queryByText(/does not say which unit/)).toBeNull()
