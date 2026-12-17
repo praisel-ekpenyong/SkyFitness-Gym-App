@@ -3,7 +3,7 @@ import { parseImport, createAppleHealthBodyweightParser, mergeImport, importPrev
 import { best, e1rmSeries, tonnage } from './training-log.js'
 import { act } from './active-workout.js'
 import { normalizeState } from './profile/index.js'
-import { normalizeWeight } from './units.js'
+import { normalizeWeight, switchUnit } from './units.js'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])
@@ -540,5 +540,44 @@ describe('CSV import effort ratings', () => {
     const set = imported(column, value)
     expect(set).not.toHaveProperty('rpe')
     expect(set).not.toHaveProperty('rir')
+  })
+})
+
+describe('importing the same file again after a kg/lb switch (ADR 0039)', () => {
+  const FILES = {
+    'names no unit': 'Date,Exercise,Weight,Reps\n2026-08-08,Bench Press,61.25,5\n2026-08-08,Made Up Lift,100,5',
+    'is in kg': 'Date,Exercise,Weight (kg),Reps\n2026-08-08,Bench Press,61.25,5\n2026-08-08,Bench Press,60,5',
+    'is in lb': 'Date,Exercise,Weight (lbs),Reps\n2026-08-08,Bench Press,100,5\n2026-08-08,Bench Press,33.07,5',
+    'mixes kg and lb': 'Date,Exercise,Weight,Weight Unit,Reps\n2026-08-08,Bench Press,61.25,kg,5\n2026-08-08,Bench Press,100,lb,5',
+  }
+  const parseFor = (S, csv) => parseWorkoutCSV(csv, catalogueOf(S.customEx), { unit: S.unit })
+  const importedThenSwitched = (csv, units) => {
+    const S = admit({ unit: units[0] })
+    mergeImport(S, parseFor(S, csv))
+    for (const unit of units.slice(1)) switchUnit(S, unit)
+    return admit(JSON.parse(JSON.stringify(S)))
+  }
+
+  describe.each(Object.entries(FILES))('a file that %s', (_, csv) => {
+    it.each([[['kg', 'lb']], [['lb', 'kg']], [['kg', 'lb', 'kg']], [['lb', 'kg', 'lb']]])('adds nothing after %j', units => {
+      const S = importedThenSwitched(csv, units)
+      expect(S.workouts).toHaveLength(1)
+      const parsed = parseFor(S, csv)
+
+      expect(importPreview(S, parsed)).toEqual({ added: 0, skipped: 1 })
+      expect(mergeImport(S, parsed)).toEqual({ added: 0, skipped: 1 })
+      expect(S.workouts).toHaveLength(1)
+    })
+  })
+
+  it('still adds a Workout whose load really differs', () => {
+    const S = importedThenSwitched(FILES['is in kg'], ['kg', 'lb'])
+    expect(importPreview(S, parseFor(S, FILES['is in kg'].replace('60,5', '60.5,5')))).toEqual({ added: 1, skipped: 0 })
+  })
+
+  it('does not take 60 lb for 60 kg when the file names its unit', () => {
+    const inKg = 'Date,Exercise,Weight (kg),Reps\n2026-08-08,Bench Press,60,5'
+    const S = importedThenSwitched(inKg, ['kg', 'lb'])
+    expect(importPreview(S, parseFor(S, inKg.replace('(kg)', '(lbs)')))).toEqual({ added: 1, skipped: 0 })
   })
 })
