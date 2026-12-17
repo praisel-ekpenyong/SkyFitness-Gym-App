@@ -42,7 +42,7 @@ import { loggedMode } from './set-row.js'
 }} ParsedWorkoutsImport */
 /** @typedef {{
   kind: 'bodyweight',
-  source: string,
+  source: string | null,
   bodyweight: WeighIn[],
   fileUnit: Unit | '',
   mixedUnits: boolean,
@@ -563,16 +563,17 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
 /**
  * @param {Map<string, RawWeighIn>} out
  * @param {Unit} unit
+ * @param {string | null} source
  * @returns {ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined }}
  */
-function finishBodyweight(out, unit) {
+function finishBodyweight(out, unit, source) {
   if (!out.size) return { error: 'unrecognised' }
   const units = new Set([...out.values()].map(item => item.unit).filter(u => u !== ''))
   const mixedUnits = units.size > 1
   const [fileUnit = ''] = mixedUnits ? [] : units
   const days = [...out].toSorted(([a], [b]) => a.localeCompare(b))
   return {
-    kind: 'bodyweight', source: 'Apple Health',
+    kind: 'bodyweight', source,
     bodyweight: days.map(([d, item]) => ({
       date: d, weight: round1(normalizeWeight(item.w, item.unit || fileUnit || unit, unit)), t: item.t || parseDay(d).getTime(),
     })),
@@ -680,7 +681,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' } = {}) {
       if (finished) throw new Error('Apple Health parser is already finished')
       finished = true
       if (tag !== null || skipMarker || elements.length) throw new SyntaxError('Malformed Apple Health XML')
-      return finishBodyweight(out, unit)
+      return finishBodyweight(out, unit, 'Apple Health')
     },
   }
 }
@@ -714,7 +715,7 @@ function parseBodyweight(text, { unit = 'kg' } = {}) {
       : parseDay(when.d).getTime()
     out.set(when.d, { w, t, unit: rowUnit })
   }
-  return finishBodyweight(out, unit)
+  return finishBodyweight(out, unit, null)
 }
 
 /**
