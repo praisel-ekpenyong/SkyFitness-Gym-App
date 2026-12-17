@@ -22,6 +22,21 @@ const conversionNote = (parsed, unit) => {
     : t('The file mixes kg and lb — each set is converted to {0}.', unit)
 }
 
+/**
+ * @param {import('../lib/import-csv.js').ParsedWorkoutsImport | import('../lib/import-csv.js').ParsedBodyweightImport} parsed
+ * @returns {string}
+ */
+const leftOutNote = ({ kind, skipped }) => {
+  if (kind === 'bodyweight') {
+    return skipped === 1
+      ? t('1 row will be left out — no date or no usable weight.')
+      : t('{0} rows will be left out — no date or no usable weight.', fmtNum(skipped))
+  }
+  return skipped === 1
+    ? t('1 row will be left out — no date, no exercise or no usable numbers.')
+    : t('{0} rows will be left out — no date, no exercise or no usable numbers.', fmtNum(skipped))
+}
+
 export function ImportSummary({ parsed, close }) {
   const st = useStore(s => s.S)
   const { added: fresh, skipped: have } = importPreview(st, parsed)
@@ -65,6 +80,7 @@ export function ImportSummary({ parsed, close }) {
           {t('The file does not say which unit it uses — numbers are imported as they are.')}
         </div>
       )}
+      {parsed.skipped > 0 && <div className="warn-note">{leftOutNote(parsed)}</div>}
       {have > 0 && (
         <output className="dim-note small dim">
           {isWeighIns

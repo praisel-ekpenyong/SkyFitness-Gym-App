@@ -202,6 +202,21 @@ describe('import file preview flow', () => {
     expect(within(container).getByRole('button', { name: 'Nothing new to import' }).hasAttribute('disabled')).toBe(true)
   })
 
+  it.each([
+    ['one workout row', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5', '1 row will be left out — no date, no exercise or no usable numbers.'],
+    ['several workout rows', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5\n,Bench Press,80,5', '2 rows will be left out — no date, no exercise or no usable numbers.'],
+    ['one weigh-in row', 'Date,Weight\n2026-01-05,80\n2026-01-06,-80', '1 row will be left out — no date or no usable weight.'],
+    ['several weigh-in rows', 'Date,Weight\n2026-01-05,80\n2026-01-06,\nlater,81', '2 rows will be left out — no date or no usable weight.'],
+  ])('says %s will be left out', async (_, text, note) => {
+    await preview(text)
+    expect(within(container).getByText(note)).toBeTruthy()
+  })
+
+  it.each(['Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5', 'Date,Weight\n2026-01-05,80'])('says nothing about rows left out when every row is used', async text => {
+    await preview(text)
+    expect(within(container).queryByText(/left out/)).toBeNull()
+  })
+
   it('previews existing weigh-ins that will be left unchanged', async () => {
     const text = 'Date,Weight\n2026-01-05,80\n2026-01-06,81'
     alreadyImported(text)
