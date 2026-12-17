@@ -1,10 +1,12 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
+import { langOf, sourceFiles } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
+const ACT = 'lib/active-act.js'
 const read = file => readFileSync(join(SRC, file), 'utf8')
 
 const EFFECT_TYPES = ['rest:start', 'rest:stop', 'hold:start', 'hold:stop', 'sound:set', 'sound:finish', 'notice', 'open-finish']
@@ -28,9 +30,9 @@ function walk(node, visit) {
 const isString = node => node?.type === 'Literal' && typeof node.value === 'string'
 const sorted = set => [...set].sort()
 
-function producedTypes(code) {
+function producedTypes(code, file = 'fixture.js') {
   const types = new Set()
-  walk(parseAst(code), node => {
+  walk(parseAst(code, { lang: langOf(file) }), node => {
     if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'effect' && isString(node.arguments[0])) {
       types.add(node.arguments[0].value)
     }
@@ -38,10 +40,10 @@ function producedTypes(code) {
   return types
 }
 
-function branchTypes(code, name) {
+function branchTypes(code, name, file = 'fixture.jsx') {
   const types = new Set()
   let found = false
-  walk(parseAst(code, { lang: 'jsx' }), node => {
+  walk(parseAst(code, { lang: langOf(file) }), node => {
     const body = node.type === 'FunctionDeclaration' && node.id?.name === name ? node.body
       : node.type === 'VariableDeclarator' && node.id.name === name ? node.init : null
     if (!body) return
@@ -67,9 +69,9 @@ function effectProblems({ producer, runner, view }) {
   return problems
 }
 
-function commandTypes(code) {
+function commandTypes(code, file = 'fixture.js') {
   const keys = new Set()
-  walk(parseAst(code), node => {
+  walk(parseAst(code, { lang: langOf(file) }), node => {
     if (node.type === 'VariableDeclarator' && node.id.name === 'COMMANDS' && node.init?.type === 'ObjectExpression') {
       for (const p of node.init.properties) keys.add(p.key.name ?? p.key.value)
     }
@@ -85,9 +87,9 @@ function commandProblems(commands, closed) {
 }
 
 const current = () => ({
-  producer: producedTypes(read('lib/active-act.js')),
-  runner: branchTypes(read('store/effects.js'), 'runEffects'),
-  view: branchTypes(read('views/Workout.jsx'), 'send'),
+  producer: producedTypes(read(ACT), ACT),
+  runner: branchTypes(read('store/effects.js'), 'runEffects', 'store/effects.js'),
+  view: branchTypes(read('views/Workout.jsx'), 'send', 'views/Workout.jsx'),
 })
 
 describe('effect types', () => {
@@ -124,19 +126,19 @@ describe('command types', () => {
   it('fail on a command the closed set does not list', () => {
     const commands = commandTypes("const COMMANDS = { begin, 'pause': (S) => S }")
     expect(commands).toEqual(new Set(['begin', 'pause']))
-    expect(commandProblems(new Set([...commandTypes(read('lib/active-act.js')), ...commands]), COMMAND_TYPES))
+    expect(commandProblems(new Set([...commandTypes(read(ACT), ACT), ...commands]), COMMAND_TYPES))
       .toEqual(['pause: in COMMANDS, not in COMMAND_TYPES'])
   })
 
   it('fail on a closed-set command COMMANDS lacks', () => {
-    const commands = commandTypes(read('lib/active-act.js'))
+    const commands = commandTypes(read(ACT), ACT)
     commands.delete('unpair')
     expect(commandProblems(commands, COMMAND_TYPES)).toEqual(['unpair: in COMMAND_TYPES, not in COMMANDS'])
   })
 
   it('are the keys of COMMANDS and nothing else', () => {
     expect(COMMAND_TYPES).toContain('completeHold')
-    expect(commandProblems(commandTypes(read('lib/active-act.js')), COMMAND_TYPES)).toEqual([])
+    expect(commandProblems(commandTypes(read(ACT), ACT), COMMAND_TYPES)).toEqual([])
   })
 })
 
@@ -148,9 +150,9 @@ const TIMER_ALLOW = {
   'views/Workout.jsx': new Set(['startRest']),
 }
 
-function timerNamesIn(code) {
+function timerNamesIn(code, file) {
   const names = new Set()
-  walk(parseAst(code, { lang: 'jsx' }), node => {
+  walk(parseAst(code, { lang: langOf(file) }), node => {
     if (node.type === 'Identifier' && TIMER_CONTROLS.has(node.name)) names.add(node.name)
   })
   return names
@@ -159,15 +161,7 @@ function timerNamesIn(code) {
 function timerProblems(files) {
   return files.flatMap(({ rel, code }) => {
     const allowed = TIMER_ALLOW[rel] ?? new Set()
-    return [...timerNamesIn(code)].filter(name => !allowed.has(name)).map(name => `${rel}: ${name} touches a timer outside runEffects; return an effect from act instead`)
-  })
-}
-
-function appSourceFiles(dir) {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name)
-    if (statSync(path).isDirectory()) return name === 'test' ? [] : appSourceFiles(path)
-    return /\.jsx?$/.test(name) && !/\.(test|spec)\./.test(name) ? [path] : []
+    return [...timerNamesIn(code, rel)].filter(name => !allowed.has(name)).map(name => `${rel}: ${name} touches a timer outside runEffects; return an effect from act instead`)
   })
 }
 
@@ -177,10 +171,12 @@ describe('timer controls', () => {
       .toEqual(['sheets/session.jsx: stopWork touches a timer outside runEffects; return an effect from act instead'])
     expect(timerProblems([{ rel: 'views/Workout.jsx', code: 'useUI.getState().stopWork()' }]))
       .toEqual(['views/Workout.jsx: stopWork touches a timer outside runEffects; return an effect from act instead'])
+    expect(timerProblems([{ rel: 'lib/a.ts', code: 'export const f = <T>(x: T): T => { useUI.getState().stopWork(); return x }' }]))
+      .toEqual(['lib/a.ts: stopWork touches a timer outside runEffects; return an effect from act instead'])
   })
 
   it('are touched only by the runner, the timer store, the timer UI and Manual rest', () => {
-    const files = appSourceFiles(SRC).map(path => ({
+    const files = sourceFiles(SRC).map(path => ({
       rel: relative(SRC, path).split('/').join('/'),
       code: readFileSync(path, 'utf8'),
     }))

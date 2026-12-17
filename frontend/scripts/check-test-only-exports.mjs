@@ -2,10 +2,11 @@ import { parseSync } from '@babel/core'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parserPlugins } from './parser-plugins.mjs'
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const SOURCE_EXT = /\.(?:[cm]?js|jsx)$/
-const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?js|jsx)$/
+const SOURCE_EXT = /\.(?:[cm]?[jt]s|[jt]sx)$/
+const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'android', 'ios', 'public', 'coverage', 'fixtures'])
 const AST_META_KEYS = new Set(['loc', 'start', 'end', 'extra'])
 
@@ -37,8 +38,7 @@ function resolveImport(fromFile, spec) {
   if (!spec.startsWith('.')) return null
   const base = resolve(dirname(fromFile), spec)
   const candidates = [
-    base, `${base}.js`, `${base}.jsx`, `${base}.mjs`,
-    join(base, 'index.js'), join(base, 'index.jsx'),
+    base, ...['.js', '.jsx', '.mjs', '.ts', '.tsx'].flatMap(ext => [`${base}${ext}`, join(base, `index${ext}`)]),
   ]
   return candidates.find(cand => existsSync(cand) && statSync(cand).isFile()) ?? null
 }
@@ -83,9 +83,9 @@ function collectExports(program) {
   const ex = new Set()
   for (const node of program.body) {
     if (node.type === 'ExportDefaultDeclaration') ex.add('default')
-    else if (node.type === 'ExportNamedDeclaration') {
+    else if (node.type === 'ExportNamedDeclaration' && node.exportKind !== 'type') {
       addDeclaredNames(node.declaration, ex)
-      for (const s of node.specifiers) ex.add(s.exported.name ?? s.exported.value)
+      for (const s of node.specifiers) if (s.exportKind !== 'type') ex.add(s.exported.name ?? s.exported.value)
     }
   }
   return ex
@@ -189,7 +189,7 @@ function parseFile(file) {
   return parseSync(code, {
     filename: file,
     sourceType: 'module',
-    parserOpts: { plugins: ['jsx'] },
+    parserOpts: { plugins: parserPlugins(file) },
   }).program
 }
 
