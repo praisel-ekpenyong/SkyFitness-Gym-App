@@ -180,9 +180,10 @@ describe('import file preview flow', () => {
     expect(within(container).queryByText(/does not say which unit/)).toBeNull()
   })
 
-  it('says an Apple Health file mixes units when its weigh-ins hold both kg and lb', async () => {
+  it('names Apple Health and says the file mixes units when its weigh-ins hold both kg and lb', async () => {
     const weighIn = (day, unit, value) => `<Record type="HKQuantityTypeIdentifierBodyMass" unit="${unit}" startDate="${day} 07:00:00 +0000" value="${value}"/>`
     await preview(`<HealthData>${weighIn('2026-01-05', 'kg', 80)}${weighIn('2026-01-06', 'lb', 180)}</HealthData>`)
+    expect(within(container).getByRole('heading', { name: 'Import from Apple Health' })).toBeTruthy()
     expect(within(container).getByText('The file mixes kg and lb — each weigh-in is converted to kg.')).toBeTruthy()
   })
 
@@ -245,7 +246,7 @@ describe('import file preview flow', () => {
 
   it('previews and imports weigh-ins from a bodyweight file', async () => {
     await preview('Date,Weight\n2026-01-05,80\n2026-01-06,81')
-    expect(within(container).getByRole('heading', { name: 'Import from Apple Health' })).toBeTruthy()
+    expect(within(container).getByRole('heading', { name: 'Import history' })).toBeTruthy()
     expect(within(container).getByText('Mon 5 Jan – Tue 6 Jan')).toBeTruthy()
     expect(within(container).queryByText(/does not say which unit/)).toBeNull()
     expect(within(container).queryByText(/sets bring an/)).toBeNull()
