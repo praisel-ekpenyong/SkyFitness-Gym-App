@@ -831,6 +831,22 @@ describe('finishing a workout', () => {
     expect(tonnage({ unit: 'kg' }, result.workout)).toBe(90 * 5 + 40 * 10)
   })
 
+  it('returns a copy of the finished Workout, never the node in the Training log', () => {
+    const S = withActive([
+      { id: 'ex1', sets: [{ weight: 90, r: 5, done: true }], target: { sets: 1, reps: 5 } },
+    ])
+    const workout = finished(S)
+    expect(workout).toEqual(S.workouts[0])
+    expect(workout).not.toBe(S.workouts[0])
+    workout.name = 'Edited'
+    workout.entries[0].target.reps = 99
+    workout.entries[0].sets[0].weight = 999
+    expect(S.workouts[0]).toMatchObject({
+      name: 'Freestyle',
+      entries: [{ target: { reps: 5 }, sets: [{ weight: 90 }] }],
+    })
+  })
+
   it('lands the finished Workout in the Training log order: date, then start', () => {
     const S = withActive([{ id: 'ex1', sets: [{ weight: 90, r: 5, done: true }], target: { sets: 1, reps: 5 } }], {
       id: 'active-early', date: '2026-08-10', start: 500,
