@@ -606,6 +606,22 @@ describe('body weight in a CSV', () => {
     expect(plain.bodyweight[0].weight).toBe(80.4)
   })
 
+  it('reads each row in the unit its Unit column names', () => {
+    const lb = ['Date,Weight,Unit', '2026-08-08,176.4,lbs']
+    expect(parse(lb, { unit: 'kg' })).toMatchObject({ fileUnit: 'lb', converted: true, bodyweight: [{ weight: 80 }] })
+    expect(parse(lb, { unit: 'lb' })).toMatchObject({ fileUnit: 'lb', converted: false, bodyweight: [{ weight: 176.4 }] })
+    expect(parse(['Date,Weight,Weight Unit', '2026-08-08,80,kg'], { unit: 'lb' })).toMatchObject({ fileUnit: 'kg', converted: true, bodyweight: [{ weight: 176.4 }] })
+    expect(parse([...lb, '2026-08-09,80,KG'], { unit: 'kg' })).toMatchObject({ mixedUnits: true, bodyweight: [{ weight: 80 }, { weight: 80 }] })
+  })
+
+  it('reads a row with no unit in the one unit the rest of the file names', () => {
+    expect(parse(['Date,Weight,Unit', '2026-08-08,176.4,lb', '2026-08-09,180,'], { unit: 'kg' })).toMatchObject({ bodyweight: [{ weight: 80 }, { weight: 81.6 }] })
+  })
+
+  it('takes the weight from whichever of the kg and lbs columns a row fills in', () => {
+    expect(parse(['Date,Weight (kg),Weight (lbs)', '2026-08-08,80,', '2026-08-09,,180'], { unit: 'kg' })).toMatchObject({ mixedUnits: true, bodyweight: [{ weight: 80 }, { weight: 81.6 }] })
+  })
+
   it('takes the day from a start time column and stamps the time of day', () => {
     const parsed = parse(['Start Time,Weight', '2026-08-08 07:30,80'])
     expect(parsed.bodyweight[0]).toMatchObject({ date: '2026-08-08' })
