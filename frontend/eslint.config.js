@@ -91,6 +91,32 @@ const DIRECT_PROTECTED_WRITE = [
     message: 'Only lib/ and store/ change .routines or .workouts; call a named store entry point instead.',
   },
 ]
+const LOG_WRITER_MESSAGE = 'Finish or import a Workout through lib/active-finish.js or lib/import-csv.js. A new writer must keep each custom exercise\'s muscleSnapshot; then list the file in LOG_WRITERS.'
+const LOG_WRITERS = [
+  'src/lib/active-finish.js',
+  'src/lib/import-csv.js',
+  'src/lib/profile/admit.js',
+  'src/lib/profile/normalize.js',
+  'src/lib/profile/upgrades.js',
+  'src/lib/profile/workouts.js',
+]
+const LOG_WRITE = [
+  { selector: "AssignmentExpression[left.type='MemberExpression'][left.property.name='workouts']", message: LOG_WRITER_MESSAGE },
+  { selector: "AssignmentExpression[left.type='MemberExpression'][left.computed=true][left.property.value='workouts']", message: LOG_WRITER_MESSAGE },
+  {
+    selector: "CallExpression[callee.property.name=/^(push|pop|shift|unshift|splice)$/][callee.object.type='MemberExpression'][callee.object.property.name='workouts']",
+    message: LOG_WRITER_MESSAGE,
+  },
+]
+const LOCKED_SHEET_MESSAGE = 'A sheet closes by drag, backdrop and Escape: do not lock it. If it must hold the lifter, list its file in LOCKED_SHEETS.'
+const LOCKED_SHEETS = ['src/sheets/bodyweight.jsx', 'src/sheets/import.jsx', 'src/sheets/session.jsx']
+const LOCKED_SHEET = [
+  {
+    selector: "CallExpression:matches([callee.name='openSheet'], [callee.property.name='openSheet']) > ObjectExpression > Property[key.name='locked']:not([value.value=false])",
+    message: LOCKED_SHEET_MESSAGE,
+  },
+  { selector: "CallExpression[callee.property.name='lock']", message: LOCKED_SHEET_MESSAGE },
+]
 const EPLEY_SYNTAX = [{
   selector: "BinaryExpression[operator='/'][right.value=30]",
   message: 'Estimate a 1RM with estimate1RM or cappedEpley1RM from lib/onerm.js; do not rewrite Epley.',
@@ -137,6 +163,8 @@ const restrictedSyntax = [
   { selectors: UTC_SYNTAX, exempt: ['src/lib/plans/scenarios.js'] },
   { selectors: STORE_SYNTAX },
   { selectors: DIRECT_PROTECTED_WRITE, files: [SRC], exempt: ['src/lib/**', 'src/store/**', ...TESTS] },
+  { selectors: LOG_WRITE, files: ['src/lib/**', 'src/store/**'], exempt: [...LOG_WRITERS, ...TESTS] },
+  { selectors: LOCKED_SHEET, files: [SRC], exempt: [...LOCKED_SHEETS, ...TESTS] },
   { selectors: DAY_KEY_SYNTAX, files: [SRC], exempt: ['src/lib/dates.js', 'src/lib/format.js', ...TESTS] },
   { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.js', ...TESTS] },
   { selectors: COPY_SYNTAX, files: [SRC], exempt: TESTS },
