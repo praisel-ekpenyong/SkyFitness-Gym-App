@@ -5,6 +5,7 @@ import { catalogueOfProfile } from './catalogue.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
 import { diffRoutineWithWorkout, removedRoutineRowIds } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
+import { cloneProfile } from './profile/plain.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { profileUnit } from './units.js'
 import { cleanNote } from './target-config.js'
@@ -100,5 +101,5 @@ export function completeActiveWorkout(S) {
 
   S.workouts = sortWorkouts([...(S.workouts || []), w])
   S.active = null
-  return { workout: w, prs, e1prs, routineSync }
+  return { workout: cloneProfile(w), prs, e1prs, routineSync }
 }

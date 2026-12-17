@@ -83,4 +83,20 @@ describe('act results outlive the update', () => {
     expect(res.result.workout.entries.map(e => e.sets.length)).toEqual([1, 1])
     expect(useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: sync.workoutId }).ok).toBe(true)
   })
+
+  it('finishing hands back a Workout whose edits never reach the Training log', () => {
+    useStore.setState({
+      S: {
+        ...DEF,
+        active: { id: 'a1', date: '2026-11-16', start: 1, name: 'Push', routineId: null, bw: null, cur: 0, entries: [
+          { id: 'a', target: { sets: 1, reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: true }] },
+        ] },
+      },
+    })
+    const { result } = useStore.getState().act({ type: 'finish' })
+    const { workout } = /** @type {{ workout: import('../lib/types.js').Workout }} */ (result)
+    expect(workout).toEqual(useStore.getState().S.workouts[0])
+    workout.entries[0].sets[0].weight = 999
+    expect(useStore.getState().S.workouts[0].entries[0].sets[0].weight).toBe(50)
+  })
 })
