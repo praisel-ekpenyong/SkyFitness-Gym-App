@@ -110,6 +110,8 @@ describe('matching exercise names to the catalogue', () => {
     return parsed.customEx.some(c => c.id === first(parsed).entries[0].id) ? null : first(parsed).entries[0].id
   }
 
+  const nameOf = name => builtIns.get(idOf(name))?.name
+
   it('ignores case, punctuation, filler words and word order', () => {
     expect(idOf('BENCH PRESS')).toBe('0025')
     expect(idOf('Squat (Barbell)')).toBe('0043')
@@ -130,6 +132,11 @@ describe('matching exercise names to the catalogue', () => {
     expect(idOf('3 4 sit')).toBe('0001')
     expect(idOf('3 4')).toBe('0001')
     expect(idOf('arms overhead full sit')).toBe('3204')
+  })
+
+  it('takes the closest name even when longer ones also fit', () => {
+    expect(nameOf('lateral pulldown')).toBe('alternate lateral pulldown')
+    expect(nameOf('band biceps curl')).toBe('band alternating biceps curl')
   })
 
   it('does not guess when the name is three words short, ties, or is empty', () => {
@@ -237,6 +244,12 @@ describe('dates and start times', () => {
     ])
     expect(parsed.skipped).toBe(2)
     expect(parsed.sets).toBe(1)
+  })
+
+  it('keeps a row whose start time cannot be read, on its date', () => {
+    const parsed = parse(['Date,Start Time,Exercise,Weight,Reps', '2026-08-08,evening,Bench Press,80,5'])
+    expect(parsed).toMatchObject({ sets: 1, skipped: 0 })
+    expect(first(parsed).date).toBe('2026-08-08')
   })
 
   it('prefers a start time that carries its own time over one joined to the date', () => {
