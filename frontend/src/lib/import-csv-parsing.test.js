@@ -158,6 +158,20 @@ describe('matching exercise names to the catalogue', () => {
   })
 })
 
+describe('rows with numbers no set can have', () => {
+  it.each([
+    ['a negative weight', '-60,5,,'],
+    ['negative reps', '60,-5,,'],
+    ['negative weight and reps', '-60,-5,,'],
+    ['only a negative distance', '0,0,-5,'],
+    ['only a negative time', '0,0,,-30'],
+  ])('skips and counts a row with %s', (_, cells) => {
+    const parsed = parse(['Date,Exercise,Weight,Reps,Distance,Time', '2026-08-08,Bench Press,80,5,,', `2026-08-08,Zorb Press,${cells}`])
+    expect(parsed).toMatchObject({ sets: 1, skipped: 1, created: 0 })
+    expect(first(parsed).entries).toMatchObject([{ id: '0025', sets: [{ weight: 80, r: 5 }] }])
+  })
+})
+
 describe('creating Custom exercises for names it cannot match', () => {
   it('creates one lowercase Custom exercise per name and counts the rest as matched', () => {
     const parsed = parse([
@@ -494,6 +508,12 @@ describe('Apple Health body weight', () => {
     expect(parsed.bodyweight.map(b => b.date)).toEqual(['2026-08-09'])
   })
 
+  it('ignores a reading of 0, even after a good one that day', () => {
+    const zero = record({ ...body, startDate: '2026-08-08 20:00:00 +0100', value: '0' })
+    expect(weights(xml(record(body), zero))).toMatchObject({ bodyweight: [{ date: '2026-08-08', weight: 80.5 }] })
+    expect(weights(xml(zero))).toEqual({ error: 'unrecognised' })
+  })
+
   it('falls back to the creation date', () => {
     const { startDate, ...rest } = body
     const parsed = weights(xml(record({ ...rest, creationDate: '2026-08-07 07:00:00 +0100' })))
@@ -633,6 +653,12 @@ describe('body weight in a CSV', () => {
   it('skips rows with no date or no weight, and keeps the last row of a day', () => {
     const parsed = parse(['Date,Weight', 'later,80', '2026-08-08,', '2026-08-08,0', '2026-08-08,81', '2026-08-08,82'])
     expect(parsed.bodyweight.map(b => [b.date, b.weight])).toEqual([['2026-08-08', 82]])
+  })
+
+  it('imports no weigh-in that is not above 0, and keeps the good one from the same day', () => {
+    const parsed = parse(['Date,Weight', '2026-08-08,80', '2026-08-08,-80', '2026-08-09,-80', '2026-08-10,0.04'])
+    expect(parsed).toMatchObject({ bodyweight: [{ date: '2026-08-08', weight: 80 }], from: '2026-08-08', to: '2026-08-08' })
+    expect(parseImport('Date,Weight\n2026-08-08,-80', builtIns)).toEqual({ error: 'unrecognised' })
   })
 
   it('says unrecognised or empty when the columns or rows are missing', () => {
