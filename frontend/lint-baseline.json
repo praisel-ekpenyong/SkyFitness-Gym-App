@@ -105,8 +105,8 @@
     "unicorn/no-array-sort": 2
   },
   "src/lib/import-csv.js": {
-    "eslint/complexity": 2,
-    "unicorn/no-array-sort": 7
+    "eslint/complexity": 1,
+    "unicorn/no-array-sort": 6
   },
   "src/lib/onerm.js": {
     "eslint/complexity": 1

@@ -110,6 +110,8 @@ describe('matching exercise names to the catalogue', () => {
     return parsed.customEx.some(c => c.id === first(parsed).entries[0].id) ? null : first(parsed).entries[0].id
   }
 
+  const nameOf = name => builtIns.get(idOf(name))?.name
+
   it('ignores case, punctuation, filler words and word order', () => {
     expect(idOf('BENCH PRESS')).toBe('0025')
     expect(idOf('Squat (Barbell)')).toBe('0043')
@@ -130,6 +132,11 @@ describe('matching exercise names to the catalogue', () => {
     expect(idOf('3 4 sit')).toBe('0001')
     expect(idOf('3 4')).toBe('0001')
     expect(idOf('arms overhead full sit')).toBe('3204')
+  })
+
+  it('takes the closest name even when longer ones also fit', () => {
+    expect(nameOf('lateral pulldown')).toBe('alternate lateral pulldown')
+    expect(nameOf('band biceps curl')).toBe('band alternating biceps curl')
   })
 
   it('does not guess when the name is three words short, ties, or is empty', () => {
@@ -237,6 +244,12 @@ describe('dates and start times', () => {
     ])
     expect(parsed.skipped).toBe(2)
     expect(parsed.sets).toBe(1)
+  })
+
+  it('keeps a row whose start time cannot be read, on its date', () => {
+    const parsed = parse(['Date,Start Time,Exercise,Weight,Reps', '2026-08-08,evening,Bench Press,80,5'])
+    expect(parsed).toMatchObject({ sets: 1, skipped: 0 })
+    expect(first(parsed).date).toBe('2026-08-08')
   })
 
   it('prefers a start time that carries its own time over one joined to the date', () => {
@@ -506,6 +519,32 @@ describe('Apple Health body weight', () => {
     expect(kept.bodyweight[0].weight).toBe(180)
   })
 
+  describe('a file that mixes kg and lb', () => {
+    const inKg = record({ ...body, startDate: '2026-08-08 07:00:00 +0100', value: '80' })
+    const inLb = record({ ...body, unit: 'lb', startDate: '2026-08-09 07:00:00 +0100', value: '180' })
+    const readers = {
+      'read whole': weights,
+      'streamed in small chunks': (text, opts) => {
+        const parser = createAppleHealthBodyweightParser(opts)
+        for (const chunk of text.match(/[^]{1,7}/g)) parser.write(chunk)
+        return parser.finish()
+      },
+    }
+
+    it.each(Object.entries(readers))('converts each weigh-in from its own unit, %s', (_, read) => {
+      for (const text of [xml(inKg, inLb), xml(inLb, inKg)]) {
+        expect(read(text, { unit: 'kg' })).toMatchObject({ bodyweight: [{ weight: 80 }, { weight: 81.6 }] })
+        expect(read(text, { unit: 'lb' })).toMatchObject({ bodyweight: [{ weight: 176.4 }, { weight: 180 }] })
+      }
+    })
+
+    it('says so, unless only one unit is left after keeping the last reading of each day', () => {
+      expect(weights(xml(inKg, inLb), { unit: 'kg' })).toMatchObject({ fileUnit: '', mixedUnits: true, converted: true })
+      const replaced = inLb.replace('2026-08-09 07', '2026-08-08 06')
+      expect(weights(xml(replaced, inKg), { unit: 'kg' })).toMatchObject({ fileUnit: 'kg', mixedUnits: false, converted: false })
+    })
+  })
+
   it('stamps each weigh-in with the time it was taken', () => {
     const parsed = weights(xml(record(body)))
     expect(parsed.bodyweight[0].t).toBe(new Date('2026-08-08 07:30:00 +0100').getTime())
@@ -565,6 +604,22 @@ describe('body weight in a CSV', () => {
     const plain = parse(['Date,Weight', '2026-08-08,80.44'], { unit: 'kg' })
     expect(plain).toMatchObject({ fileUnit: '', converted: false })
     expect(plain.bodyweight[0].weight).toBe(80.4)
+  })
+
+  it('reads each row in the unit its Unit column names', () => {
+    const lb = ['Date,Weight,Unit', '2026-08-08,176.4,lbs']
+    expect(parse(lb, { unit: 'kg' })).toMatchObject({ fileUnit: 'lb', converted: true, bodyweight: [{ weight: 80 }] })
+    expect(parse(lb, { unit: 'lb' })).toMatchObject({ fileUnit: 'lb', converted: false, bodyweight: [{ weight: 176.4 }] })
+    expect(parse(['Date,Weight,Weight Unit', '2026-08-08,80,kg'], { unit: 'lb' })).toMatchObject({ fileUnit: 'kg', converted: true, bodyweight: [{ weight: 176.4 }] })
+    expect(parse([...lb, '2026-08-09,80,KG'], { unit: 'kg' })).toMatchObject({ mixedUnits: true, bodyweight: [{ weight: 80 }, { weight: 80 }] })
+  })
+
+  it('reads a row with no unit in the one unit the rest of the file names', () => {
+    expect(parse(['Date,Weight,Unit', '2026-08-08,176.4,lb', '2026-08-09,180,'], { unit: 'kg' })).toMatchObject({ bodyweight: [{ weight: 80 }, { weight: 81.6 }] })
+  })
+
+  it('takes the weight from whichever of the kg and lbs columns a row fills in', () => {
+    expect(parse(['Date,Weight (kg),Weight (lbs)', '2026-08-08,80,', '2026-08-09,,180'], { unit: 'kg' })).toMatchObject({ mixedUnits: true, bodyweight: [{ weight: 80 }, { weight: 81.6 }] })
   })
 
   it('takes the day from a start time column and stamps the time of day', () => {
