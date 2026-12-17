@@ -653,11 +653,12 @@ describe('body weight in a CSV', () => {
   it('skips rows with no date or no weight, and keeps the last row of a day', () => {
     const parsed = parse(['Date,Weight', 'later,80', '2026-08-08,', '2026-08-08,0', '2026-08-08,81', '2026-08-08,82'])
     expect(parsed.bodyweight.map(b => [b.date, b.weight])).toEqual([['2026-08-08', 82]])
+    expect(parsed).toMatchObject({ skipped: 3 })
   })
 
   it('imports no weigh-in that is not above 0, and keeps the good one from the same day', () => {
     const parsed = parse(['Date,Weight', '2026-08-08,80', '2026-08-08,-80', '2026-08-09,-80', '2026-08-10,0.04'])
-    expect(parsed).toMatchObject({ bodyweight: [{ date: '2026-08-08', weight: 80 }], from: '2026-08-08', to: '2026-08-08' })
+    expect(parsed).toMatchObject({ skipped: 3, bodyweight: [{ date: '2026-08-08', weight: 80 }], from: '2026-08-08', to: '2026-08-08' })
     expect(parseImport('Date,Weight\n2026-08-08,-80', builtIns)).toEqual({ error: 'unrecognised' })
   })
 
