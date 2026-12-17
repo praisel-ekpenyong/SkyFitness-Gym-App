@@ -45,6 +45,7 @@ afterEach(async () => {
 })
 
 const screen = () => within(container)
+const bodyClass = () => document.body.getAttribute('class') ?? ''
 
 describe('boot lands straight in an empty Sky log', () => {
   it('mounts the main UI with no login screen, no seed and no server calls', async () => {
@@ -131,7 +132,6 @@ describe('boot lands straight in an empty Sky log', () => {
 
   it('marks the body while a workout is active, and focused on the workout screen', async () => {
     await boot()
-    const bodyClass = () => document.body.getAttribute('class') ?? ''
     await act(async () => { useStore.getState().update(s => { s.active = { id: 'a1', name: 'Push', date: '2026-08-11', start: Date.now(), cur: 0, entries: [] } }) })
     expect(bodyClass(), 'the running workout is shown only by this body class').toContain('active-session')
     expect(bodyClass(), 'away from the workout screen there is no focused-session class').not.toContain('focus-session')
@@ -183,13 +183,12 @@ describe('boot lands straight in an empty Sky log', () => {
     await act(async () => { useStore.getState().update(s => { s.active = { id: 'a1', name: 'Push', date: '2026-08-11', start: Date.now(), cur: 0, entries: [] } }) })
     fireEvent.click(screen().getByRole('button', { name: 'Resume' }))
     await act(async () => { await new Promise(r => setTimeout(r, 50)) })
-    expect(document.body.getAttribute('class') ?? '').toContain('focus-session')
+    expect(bodyClass(), 'on the workout screen the focused-session class hides the chrome').toContain('focus-session')
 
     await act(async () => { root.unmount() })
     root = null
-    const bodyClass = document.body.getAttribute('class') ?? ''
-    expect(bodyClass, 'leaving the app removes the active-session class').not.toContain('active-session')
-    expect(bodyClass, 'leaving the app removes the focused-session class').not.toContain('focus-session')
+    expect(bodyClass(), 'leaving the app removes the active-session class').not.toContain('active-session')
+    expect(bodyClass(), 'leaving the app removes the focused-session class').not.toContain('focus-session')
   })
 
   it('cancels the pending art warm-up when the app unmounts', async () => {

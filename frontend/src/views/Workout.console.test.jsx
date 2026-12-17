@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { within } from '@testing-library/react'
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { cleanupViewTest, entry, renderWorkout, resetViewTestState } from '../test/view-harness.jsx'
 import { useStore } from '../store/useStore.js'
@@ -44,7 +45,7 @@ describe('the open set', () => {
     click(rows()[0])
     expect(openIndex()).toBe(0)
     expect(rows()[0].textContent).toContain('Logged')
-    click(rows()[0].querySelector('button.n'))
+    click(within(rows()[0]).getByRole('button', { name: 'Set 1 of 2' }))
     expect(openIndex()).toBe(-1)
   })
 

@@ -449,7 +449,7 @@ describe('FinishSummary figures', () => {
   })
 
   it('gives Duration and Volume the full width when a figure would not fit its half, so no figure breaks', async () => {
-    layout(v => (v.textContent.startsWith('31,920') && !v.closest('.finish-kpis.tight') ? 180 : 100))
+    layout(v => (v.textContent.startsWith('31,920') && !isTight() ? 180 : 100))
     await render()
     expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(true)
   })

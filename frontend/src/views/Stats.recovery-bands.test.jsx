@@ -31,6 +31,8 @@ function installWorkout(ageMs) {
 
 afterEach(() => cleanup())
 
+const mapClass = muscle => muscle.getAttribute('class')
+
 describe('Stats recovery map bands', () => {
   it('shows a one-set Fatigue score in the low band instead of scaling it to the whole map', async () => {
     installWorkout(0)
@@ -39,7 +41,7 @@ describe('Stats recovery map bands', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Fatigue' }))
     const chest = await screen.findByRole('button', { name: 'Chest, Ready' })
 
-    expect(chest.getAttribute('class'), 'the visible Fatigue level is conveyed by BodyMap color classes').toContain('l1')
+    expect(mapClass(chest), 'the visible Fatigue level is conveyed by BodyMap color classes').toContain('l1')
   })
 
   it('shows retained strength in the correct fixed band after detraining', async () => {
@@ -49,6 +51,6 @@ describe('Stats recovery map bands', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Strength' }))
     const chest = await screen.findByRole('button', { name: /Chest, \d+%/ })
 
-    expect(chest.getAttribute('class'), 'the visible Strength level is conveyed by BodyMap color classes').toContain('l3')
+    expect(mapClass(chest), 'the visible Strength level is conveyed by BodyMap color classes').toContain('l3')
   })
 })
