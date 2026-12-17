@@ -84,7 +84,7 @@ describe('act results outlive the update', () => {
     expect(useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: sync.workoutId }).ok).toBe(true)
   })
 
-  it('finishing hands back a Workout whose edits never reach the Training log', () => {
+  it('finishing inside a store update hands back a Workout whose edits never reach the Training log', () => {
     useStore.setState({
       S: {
         ...DEF,
