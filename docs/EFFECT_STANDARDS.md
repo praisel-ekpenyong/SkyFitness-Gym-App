@@ -1,5 +1,7 @@
 # Effect standards
 
+Part of the coding standards: the opening of [`CODING_STANDARDS.md`](../CODING_STANDARDS.md) says how to read a rule (**Runs**, **To add**, **Judgement call, no tooth**) and lists the tools.
+
 The detail behind the effect rules in
 [`CODING_STANDARDS.md`](../CODING_STANDARDS.md). Sky does not use the Effect
 library. An effect here is a plain object `{ type, ... }` that describes work
@@ -102,8 +104,8 @@ their roles.
 1. Push it from the command in `active-act.js` (or from the helper that
    command calls, still returned through `act`).
 2. Perform it in `runEffects`, or in the view when the store is not allowed
-   to (the `open-finish` case). Say which, in the runner's comment if it is
-   not the runner.
+   to (the `open-finish` case). A type the view performs is listed in
+   `VIEW_TYPES` in `frontend/src/effect-types.test.js`.
 3. Cover it from `act`: the type is in the list, and any payload the runner
    needs is on the object.
 4. If the runner's behaviour is the question (the hold completes through
@@ -131,8 +133,12 @@ types: the keys of `COMMANDS` in `active-act.js` against its own `COMMAND_TYPES`
 
 **Runs:** `lib/active-workout.test.js` asserts that
 `JSON.parse(JSON.stringify(effects))` deep-equals `effects` for every command,
-which pins "payloads stay small and plain". A
-reviewer, not a tool, checks the other rules here: that a view does not decide
+which pins "payloads stay small and plain".
+
+**Runs:** the "timer controls" tests in `frontend/src/effect-types.test.js`.
+Outside the timer store and the runner, only `Workout.jsx` may name `startRest`.
+
+A reviewer, not a tool, checks the other rules here: that a view does not decide
 the next set, that `lib/` does not catch a refusal into an empty success, and
-that a Manual rest is the only caller of `startRest` outside the runner
+that a `startRest` call in `Workout.jsx` is a Manual rest
 (**judgement call, no tooth**).
