@@ -13,6 +13,8 @@ const subscribeSheets = handler => useUI.subscribe((state, prev) => {
   if (state.sheets !== prev.sheets) handler(state.sheets)
 })
 
+const FOCUSABLE_SELECTOR = 'button:not([disabled]):not([hidden]), [href]:not([hidden]), input:not([disabled]):not([type="hidden"]):not([hidden]), select:not([disabled]):not([hidden]), textarea:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])'
+
 export function createModalsHost() {
   return {
     sheets: {
@@ -54,9 +56,7 @@ function Sheet({ sheet, covered }) {
     previousFocus.current = typeof document !== 'undefined' ? document.activeElement : null
     const container = ref.current || centerRef.current
     if (container && typeof container.querySelectorAll === 'function') {
-      const focusable = container.querySelectorAll(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )
+      const focusable = container.querySelectorAll(FOCUSABLE_SELECTOR)
       if (focusable.length > 0 && typeof focusable[0]?.focus === 'function') {
         if (typeof document !== 'undefined' && !container.contains(document.activeElement)) {
           focusable[0].focus()
@@ -76,9 +76,7 @@ function Sheet({ sheet, covered }) {
     if (e.key !== 'Tab') return
     const container = ref.current || centerRef.current
     if (!container || typeof container.querySelectorAll !== 'function') return
-    const focusable = Array.from(container.querySelectorAll(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    ))
+    const focusable = Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR))
     if (!focusable.length) return
     const first = focusable[0]
     const last = focusable[focusable.length - 1]
