@@ -13,9 +13,20 @@ const workout = (start, weight, count = 8) => ({
   start,
   entries: [{
     id: ID,
-    sets: Array.from({ length: count }, () => ({ done: true, w: weight, r: 8 })),
+    sets: Array.from({ length: count }, () => ({ done: true, weight, r: 8 })),
   }],
 })
+
+const chestAfter = weight => fatigueOf(
+  [workout(BASE - 9 * DAY, 100), workout(BASE - 6 * DAY, 100), workout(BASE - DAY, weight)],
+  BASE,
+  builtIns,
+).chest
+const light = chestAfter(20)
+const heavy = chestAfter(180)
+if (!(light < heavy)) {
+  throw new Error(`fatigue ignores the generated weights: 20 kg gives ${light}, 180 kg gives ${heavy}`)
+}
 
 let seed = 0x5eed1234
 const random = () => {
