@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "paths": { "vitest": ["./node_modules/vitest"] }
+  },
+  "include": ["src/**/*.test.*", "src/**/*.spec.*", "src/test", "scripts/**/*.test.*", "../scripts/**/*.test.*"],
+  "exclude": ["scripts/fixtures"]
+}
