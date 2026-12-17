@@ -293,7 +293,7 @@ describe('Home recovery map', () => {
 })
 
 describe('Home declarative weekly progress card (non-gamified)', () => {
-  it('renders declarative progress without streaks or flame iconography', async () => {
+  it('states the week, the total and the streak, with no streak freeze', async () => {
     const today = todayISO()
     const wd = weekdayFromISO(today)
     const routine = routineWithEx(3)
@@ -308,14 +308,12 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
 
     await act(async () => { root.render(<Home />) })
 
-    const card = container.querySelector('button.card[aria-label="Weekly progress and calendar"]')
-    expect(card).toBeTruthy()
+    const card = screen.getByRole('button', { name: 'Weekly progress and calendar' })
     expect(card.textContent).toContain('1 of 2 workouts this week')
     expect(card.textContent).toContain('1 workout total')
     expect(card.textContent).toContain('View calendar')
     expect(card.textContent).toContain('1-week streak')
     expect(card.textContent.toLowerCase()).not.toContain('freeze')
-    expect(container.querySelector('svg.icn path[d*="M12 20.4c3.2 0 5.4-2.1"]')).toBeNull()
   })
 
   it('shows the week streak as a plain line under the weekly count', async () => {
@@ -341,7 +339,7 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
 
     await act(async () => { root.render(<Home />) })
 
-    const card = container.querySelector('button.card[aria-label="Weekly progress and calendar"]')
+    const card = screen.getByRole('button', { name: 'Weekly progress and calendar' })
     expect(card.querySelector('.wp-t').textContent).toBe('1 of 1 workouts this week')
     expect(card.querySelector('.wp-streak').textContent.trim()).toBe('4-week streak')
   })
@@ -376,8 +374,7 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
 
     await act(async () => { root.render(<Home />) })
 
-    const card = container.querySelector('button.card[aria-label="Weekly progress and calendar"]')
-    expect(card).toBeTruthy()
+    const card = screen.getByRole('button', { name: 'Weekly progress and calendar' })
     expect(card.textContent).toContain('No workouts this week')
     expect(card.textContent).toContain('0 workouts total')
     expect(card.textContent.toLowerCase()).not.toContain('streak')

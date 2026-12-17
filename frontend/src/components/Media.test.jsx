@@ -28,6 +28,8 @@ afterEach(async () => {
 })
 
 describe('Thumb component', () => {
+  const thumbImage = () => within(container).getByRole('presentation')
+
   it('renders an icon when ex has no img', async () => {
     await act(async () => {
       root.render(<Thumb ex={{ id: 'c1', name: 'Custom' }} />)
@@ -40,8 +42,7 @@ describe('Thumb component', () => {
     await act(async () => {
       root.render(<Thumb ex={ex} />)
     })
-    const img = container.querySelector('img.thumb')
-    expect(img).toBeTruthy()
+    const img = thumbImage()
     expect(img.getAttribute('src')).toBe('media/images/0001-2gPfomN.jpg')
 
     await act(async () => {
@@ -56,10 +57,10 @@ describe('Thumb component', () => {
       root.render(<Thumb ex={ex} />)
     })
     await act(async () => {
-      container.querySelector('img.thumb').dispatchEvent(new Event('error'))
+      thumbImage().dispatchEvent(new Event('error'))
     })
     await act(async () => {
-      container.querySelector('img.thumb').dispatchEvent(new Event('error'))
+      thumbImage().dispatchEvent(new Event('error'))
     })
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('.thumb.thumb-x')).toBeTruthy()
@@ -72,7 +73,7 @@ describe('Thumb component', () => {
     await act(async () => {
       root.render(<Thumb ex={ex1} />)
     })
-    const img = container.querySelector('img.thumb')
+    const img = thumbImage()
     await act(async () => {
       img.dispatchEvent(new Event('error'))
     })
@@ -208,7 +209,7 @@ describe('Media component', () => {
     useStore.getState().update(s => { s.gifSize = 'full' })
     const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
     await act(async () => { root.render(<Media ex={ex} minimizable />) })
-    const toggle = container.querySelector('button.giftoggle')
+    const toggle = within(container).getByRole('button', { name: 'Minimize' })
     const key = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
     await act(async () => { toggle.dispatchEvent(key) })
     expect(key.defaultPrevented).toBe(false)

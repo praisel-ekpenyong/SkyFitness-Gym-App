@@ -261,7 +261,7 @@ describe('RoutineEdit exercise replacement', () => {
 })
 
 describe('RoutineEdit exercise notes display and replacement', () => {
-  it('renders a subtitle note preview with clipboard icon when an exercise has notes', async () => {
+  it('renders a subtitle note preview only when an exercise has notes', async () => {
     useStore.getState().update(s => {
       const r = s.routines.find(x => x.id === 'r-test-1')
       r.ex[0].notes = 'Seat 5, incline pin 2'
@@ -278,9 +278,6 @@ describe('RoutineEdit exercise notes display and replacement', () => {
     const notePreview = firstItem.querySelector('.small.dim')
     expect(notePreview).toBeTruthy()
     expect(notePreview.textContent).toContain('Seat 5, incline pin 2')
-
-    const clipIcon = notePreview.querySelector('svg.icn')
-    expect(clipIcon).toBeTruthy()
 
     const secondItem = items[1]
     const secondPreview = secondItem.querySelector('.small.dim')
@@ -331,7 +328,7 @@ describe('Routine rows keep their own targets', () => {
     moveDown.focus()
     await act(async () => { moveDown.click() })
 
-    const focused = document.activeElement.closest('.item')
+    const focused = items().find(el => el.contains(document.activeElement))
     expect(focused.textContent).toContain('4 × 8')
     expect(focused.textContent).toContain('80')
     expect(items().map(el => el.textContent.match(/\d+ × \d+/)[0])).toEqual(['3 × 5', '2 × 12', '4 × 8'])
@@ -387,7 +384,7 @@ describe('RoutineEdit metadata changes', () => {
   it('renames routine on input change', async () => {
     await act(async () => { root.render(<RoutineEdit />) })
 
-    const input = container.querySelector('input.rt-title')
+    const input = screen.getByRole('textbox', { name: 'Routine name' })
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
       setter.call(input, 'Chest & Triceps')

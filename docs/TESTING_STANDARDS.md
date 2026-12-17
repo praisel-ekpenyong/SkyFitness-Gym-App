@@ -237,9 +237,10 @@ boundary. The rule is wider than `lib/` and `store/`: <!-- ratchet: eslint-selec
 
 **Runs:** ESLint `no-restricted-syntax` on `src/**/*.test.jsx` (`noCssQueryInUiTests` in
 `frontend/eslint.config.js`, fixture in `frontend/scripts/eslint-test-rules.test.mjs`)
-fails `querySelector` and `querySelectorAll` with a class, id or class-attribute
-selector (<!-- ratchet: eslint-selector-suppressions.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first. -->159 hits in 24 files<!-- /ratchet -->), and `toHaveClass`, `classList` and `className`
-(<!-- ratchet: eslint-selector-suppressions.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message. -->29 hits in 11 files<!-- /ratchet -->). A tag or a role attribute selector passes. Those hits are baselined in
+fails `querySelector`, `querySelectorAll`, `closest` and `matches` with a class, id or
+class-attribute anywhere in the selector, in a plain or template string (<!-- ratchet: eslint-selector-suppressions.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first. -->159 hits in 24 files<!-- /ratchet -->), and `toHaveClass`, `classList`, `className`
+and `getAttribute('class')` (<!-- ratchet: eslint-selector-suppressions.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message. -->32 hits in 14 files<!-- /ratchet -->). A tag or a role attribute selector passes, and so does a
+selector built outside the call, which a reviewer has to catch. Those hits are baselined in
 `frontend/eslint-selector-suppressions.json` and only shrink; a new test that queries by
 class fails. The fix is the one the section above gives: query by role, label or text,
 adding an `aria-label` or role to the component first.

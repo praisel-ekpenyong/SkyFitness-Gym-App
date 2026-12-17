@@ -40,6 +40,16 @@ describe('test guardrail selectors', { timeout: 30000 }, () => {
       ['a nested class selector', "container.querySelectorAll('li .row')\n"],
       ['an id selector', "document.querySelector('#timer')\n"],
       ['a class attribute selector', "container.querySelector('[class~=done]')\n"],
+      ['a class on a tag', "container.querySelector('img.thumb')\n"],
+      ['an id on a tag', "document.querySelector('div#timer')\n"],
+      ['a class after an attribute', "container.querySelector('[data-exidx=\"0\"].ss-ex')\n"],
+      ['a class beside SVG path data', "container.querySelector('svg.icn path[d*=\"M12 20.4c\"]')\n"],
+      ['a class inside :not()', "container.querySelector('button:not(.done)')\n"],
+      ['a class in a template string', "container.querySelector(`.row-${i}`)\n"],
+      ['a class after a placeholder', "container.querySelector(`${tag}.thumb`)\n"],
+      ['closest by class', "button.closest('.extools')\n"],
+      ['matches by class', "button.matches('.done')\n"],
+      ['the class attribute', "expect(button.getAttribute('class')).toContain('done')\n"],
       ['toHaveClass', "expect(button).toHaveClass('done')\n"],
       ['classList', "expect(button.classList.contains('done')).toBe(true)\n"],
       ['className', "expect(button.className).toContain('done')\n"],
@@ -50,6 +60,10 @@ describe('test guardrail selectors', { timeout: 30000 }, () => {
     it.each([
       ['a role attribute selector', "container.querySelector('[role=\"checkbox\"]')\n"],
       ['a tag selector', "container.querySelector('button')\n"],
+      ['a dot inside an attribute value', "container.querySelector('img[src$=\".jpg\"]')\n"],
+      ['a label in a template string', "container.querySelector(`[aria-label=\"${name}\"]`)\n"],
+      ['closest by role', "button.closest('[role=\"group\"]')\n"],
+      ['another attribute', "button.getAttribute('aria-pressed')\n"],
       ['a lookup by role', "within(container).getByRole('button', { name: 'Add note' })\n"],
     ])('passes %s in a .test.jsx', async (_name, code) => {
       expect(await messages(code, ui)).toHaveLength(0)
