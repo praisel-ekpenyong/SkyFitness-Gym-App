@@ -44,6 +44,7 @@ import { loggedMode } from './set-row.js'
   kind: 'bodyweight',
   source: string | null,
   bodyweight: WeighIn[],
+  skipped: number,
   fileUnit: Unit | '',
   mixedUnits: boolean,
   converted: boolean,
@@ -564,9 +565,10 @@ function parseWorkoutCSV(text, catalogue, { unit = 'kg' } = {}) {
  * @param {Map<string, RawWeighIn>} out
  * @param {Unit} unit
  * @param {string | null} source
+ * @param {number} [skipped]
  * @returns {ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined }}
  */
-function finishBodyweight(out, unit, source) {
+function finishBodyweight(out, unit, source, skipped = 0) {
   const units = new Set([...out.values()].map(item => item.unit).filter(u => u !== ''))
   const mixedUnits = units.size > 1
   const [fileUnit = ''] = mixedUnits ? [] : units
@@ -575,7 +577,7 @@ function finishBodyweight(out, unit, source) {
   })).filter(weighIn => weighIn.weight > 0)
   if (!bodyweight.length) return { error: 'unrecognised' }
   return {
-    kind: 'bodyweight', source, bodyweight,
+    kind: 'bodyweight', source, bodyweight, skipped: skipped + out.size - bodyweight.length,
     fileUnit, mixedUnits, converted: mixedUnits || (!!fileUnit && fileUnit !== unit),
     from: bodyweight[0].date, to: bodyweight[bodyweight.length - 1].date,
   }
@@ -706,16 +708,17 @@ function parseBodyweight(text, { unit = 'kg' } = {}) {
   const map = mapHeader(rows[0])
   const dCol = map.date ?? map.startTime
   if ((map.weightKg ?? map.weightLb ?? map.weight) === undefined || dCol === undefined) return { error: 'unrecognised' }
+  let skipped = 0
   for (let i = 1; i < rows.length; i++) {
     const when = parseWhen(String(rows[i][dCol] ?? ''))
     const { w, unit: rowUnit } = weightOf(rows[i], map)
-    if (!when || !(w > 0)) continue
+    if (!when || !(w > 0)) { skipped++; continue }
     const t = when.t != null
       ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
       : parseDay(when.d).getTime()
     out.set(when.d, { w, t, unit: rowUnit })
   }
-  return finishBodyweight(out, unit, null)
+  return finishBodyweight(out, unit, null, skipped)
 }
 
 /**
