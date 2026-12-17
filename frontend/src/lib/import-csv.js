@@ -6,7 +6,7 @@ import { customExRecord } from './custom-ex-record.js'
 import { EFFORT } from './effort-scales.js'
 import { isoOf, parseDay } from './dates.js'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.js'
-import { normalizeWeight, round1 } from './units.js'
+import { entryUnit, normalizeWeight, profileUnit, round1 } from './units.js'
 import { sortWorkouts } from './profile/index.js'
 import { cleanNote } from './target-config.js'
 import { loggedMode } from './set-row.js'
@@ -731,25 +731,39 @@ export function parseImport(text, catalogue, opts) {
 
 
 
+const LOAD_KEYS = new Set(['unit', 'weight'])
+
 /**
  * @param {unknown} value
  * @param {boolean} [workout]
  * @returns {unknown}
  */
-const normalizedImportValue = (value, workout = false) => {
-  if (Array.isArray(value)) return value.map(item => normalizedImportValue(item))
+const withoutLoads = (value, workout = false) => {
+  if (Array.isArray(value)) return value.map(item => withoutLoads(item))
   if (!value || typeof value !== 'object') return value
   const record = /** @type {Record<string, unknown>} */ (value)
   return Object.fromEntries(Object.keys(record).toSorted()
-    .filter(key => !(workout && key === 'id'))
-    .map(key => [key, normalizedImportValue(record[key])]))
+    .filter(key => !LOAD_KEYS.has(key) && !(workout && key === 'id'))
+    .map(key => [key, withoutLoads(record[key])]))
 }
+
+/** @typedef {{ weight: number, unit: Unit }} Load */
 
 /**
  * @param {Workout} workout
- * @returns {string}
+ * @param {Unit} fallback
+ * @returns {Load[]}
  */
-const workoutImportKey = workout => JSON.stringify(normalizedImportValue(workout, true))
+const loadsOf = (workout, fallback) => (workout.entries || []).flatMap(entry => (entry.sets || [])
+  .map(set => ({ weight: set.weight ?? 0, unit: set.unit ?? entryUnit(entry, workout, fallback) })))
+
+/**
+ * @param {Load} a
+ * @param {Load} b
+ * @returns {boolean}
+ */
+const sameLoad = (a, b) => normalizeWeight(a.weight, a.unit, b.unit) === b.weight
+  || normalizeWeight(b.weight, b.unit, a.unit) === a.weight
 
 /**
  * @param {Profile} state
@@ -757,15 +771,22 @@ const workoutImportKey = workout => JSON.stringify(normalizedImportValue(workout
  * @returns {Workout[]}
  */
 const freshWorkouts = (state, parsed) => {
-  const have = new Set((state.workouts || []).map(workoutImportKey))
-  const fresh = []
-  for (const workout of parsed.workouts) {
-    const key = workoutImportKey(workout)
-    if (have.has(key)) continue
-    have.add(key)
-    fresh.push(workout)
+  const unit = profileUnit(state)
+  const namesNoUnit = !parsed.fileUnit && !parsed.mixedUnits
+  /** @type {Map<string, Load[][]>} */
+  const have = new Map()
+  /** @type {(workout: Workout) => boolean} */
+  const addIfNew = workout => {
+    const key = JSON.stringify(withoutLoads(workout, true))
+    const loads = loadsOf(workout, unit)
+    const seen = have.get(key) ?? []
+    const known = seen.some(other => other.every((load, i) => sameLoad(load, loads[i])
+      || (namesNoUnit && load.weight === loads[i].weight)))
+    if (!known) have.set(key, [...seen, loads])
+    return !known
   }
-  return fresh
+  for (const workout of state.workouts || []) addIfNew(workout)
+  return parsed.workouts.filter(addIfNew)
 }
 
 /**
