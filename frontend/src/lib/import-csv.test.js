@@ -519,6 +519,27 @@ describe('CSV import rejects a calendar date that does not exist', () => {
 })
 
 
+describe('an import keeps what it counted after a reload', () => {
+  const reloaded = (/** @type {string} */ text) => {
+    const S = admit({ unit: 'kg', workouts: [], customEx: [], bodyweight: [] })
+    const parsed = /** @type {import('./import-csv.js').ParsedWorkoutsImport | import('./import-csv.js').ParsedBodyweightImport} */ (parseImport(text, builtIns, { unit: 'kg' }))
+    const { added } = mergeImport(S, parsed)
+    return { added, S: admit(JSON.parse(JSON.stringify(S))) }
+  }
+
+  it('counts only the weigh-ins that stay', () => {
+    const { added, S } = reloaded('Date,Weight\n2026-08-08,80\n2026-08-09,-80\n2026-08-10,0')
+    expect(added).toBe(1)
+    expect(S.bodyweight).toMatchObject([{ date: '2026-08-08', weight: 80 }])
+  })
+
+  it('holds no Set from a row with a negative weight and reps', () => {
+    const { added, S } = reloaded('Date,Exercise,Weight,Reps\n2026-08-08,Bench Press,80,5\n2026-08-09,Bench Press,-60,-5')
+    expect(added).toBe(1)
+    expect(S.workouts).toMatchObject([{ date: '2026-08-08', entries: [{ sets: [{ weight: 80, r: 5 }] }] }])
+  })
+})
+
 describe('CSV import effort ratings', () => {
   const imported = (column, value) => parseWorkoutCSV(
     `Date,Exercise,Weight,Reps,${column}\n2026-08-08,Bench Press,80,5,${value}`, builtIns).workouts[0].entries[0].sets[0]
