@@ -82,6 +82,14 @@ describe('Modals focus', () => {
     expect(document.activeElement).toBe(screen.getByRole('alertdialog'))
   })
 
+  it('skips hidden inputs when picking the first control', async () => {
+    await setSheets([sheet('a', { render: () => h('div', null,
+      h('input', { type: 'file', hidden: true, 'aria-label': 'File' }),
+      h('button', null, 'First'),
+      h('input', { type: 'hidden', 'aria-label': 'Token' })) })])
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'First' }))
+  })
+
   it('skips disabled controls when picking the first one', async () => {
     await setSheets([sheet('a', { render: () => h('div', null, h('button', { disabled: true }, 'Off'), h('button', null, 'On')) })])
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'On' }))
@@ -118,6 +126,20 @@ describe('Modals Tab trap', () => {
     expect(tab(btn('First')).defaultPrevented).toBe(false)
     btn('Last').focus()
     expect(tab(btn('Last'), true).defaultPrevented).toBe(false)
+  })
+
+  it('does not count hidden inputs as the first or last control', async () => {
+    await setSheets([sheet('b', { render: () => h('div', null,
+      h('input', { type: 'file', hidden: true, 'aria-label': 'File' }),
+      h('button', null, 'First'),
+      h('button', null, 'Last'),
+      h('input', { type: 'hidden', 'aria-label': 'Token' })) })])
+    btn('Last').focus()
+    expect(tab(btn('Last')).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(btn('First'))
+    btn('First').focus()
+    expect(tab(btn('First'), true).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(btn('Last'))
   })
 
   it('pulls focus back in when it has escaped the dialog', () => {
