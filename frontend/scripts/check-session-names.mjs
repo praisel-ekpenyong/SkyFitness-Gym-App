@@ -2,10 +2,11 @@ import { parseSync } from '@babel/core'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parserPlugins } from './parser-plugins.mjs'
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const SOURCE_EXT = /\.(?:[cm]?js|jsx)$/
-const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?js|jsx)$/
+const SOURCE_EXT = /\.(?:[cm]?[jt]s|[jt]sx)$/
+const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'fixtures', 'test'])
 const AST_META_KEYS = new Set(['loc', 'start', 'end', 'extra'])
 const IDENTIFIER_TYPES = new Set(['Identifier', 'JSXIdentifier', 'PrivateName'])
@@ -59,7 +60,7 @@ function countFile(file) {
   const program = parseSync(readFileSync(file, 'utf8'), {
     filename: file,
     sourceType: 'module',
-    parserOpts: { plugins: ['jsx'] },
+    parserOpts: { plugins: parserPlugins(file) },
   }).program
   let total = 0
   const step = node => {

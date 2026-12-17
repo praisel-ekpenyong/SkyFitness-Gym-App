@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sourceFiles } from '../../test/source-files.js'
 import { DEF, normalizeState, freshProfile } from './index.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-
-function profileSources() {
-  return readdirSync(HERE)
-    .filter(name => /\.js$/.test(name) && !/\.test\.js$/.test(name))
-    .map(name => join(HERE, name))
-    .filter(p => statSync(p).isFile())
-}
 
 describe('lib/profile is a seam with no DOM and no store', () => {
   it('loads and normalizes a Profile in a node environment', () => {
@@ -21,7 +15,7 @@ describe('lib/profile is a seam with no DOM and no store', () => {
   })
 
   it('imports no store module', () => {
-    const hits = profileSources()
+    const hits = sourceFiles(HERE)
       .filter(p => /from\s+['"][^'"]*store\//.test(readFileSync(p, 'utf8')))
       .map(p => relative(HERE, p))
     expect(hits).toEqual([])

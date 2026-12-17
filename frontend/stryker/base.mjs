@@ -17,11 +17,11 @@ const SCANNERS = new Set([
 const testFiles = (pattern) =>
   globSync(pattern).map((f) => f.replaceAll('\\', '/')).filter((f) => !SCANNERS.has(f)).toSorted()
 
-export const ALL_TESTS = () => testFiles('src/**/*.test.{js,jsx}')
-export const LIB_TESTS = () => testFiles('src/lib/**/*.test.js')
+export const ALL_TESTS = () => testFiles('src/**/*.test.{js,jsx,ts,tsx}')
+export const LIB_TESTS = () => testFiles('src/lib/**/*.test.{js,ts}')
 
 export const NEVER_MUTATE = [
-  '!src/**/*.test.{js,jsx}',
+  '!src/**/*.test.{js,jsx,ts,tsx}',
   '!src/lib/exercises-data.js',
   '!src/lib/body-paths.js',
   '!src/test/**',

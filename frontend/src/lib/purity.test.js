@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sourceFiles } from '../test/source-files.js'
 
 const LIB = dirname(fileURLToPath(import.meta.url))
 const SRC = resolve(LIB, '..')
@@ -23,14 +24,6 @@ function allowlistProblems(allowlist) {
 
 const SPECIFIER = /\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm
 const GLOBAL_USE = new RegExp(`(?<![\\w$.])(${BANNED_GLOBALS.join('|')})(?![\\w$])`, 'g')
-
-function sourceFiles(dir) {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name)
-    if (statSync(path).isDirectory()) return sourceFiles(path)
-    return /\.jsx?$/.test(name) && !/\.(test|spec)\./.test(name) ? [path] : []
-  })
-}
 
 function specifiers(text) {
   return [...text.matchAll(SPECIFIER)].map(m => m[1] || m[2] || m[3])

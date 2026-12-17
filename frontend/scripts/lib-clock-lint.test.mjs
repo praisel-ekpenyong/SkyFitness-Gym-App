@@ -18,6 +18,11 @@ describe('lib/ clock selector', { timeout: 60000 }, () => {
     expect(hits[0].message).toMatch(/clock as an argument/)
   })
 
+  it('rejects it in a TypeScript file too', async () => {
+    expect(await lint('export const now = (): Date => new Date()\n', 'src/lib/sample.ts')).toHaveLength(1)
+    expect(await lint('export const now = (): Date => new Date()\n', 'src/lib/sample.test.ts')).toEqual([])
+  })
+
   it('allows a Date built from an argument or from parts', async () => {
     expect(await lint('export const at = ms => new Date(ms)\nexport const u = new Date(2020, 0, 1)\n')).toEqual([])
   })

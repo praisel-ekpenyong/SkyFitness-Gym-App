@@ -1,5 +1,6 @@
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
+import tsParser from '@typescript-eslint/parser'
 import { matchesGlob, relative, sep } from 'node:path'
 import sky from './eslint-rules/no-comments.mjs'
 
@@ -159,8 +160,8 @@ const noCssQueryInUiTests = [
 ]
 
 const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**']
-const SOURCE = '**/*.{js,jsx,mjs}'
-const SRC = 'src/**/*.{js,jsx,mjs}'
+const SOURCE = '**/*.{js,jsx,mjs,ts,tsx}'
+const SRC = 'src/**/*.{js,jsx,mjs,ts,tsx}'
 
 const restrictedSyntax = [
   { selectors: [noCommonJsShim] },
@@ -175,7 +176,7 @@ const restrictedSyntax = [
   { selectors: GIT_CWD_SYNTAX, files: TESTS },
   { selectors: LB_SYNTAX, exempt: ['src/lib/units.js', 'src/lib/units.test.js'] },
   { selectors: WEEKDAY_SYNTAX, exempt: ['src/lib/dates.js', 'src/lib/dates.test.js'] },
-  { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.js'], exempt: ['src/lib/format.js', 'src/lib/dates.js', ...TESTS] },
+  { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.{js,ts}'], exempt: ['src/lib/format.js', 'src/lib/dates.js', ...TESTS] },
   { selectors: [noModulo60], files: [SRC], exempt: ['src/lib/format.js', 'src/lib/dates.js'] },
   { selectors: [noKgFallback], files: [SRC], exempt: ['src/lib/units.js'] },
   { selectors: [importMetaEnv], files: [SRC], exempt: ['src/lib/env.js', ...TESTS, 'src/store/useStore.js', 'src/components/Modals.jsx'] },
@@ -183,7 +184,7 @@ const restrictedSyntax = [
   { selectors: [importMetaEnvExcept('DEV')], files: ['src/components/Modals.jsx'] },
   { selectors: [processEnv], files: [SRC], exempt: ['src/lib/env.js', ...TESTS] },
   { selectors: [noOwnModuleMock, noTestSnapshots, noActiveInternalImports], files: TESTS },
-  { selectors: noCssQueryInUiTests, files: ['src/**/*.test.jsx'] },
+  { selectors: noCssQueryInUiTests, files: ['src/**/*.test.{jsx,tsx}'] },
 ]
 
 function selectorsWhere(matches) {
@@ -243,6 +244,7 @@ export default [
       'react-hooks/memo-dependencies': 'error',
     },
   },
+  { files: ['**/*.{ts,tsx}'], languageOptions: { parser: tsParser } },
   {
     files: TESTS,
     rules: {
