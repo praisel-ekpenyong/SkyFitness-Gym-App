@@ -111,10 +111,10 @@ describe('accessibility rendered-role seam', () => {
       await act(async () => { await new Promise(r => setTimeout(r, 25)) })
     }
     const level = el => el.getAttribute('class').match(/\bl(\d)\b/)[1]
-    expect(level(head('Side delts'))).toBe('4')
-    expect(level(head('Front delts'))).toBe('0')
-    expect(level(head('Rear delts'))).not.toBe('4')
-    expect(level(head('Rear delts'))).not.toBe('0')
+    expect(level(head('Side delts')), 'the trained level is shown only by the BodyMap color class').toBe('4')
+    expect(level(head('Front delts')), 'the trained level is shown only by the BodyMap color class').toBe('0')
+    expect(level(head('Rear delts')), 'the trained level is shown only by the BodyMap color class').not.toBe('4')
+    expect(level(head('Rear delts')), 'the trained level is shown only by the BodyMap color class').not.toBe('0')
     for (const [name, slug] of [['Front delts', 'front-delts'], ['Side delts', 'side-delts'], ['Rear delts', 'rear-delts']]) {
       await act(async () => { head(name).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
       expect(onMuscle).toHaveBeenLastCalledWith(slug)
