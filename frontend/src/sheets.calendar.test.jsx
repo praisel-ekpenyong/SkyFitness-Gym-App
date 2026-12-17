@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { Calendar } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
@@ -39,7 +40,7 @@ const render = async (start, workouts = HISTORY, extra = {}) => {
   useStore.getState().update(s => { s.workouts = workouts; Object.assign(s, extra) })
   await act(async () => { root.render(<Calendar start={start} close={() => {}} />) })
 }
-const marks = () => [...container.querySelectorAll('button.cal-mark')]
+const marks = () => within(container).getAllByRole('button', { name: /^Week of / })
 const mark = label => marks().find(b => b.getAttribute('aria-label') === label)
 const explanation = () => container.querySelector('.cal-explain')?.textContent ?? ''
 const header = () => container.querySelector('.cal-streak')?.textContent ?? ''
@@ -109,15 +110,10 @@ describe('Calendar week marks', () => {
     const nav = label => act(async () => { container.querySelector(`button[aria-label="${label}"]`).click() })
     await nav('Previous month')
     expect(explanation()).toBe('')
-    expect(container.querySelector('button.cal-mark[aria-pressed="true"]')).toBeNull()
+    expect(within(container).queryByRole('button', { name: /^Week of /, pressed: true })).toBeNull()
     await nav('Next month')
     expect(explanation()).toBe('')
     expect(mark('Week of 15 Jun: counted').getAttribute('aria-pressed')).toBe('false')
-  })
-
-  it('marks are buttons with an accessible name', async () => {
-    await render('2026-06-01')
-    expect(marks().every(b => b.tagName === 'BUTTON' && b.getAttribute('aria-label'))).toBe(true)
   })
 })
 

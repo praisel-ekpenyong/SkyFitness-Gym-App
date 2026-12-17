@@ -64,6 +64,11 @@
       "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 6
     }
   },
+  "src/views/Stats.recovery-bands.test.jsx": {
+    "no-restricted-syntax": {
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+    }
+  },
   "src/views/Stats.recovery.test.jsx": {
     "no-restricted-syntax": {
       "Do not vi.mock our own modules; mock only the boundary (platform/, localStorage, Capacitor).": 7,
@@ -90,7 +95,8 @@
   },
   "src/App.boot.test.jsx": {
     "no-restricted-syntax": {
-      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
     }
   },
   "src/components/Barbell.test.jsx": {
@@ -122,7 +128,8 @@
   },
   "src/components/accessibility.test.jsx": {
     "no-restricted-syntax": {
-      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
     }
   },
   "src/sheets.calendar.test.jsx": {

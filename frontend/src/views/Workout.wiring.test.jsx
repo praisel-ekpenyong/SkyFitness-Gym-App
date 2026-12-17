@@ -181,7 +181,7 @@ describe('set ladder tools', () => {
     expect(second.getAttribute('aria-expanded')).toBe('false')
     click(screen().getByRole('textbox', { name: 'Set 2 Weight (kg)' }))
     expect(second.getAttribute('aria-expanded')).toBe('false')
-    click(second.closest('.setrow'))
+    click(screen().getAllByText('kg')[1])
     expect(second.getAttribute('aria-expanded')).toBe('true')
   })
 })
