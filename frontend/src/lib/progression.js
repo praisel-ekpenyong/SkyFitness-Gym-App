@@ -318,15 +318,25 @@ function timePrescription({ policy, cfg, inc, readings, last, deloadAt }) {
 }
 
 /**
+ * @param {WorkoutReading} last
+ * @param {Partial<Target>} cfg
+ * @returns {{ workingSets: number, carrySets: { sets?: number } }}
+ */
+function loadlessSets(last, cfg) {
+  const recordSets = positive(last.prescriptionRecord?.sets)
+  const baseSets = cfg.sets == null ? null : Math.max(1, cfg.sets)
+  const workingSets = Math.max(1, recordSets ?? baseSets ?? last.count ?? 1)
+  const carrySets = recordSets != null ? { sets: workingSets } : {}
+  return { workingSets, carrySets }
+}
+
+/**
  * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, last: WorkoutReading }} args
  * @returns {Judgement}
  */
 function loadlessPrescription({ policy, cfg, last }) {
   const prescribed = prescribedReps(last, cfg)
-  const recordSets = positive(last.prescriptionRecord?.sets)
-  const baseSets = cfg.sets == null ? null : Math.max(1, cfg.sets)
-  const workingSets = Math.max(1, recordSets ?? baseSets ?? last.count ?? 1)
-  const carrySets = recordSets != null ? { sets: workingSets } : {}
+  const { workingSets, carrySets } = loadlessSets(last, cfg)
   const hit = prescribed > 0 && last.allPlannedLogged && last.weakest >= prescribed
   if (!hit) return judgement({ policy, kind: 'hold', weight: 0, reps: Math.max(1, prescribed), ...carrySets, why: ['Bodyweight — same target again until every set is clean.'] })
   const goal = Math.max(prescribed, last.weakest || 0)
@@ -367,6 +377,30 @@ function bouncedBack(readings, start, load, bottom) {
 }
 
 /**
+ * @param {{ policy: ProgressionPolicy, drop: boolean, noProgress: number, w: number, inc: number, unit: Unit, bottom: number, top: number, last: WorkoutReading }} args
+ * @returns {Judgement}
+ */
+function doubleReduced({ policy, drop, noProgress, w, inc, unit, bottom, top, last }) {
+  const next = drop ? round1(w - inc) : deloadTo(w, inc)
+  const at = lowerTo(w, next, inc)
+  const first = last.reps?.[0] || 0
+  if (at == null) {
+    const why = drop
+      ? [first === 1
+          ? 'First set {0} rep, below the {1}–{2} range. Already at the lightest load — same weight again.'
+          : 'First set {0} reps, below the {1}–{2} range. Already at the lightest load — same weight again.',
+        first, bottom, top]
+      : ['No progress in {0} Workouts. Already at the lightest load — build reps.', noProgress]
+    return judgement({ policy, kind: 'hold', weight: w, reps: bottom, why })
+  }
+  if (!drop) {
+    return judgement({ policy, kind: 'deload', weight: at, reps: bottom, why: ['No progress in {0} Workouts — deload to {1} {2}, back to {3} reps.', noProgress, at, unit, bottom] })
+  }
+  const by = at > next ? round2(w - at) : inc
+  return judgement({ policy, kind: 'down', weight: at, reps: bottom, by, why: ['First set {0} reps, below the {1}–{2} range. {3} {4} less, back to {1} reps.', first, bottom, top, by, unit] })
+}
+
+/**
  * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, unit: Unit, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }} args
  * @returns {Judgement}
  */
@@ -396,23 +430,7 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
     return judgement({ policy, kind: 'hold', weight: w, reps: aim, why: ['Same weight — aim for {0} reps this time.', aim] }, { progress })
   }
 
-  const next = drop ? round1(w - inc) : deloadTo(w, inc)
-  const at = lowerTo(w, next, inc)
-  const first = last.reps?.[0] || 0
-  if (at == null) {
-    const why = drop
-      ? [first === 1
-          ? 'First set {0} rep, below the {1}–{2} range. Already at the lightest load — same weight again.'
-          : 'First set {0} reps, below the {1}–{2} range. Already at the lightest load — same weight again.',
-        first, bottom, top]
-      : ['No progress in {0} Workouts. Already at the lightest load — build reps.', noProgress]
-    return judgement({ policy, kind: 'hold', weight: w, reps: bottom, why })
-  }
-  if (!drop) {
-    return judgement({ policy, kind: 'deload', weight: at, reps: bottom, why: ['No progress in {0} Workouts — deload to {1} {2}, back to {3} reps.', noProgress, at, unit, bottom] })
-  }
-  const by = at > next ? round2(w - at) : inc
-  return judgement({ policy, kind: 'down', weight: at, reps: bottom, by, why: ['First set {0} reps, below the {1}–{2} range. {3} {4} less, back to {1} reps.', first, bottom, top, by, unit] })
+  return doubleReduced({ policy, drop, noProgress, w, inc, unit, bottom, top, last })
 }
 
 /**

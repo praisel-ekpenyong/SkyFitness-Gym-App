@@ -1,40 +1,26 @@
 import { create } from 'zustand'
 import { uid } from '../lib/format.js'
 import { playTimerComplete, playTimerWarning, vibrate } from '../platform/sound.js'
+import { maybeRestNotification, requestRestNotificationPermission } from '../platform/rest-notifications.js'
 import { t } from '../lib/i18n.js'
 
+/** @typedef {{ left: number, total: number, endsAt: number, label?: string }} Countdown */
 
-const notificationsSupported = () => typeof window !== 'undefined' && 'Notification' in window
-let requestRestNotificationPermissionP = null
-
-const requestRestNotificationPermission = async () => {
-  if (!notificationsSupported()) return false
-  if (Notification.permission === 'granted') return true
-  if (Notification.permission === 'denied') return false
-  if (!requestRestNotificationPermissionP) {
-    requestRestNotificationPermissionP = Notification.requestPermission()
-      .then(perm => perm === 'granted')
-      .catch(() => false)
-      .finally(() => {
-        requestRestNotificationPermissionP = null
-      })
-  }
-  return requestRestNotificationPermissionP
-}
-
-const maybeRestNotification = async () => {
-  if (!notificationsSupported()) return
-  if (!document.hidden && document.visibilityState !== 'hidden') return
-  if (Notification.permission !== 'granted' && !(await requestRestNotificationPermission())) return
-  try {
-    const reg = await navigator.serviceWorker?.getRegistration?.()
-    if (reg?.showNotification) {
-      reg.showNotification(t('Rest over — next set!'), { body: t('Rest over — next set!') })
-      return
-    }
-    new Notification(t('Rest over — next set!'), { body: t('Rest over — next set!') })
-  } catch {
-  }
+/**
+ * @param {() => Countdown | null} read
+ * @param {(next: Countdown) => void} write
+ * @param {() => boolean} soundOn
+ * @param {(snd: boolean, current: Countdown) => void} complete
+ */
+const countdownTick = (read, write, soundOn, complete) => () => {
+  const current = read()
+  if (!current) return
+  const left = Math.max(0, Math.round((current.endsAt - Date.now()) / 1000))
+  if (left === current.left) return
+  const snd = soundOn()
+  if (left <= 0) { complete(snd, current); return }
+  if (left <= 3) playTimerWarning(snd)
+  write({ ...current, left })
 }
 
 const mustRead = soundOn => {
@@ -79,18 +65,9 @@ export const useUI = create((set, get) => ({
     const endsAt = Date.now() + sec * 1000
     set({ timer: { left: sec, total: sec, endsAt } })
     requestRestNotificationPermission()
-    timerTick = () => {
-      const tm = get().timer
-      if (!tm) return
-      const left = Math.max(0, Math.round((tm.endsAt - Date.now()) / 1000))
-      if (left === tm.left) return
-      const snd = soundOn()
-      if (left <= 0) {
-        playTimerComplete(snd); maybeRestNotification(); get().toast(t('Rest over — next set!')); get().stopRest(); return
-      }
-      if (left <= 3) playTimerWarning(snd)
-      set({ timer: { ...tm, left } })
-    }
+    timerTick = countdownTick(() => get().timer, timer => set({ timer }), soundOn, snd => {
+      playTimerComplete(snd); maybeRestNotification(); get().toast(t('Rest over — next set!')); get().stopRest()
+    })
     timerInt = setInterval(timerTick, 1000)
     document.addEventListener('visibilitychange', timerTick)
   },
@@ -116,22 +93,12 @@ export const useUI = create((set, get) => ({
     const endsAt = Date.now() + total * 1000
     workDone = onDone
     set({ work: { left: total, total, endsAt, label } })
-    workTick = () => {
-      const wk = get().work
-      if (!wk) return
-      const left = Math.max(0, Math.round((wk.endsAt - Date.now()) / 1000))
-      if (left === wk.left) return
-      const snd = soundOn()
-      if (left <= 0) {
-        playTimerComplete(snd)
-        const done = workDone
-        get().stopWork()
-        if (done) done(wk.total)
-        return
-      }
-      if (left <= 3) playTimerWarning(snd)
-      set({ work: { ...wk, left } })
-    }
+    workTick = countdownTick(() => get().work, work => set({ work }), soundOn, (snd, wk) => {
+      playTimerComplete(snd)
+      const done = workDone
+      get().stopWork()
+      if (done) done(wk.total)
+    })
     workInt = setInterval(workTick, 1000)
     document.addEventListener('visibilitychange', workTick)
   },

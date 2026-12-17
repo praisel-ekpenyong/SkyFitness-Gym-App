@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -23,5 +25,17 @@ describe('ts-comment check', () => {
     expect(r.stderr).toContain('bad.js:1')
     expect(r.stderr).toContain('bad.js:3')
     expect(r.stderr).toContain('bad.js:6')
+  })
+
+  it.each(['a.test.js', 'tool.mjs'])('fails %s, since tests and scripts are type-checked too', name => {
+    const root = mkdtempSync(join(tmpdir(), 'ts-comments-'))
+    try {
+      writeFileSync(join(root, name), ['//', '@ts-nocheck'].join(' ') + '\n')
+      const r = run(root)
+      expect(r.status).toBe(1)
+      expect(r.stderr).toContain(`${name}:1`)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

@@ -24,3 +24,13 @@ Sky is JavaScript: `frontend/` has no `.ts` file and no `tsconfig`. The target i
 ## Amendment 2026-11-26: `@ts-*` directives are banned in checked files
 
 `typescript/ban-ts-comment` in `.oxlintrc.json` does not flag `@ts-ignore` or `@ts-nocheck` in `.js` files, so a clean file could silently opt out of `checkJs`. `frontend/scripts/check-ts-comments.mjs` (in `npm run typecheck`, so it runs in the pre-commit hook and CI) fails those two directives in a `.js`/`.jsx` file. `@ts-expect-error` stays legal: tsc itself rejects an unused one. The script skips `*.test.*` files and directories named `fixtures`, matching the files `tsconfig.json` leaves out. Fixture: `frontend/scripts/check-ts-comments.test.mjs`.
+
+## Amendment 2026-12-17: scripts and tests are checked too
+
+The CI fatigue probe logged each set's load as `w` while the app reads `weight`, so it tested zero loads and still passed. Nothing type-checked `scripts/` or tests. `check-tsc-baseline.mjs` now runs three configs side by side into the same `tsc-baseline.json`, and counts each file under one of them:
+
+- `tsconfig.json`: app code, strict, unchanged. Stryker needs it free of `extends` and `references`.
+- `tsconfig.scripts.json`: scripts, Stryker configs, ESLint rules and root config files, strict.
+- `tsconfig.tests.json`: tests and `src/test/`, with `noImplicitAny` and `strictNullChecks` off. A test runs, so a null fails by itself; a wrong field name may not. This leaves 3028 recorded errors instead of 8908.
+
+Checking alone does not flag a wrong key in an untyped fixture. Give a fixture builder a `@returns` or `@type` from `lib/types.js`, as the probe's `set` does. `check-ts-comments.mjs` now covers tests and `.mjs` files, so they cannot opt out. `@types/node` becomes a declared dev dependency.

@@ -3,8 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const SOURCE = /\.(?:js|jsx)$/
-const TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/
+const SOURCE = /\.(?:js|jsx|mjs)$/
 const DIRECTIVE = /^\s*(?:(?:\/\/|\/\*+|\*+)\s*)?@ts-(?:ignore|nocheck)\b/
 const SKIP = new Set(['node_modules', '.git', 'dist', 'android', 'ios', 'public', 'coverage', 'fixtures'])
 
@@ -18,7 +17,7 @@ function sourceFiles(root, dir = root) {
     if (SKIP.has(entry.name)) return []
     const full = join(dir, entry.name)
     if (entry.isDirectory()) return sourceFiles(root, full)
-    return SOURCE.test(entry.name) && !TEST.test(entry.name) ? [relative(root, full)] : []
+    return SOURCE.test(entry.name) ? [relative(root, full)] : []
   })
 }
 

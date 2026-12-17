@@ -79,14 +79,56 @@ const CLOCK_SYNTAX = [{
 }]
 const DIRECT_PROTECTED_WRITE = [
   {
-    selector: "AssignmentExpression[left.type='MemberExpression'][left.property.name=/^(active|routines)$/]",
-    message: 'Only lib/ and store/ assign .active or .routines; call a named store entry point instead.',
+    selector: "AssignmentExpression[left.type='MemberExpression'][left.property.name=/^(active|routines|workouts)$/]",
+    message: 'Only lib/ and store/ assign .active, .routines or .workouts; call a named store entry point instead.',
   },
   {
-    selector: "AssignmentExpression[left.type='MemberExpression'][left.computed=true][left.property.value=/^(active|routines)$/]",
-    message: 'Only lib/ and store/ assign .active or .routines; call a named store entry point instead.',
+    selector: "AssignmentExpression[left.type='MemberExpression'][left.computed=true][left.property.value=/^(active|routines|workouts)$/]",
+    message: 'Only lib/ and store/ assign .active, .routines or .workouts; call a named store entry point instead.',
+  },
+  {
+    selector: "CallExpression[callee.property.name=/^(push|pop|shift|unshift|splice)$/][callee.object.type='MemberExpression'][callee.object.property.name=/^(routines|workouts)$/]",
+    message: 'Only lib/ and store/ change .routines or .workouts; call a named store entry point instead.',
   },
 ]
+const LOG_WRITER_MESSAGE = 'Finish or import a Workout through lib/active-finish.js or lib/import-csv.js. A new writer must keep each custom exercise\'s muscleSnapshot; then list the file in LOG_WRITERS.'
+const LOG_WRITERS = [
+  'src/lib/active-finish.js',
+  'src/lib/import-csv.js',
+  'src/lib/profile/admit.js',
+  'src/lib/profile/normalize.js',
+  'src/lib/profile/upgrades.js',
+  'src/lib/profile/workouts.js',
+]
+const LOG_WRITE = [
+  { selector: "AssignmentExpression[left.type='MemberExpression'][left.property.name='workouts']", message: LOG_WRITER_MESSAGE },
+  { selector: "AssignmentExpression[left.type='MemberExpression'][left.computed=true][left.property.value='workouts']", message: LOG_WRITER_MESSAGE },
+  {
+    selector: "CallExpression[callee.property.name=/^(push|pop|shift|unshift|splice)$/][callee.object.type='MemberExpression'][callee.object.property.name='workouts']",
+    message: LOG_WRITER_MESSAGE,
+  },
+]
+const LOCKED_SHEET_MESSAGE = 'A sheet closes by drag, backdrop and Escape: do not lock it. If it must hold the lifter, list its file in LOCKED_SHEETS.'
+const LOCKED_SHEETS = ['src/sheets/bodyweight.jsx', 'src/sheets/import.jsx', 'src/sheets/session.jsx']
+const LOCKED_SHEET = [
+  {
+    selector: "CallExpression:matches([callee.name='openSheet'], [callee.property.name='openSheet']) > ObjectExpression > Property[key.name='locked']:not([value.value=false])",
+    message: LOCKED_SHEET_MESSAGE,
+  },
+  { selector: "CallExpression[callee.property.name='lock']", message: LOCKED_SHEET_MESSAGE },
+]
+const EPLEY_SYNTAX = [{
+  selector: "BinaryExpression[operator='/'][right.value=30]",
+  message: 'Estimate a 1RM with estimate1RM or cappedEpley1RM from lib/onerm.js; do not rewrite Epley.',
+}]
+const COPY_SYNTAX = [{
+  selector: "CallExpression[callee.name='t'] > Literal.arguments:first-child[value=/&|\\.\\.\\./]",
+  message: 'Lifter-facing copy says "and", never "&", and uses "…", never "...".',
+}]
+const GIT_CWD_SYNTAX = [{
+  selector: "CallExpression[callee.name=/^(exec|execFile|spawn)(Sync)?$/][arguments.0.value=/^git\\b/]:not(:has(Property[key.name='cwd']))",
+  message: 'Pass cwd: the pre-commit hook sets GIT_DIR, so git reads the working directory as the top and prints other paths.',
+}]
 
 const noOwnModuleMock = {
   selector: "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/][arguments.0.value=/^\\.(?!.*platform\\x2F)/]",
@@ -94,15 +136,15 @@ const noOwnModuleMock = {
 }
 const noTestSnapshots = {
   selector: 'CallExpression[callee.property.name=/^(toMatch(Inline|File)?|toThrowErrorMatching(Inline)?)Snapshot$/]',
-  message: 'Do not use snapshot tests (TESTING_STANDARDS.md); assert observable behaviour instead.',
+  message: 'Do not use snapshot tests; assert observable behaviour instead.',
 }
 const noActiveInternalImports = {
   selector: ':matches(ImportDeclaration, ImportExpression)[source.value=/^\\..*active-(act|finish|session|sets|toggle)(\\.js)?$/]',
-  message: 'Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals (ADR 0023, TESTING_STANDARDS.md).',
+  message: 'Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals.',
 }
 
-const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS class or id (TESTING_STANDARDS.md). Give the control an aria-label or role in the component first.'
-const UI_TEST_CLASS_MESSAGE = 'Do not assert on a CSS class (TESTING_STANDARDS.md). Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.'
+const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.'
+const UI_TEST_CLASS_MESSAGE = 'Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.'
 const noCssQueryInUiTests = [
   {
     selector: "CallExpression[callee.property.name=/^querySelector(All)?$/][arguments.0.value=/^[.#]|\\s[.#]|\\[class/]",
@@ -121,7 +163,12 @@ const restrictedSyntax = [
   { selectors: UTC_SYNTAX, exempt: ['src/lib/plans/scenarios.js'] },
   { selectors: STORE_SYNTAX },
   { selectors: DIRECT_PROTECTED_WRITE, files: [SRC], exempt: ['src/lib/**', 'src/store/**', ...TESTS] },
+  { selectors: LOG_WRITE, files: ['src/lib/**', 'src/store/**'], exempt: [...LOG_WRITERS, ...TESTS] },
+  { selectors: LOCKED_SHEET, files: [SRC], exempt: [...LOCKED_SHEETS, ...TESTS] },
   { selectors: DAY_KEY_SYNTAX, files: [SRC], exempt: ['src/lib/dates.js', 'src/lib/format.js', ...TESTS] },
+  { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.js', ...TESTS] },
+  { selectors: COPY_SYNTAX, files: [SRC], exempt: TESTS },
+  { selectors: GIT_CWD_SYNTAX, files: TESTS },
   { selectors: LB_SYNTAX, exempt: ['src/lib/units.js', 'src/lib/units.test.js'] },
   { selectors: WEEKDAY_SYNTAX, exempt: ['src/lib/dates.js', 'src/lib/dates.test.js'] },
   { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.js'], exempt: ['src/lib/format.js', 'src/lib/dates.js', ...TESTS] },
