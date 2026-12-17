@@ -596,7 +596,7 @@ describe('Apple Health body weight', () => {
 describe('body weight in a CSV', () => {
   it('reads a date and weight column, with the unit from a kg or lbs header', () => {
     const kg = parse(['Date,Weight (kg)', '2026-08-08,80.5', '2026-08-09,80'], { unit: 'kg' })
-    expect(kg).toMatchObject({ kind: 'bodyweight', source: 'Apple Health', fileUnit: 'kg', converted: false, from: '2026-08-08', to: '2026-08-09' })
+    expect(kg).toMatchObject({ kind: 'bodyweight', source: null, fileUnit: 'kg', converted: false, from: '2026-08-08', to: '2026-08-09' })
     expect(kg.bodyweight.map(b => b.weight)).toEqual([80.5, 80])
     const lb = parse(['Date,Weight (lbs)', '2026-08-08,180'], { unit: 'kg' })
     expect(lb).toMatchObject({ fileUnit: 'lb', converted: true })
