@@ -1,0 +1,56 @@
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const script = join(here, 'check-doc-paths.mjs')
+
+function fixture(line, files = []) {
+  const root = mkdtempSync(join(tmpdir(), 'sky-doc-paths-'))
+  mkdirSync(join(root, 'docs'), { recursive: true })
+  writeFileSync(join(root, 'CODING_STANDARDS.md'), `${line}\n`)
+  for (const file of files) {
+    mkdirSync(join(root, dirname(file)), { recursive: true })
+    writeFileSync(join(root, file), '')
+  }
+  return root
+}
+
+function check(line, files) {
+  const root = fixture(line, files)
+  try {
+    return spawnSync(process.execPath, [script, '--root', root], { encoding: 'utf8' })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+}
+
+describe('doc path check', () => {
+  it('passes when a markdown link and a backticked path exist', () => {
+    const r = check('[ADR](./docs/adr/0001-x.md) and `frontend/src/a.js`', ['docs/adr/0001-x.md', 'frontend/src/a.js'])
+    expect(r.status, r.stderr).toBe(0)
+  })
+
+  it('fails when a markdown link target is missing', () => {
+    const r = check('[ADR](./docs/adr/0001-x.md)')
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('CODING_STANDARDS.md:1')
+    expect(r.stderr).toContain('docs/adr/0001-x.md')
+    expect(r.stderr).toContain('does not exist')
+  })
+
+  it('fails when a backticked frontend path is missing', () => {
+    const r = check('Runs: `frontend/scripts/nope.mjs`')
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('frontend/scripts/nope.mjs')
+  })
+
+  it('passes commands, line citations, placeholders, external and anchor links', () => {
+    const line = '`frontend/scripts/a.mjs --write` `frontend/src/b.js:20` `frontend/.stryker/<layer>/` [web](https://example.com/x) [anchor](#top)'
+    const r = check(line, ['frontend/scripts/a.mjs', 'frontend/src/b.js'])
+    expect(r.status, r.stderr).toBe(0)
+  })
+})
