@@ -533,8 +533,11 @@ Sky uses a touch-first interface. Desktop right-click menus are not used.
 3. **Mobile interaction**: Sheets must support drag-to-dismiss gestures, backdrop
    dismissal, and Escape key handling.
 
-**Runs:** `frontend/src/sheets/dialog-names.test.jsx` (rule 2, the name only).
-Rules 1 and 3 and the focus trap are judgement calls, no tooth.
+**Runs:** `frontend/src/sheets/dialog-names.test.jsx` (rule 2, the name only) and
+`frontend/src/components/Modals.interaction.test.jsx` (rules 2 and 3: focus trap,
+hidden controls never focused nor counted as the first or last control, Escape
+closes only the top unlocked sheet, focus restoration, drag-to-dismiss).
+Rule 1 and the heading-name half of rule 2 are judgement calls.
 
 ## Visual and design tokens
 
@@ -594,7 +597,7 @@ names every one:
 - the `key` advice for resetting state (Derive state during render, `docs/STATE_STANDARDS.md`);
 - filters staying in sync with the entity, beyond the facet coverage test;
 - action consistency rules 1, 2, 3, 4, 7 and 8 (wording and order of actions);
-- sheet rules 1 and 3 and the focus trap;
+- direct imports of domain sheets (Sheets and dialogs, rule 1);
 - the Epley and timestamp copies, and the rest of Single-owner formatting
   (One owner per derived value, `docs/DISPLAY_STANDARDS.md`);
 - deep modules (beyond test-only `lib/` exports), and design for testability (`docs/INTERFACE_STANDARDS.md`);
@@ -607,7 +610,7 @@ names every one:
 
 | Tool | Runs today | To add |
 |---|---|---|
-| Vitest guard tests, in `npm test` | `purity.test.js`, `import-cycles.test.js`, `design-tokens.test.js`, `design-lint.test.js`, `env.test.js`, `eslint-store-selectors.test.mjs`, `eslint-test-rules.test.mjs`, `i18n-lint.test.js`, `sheets/dialog-names.test.jsx`, `docs.test.js`, `platform-no-store.test.js`, `catalogue-reads.test.js` (the Catalogue is read through `useCatalogue()` or `catalogueOfProfile()`, never `catalogueOf` in app code), `catalogue-facets.test.js` (every built-in exercise's muscles are filter options), `platform/storage.test.js` (the 800ms debounce), `comments.test.js`, `effect-types.test.js`, the `warmArt` test (`App.warm-art.test.jsx`), the `flush()` test (`store/useStore.flush.test.jsx`), the save round-trip tests (`sheets/exercise-config.test.jsx`, `views/RoutineEdit.test.jsx`), `lib/profile/profile-keys.test.js` | |
+| Vitest guard tests, in `npm test` | `purity.test.js`, `import-cycles.test.js`, `design-tokens.test.js`, `design-lint.test.js`, `env.test.js`, `eslint-store-selectors.test.mjs`, `eslint-test-rules.test.mjs`, `i18n-lint.test.js`, `sheets/dialog-names.test.jsx`, `components/Modals.interaction.test.jsx` (focus trap, hidden controls, Escape, drag), `docs.test.js`, `platform-no-store.test.js`, `catalogue-reads.test.js` (the Catalogue is read through `useCatalogue()` or `catalogueOfProfile()`, never `catalogueOf` in app code), `catalogue-facets.test.js` (every built-in exercise's muscles are filter options), `platform/storage.test.js` (the 800ms debounce), `comments.test.js`, `effect-types.test.js`, the `warmArt` test (`App.warm-art.test.jsx`), the `flush()` test (`store/useStore.flush.test.jsx`), the save round-trip tests (`sheets/exercise-config.test.jsx`, `views/RoutineEdit.test.jsx`), `lib/profile/profile-keys.test.js` | |
 | ESLint 10, `npm run lint` after the oxlint ratchet (CI only) | `react-hooks/set-state-in-effect`, `react-hooks/no-deriving-state-in-effects`, `react-hooks/set-state-in-render`, `react-hooks/immutability`, `react-hooks/preserve-manual-memoization`, `react-hooks/globals`, all at error, 0 hits. `static-components` (<!-- ratchet: eslint-suppressions.json#react-hooks/static-components -->9 hits in 2 files<!-- /ratchet -->) and `purity` (<!-- ratchet: eslint-suppressions.json#react-hooks/purity -->5 hits in 4 files<!-- /ratchet -->), at error with `frontend/eslint-suppressions.json`. `react-hooks/todo` stays off. `no-restricted-syntax` selectors, one table in `frontend/eslint.config.js`: One-owner (`LB_TO_KG` and the `2.2046` and `0.4535` literals at 0 suppressions, inline `Math.round(x * 10) / 10`, `(getDay() + 6) % 7`, `\|\| 'kg'`), `% 60`, local dates (including hand-padded day keys), store selectors, assignments to `.active` and `.routines` outside `lib/`, `store/` and tests (including computed access), the `lib/` clock, `import.meta.env` and `process.env`, the CommonJS shim, and `vi.mock`/`vi.doMock` scope, snapshots, and `lib/active-*` internal imports in tests. `noInlineConfig`, with `--max-warnings 0`, so no disable comment hides a hit. Ratchets: `frontend/eslint-suppressions.json` for counts, and `frontend/eslint-selector-suppressions.json` for the selector message of each suppressed `no-restricted-syntax` hit — `check-eslint-selectors.mjs` runs in `npm run lint` with its fixture | nothing |
 | oxlint, ratchet in the pre-commit hook and in `npm run lint` (CI) | `correctness` category (with the `no-unused-vars` carve-out: ESLint's old options, 0 hits, no baseline entry), `react/rules-of-hooks`, `react/exhaustive-deps`, `complexity`, restricted globals and properties (including `Date.now` in `lib/`), `unicorn/no-array-sort`, `unicorn/no-array-reverse`, `react/no-array-index-key`, `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role`, `jsx-a11y/no-autofocus`, all at error. `frontend/.oxlintrc.tests.json` adds the `jest` rules `expect-expect`, `no-conditional-expect`, `no-focused-tests`, `no-disabled-tests` and `no-identical-title` on test files, 0 hits. Ratchet: `frontend/lint-baseline.json`, checked by `scripts/check-lint-baseline.mjs` with its failing fixture in `npm test` | nothing |
 | tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in `.js`/`.jsx` files | tests joining `tsconfig.json` (last) |
