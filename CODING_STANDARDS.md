@@ -171,13 +171,14 @@ covered in `frontend/src/lib/active-workout.test.js`.
 
 `act` and `actRoutine` run inside an Immer producer. A `result` that is a node of
 the draft is the state's own object: a caller who edits it edits the state. Return a
-copy (`structuredClone`) of anything the command built and also stored. Exception: none
+copy (`structuredClone`, or `cloneProfile` when it may hold draft nodes, which
+`structuredClone` cannot copy) of anything the command built and also stored. Exception: none
 for the rule; its check covers only the commands named below.
 
 **Why:** auto-freeze is on in tests and off in the app (`store/useStore.js`), so a
 mutated node throws in tests only if it is frozen, and `addExercise` and `create`
 used to return their stored node.
-**Runs:** `frontend/src/lib/active-workout.test.js` (addExercise) and
+**Runs:** `frontend/src/lib/active-workout.test.js` (addExercise, finish) and
 `frontend/src/lib/routines.test.js` ("results are fresh") assert `result` is equal to,
 and not the same object as, the stored node. Other commands' results are not checked.
 
