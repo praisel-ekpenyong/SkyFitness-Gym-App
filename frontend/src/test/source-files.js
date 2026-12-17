@@ -11,6 +11,15 @@ export const isSourceFile = name => SOURCE.test(name) && !TEST.test(name)
 export const isComponentFile = name => name.endsWith('x') && isSourceFile(name)
 
 /**
+ * @param {string} file
+ * @returns {'ts' | 'tsx' | 'jsx'}
+ */
+export function langOf(file) {
+  if (file.endsWith('.tsx')) return 'tsx'
+  return file.endsWith('.ts') ? 'ts' : 'jsx'
+}
+
+/**
  * @param {string} dir
  * @returns {string[]}
  */
