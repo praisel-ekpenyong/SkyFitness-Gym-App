@@ -33,9 +33,31 @@ export default async ({ page, go, step, state, expect }) => {
 
   /** @param {import('playwright-core').Locator} row */
   const tabTo = async row => {
-    for (let i = 0; i < 10 && !(await row.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+    for (let i = 0; i < 30 && !(await row.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab')
     await expect(row).toBeFocused()
   }
+  await step('open-editor-row-by-enter', async () => {
+    await tabTo(page.getByRole('button', { name: 'dumbbell goblet squat' }))
+    await page.keyboard.press('Enter')
+    await expect(config).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(config).toBeHidden()
+  })
+  await step('add-to-routine-by-enter', async () => {
+    await go('/library')
+    await page.getByRole('textbox', { name: 'Search exercises' }).fill('goblet squat')
+    await page.getByRole('button', { name: 'dumbbell goblet squat', exact: true }).click()
+    await config.getByRole('button', { name: 'Add to a routine' }).click()
+    const chooser = page.getByRole('dialog', { name: 'Add “dumbbell goblet squat”' })
+    await tabTo(chooser.getByRole('button', { name: /^Leg Day/ }))
+    await page.keyboard.press('Enter')
+    await expect(config.getByRole('button', { name: 'Add to routine' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(config.getByRole('button', { name: 'Add to routine' })).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(config).toBeHidden()
+  })
+
   await step('schedule-tuesday', async () => {
     await page.getByRole('button', { name: 'Plan', exact: true }).first().click()
     await page.getByRole('button', { name: 'Tuesday: Rest' }).click()
