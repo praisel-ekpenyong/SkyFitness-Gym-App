@@ -5,13 +5,13 @@ import { workoutTimestamp, compareWorkouts } from './dates.ts'
 
 import type { Profile, Workout, ActiveWorkout, Entry, SetRow, Target, Unit, LoggingMode } from './types.ts'
 
-type RawWorkoutSlot = { workout: Workout, sets: SetRow[], target: Target | Partial<Target> | null, unit: Unit | null }
-type ExWorkoutSlots = { any: RawWorkoutSlot | null, latest: Workout | null }
-type PublicWorkout = { date: string, sets: SetRow[], target: Partial<Target> | null }
-type ExWorkoutSummary = { load: number, loadSet: SetRow | null, est: number, estSet: { set: SetRow, weight: number } | null }
-type TimelinePoint = { pos: number, date: string, start: number, load: number, est: number }
-type RunningBest = { load: number, est: number, seen: boolean }
-type WorkoutRecord = { id: string, kind: 'load' | 'e1rm', set: SetRow | null, weight: number, r: number, est: number, prev: number }
+interface RawWorkoutSlot { workout: Workout, sets: SetRow[], target: Target | Partial<Target> | null, unit: Unit | null }
+interface ExWorkoutSlots { any: RawWorkoutSlot | null, latest: Workout | null }
+interface PublicWorkout { date: string, sets: SetRow[], target: Partial<Target> | null }
+interface ExWorkoutSummary { load: number, loadSet: SetRow | null, est: number, estSet: { set: SetRow, weight: number } | null }
+interface TimelinePoint { pos: number, date: string, start: number, load: number, est: number }
+interface RunningBest { load: number, est: number, seen: boolean }
+interface WorkoutRecord { id: string, kind: 'load' | 'e1rm', set: SetRow | null, weight: number, r: number, est: number, prev: number }
 
 const indexes: WeakMap<Workout[], Map<Unit, Map<string, number>>> = new WeakMap()
 
