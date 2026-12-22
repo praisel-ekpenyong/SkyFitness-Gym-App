@@ -9,7 +9,7 @@ The exercise catalogue previously searched exercises using strict single-string 
 3. Cross-attribute searches like `"barbell chest"` returned 0 results because neither equipment nor muscle fields contained both terms.
 
 **Decision:**
-Replace contiguous single-string search across `catalogue-query.js` and `muscles.js` with tokenized disjunctive (OR) search governed by multi-tier relevance scoring:
+Replace contiguous single-string search across `catalogue-query.ts` and `muscles.ts` with tokenized disjunctive (OR) search governed by multi-tier relevance scoring:
 
 1. **Tokenization and Normalization:**
    - Normalize punctuation and hyphens to whitespace (`[^\w\s]` replaced with space).

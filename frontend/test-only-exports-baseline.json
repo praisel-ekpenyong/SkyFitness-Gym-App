@@ -13,7 +13,7 @@
     "src/lib/onerm.ts": [
       "FORMULAS"
     ],
-    "src/lib/plans/hypertrophy-5day.js": [
+    "src/lib/plans/hypertrophy-5day.ts": [
       "REST_COMPOUND"
     ],
     "src/lib/plates.ts": [
@@ -22,15 +22,15 @@
     "src/lib/profile/fields.ts": [
       "PROFILE_CLEAN"
     ],
-    "src/lib/profile/index.js": [
+    "src/lib/profile/index.ts": [
       "RESTORE_TOP_KEYS"
     ],
-    "src/lib/progression.js": [
+    "src/lib/progression.ts": [
       "DELOAD_AFTER"
     ]
   },
   "unimported": {
-    "src/lib/active-session.js": [
+    "src/lib/active-session.ts": [
       "buildActiveEntry"
     ],
     "src/lib/effort.ts": [
@@ -39,12 +39,12 @@
     "src/lib/format.ts": [
       "MINUS"
     ],
-    "src/lib/import-csv.js": [
+    "src/lib/import-csv.ts": [
       "detectSource",
       "parseCSV",
       "parseWhen"
     ],
-    "src/lib/muscles.js": [
+    "src/lib/muscles.ts": [
       "SHOULDERS"
     ],
     "src/lib/name-fit.ts": [
@@ -53,23 +53,23 @@
     "src/lib/onerm.ts": [
       "DEFAULT_FORMULA"
     ],
-    "src/lib/plans/hypertrophy-5day.js": [
+    "src/lib/plans/hypertrophy-5day.ts": [
       "REST_ISO"
     ],
-    "src/lib/plans/seed.js": [
+    "src/lib/plans/seed.ts": [
       "SEED_PLANS"
     ],
     "src/lib/profile/upgrades.ts": [
       "UPGRADES"
     ],
-    "src/lib/recap.js": [
+    "src/lib/recap.ts": [
       "prevMonthKey"
     ],
-    "src/lib/recovery.js": [
+    "src/lib/recovery.ts": [
       "BODYWEIGHT_REF_LOAD",
       "CARDIO_TONNAGE_PER_MIN"
     ],
-    "src/lib/routine-sync.js": [
+    "src/lib/routine-sync.ts": [
       "detectStructuralChanges",
       "detectSupersetChanges"
     ],

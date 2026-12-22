@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEF, RESTORE_TOP_KEYS } from './index.js'
+import { DEF, RESTORE_TOP_KEYS } from './index.ts'
 
 const EXPECTED_RESTORE_KEYS = [
   'accent', 'birthYear', 'body', 'bodyweight', 'customEx', 'dayPlan',

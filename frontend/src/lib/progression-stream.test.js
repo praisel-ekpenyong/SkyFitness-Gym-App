@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { prefillOf, previousWorkoutOf, readWorkout, replacementOf, streamOf, targetInStream } from './progression-stream.js'
+import { prefillOf, previousWorkoutOf, readWorkout, replacementOf, streamOf, targetInStream } from './progression-stream.ts'
 import { catalogueOf } from './catalogue.ts'
 import { EXDB } from './exercises.ts'
 

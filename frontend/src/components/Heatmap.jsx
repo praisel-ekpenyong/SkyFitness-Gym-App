@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { fmtVol } from '../lib/format.ts'
 import { DAYS_MONDAY_FIRST_SHORT, MONTHS } from '../lib/dates.ts'
-import { dailyActivity, heatGrid, heatLevel, heatThresholds } from '../lib/heatmap.js'
+import { dailyActivity, heatGrid, heatLevel, heatThresholds } from '../lib/heatmap.ts'
 import { t } from '../lib/i18n.ts'
 
 export default function Heatmap({ S, onDay }) {

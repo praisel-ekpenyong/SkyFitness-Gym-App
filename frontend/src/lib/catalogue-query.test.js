@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { queryCatalogue } from './catalogue-query.js'
+import { queryCatalogue } from './catalogue-query.ts'
 
 const exercise = (id, name, muscle, equipment, secondary = []) => ({
   id,

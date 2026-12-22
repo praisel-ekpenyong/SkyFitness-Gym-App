@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, createStore, appStorage } from './useStore.js'
 import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
-import { DEF, normalizeState } from '../lib/profile/index.js'
+import { DEF, normalizeState } from '../lib/profile/index.ts'
 import { useUI } from './useUI.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))

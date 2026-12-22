@@ -1,0 +1,87 @@
+import { loadRecords, e1rmRecords } from './training-log.ts'
+import { summarizeWorkouts } from './workout-summary.ts'
+import { isoOf, monthKey } from './dates.ts'
+import type { Profile, Workout, ActiveWorkout, WeighIn } from './types.ts'
+
+export function prevMonthKey(yearMonth: string | Workout | ActiveWorkout | WeighIn | null | undefined): string {
+  const ym = monthKey(yearMonth)
+  const [yStr, mStr] = ym.split('-')
+  const y = Number(yStr)
+  const m = Number(mStr)
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return ''
+  return monthKey(isoOf(new Date(y, m - 2, 1)))
+}
+
+interface MonthE1RMRecord { id: string, est: number, weight: number, r: number, prev: number, date: string, t: number }
+interface MonthMetrics { vol: number, sets: number, workouts: number, durationMs: number, prs: string[], e1prs: MonthE1RMRecord[] }
+
+function metricsFor(S: Profile, workouts: Workout[]): MonthMetrics {
+  const sum = summarizeWorkouts(S, workouts)
+  const prs: string[] = []
+  const e1prs: MonthE1RMRecord[] = []
+
+  for (const w of workouts || []) {
+    for (const r of loadRecords(S, w)) if (!prs.includes(r.id)) prs.push(r.id)
+    for (const r of e1rmRecords(S, w)) e1prs.push({ ...r, date: w.date, t: w.start })
+  }
+
+  return {
+    vol: sum.tonnage,
+    sets: sum.workSets,
+    workouts: sum.workouts,
+    durationMs: sum.durationMs,
+    prs,
+    e1prs,
+  }
+}
+
+export function monthRecap(S: Profile, yearMonth: string): { vol: number, sets: number, workouts: number, durationMs: number, prs: string[], e1prs: MonthE1RMRecord[], prev: MonthMetrics, deltas: Record<'vol' | 'sets' | 'workouts' | 'durationMs', number | null> } {
+  const workouts = S?.workouts || []
+  const ym = monthKey(yearMonth)
+  const prevYm = prevMonthKey(ym)
+
+  const curWs = (workouts || []).filter(w => monthKey(w) === ym)
+  const prevWs = prevYm ? (workouts || []).filter(w => monthKey(w) === prevYm) : []
+
+  const cur = metricsFor(S, curWs)
+  const prev = metricsFor(S, prevWs)
+  const e1prs = cur.e1prs
+
+  const prevOut = {
+    vol: prev.vol,
+    sets: prev.sets,
+    workouts: prev.workouts,
+    durationMs: prev.durationMs,
+    prs: prev.prs,
+    e1prs: prev.e1prs,
+  }
+
+  const viewedEmpty = cur.workouts === 0
+  const prevEmpty = prev.workouts === 0
+
+  const deltas: Record<'vol' | 'sets' | 'workouts' | 'durationMs', number | null> = { vol: null, sets: null, workouts: null, durationMs: null }
+  for (const k of ['vol', 'sets', 'workouts', 'durationMs'] as const) {
+    const c = cur[k]
+    const p = prev[k]
+    if (viewedEmpty) {
+      deltas[k] = null
+    } else if (prevEmpty) {
+      deltas[k] = c
+    } else if (p === 0 || p == null) {
+      deltas[k] = c === 0 ? 0 : c
+    } else {
+      deltas[k] = ((c - p) / p) * 100
+    }
+  }
+
+  return {
+    vol: cur.vol,
+    sets: cur.sets,
+    workouts: cur.workouts,
+    durationMs: cur.durationMs,
+    prs: cur.prs,
+    e1prs,
+    prev: prevOut,
+    deltas,
+  }
+}

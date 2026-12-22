@@ -216,8 +216,8 @@ already over 15 sits in `frontend/lint-baseline.json`, may not grow, and leaves
 the file when it is split. A disable comment is never the way out.
 
 **Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->27 functions in 21 files<!-- /ratchet --> are over the bar today. The worst is
-`evaluateSetMilestone` in `lib/progression.js` (83, line 844), then
-`evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.js`
+`evaluateSetMilestone` in `lib/progression.ts` (83, line 603), then
+`evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.ts`
 (66) and `Home.jsx` (62). A function that size has branches no test reaches.
 **Runs:** oxlint `eslint/complexity` at error (`max: 15`, `variant: 'modified'`),
 tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->27 hits in 21 files<!-- /ratchet --> sit in
@@ -403,7 +403,7 @@ in-progress workout or produce stranded writes. Exception: none.
 
 Every Profile entering the application — at boot, via multi-tab storage sync,
 or JSON backup restore — must pass through `admit` in
-`frontend/src/lib/profile/admit.js`
+`frontend/src/lib/profile/admit.ts`
 ([ADR 0027](./docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).
 `admit`:
 - Fills missing fields from `DEF` across all depths.
@@ -479,9 +479,9 @@ Read [`docs/STATE_STANDARDS.md`](./docs/STATE_STANDARDS.md) when a change touche
 
 Filters must stay in sync with the shape of the data they filter. When a new
 field is added to an entity that affects what something is (status, category,
-bodypart, equipment, shoulder heads), every filter in `lib/catalogue-query.js`,
+bodypart, equipment, shoulder heads), every filter in `lib/catalogue-query.ts`,
 badge in `sheets/exercise-detail.jsx`, `sheets/exercise-picker.jsx` and
-`sheets/exercise-config.jsx`, and aggregate in `lib/stats-selectors.js` must be
+`sheets/exercise-config.jsx`, and aggregate in `lib/stats-selectors.ts` must be
 updated to take the new field into account. Drift between filters and entity
 definitions produces silently wrong results.
 

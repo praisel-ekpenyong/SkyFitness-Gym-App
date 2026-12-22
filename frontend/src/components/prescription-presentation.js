@@ -1,4 +1,4 @@
-import { policyHasRepRange } from '../lib/progression.js'
+import { policyHasRepRange } from '../lib/progression.ts'
 
 /** @typedef {import('../lib/types.ts').ProgressionPolicy} ProgressionPolicy */
 /** @typedef {import('../lib/types.ts').PrescriptionKind} PrescriptionKind */
@@ -60,7 +60,7 @@ export function progressClass(kindOrPrescription) {
 }
 
 /**
- * @param {Pick<import('../lib/progression.js').ProgressionDescriptor, 'exName' | 'policy' | 'kind' | 'reps' | 'text'>} item
+ * @param {Pick<import('../lib/progression.ts').ProgressionDescriptor, 'exName' | 'policy' | 'kind' | 'reps' | 'text'>} item
  * @returns {{ policyName: string, iconName: string, ariaLabel: string }}
  */
 export function progressionPresentation(item) {

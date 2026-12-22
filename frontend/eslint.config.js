@@ -92,12 +92,12 @@ const DIRECT_PROTECTED_WRITE = [
     message: 'Only lib/ and store/ change .routines or .workouts; call a named store entry point instead.',
   },
 ]
-const LOG_WRITER_MESSAGE = 'Finish or import a Workout through lib/active-finish.js or lib/import-csv.js. A new writer must keep each custom exercise\'s muscleSnapshot; then list the file in LOG_WRITERS.'
+const LOG_WRITER_MESSAGE = 'Finish or import a Workout through lib/active-finish.ts or lib/import-csv.ts. A new writer must keep each custom exercise\'s muscleSnapshot; then list the file in LOG_WRITERS.'
 const LOG_WRITERS = [
-  'src/lib/active-finish.js',
-  'src/lib/import-csv.js',
-  'src/lib/profile/admit.js',
-  'src/lib/profile/normalize.js',
+  'src/lib/active-finish.ts',
+  'src/lib/import-csv.ts',
+  'src/lib/profile/admit.ts',
+  'src/lib/profile/normalize.ts',
   'src/lib/profile/upgrades.ts',
   'src/lib/profile/workouts.ts',
 ]
@@ -140,8 +140,8 @@ const noTestSnapshots = {
   message: 'Do not use snapshot tests; assert observable behaviour instead.',
 }
 const noActiveInternalImports = {
-  selector: ':matches(ImportDeclaration, ImportExpression)[source.value=/^\\..*active-(act|finish|session|sets|toggle)(\\.js)?$/]',
-  message: 'Import act and activeWorkoutView from lib/active-workout.js, not lib/active-* internals.',
+  selector: ':matches(ImportDeclaration, ImportExpression)[source.value=/^\\..*active-(act|finish|session|sets|toggle)(\\.[jt]s)?$/]',
+  message: 'Import act and activeWorkoutView from lib/active-workout.ts, not lib/active-* internals.',
 }
 
 const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.'

@@ -82,7 +82,7 @@ the store's Profile is already admitted, and the parsed rows are freshly built W
 `phase` shape, so `admit` had no defaults, upgrade step or version check to do. It manufactured a throwaway
 Profile to get canonical log order.
 
-1. `mergeImport` (`lib/import-csv.js`) calls `sortWorkouts` directly on the fresh Workouts. This supersedes the
+1. `mergeImport` (`lib/import-csv.ts`) calls `sortWorkouts` directly on the fresh Workouts. This supersedes the
    CSV-import half of Decision 2 and the matching line in the 2026-11-18 amendment. Boot, cross-tab sync and
    restore still call `admit`, unchanged.
 2. `admit` throws on a non-record payload instead of passing it through, so a bad blob fails at the boundary
@@ -161,7 +161,7 @@ Issue #392. The Routine field named `emoji` held an icon key, not an emoji, sinc
 Issue #412. Restore cleaned a backup in `sanitizeRestorePayload`, then handed the copy to `replaceState`, which admitted
 it again: two passes over the same payload, and a second list of collection shapes to keep in step with `admit`.
 
-1. **`prepareBackup(raw, now)` is Restore's half of the seam.** It lives in `lib/profile/backup.js`, refuses a newer or
+1. **`prepareBackup(raw, now)` is Restore's half of the seam.** It lives in `lib/profile/backup.ts`, refuses a newer or
    shapeless file with the messages Restore already showed ("this backup is from a newer version of Sky. Update Sky, then
    import it again" and "not a Sky backup"), projects the file onto the keys a Restore copies (`RESTORE_TOP_KEYS`,
    derived from `DEF`, never the in-flight `active`), admits that projection through `normalizeState`, and returns
@@ -182,7 +182,7 @@ it again: two passes over the same payload, and a second list of collection shap
    ..." and changes nothing. The sheet names how many damaged rows will be skipped, and confirming commits the prepared
    Profile. There is no second validation pass.
 5. **Removed:** `validateBackup`, `sanitizeRestorePayload`, and the raw copy loop the old restore module held, which
-   `backup.js` replaces.
+   `backup.ts` replaces.
 
 ### Consequences of the amendment
 
@@ -190,7 +190,7 @@ it again: two passes over the same payload, and a second list of collection shap
   reports the rows as skipped, and `catalogueOfProfile` no longer throws for a null custom exercise.
 - The count a lifter sees is the row predicates' own count, so it cannot drift from what actually happened.
 - Boot, another tab and Restore share one admission rule; a new collection predicate is added in `normalizeState`,
-  plus that collection's row in `rowCounts` (`lib/profile/backup.js`) so a Restore can report what it dropped.
+  plus that collection's row in `rowCounts` (`lib/profile/backup.ts`) so a Restore can report what it dropped.
 
 ## Amendment 2026-12-08 (row predicates and restore).
 

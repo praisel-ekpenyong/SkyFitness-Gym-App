@@ -4,20 +4,20 @@ import { produce, setAutoFreeze } from 'immer'
 import { localTZ } from '../lib/dates.ts'
 import { MOBILE, syncReminder } from '../platform/mobile.js'
 import { SEED_PLAN } from '../lib/env.ts'
-import { seedPlanInto } from '../lib/plans/seed.js'
+import { seedPlanInto } from '../lib/plans/seed.ts'
 import { createStorage, loadLocal, onStorageSync } from '../platform/storage.js'
-import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStoredProfile } from '../lib/profile/index.js'
+import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStoredProfile } from '../lib/profile/index.ts'
 import { isRecord } from '../lib/profile/plain.ts'
-import { act } from '../lib/active-workout.js'
-import { actRoutine } from '../lib/routines.js'
+import { act } from '../lib/active-workout.ts'
+import { actRoutine } from '../lib/routines.ts'
 import { setReminder } from '../lib/reminder-days.ts'
 import { runEffects } from './effects.js'
 
-/** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
+/** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */
 /** @typedef {import('../lib/types.ts').Profile} Profile */
-/** @typedef {import('../lib/active-act.js').ActResult} ActResult */
-/** @typedef {import('../lib/routines.js').RoutineCommand} RoutineCommand */
-/** @typedef {import('../lib/routines.js').RoutineResult} RoutineResult */
+/** @typedef {import('../lib/active-act.ts').ActResult} ActResult */
+/** @typedef {import('../lib/routines.ts').RoutineCommand} RoutineCommand */
+/** @typedef {import('../lib/routines.ts').RoutineResult} RoutineResult */
 /** @typedef {import('immer').Draft<Profile>} ProfileDraft */
 
 /**

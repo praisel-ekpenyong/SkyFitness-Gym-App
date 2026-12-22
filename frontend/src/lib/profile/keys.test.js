@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeState, toStoredProfile } from './index.js'
+import { normalizeState, toStoredProfile } from './index.ts'
 
 const NOW = Date.UTC(2026, 0, 5)
 

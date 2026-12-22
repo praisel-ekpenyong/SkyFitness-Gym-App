@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { monthRecap } from './recap.js'
+import { monthRecap } from './recap.ts'
 
 function mkWorkout({ date: d, start, end, entries = [], prs = [] }) {
   return { id: `w-${d}-${start}`, date: d, start, end, entries, prs }

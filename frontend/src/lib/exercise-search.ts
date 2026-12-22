@@ -1,0 +1,108 @@
+import { smOf } from './exercises.ts'
+import { muscleName, canonicalMuscle, primaryMuscleOf, secondaryMusclesOf } from './muscles.ts'
+import type { CustomExercise } from './types.ts'
+
+interface ExerciseSearchContext {
+  primary: string | null
+  secondaries: string[]
+  primaryName: string
+  rawSm: string[]
+}
+
+type SearchableExercise = CustomExercise & { notes?: string }
+
+const SEARCH_STOP_WORDS = new Set(['with', 'on', 'in', 'for', 'the', 'to', 'at', 'and', 'or', 'a', 'an'])
+
+export function tokenizeSearchQuery(query: string | null | undefined): string[] {
+  const normalized = String(query || '')
+    .replace(/[^\w\s]/g, ' ')
+    .toLowerCase()
+  const rawTokens = normalized.split(/\s+/).filter(Boolean)
+  const filtered = rawTokens.filter(t => !SEARCH_STOP_WORDS.has(t) && (t.length > 1 || /\d/.test(t)))
+  return filtered.length > 0 ? filtered : rawTokens
+}
+
+export function stringIncludesToken(str: unknown, token: string | null | undefined): boolean {
+  if (!str || !token) return false
+  const s = String(str).toLowerCase()
+  const t = String(token).toLowerCase()
+  if (/^\d+$/.test(t)) {
+    return new RegExp(`(?<!\\d)${t}(?!\\d)`).test(s)
+  }
+  return s.includes(t)
+}
+
+export function exerciseContext(ex: SearchableExercise | null | undefined): ExerciseSearchContext | null {
+  if (!ex) return null
+  const primary = primaryMuscleOf(ex)
+  const secondaries = secondaryMusclesOf(ex)
+  const primaryName = (primary && muscleName(primary)) || ''
+  const rawSm = smOf(ex)
+  return { primary, secondaries, primaryName, rawSm }
+}
+
+export function tokenMatchesExercise(token: string, ex: SearchableExercise, ctx: ExerciseSearchContext | null): boolean {
+  if (!ctx) return false
+  const { primary: p, secondaries: s, primaryName: pName, rawSm: sm } = ctx
+  const tokenSlug = canonicalMuscle(token)
+  if (tokenSlug) {
+    if (p === tokenSlug) return true
+    if (s && s.includes(tokenSlug)) return true
+  }
+  if (stringIncludesToken(ex.name, token)) return true
+  if (stringIncludesToken(ex.tg, token)) return true
+  if (p && stringIncludesToken(p, token)) return true
+  if (pName && stringIncludesToken(pName, token)) return true
+  if (s && s.some(m => stringIncludesToken(m, token) || stringIncludesToken(muscleName(m), token))) return true
+  if (sm && sm.some(raw => stringIncludesToken(raw, token))) return true
+  if (stringIncludesToken(ex.eq, token)) return true
+  if (stringIncludesToken(ex.bodyPart, token)) return true
+  if (stringIncludesToken(ex.desc || ex.notes, token)) return true
+  return false
+}
+
+export function secondaryMatchForQuery(ex: SearchableExercise | null | undefined, query: string): string | null {
+  const tokens = tokenizeSearchQuery(query)
+  if (!ex) return null
+  const ctx = exerciseContext(ex)
+  if (!ctx) return null
+  const { primary, primaryName, secondaries, rawSm } = ctx
+  const titleLower = String(ex.name || '').toLowerCase()
+  const tgLower = String(ex.tg || '').toLowerCase()
+  const primaryLower = String(primary || '').toLowerCase()
+  const primaryNameLower = String(primaryName || '').toLowerCase()
+
+  for (const token of tokens) {
+    const matchesTitle = stringIncludesToken(titleLower, token)
+    const tokenSlug = canonicalMuscle(token)
+    const matchesPrimary = (tokenSlug && tokenSlug === primary) ||
+      stringIncludesToken(tgLower, token) ||
+      stringIncludesToken(primaryLower, token) ||
+      stringIncludesToken(primaryNameLower, token)
+
+    if (matchesTitle || matchesPrimary) {
+      continue
+    }
+
+    if (tokenSlug && secondaries.includes(tokenSlug)) {
+      return tokenSlug
+    }
+    const matchedSlug = secondaries.find(m =>
+      stringIncludesToken(m, token) || stringIncludesToken(muscleName(m), token)
+    )
+    if (matchedSlug) return matchedSlug
+
+    const slug = canonicalMuscle(rawSm.find(s => stringIncludesToken(s, token)))
+    if (slug && slug !== primary) return slug
+  }
+
+  return null
+}
+
+export function matchesExerciseSearch(ex: SearchableExercise | null | undefined, query: string): boolean {
+  const tokens = tokenizeSearchQuery(query)
+  if (tokens.length === 0) return true
+  if (!ex) return false
+  const ctx = exerciseContext(ex)
+  return tokens.some(token => tokenMatchesExercise(token, ex, ctx))
+}

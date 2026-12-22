@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeState } from './profile/index.js'
+import { normalizeState } from './profile/index.ts'
 import { streakReading, weekReading } from './schedule.ts'
-import { act } from './active-workout.js'
+import { act } from './active-workout.ts'
 import { effortSummary, effortWeeks, effortHistogram } from './effort.ts'
 import { assertClock, mondayIndexOf, DAYS_MONDAY_FIRST, DAYS_MONDAY_FIRST_SHORT } from './dates.ts'
 

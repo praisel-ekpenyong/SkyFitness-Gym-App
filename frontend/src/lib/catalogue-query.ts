@@ -1,0 +1,137 @@
+import { equipmentOf } from './exercises.ts'
+import { catalogueOfProfile } from './catalogue.ts'
+import {
+  isSecondaryMuscleMatch,
+  matchesMuscleFilter,
+  primaryMuscleOf,
+  resolveMuscleSlug,
+} from './muscles.ts'
+import {
+  exerciseContext,
+  matchesExerciseSearch,
+  secondaryMatchForQuery,
+  stringIncludesToken,
+  tokenizeSearchQuery,
+  tokenMatchesExercise,
+} from './exercise-search.ts'
+import type { Profile, Workout, CustomExercise } from './types.ts'
+
+function scoreExerciseMatch(exercise: CustomExercise, tokens: string[], rawQuery: string): number {
+  const tokenList = [...new Set(tokens)]
+
+  const ctx = exerciseContext(exercise)
+  const titleLower = String(exercise.name || '').toLowerCase()
+
+  let matchedTokenCount = 0
+  let titleMatchCount = 0
+
+  for (const token of tokenList) {
+    const matchesTitle = stringIncludesToken(titleLower, token)
+
+    if (tokenMatchesExercise(token, exercise, ctx)) {
+      matchedTokenCount++
+    }
+    if (matchesTitle) {
+      titleMatchCount++
+    }
+  }
+
+  const normRaw = rawQuery.toLowerCase().replace(/[^\w\s]/g, ' ').trim().replace(/\s+/g, ' ')
+  const normTitle = titleLower.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ')
+  const exactPhraseBonus = normTitle.includes(normRaw) ? 50 : 0
+
+  return (matchedTokenCount * 100) + exactPhraseBonus + (titleMatchCount * 10)
+}
+
+export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', equipment = '', searchAttribution = true, ownFirst = false }: { profile?: Profile | null, scope?: { kind: string, muscle?: string }, search?: string, equipment?: string, searchAttribution?: boolean, ownFirst?: boolean } = {}) {
+  const safeProfile: Partial<Profile> = profile && typeof profile === 'object' ? profile : {}
+  const favoriteList = Array.isArray(safeProfile.favorites) ? safeProfile.favorites : []
+  const favoriteIds = new Set(favoriteList)
+  const usage = usageMap(safeProfile)
+  const kind = scope?.kind || 'all'
+  const muscle = scope?.kind === 'muscle' ? resolveMuscleSlug(scope.muscle) : null
+  const catalogue = catalogueOfProfile(safeProfile).all()
+  const searchTokens = tokenizeSearchQuery(search)
+
+  const matching = catalogue
+    .filter(exercise =>
+      (kind !== 'favorites' || favoriteIds.has(exercise.id)) &&
+      (kind !== 'chosen' || usage[exercise.id]) &&
+      (!muscle || matchesMuscleFilter(exercise, muscle)) &&
+      matchesExerciseSearch(exercise, search)
+    )
+
+  if (searchTokens.length > 0) {
+    const scores: Map<string, number> = new Map()
+    for (const ex of matching) {
+      scores.set(ex.id, scoreExerciseMatch(ex, searchTokens, search))
+    }
+    matching.sort((a, b) => {
+      const scoreDiff = (scores.get(b.id) || 0) - (scores.get(a.id) || 0)
+      if (scoreDiff !== 0) return scoreDiff
+      return kind === 'chosen' ? compareChosenUsage(a, b, usage) : 0
+    })
+  } else if (kind === 'chosen') {
+    matching.sort((a, b) => compareChosenUsage(a, b, usage))
+  } else if (ownFirst) {
+    const rank = (ex: CustomExercise) => (favoriteIds.has(ex.id) ? 1e6 : 0) + (usage[ex.id] || 0)
+    matching.sort((a, b) => rank(b) - rank(a))
+  }
+
+  const equipmentOptions = equipmentOf(matching)
+  const effectiveEquipment = equipmentOptions.includes(equipment) ? equipment : ''
+  const selected = effectiveEquipment
+    ? matching.filter(exercise => exercise.eq === effectiveEquipment)
+    : matching
+
+  return {
+    rows: selected.map(exercise => ({
+      exercise,
+      favorite: favoriteIds.has(exercise.id),
+      usageCount: usage[exercise.id] || 0,
+      primaryMuscle: primaryMuscleOf(exercise),
+      secondaryMatch: muscle
+        ? (isSecondaryMuscleMatch(exercise, muscle) ? muscle : null)
+        : (searchAttribution ? secondaryMatchForQuery(exercise, search) : null),
+    })),
+    catalogueCount: catalogue.length,
+    equipmentOptions,
+    effectiveEquipment,
+    favoriteCount: favoriteList.length,
+    chosenCount: Object.keys(usage).length,
+  }
+}
+
+function compareChosenUsage(a: CustomExercise, b: CustomExercise, usage: Record<string, number>): number {
+  const usageDiff = (usage[b.id] || 0) - (usage[a.id] || 0)
+  if (usageDiff !== 0) return usageDiff
+  return String(a.name || '').localeCompare(String(b.name || ''))
+}
+
+const workoutUsageCache: WeakMap<Workout[], Record<string, number>> = new WeakMap()
+
+function workoutUsage(workouts: Workout[]): Record<string, number> {
+  let usage = workoutUsageCache.get(workouts)
+  if (usage) return usage
+  usage = {}
+  workouts.forEach(workout => {
+    const entries = workout?.entries
+    ;(Array.isArray(entries) ? entries : []).forEach(entry => {
+      usage[entry.id] = (usage[entry.id] || 0) + 1
+    })
+  })
+  workoutUsageCache.set(workouts, usage)
+  return usage
+}
+
+function usageMap(profile: Partial<Profile>): Record<string, number> {
+  const workouts = Array.isArray(profile.workouts) ? profile.workouts : []
+  const usage = { ...workoutUsage(workouts) }
+  const routines = Array.isArray(profile.routines) ? profile.routines : []
+  routines.forEach(routine => {
+    ;(Array.isArray(routine?.ex) ? routine.ex : []).forEach(entry => {
+      if (entry.id) usage[entry.id] = (usage[entry.id] || 0) + 1
+    })
+  })
+  return usage
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ICON_NAMES } from './components/Icon.jsx'
 import { BODY_PARTS } from './lib/body-parts.ts'
 import { GLYPH_LABELS } from './lib/glyphs.ts'
-import { canonicalMuscle, MUSCLES } from './lib/muscles.js'
+import { canonicalMuscle, MUSCLES } from './lib/muscles.ts'
 
 const STORED = {
   muscles: [

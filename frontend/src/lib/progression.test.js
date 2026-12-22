@@ -3,8 +3,8 @@ import {
   nextPrescription, applyPrescription,
   policyFor, defaultIncrement, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS,
   policyHasRepRange,
-} from './progression.js'
-import { readWorkout } from './progression-stream.js'
+} from './progression.ts'
+import { readWorkout } from './progression-stream.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'
 

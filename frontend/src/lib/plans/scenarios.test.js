@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { applyHypertrophyPlan } from './hypertrophy-5day.js'
-import { act } from '../active-workout.js'
+import { applyHypertrophyPlan } from './hypertrophy-5day.ts'
+import { act } from '../active-workout.ts'
 import { recordWeighIn } from '../bodyweight.ts'
 import { isPerSide, isWorkSet } from '../set-row.ts'
-import { freshProfile } from '../profile/index.js'
+import { freshProfile } from '../profile/index.ts'
 import { round1 } from '../units.ts'
 import { DAY_MS } from '../dates.ts'
 import { loadRecords } from '../training-log.ts'
 import { deleteWorkout } from '../profile/workouts.ts'
-import { DELOAD_AFTER } from '../progression.js'
+import { DELOAD_AFTER } from '../progression.ts'
 
 const BODYWEIGHT = 75
 

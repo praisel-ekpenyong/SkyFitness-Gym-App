@@ -28,8 +28,8 @@ rest dock; the dock has ±15 s keys, so a lifter adjusting every rest by hand pa
    - Why not the first Entry: a compound paired after an isolation lift would get the isolation lift's short rest.
    - Why the longest: a Superset is usually a compound with an accessory, and too short a rest costs the compound's
      next round. A rest that is too long costs only time; the dock's skip and −15 s keys cut it short.
-4. **Carried everywhere a Target goes.** Plan files (`lib/plan-share.js`) export and import `rest`. Routine sync
-   (`lib/routine-sync.js`) writes the frozen Target back, `rest` included; it is not a reported change, because the
+4. **Carried everywhere a Target goes.** Plan files (`lib/plan-share.ts`) export and import `rest`. Routine sync
+   (`lib/routine-sync.ts`) writes the frozen Target back, `rest` included; it is not a reported change, because the
    Active workout has no control that edits it.
 
 ## Consequences

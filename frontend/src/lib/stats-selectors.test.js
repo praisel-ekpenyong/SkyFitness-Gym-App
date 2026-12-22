@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { selectStatsOverview, selectExerciseStats, selectFatigue } from './stats-selectors.js'
-import { STRENGTH_FLOOR } from './recovery.js'
+import { selectStatsOverview, selectExerciseStats, selectFatigue } from './stats-selectors.ts'
+import { STRENGTH_FLOOR } from './recovery.ts'
 import { toScale } from './effort.ts'
 import { isoOf, parseDay } from './dates.ts'
 import { catalogueOf } from './catalogue.ts'

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { admit } from './profile/admit.js'
-import { readProspectivePrescription } from './prospective-prescription.js'
+import { admit } from './profile/admit.ts'
+import { readProspectivePrescription } from './prospective-prescription.ts'
 
 /** @param {any} set */
 const oldKeys = set => {
