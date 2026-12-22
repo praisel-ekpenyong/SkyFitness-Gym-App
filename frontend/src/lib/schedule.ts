@@ -20,8 +20,8 @@ function routineIndex(S: Profile | null | undefined) {
 }
 
 type OverrideKind = 'routine' | 'rest'
-type OverrideReading = { kind: OverrideKind, routineId: string | null, applied: boolean }
-type RoutineReading = { routine: Routine | null, weeklyRoutine: Routine | null, override: OverrideReading | null }
+interface OverrideReading { kind: OverrideKind, routineId: string | null, applied: boolean }
+interface RoutineReading { routine: Routine | null, weeklyRoutine: Routine | null, override: OverrideReading | null }
 
 function overrideOf(S: Profile | null | undefined, iso: string, index: Map<string, Routine>): OverrideReading | null {
   const dayPlan = S?.dayPlan
@@ -56,8 +56,8 @@ export function routineReading(S: Profile | null | undefined, iso: string): Rout
 }
 
 type DayStatus = 'trained' | 'rescheduled' | 'planned' | 'none'
-type DayReading = { iso: string, status: DayStatus, workouts: Workout[], routine: Routine | null, overridden: boolean }
-type RangeReading = { from: string, to: string, days: DayReading[], planned: number, trained: number }
+interface DayReading { iso: string, status: DayStatus, workouts: Workout[], routine: Routine | null, overridden: boolean }
+interface RangeReading { from: string, to: string, days: DayReading[], planned: number, trained: number }
 
 const isTrainedWorkout = (w: Workout) => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
 
@@ -114,9 +114,9 @@ export function rangeReading(S: Profile | null | undefined, from: string, to: st
 }
 
 type WeekState = 'counted' | 'broke' | 'missed' | 'open'
-type WeekMark = { key: string, monday: string, state: WeekState, run: number }
-type StreakReading = { current: number, best: number, thisWeekCounted: boolean, weeks: WeekMark[] }
-type WeekReading = { from: string, to: string, days: DayReading[], planned: number, trained: number, today: DayReading, streak: StreakReading }
+interface WeekMark { key: string, monday: string, state: WeekState, run: number }
+interface StreakReading { current: number, best: number, thisWeekCounted: boolean, weeks: WeekMark[] }
+interface WeekReading { from: string, to: string, days: DayReading[], planned: number, trained: number, today: DayReading, streak: StreakReading }
 
 function countedMondays(S: Profile | null | undefined) {
   const mondays: Set<string> = new Set()

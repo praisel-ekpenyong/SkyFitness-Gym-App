@@ -12,7 +12,7 @@ import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRou
 import type { Profile, Routine, Target, CustomExercise, Unit } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 
-type PlanBundle = {
+interface PlanBundle {
   sky_plan: number
   exported: string
   name: string
