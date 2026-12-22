@@ -6,4 +6,3 @@ A single-user, no-login, backend-free gym and body-weight tracker: a static Reac
 - Work in a worktree: `scripts/worktree.sh <name>`. The root checkout refuses commits.
 - Issues live in GitHub Issues; `docs/agents/issue-tracker.md` has the `gh` workflow.
 - The repository and its issues are public. Keep personal remarks out of commits, issues and PRs.
-- Ask the owner before changing how the app looks, and show a before/after sample.
