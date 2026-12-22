@@ -29,6 +29,22 @@ export default async ({ page, go, step, check, state, expect }) => {
   expect(mid.local.active.entries[0].sets[0]).toMatchObject({ w: 97.5, r: 8, done: true })
   expect(mid.local.bodyweight.at(-1)).toMatchObject({ d: '2026-11-09', w: 82.4 })
 
+  const third = page.getByRole('button', { name: 'Set 3 of 4' })
+  await step('open-set-by-tap-on-row', async () => {
+    await third.evaluate((/** @type {Element} */ el) => el.scrollIntoView({ block: 'center' }))
+    const reps = await page.getByRole('textbox', { name: 'Set 3 Reps' }).boundingBox()
+    if (!reps) throw new Error('set 3 is not on screen')
+    await page.mouse.click(reps.x + reps.width + 12, reps.y + reps.height / 2)
+    await expect(third).toHaveAttribute('aria-expanded', 'true')
+  })
+  await step('fold-by-enter-open-by-space', async () => {
+    await third.focus()
+    await page.keyboard.press('Enter')
+    await expect(third).toHaveAttribute('aria-expanded', 'false')
+    await page.keyboard.press('Space')
+    await expect(third).toHaveAttribute('aria-expanded', 'true')
+  })
+
   await step('finish', () => page.getByRole('banner').getByRole('button', { name: 'Finish' }).click())
   await step('confirm-finish-early', async () => {
     await expect(page.getByRole('alertdialog', { name: 'Finish early?' })).toBeVisible()
