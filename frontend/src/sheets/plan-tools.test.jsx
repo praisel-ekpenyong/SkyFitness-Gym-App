@@ -7,8 +7,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 const saveJsonFile = vi.fn(async () => 'downloaded')
 const readTextFile = vi.fn()
 const printPlan = vi.fn()
-vi.mock('../platform/json-file.js', () => ({ saveJsonFile, readTextFile }))
-vi.mock('../platform/print-plan.js', () => ({ printPlan }))
+vi.mock('../platform/json-file.ts', () => ({ saveJsonFile, readTextFile }))
+vi.mock('../platform/print-plan.ts', () => ({ printPlan }))
 
 const { planToolsSheet, planImportSheet, loadStarterPlan, loadHypertrophyPlan } = await import('./plan-tools.jsx')
 const { useStore } = await import('../store/useStore.js')
@@ -16,7 +16,7 @@ const { useUI } = await import('../store/useUI.js')
 const { DEF } = await import('../lib/profile/index.ts')
 const { buildPlanBundle } = await import('../lib/plan-share.ts')
 const { default: Modals } = await import('../components/Modals.jsx')
-const { setNav } = await import('../platform/nav.js')
+const { setNav } = await import('../platform/nav.ts')
 
 let container
 let root

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
 const load = async () => (await import('./useUI.js')).useUI
-const sound = async () => await import('../platform/sound.js')
+const sound = async () => await import('../platform/sound.ts')
 
 function setHidden(hidden) {
   Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })

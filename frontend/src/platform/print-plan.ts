@@ -1,13 +1,8 @@
-import { planPrintHTML } from './plan-print-document.js'
+import { planPrintHTML } from './plan-print-document.ts'
 
-/** @typedef {import('../lib/types.ts').Profile} Profile */
+import type { Profile } from '../lib/types.ts'
 
-/**
- * @param {Profile} S
- * @param {string} owner
- * @returns {void}
- */
-export function printPlan(S, owner) {
+export function printPlan(S: Profile, owner: string): void {
   const ifr = document.createElement('iframe')
   ifr.setAttribute('aria-hidden', 'true')
   ifr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;'
@@ -21,7 +16,7 @@ export function printPlan(S, owner) {
     w.focus()
     try { w.print() } catch (e) { cleanup() }
   }
-  const doc = ifr.contentWindow.document
+  const doc = (ifr.contentWindow as Window).document
   doc.open(); doc.write(planPrintHTML(S, owner)); doc.close()
   if (doc.readyState === 'complete') setTimeout(run, 120)
   else ifr.onload = () => setTimeout(run, 120)

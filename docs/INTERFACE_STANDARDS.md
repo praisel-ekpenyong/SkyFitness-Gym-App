@@ -25,7 +25,7 @@ DOM or browser APIs. Exception: none.
 No string or template in a non-test `lib/` file holds a CSS custom property
 (`var(--`) or a hex colour (`#abc`, `#aabbcc`, `#aabbccdd`). Styling lives in
 `styles/`, `components/`, or the `platform/` print edge
-(`platform/plan-print-document.js` builds the printed Plan from
+(`platform/plan-print-document.ts` builds the printed Plan from
 `planPrintData` in `lib/plan-share.ts`). Exception: none. `lib/body-paths.js`
 is scanned like every other file; its SVG path strings carry no colour.
 **Why:** `lib/plan-share.ts` built the whole print document, CSS and all,
@@ -61,15 +61,15 @@ owners below are the legal ones, including the call sites that exist today.
 
 | API | Owner |
 |---|---|
-| `localStorage`, `indexedDB` | `frontend/src/platform/storage.js` |
-| `AudioContext`, `webkitAudioContext`, `navigator.vibrate` | `frontend/src/platform/sound.js` |
-| `wakeLock` | `frontend/src/platform/wakelock.js` |
-| `Notification` | `frontend/src/platform/rest-notifications.js` |
-| `navigator.serviceWorker` | `platform/`: `rest-notifications.js` (`getRegistration`), `media-warm.js` (reads state). `main.jsx` registers the worker and is allowlisted for that call alone. |
+| `localStorage`, `indexedDB` | `frontend/src/platform/storage.ts` |
+| `AudioContext`, `webkitAudioContext`, `navigator.vibrate` | `frontend/src/platform/sound.ts` |
+| `wakeLock` | `frontend/src/platform/wakelock.ts` |
+| `Notification` | `frontend/src/platform/rest-notifications.ts` |
+| `navigator.serviceWorker` | `platform/`: `rest-notifications.ts` (`getRegistration`), `media-warm.ts` (reads state). `main.jsx` registers the worker and is allowlisted for that call alone. |
 | `Date.now()`, `new Date()` | See "The clock is an argument in `lib/`". `useStore.js` stamps `_ts`. |
 | `Math.random()` | `uid()` in `lib/format.ts` |
 | `console` | `components/ErrorBoundary.jsx`, `components/Modals.jsx` |
-| `fetch` | `platform/media-warm.js`, for static media. There is no API client. |
+| `fetch` | `platform/media-warm.ts`, for static media. There is no API client. |
 
 **Runs:** `purity.test.js` bans `localStorage`, `document`, `window`, and the
 other browser globals inside `lib/` only.
