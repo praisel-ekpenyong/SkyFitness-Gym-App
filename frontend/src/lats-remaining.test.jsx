@@ -16,11 +16,12 @@ import { loadOfWorkouts, levelsOf, rankOf } from './lib/muscle-load.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from './lib/plan-share.ts'
 import { act as actOn } from './lib/active-workout.ts'
 import { catalogueOf } from './lib/catalogue.ts'
+import { SCHEMA_VERSION } from './lib/profile/index.ts'
 
 const builtIns = catalogueOf([])
 const liveEx = id => catalogueOf(useStore.getState().S.customEx).get(id)
 
-const logged = active => actOn({ unit: 'kg', routines: [], workouts: [], active }, { type: 'finish' }).result.workout
+const logged = active => actOn({ schemaVersion: SCHEMA_VERSION, unit: 'kg', routines: [], workouts: [], active }, { type: 'finish' }).result.workout
 
 vi.mock('./platform/sound.js', async orig => (await import('./test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('./platform/mobile.js', async orig => (await import('./test/platform-mocks.js')).mockMobile(await orig()))
