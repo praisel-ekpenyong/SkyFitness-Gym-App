@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { nav } from '../platform/nav.js'
 import { useStore, hasData } from '../store/useStore.js'
-import { DEF, prepareBackup, toStoredProfile } from '../lib/profile/index.js'
+import { backupJson, DEF, prepareBackup } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { ACCENT_KEYS } from '../lib/format.js'
 import { todayISO, localTZ } from '../lib/dates.js'
@@ -44,9 +44,8 @@ export default function Settings() {
     update(s => { switchUnit(s, v) })
   }
   const doExport = async () => {
-    const json = JSON.stringify(toStoredProfile(S), null, 2)
     const name = 'sky-backup-' + todayISO() + '.json'
-    if (await saveJsonFile(name, json) === 'failed') return
+    if (await saveJsonFile(name, backupJson(S)) === 'failed') return
     toast(t('Backup exported'))
     stampExported()
   }
