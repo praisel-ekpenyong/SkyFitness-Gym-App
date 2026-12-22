@@ -35,8 +35,11 @@ function expectedFrom(version) {
   const entries = profile.workouts.flatMap(workout => workout.entries)
   if (version < 3) for (const entry of entries) delete entry.group
   if (version > 0) return profile
-  for (const entry of entries) entry.sets = entry.sets.map(set => dropKeys(set, ['id']))
-  return withoutRowIds(profile)
+  for (const entry of entries) {
+    entry.sets = entry.sets.map(set => dropKeys(set, ['id']))
+    entry.target = dropKeys(entry.target, ['rowId'])
+  }
+  return { ...withoutRowIds(profile), sex: null, birthYear: null, trainingStyle: 'standard', volumeRanges: {} }
 }
 
 function profileProblems(profile, expected, version) {
@@ -149,7 +152,7 @@ describe('the export contract', () => {
   it('writes the current Profile as the committed current-version backup, byte for byte', () => {
     expect(
       backupJson(expectedProfile()) + '\n',
-      'the backup format changed: if that is deliberate, run npm run golden:backup and review the diff',
+      'the backup format changed: if files already exported still restore, run npm run golden:backup and review the diff; if they do not, add an upgrade step first',
     ).toBe(readText(`backup-v${SCHEMA_VERSION}.json`))
   })
 })
