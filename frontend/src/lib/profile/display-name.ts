@@ -1,8 +1,4 @@
-/**
- * @param {unknown} v
- * @returns {string | null}
- */
-export function sanitizeDisplayName(v) {
+export function sanitizeDisplayName(v: unknown): string | null {
   if (v == null) return null
   const s = String(v).trim().replace(/\s+/g, ' ')
   if (!s) return null

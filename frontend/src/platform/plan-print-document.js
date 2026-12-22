@@ -1,4 +1,4 @@
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { planPrintData } from '../lib/plan-share.js'
 
 /** @typedef {import('../lib/types.ts').Profile} Profile */

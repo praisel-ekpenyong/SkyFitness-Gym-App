@@ -1,6 +1,6 @@
-import { dateLocale, t } from './i18n.js'
-import { isBodyweight, isPerSide, sideReps } from './set-row.js'
-import { plannedMode, ROW_DEFAULTS } from './set-row.js'
+import { dateLocale, t } from './i18n.ts'
+import { isBodyweight, isPerSide, sideReps } from './set-row.ts'
+import { plannedMode, ROW_DEFAULTS } from './set-row.ts'
 
 /** @typedef {import('./types.ts').Target} Target */
 /** @typedef {import('./types.ts').Unit} Unit */

@@ -47,7 +47,7 @@ App code reads the Catalogue through `useCatalogue()` (React) or `catalogueOfPro
 
 ### One display name
 
-A display name is cleaned by `sanitizeDisplayName` in `lib/profile/display-name.js`,
+A display name is cleaned by `sanitizeDisplayName` in `lib/profile/display-name.ts`,
 applied on the way in by the `displayName` cleaner in `PROFILE_CLEAN`
 (`lib/profile/fields.js`), which `normalizeState` runs, and by the Profile sheet on
 save. No other code trims or normalises a name itself. Exception: none.

@@ -3,7 +3,7 @@ import { normalizeState } from './profile/index.js'
 import { streakReading, weekReading } from './schedule.js'
 import { act } from './active-workout.js'
 import { effortSummary, effortWeeks, effortHistogram } from './effort.js'
-import { assertClock, mondayIndexOf, DAYS_MONDAY_FIRST, DAYS_MONDAY_FIRST_SHORT } from './dates.js'
+import { assertClock, mondayIndexOf, DAYS_MONDAY_FIRST, DAYS_MONDAY_FIRST_SHORT } from './dates.ts'
 
 describe('clock arguments fail loudly', () => {
   const bad = [undefined, null, NaN, '2026-01-01', new Date(0)]

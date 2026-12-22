@@ -1,6 +1,6 @@
 import { supersetGroups } from './supersetFlow.js'
 import { sessionProgress } from './session-progress.js'
-import { isWarmupRow, workSets, doneWorkSets, isPerformed, plannedMode, columnsFor } from './set-row.js'
+import { isWarmupRow, workSets, doneWorkSets, isPerformed, plannedMode, columnsFor } from './set-row.ts'
 import { catalogueOfProfile } from './catalogue.js'
 import { effortOf } from './effort.js'
 import { readProspectivePrescription } from './prospective-prescription.js'

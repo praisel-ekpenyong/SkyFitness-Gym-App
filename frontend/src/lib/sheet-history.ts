@@ -1,11 +1,10 @@
-/** @typedef {{ sheetId: string, openedHref: string, backEligible: boolean, locked: boolean }} SheetHistoryEntry */
-/** @typedef {{ id: string, locked?: boolean }} SheetDescriptor */
-/** @typedef {{ sheetIds: string[], entries: SheetHistoryEntry[], pendingProgrammaticPops: number }} SheetHistoryState */
-/** @typedef {{ type: 'sheets-changed', sheets: SheetDescriptor[], href: string } | { type: 'pop', sheets: SheetDescriptor[], href: string } | { type: 'rewind-timeout' }} SheetHistoryAction */
-/** @typedef {{ type: 'push' } | { type: 'rewind', count: number } | { type: 'close', id: string }} SheetHistoryEffect */
+interface SheetHistoryEntry { sheetId: string, openedHref: string, backEligible: boolean, locked: boolean }
+interface SheetDescriptor { id: string, locked?: boolean }
+interface SheetHistoryState { sheetIds: string[], entries: SheetHistoryEntry[], pendingProgrammaticPops: number }
+export type SheetHistoryAction = { type: 'sheets-changed', sheets: SheetDescriptor[], href: string } | { type: 'pop', sheets: SheetDescriptor[], href: string } | { type: 'rewind-timeout' }
+export type SheetHistoryEffect = { type: 'push' } | { type: 'rewind', count: number } | { type: 'close', id: string }
 
-/** @returns {SheetHistoryState} */
-export function createSheetHistoryState() {
+export function createSheetHistoryState(): SheetHistoryState {
   return {
     sheetIds: [],
     entries: [],
@@ -13,12 +12,7 @@ export function createSheetHistoryState() {
   }
 }
 
-/**
- * @param {SheetHistoryEntry[]} entries
- * @param {string} href
- * @returns {number}
- */
-function drainTombstones(entries, href) {
+function drainTombstones(entries: SheetHistoryEntry[], href: string): number {
   let count = 0
   while (entries.length > 0) {
     const top = entries[entries.length - 1]
@@ -29,47 +23,25 @@ function drainTombstones(entries, href) {
   return count
 }
 
-/**
- * @param {SheetHistoryState} state
- * @returns {boolean}
- */
-export function consumesBack(state) {
+export function consumesBack(state: SheetHistoryState): boolean {
   return state.pendingProgrammaticPops > 0 || state.entries.length > 0
 }
 
-/**
- * @param {SheetHistoryState} state
- * @returns {boolean}
- */
-export function isProgrammaticRewindPending(state) {
+export function isProgrammaticRewindPending(state: SheetHistoryState): boolean {
   return state.pendingProgrammaticPops > 0
 }
 
-/**
- * @param {SheetHistoryState} state
- * @returns {boolean}
- */
-export function backRewindsHistory(state) {
+export function backRewindsHistory(state: SheetHistoryState): boolean {
   if (isProgrammaticRewindPending(state)) return false
   const top = state.entries[state.entries.length - 1]
   return !!top && !top.locked
 }
 
-/**
- * @param {SheetHistoryEntry | undefined} popped
- * @param {SheetDescriptor | undefined} top
- * @returns {boolean}
- */
-function popIsTopSheet(popped, top) {
+function popIsTopSheet(popped: SheetHistoryEntry | undefined, top: SheetDescriptor | undefined): boolean {
   return !!popped?.backEligible && top?.id === popped.sheetId
 }
 
-/**
- * @param {SheetHistoryState} state
- * @param {SheetHistoryAction} action
- * @returns {{ state: SheetHistoryState, effects: SheetHistoryEffect[] }}
- */
-export function transitionSheetHistory(state, action) {
+export function transitionSheetHistory(state: SheetHistoryState, action: SheetHistoryAction): { state: SheetHistoryState; effects: SheetHistoryEffect[] } {
   if (action.type === 'sheets-changed') {
     const sheetIds = action.sheets.map(sheet => sheet.id)
     const nextIds = new Set(sheetIds)
@@ -85,8 +57,7 @@ export function transitionSheetHistory(state, action) {
     }
 
     const rewind = closedIds.length ? drainTombstones(entries, action.href) : 0
-    /** @type {SheetHistoryEffect[]} */
-    const effects = openedSheets.map(() => ({ type: 'push' }))
+    const effects: SheetHistoryEffect[] = openedSheets.map(() => ({ type: 'push' }))
     if (rewind > 0) effects.push({ type: 'rewind', count: rewind })
     return {
       state: {
@@ -110,8 +81,7 @@ export function transitionSheetHistory(state, action) {
     const popped = state.entries[state.entries.length - 1]
     const top = action.sheets[action.sheets.length - 1]
     const entries = state.entries.slice(0, -1)
-    /** @type {SheetHistoryEffect[]} */
-    const effects = []
+    const effects: SheetHistoryEffect[] = []
     if (popIsTopSheet(popped, top)) {
       if (top.locked) return { state, effects: [{ type: 'push' }] }
       effects.push({ type: 'close', id: top.id })

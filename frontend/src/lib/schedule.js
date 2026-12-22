@@ -1,8 +1,8 @@
 
 /** @typedef {import('./types.ts').Profile} Profile */
 
-import { assertClock, isoOf, mondayOf, parseDay, weekKey } from './dates.js'
-import { hasWorkSet } from './set-row.js'
+import { assertClock, isoOf, mondayOf, parseDay, weekKey } from './dates.ts'
+import { hasWorkSet } from './set-row.ts'
 
 export const REST = 'rest'
 

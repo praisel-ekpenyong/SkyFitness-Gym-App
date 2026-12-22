@@ -7,7 +7,7 @@ import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, freshProfile, normalizeState, prepareBackup, toStoredProfile } from '../lib/profile/index.js'
 import { catalogueOfProfile } from '../lib/catalogue.js'
 import { useUI } from './useUI.js'
-import { todayISO } from '../lib/dates.js'
+import { todayISO } from '../lib/dates.ts'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))

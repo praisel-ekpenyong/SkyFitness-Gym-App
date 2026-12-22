@@ -1,5 +1,5 @@
 import { hasWork, isEntryIndex } from './session-progress.js'
-import { doneWorkSets } from './set-row.js'
+import { doneWorkSets } from './set-row.ts'
 
 /** @typedef {import('./types.ts').Entry} Entry */
 /** @typedef {import('./types.ts').Target} Target */

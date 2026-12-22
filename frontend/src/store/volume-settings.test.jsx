@@ -5,7 +5,7 @@ import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
 import { useUI } from './useUI.js'
 import { selectStatsOverview } from '../lib/stats-selectors.js'
-import { switchTrainingStyle, setVolumeRange } from '../lib/volume-ranges.js'
+import { switchTrainingStyle, setVolumeRange } from '../lib/volume-ranges.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
 import { catalogueOf } from '../lib/catalogue.js'
 

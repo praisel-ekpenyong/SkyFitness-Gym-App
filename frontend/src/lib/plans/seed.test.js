@@ -31,7 +31,7 @@ describe('dev seed plan', () => {
     const loadSeedPlan = async (vars) => {
       vi.resetModules()
       for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v)
-      const { SEED_PLAN } = await import('../env.js')
+      const { SEED_PLAN } = await import('../env.ts')
       return SEED_PLAN
     }
     expect(await loadSeedPlan({ VITE_SEED_PLAN: 'hypertrophy-5day' })).toBe('hypertrophy-5day')

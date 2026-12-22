@@ -1,34 +1,20 @@
 import { normalizeWeight } from './units.ts'
 
-/** @typedef {import('./types.ts').Unit} Unit */
+import type { Unit } from './types.ts'
 
 export const REP_CAP = 12
 const EPLEY_DIVISOR = 30
 
-/** @type {Record<'epley' | 'brzycki' | 'lombardi', (w: number, r: number) => number>} */
-export const FORMULAS = {
+export const FORMULAS: Record<'epley' | 'brzycki' | 'lombardi', (w: number, r: number) => number> = {
   epley: (w, r) => w * (1 + r / EPLEY_DIVISOR),
   brzycki: (w, r) => w * 36 / (37 - r),
   lombardi: (w, r) => w * Math.pow(r, 0.1)
 }
 export const DEFAULT_FORMULA = 'epley'
 
-/**
- * @param {number} load
- * @param {number} reps
- * @returns {number}
- */
-export const cappedEpley1RM = (load, reps) => (reps === 1 ? load : FORMULAS.epley(load, Math.min(reps, REP_CAP)))
+export const cappedEpley1RM = (load: number, reps: number): number => (reps === 1 ? load : FORMULAS.epley(load, Math.min(reps, REP_CAP)))
 
-/**
- * @param {number | string | null | undefined} w
- * @param {number | string | null | undefined} r
- * @param {'epley' | 'brzycki' | 'lombardi'} [formula=DEFAULT_FORMULA]
- * @param {Unit | null} [setUnit=null]
- * @param {Unit | null} [targetUnit=null]
- * @returns {number | null}
- */
-export function estimate1RM(w, r, formula = DEFAULT_FORMULA, setUnit = null, targetUnit = null) {
+export function estimate1RM(w: number | string | null | undefined, r: number | string | null | undefined, formula: 'epley' | 'brzycki' | 'lombardi' = DEFAULT_FORMULA, setUnit: Unit | null = null, targetUnit: Unit | null = null): number | null {
   let weight = Number(w)
   const reps = Number(r)
   if (!isFinite(weight) || !isFinite(reps)) return null

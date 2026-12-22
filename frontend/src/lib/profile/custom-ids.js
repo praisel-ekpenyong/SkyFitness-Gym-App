@@ -1,6 +1,6 @@
 import { EXDB } from '../exercises-data.js'
 import { uid } from '../format.js'
-import { isRecord } from './plain.js'
+import { isRecord } from './plain.ts'
 
 const BUILT_IN_IDS = new Set(EXDB.map(ex => ex.id))
 

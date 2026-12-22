@@ -10,7 +10,7 @@ import {
   cascadeWeight,
   insertWarmupRow,
   removeRowAt,
-} from './set-row.js'
+} from './set-row.ts'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 

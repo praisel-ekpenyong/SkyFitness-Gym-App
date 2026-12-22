@@ -1,6 +1,6 @@
 import { loadRecords, e1rmRecords } from './training-log.js'
 import { summarizeWorkouts } from './workout-summary.js'
-import { isoOf, monthKey } from './dates.js'
+import { isoOf, monthKey } from './dates.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Workout} Workout */

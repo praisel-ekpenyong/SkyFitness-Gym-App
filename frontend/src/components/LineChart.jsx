@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { fmtNum, NBSP } from '../lib/format.js'
-import { fmtDate, MONTHS, isoOf } from '../lib/dates.js'
-import { t } from '../lib/i18n.js'
-import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, thinXTicks, tooltipPosition, xTicks, yTickValues } from '../lib/chart-scale.js'
+import { fmtDate, MONTHS, isoOf } from '../lib/dates.ts'
+import { t } from '../lib/i18n.ts'
+import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, thinXTicks, tooltipPosition, xTicks, yTickValues } from '../lib/chart-scale.ts'
 
 const FALLBACK_W = 340
 

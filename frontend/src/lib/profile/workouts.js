@@ -1,4 +1,4 @@
-import { compareWorkouts } from '../dates.js'
+import { compareWorkouts } from '../dates.ts'
 
 /** @typedef {import('../types.ts').Workout} Workout */
 

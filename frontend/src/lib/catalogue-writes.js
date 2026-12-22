@@ -1,7 +1,7 @@
 
 import { bodypartForMuscle } from './muscles.js'
 import { actRoutine } from './routines.js'
-import { customExRecord } from './custom-ex-record.js'
+import { customExRecord } from './custom-ex-record.ts'
 import { uid } from './format.js'
 
 /** @typedef {import('./types.ts').Profile} Profile */

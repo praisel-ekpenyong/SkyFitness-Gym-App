@@ -1,6 +1,6 @@
-import { doneWorkSets, hasWorkSet } from './set-row.js'
+import { doneWorkSets, hasWorkSet } from './set-row.ts'
 import { exerciseFor } from './catalogue.js'
-import { workoutTimestamp } from './dates.js'
+import { workoutTimestamp } from './dates.ts'
 import { round1 } from './units.ts'
 import {
   MUSCLES,

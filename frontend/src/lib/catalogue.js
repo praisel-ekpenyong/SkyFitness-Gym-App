@@ -1,5 +1,5 @@
 import { EXDB, EXIDX, isCardio, isBodyweightEq } from './exercises.js'
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 
 /** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('./types.ts').Entry} Entry */

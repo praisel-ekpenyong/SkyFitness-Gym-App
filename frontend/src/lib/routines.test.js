@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { actRoutine, routineView } from './routines.js'
 import { catalogueOf } from './catalogue.js'
 import { act } from './active-workout.js'
-import { DEFAULT_GLYPH } from './glyphs.js'
-import { t } from './i18n.js'
+import { DEFAULT_GLYPH } from './glyphs.ts'
+import { t } from './i18n.ts'
 import { defaultConfig } from './target-config.js'
 
 const customLift = { id: 'c-custom', name: 'Custom lift', custom: true }

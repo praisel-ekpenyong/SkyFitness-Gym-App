@@ -3,11 +3,11 @@ import { liveActive } from './session-progress.js'
 import { nextPrescription, applyPrescription } from './progression.js'
 import { withSetId } from './active-sets.js'
 import { uid } from './format.js'
-import { todayISO } from './dates.js'
-import { t } from './i18n.js'
+import { todayISO } from './dates.ts'
+import { t } from './i18n.ts'
 import { catalogueOfProfile } from './catalogue.js'
 import { profileUnit } from './units.ts'
-import { cloneProfile } from './profile/plain.js'
+import { cloneProfile } from './profile/plain.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */

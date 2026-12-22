@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isWarmupRow } from './set-row.js'
+import { isWarmupRow } from './set-row.ts'
 import { activeWorkoutView, act } from './active-workout.js'
 
 const blankProfile = () => ({

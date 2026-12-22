@@ -2,10 +2,10 @@ import { isCardio } from './exercises.js'
 import { exerciseFor } from './catalogue.js'
 import { MUSCLES, muscleWeightsOf } from './muscles.js'
 import { lastTrainedByMuscle } from './muscle-load.js'
-import { isWorkSet, isPerformed } from './set-row.js'
-import { workoutTimestamp, DAY_MS } from './dates.js'
+import { isWorkSet, isPerformed } from './set-row.ts'
+import { workoutTimestamp, DAY_MS } from './dates.ts'
 import { normalizeWeight } from './units.ts'
-import { cappedEpley1RM } from './onerm.js'
+import { cappedEpley1RM } from './onerm.ts'
 
 /** @typedef {import('./types.ts').Workout} Workout */
 /** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { BODY_PARTS } from './body-parts.js'
+import { BODY_PARTS } from './body-parts.ts'
 import { EXDB } from './exercises.js'
 import { defaultIncrement } from './progression.js'
 import { catalogueOf } from './catalogue.js'

@@ -1,8 +1,8 @@
 
 import { smOf, mgOf, isCardio } from './exercises.js'
 import { exerciseFor } from './catalogue.js'
-import { t } from './i18n.js'
-import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
+import { t } from './i18n.ts'
+import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.ts'
 
 /** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('./types.ts').Entry} Entry */

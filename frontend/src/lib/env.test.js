@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 async function loadEnv(vars = {}) {
   vi.resetModules()
   for (const [key, value] of Object.entries(vars)) vi.stubEnv(key, value)
-  const { MOBILE, IMG_BASE, GIF_BASE, BASE_URL, SEED_PLAN } = await import('./env.js')
+  const { MOBILE, IMG_BASE, GIF_BASE, BASE_URL, SEED_PLAN } = await import('./env.ts')
   return { MOBILE, IMG_BASE, GIF_BASE, BASE_URL, SEED_PLAN }
 }
 
@@ -58,7 +58,7 @@ describe('env seam validates every environment-gated behavior', () => {
       vi.stubEnv('VITE_SEED_PLAN', value)
       import.meta.env.PROD = false
       try {
-        const { SEED_PLAN } = await import('./env.js')
+        const { SEED_PLAN } = await import('./env.ts')
         return SEED_PLAN
       } finally {
         import.meta.env.PROD = prod

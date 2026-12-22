@@ -9,7 +9,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { setNav } from '../platform/nav.js'
 import { DEF } from '../lib/profile/index.js'
-import { todayISO } from '../lib/dates.js'
+import { todayISO } from '../lib/dates.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

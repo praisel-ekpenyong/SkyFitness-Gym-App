@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { mediaSrc } from '../lib/exercise-media.js'
+import { mediaSrc } from '../lib/exercise-media.ts'
 import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import Icon from './Icon.jsx'
 
 const sources = (ex, playing) =>

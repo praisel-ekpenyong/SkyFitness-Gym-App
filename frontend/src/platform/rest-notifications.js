@@ -1,4 +1,4 @@
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 const notificationsSupported = () => typeof window !== 'undefined' && 'Notification' in window
 /** @type {Promise<boolean> | null} */

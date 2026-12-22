@@ -1,7 +1,7 @@
 import { EXDB } from './exercises-data.js'
-import { withShoulderHeads } from './shoulder-heads.js'
-import { muscleKey } from './muscle-spelling.js'
-import { LOWER_BODY_CORRECTIONS, UPPER_BODY_CORRECTIONS, curationsByIdOf } from './catalogue-corrections.js'
+import { withShoulderHeads } from './shoulder-heads.ts'
+import { muscleKey } from './muscle-spelling.ts'
+import { LOWER_BODY_CORRECTIONS, UPPER_BODY_CORRECTIONS, curationsByIdOf } from './catalogue-corrections.ts'
 
 /** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('./types.ts').Entry} Entry */

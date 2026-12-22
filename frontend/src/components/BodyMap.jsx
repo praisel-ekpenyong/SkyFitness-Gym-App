@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MUSCLES, INERT, muscleName } from '../lib/muscles.js'
 import { levelsOf } from '../lib/muscle-load.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 
 let CACHE = null

@@ -1,4 +1,4 @@
-import { backRewindsHistory, createSheetHistoryState, consumesBack, isProgrammaticRewindPending, transitionSheetHistory } from '../lib/sheet-history.js'
+import { backRewindsHistory, createSheetHistoryState, consumesBack, isProgrammaticRewindPending, transitionSheetHistory } from '../lib/sheet-history.ts'
 
 /** @typedef {{ id: string, locked?: boolean }} SheetDescriptor */
 /** @typedef {{
@@ -17,8 +17,8 @@ import { backRewindsHistory, createSheetHistoryState, consumesBack, isProgrammat
 /** @typedef {{ sheets: SheetsAdapter, history: BrowserHistoryAdapter, back: BackAdapter, nav: NavAdapter }} SheetHistoryHost */
 
 const REWIND_WAIT_MS = 500
-/** @typedef {import('../lib/sheet-history.js').SheetHistoryAction} SheetHistoryTransition */
-/** @typedef {import('../lib/sheet-history.js').SheetHistoryEffect} SheetHistoryEffect */
+/** @typedef {import('../lib/sheet-history.ts').SheetHistoryAction} SheetHistoryTransition */
+/** @typedef {import('../lib/sheet-history.ts').SheetHistoryEffect} SheetHistoryEffect */
 
 /**
  * @param {SheetHistoryHost} host

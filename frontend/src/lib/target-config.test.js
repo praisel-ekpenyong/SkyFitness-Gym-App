@@ -10,7 +10,7 @@ import {
   seedForReplacement,
   buildSets,
 } from './target-config.js'
-import { isBodyweight } from './set-row.js'
+import { isBodyweight } from './set-row.ts'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'
 

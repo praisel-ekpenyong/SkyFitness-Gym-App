@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import babel from '@rolldown/plugin-babel'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import { CDN_IMG_BASE, CDN_GIF_BASE } from './src/lib/media-cdn.js'
+import { CDN_IMG_BASE, CDN_GIF_BASE } from './src/lib/media-cdn.ts'
 
 const frontendDir = dirname(fileURLToPath(import.meta.url))
 

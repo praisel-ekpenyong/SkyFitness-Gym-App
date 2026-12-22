@@ -59,7 +59,7 @@
       "count": 3
     }
   },
-  "src/lib/onerm.js": {
+  "src/lib/onerm.ts": {
     "no-restricted-syntax": {
       "count": 1
     }

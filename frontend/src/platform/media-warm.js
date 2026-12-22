@@ -1,6 +1,6 @@
 import { routineReading } from '../lib/schedule.js'
-import { isoOf } from '../lib/dates.js'
-import { imgSrc, gifSrc } from '../lib/exercise-media.js'
+import { isoOf } from '../lib/dates.ts'
+import { imgSrc, gifSrc } from '../lib/exercise-media.ts'
 
 export function exercisesToWarm(S, iso, cap = 24) {
   const ids = []
