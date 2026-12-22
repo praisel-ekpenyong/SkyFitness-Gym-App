@@ -205,10 +205,10 @@
   "src/main.jsx": {
     "typescript/no-misused-promises": 1
   },
-  "src/platform/storage.js": {
+  "src/platform/storage.ts": {
     "typescript/no-floating-promises": 1
   },
-  "src/platform/wakelock.js": {
+  "src/platform/wakelock.ts": {
     "typescript/no-floating-promises": 2
   },
   "src/sheets/bodyweight.jsx": {

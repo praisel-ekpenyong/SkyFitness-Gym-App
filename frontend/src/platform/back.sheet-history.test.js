@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createSheetHistory } from './sheet-history.js'
-import { createHardwareBackAdapter } from './back.js'
+import { createSheetHistory } from './sheet-history.ts'
+import { createHardwareBackAdapter } from './back.ts'
 
 const sheet = (id, locked = false) => ({ id, locked })
 

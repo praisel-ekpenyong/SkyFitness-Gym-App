@@ -1,13 +1,31 @@
 
 import { DAY_MS } from '../lib/dates.ts'
+import type { Profile } from '../lib/types.ts'
 
-/** @typedef {import('../lib/types.ts').Profile} Profile */
-/** @typedef {{ id: string, rank: number, read: () => any, write: (snapshot: any) => any }} Sink */
+interface Sink {
+  id: string
+  rank: number
+  read: () => unknown
+  write: (snapshot: Profile) => unknown
+}
+
+interface Copy { snapshot: unknown, ts: number, rank: number }
+
+interface LoadArgs<T> { running: unknown, overlay: (stored: unknown) => T }
+
+interface AppStorage {
+  save: (snapshot: Profile) => boolean
+  load: <T>(args: LoadArgs<T>) => Promise<{ state: T | null, missing: Sink[] }>
+  flush: () => void
+  registerSink: (sink: Sink) => void
+  onSinkFailure: (handler: (sink: Sink, error: unknown) => void) => void
+}
+
+type StorageFailure = { name?: string, code?: number, message?: unknown } | null | undefined
 
 const LOCAL_KEY = 'gym_state_v1'
 
-/** @returns {Object|null} */
-export function loadLocal() {
+export function loadLocal(): unknown {
   try {
     const raw = localStorage.getItem(LOCAL_KEY)
     return raw ? JSON.parse(raw) : null
@@ -18,12 +36,12 @@ const DB = 'sky-state'
 const STORE = 'state'
 const KEY = 'state'
 
-let dbp = null
+let dbp: Promise<IDBDatabase | null> | null = null
 
 function openDB() {
   if (!('indexedDB' in globalThis)) return null
   if (!dbp) {
-    dbp = new Promise((resolve, reject) => {
+    dbp = new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open(DB, 1)
       req.onupgradeneeded = () => req.result.createObjectStore(STORE)
       req.onsuccess = () => resolve(req.result)
@@ -33,8 +51,7 @@ function openDB() {
   return dbp
 }
 
-/** @returns {Promise<Object|null>} */
-async function idbLoad() {
+async function idbLoad(): Promise<unknown> {
   try {
     const db = await openDB()
     if (!db) return null
@@ -46,14 +63,10 @@ async function idbLoad() {
   } catch (e) { return null }
 }
 
-/**
- * @param {Profile} snapshot
- * @returns {Promise<void>}
- */
-async function idbSave(snapshot) {
+async function idbSave(snapshot: Profile): Promise<void> {
   const db = await openDB()
   if (!db) throw new Error('IndexedDB unavailable')
-  await new Promise((resolve, reject) => {
+  await new Promise<unknown>((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite')
     tx.objectStore(STORE).put(snapshot, KEY)
     tx.oncomplete = resolve
@@ -68,7 +81,7 @@ const DRAIN_MS = 800
 
 const DENIED_MSGS = ['quota', 'exceeded', 'security', 'denied', 'blocked', 'not allowed', 'access is denied', 'permission']
 
-function isStorageDenied(e) {
+function isStorageDenied(e: StorageFailure) {
   if (!e) return false
   const name = e.name || ''
   const code = e.code
@@ -79,111 +92,89 @@ function isStorageDenied(e) {
   return DENIED_MSGS.some(m => msg.includes(m))
 }
 
-const defaultLocalWrite = (key, value) => localStorage.setItem(key, value)
+const defaultLocalWrite = (key: string, value: string) => localStorage.setItem(key, value)
 
 const DEFAULT_RANK = 0
 
-/**
- * @param {any} snapshot
- * @param {number} rank
- * @returns {{ snapshot: any, ts: number, rank: number } | null }
- */
-function copyOf(snapshot, rank) {
+function copyOf(snapshot: NonNullable<unknown>, rank: number): Copy
+function copyOf(snapshot: unknown, rank: number): Copy | null
+function copyOf(snapshot: unknown, rank: number): Copy | null {
   if (snapshot == null) return null
-  return { snapshot, ts: Number(snapshot._ts) || 0, rank }
+  return { snapshot, ts: Number((snapshot as { _ts?: unknown })._ts) || 0, rank }
 }
 
-/**
- * @param {{ ts: number, rank: number }} candidate
- * @param {{ ts: number, rank: number }} current
- */
-function isNewer(candidate, current) {
+function isNewer(candidate: Copy, current: Copy) {
   return candidate.ts > current.ts || (candidate.ts === current.ts && candidate.rank > current.rank)
 }
 
-/**
- * @param {Sink} sink
- * @returns {Promise<any>}
- */
-async function readSink(sink) {
+async function readSink(sink: Sink): Promise<unknown> {
   try { return await sink.read() } catch (e) { return null }
 }
 
-/**
- * @param {{ sinks?: Sink[], localWrite?: (key: string, value: string) => void }} [options]
- * @returns {{ save: (snapshot: Profile) => boolean, load: (args: { running: any, overlay: (stored: any) => any }) => Promise<{ state: any, missing: Sink[] }>, flush: () => void, registerSink: (sink: Sink) => void, onSinkFailure: (handler: (sink: Sink, error: unknown) => void) => void }}
- */
-export function createStorage({ sinks: initialSinks = [idbSink], localWrite = defaultLocalWrite } = {}) {
+export function createStorage({ sinks: initialSinks = [idbSink], localWrite = defaultLocalWrite }: {
+  sinks?: Sink[]
+  localWrite?: (key: string, value: string) => void
+} = {}): AppStorage {
   const sinks = [...initialSinks]
-  let tm = null
-  let pending = null
-  /** @type {((sink: Sink, error: unknown) => void) | null} */
-  let sinkFailureHandler = null
+  let tm: ReturnType<typeof setTimeout> | null = null
+  let pending: Profile | null = null
+  let sinkFailureHandler: ((sink: Sink, error: unknown) => void) | null = null
 
-  /**
-   * @param {Sink} sink
-   * @param {unknown} error
-   */
-  function notifySinkFailure(sink, error) {
+  function notifySinkFailure(sink: Sink, error: unknown) {
     if (!sinkFailureHandler) return
     try { sinkFailureHandler(sink, error) } catch (e) { }
   }
 
-  function writeToSink(sink, snapshot) {
+  function writeToSink(sink: Sink, snapshot: Profile) {
     try {
-      const r = sink.write(snapshot)
-      if (r && typeof r.then === 'function') void r.catch(/** @param {unknown} e */ e => notifySinkFailure(sink, e))
+      const r = sink.write(snapshot) as Promise<unknown> | undefined
+      if (r && typeof r.then === 'function') void r.catch((e: unknown) => notifySinkFailure(sink, e))
     } catch (e) { notifySinkFailure(sink, e) }
   }
 
   function drain() {
     tm = null
-    const snapshot = pending
+    const snapshot = pending as Profile
     pending = null
     for (const sink of sinks) writeToSink(sink, snapshot)
   }
 
   return {
-    registerSink(sink) {
+    registerSink(sink: Sink) {
       sinks.push(sink)
     },
 
-    onSinkFailure(handler) {
+    onSinkFailure(handler: (sink: Sink, error: unknown) => void) {
       sinkFailureHandler = handler
     },
 
-    /** @returns {void} */
-    flush() {
+    flush(): void {
       if (tm == null) return
-      clearTimeout(tm)
+      clearTimeout(tm as number | undefined)
       drain()
     },
 
-    save(snapshot) {
+    save(snapshot: Profile) {
       let blocked = false
       try {
         localWrite(LOCAL_KEY, JSON.stringify(snapshot))
       } catch (e) {
-        if (!isStorageDenied(e)) throw e
+        if (!isStorageDenied(e as StorageFailure)) throw e
         blocked = true
       }
-      clearTimeout(tm)
+      clearTimeout(tm as number | undefined)
       pending = { ...snapshot }
       tm = setTimeout(drain, DRAIN_MS)
       return !blocked
     },
 
-    /**
-     * @param {{ running: any, overlay: (stored: any) => any }} args
-     * @returns {Promise<{ state: any, missing: Sink[] }>}
-     */
-    async load({ running, overlay }) {
-      const copies = []
+    async load<T>({ running, overlay }: LoadArgs<T>): Promise<{ state: T | null, missing: Sink[] }> {
+      const copies: Copy[] = []
       const local = copyOf(loadLocal(), DEFAULT_RANK)
       if (local) copies.push(local)
 
       const stored = await Promise.all(sinks.map(readSink))
-      const missing = []
+      const missing: Sink[] = []
       stored.forEach((snapshot, i) => {
         const sink = sinks[i]
         if (snapshot == null) { missing.push(sink); return }
@@ -204,7 +195,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
 
 const PERSIST_ASKED_KEY = 'sky_persist_asked'
 
-async function requestPersistenceOnce(manager) {
+async function requestPersistenceOnce(manager: StorageManager) {
   try {
     if (localStorage.getItem(PERSIST_ASKED_KEY)) return
     localStorage.setItem(PERSIST_ASKED_KEY, '1')
@@ -215,12 +206,11 @@ async function requestPersistenceOnce(manager) {
   try { await manager.persist() } catch {}
 }
 
-/**
- * @param {(listener: (state: any, prev: any) => void) => () => void} subscribe
- * @param {StorageManager} [manager]
- * @param {(prev: any, next: any) => boolean} [hasKeptMore]
- */
-export function persistOnFirstKeep(subscribe, manager, hasKeptMore) {
+export function persistOnFirstKeep<T>(
+  subscribe: (listener: (state: T, prev: T) => void) => () => void,
+  manager?: StorageManager,
+  hasKeptMore?: (prev: T, next: T) => boolean,
+) {
   if (typeof manager?.persist !== 'function' || typeof hasKeptMore !== 'function') return
   const stop = subscribe((state, prev) => {
     if (!hasKeptMore(prev, state)) return
@@ -231,21 +221,16 @@ export function persistOnFirstKeep(subscribe, manager, hasKeptMore) {
 
 const BACKUP_NAG_MS = 14 * DAY_MS
 
-/**
- * @param {number} lastExportTs
- * @param {number} now
- * @returns {boolean}
- */
-export function backupDue(lastExportTs, now) {
+export function backupDue(lastExportTs: number, now: number): boolean {
   return !lastExportTs || now - lastExportTs > BACKUP_NAG_MS
 }
 
-export function onStorageSync(callback) {
+export function onStorageSync(callback: (incoming: object) => void) {
   if (typeof window === 'undefined' || !window.addEventListener) return () => {}
-  const listener = ev => {
+  const listener = (ev: StorageEvent) => {
     if (ev.key !== LOCAL_KEY || !ev.newValue) return
     try {
-      const incoming = JSON.parse(ev.newValue)
+      const incoming: unknown = JSON.parse(ev.newValue)
       if (incoming && typeof incoming === 'object') {
         callback(incoming)
       }

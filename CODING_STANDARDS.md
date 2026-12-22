@@ -264,9 +264,9 @@ listener, `forEach`), because nothing there awaits or catches what it returns.
 Exception: none.
 
 **Why:** a floating promise drops its rejection, so a failed write is lost
-with no caller left to see it; `writeToSink` in `platform/storage.js` catches
+with no caller left to see it; `writeToSink` in `platform/storage.ts` catches
 the drain's write promise instead of letting it float. `nativeSave` in
-`platform/mobile.js` is not a hit: it rejects on a failed write and
+`platform/mobile.ts` is not a hit: it rejects on a failed write and
 `nativeSink` awaits it.
 **Runs:** oxlint `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->10 hits in 7 files<!-- /ratchet -->) and
 `typescript/no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->), type-aware, at error
@@ -352,9 +352,8 @@ Until the checker is on, a `.js` file still follows the rule. JSDoc at the
 boundary is the stand-in, not a cast.
 
 **Runs:** oxlint `typescript/no-explicit-any`, `typescript/no-non-null-assertion`
-and `typescript/ban-ts-comment` at error, 0 hits each today (the JSDoc
-`{any}` in `platform/storage.js` is a comment, not a TypeScript node), so no
-baseline entry. A new hit is fixed, never baselined.
+and `typescript/ban-ts-comment` at error, 0 hits each today, so no baseline
+entry. A new hit is fixed, never baselined.
 `typescript/no-unsafe-type-assertion` runs on `lib/` at error
 (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->37 hits in 16 files<!-- /ratchet -->): the recorded casts predate the rule, and a
 new one is narrowed with a type guard instead.
@@ -445,10 +444,10 @@ payload comes in through `normalizeState` as a clean Profile.
 ### Dual-write persistence
 
 Every state persist writes synchronously to `localStorage` (`gym_state_v1`) and
-mirrors to IndexedDB (`sky-state` database) via `platform/storage.js` on an
+mirrors to IndexedDB (`sky-state` database) via `platform/storage.ts` on an
 800ms debounce ([ADR 0004](./docs/adr/0004-dual-write-storage.md)). The mobile
 Capacitor build additionally mirrors state to a native JSON file
-(`platform/mobile.js`).
+(`platform/mobile.ts`).
 All debounced writes are immediately flushed on `visibilitychange -> hidden`.
 Exception: none.
 

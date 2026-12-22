@@ -83,12 +83,12 @@ to the already-admitted Profile and orders them with `sortWorkouts`, not
 
 ## 4. Dual-write persistence
 
-State persistence is guarded by `platform/storage.js`
+State persistence is guarded by `platform/storage.ts`
 ([ADR 0004](./adr/0004-dual-write-storage.md)):
 - Every persist writes synchronously to `localStorage` (`gym_state_v1`) and
   queues a debounced write (800ms) to IndexedDB (`sky-state`).
 - Mobile Capacitor builds additionally queue a debounced write to native storage
-  (`platform/mobile.js`).
+  (`platform/mobile.ts`).
 - `visibilitychange → hidden` immediately flushes all debounced writes so
   backgrounding the app never drops data. The listener is in `useStore.js`.
 

@@ -1,4 +1,8 @@
-let audioCtx = null
+declare global {
+  interface Window { webkitAudioContext?: typeof AudioContext }
+}
+
+let audioCtx: AudioContext | null = null
 
 function getAudioContext() {
   if (typeof window === 'undefined') return null
@@ -13,14 +17,7 @@ function getAudioContext() {
   return audioCtx
 }
 
-/**
- * @param {boolean} enabled
- * @param {number} freq
- * @param {number} dur
- * @param {number} when
- * @returns {void}
- */
-function beep(enabled, freq, dur, when) {
+function beep(enabled: boolean, freq: number, dur: number, when?: number): void {
   if (!enabled) return
   try {
     const ctx = getAudioContext()
@@ -40,11 +37,7 @@ function beep(enabled, freq, dur, when) {
   } catch (e) {  }
 }
 
-/**
- * @param {number|number[]} p
- * @returns {void}
- */
-export function vibrate(p) {
+export function vibrate(p: number | number[]): void {
   try {
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       navigator.vibrate(p)
@@ -52,23 +45,23 @@ export function vibrate(p) {
   } catch (e) {  }
 }
 
-export function playSetComplete(enabled) {
+export function playSetComplete(enabled: boolean) {
   beep(enabled, 1040, 0.12)
   vibrate(30)
 }
 
-export function playTimerWarning(enabled) {
+export function playTimerWarning(enabled: boolean) {
   beep(enabled, 660, 0.1)
 }
 
-export function playTimerComplete(enabled) {
+export function playTimerComplete(enabled: boolean) {
   beep(enabled, 880, 0.15)
   beep(enabled, 880, 0.15, 0.25)
   beep(enabled, 1320, 0.4, 0.5)
   vibrate([200, 100, 200])
 }
 
-export function playWorkoutComplete(enabled) {
+export function playWorkoutComplete(enabled: boolean) {
   beep(enabled, 880, 0.15)
   beep(enabled, 1100, 0.15, 0.18)
   beep(enabled, 1320, 0.3, 0.36)

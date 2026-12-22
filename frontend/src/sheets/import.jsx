@@ -8,7 +8,7 @@ import { fmtDate } from '../lib/dates.ts'
 import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
-import { importFile } from '../platform/import-file.js'
+import { importFile } from '../platform/import-file.ts'
 
 /**
  * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport | import('../lib/import-csv.ts').ParsedBodyweightImport} parsed
