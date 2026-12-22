@@ -10,7 +10,7 @@ import { customExRecord } from './custom-ex-record.ts'
 import { supersetGroups } from './supersetFlow.ts'
 import { toStoredExercises, toStoredRoutines } from './profile/keys.ts'
 import { admitRows } from './profile/normalize.ts'
-import { droppedRows, rowCounts } from './profile/backup.ts'
+import { droppedRows, rowCounts, totalOf } from './profile/row-counts.ts'
 import { isRecord } from './profile/plain.ts'
 import type { Profile, Routine, Target, CustomExercise, Unit } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
@@ -77,7 +77,7 @@ export function parsePlan(raw: unknown, catalogue: Catalogue): { name: string, u
   const file = { routines: data.routines, customEx: data.customEx, week: data.week }
   const admitted = admitRows(file)
   const { customEx, week } = admitted
-  let dropped = Object.values(droppedRows(rowCounts(file), rowCounts(admitted))).reduce((total, n) => total + n, 0)
+  let dropped = totalOf(droppedRows(rowCounts(file), rowCounts(admitted)))
   const known = new Set(customEx.map(c => c.id))
   const routines = admitted.routines.map(r => ({
     ...r,

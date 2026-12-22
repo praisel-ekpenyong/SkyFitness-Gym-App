@@ -368,7 +368,7 @@ new one is narrowed with a type guard instead.
 `no-unsafe-member-access`
 (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-member-access -->5 hits in 2 files<!-- /ratchet -->) and
 `no-unsafe-return`
-(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-return -->12 hits in 8 files<!-- /ratchet -->) run on
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-return -->9 hits in 7 files<!-- /ratchet -->) run on
 `lib/` at error too, leaving out tests. The recorded hits can only shrink; a new
 `any` is typed or narrowed where it enters.
 
@@ -415,7 +415,7 @@ in-progress workout or produce stranded writes. Exception: none.
 ### State ingestion goes through `admit`
 
 Every Profile entering the application — at boot, via multi-tab storage sync,
-or JSON backup restore — must pass through `admit` in
+JSON backup restore or Plan file import — must pass through `admit` in
 `frontend/src/lib/profile/admit.ts`
 ([ADR 0027](./docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).
 `admit`:
