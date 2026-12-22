@@ -71,7 +71,7 @@ describe('streamOf', () => {
         entries: [{
           id: LIFT,
           target: { sets: 3, reps: 5, weight: 220, mode: 'reps' },
-          plan: { kind: 'hold', weight: 220, reps: 5 },
+          prescribed: { kind: 'hold', weight: 220, reps: 5 },
           sets: rowsOf(220, 5),
         }],
       }],
@@ -79,7 +79,7 @@ describe('streamOf', () => {
     const { latest } = streamOf(S, { target: { ...CFG_TOP, weight: 99.8 } })
     expect(latest.sets[0].weight).toBeCloseTo(99.8, 1)
     expect(latest.target.weight).toBeCloseTo(99.8, 1)
-    expect(latest.prescriptionRecord.weight).toBeCloseTo(99.8, 1)
+    expect(latest.prescribed.weight).toBeCloseTo(99.8, 1)
     expect(latest.reading.weight).toBeCloseTo(99.8, 1)
   })
 })
@@ -266,7 +266,7 @@ describe('what is in a Target\'s stream', () => {
 
 describe('readWorkout: what is not a Hit', () => {
   const builtIns = catalogueOf([])
-  const read = (target, sets) => readWorkout({ id: LIFT, target, sets }, null, null, 'kg', builtIns)
+  const read = (target, sets) => readWorkout({ id: LIFT, target, sets }, null, null, 'kg', builtIns, null)
   const holds = (sec, n) => Array.from({ length: n }, () => ({ sec, done: true }))
 
   it('a hold session without a Target time, with a planned set missing, or with no sets', () => {

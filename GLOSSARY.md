@@ -269,7 +269,7 @@ The concrete next target a policy produces — weight/reps/seconds/sets — toge
 _Avoid_: suggestion
 
 **Prescription record**:
-The resolved Prescription frozen onto a finished Entry as `plan` (`kind`, `weight`, `reps`, `sec`, `sets`). The stored key stays `plan`; code calls it `prescriptionRecord`. Later sessions can see what was actually asked. Entries written before it existed derive the same reading from their Target and sets.
+The decision fields of a Prescription (`kind`, `weight`, `reps`, `sec`, `sets`) frozen onto a finished Entry. An Entry keeps two: `plan` is the Prescription for the next session, and `prescribed` is the one this session was given (null when it was given none, as in Freestyle). `prescribed`, never the Entry's own `plan`, says which hold, unloaded bodyweight reps and set count the session was asked for, and the load of a session nobody performed; a loaded lift's reps are judged by its Target. An Entry with a `plan` but no `prescribed` was finished before `prescribed` existed: what it was given is worked out from the stream's Workout before it, or is only its Target in Freestyle and in the stream's first Workout. An Entry with neither is judged by its Target and sets.
 _Avoid_: storing a stall counter
 
 **Prospective Prescription**:

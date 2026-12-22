@@ -29,7 +29,7 @@ const hist = (id, rows, target) => ({
 describe('readWorkout', () => {
   const T = { sets: 3, reps: 5 }
   it('counts a session where every set made its reps as a hit', () => {
-    const s = readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 6, done: true }] }, null, null, 'kg', builtIns)
+    const s = readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 6, done: true }] }, null, null, 'kg', builtIns, null)
     expect(s.hit).toBe(true)
     expect(s.weight).toBe(60)
     expect(s.amrap).toBe(6)
@@ -37,42 +37,42 @@ describe('readWorkout', () => {
   })
 
   it('counts short reps as a miss even when the set was checked off', () => {
-    expect(readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 3, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
+    expect(readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 3, done: true }] }, null, null, 'kg', builtIns, null).hit).toBe(false)
   })
 
   it('counts an unchecked set as a miss — it was not performed', () => {
-    const s = readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 0, done: false }] }, null, null, 'kg', builtIns)
+    const s = readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }, { weight: 60, r: 0, done: false }] }, null, null, 'kg', builtIns, null)
     expect(s.hit).toBe(false)
     expect(s.weight).toBe(60)
   })
 
   it('counts fewer sets than prescribed as a miss', () => {
-    expect(readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
+    expect(readWorkout({ id: LIFT, target: T, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }, null, null, 'kg', builtIns, null).hit).toBe(false)
   })
 
   it('refuses to call a session a hit when nothing was prescribed', () => {
-    expect(readWorkout({ id: LIFT, target: {}, sets: [{ weight: 60, r: 5, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
+    expect(readWorkout({ id: LIFT, target: {}, sets: [{ weight: 60, r: 5, done: true }] }, null, null, 'kg', builtIns, null).hit).toBe(false)
   })
 
   it('reads a timed session by the hold, not by reps', () => {
-    const s = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 0, done: true }, { sec: 50, weight: 0, done: true }] }, null, null, 'kg', builtIns)
+    const s = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 0, done: true }, { sec: 50, weight: 0, done: true }] }, null, null, 'kg', builtIns, null)
     expect(s.mode).toBe('time')
     expect(s.hit).toBe(true)
     expect(s.best).toBe(50)
-    expect(readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, done: true }, { sec: 30, done: true }] }, null, null, 'kg', builtIns).hit).toBe(false)
+    expect(readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, done: true }, { sec: 30, done: true }] }, null, null, 'kg', builtIns, null).hit).toBe(false)
   })
 
   it('normalizes set weight against target unit (ADR 0031)', () => {
-    const s1 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true, unit: 'lb' }] }, null, null, 'kg', builtIns)
+    const s1 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true, unit: 'lb' }] }, null, null, 'kg', builtIns, null)
     expect(s1.weight).toBe(45.4)
 
-    const s2 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns)
+    const s2 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns, null)
     expect(s2.weight).toBe(45.4)
 
-    const s3 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 45.4, r: 5, done: true }] }, null, { unit: 'kg' }, 'lb', builtIns)
+    const s3 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 45.4, r: 5, done: true }] }, null, { unit: 'kg' }, 'lb', builtIns, null)
     expect(s3.weight).toBe(100.1)
 
-    const s5 = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 100, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns)
+    const s5 = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 100, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns, null)
     expect(s5.weight).toBe(45.4)
   })
 })
@@ -721,7 +721,7 @@ describe('warm-up rows in session reads (round 3)', () => {
       { weight: 20, r: 8, done: true, phase: 'warmup' },
       { weight: 60, r: 5, done: true },
       { weight: 60, r: 6, done: true },
-    ] }, null, null, 'kg', builtIns)
+    ] }, null, null, 'kg', builtIns, null)
     expect(s.count).toBe(2)
     expect(s.weakest).toBe(5)
     expect(s.reps).toEqual([5, 6])
@@ -733,7 +733,7 @@ describe('warm-up rows in session reads (round 3)', () => {
       { sec: 45, done: true, phase: 'warmup' },
       { sec: 45, done: true },
       { sec: 30, done: true },
-    ] }, null, null, 'kg', builtIns)
+    ] }, null, null, 'kg', builtIns, null)
     expect(s.held).toEqual([45, 30])
     expect(s.hit).toBe(false)
   })
@@ -742,7 +742,7 @@ describe('warm-up rows in session reads (round 3)', () => {
     const s = readWorkout({ id: LIFT, target: { sets: 1, reps: 5 }, sets: [
       { phase: 'warmup', weight: 120, r: 20, done: true },
       { phase: 'work', weight: 60, r: 5, done: true },
-    ] }, null, null, 'kg', builtIns)
+    ] }, null, null, 'kg', builtIns, null)
     expect(s.count).toBe(1)
     expect(s.weight).toBe(60)
     expect(s.weakest).toBe(5)

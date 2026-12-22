@@ -95,6 +95,16 @@ One limit is accepted: the config sheet's suggestion when an exercise is added i
 
 2026-12-14 amendment (#454): the "Last time" line in an Active workout is read from the slot's Previous session and shows only that slot's own Entry's sets, not every Entry of the exercise merged. This supersedes the "Last time" part of the #283 note above; Last session in the Training log ([0031](0031-the-training-log-is-the-only-reading.md)) still spans every Entry, and row pre-filling still follows the #283 rules.
 
+2026-12-22 amendment (#522): a finished Entry's `plan` holds the Prescription for the next session, but the stream read it as what that session was asked to do, so a full timed or bodyweight session was judged against its own raised target and read as short. A finished Entry now also keeps `prescribed`, the Prescription record its session was given (null when it had none, as in Freestyle), and the reading judges a session against that.
+
+- `plan` keeps its meaning, so Workouts already in the Training log need no rewrite. An Entry with a `plan` and no `prescribed` takes what it was asked from the `plan` of the Workout before it in the stream. The stream's first Workout and a Freestyle Workout were asked only for their Target.
+- One case differs. The old start judged the Workout before against its own `plan`, so when a timed session had held every planned set for at least the hold in its `plan` (so after any Deload whose session held them all), the next one was asked for its weakest hold plus the step, not for the `plan`. The reading works that out the same way.
+- Accepted limits, all for old Workouts only: the one before is the only trace of what a session was given, so deleting it, or changing the step or leaving the `off` policy between the two, can make the next Prescription read the session against the wrong hold, reps or set count. It lasts one session, since Workouts finished with `prescribed` are not affected.
+- Writing what was asked into `plan` was rejected: old and new Entries would be told apart by nothing.
+- The key is not `asked`: Entries logged while the confirm-weight sheet existed carry `asked: true`, and `admit` keeps it.
+- Always deriving it from the Workout before was rejected: a step, a policy or an earlier Workout edited in between would change what a finished session was asked.
+- The Progression summary of a timed hold counts its gain from the hold the session was asked for, not from the Target.
+
 ## Amendment 2026-12-08 (rep-range and load rules).
 
 The double-progression floor, the same-load rule for rep progress and the progression cue's policy are recorded in [ADR 0049](./0049-domain-formulas-dates-and-progression-rules.md).

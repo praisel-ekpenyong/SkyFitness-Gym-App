@@ -9,12 +9,12 @@ import { fmtNum, fmtSigned } from './format.ts'
 import { t } from './i18n.ts'
 import { BODY_PARTS } from './body-parts.ts'
 import {
-  MIN_TIME_SEC, plannedSetCount, positive, prescribedOf, prescribedReps, prescribedSeconds,
+  DEFAULT_SEC_INCREMENT, MIN_TIME_SEC, plannedSetCount, positive, prescribedReps, prescribedSeconds,
   streamOf, workoutSeconds, weakestPerformed,
 } from './progression-stream.ts'
 import type { Profile, Workout, Entry, SetRow, Target, Routine, Unit, LoggingMode, ProgressionPolicy, PrescriptionKind, Prescription, PrescriptionRecord, ProspectiveReadingLike as ReadingLike } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
-import type { Position, WorkoutReading } from './progression-stream.ts'
+import type { Position, Prescribed, WorkoutReading } from './progression-stream.ts'
 
 interface Judgement { prescription: Prescription, step: number, progress: number }
 
@@ -46,7 +46,6 @@ export function defaultIncrement(exId: string, unit: Unit | string, catalogue: C
   if (unit === 'lb') return heavy ? 10 : 5
   return heavy ? 5 : 2.5
 }
-const DEFAULT_SEC_INCREMENT = 5
 
 export const MAX_BW_SETS = 6
 export function policyFor(cfg: Partial<Target> | null | undefined, routine: Routine | null | undefined, mode: LoggingMode): ProgressionPolicy {
@@ -77,11 +76,11 @@ function deloadIfStalled(cur: number, step: number, noProgress: number, deloadAt
 }
 
 const loadOf = (reading: WorkoutReading, fallback: number | undefined): number =>
-  reading.weight ?? reading.prescriptionRecord?.weight ?? reading.target?.weight ?? fallback ?? 0
+  reading.weight ?? reading.prescribed?.weight ?? reading.target?.weight ?? fallback ?? 0
 
 function afterLastDeload(readings: WorkoutReading[]): number {
   for (let i = readings.length - 1; i >= 0; i--) {
-    if (readings[i].prescriptionRecord?.kind === 'deload') return i + 1
+    if (readings[i].nextKind === 'deload') return i + 1
   }
   return 0
 }
@@ -94,7 +93,7 @@ function runStart(readings: WorkoutReading[], valueOf: (s: WorkoutReading) => nu
 }
 
 function linearRun(readings: WorkoutReading[], last: WorkoutReading, cfg: Partial<Target>): WorkoutReading[] {
-  if (!last.prescriptionRecord) return readings.slice(afterLastDeload(readings))
+  if (!last.hasRecord) return readings.slice(afterLastDeload(readings))
   const start = runStart(readings, s => loadOf(s, cfg.weight))
   return readings.slice(start > 0 ? start + 1 : start)
 }
@@ -147,7 +146,7 @@ function stallCount(readings: WorkoutReading[]): number {
 }
 
 function workingLoad(last: WorkoutReading, cfg: Partial<Target>): number {
-  return last.weight ?? last.prescriptionRecord?.weight ?? cfg.weight ?? 0
+  return last.weight ?? last.prescribed?.weight ?? cfg.weight ?? 0
 }
 
 export const defaultBottomReps = (top: number): number => top - 2
@@ -177,7 +176,7 @@ function timePrescription({ policy, cfg, inc, readings, last, deloadAt }: { poli
 }
 
 function loadlessSets(last: WorkoutReading, cfg: Partial<Target>): { workingSets: number, carrySets: { sets?: number } } {
-  const recordSets = positive(last.prescriptionRecord?.sets)
+  const recordSets = positive(last.prescribed?.sets)
   const baseSets = cfg.sets == null ? null : Math.max(1, cfg.sets)
   const workingSets = Math.max(1, recordSets ?? baseSets ?? last.count ?? 1)
   const carrySets = recordSets != null ? { sets: workingSets } : {}
@@ -373,13 +372,13 @@ interface MilestoneContext {
   workIdx: number
   plannedCount: number
   targetReps: number
-  prescribed: ReturnType<typeof prescribedOf>
+  prescribed: Prescribed
   verdict: PolicyReading
 }
 
 interface SummaryContext {
   p: Prescription
-  entry: Entry
+  oldSec: number
   unit: Unit
   oldWeight: number
   isLoadless: boolean
@@ -534,9 +533,8 @@ function doubleSummaryText(ctx: SummaryContext): string {
   return isLoadless ? t('Aim for {0} reps', p.reps) : t('Aim for {0} reps at {1} {2}', p.reps, fmtNum(Number(p.weight)), unit)
 }
 
-function timeSummaryText({ p, entry }: SummaryContext): string {
+function timeSummaryText({ p, oldSec }: SummaryContext): string {
   if (p.kind === 'up') {
-    const oldSec = entry.target?.sec || 0
     const deltaSec = Number(p.sec) - oldSec
     const deltaStr = deltaSec > 0 ? ` (${fmtSigned(deltaSec)}s)` : ''
     return `${oldSec}s → ${p.sec}s${deltaStr}`
@@ -611,7 +609,7 @@ export function evaluateSetMilestone(entry: Entry, setIdx: number, context: { st
 
   const target = entry.target || {}
   const workRows = entry.sets.filter(isWorkSet)
-  const prescribed = prescribedOf(entry)
+  const prescribed = { prescribed: verdict.judged.prescribed, target }
   const plannedCount = plannedSetCount(prescribed, target, workRows.length)
   const workIdx = workRows.indexOf(setRow)
   const targetReps = prescribedReps(prescribed, target)
@@ -628,11 +626,12 @@ function evaluateWorkoutProgression(entry: Entry, state: Partial<Profile> | null
   const policy = p.policy
   const oldWeight = judged.weight ?? 0
   const plannedCount = plannedSetCount(
-    prescribedOf(entry),
+    judged,
     entry.target || {},
     reading.cfg.sets == null ? judged.count ?? workSets(entry).length : Math.max(1, reading.cfg.sets),
   )
-  const text = POLICIES[policy].summaryText({ p, entry, unit, oldWeight, isLoadless: p.weight === 0, plannedCount })
+  const oldSec = prescribedSeconds({ prescribed: judged.prescribed, target: entry.target }) ?? 0
+  const text = POLICIES[policy].summaryText({ p, oldSec, unit, oldWeight, isLoadless: p.weight === 0, plannedCount })
 
   return {
     id: entry.id,
