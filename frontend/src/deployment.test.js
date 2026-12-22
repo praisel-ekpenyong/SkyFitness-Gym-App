@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { freshProfile } from './lib/profile/index.ts'
-import { planPrintHTML } from './platform/plan-print-document.js'
+import { planPrintHTML } from './platform/plan-print-document.ts'
 
 const publicDir = resolve(import.meta.dirname, '..', 'public')
 
