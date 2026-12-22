@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import Stats from './Stats.jsx'
 import { isoOf } from '../lib/dates.ts'
 import { useStore } from '../store/useStore.js'
-import { DEF, normalizeState } from '../lib/profile/index.js'
+import { DEF, normalizeState } from '../lib/profile/index.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 

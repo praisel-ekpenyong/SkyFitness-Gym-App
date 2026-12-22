@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { buildPlanBundle, parsePlan, mergePlan, planPrintData } from './plan-share.js'
+import { buildPlanBundle, parsePlan, mergePlan, planPrintData } from './plan-share.ts'
 import { EXDB } from './exercises.ts'
-import { cleanTarget } from './target-config.js'
-import { actRoutine } from './routines.js'
+import { cleanTarget } from './target-config.ts'
+import { actRoutine } from './routines.ts'
 import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])

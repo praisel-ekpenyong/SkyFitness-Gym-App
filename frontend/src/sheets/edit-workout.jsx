@@ -1,13 +1,13 @@
 import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { activeWorkoutView } from '../lib/active-workout.js'
+import { activeWorkoutView } from '../lib/active-workout.ts'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 
 /** @typedef {import('../lib/types.ts').Entry} Entry */
-/** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
+/** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */
 
 /** @type {Entry[]} */
 const NO_ENTRIES = []

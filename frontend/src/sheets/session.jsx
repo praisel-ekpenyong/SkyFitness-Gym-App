@@ -5,14 +5,14 @@ import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { latestWeighIn } from '../lib/bodyweight.ts'
-import { activeWorkoutView, pinHolds, pinOf } from '../lib/active-workout.js'
-import { seedForReplacement } from '../lib/target-config.js'
-import { toTitleCase } from '../lib/routine-sync.js'
+import { activeWorkoutView, pinHolds, pinOf } from '../lib/active-workout.ts'
+import { seedForReplacement } from '../lib/target-config.ts'
+import { toTitleCase } from '../lib/routine-sync.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { workSets } from '../lib/set-row.ts'
 import { workoutSummary } from '../lib/workout-summary.ts'
 import { progressClass, progressionPresentation } from '../components/prescription-presentation.js'
-import { readProspectivePrescription } from '../lib/prospective-prescription.js'
+import { readProspectivePrescription } from '../lib/prospective-prescription.ts'
 import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.js'
 import Icon from '../components/Icon.jsx'
@@ -25,8 +25,8 @@ import { replaceFlow } from './replace-flow.js'
 /** @typedef {import('../lib/types.ts').Routine} Routine */
 /** @typedef {import('../lib/types.ts').Entry} Entry */
 /** @typedef {import('../lib/types.ts').Workout} Workout */
-/** @typedef {import('../lib/active-finish.js').RoutineSync} RoutineSync */
-/** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
+/** @typedef {import('../lib/active-finish.ts').RoutineSync} RoutineSync */
+/** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */
 
 export const toastWorkoutChanged = () => useUI.getState().toast(t('The workout changed. Try again.'))
 
@@ -255,7 +255,7 @@ export function finishWorkout() {
 function doFinishWorkout() {
   const { ok, result } = useStore.getState().act({ type: 'finish' })
   if (!ok) return
-  const finishResult = /** @type {ReturnType<typeof import('../lib/active-finish.js').completeActiveWorkout>} */ (result)
+  const finishResult = /** @type {ReturnType<typeof import('../lib/active-finish.ts').completeActiveWorkout>} */ (result)
   if (!finishResult) return
   const { workout: w, prs, e1prs, routineSync } = finishResult
   useUI.getState().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })

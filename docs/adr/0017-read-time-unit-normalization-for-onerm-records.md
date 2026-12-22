@@ -6,10 +6,10 @@ Status: Superseded by [0031](0031-the-training-log-is-the-only-reading.md).
 
 SkyFitness is an offline-first, single-user progressive web application with a global profile display unit preference: `S.unit = 'kg' | 'lb'`. In Settings, the app documents that *"switching units only changes the label — logged numbers are not converted"*, reflecting the intentional choice not to run destructive, irreversible data migrations across stored workout history upon a unit preference toggle.
 
-However, treating logged set numbers as dimensionless raw floats creates severe data integrity flaws in maximal strength tracking (`lib/onerm.ts`, `lib/strength-exercises.js`, and `lib/active-finish.js`):
+However, treating logged set numbers as dimensionless raw floats creates severe data integrity flaws in maximal strength tracking (`lib/onerm.ts`, `lib/strength-exercises.ts`, and `lib/active-finish.ts`):
 1. **Suppression of True Personal Records**: If a lifter previously trained in pounds (logging a bench press at $150\text{ lb} \implies \text{est } 175.0$) and later trains in kilograms (bench pressing $100\text{ kg} \times 5 \implies \text{est } 116.7\text{ kg}$), comparing raw numbers without unit awareness suppresses the valid PR, because $116.7 < 175.0$ numerically, even though $100\text{ kg} = 220.5\text{ lb} > 150\text{ lb}$.
 2. **Artificial Discontinuities in Trend Graphs**: Plotting raw numbers on a single timeline after a unit toggle produces an artificial $2.2\times$ or $0.45\times$ step discontinuity, corrupting progress charts and trend lines.
-3. **Recovery Model Divergence**: The fatigue engine (`lib/recovery.js`) already normalizes stamped pounds to kilograms (`w * LB_TO_KG`) to compute valid biomechanical stimulus, while 1RM tracking previously remained unit-blind.
+3. **Recovery Model Divergence**: The fatigue engine (`lib/recovery.ts`) already normalizes stamped pounds to kilograms (`w * LB_TO_KG`) to compute valid biomechanical stimulus, while 1RM tracking previously remained unit-blind.
 
 ## Decision
 
@@ -26,7 +26,7 @@ Establish that **Estimated 1RM calculations, PR detection, and Strength retentio
 3. **Consistent Presentation**:
    - 1RM curves, all-time records, and strength rows in the Stats view always display values normalized to the current profile unit `S.unit`.
 4. **Parity with Recovery Model**:
-   - Unifies 1RM estimation with the recovery engine (`lib/recovery.js`), ensuring fatigue intensity weighting and 1RM progress curves evaluate identical underlying physical loads.
+   - Unifies 1RM estimation with the recovery engine (`lib/recovery.ts`), ensuring fatigue intensity weighting and 1RM progress curves evaluate identical underlying physical loads.
 
 ## Consequences
 

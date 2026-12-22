@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { freshProfile, normalizeState } from './index.js'
+import { freshProfile, normalizeState } from './index.ts'
 
 const NOW = Date.UTC(2026, 0, 5)
 const admit = raw => normalizeState(raw, NOW)

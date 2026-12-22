@@ -160,7 +160,7 @@ Use `toSorted()` and `toReversed()`, or copy first (`[...a].sort()`). Immer
 freezes state, so an in-place `sort` or `reverse` on it throws or corrupts a
 selector. Exception: an array built in the same function.
 
-**Why:** `lib/strength-exercises.js` (line 56) and `lib/profile/workouts.ts`
+**Why:** `lib/strength-exercises.ts` (line 56) and `lib/profile/workouts.ts`
 (line 24) sort in place.
 **Runs:** oxlint `unicorn/no-array-sort` and `unicorn/no-array-reverse` at error.
 <!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->17 hits in 10 files<!-- /ratchet --> and

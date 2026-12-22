@@ -10,7 +10,7 @@ In-session workout adjustments (exercise additions, removals, replacements, reor
 
 Introduce an opt-in **Routine sync** seam evaluated at session completion on the "Workout complete!" summary sheet (`FinishSummary`).
 
-1. **Pure Projection Seam (`lib/routine-sync.js`)**: A pure domain module compares the completed session against the originating Routine (`routineId`). When differences exist, it produces a human-readable diff descriptor and projects a synchronized exercise array:
+1. **Pure Projection Seam (`lib/routine-sync.ts`)**: A pure domain module compares the completed session against the originating Routine (`routineId`). When differences exist, it produces a human-readable diff descriptor and projects a synchronized exercise array:
    - Preserves structural changes: added exercises, removed exercises, in-place replacements, reordered entries, and superset groupings (`sg`).
    - Updates target set count to match performed work sets (`doneWorkSets(entry).length`).
    - Retains planned target set counts (`target.sets`) for unperformed or skipped exercises (zero performed sets), preventing single-session skips from deleting exercises from permanent routines.

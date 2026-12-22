@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { Switch, Segmented } from './ui.jsx'
 import BodyMap, { BodyMapLegend } from './BodyMap.jsx'
-import { MUSCLES, muscleName } from '../lib/muscles.js'
+import { MUSCLES, muscleName } from '../lib/muscles.ts'
 
 let container
 let root

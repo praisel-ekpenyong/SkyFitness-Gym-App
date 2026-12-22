@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import bodyPaths from './body-paths.js'
-import { MUSCLES, INERT } from './muscles.js'
+import { MUSCLES, INERT } from './muscles.ts'
 
 const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz][MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/
 

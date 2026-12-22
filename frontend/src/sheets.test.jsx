@@ -7,7 +7,7 @@ import { RecapSheet, workoutDetailSheet, WorkoutRow, workoutRowData } from './sh
 import { finishWorkout } from './sheets/session.jsx'
 import { weighInSheet, goalSheet } from './sheets/bodyweight.jsx'
 import { useStore } from './store/useStore.js'
-import { DEF } from './lib/profile/index.js'
+import { DEF } from './lib/profile/index.ts'
 import { useUI } from './store/useUI.js'
 
 let container

@@ -25,7 +25,7 @@ Completed workouts in `S.workouts` are an append-only historical log
   replaced ADR 0028). Unit switching
   is strictly refused while a workout is active.
 - **A finished Workout is not rewritten.** Custom exercises copy the muscles
-  the lifter picked into `muscleSnapshot` at finish (`active-finish.js`), so a
+  the lifter picked into `muscleSnapshot` at finish (`active-finish.ts`), so a
   later edit or delete of that custom exercise does not change the session.
   The frozen name is `muscleSnapshot.n`.
 - **A built-in exercise has no `muscleSnapshot`.** Catalogue corrections
@@ -55,7 +55,7 @@ mutates or corrupts a session that is already in flight.
 
 Every Profile entering the application — at boot, via multi-tab storage sync,
 or JSON backup restore — must pass through `admit` in
-`frontend/src/lib/profile/admit.js`
+`frontend/src/lib/profile/admit.ts`
 ([ADR 0027](./adr/0027-admit-is-the-single-way-a-profile-comes-in.md)). It throws
 on a non-record payload; `normalizeState` keeps its own guard so a missing or
 corrupt `gym_state_v1` still yields a fresh Profile.

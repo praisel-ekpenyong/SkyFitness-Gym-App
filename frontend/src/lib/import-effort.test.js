@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { parseImport } from './import-csv.js'
+import { parseImport } from './import-csv.ts'
 import { setLabel } from './set-label.ts'
 import { effortOf } from './effort.ts'
-import { normalizeState } from './profile/index.js'
+import { normalizeState } from './profile/index.ts'
 import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])

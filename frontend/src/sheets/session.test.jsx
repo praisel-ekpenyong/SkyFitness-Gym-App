@@ -8,11 +8,11 @@ import { pickExercise, sheetField, tapInSheet, topSheet } from '../test/sheet-ho
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { setNav } from '../platform/nav.js'
 import { todayISO } from '../lib/dates.ts'
-import { pinOf } from '../lib/active-workout.js'
+import { pinOf } from '../lib/active-workout.ts'
 
 let container
 let root

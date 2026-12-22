@@ -1,7 +1,7 @@
-import { freshProfile, prepareBackup } from '../lib/profile/index.js'
+import { freshProfile, prepareBackup } from '../lib/profile/index.ts'
 import { useStore } from './useStore.js'
 
-/** @typedef {import('../lib/profile/backup.js').PreparedBackup} PreparedBackup */
+/** @typedef {import('../lib/profile/backup.ts').PreparedBackup} PreparedBackup */
 
 /**
  * @param {PreparedBackup} prepared

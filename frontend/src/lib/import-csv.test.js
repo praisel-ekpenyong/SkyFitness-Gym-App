@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { parseImport, createAppleHealthBodyweightParser, mergeImport, importPreview } from './import-csv.js'
+import { parseImport, createAppleHealthBodyweightParser, mergeImport, importPreview } from './import-csv.ts'
 import { best, e1rmSeries, tonnage } from './training-log.ts'
-import { act } from './active-workout.js'
-import { normalizeState } from './profile/index.js'
+import { act } from './active-workout.ts'
+import { normalizeState } from './profile/index.ts'
 import { normalizeWeight, switchUnit } from './units.ts'
 import { catalogueOf } from './catalogue.ts'
 
@@ -522,7 +522,7 @@ describe('CSV import rejects a calendar date that does not exist', () => {
 describe('an import keeps what it counted after a reload', () => {
   const reloaded = (/** @type {string} */ text) => {
     const S = admit({ unit: 'kg', workouts: [], customEx: [], bodyweight: [] })
-    const parsed = /** @type {import('./import-csv.js').ParsedWorkoutsImport | import('./import-csv.js').ParsedBodyweightImport} */ (parseImport(text, builtIns, { unit: 'kg' }))
+    const parsed = /** @type {import('./import-csv.ts').ParsedWorkoutsImport | import('./import-csv.ts').ParsedBodyweightImport} */ (parseImport(text, builtIns, { unit: 'kg' }))
     const { added } = mergeImport(S, parsed)
     return { added, S: admit(JSON.parse(JSON.stringify(S))) }
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeState, freshProfile, SCHEMA_VERSION } from './index.js'
+import { normalizeState, freshProfile, SCHEMA_VERSION } from './index.ts'
 
 const NOW = new Date(2026, 0, 15, 12).getTime()
 

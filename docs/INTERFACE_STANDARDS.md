@@ -7,7 +7,7 @@ Part of the coding standards: the opening of [`CODING_STANDARDS.md`](../CODING_S
 
 Every `lib/` module is a **deep module**: a small **interface** over a hidden implementation. Tests cross the **seam** and nothing else. A test-only export is a **seam leak**. A module that only re-exports is a **middle man**. Exception: none.
 
-**Why:** `lib/active-workout.js` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
+**Why:** `lib/active-workout.ts` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
 
 **Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` and `platform/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->10 hits in 9 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-module coupling, and public object/type properties remain a **judgement call, no tooth**.
 
@@ -26,9 +26,9 @@ No string or template in a non-test `lib/` file holds a CSS custom property
 (`var(--`) or a hex colour (`#abc`, `#aabbcc`, `#aabbccdd`). Styling lives in
 `styles/`, `components/`, or the `platform/` print edge
 (`platform/plan-print-document.js` builds the printed Plan from
-`planPrintData` in `lib/plan-share.js`). Exception: none. `lib/body-paths.js`
+`planPrintData` in `lib/plan-share.ts`). Exception: none. `lib/body-paths.js`
 is scanned like every other file; its SVG path strings carry no colour.
-**Why:** `lib/plan-share.js` built the whole print document, CSS and all,
+**Why:** `lib/plan-share.ts` built the whole print document, CSS and all,
 inside `lib/` (#335). The import and global checks above read code, not
 strings, so they could not see it.
 **Runs:** `frontend/src/lib/purity.test.js` scans the strings and templates

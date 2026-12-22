@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   evaluateSetMilestone,
   workoutProgressionItems
-} from './progression.js'
-import { readProspectivePrescription } from './prospective-prescription.js'
+} from './progression.ts'
+import { readProspectivePrescription } from './prospective-prescription.ts'
 import { sanitizeUnit } from './units.ts'
 
 /**

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import Stats from './Stats.jsx'
 import { useStore } from '../store/useStore.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 import { todayISO, isoOf } from '../lib/dates.ts'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))

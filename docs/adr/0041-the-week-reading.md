@@ -4,7 +4,7 @@ Status: Accepted, 2026-12-07.
 
 ## Context
 
-The Week's behaviour was spread across the old history module (Week schedule resolution and a week count), the old streak module (the Week streak), `lib/schedule.ts` (Day override commands and a day reading), and private counts in `views/Home.jsx` and `lib/stats-selectors.js`. "Trained" had two rules, so two Stats tiles built from one Training log could disagree about the same week.
+The Week's behaviour was spread across the old history module (Week schedule resolution and a week count), the old streak module (the Week streak), `lib/schedule.ts` (Day override commands and a day reading), and private counts in `views/Home.jsx` and `lib/stats-selectors.ts`. "Trained" had two rules, so two Stats tiles built from one Training log could disagree about the same week.
 
 ## Decision
 
