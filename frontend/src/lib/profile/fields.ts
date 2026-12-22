@@ -1,26 +1,24 @@
-
 import { cleanSex } from '../sex.ts'
 import { cleanBirthYear } from '../birth-year.ts'
 import { sanitizeUnit } from '../units.ts'
-import { ACCENT_KEYS } from '../format.js'
+import { ACCENT_KEYS } from '../format.ts'
 import { trainingStyleOf, cleanVolumeRanges } from '../volume-ranges.ts'
-import { DEF } from './def.js'
+import { DEF } from './def.ts'
 import { sanitizeDisplayName } from './display-name.ts'
 
-/** @typedef {import('../types.ts').Profile} Profile */
+import type { Profile } from '../types.ts'
 
-/** @type {{
-  unit: (value: unknown) => Profile['unit'],
-  restSec: (value: unknown) => Profile['restSec'],
-  theme: (value: unknown) => Profile['theme'],
-  accent: (value: unknown) => Profile['accent'],
-  displayName: (value: unknown) => Profile['displayName'],
-  sex: (value: unknown) => Profile['sex'],
-  birthYear: (value: unknown, now: number) => Profile['birthYear'],
-  trainingStyle: (value: unknown) => Profile['trainingStyle'],
+export const PROFILE_CLEAN: {
+  unit: (value: unknown) => Profile['unit']
+  restSec: (value: unknown) => Profile['restSec']
+  theme: (value: unknown) => Profile['theme']
+  accent: (value: unknown) => Profile['accent']
+  displayName: (value: unknown) => Profile['displayName']
+  sex: (value: unknown) => Profile['sex']
+  birthYear: (value: unknown, now: number) => Profile['birthYear']
+  trainingStyle: (value: unknown) => Profile['trainingStyle']
   volumeRanges: (value: unknown) => Profile['volumeRanges']
-}} */
-export const PROFILE_CLEAN = {
+} = {
   unit: value => sanitizeUnit(value),
   restSec: value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEF.restSec),
   theme: value => (value === 'light' ? 'light' : DEF.theme),
@@ -32,12 +30,7 @@ export const PROFILE_CLEAN = {
   volumeRanges: value => cleanVolumeRanges(value),
 }
 
-/**
- * @param {Profile | Record<string, unknown> | null | undefined} raw
- * @param {number} now
- * @returns {Object}
- */
-export function cleanProfileFields(raw, now) {
-  const values = /** @type {Record<string, unknown>} */ (raw ?? {})
+export function cleanProfileFields(raw: Profile | Record<string, unknown> | null | undefined, now: number): Record<string, unknown> {
+  const values = (raw ?? {}) as Record<string, unknown>
   return Object.fromEntries(Object.entries(PROFILE_CLEAN).map(([key, clean]) => [key, clean(values[key], now)]))
 }

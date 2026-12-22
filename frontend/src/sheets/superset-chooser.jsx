@@ -7,7 +7,7 @@ import Icon from '../components/Icon.jsx'
  * @param {string} props.title
  * @param {string} props.prompt
  * @param {number[]} props.entryIndices
- * @param {import('../lib/catalogue.js').Catalogue} props.catalogue
+ * @param {import('../lib/catalogue.ts').Catalogue} props.catalogue
  * @param {(idx: number) => void} props.onPick
  * @param {() => void} props.close
  */
@@ -32,7 +32,7 @@ function SupersetEntryChooser({ title, prompt, entryIndices, catalogue, onPick, 
  * @param {string} opts.title
  * @param {string} opts.prompt
  * @param {number[]} opts.entryIndices
- * @param {import('../lib/catalogue.js').Catalogue} opts.catalogue
+ * @param {import('../lib/catalogue.ts').Catalogue} opts.catalogue
  * @param {(idx: number) => void} opts.onPick
  */
 export const supersetEntryChooser = ({ title, prompt, entryIndices, catalogue, onPick }) => {

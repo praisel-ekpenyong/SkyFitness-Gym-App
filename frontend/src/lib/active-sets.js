@@ -1,8 +1,8 @@
 import { plannedMode, makeRow, insertWarmupRow, removeRowAt, cascadeWeight, workSets, isWarmupRow } from './set-row.ts'
-import { pairAdjacent, unpairSuperset, canPair } from './supersetFlow.js'
-import { uid } from './format.js'
-import { catalogueOfProfile } from './catalogue.js'
-import { liveActive } from './session-progress.js'
+import { pairAdjacent, unpairSuperset, canPair } from './supersetFlow.ts'
+import { uid } from './format.ts'
+import { catalogueOfProfile } from './catalogue.ts'
+import { liveActive } from './session-progress.ts'
 
 /** @typedef {import('./types.ts').SetRow} SetRow */
 /** @typedef {import('./types.ts').SetField} SetField */

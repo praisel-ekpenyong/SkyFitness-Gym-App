@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { recapDelta } from './recap-delta.js'
+import { recapDelta } from './recap-delta.ts'
 
 const AHEAD = 'ahead'
 const BEHIND = 'behind'

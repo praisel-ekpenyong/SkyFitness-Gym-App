@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEF, normalizeState, SCHEMA_VERSION } from './index.js'
-import { PROFILE_CLEAN } from './fields.js'
+import { PROFILE_CLEAN } from './fields.ts'
 
 const NOW = new Date(2026, 0, 15, 12).getTime()
 

@@ -1,5 +1,5 @@
-import { equipmentOf } from './exercises.js'
-import { catalogueOfProfile } from './catalogue.js'
+import { equipmentOf } from './exercises.ts'
+import { catalogueOfProfile } from './catalogue.ts'
 import {
   isSecondaryMuscleMatch,
   matchesMuscleFilter,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
 

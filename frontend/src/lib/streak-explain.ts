@@ -1,11 +1,7 @@
 import { t } from './i18n.ts'
-import { fmtNum } from './format.js'
+import { fmtNum } from './format.ts'
 
-/**
- * @param {{ state: string, run?: number }} week
- * @returns {string}
- */
-export function weekExplanation(week) {
+export function weekExplanation(week: { state: string; run?: number }): string {
   switch (week.state) {
     case 'counted':
       return t('You trained, so this week counts. Streak: {0}.', fmtNum(week.run ?? 0))
@@ -20,22 +16,12 @@ export function weekExplanation(week) {
   }
 }
 
-/**
- * @param {string} dayLabel
- * @param {string} state
- * @returns {string}
- */
-export function markLabel(dayLabel, state) {
+export function markLabel(dayLabel: string, state: string): string {
   return t('Week of {0}: {1}', dayLabel, t(state))
 }
 
-/** @type {Record<string, string>} */
-const MARK_ICON = { counted: 'check', broke: 'xmark', missed: 'minus' }
+const MARK_ICON: Record<string, string> = { counted: 'check', broke: 'xmark', missed: 'minus' }
 
-/**
- * @param {string} state
- * @returns {string | null}
- */
-export function markIcon(state) {
+export function markIcon(state: string): string | null {
   return MARK_ICON[state] ?? null
 }

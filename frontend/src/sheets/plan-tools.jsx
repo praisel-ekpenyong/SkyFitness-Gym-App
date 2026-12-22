@@ -7,12 +7,12 @@ import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
 import { printPlan } from '../platform/print-plan.js'
 import { MOBILE } from '../platform/mobile.js'
 import { saveJsonFile, readTextFile } from '../platform/json-file.js'
-import { exCount } from '../lib/format.js'
+import { exCount } from '../lib/format.ts'
 import { todayISO } from '../lib/dates.ts'
 import { nav } from '../platform/nav.js'
 import { Button, Switch } from '../components/ui.jsx'
 import { t } from '../lib/i18n.ts'
-import { catalogueOfProfile } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.ts'
 
 export function loadStarterPlan() {
   useStore.getState().update(st => { applyStarterPlan(st) })

@@ -164,7 +164,7 @@
       { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
       { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
       { "object": "navigator", "property": "serviceWorker", "message": "navigator.serviceWorker belongs to platform/." },
-      { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+      { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
     ],
     "unicorn/no-array-sort": "error",
     "unicorn/no-array-reverse": "error",
@@ -220,7 +220,7 @@
           "error",
           { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
           { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
@@ -246,7 +246,7 @@
           "error",
           { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
           { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
@@ -271,7 +271,7 @@
         "eslint/no-restricted-properties": [
           "error",
           { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
@@ -298,7 +298,7 @@
         "eslint/no-restricted-properties": [
           "error",
           { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
@@ -325,7 +325,7 @@
           "error",
           { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
           { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
@@ -353,7 +353,7 @@
           "error",
           { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
           { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
@@ -388,12 +388,12 @@
           "error",
           { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
           { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
     {
-      "files": ["src/lib/format.js"],
+      "files": ["src/lib/format.ts"],
       "rules": {
         "eslint/no-restricted-properties": [
           "error",
@@ -449,7 +449,7 @@
           "error",
           { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
           { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." }
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
@@ -459,14 +459,14 @@
     },
     {
       "files": ["src/lib/**/*.js", "src/lib/**/*.ts"],
-      "excludeFiles": ["src/lib/format.js", "src/lib/dates.ts", "**/*.test.js", "**/*.test.ts"],
+      "excludeFiles": ["src/lib/format.ts", "src/lib/dates.ts", "**/*.test.js", "**/*.test.ts"],
       "rules": {
         "eslint/no-restricted-properties": [
           "error",
           { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
           { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
           { "object": "navigator", "property": "serviceWorker", "message": "navigator.serviceWorker belongs to platform/." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.js." },
+          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." },
           { "object": "Date", "property": "now", "message": "lib/ takes the clock as an argument; read it at the edge (store/, platform/, handlers)." }
         ]
       }

@@ -11,8 +11,8 @@ import {
   insertWarmupRow,
   removeRowAt,
 } from './set-row.ts'
-import { EXDB } from './exercises.js'
-import { catalogueOf } from './catalogue.js'
+import { EXDB } from './exercises.ts'
+import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
 const CARDIO = EXDB.find(e => e.bodyPart === 'cardio').id

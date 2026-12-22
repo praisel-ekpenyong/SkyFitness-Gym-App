@@ -12,10 +12,10 @@ inline. A second copy drifts. Exception: none; a copy is deleted, not allowliste
 |---|---|
 | Day key, month key, today, Monday-first week, the length of a day | `lib/dates.ts` (`todayISO`, `isoOf`, `monthKey`, `mondayOf`, `DAY_MS`) |
 | kg and lb conversion, one-decimal rounding, the unit cascade, the Profile unit | `lib/units.ts` (`normalizeWeight`, `round1`, `resolveSetWeight`, `profileUnit`) |
-| Best, Records, Tonnage, last session, Estimated 1RM series | `lib/training-log.js` |
+| Best, Records, Tonnage, last session, Estimated 1RM series | `lib/training-log.ts` |
 | Estimated 1RM formula and `REP_CAP` | `lib/onerm.ts` |
 | A Workout's timestamp | `workoutTimestamp` in `lib/dates.ts` |
-| Durations and clock text | `lib/format.js` |
+| Durations and clock text | `lib/format.ts` |
 
 **Why:** the strongest bug class in the history: `fbff6fd` (Step done),
 `b85ff0a` (set counts), `a1703bd` (body weight), `6cd4bf9` (raw catalogue),
@@ -50,7 +50,7 @@ generator, which is UTC end to end on purpose.
 **Why:** `toISOString()` is UTC, so a lifter west of Greenwich logging in the
 evening gets tomorrow's key. `lib/progression.js` (line 762) does exactly that.
 A day-only string parses as UTC midnight, so an unstamped Workout sorts hours
-off a stamped one: `lib/dates.ts` (line 89), `lib/training-log.js` (line 182),
+off a stamped one: `lib/dates.ts` (line 89), `lib/training-log.ts` (line 182),
 `lib/import-csv.js` (lines 400 and 412).
 **Runs:** ESLint `no-restricted-syntax` in `frontend/eslint.config.js` on
 `CallExpression[callee.property.name='slice'][callee.object.callee.property.name='toISOString']`
@@ -59,7 +59,7 @@ and on
 Both messages name `todayISO`, `isoOf` and `parseDay`. `lib/plans/scenarios.test.js`
 formats UTC dates directly without `toISOString()`. A hand-padded day or month key fails too:
 `CallExpression[callee.property.name='padStart'][arguments.0.value=2][arguments.1.value='0']`
-in `src/`, exempt in `lib/dates.ts`, `lib/format.js` (clock text) and tests, 0
+in `src/`, exempt in `lib/dates.ts`, `lib/format.ts` (clock text) and tests, 0
 suppressions. `frontend/scripts/local-dates-lint.test.mjs` pins the selectors and
 the exemptions.
 
@@ -68,7 +68,7 @@ the exemptions.
 `lib/` takes `now` as an argument and never reads the clock. No `Date.now()`,
 no `new Date()`, and no `now = Date.now()` default. Outside `lib/` the clock is
 read at the edge: `store/`, `platform/` and event handlers. Exception: `uid()`
-in `lib/format.js` and `todayISO()` in `lib/dates.ts`. This is the only place
+in `lib/format.ts` and `todayISO()` in `lib/dates.ts`. This is the only place
 the rule is stated; the other sections point here.
 
 **Why:** a default hides the clock from every caller that omits it, and tests run
@@ -76,7 +76,7 @@ on wall time without saying so. `streakOf(S, today = Date.now())` even names a
 millisecond value `today`. Seven reads sat outside the two owners: four were
 defaults (in `lib/active-finish.js`, `lib/profile/normalize.js`, and the
 then-separate streak and history modules), one a bare `Date.now()` inside a
-filter (`lib/effort.js`). Those five are fixed: the caller passes `now`. Two
+filter (`lib/effort.ts`). Those five are fixed: the caller passes `now`. Two
 remain in `lib/active-finish.js` and `lib/active-session.js`, baselined.
 **Runs:** oxlint `eslint/no-restricted-properties` (`Date.now`), in an
 `overrides` block for `src/lib/**` with the two owner files and tests excluded,
@@ -90,9 +90,9 @@ The two remaining `Date.now()` reads are in `frontend/lint-baseline.json`
 
 Formatting logic must never be duplicated across components:
 - **Durations, timestamps, and numbers**: the owner table above names the owners
-  (`lib/format.js`, `lib/dates.ts`). Hand-rolled division (`seconds % 60`) or
+  (`lib/format.ts`, `lib/dates.ts`). Hand-rolled division (`seconds % 60`) or
   `padStart(2)` formatting is prohibited.
-- **Set badges**: Format via `frontend/src/lib/set-label.js`.
+- **Set badges**: Format via `frontend/src/lib/set-label.ts`.
 - **Units and plate grids**: Format via `frontend/src/lib/units.ts` and
   `frontend/src/lib/plates.ts`.
 - **Toasts**: Dispatched exclusively through `useUI().toast()` and rendered by
@@ -100,7 +100,7 @@ Formatting logic must never be duplicated across components:
 
 Exception: the owner files themselves.
 **Runs:** ESLint `no-restricted-syntax` on `BinaryExpression[operator='%'][right.value=60]`,
-failing outside `lib/format.js` and `lib/dates.ts`, 0 suppressions. The rest is a
+failing outside `lib/format.ts` and `lib/dates.ts`, 0 suppressions. The rest is a
 judgement call, no tooth.
 
 ### Localization readiness

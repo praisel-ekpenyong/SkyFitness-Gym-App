@@ -3,7 +3,7 @@ import { EFFORT } from './effort-scales.ts'
 import { t } from './i18n.ts'
 
 import type { LoggingMode, SetPhase, SetRow, Target, Entry, CustomExercise } from './types.ts'
-import type { Catalogue } from './catalogue.js'
+import type { Catalogue } from './catalogue.ts'
 
 const MODES: readonly LoggingMode[] = Object.freeze(['reps', 'time', 'cardio'])
 

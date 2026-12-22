@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { setDayOverride, assignWeekday, detachRoutine, routineReading, rangeReading, streakReading, weekReading, REST } from './schedule.js'
+import { setDayOverride, assignWeekday, detachRoutine, routineReading, rangeReading, streakReading, weekReading, REST } from './schedule.ts'
 
 const mkState = (over = {}) => ({
   routines: [{ id: 'r1' }, { id: 'r2' }],

@@ -38,11 +38,11 @@ describe('owner selectors', () => {
   it('fails a % 60 duration in a view, naming both owners', async () => {
     const hits = await messages('export const s = seconds % 60\n', 'src/views/Fixture.jsx')
     expect(hits).toHaveLength(1)
-    expect(hits[0]).toContain('lib/format.js')
+    expect(hits[0]).toContain('lib/format.ts')
     expect(hits[0]).toContain('lib/dates.ts')
   })
 
-  it.each(['src/lib/format.js', 'src/lib/dates.ts'])('allows a % 60 duration in %s', async path => {
+  it.each(['src/lib/format.ts', 'src/lib/dates.ts'])('allows a % 60 duration in %s', async path => {
     expect(await messages('export const s = seconds % 60\n', path)).toEqual([])
   })
 })

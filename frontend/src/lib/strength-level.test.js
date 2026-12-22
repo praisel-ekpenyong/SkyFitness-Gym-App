@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { selectStatsOverview, selectExerciseStats } from './stats-selectors.js'
-import { best1RM } from './training-log.js'
+import { best1RM } from './training-log.ts'
 import { switchUnit } from './units.ts'
 import { isoOf } from './dates.ts'
-import { catalogueOf } from './catalogue.js'
-import { strengthLevelsOf, strengthLevelOf, levelStepOf } from './strength-level.js'
+import { catalogueOf } from './catalogue.ts'
+import { strengthLevelsOf, strengthLevelOf, levelStepOf } from './strength-level.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 6, 1, 12)

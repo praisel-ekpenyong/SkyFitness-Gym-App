@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { prepareBackup, SCHEMA_VERSION } from './index.js'
-import { catalogueOfProfile } from '../catalogue.js'
+import { catalogueOfProfile } from '../catalogue.ts'
 
 const NOW = new Date(2026, 0, 5, 12).getTime()
 

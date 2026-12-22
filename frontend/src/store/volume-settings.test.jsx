@@ -7,7 +7,7 @@ import { useUI } from './useUI.js'
 import { selectStatsOverview } from '../lib/stats-selectors.js'
 import { switchTrainingStyle, setVolumeRange } from '../lib/volume-ranges.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOf } from '../lib/catalogue.ts'
 
 const builtIns = catalogueOf([])
 

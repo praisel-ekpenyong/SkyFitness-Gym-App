@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { selectStatsOverview, selectExerciseStats, selectFatigue } from './stats-selectors.js'
 import { STRENGTH_FLOOR } from './recovery.js'
-import { toScale } from './effort.js'
+import { toScale } from './effort.ts'
 import { isoOf, parseDay } from './dates.ts'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOf } from './catalogue.ts'
 import { switchTrainingStyle, setVolumeRange, clearVolumeRanges } from './volume-ranges.ts'
 
 const DAY = 24 * 60 * 60 * 1000

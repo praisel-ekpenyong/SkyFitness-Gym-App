@@ -40,10 +40,10 @@ describe('local-dates selectors', { timeout: 60000 }, () => {
     expect(month[0].message).toMatch(/monthKey/)
   })
 
-  it('allows the padding inside the owners lib/dates.ts and lib/format.js', async () => {
+  it('allows the padding inside the owners lib/dates.ts and lib/format.ts', async () => {
     const code = "export const k = n => String(n).padStart(2, '0')\n"
     expect(await lint(code, 'src/lib/dates.ts')).toEqual([])
-    expect(await lint(code, 'src/lib/format.js')).toEqual([])
+    expect(await lint(code, 'src/lib/format.ts')).toEqual([])
   })
 
   it('exempts only lib/plans/scenarios.js, which is UTC on purpose', async () => {

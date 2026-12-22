@@ -1,8 +1,8 @@
 
 import { cleanNote } from './target-config.js'
 import { doneWorkSets } from './set-row.ts'
-import { cleanupSg, supersetGroups } from './supersetFlow.js'
-import { uid } from './format.js'
+import { cleanupSg, supersetGroups } from './supersetFlow.ts'
+import { uid } from './format.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Routine} Routine */

@@ -1,14 +1,14 @@
 
-import { catalogueOfProfile } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.ts'
 import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './target-config.js'
 import { plannedMode } from './set-row.ts'
-import { uid, exCount, exLine } from './format.js'
+import { uid, exCount, exLine } from './format.ts'
 import { todayISO, DAYN } from './dates.ts'
 import { t } from './i18n.ts'
 import { sanitizeUnit, targetIn, profileUnit } from './units.ts'
 import { actRoutine } from './routines.js'
 import { customExRecord } from './custom-ex-record.ts'
-import { supersetGroups } from './supersetFlow.js'
+import { supersetGroups } from './supersetFlow.ts'
 import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRoutines } from './profile/keys.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
@@ -16,7 +16,7 @@ import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRou
 /** @typedef {import('./types.ts').Target} Target */
 /** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('./types.ts').Unit} Unit */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 
 const PLAN_FMT = 1
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]

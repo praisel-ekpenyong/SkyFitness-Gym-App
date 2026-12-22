@@ -1,7 +1,7 @@
 
-import { EXDB } from './exercises.js'
-import { catalogueOfProfile } from './catalogue.js'
-import { uid } from './format.js'
+import { EXDB } from './exercises.ts'
+import { catalogueOfProfile } from './catalogue.ts'
+import { uid } from './format.ts'
 import { customExRecord } from './custom-ex-record.ts'
 import { EFFORT } from './effort-scales.ts'
 import { isoOf, parseDay } from './dates.ts'
@@ -18,7 +18,7 @@ import { loggedMode } from './set-row.ts'
 /** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('./types.ts').WeighIn} WeighIn */
 /** @typedef {import('./types.ts').Unit} Unit */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 /** @typedef {{
   kind: 'workouts',
   source: string | null,

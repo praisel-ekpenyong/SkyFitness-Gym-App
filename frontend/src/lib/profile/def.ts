@@ -1,10 +1,9 @@
 import { DEFAULT_STYLE } from '../volume-ranges.ts'
 import { SCHEMA_VERSION } from './upgrades.ts'
 
-/** @typedef {import('../types.ts').Profile} Profile */
+import type { Profile } from '../types.ts'
 
-/** @type {Profile} */
-export const DEF = {
+export const DEF: Profile = {
   schemaVersion: SCHEMA_VERSION,
 
   unit: 'kg',

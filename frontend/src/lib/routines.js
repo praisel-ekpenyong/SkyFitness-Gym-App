@@ -1,17 +1,17 @@
-import { cleanupSg, pairAdjacent, unpairSuperset, supersetGroups } from './supersetFlow.js'
-import { detachRoutine } from './schedule.js'
+import { cleanupSg, pairAdjacent, unpairSuperset, supersetGroups } from './supersetFlow.ts'
+import { detachRoutine } from './schedule.ts'
 import { defaultConfig, cleanNote } from './target-config.js'
-import { uid } from './format.js'
+import { uid } from './format.ts'
 import { DEFAULT_GLYPH } from './glyphs.ts'
 import { t } from './i18n.ts'
 import { syncRoutineFromWorkout } from './routine-sync.js'
-import { catalogueOfProfile } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Routine} Routine */
 /** @typedef {import('./types.ts').Target} Target */
 /** @typedef {import('./types.ts').ProgressionPolicy} ProgressionPolicy */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 /** @typedef {{
   type: string,
   id?: string,

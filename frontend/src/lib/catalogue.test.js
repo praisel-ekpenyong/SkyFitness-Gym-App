@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueOf, catalogueOfProfile, exerciseFor } from './catalogue.js'
-import { EXDB, EXIDX } from './exercises.js'
+import { catalogueOf, catalogueOfProfile, exerciseFor } from './catalogue.ts'
+import { EXDB, EXIDX } from './exercises.ts'
 
 const BUILT_IN = EXDB[0].id
 const custom = (id, extra = {}) => ({ id, name: `Mine ${id}`, bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', custom: true, ...extra })

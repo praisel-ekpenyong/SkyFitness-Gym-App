@@ -1,11 +1,11 @@
-import { catalogueOfProfile } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.ts'
 import { repStep } from './set-row.ts'
 import {
   plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
   workSets, doneWorkSets,
 } from './set-row.ts'
 import { round1, profileUnit } from './units.ts'
-import { fmtNum, fmtSigned } from './format.js'
+import { fmtNum, fmtSigned } from './format.ts'
 import { t } from './i18n.ts'
 import { BODY_PARTS } from './body-parts.ts'
 import {
@@ -26,7 +26,7 @@ import {
 /** @typedef {import('./types.ts').PrescriptionKind} PrescriptionKind */
 /** @typedef {import('./types.ts').Prescription} Prescription */
 /** @typedef {import('./types.ts').PrescriptionRecord} PrescriptionRecord */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 /** @typedef {import('./progression-stream.js').Position} Position */
 /** @typedef {import('./progression-stream.js').WorkoutReading} WorkoutReading */
 

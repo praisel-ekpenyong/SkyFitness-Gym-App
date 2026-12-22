@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOf } from '../lib/catalogue.ts'
 import { importFile } from './import-file.js'
 
 const fileWithChunks = chunks => {

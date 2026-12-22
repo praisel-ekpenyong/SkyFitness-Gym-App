@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sessionMuscleDistribution } from '../lib/muscle-load.js'
 import { useCatalogue } from '../store/useCatalogue.js'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import { muscleName } from '../lib/muscles.js'
 import { t } from '../lib/i18n.ts'
 import BodyMap from './BodyMap.jsx'

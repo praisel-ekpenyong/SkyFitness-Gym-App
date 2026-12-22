@@ -11,8 +11,8 @@ import {
   buildSets,
 } from './target-config.js'
 import { isBodyweight } from './set-row.ts'
-import { EXDB } from './exercises.js'
-import { catalogueOf } from './catalogue.js'
+import { EXDB } from './exercises.ts'
+import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
 
