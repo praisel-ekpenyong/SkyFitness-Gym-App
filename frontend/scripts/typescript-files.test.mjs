@@ -51,12 +51,13 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
       'src/lib/a.ts: eslint/no-restricted-properties',
       'src/lib/a.ts: typescript/no-unsafe-type-assertion',
       'src/platform/a.ts: eslint/no-restricted-globals',
+      'src/platform/a.ts: typescript/no-unsafe-type-assertion',
     ])
   })
 
-  it('oxlint: a new any that lib/ lets through fails the ratchet', () => {
+  it.each(['lib', 'platform'])('oxlint: a new any that %s/ lets through fails the ratchet', layer => {
     project({
-      'src/lib/a.ts': [
+      [`src/${layer}/a.ts`]: [
         "const raw = () => JSON.parse('{}')",
         'const take = (n: number) => n',
         'export const passed = () => take(raw())',
@@ -66,15 +67,14 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
         'export const returned = (): number => raw()',
         '',
       ].join('\n'),
-      'src/platform/a.ts': "export const returned = (): number => JSON.parse('1')\n",
     })
     const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => /^src/.test(l)).map(l => l.split(' has ')[0])
     expect(hits.toSorted()).toEqual([
-      'src/lib/a.ts: typescript/no-unsafe-argument',
-      'src/lib/a.ts: typescript/no-unsafe-assignment',
-      'src/lib/a.ts: typescript/no-unsafe-call',
-      'src/lib/a.ts: typescript/no-unsafe-member-access',
-      'src/lib/a.ts: typescript/no-unsafe-return',
+      `src/${layer}/a.ts: typescript/no-unsafe-argument`,
+      `src/${layer}/a.ts: typescript/no-unsafe-assignment`,
+      `src/${layer}/a.ts: typescript/no-unsafe-call`,
+      `src/${layer}/a.ts: typescript/no-unsafe-member-access`,
+      `src/${layer}/a.ts: typescript/no-unsafe-return`,
     ])
   })
 

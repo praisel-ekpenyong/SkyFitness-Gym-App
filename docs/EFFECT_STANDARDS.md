@@ -58,6 +58,8 @@ no longer matches a row, a begin while sets are already logged — returns
 Throwing is for a broken program, not a refused command:
 
 - An unknown `command.type` throws from `act`. That is a caller bug.
+- In dev and test, a Profile that breaks an invariant throws from `act` after any
+  command, a refused one included ([ADR 0045](./adr/0045-active-workout-pins-and-command-contract.md)).
 - `hold:start` or `open-finish` with no `send` throws from `runEffects`. A hold
   must be able to send `completeHold` when its time is up, and the view needs
   the sender to open the Workout complete sheet. Swallowing that throw would
@@ -76,12 +78,12 @@ An effect keeps its meaning only while the producer and the runner stay in
 their roles.
 
 - **`lib/` returns effects and never performs them.** No `useUI`, no
-  `platform/sound.js`, no sheet, from `act` or from anything it calls.
+  `platform/sound.ts`, no sheet, from `act` or from anything it calls.
   `purity.test.js` holds this. A function under `lib/active-*` that starts a
   timer "just this once" has left the boundary, and a unit test of `act`
   will not see it.
 - **`runEffects` is the only store code that touches `useUI`.** Sound goes
-  through `platform/sound.js`. At the start of the run it reads the Profile
+  through `platform/sound.ts`. At the start of the run it reads the Profile
   once. `rest:start` without `sec` uses that `restSec`. `sound:set` and
   `sound:finish` use that `sound`. The timer tick is the live read: `soundOn`
   calls `getS().sound` on each tick, so a sound toggle during the rest is heard.
@@ -101,8 +103,10 @@ their roles.
 
 ### Adding an effect
 
-1. Push it from the command in `active-act.ts` (or from the helper that
-   command calls, still returned through `act`).
+1. Add its type to `EFFECT_TYPES` in `lib/effect-types.ts` and to the guard
+   test's own list in `frontend/src/effect-types.test.js`, then push it
+   from the command in `active-act.ts` (or from the helper that command calls,
+   still returned through `act`).
 2. Perform it in `runEffects`, or in the view when the store is not allowed
    to (the `open-finish` case). A type the view performs is listed in
    `VIEW_TYPES` in `frontend/src/effect-types.test.js`.
@@ -130,6 +134,10 @@ is the view. No allowlist: the set is closed at `rest:start`, `rest:stop`,
 cannot rot into always-green. The same file holds the closed set of command
 types: the keys of `COMMANDS` in `active-act.ts` against its own `COMMAND_TYPES`. In JavaScript this pair stands in for
 `typescript/switch-exhaustiveness-check`, which needs `tsconfig`.
+
+**Runs:** in dev and test, `act` itself throws on an effect whose type is not in
+`EFFECT_TYPES` (`lib/profile/invariants.ts`), and `EffectType` makes one a type
+error. The guard test pins that list to its own closed set.
 
 **Runs:** `lib/active-workout.test.js` asserts that
 `JSON.parse(JSON.stringify(effects))` deep-equals `effects` for every command,

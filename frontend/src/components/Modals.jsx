@@ -1,9 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { useUI } from '../store/useUI.js'
-import { createSheetHistory } from '../platform/sheet-history.js'
-import { createBrowserHistoryAdapter } from '../platform/browser-history.js'
-import { createHardwareBackAdapter } from '../platform/back.js'
-import { setNavGate } from '../platform/nav.js'
+import { createSheetHistory } from '../platform/sheet-history.ts'
+import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
+import { createHardwareBackAdapter } from '../platform/back.ts'
+import { setNavGate } from '../platform/nav.ts'
 
 /**
  * @param {(sheets: Array<{ id: string, locked?: boolean }>) => void} handler

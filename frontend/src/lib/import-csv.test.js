@@ -5,6 +5,7 @@ import { act } from './active-workout.ts'
 import { normalizeState } from './profile/index.ts'
 import { normalizeWeight, switchUnit } from './units.ts'
 import { catalogueOf } from './catalogue.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 const builtIns = catalogueOf([])
 const NOW = Date.UTC(2026, 0, 5)
@@ -40,7 +41,7 @@ describe('an imported Workout reads like the same Workout logged in Sky', () => 
 
   const loggedInSky = () => {
     const S = {
-      unit: 'kg', routines: [], workouts: [], bodyweight: [],
+      schemaVersion: SCHEMA_VERSION, unit: 'kg', routines: [], workouts: [], bodyweight: [],
       active: { id: 'a1', date: '2026-08-08', start: 1000, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', cur: 0, entries: [{ id: '0025', sets: sets.map(s => ({ ...s })) }] },
     }
     act(S, { type: 'finish' })

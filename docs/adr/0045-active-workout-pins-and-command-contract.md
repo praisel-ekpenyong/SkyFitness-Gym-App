@@ -17,6 +17,10 @@ The Active workout is edited by commands, some sent after a sheet waits on the l
 - The Prospective Prescription reading copies each Entry with a top-level spread, because the boundary calls it inside a store action where entries may be proxy drafts that `structuredClone` cannot copy.
 - `lib/active-toggle.ts` expects `act` to have checked the Entry and Set index.
 - Progression's cue reads the exercise position, not only the exercise id, because the id can repeat in one workout.
+- In dev and test builds `act` checks the whole Profile after every command, refused ones included, and throws with the broken rule's name (`lib/profile/invariants.ts`, #537). The store then keeps the state from before the command. The production build drops the check.
+- The check reads the whole Profile, not only what the command changed. A fault that came in with stored data therefore throws on the next command: look at the stored Profile as well as the command.
+- An Entry's `id` is its exercise, which can repeat in one workout, so the check wants a unique `target.rowId` instead.
+- The check holds effort between 0 and the top of its scale. The RPE stepper starts at 6, but an import can hold a lower rating, and typing "10" writes 1 first.
 
 ## Consequences
 

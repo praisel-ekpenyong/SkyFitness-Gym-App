@@ -1,5 +1,7 @@
-import { MOBILE } from './mobile.js'
+import { MOBILE } from './mobile.ts'
 import { t } from '../lib/i18n.ts'
+
+type BackHandler = (ev: { canGoBack?: boolean }) => void
 
 const EXIT_WINDOW = 2000
 
@@ -8,11 +10,7 @@ async function capacitorApp() {
   return App
 }
 
-/**
- * @param {(ev: { canGoBack?: boolean }) => void} handler
- * @returns {Promise<() => void>}
- */
-async function listenBackButton(handler) {
+async function listenBackButton(handler: BackHandler): Promise<() => void> {
   if (!MOBILE) return () => {}
   try {
     const App = await capacitorApp()
@@ -30,36 +28,28 @@ async function exitApp() {
   } catch (e) {}
 }
 
-/**
- * @typedef {object} HardwareBackDeps
- * @property {(handler: (ev: { canGoBack?: boolean }) => void) => (() => void) | Promise<() => void>} [listen]
- * @property {() => void} [goBack]
- * @property {(msg: string) => void} toast
- * @property {() => void} [exit]
- * @property {() => number} [now]
- */
+interface HardwareBackDeps {
+  listen?: (handler: BackHandler) => (() => void) | Promise<() => void>
+  goBack?: () => void
+  toast: (msg: string) => void
+  exit?: () => void
+  now?: () => number
+}
 
-/** @param {HardwareBackDeps} deps */
 export function createHardwareBackAdapter({
   listen = listenBackButton,
   goBack = () => window.history.back(),
   toast,
   exit = exitApp,
   now = Date.now,
-}) {
+}: HardwareBackDeps) {
   return {
-    /**
-     * @param {() => boolean} handle
-     * @returns {() => void}
-     */
-    install: handle => {
+    install: (handle: () => boolean): (() => void) => {
       let disposed = false
-      /** @type {(() => void) | null} */
-      let remove = null
+      let remove: (() => void) | null = null
       let armedAt = -Infinity
 
-      /** @param {{ canGoBack?: boolean }} [ev] */
-      const onBack = ev => {
+      const onBack = (ev?: { canGoBack?: boolean }) => {
         if (disposed) return
         if (handle()) { armedAt = -Infinity; return }
         if (ev?.canGoBack) { armedAt = -Infinity; goBack(); return }
@@ -69,8 +59,7 @@ export function createHardwareBackAdapter({
       }
 
       const registration = listen(onBack)
-      /** @param {() => void} remover */
-      const attach = remover => {
+      const attach = (remover: () => void) => {
         if (disposed) remover()
         else remove = remover
       }

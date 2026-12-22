@@ -8,7 +8,7 @@ import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('../platform/wakelock.js', () => ({ wakeLockSupported: () => true }))
+vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => true }))
 vi.mock('../sheets/plan-tools.jsx', () => ({ loadStarterPlan: vi.fn(), loadHypertrophyPlan: vi.fn() }))
 vi.mock('../sheets/confirm.jsx', () => ({ confirmSheet: vi.fn() }))
 vi.mock('../sheets/import.jsx', () => ({ importFromApp: vi.fn() }))

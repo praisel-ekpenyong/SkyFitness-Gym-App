@@ -1,11 +1,6 @@
-import { MOBILE, shareExport } from './mobile.js'
+import { MOBILE, shareExport } from './mobile.ts'
 
-/**
- * @param {string} name
- * @param {string} json
- * @returns {Promise<'shared' | 'downloaded' | 'failed'>}
- */
-export async function saveJsonFile(name, json) {
+export async function saveJsonFile(name: string, json: string): Promise<'shared' | 'downloaded' | 'failed'> {
   if (MOBILE) {
     try { await shareExport(json, name); return 'shared' } catch (e) { return 'failed' }
   }
@@ -18,14 +13,10 @@ export async function saveJsonFile(name, json) {
   return 'downloaded'
 }
 
-/**
- * @param {File} file
- * @returns {Promise<string>}
- */
-export function readTextFile(file) {
+export function readTextFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const rd = new FileReader()
-    rd.onload = () => resolve(/** @type {string} */ (rd.result))
+    rd.onload = () => resolve(rd.result as string)
     rd.onerror = () => reject(rd.error)
     rd.readAsText(file)
   })
