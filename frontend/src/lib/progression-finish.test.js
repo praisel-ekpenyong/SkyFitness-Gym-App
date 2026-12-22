@@ -178,6 +178,22 @@ describe('Workouts logged before Entries kept what they were prescribed', () => 
     expect(nextStart(S)).toMatchObject({ kind: 'deload', sec: 35, why: ['No progress in {0} Workouts — back off to {1}s and build up again.', 4, 35] })
   })
 
+  it.each([
+    ['missed its raised hold', {}, [[[45, 45, 45], 50], [[50, 50, 30], 50], [[40, 40, 40], 50]], { kind: 'hold', sec: 45 }],
+    ['fell short of a custom step', { inc: 10 }, [[[45, 45, 40], 35], [[45, 45, 45], 50]], { kind: 'hold', sec: 50 }],
+    ['followed one with a planned set missing', {}, [[[45, 45], 35], [[35, 35, 35], 40]], { kind: 'up', sec: 40 }],
+    ['fell short after one that held exactly its next hold', {}, [[[45, 45, 45], 45], [[45, 45, 45], 50]], { kind: 'hold', sec: 50 }],
+    ['followed one with a Target of 0 seconds', { sec: 0 }, [[[30, 30, 30], 5], [[30, 30, 30], 5]], { kind: 'hold', sec: 5 }],
+  ])('reads a hold that %s', (_, change, log, next) => {
+    const target = { ...PLANK, ...change }
+    const S = profileFor(target)
+    S.workouts = log.map((/** @type {any} */ [held, sec], i) => ({
+      id: `w${i}`, date: `2026-01-0${i + 1}`, start: i, routineId: 'r1',
+      entries: [{ id: PLANK.id, target, plan: { kind: 'hold', sec }, sets: held.map((/** @type {number} */ s) => ({ sec: s, weight: 0, done: true })) }],
+    }))
+    expect(nextStart(S)).toMatchObject(next)
+  })
+
   it('judges an Entry with no record at all by its Target', () => {
     const S = profileFor(PLANK)
     train(S, 1)

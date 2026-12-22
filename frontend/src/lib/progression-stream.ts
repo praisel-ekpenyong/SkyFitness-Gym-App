@@ -222,8 +222,8 @@ type EntryAt = Pick<LoggedEntry, 'entry' | 'workout'>
 
 function heldPastPlan({ entry, workout }: EntryAt, { target, unit, catalogue }: ReadContext): number | null {
   const sec = positive(entry.plan?.sec)
-  const { mode, allPlannedLogged, weakest } = readWorkout(entry, target, workout, unit, catalogue, entry.plan ?? null)
-  return mode === 'time' && sec != null && allPlannedLogged && weakest >= sec ? weakest : null
+  const { mode, top, allPlannedLogged, weakest } = readWorkout(entry, target, workout, unit, catalogue, entry.plan ?? null)
+  return mode === 'time' && top > 0 && sec != null && allPlannedLogged && weakest >= sec ? weakest : null
 }
 
 function prescribedAfter({ entry, workout }: EntryAt, previous: EntryAt | undefined, ctx: ReadContext): PrescriptionRecord | Prescription | null {
