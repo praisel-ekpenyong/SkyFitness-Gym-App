@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { act } from './active-workout.ts'
 import { readProspectivePrescription } from './prospective-prescription.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 /** @type {any} */
 const PLANK = { id: '3544', mode: 'time', sets: 3, sec: 45, weight: 0, bodyweight: true, prog: 'time' }
@@ -8,6 +9,7 @@ const PUSH_UP = { id: '0259', mode: 'reps', sets: 3, reps: 10, repsMax: 12, weig
 
 /** @param {Record<string, any>} target */
 const profileFor = target => /** @type {any} */ ({
+  schemaVersion: SCHEMA_VERSION,
   unit: 'kg',
   workouts: [],
   active: null,
