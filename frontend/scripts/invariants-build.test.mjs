@@ -13,6 +13,7 @@ async function bundle(nodeEnv) {
     build: {
       write: false,
       copyPublicDir: false,
+      minify: false,
       lib: { entry: resolve(frontend, 'src/lib/active-workout.ts'), formats: ['es'] },
     },
   })
@@ -25,7 +26,7 @@ afterEach(() => {
 
 describe('the Profile invariant checks', () => {
   it('are in a development build and gone from a production one', async () => {
-    const markers = ['Profile invariant broken', 'finished-workouts-untouched']
+    const markers = ['Profile invariant broken', 'finished-workouts-untouched', 'finishedWorkoutSnapshots']
     const development = await bundle('development')
     const production = await bundle('production')
     expect(markers.filter(marker => development.includes(marker))).toEqual(markers)

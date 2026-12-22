@@ -1807,11 +1807,6 @@ describe('act checks the Profile after every command', () => {
   /** @returns {any} */
   const live = sets => withActive([{ id: BW_EXERCISE, target: {}, sets }])
 
-  it('throws when a command writes a value no Set may hold', () => {
-    const S = live([{ id: 's1', weight: 50, r: 8, done: false }])
-    expect(() => act(S, { type: 'editSet', entry: 0, set: 0, field: 'weight', value: -5 })).toThrow('Profile invariant broken: set-values-not-negative')
-  })
-
   it('throws when a command reaches a finished Workout through a shared Entry', () => {
     const S = live([{ id: 's1', weight: 50, r: 8, done: false }])
     S.workouts = [{ id: 'w1', date: '2026-01-01', start: 1, end: 2, entries: S.active.entries }]

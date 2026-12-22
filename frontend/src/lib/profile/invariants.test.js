@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, freshProfile } from './index.ts'
-import { assertProfileInvariants, finishedRecords } from './invariants.ts'
+import { assertProfileInvariants, finishedWorkoutSnapshots } from './invariants.ts'
 
 /**
  * @param {string} id
@@ -70,7 +70,7 @@ describe('assertProfileInvariants', () => {
 })
 
 describe('assertProfileInvariants after a command', () => {
-  const trace = (profile, effects = []) => ({ finished: finishedRecords(profile), effects })
+  const trace = (profile, effects = []) => ({ finished: finishedWorkoutSnapshots(profile), effects })
 
   it('rejects a finished Workout the command changed', () => {
     const profile = profileWith()

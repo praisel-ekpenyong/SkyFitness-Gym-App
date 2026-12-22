@@ -15,8 +15,8 @@ import { ROW_DEFAULTS } from './set-row.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { cleanupSg } from './supersetFlow.ts'
 import { DEV } from './env.ts'
-import { assertProfileInvariants, finishedRecords } from './profile/invariants.ts'
-import type { EffectType } from './profile/invariants.ts'
+import { assertProfileInvariants, finishedWorkoutSnapshots } from './profile/invariants.ts'
+import type { EffectType } from './effect-types.ts'
 import type { Profile, Target, SetField, ActiveWorkout } from './types.ts'
 import type { HoldRef } from './active-sets.ts'
 
@@ -193,7 +193,7 @@ function dispatch(S: Profile, command: ActiveCommand) {
 
 export function act(S: Profile, command: ActiveCommand) {
   if (!DEV) return dispatch(S, command)
-  const finished = finishedRecords(S)
+  const finished = finishedWorkoutSnapshots(S)
   const res = dispatch(S, command)
   assertProfileInvariants(S, { finished, effects: res.effects })
   return res
