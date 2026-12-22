@@ -2,13 +2,14 @@ import { catalogueOfProfile } from './catalogue.ts'
 import {
   plannedMode, isBodyweight, isPerformed, workSets, doneWorkSets, hasWorkSet,
 } from './set-row.ts'
-import { resolveSetWeight, targetIn, entryUnit, normalizeWeight, setIn, profileUnit } from './units.ts'
+import { round1, resolveSetWeight, targetIn, entryUnit, normalizeWeight, setIn, profileUnit } from './units.ts'
 import { compareWorkouts } from './dates.ts'
 import { t } from './i18n.ts'
-import type { Profile, Workout, ActiveWorkout, Entry, SetRow, Target, Unit, LoggingMode, Prescription, PrescriptionRecord } from './types.ts'
+import type { Profile, Workout, ActiveWorkout, Entry, SetRow, Target, Unit, LoggingMode, Prescription, PrescriptionKind, PrescriptionRecord } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 
 export const MIN_TIME_SEC = 5
+export const DEFAULT_SEC_INCREMENT = 5
 
 export interface WorkoutReading {
   mode: LoggingMode
@@ -25,7 +26,9 @@ export interface WorkoutReading {
   amrap?: number
   date?: string
   target?: Partial<Target> | null
-  prescriptionRecord?: PrescriptionRecord | Prescription | null
+  prescribed?: PrescriptionRecord | Prescription | null
+  nextKind?: PrescriptionKind
+  hasRecord?: boolean
 }
 
 interface Slot { targets: Array<Partial<Target>>, index: number }
@@ -40,7 +43,7 @@ export interface StreamWorkout {
   date: string
   sets: SetRow[]
   target: Partial<Target> | null
-  prescriptionRecord: PrescriptionRecord | Prescription | null
+  prescribed: PrescriptionRecord | Prescription | null
   reading: WorkoutReading
 }
 
@@ -48,26 +51,26 @@ interface Stream { workouts: StreamWorkout[], latest: StreamWorkout | null }
 
 type PreviousWorkout = StreamWorkout & { workout: Workout, routineId: string | null, otherRoutineName: string | null, inStream: boolean }
 
+interface LoggedEntry { workout: Workout, index: number, entry: Entry }
+
 interface PreviousCandidate { workout: Workout, stream: StreamWorkout, inStream: boolean }
 
 interface PreviousContext { S: Partial<Profile>, target: Partial<Target>, routineId: string | null, slot: Slot, unit: Unit, catalogue: Catalogue }
 
-interface Prescribed { prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }
+export interface Prescribed { prescribed?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }
 
 export const positive = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
-export const prescribedOf = (entry: Partial<Entry>): Prescribed => ({ prescriptionRecord: entry.plan ?? null, target: entry.target })
-
 export function prescribedSeconds(prescribed: Prescribed): number | null {
-  return positive(prescribed.prescriptionRecord?.sec) ?? positive(prescribed.target?.sec)
+  return positive(prescribed.prescribed?.sec) ?? positive(prescribed.target?.sec)
 }
 
 export function prescribedReps(prescribed: Prescribed, cfg: Partial<Target>): number {
-  return positive(prescribed.prescriptionRecord?.reps) ?? positive(prescribed.top) ?? positive(prescribed.target?.reps) ?? positive(cfg.reps) ?? 0
+  return positive(prescribed.prescribed?.reps) ?? positive(prescribed.top) ?? positive(prescribed.target?.reps) ?? positive(cfg.reps) ?? 0
 }
 
 export function plannedSetCount(prescribed: Prescribed, target: Partial<Target>, fallbackCount: number): number {
-  return positive(prescribed.prescriptionRecord?.sets) ?? positive(target.sets) ?? fallbackCount
+  return positive(prescribed.prescribed?.sets) ?? positive(target.sets) ?? fallbackCount
 }
 
 export function workoutSeconds(reading: WorkoutReading, cfg: Partial<Target>): number {
@@ -105,23 +108,24 @@ function repsReading(mode: LoggingMode, target: Partial<Target>, plannedSets: Se
   }
 }
 
-export function readWorkout(entry: Entry, fallback: Partial<Target> | null | undefined, workout: Workout | ActiveWorkout | null, targetUnit: Unit, catalogue: Catalogue): WorkoutReading {
+export function readWorkout(entry: Entry, fallback: Partial<Target> | null | undefined, workout: Workout | ActiveWorkout | null, targetUnit: Unit, catalogue: Catalogue, prescribed: PrescriptionRecord | Prescription | null): WorkoutReading {
   const target = entry.target || fallback || {}
   const mode = plannedMode({ ...target, id: entry.id }, catalogue)
   const sets = workSets(entry)
-  const planned = plannedSetCount(prescribedOf(entry), target, sets.length)
+  const planned = plannedSetCount({ prescribed }, target, sets.length)
   const plannedSets = sets.slice(0, planned)
   const allPlannedLogged = sets.length >= planned
   const performed = plannedSets.filter(isPerformed)
   const performedWeight = performed.length
     ? Math.max(0, ...performed.map(s => resolveSetWeight(s, entry, workout, targetUnit)))
     : null
-  return mode === 'time'
+  const reading = mode === 'time'
     ? timeReading(mode, target, plannedSets, performedWeight, allPlannedLogged)
     : repsReading(mode, target, plannedSets, performedWeight, allPlannedLogged)
+  return { ...reading, prescribed }
 }
 
-function prescriptionRecordIn(record: PrescriptionRecord | Prescription | null | undefined, from: Unit, to: Unit): PrescriptionRecord | Prescription | null | undefined {
+function recordIn(record: PrescriptionRecord | Prescription | null, from: Unit, to: Unit): PrescriptionRecord | Prescription | null {
   if (typeof record?.weight !== 'number') return record
   return { ...record, weight: normalizeWeight(record.weight, from, to) }
 }
@@ -213,13 +217,31 @@ function unclaimedEntry(workout: Workout, exId: string | undefined, slot: Slot, 
   return pickAmong(spare, slot, rivals)
 }
 
-function readingOf(entry: Entry, workout: Workout, fallback: Partial<Target>, unit: Unit, catalogue: Catalogue): WorkoutReading {
+type ReadContext = Pick<PreviousContext, 'target' | 'unit' | 'catalogue'>
+type EntryAt = Pick<LoggedEntry, 'entry' | 'workout'>
+
+function heldPastPlan({ entry, workout }: EntryAt, { target, unit, catalogue }: ReadContext): number | null {
+  const sec = positive(entry.plan?.sec)
+  const { mode, top, allPlannedLogged, weakest } = readWorkout(entry, target, workout, unit, catalogue, entry.plan ?? null)
+  return mode === 'time' && top > 0 && sec != null && allPlannedLogged && weakest >= sec ? weakest : null
+}
+
+function prescribedAfter({ entry, workout }: EntryAt, previous: EntryAt | undefined, ctx: ReadContext): PrescriptionRecord | Prescription | null {
+  if (entry.prescribed !== undefined) return recordIn(entry.prescribed, entryUnit(entry, workout, ctx.unit), ctx.unit)
+  if (!entry.plan || workout.routineId === null || !previous) return null
+  const held = heldPastPlan(previous, ctx)
+  if (held != null) return { kind: 'up', sec: round1(held + (positive(entry.target?.inc) ?? DEFAULT_SEC_INCREMENT)) }
+  return recordIn(previous.entry.plan ?? null, entryUnit(previous.entry, previous.workout, ctx.unit), ctx.unit)
+}
+
+function readingOf(entry: Entry, workout: Workout, fallback: Partial<Target>, unit: Unit, catalogue: Catalogue, prescribed: PrescriptionRecord | Prescription | null): WorkoutReading {
   const from = entryUnit(entry, workout, unit)
   return {
     date: workout.date,
-    ...readWorkout(entry, fallback, workout, unit, catalogue),
+    ...readWorkout(entry, fallback, workout, unit, catalogue, prescribed),
     target: targetIn(entry.target || null, from, unit),
-    prescriptionRecord: prescriptionRecordIn(entry.plan ?? null, from, unit),
+    nextKind: entry.plan?.kind,
+    hasRecord: entry.prescribed !== undefined || entry.plan != null,
   }
 }
 
@@ -233,7 +255,7 @@ function streamWorkout(date: string, sets: SetRow[], reading: WorkoutReading, fr
     date,
     sets: sets.map(set => setIn(set, from, unit)),
     target: reading.target ?? null,
-    prescriptionRecord: reading.prescriptionRecord ?? null,
+    prescribed: reading.prescribed ?? null,
     reading,
   }
 }
@@ -265,24 +287,40 @@ function workoutFromEntries(workout: Workout, entries: Entry[], fallback: Partia
     sets = sets.concat(performed)
   }
   if (!first) return null
-  const reading = readingOf(first, workout, fallback, unit, catalogue)
+  const reading = readingOf(first, workout, fallback, unit, catalogue, prescribedAfter({ entry: first, workout }, undefined, { target: fallback, unit, catalogue }))
   const from = entryUnit(first, workout, unit)
   return streamWorkout(workout.date, sets, reading, from, unit)
 }
 
-export function streamOf(S: Partial<Profile>, { target, at }: { target: Partial<Target>, routineId?: string | null, at?: Position | null }): Stream {
-  const unit = profileUnit(S)
-  const catalogue = catalogueOfProfile(S)
-  const slot = slotOfPosition(at, target)
-  const paired: Array<{ workout: Workout, index: number, stream: StreamWorkout }> = []
+function loggedEntries({ S, target, slot, unit, catalogue }: Omit<PreviousContext, 'routineId'>): LoggedEntry[] {
+  const logged: LoggedEntry[] = []
   ;(S.workouts || []).forEach((workout, index) => {
-    const entry = readStream(workout, target, slot, unit, catalogue)
-    if (!entry || !workSets(entry).length) return
-    const reading = readingOf(entry, workout, target, unit, catalogue)
-    paired.push({ workout, index, stream: streamWorkoutOf(workout, entry, reading, unit) })
+    const entry = workout && readStream(workout, target, slot, unit, catalogue)
+    if (entry && workSets(entry).length) logged.push({ workout, index, entry })
   })
-  paired.sort((a, b) => compareWorkouts(a.workout, b.workout) || a.index - b.index)
-  const workouts = paired.map(p => p.stream)
+  logged.sort((a, b) => compareWorkouts(a.workout, b.workout) || a.index - b.index)
+  return logged
+}
+
+function readLogged(logged: LoggedEntry[], i: number, ctx: ReadContext): StreamWorkout {
+  const { workout, entry } = logged[i]
+  const { target, unit, catalogue } = ctx
+  const reading = readingOf(entry, workout, target, unit, catalogue, prescribedAfter(logged[i], logged[i - 1], ctx))
+  return streamWorkoutOf(workout, entry, reading, unit)
+}
+
+export function prescribedOf(S: Partial<Profile>, { workout, entry, target, at }: { workout: Workout, entry: Entry, target: Partial<Target>, at: Position }): PrescriptionRecord | Prescription | null {
+  const ctx = previousContextOf(S, target, null, slotOfPosition(at, target))
+  if (entry.prescribed !== undefined) return prescribedAfter({ entry, workout }, undefined, ctx)
+  const logged = loggedEntries(ctx)
+  const i = logged.findIndex(l => l.workout.id === workout.id)
+  return i < 0 ? null : prescribedAfter(logged[i], logged[i - 1], ctx)
+}
+
+export function streamOf(S: Partial<Profile>, { target, at }: { target: Partial<Target>, routineId?: string | null, at?: Position | null }): Stream {
+  const ctx = previousContextOf(S, target, null, slotOfPosition(at, target))
+  const logged = loggedEntries(ctx)
+  const workouts = logged.map((_, i) => readLogged(logged, i, ctx))
   return { workouts, latest: workouts[workouts.length - 1] ?? null }
 }
 
@@ -290,17 +328,10 @@ function previousContextOf(S: Partial<Profile>, target: Partial<Target>, routine
   return { S, target, routineId, slot, unit: profileUnit(S), catalogue: catalogueOfProfile(S) }
 }
 
-function streamCandidate({ S, target, slot, unit, catalogue }: PreviousContext): PreviousCandidate | null {
-  let best: PreviousCandidate | null = null
-  for (const workout of S.workouts || []) {
-    if (!workout) continue
-    const entry = readStream(workout, target, slot, unit, catalogue)
-    if (!entry || !workSets(entry).length) continue
-    if (best && compareWorkouts(workout, best.workout) < 0) continue
-    const reading = readingOf(entry, workout, target, unit, catalogue)
-    best = { workout, stream: streamWorkoutOf(workout, entry, reading, unit), inStream: true }
-  }
-  return best
+function streamCandidate(ctx: PreviousContext): PreviousCandidate | null {
+  const logged = loggedEntries(ctx)
+  const last = logged.length - 1
+  return last < 0 ? null : { workout: logged[last].workout, stream: readLogged(logged, last, ctx), inStream: true }
 }
 
 function fallbackCandidate({ S, target, routineId, slot, unit, catalogue }: PreviousContext, ownEntryOnly: boolean): PreviousCandidate | null {

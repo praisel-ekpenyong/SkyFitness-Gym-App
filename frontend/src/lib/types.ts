@@ -133,6 +133,7 @@ export type Entry = {
   sets: SetRow[]
   target: Target | Partial<Target> | null
   plan?: PrescriptionRecord | Prescription | null
+  prescribed?: PrescriptionRecord | null
   group?: string
   hw?: number
   notes?: string
