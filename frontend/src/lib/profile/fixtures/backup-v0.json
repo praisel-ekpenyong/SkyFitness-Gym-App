@@ -42,7 +42,7 @@
           "prog": "double",
           "repsMin": 6,
           "rest": 150,
-          "sg": "sg-0025-cx7landmine"
+          "sg": "sg-0-1"
         },
         {
           "id": "cx7landmine",
@@ -50,7 +50,7 @@
           "reps": 12,
           "weight": 55,
           "side": true,
-          "sg": "sg-0025-cx7landmine",
+          "sg": "sg-0-1",
           "notes": "Bar in the corner"
         }
       ]
@@ -87,6 +87,9 @@
       "name": "Push",
       "bw": 80.4,
       "unit": "kg",
+      "prs": [
+        "0025"
+      ],
       "entries": [
         {
           "id": "0025",
@@ -100,7 +103,7 @@
             "prog": "double",
             "repsMin": 6,
             "rest": 150,
-            "sg": "sg-0025-cx7landmine"
+            "sg": "sg-0-1"
           },
           "plan": {
             "kind": "hold",
@@ -141,7 +144,7 @@
             "reps": 12,
             "weight": 25,
             "side": true,
-            "sg": "sg-0025-cx7landmine",
+            "sg": "sg-0-1",
             "notes": "Bar in the corner"
           },
           "notes": "Left side weaker",
@@ -150,8 +153,14 @@
             "bp": "shoulders",
             "muscleWeights": {
               "front-delts": 1,
+              "side-delts": 0.4,
+              "rear-delts": 0.4,
               "triceps": 0.4
-            }
+            },
+            "muscleGroups": [
+              "front-delts",
+              "triceps"
+            ]
           },
           "sets": [
             {
@@ -284,17 +293,9 @@
     "time": "07:30"
   },
   "showRir": true,
+  "effort": null,
   "lastExport": 1791619200000,
   "displayName": "Sam",
-  "sex": "female",
-  "birthYear": 1990,
-  "trainingStyle": "high",
-  "volumeRanges": {
-    "chest": [
-      12,
-      22
-    ]
-  },
   "exWeights": {
     "0025": {
       "w": 60,
