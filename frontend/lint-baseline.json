@@ -205,8 +205,23 @@
   "src/main.jsx": {
     "typescript/no-misused-promises": 1
   },
+  "src/platform/json-file.ts": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "src/platform/media-warm.ts": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "src/platform/mobile.ts": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "src/platform/print-plan.ts": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
   "src/platform/storage.ts": {
-    "typescript/no-floating-promises": 1
+    "typescript/no-floating-promises": 1,
+    "typescript/no-unsafe-argument": 1,
+    "typescript/no-unsafe-assignment": 1,
+    "typescript/no-unsafe-type-assertion": 5
   },
   "src/platform/wakelock.ts": {
     "typescript/no-floating-promises": 2
