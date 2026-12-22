@@ -7,9 +7,9 @@ import { sanitizeUnit } from './units.ts'
 
 import type { Profile, Workout, WeighIn, Unit } from './types.ts'
 
-type StrengthStandard = { key: string, name: string, ids: string[], male: number[], female: number[] }
-type LevelReading = { level: string | null, ratio: number }
-type LiftReading = { key: string, name: string, everTrained: boolean, trainedLately: boolean, current: LevelReading | null, peak: LevelReading | null, next: { level: string, weight: number } | null }
+interface StrengthStandard { key: string, name: string, ids: string[], male: number[], female: number[] }
+interface LevelReading { level: string | null, ratio: number }
+interface LiftReading { key: string, name: string, everTrained: boolean, trainedLately: boolean, current: LevelReading | null, peak: LevelReading | null, next: { level: string, weight: number } | null }
 
 const CURRENT_WEEKS = 12
 const WEIGH_IN_DAYS = 30

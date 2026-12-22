@@ -7,7 +7,7 @@ type Named = Partial<Omit<Entry, 'sets'> & Omit<Target, 'sets'>>
 
 const BUILT_IN: CustomExercise[] = EXDB.map(e => EXIDX[e.id])
 
-export type Catalogue = {
+export interface Catalogue {
   get: (id: unknown) => CustomExercise | undefined
   getOrUnknown: (id: string) => CustomExercise
   has: (id: unknown) => boolean
