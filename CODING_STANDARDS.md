@@ -160,12 +160,14 @@ A sheet that names an Entry by position and then waits on the lifter (a confirm,
 a picker, a config form, a typed note) sends its command with `pin: pinOf(active,
 entry)`, taken when the flow starts. `act` refuses a pinned command whose workout
 id or layout counter no longer matches and changes nothing. The sheet closes and
-toasts "The workout changed. Try again." Commands sent at once, or reading live
-state (remove exercise, edit-workout moves, Discard), stay unpinned.
+toasts "The workout changed. Try again." The Edit workout sheet takes its pin when
+it opens, for the remove, replace and pair it launches. Commands sent at once
+(the Unpair button), or reading live state (reorder moves, Discard), stay
+unpinned.
 
 **Runs:** `frontend/src/views/Workout.pin.test.jsx` refuses each sheet-launched
-command (`replaceExercise`, `note`) after the layout moves; `act`'s side is
-covered in `frontend/src/lib/active-workout.test.js`.
+command (`replaceExercise`, `note`, `removeExercise`, `pair`) after the layout
+moves; `act`'s side is covered in `frontend/src/lib/active-workout.test.js`.
 
 ### A command's result is a fresh object
 
@@ -642,7 +644,7 @@ names every one:
 | tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in every source file. `tsconfig.scripts.json` (strict) and `tsconfig.tests.json` (shapes only) feed the same ratchet | `noImplicitAny` and `strictNullChecks` in tests (last) |
 | oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->10 hits in 7 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits; `no-unsafe-type-assertion` on `lib/` (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->44 hits in 17 files<!-- /ratchet -->). Failing fixtures: `check-lint-baseline.test.mjs` with a floating promise, `typescript-files.test.mjs` with a cast | the other `no-unsafe-*`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
-| `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` and `platform/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->11 hits in 9 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-module-only exports |
+| `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` and `platform/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->10 hits in 9 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-module-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |
 | Babel and CI | `babel-plugin-react-compiler` (done, #122), `@babel/core` pinned to 7.x with `scripts/compiler-coverage.test.mjs` guarding against silent compiler skips, `npm run test:fatigue-probe`, `npm run build`, and the `React Doctor` floor (`frontend/react-doctor-floor.json`, checked by `frontend/scripts/check-react-doctor-floor.mjs` with its failing fixture in `npm test`) | |
 | Doc count claims | `CODING_STANDARDS.md` and the `docs/*_STANDARDS.md` it points to: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |

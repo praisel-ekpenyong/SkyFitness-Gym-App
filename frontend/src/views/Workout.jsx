@@ -8,12 +8,12 @@ import { routineReading } from '../lib/schedule.js'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
 import { setLabel } from '../lib/set-label.js'
 import { stepEffort, capEffort, floorEffort } from '../lib/effort.js'
-import { activeWorkoutView, activeEntriesView } from '../lib/active-workout.js'
+import { activeWorkoutView, activeEntriesView, pinOf } from '../lib/active-workout.js'
 import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.js'
 import { fmtDate, todayISO, DAYN } from '../lib/dates.js'
 import { t } from '../lib/i18n.js'
 import Media from '../components/Media.jsx'
-import { startFlow, finishWorkout, workoutCompleteSheet, exerciseNoteSheet, replaceActiveExerciseFlow } from '../sheets/session.jsx'
+import { startFlow, finishWorkout, workoutCompleteSheet, exerciseNoteSheet, replaceActiveExerciseFlow, toastWorkoutChanged } from '../sheets/session.jsx'
 import { exercisePicker } from '../sheets/exercise-picker.jsx'
 import { exConfigSheet } from '../sheets/exercise-config.jsx'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.jsx'
@@ -218,9 +218,8 @@ const send = command => {
   return res
 }
 
-function removeActiveExercise(idx) {
-  send({ type: 'removeExercise', entry: idx })
-}
+/** @param {ActiveCommand} command */
+const sendPinned = command => { if (!send(command).ok) toastWorkoutChanged() }
 
 function NextLabel({ name }) {
   const [before, after = ''] = t('Next: {0}').split('{0}')
@@ -255,13 +254,13 @@ function ActiveWorkout({ A }) {
 
   const nextIdx = view.nextStep?.entries[0] ?? null
 
-  const pairAt = (first, second) => send({ type: 'pair', first, second })
+  const pin = pinOf(A, cur)
+  const pairAt = (first, second) => sendPinned({ type: 'pair', first, second, pin })
   const unpairAt = idx => send({ type: 'unpair', entry: idx })
   const goTo = idx => send({ type: 'goTo', entry: idx })
   const onPairPrev = !isSuperset && cur > 0 ? () => pairAt(cur - 1, cur) : null
   const onPairNext = !isSuperset && cur < A.entries.length - 1 ? () => pairAt(cur, cur + 1) : null
 
-  const removeExercise = removeActiveExercise
   const confirmRemoveExercise = idx => {
     const e = A.entries[idx]
     if (!e) return
@@ -270,7 +269,7 @@ function ActiveWorkout({ A }) {
       message: view.hasPerformed[idx]
         ? t('The sets you logged for this exercise in this session will be lost.')
         : t('This removes the exercise from your current session.'),
-      confirmText: t('Remove'), danger: true, onConfirm: () => removeExercise(idx)
+      confirmText: t('Remove'), danger: true, onConfirm: () => sendPinned({ type: 'removeExercise', entry: idx, pin })
     })
   }
   const removeExerciseSheet = () => {
@@ -288,9 +287,9 @@ function ActiveWorkout({ A }) {
       supersetEntryChooser({
         title: t('Replace exercise'),
         prompt: t('Which exercise in this superset do you want to replace?'),
-        entryIndices: step, catalogue, onPick: idx => replaceActiveExerciseFlow(idx, send),
+        entryIndices: step, catalogue, onPick: idx => replaceActiveExerciseFlow(idx, send, pin),
       })
-    } else replaceActiveExerciseFlow(cur, send)
+    } else replaceActiveExerciseFlow(cur, send, pin)
   }
 
   const reorderExerciseSheet = () => {
