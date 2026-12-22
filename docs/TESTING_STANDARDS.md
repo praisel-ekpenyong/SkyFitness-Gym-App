@@ -232,7 +232,7 @@ and `vi.doMock` of a relative path unless the path is inside `platform/`:
 (`\x2F` is a slash: an esquery regex cannot contain one). The lookahead lets
 any path through `platform/` pass, so the exemption is in the selector, not in
 prose. Mocking
-`platform/sound.js`, `localStorage`, and Capacitor stays legal: those are the
+`platform/sound.ts`, `localStorage`, and Capacitor stays legal: those are the
 boundary. The rule is wider than `lib/` and `store/`: <!-- ratchet: eslint-selector-suppressions.json#Do not vi.mock our own modules; mock only the boundary (platform/, localStorage, Capacitor). -->24 calls in 6 files<!-- /ratchet --> (39 when the rule was scoped on 2026-11-24) mock one of our own modules (`../components/BodyMap.jsx` in `views/Plan.test.jsx`, `../sheets/confirm.jsx` in `views/Settings.test.jsx`). Those calls are baselined in `frontend/eslint-selector-suppressions.json` and only shrink. A new test that mocks its own module fails.
 
 **Runs:** ESLint `no-restricted-syntax` on `src/**/*.test.jsx` (`noCssQueryInUiTests` in

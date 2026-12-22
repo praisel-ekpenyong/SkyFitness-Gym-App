@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { EFFORT } from '../effort-scales.ts'
 import { applyHypertrophyPlan } from './hypertrophy-5day.ts'
 import { act } from '../active-workout.ts'
 import { recordWeighIn } from '../bodyweight.ts'
@@ -90,7 +91,7 @@ function generateHistory({ start = '2026-09-07', weeks = 8, day = () => ({}), li
         const fresh = capacity(max, load) - k
         const asked = Math.round((linear ? (s.r ?? 0) : top) / side)
         const perSide = Math.max(1, Math.min(asked, fresh - 1))
-        return { ...s, weight: w, r: perSide * side, done: true, rir: Math.max(0, fresh - perSide) }
+        return { ...s, weight: w, r: perSide * side, done: true, rir: Math.min(EFFORT.rir.max, Math.max(0, fresh - perSide)) }
       })
     })
     const res = mustAct(S, { type: 'finish' }, d)

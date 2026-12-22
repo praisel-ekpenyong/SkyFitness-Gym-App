@@ -5,8 +5,8 @@ import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.ts'
 import { useUI } from './useUI.js'
 
-vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
-vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
+vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
 const RETIRED = ['gold', 'red', 'orange']

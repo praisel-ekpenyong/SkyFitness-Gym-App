@@ -4,6 +4,7 @@ import { readWorkout, MIN_TIME_SEC } from './progression-stream.ts'
 import { act } from './active-workout.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 const builtIns = catalogueOf([])
 
@@ -21,7 +22,7 @@ const session = ({ d = '2026-01-01', target = REP_TARGET, rows, prescribed, rout
   routineId,
   entries: [{ id: LIFT, target, prescribed, sets: rows }]
 })
-const state = (workouts, extra = {}) => ({ unit: 'kg', workouts, ...extra })
+const state = (workouts, extra = {}) => ({ schemaVersion: SCHEMA_VERSION, unit: 'kg', workouts, ...extra })
 const repeat = (n, make) => Array.from({ length: n }, (_, i) => make(i))
 const day = i => `2026-01-${String(i + 1).padStart(2, '0')}`
 const begin = (S, routineId, d) => {

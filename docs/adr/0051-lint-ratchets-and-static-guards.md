@@ -10,10 +10,10 @@ The repository enforces several rules with lint configuration and with small scr
 
 **Global bans** (`frontend/.oxlintrc.json`). Each allowed global has one owner file, and every other global stays banned:
 
-- `storage.js` owns `localStorage` and `indexedDB`.
-- `sound.js` owns `AudioContext` and `webkitAudioContext` (including the `window.` forms) and `navigator.vibrate`.
-- `wakelock.js` owns `navigator.wakeLock`.
-- `media-warm.js` owns `fetch`, and it already reads `navigator.serviceWorker`.
+- `storage.ts` owns `localStorage` and `indexedDB`.
+- `sound.ts` owns `AudioContext` and `webkitAudioContext` (including the `window.` forms) and `navigator.vibrate`.
+- `wakelock.ts` owns `navigator.wakeLock`.
+- `media-warm.ts` owns `fetch`, and it already reads `navigator.serviceWorker`.
 - `lib/format.ts` `uid()` is the only `Math.random` call site.
 - `ErrorBoundary.jsx` and `Modals.jsx` own `console`.
 - `useUI.js` calls `Notification` and `navigator.serviceWorker`, and `main.jsx` registers the worker. This is allowlisted until that code moves into `platform/`.

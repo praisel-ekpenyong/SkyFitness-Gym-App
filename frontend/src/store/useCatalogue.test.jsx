@@ -7,8 +7,8 @@ import { useCatalogue } from './useCatalogue.js'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { DEF } from '../lib/profile/index.ts'
 
-vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
-vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
+vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
 const custom = id => ({ id, name: `Mine ${id}`, bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', custom: true })

@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { isWarmupRow } from './set-row.ts'
 import { activeWorkoutView, act } from './active-workout.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 const blankProfile = () => ({
+  schemaVersion: SCHEMA_VERSION,
   unit: 'kg', sound: 'off', restSec: 90,
   routines: [], workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
 })

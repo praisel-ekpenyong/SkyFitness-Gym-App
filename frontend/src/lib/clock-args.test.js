@@ -4,6 +4,7 @@ import { streakReading, weekReading } from './schedule.ts'
 import { act } from './active-workout.ts'
 import { effortSummary, effortWeeks, effortHistogram } from './effort.ts'
 import { assertClock, mondayIndexOf, DAYS_MONDAY_FIRST, DAYS_MONDAY_FIRST_SHORT } from './dates.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 describe('clock arguments fail loudly', () => {
   const bad = [undefined, null, NaN, '2026-01-01', new Date(0)]
@@ -28,7 +29,7 @@ describe('clock arguments fail loudly', () => {
     expect(() => assertClock(undefined, 'end')).toThrow(/end/)
   })
   it('finishing an Active workout stamps a finite end clock', () => {
-    const profile = { routines: [], week: {}, workouts: [], customEx: [], unit: 'kg', restSec: 90 }
+    const profile = { schemaVersion: SCHEMA_VERSION, routines: [], week: {}, workouts: [], customEx: [], unit: 'kg', restSec: 90 }
     act(profile, { type: 'begin' })
     const { ok, result } = act(profile, { type: 'finish' })
     expect(ok).toBe(true)
