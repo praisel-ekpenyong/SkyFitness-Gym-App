@@ -545,8 +545,8 @@ describe('Progression summary edges', () => {
   it('dates the summary by its session', () => {
     expect(summaryOf({ id: LIFT, target: TT, sets: holds(50) }).date).toBe('2026-02-01')
   })
-  it('time: shows no gain when the hold returns to the Target after a deload', () => {
-    expect(summaryOf({ id: LIFT, target: TT, plan: { kind: 'deload', sec: 40 }, sets: holds(40) }).text).toBe('45s → 45s')
+  it('time: shows the gain over the hold a deload asked for', () => {
+    expect(summaryOf({ id: LIFT, target: TT, plan: { kind: 'deload', sec: 40 }, sets: holds(40) }).text).toBe('40s → 45s (+5s)')
   })
   it('refuses to summarise a trained Entry it has no reading for', () => {
     const entry = { id: LIFT, target: TT, sets: holds(50) }

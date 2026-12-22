@@ -71,7 +71,7 @@ describe('streamOf', () => {
         entries: [{
           id: LIFT,
           target: { sets: 3, reps: 5, weight: 220, mode: 'reps' },
-          plan: { kind: 'hold', weight: 220, reps: 5 },
+          prescribed: { kind: 'hold', weight: 220, reps: 5 },
           sets: rowsOf(220, 5),
         }],
       }],

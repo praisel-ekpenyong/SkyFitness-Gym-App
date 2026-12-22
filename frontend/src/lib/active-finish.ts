@@ -27,6 +27,7 @@ function buildCompletedWorkout(active: ActiveWorkout, { end, unit, profile, snap
     if (note) completed.notes = note
     const prescriptionRecord = prospective.prescriptionRecord(i)
     if (prescriptionRecord) completed.plan = prescriptionRecord
+    completed.prescribed = prospective.workout.entries[i]?.prescribed ?? null
     const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
     if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length) {
       completed.muscleSnapshot = { ...snapshot }
