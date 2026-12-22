@@ -96,6 +96,8 @@ const defaultLocalWrite = (key: string, value: string) => localStorage.setItem(k
 
 const DEFAULT_RANK = 0
 
+function copyOf(snapshot: NonNullable<unknown>, rank: number): Copy
+function copyOf(snapshot: unknown, rank: number): Copy | null
 function copyOf(snapshot: unknown, rank: number): Copy | null {
   if (snapshot == null) return null
   return { snapshot, ts: Number((snapshot as { _ts?: unknown })._ts) || 0, rank }
@@ -176,7 +178,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       stored.forEach((snapshot, i) => {
         const sink = sinks[i]
         if (snapshot == null) { missing.push(sink); return }
-        copies.push(copyOf(snapshot, sink.rank ?? DEFAULT_RANK) as Copy)
+        copies.push(copyOf(snapshot, sink.rank ?? DEFAULT_RANK))
       })
 
       const runningCopy = copyOf(running, DEFAULT_RANK)
@@ -228,7 +230,7 @@ export function onStorageSync(callback: (incoming: object) => void) {
   const listener = (ev: StorageEvent) => {
     if (ev.key !== LOCAL_KEY || !ev.newValue) return
     try {
-      const incoming = JSON.parse(ev.newValue)
+      const incoming: unknown = JSON.parse(ev.newValue)
       if (incoming && typeof incoming === 'object') {
         callback(incoming)
       }

@@ -1,7 +1,6 @@
 import { backRewindsHistory, createSheetHistoryState, consumesBack, isProgrammaticRewindPending, transitionSheetHistory } from '../lib/sheet-history.ts'
-import type { SheetHistoryAction, SheetHistoryEffect } from '../lib/sheet-history.ts'
+import type { SheetDescriptor, SheetHistoryAction, SheetHistoryEffect } from '../lib/sheet-history.ts'
 
-interface SheetDescriptor { id: string, locked?: boolean }
 interface SheetsAdapter {
   subscribe: (handler: (sheets: SheetDescriptor[]) => void) => () => void
   getSheets: () => SheetDescriptor[]
