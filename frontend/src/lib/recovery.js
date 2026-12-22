@@ -24,16 +24,16 @@ import { cappedEpley1RM } from './onerm.js'
 }} RecoveryOpts */
 /** @typedef {{ slug: string, timestamp: number, stimulus: number }} FatigueEvent */
 
-export const FATIGUE_REF_VOLUME = 2000
-export const FATIGUE_MIN_REF_FLOOR = FATIGUE_REF_VOLUME * 0.25
-export const FATIGUE_MIN_WORKOUTS = 3
+const FATIGUE_REF_VOLUME = 2000
+const FATIGUE_MIN_REF_FLOOR = FATIGUE_REF_VOLUME * 0.25
+const FATIGUE_MIN_WORKOUTS = 3
 export const FATIGUE_SCAN_MS = 30 * DAY_MS
 export const BODYWEIGHT_REF_LOAD = 75
 export const CARDIO_TONNAGE_PER_MIN = 50
 
 const ZERO_LOAD_SET_STIMULUS = FATIGUE_REF_VOLUME / 3
 
-export const FATIGUE_HALF_LIFE_MS = 129600000
+const FATIGUE_HALF_LIFE_MS = 129600000
 
 export const STRENGTH_FULL_MS = 1209600000
 
