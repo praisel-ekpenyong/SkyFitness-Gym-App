@@ -54,7 +54,7 @@ mutates or corrupts a session that is already in flight.
 ## 3. The `admit` pipeline: The single entrance for state
 
 Every Profile entering the application — at boot, via multi-tab storage sync,
-or JSON backup restore — must pass through `admit` in
+JSON backup restore or Plan file import — must pass through `admit` in
 `frontend/src/lib/profile/admit.ts`
 ([ADR 0027](./adr/0027-admit-is-the-single-way-a-profile-comes-in.md)). It throws
 on a non-record payload; `normalizeState` keeps its own guard so a missing or

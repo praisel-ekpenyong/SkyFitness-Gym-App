@@ -9,7 +9,6 @@
     "lint-baseline.json#typescript/no-unsafe-type-assertion": 2,
     "lint-baseline.json#typescript/no-unsafe-argument": 1,
     "lint-baseline.json#typescript/no-unsafe-assignment": 1,
-    "lint-baseline.json#typescript/no-unsafe-call": 1,
     "lint-baseline.json#typescript/no-unsafe-member-access": 1,
     "lint-baseline.json#typescript/no-unsafe-return": 1
   },
