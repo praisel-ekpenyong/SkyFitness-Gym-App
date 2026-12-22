@@ -39,13 +39,13 @@ function AddToRoutine({ ex, close }) {
     <h3>{t('Add “{0}”', ex.name)}</h3>
     <div className="sheet-sub">{t('Pick a routine — sets, reps and weight come next.')}</div>
     <div className="list">
-      {st.routines.map(r => <div key={r.id} className="item" onClick={() => pick(r.id)}>
+      {st.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => pick(r.id)}>
         <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
-        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
+        <span className="grow"><span className="tt">{r.name}</span><span className="ss">{exCount(r.ex.length)}</span></span>
         {r.ex.some(e => e.id === ex.id) && <span className="tag">{t('already in')}</span>}<Icon name="plus" className="chev" />
-      </div>)}
-      <div className="item" onClick={() => pick('_new')}><span className="lrow-i"><Icon name="sparkles" /></span>
-        <div className="grow"><div className="tt">{t('New routine')}</div><div className="ss">{t('Create one and start with this exercise')}</div></div><Icon name="plus" className="chev" /></div>
+      </button>)}
+      <button type="button" className="item" onClick={() => pick('_new')}><span className="lrow-i"><Icon name="sparkles" /></span>
+        <span className="grow"><span className="tt">{t('New routine')}</span><span className="ss">{t('Create one and start with this exercise')}</span></span><Icon name="plus" className="chev" /></button>
     </div>
   </>
 }
