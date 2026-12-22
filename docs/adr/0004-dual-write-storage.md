@@ -22,4 +22,4 @@ Boot ranks the newest copy by `_ts`, then by sink rank, and seeds an empty sink 
 
 ## Amendment 2026-12-22 (mirror failures).
 
-A failed mirror write now surfaces through the blocked-storage notice, so the blocked flag no longer comes from `save()`'s return value alone, as the 2026-12-07 mirror-seam amendment says. The rules are in the 2026-12-22 amendment to [ADR 0043](./0043-storage-ranking-seeding-and-persistence.md).
+A failed mirror write now surfaces through the blocked-storage notice. This replaces the 2026-12-07 mirror-seam amendment's statement that the blocked flag comes from `save()`'s return value; a sink failure sets it too. The rules are in the 2026-12-22 amendment to [ADR 0043](./0043-storage-ranking-seeding-and-persistence.md).
