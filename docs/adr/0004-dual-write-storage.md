@@ -1,6 +1,6 @@
 # Dual-write storage, newest-timestamp-wins
 
-Status: Accepted; amended 2026-08, 2026-11, 2026-11-19, 2026-12-07 and 2026-12-08 below. The storage module named below now lives in `platform/storage.js`.
+Status: Accepted; amended 2026-08, 2026-11, 2026-11-19, 2026-12-07, 2026-12-08 and 2026-12-22 below. The storage module named below now lives in `platform/storage.js`.
 
 Device-local storage is the whole persistence story after ADR 0001, but localStorage alone is evictable (iOS WebView storage pressure) and IndexedDB alone is async and clunkier to debug — so ticket 04 introduces one storage module that writes every save to both localStorage and IndexedDB, and reconciles at boot by newest `_ts` wins. This generalizes the pattern the mobile build already uses for its Capacitor file mirror (debounced write, hidden-flush, `_ts` comparison), keeps a human-readable copy for debugging/backup, and makes the storage decision the app's single new tested seam (in-memory fakes in tests). Consequence: all persistence goes through this one module; code that touches `localStorage` directly elsewhere is a bug.
 
@@ -19,3 +19,7 @@ Device-local storage is the whole persistence story after ADR 0001, but localSto
 ## Amendment 2026-12-08 (boot rules).
 
 Boot ranks the newest copy by `_ts`, then by sink rank, and seeds an empty sink through the store's one save edge. The full rules are in [ADR 0043](./0043-storage-ranking-seeding-and-persistence.md).
+
+## Amendment 2026-12-22 (mirror failures).
+
+A failed mirror write now surfaces through the blocked-storage notice, so the blocked flag no longer comes from `save()`'s return value alone, as the 2026-12-07 mirror-seam amendment says. The rules are in the 2026-12-22 amendment to [ADR 0043](./0043-storage-ranking-seeding-and-persistence.md).
