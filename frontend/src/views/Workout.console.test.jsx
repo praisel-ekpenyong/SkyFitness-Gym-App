@@ -42,7 +42,7 @@ describe('the open set', () => {
 
   it('opens a tapped set to fix it, and folds it again from its own header', () => {
     view = renderWorkout([entry(BENCH, [{ weight: 60, r: 8, done: true }, ...sets(1)])])
-    click(rows()[0])
+    click(within(rows()[0]).getByRole('button', { name: 'Set 1 of 2' }))
     expect(openIndex()).toBe(0)
     expect(rows()[0].textContent).toContain('Logged')
     click(within(rows()[0]).getByRole('button', { name: 'Set 1 of 2' }))
