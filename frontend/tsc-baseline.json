@@ -214,7 +214,7 @@
   "src/views/Workout.console.test.jsx": 1,
   "src/views/Workout.effort.test.jsx": 2,
   "src/views/Workout.inter-exercise-rest.test.jsx": 1,
-  "src/views/Workout.jsx": 60,
+  "src/views/Workout.jsx": 58,
   "src/views/Workout.manual-rest.test.jsx": 2,
   "src/views/Workout.milestones.test.jsx": 1,
   "src/views/Workout.reorder.test.jsx": 1,

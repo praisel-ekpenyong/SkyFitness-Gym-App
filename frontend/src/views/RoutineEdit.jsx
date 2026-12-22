@@ -74,29 +74,29 @@ export default function RoutineEdit() {
       const ex = catalogue.getOrUnknown(item.id)
       return <div key={item.rowId}>
         {item.isFirstInSuperset && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
-        <div className={'item rt-ex' + (item.inSuperset ? ' in-ss' : '')} onClick={() => {
-          exConfigSheet(ex, {
-            existing: item.entry,
-            onSave: cfg => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: ex.id, target: cfg }),
-            onDelete: () => actRoutine({ type: 'removeExercise', routineId: id, index: i }),
-            routine: r,
-            onReplace: () => replaceFlow({
-              seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, { entries: r.ex, index: i }),
-              commit: (newEx, cfg) => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg }),
-              routine: r,
-            }),
-          })
-        }}>
+        <div className={'item rt-ex' + (item.inSuperset ? ' in-ss' : '')}>
           <Thumb ex={ex} />
           <div className="grow">
-            <div className="tt capitalize">{ex.name}</div>
+            <div className="tt capitalize">
+              <button type="button" className="rt-open" onClick={() => exConfigSheet(ex, {
+              existing: item.entry,
+              onSave: cfg => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: ex.id, target: cfg }),
+              onDelete: () => actRoutine({ type: 'removeExercise', routineId: id, index: i }),
+              routine: r,
+              onReplace: () => replaceFlow({
+                seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, { entries: r.ex, index: i }),
+                commit: (newEx, cfg) => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg }),
+                routine: r,
+              }),
+            })}>{ex.name}</button>
+            </div>
             <div className="ss">{exLine(item, S.unit, catalogue)}</div>
             {item.hasNote && <div className="small dim rt-note"><Icon name="clipboard" size={13} /><span>{item.notes}</span></div>}
           </div>
           <div className="rt-tools">
-            {i > 0 && <button className={'rt-link' + (item.isLinkedPrev ? ' on-ss' : '')} aria-label={t('Superset with exercise above')} aria-pressed={item.isLinkedPrev} onClick={ev => { ev.stopPropagation(); toggleLink(i) }}><Icon name="link" /><span>{t('Superset with above')}</span></button>}
-            <button className="iconbtn bare" aria-label={t('Move up')} onClick={ev => { ev.stopPropagation(); move(i, -1) }}><Icon name="chevronUp" /></button>
-            <button className="iconbtn bare" aria-label={t('Move down')} onClick={ev => { ev.stopPropagation(); move(i, 1) }}><Icon name="chevronDown" /></button>
+            {i > 0 && <button className={'rt-link' + (item.isLinkedPrev ? ' on-ss' : '')} aria-label={t('Superset with exercise above')} aria-pressed={item.isLinkedPrev} onClick={() => toggleLink(i)}><Icon name="link" /><span>{t('Superset with above')}</span></button>}
+            <button className="iconbtn bare" aria-label={t('Move up')} onClick={() => move(i, -1)}><Icon name="chevronUp" /></button>
+            <button className="iconbtn bare" aria-label={t('Move down')} onClick={() => move(i, 1)}><Icon name="chevronDown" /></button>
           </div>
         </div>
       </div>
