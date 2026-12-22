@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const saveJsonFile = vi.fn(async () => 'downloaded')
+const saveJsonFile = vi.fn(async (_name, _json) => 'downloaded')
 const readTextFile = vi.fn()
 vi.mock('../platform/json-file.js', () => ({ saveJsonFile, readTextFile }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
@@ -59,6 +61,17 @@ describe('Backup export', () => {
     expect(file.bodyweight[0]).not.toHaveProperty('date')
     expect(file.bodyweight[0]).not.toHaveProperty('weight')
     expect(normalizeState(file, Date.now()).workouts[0].date).toBe('2026-11-01')
+  })
+
+  it('downloads the golden current-version backup for the golden Profile', async () => {
+    const golden = name => JSON.parse(readFileSync(join(import.meta.dirname, '../lib/profile/fixtures', name), 'utf8'))
+    useStore.getState().replaceState(golden('profile.json'))
+    await act(async () => { root.render(<Settings />) })
+    const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
+    await act(async () => { button.click() })
+
+    const { _ts, ...file } = JSON.parse(saveJsonFile.mock.calls.at(-1)[1])
+    expect(file).toEqual(golden(`backup-v${DEF.schemaVersion}.json`))
   })
 
   it('stamps the last-export time and confirms once the file is saved', async () => {
