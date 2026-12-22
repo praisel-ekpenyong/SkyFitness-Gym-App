@@ -37,12 +37,12 @@ import { cleanupSg } from './supersetFlow.js'
   addSet: { entry: number },
   removeSet: { entry: number, set?: number },
   addWarmup: { entry: number },
-  removeExercise: { entry: number },
+  removeExercise: { entry: number, pin?: Pin },
   replaceExercise: { entry: number, exId: string, target?: Partial<Target>, pin?: Pin },
   moveExercise: { entry: number, dir: -1 | 1 },
   note: { entry: number, text: string, pin?: Pin },
-  pair: { first: number, second: number },
-  unpair: { entry: number },
+  pair: { first: number, second: number, pin?: Pin },
+  unpair: { entry: number, pin?: Pin },
 }} CommandFields */
 /** @typedef {keyof CommandFields} CommandType */
 /**
@@ -63,7 +63,7 @@ export const pinOf = (active, entry) => active ? { workout: active.id, layout: a
  * @param {Profile} S
  * @param {Pin | undefined} pin
  */
-const pinHolds = (S, pin) => !pin || (!!S.active && S.active.id === pin.workout && (S.active.layout || 0) === pin.layout)
+export const pinHolds = (S, pin) => !pin || (!!S.active && S.active.id === pin.workout && (S.active.layout || 0) === pin.layout)
 
 /**
  * @param {string} type

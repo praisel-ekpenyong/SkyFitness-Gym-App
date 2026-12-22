@@ -160,12 +160,14 @@ A sheet that names an Entry by position and then waits on the lifter (a confirm,
 a picker, a config form, a typed note) sends its command with `pin: pinOf(active,
 entry)`, taken when the flow starts. `act` refuses a pinned command whose workout
 id or layout counter no longer matches and changes nothing. The sheet closes and
-toasts "The workout changed. Try again." Commands sent at once, or reading live
-state (remove exercise, edit-workout moves, Discard), stay unpinned.
+toasts "The workout changed. Try again." The Edit workout sheet takes its pin when
+it opens, for the remove, replace and pair it launches. Commands sent at once
+(the Unpair button), or reading live state (reorder moves, Discard), stay
+unpinned.
 
 **Runs:** `frontend/src/views/Workout.pin.test.jsx` refuses each sheet-launched
-command (`replaceExercise`, `note`) after the layout moves; `act`'s side is
-covered in `frontend/src/lib/active-workout.test.js`.
+command (`replaceExercise`, `note`, `removeExercise`, `pair`) after the layout
+moves; `act`'s side is covered in `frontend/src/lib/active-workout.test.js`.
 
 ### A command's result is a fresh object
 
