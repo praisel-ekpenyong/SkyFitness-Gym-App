@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "include": ["files", "dependencies"],
+  "entry": [
+    "public/sw.js",
+    "doctor.config.mjs",
+    "scripts/check-frontend-state.mjs",
+    "scripts/check-name-fit.mjs",
+    "scripts/verify/drive.mjs",
+    "scripts/verify/journeys/*.mjs"
+  ],
+  "project": ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", "!scripts/fixtures/**"],
+  "ignoreDependencies": [
+    "@capacitor/assets",
+    "oxlint",
+    "oxlint-tsgolint",
+    "typescript-7"
+  ]
+}
