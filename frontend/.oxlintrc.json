@@ -149,20 +149,20 @@
           { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
           { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
           { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-          { "name": "localStorage", "message": "localStorage belongs to platform/storage.js." },
-          { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
-          { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
-          { "name": "Notification", "message": "Notification belongs to platform/rest-notifications.js." },
+          { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
+          { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
+          { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
+          { "name": "Notification", "message": "Notification belongs to platform/rest-notifications.ts." },
           { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
-          { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+          { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
         ]
       }
     ],
     "eslint/no-restricted-properties": [
       "error",
-      { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-      { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+      { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+      { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
       { "object": "navigator", "property": "serviceWorker", "message": "navigator.serviceWorker belongs to platform/." },
       { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
     ],
@@ -210,22 +210,22 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-              { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+              { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ],
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
     {
-      "files": ["src/platform/storage.js"],
+      "files": ["src/platform/storage.ts"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",
@@ -235,23 +235,23 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
               { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ],
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
     {
-      "files": ["src/platform/sound.js"],
+      "files": ["src/platform/sound.ts"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",
@@ -261,22 +261,22 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "localStorage", "message": "localStorage belongs to platform/storage.js." },
-              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
+              { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
+              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
               { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ],
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
     {
-      "files": ["src/platform/wakelock.js"],
+      "files": ["src/platform/wakelock.ts"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",
@@ -286,24 +286,24 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "localStorage", "message": "localStorage belongs to platform/storage.js." },
-              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
+              { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
+              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
               { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ],
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
     {
-      "files": ["src/platform/media-warm.js"],
+      "files": ["src/platform/media-warm.ts"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",
@@ -313,24 +313,24 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "localStorage", "message": "localStorage belongs to platform/storage.js." },
-              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
+              { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
+              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
               { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." }
             ]
           }
         ],
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
     },
     {
-      "files": ["src/platform/rest-notifications.js"],
+      "files": ["src/platform/rest-notifications.ts"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",
@@ -340,19 +340,19 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "localStorage", "message": "localStorage belongs to platform/storage.js." },
-              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
+              { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
+              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
               { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ],
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
@@ -360,11 +360,11 @@
     {
       "files": ["src/platform/*.js", "src/platform/*.ts"],
       "excludeFiles": [
-        "src/platform/storage.js",
-        "src/platform/sound.js",
-        "src/platform/wakelock.js",
-        "src/platform/media-warm.js",
-        "src/platform/rest-notifications.js"
+        "src/platform/storage.ts",
+        "src/platform/sound.ts",
+        "src/platform/wakelock.ts",
+        "src/platform/media-warm.ts",
+        "src/platform/rest-notifications.ts"
       ],
       "rules": {
         "eslint/no-restricted-globals": [
@@ -375,19 +375,19 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "localStorage", "message": "localStorage belongs to platform/storage.js." },
-              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
+              { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
+              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
               { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ],
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
@@ -397,8 +397,8 @@
       "rules": {
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "navigator", "property": "serviceWorker", "message": "navigator.serviceWorker belongs to platform/." }
         ]
       }
@@ -414,12 +414,12 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "localStorage", "message": "localStorage belongs to platform/storage.js." },
-              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
-              { "name": "Notification", "message": "Notification belongs to platform/rest-notifications.js." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
+              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
+              { "name": "Notification", "message": "Notification belongs to platform/rest-notifications.ts." },
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ]
@@ -436,19 +436,19 @@
               { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "localStorage", "message": "localStorage belongs to platform/storage.js." },
-              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
+              { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
+              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
               { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ],
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
         ]
       }
@@ -470,8 +470,8 @@
       "rules": {
         "eslint/no-restricted-properties": [
           "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.js." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.js." },
+          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
+          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
           { "object": "navigator", "property": "serviceWorker", "message": "navigator.serviceWorker belongs to platform/." },
           { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." },
           { "object": "Date", "property": "now", "message": "lib/ takes the clock as an argument; read it at the edge (store/, platform/, handlers)." }
@@ -486,12 +486,12 @@
           {
             "checkGlobalObject": true,
             "globals": [
-              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.js." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.js." },
-          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.js." },
-              { "name": "Notification", "message": "Notification belongs to platform/rest-notifications.js." },
+              { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
+              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
+          { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
+              { "name": "Notification", "message": "Notification belongs to platform/rest-notifications.ts." },
               { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.js." }
+              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
         ]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createBrowserHistoryAdapter } from './browser-history.js'
+import { createBrowserHistoryAdapter } from './browser-history.ts'
 
 function harness() {
   const calls = []

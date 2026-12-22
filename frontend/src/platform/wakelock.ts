@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
 
-/** @returns {boolean} */
-export const wakeLockSupported = () => 'wakeLock' in navigator
+export const wakeLockSupported = (): boolean => 'wakeLock' in navigator
 
-let sentinel = null
+let sentinel: WakeLockSentinel | null = null
 let wanted = false
 let pending = false
 
@@ -23,16 +22,14 @@ async function acquire() {
 
 const onVisible = () => { if (document.visibilityState === 'visible') acquire() }
 
-/** @returns {void} */
-function requestWakeLock() {
+function requestWakeLock(): void {
   if (wanted) return
   wanted = true
   document.addEventListener('visibilitychange', onVisible)
   acquire()
 }
 
-/** @returns {void} */
-function releaseWakeLock() {
+function releaseWakeLock(): void {
   wanted = false
   document.removeEventListener('visibilitychange', onVisible)
   const s = sentinel
@@ -40,11 +37,7 @@ function releaseWakeLock() {
   if (s) s.release().catch(() => {})
 }
 
-/**
- * @param {boolean} enabled
- * @returns {void}
- */
-export function useWakeLock(enabled) {
+export function useWakeLock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return
     requestWakeLock()

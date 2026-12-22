@@ -14,7 +14,7 @@ vi.mock('@capacitor/share', () => ({
 const load = async (/** @type {boolean} */ mobile) => {
   vi.resetModules()
   vi.stubEnv('VITE_MOBILE', mobile ? '1' : '')
-  return import('./json-file.js')
+  return import('./json-file.ts')
 }
 
 describe('saveJsonFile', () => {

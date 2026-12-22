@@ -1,38 +1,30 @@
 import { backRewindsHistory, createSheetHistoryState, consumesBack, isProgrammaticRewindPending, transitionSheetHistory } from '../lib/sheet-history.ts'
+import type { SheetHistoryAction, SheetHistoryEffect } from '../lib/sheet-history.ts'
 
-/** @typedef {{ id: string, locked?: boolean }} SheetDescriptor */
-/** @typedef {{
-  subscribe: (handler: (sheets: SheetDescriptor[]) => void) => () => void,
-  getSheets: () => SheetDescriptor[],
+interface SheetDescriptor { id: string, locked?: boolean }
+interface SheetsAdapter {
+  subscribe: (handler: (sheets: SheetDescriptor[]) => void) => () => void
+  getSheets: () => SheetDescriptor[]
   closeSheet: (id: string) => void
-}} SheetsAdapter */
-/** @typedef {{
-  href: () => string,
-  push: () => void,
-  rewind: (count: number) => void,
+}
+interface BrowserHistoryAdapter {
+  href: () => string
+  push: () => void
+  rewind: (count: number) => void
   onPop: (handler: () => void) => () => void
-}} BrowserHistoryAdapter */
-/** @typedef {{ install: (handle: () => boolean) => () => void }} BackAdapter */
-/** @typedef {{ install: (gate: (run: () => void) => void) => () => void }} NavAdapter */
-/** @typedef {{ sheets: SheetsAdapter, history: BrowserHistoryAdapter, back: BackAdapter, nav: NavAdapter }} SheetHistoryHost */
+}
+interface BackAdapter { install: (handle: () => boolean) => () => void }
+interface NavAdapter { install: (gate: (run: () => void) => void) => () => void }
+interface SheetHistoryHost { sheets: SheetsAdapter, history: BrowserHistoryAdapter, back: BackAdapter, nav: NavAdapter }
 
 const REWIND_WAIT_MS = 500
-/** @typedef {import('../lib/sheet-history.ts').SheetHistoryAction} SheetHistoryTransition */
-/** @typedef {import('../lib/sheet-history.ts').SheetHistoryEffect} SheetHistoryEffect */
 
-/**
- * @param {SheetHistoryHost} host
- * @returns {() => void}
- */
-export function createSheetHistory(host) {
+export function createSheetHistory(host: SheetHistoryHost): () => void {
   let state = createSheetHistoryState()
   let disposed = false
-  /** @type {Array<() => void>} */
-  let held = []
-  /** @type {SheetHistoryEffect[]} */
-  let heldEffects = []
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
-  let heldTimer
+  let held: Array<() => void> = []
+  let heldEffects: SheetHistoryEffect[] = []
+  let heldTimer: ReturnType<typeof setTimeout> | undefined
   let rewindInFlight = false
   let flushingEffects = false
 
@@ -56,14 +48,13 @@ export function createSheetHistory(host) {
     }
     if (heldTimer === undefined) heldTimer = setTimeout(onTimeout, REWIND_WAIT_MS)
   }
-  const gate = (/** @type {() => void} */ run) => {
+  const gate = (run: () => void) => {
     if (disposed || !isProgrammaticRewindPending(state)) { run(); return }
     held.push(run)
     syncTimer()
   }
 
-  /** @param {SheetHistoryEffect} effect */
-  const runEffect = effect => {
+  const runEffect = (effect: SheetHistoryEffect) => {
     if (effect.type === 'push') host.history.push()
     else if (effect.type === 'rewind') { rewindInFlight = true; host.history.rewind(effect.count) }
     else if (effect.type === 'close') host.sheets.closeSheet(effect.id)
@@ -81,8 +72,7 @@ export function createSheetHistory(host) {
     } finally { flushingEffects = false }
   }
 
-  /** @param {SheetHistoryTransition} action */
-  const apply = action => {
+  const apply = (action: SheetHistoryAction) => {
     const pendingBefore = isProgrammaticRewindPending(state)
     const result = transitionSheetHistory(state, action)
     state = result.state

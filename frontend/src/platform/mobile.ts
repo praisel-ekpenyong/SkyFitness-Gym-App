@@ -1,32 +1,26 @@
 import { t } from '../lib/i18n.ts'
 import { MOBILE as ENV_MOBILE } from '../lib/env.ts'
 import { reminderDays } from '../lib/reminder-days.ts'
-
-/** @typedef {import('../lib/types.ts').Profile} Profile */
+import type { Profile } from '../lib/types.ts'
 
 export const MOBILE = ENV_MOBILE
 
 const FILE = 'sky-state.json'
 
-/** @returns {Promise<Object|null>} */
-async function nativeRead() {
+async function nativeRead(): Promise<unknown> {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     const r = await Filesystem.readFile({ path: FILE, directory: Directory.Data, encoding: Encoding.UTF8 })
-    return JSON.parse(r.data)
+    return JSON.parse(r.data as string)
   } catch (e) { return null }
 }
 
-/**
- * @param {Profile} state
- * @returns {Promise<void>}
- */
-async function nativeSave(state) {
+async function nativeSave(state: Profile): Promise<void> {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
   await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data: JSON.stringify(state), encoding: Encoding.UTF8 })
 }
 
-function reminderNotifications(S) {
+function reminderNotifications(S: Profile) {
   const r = S.reminder
   if (!r?.on) return null
   const [hour, minute] = (r.time || '08:00').split(':').map(Number)
@@ -38,14 +32,9 @@ function reminderNotifications(S) {
   }))
 }
 
-let scheduledKey = null
+let scheduledKey: string | null = null
 
-/**
- * @param {Profile} S
- * @param {boolean} [interactive=false]
- * @returns {Promise<boolean>}
- */
-export async function syncReminder(S, interactive = false) {
+export async function syncReminder(S: Profile, interactive = false): Promise<boolean> {
   const notifications = reminderNotifications(S)
   const key = JSON.stringify(notifications)
   if (!interactive && key === scheduledKey) return true
@@ -67,13 +56,13 @@ export const nativeSink = {
   id: 'native',
   rank: 1,
   read: nativeRead,
-  async write(state) {
+  async write(state: Profile) {
     const [saved] = await Promise.allSettled([nativeSave(state), syncReminder(state)])
     if (saved.status === 'rejected') throw saved.reason
   },
 }
 
-export async function shareExport(json, filename) {
+export async function shareExport(json: string, filename: string) {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
   const { Share } = await import('@capacitor/share')
   const w = await Filesystem.writeFile({ path: filename, directory: Directory.Cache, data: json, encoding: Encoding.UTF8 })

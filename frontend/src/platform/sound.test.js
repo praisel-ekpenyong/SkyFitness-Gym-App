@@ -11,7 +11,7 @@ describe('sound and haptics engine', () => {
 
   beforeEach(async () => {
     vi.resetModules()
-    ;({ vibrate, playSetComplete, playTimerWarning, playTimerComplete, playWorkoutComplete } = await import('./sound.js'))
+    ;({ vibrate, playSetComplete, playTimerWarning, playTimerComplete, playWorkoutComplete } = await import('./sound.ts'))
     createdOscillators = []
     createdGains = []
     resumedCount = 0

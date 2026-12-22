@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { backupDue, loadLocal, createStorage, onStorageSync, persistOnFirstKeep } from './storage.js'
+import { backupDue, loadLocal, createStorage, onStorageSync, persistOnFirstKeep } from './storage.ts'
 import { LOCAL_KEY } from '../test/fake-storage.js'
 import { freshProfile } from '../lib/profile/index.ts'
 
@@ -623,7 +623,7 @@ describe('the IndexedDB mirror', () => {
     })
   }
 
-  const freshModule = async () => { vi.resetModules(); return import('./storage.js') }
+  const freshModule = async () => { vi.resetModules(); return import('./storage.ts') }
   const settle = () => new Promise(r => setTimeout(r, 20))
   const noRunning = { running: {}, overlay: x => x }
 
