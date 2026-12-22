@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { replaceActiveExerciseFlow, exerciseNoteSheet } from '../sheets/session.jsx'
 import { useStore } from '../store/useStore.js'
@@ -19,6 +20,7 @@ const moveLayout = () => act(() => {
     s.active.layout = (s.active.layout || 0) + 1
   })
 })
+const openEditWorkout = () => fireEvent.click(screen.getByRole('button', { name: 'Edit workout' }))
 const CHANGED = 'The workout changed. Try again.'
 
 beforeEach(() => {
@@ -47,6 +49,76 @@ describe('sheet-launched commands after the layout moves', () => {
     tapInSheet('Save note')
 
     expect(useStore.getState().S.active.entries.some(e => e.notes)).toBe(false)
+    expect(openSheets()).toEqual([])
+    expect(useUI.getState().toastMsg).toBe(CHANGED)
+  })
+
+  it('refuses a removal confirmed after the move, keeps the Entries and toasts', () => {
+    openEditWorkout()
+    tapInSheet('Remove exercise')
+    moveLayout()
+    tapInSheet('Remove')
+
+    expect(ids()).toEqual(['1002', '1001'])
+    expect(openSheets()).toEqual([])
+    expect(useUI.getState().toastMsg).toBe(CHANGED)
+  })
+
+  it('refuses a removal when the move came while the Edit workout sheet was open', () => {
+    openEditWorkout()
+    moveLayout()
+    tapInSheet('Remove exercise')
+    tapInSheet('Remove')
+
+    expect(ids()).toEqual(['1002', '1001'])
+    expect(useUI.getState().toastMsg).toBe(CHANGED)
+  })
+
+  it('refuses a removal picked from a superset after the move', () => {
+    act(() => { useStore.getState().act({ type: 'pair', first: 0, second: 1 }) })
+    openEditWorkout()
+    tapInSheet('Remove exercise')
+    moveLayout()
+    tapInSheet('band single leg split squat')
+    tapInSheet('Remove')
+
+    expect(ids()).toEqual(['1002', '1001'])
+    expect(useUI.getState().toastMsg).toBe(CHANGED)
+  })
+
+  it.each([
+    ['Make superset with next', 0],
+    ['Make superset with previous', 1],
+  ])('refuses %s, leaves the Entries unpaired and toasts', (label, cur) => {
+    act(() => { useStore.getState().act({ type: 'goTo', entry: cur }) })
+    openEditWorkout()
+    moveLayout()
+    tapInSheet(label)
+
+    expect(ids()).toEqual(['1002', '1001'])
+    expect(useStore.getState().S.active.entries.some(e => e.group)).toBe(false)
+    expect(openSheets()).toEqual([])
+    expect(useUI.getState().toastMsg).toBe(CHANGED)
+  })
+
+  it('refuses a replacement at once when the move came while the Edit workout sheet was open', () => {
+    openEditWorkout()
+    moveLayout()
+    tapInSheet('Replace exercise')
+
+    expect(ids()).toEqual(['1002', '1001'])
+    expect(openSheets()).toEqual([])
+    expect(useUI.getState().toastMsg).toBe(CHANGED)
+  })
+
+  it('refuses a replacement picked from a superset after the move', () => {
+    act(() => { useStore.getState().act({ type: 'pair', first: 0, second: 1 }) })
+    openEditWorkout()
+    tapInSheet('Replace exercise')
+    moveLayout()
+    tapInSheet('band single leg split squat')
+
+    expect(ids()).toEqual(['1002', '1001'])
     expect(openSheets()).toEqual([])
     expect(useUI.getState().toastMsg).toBe(CHANGED)
   })
