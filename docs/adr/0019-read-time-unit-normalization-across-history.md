@@ -32,4 +32,4 @@ Establish a single, authoritative unit normalization seam at `frontend/src/lib/u
 
 - Progressive overload and deload thresholds function continuously and accurately regardless of how many times a lifter toggles display units or imports multi-unit logs.
 - Eliminates the 2.2x step divergence between Top Set and Estimated 1RM curves in the Stats view.
-- Eliminates duplicate unit conversion functions across `recovery.js`, `onerm.js`, and `bodyweight.js`.
+- Eliminates duplicate unit conversion functions across `recovery.js`, `onerm.ts`, and `bodyweight.ts`.
