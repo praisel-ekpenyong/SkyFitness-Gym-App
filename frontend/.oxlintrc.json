@@ -454,7 +454,7 @@
       }
     },
     {
-      "files": ["src/lib/**"],
+      "files": ["src/lib/**", "src/platform/**"],
       "rules": {
         "typescript/no-unsafe-type-assertion": "error",
         "typescript/no-unsafe-argument": "error",
