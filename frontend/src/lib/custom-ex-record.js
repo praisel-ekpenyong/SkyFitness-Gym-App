@@ -1,4 +1,4 @@
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 
 /**
  * @param {{ id: string, name: string, bodyPart: string, tg?: string, sm?: string[] | string | null, desc?: string, eq?: string }} draft

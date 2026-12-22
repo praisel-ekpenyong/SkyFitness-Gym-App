@@ -14,7 +14,7 @@ import { setReminder } from '../lib/reminder-days.js'
 import { runEffects } from './effects.js'
 
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
-/** @typedef {import('../lib/types.js').Profile} Profile */
+/** @typedef {import('../lib/types.ts').Profile} Profile */
 /** @typedef {import('../lib/active-act.js').ActResult} ActResult */
 /** @typedef {import('../lib/routines.js').RoutineCommand} RoutineCommand */
 /** @typedef {import('../lib/routines.js').RoutineResult} RoutineResult */

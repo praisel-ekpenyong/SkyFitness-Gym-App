@@ -1,42 +1,42 @@
 {
   "scripts/review/lib.mjs": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
   "src/lib/effort.js": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
   "src/lib/format.js": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
   "src/lib/import-csv.js": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 3
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 3
     }
   },
   "src/lib/onerm.js": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
   "src/lib/progression.js": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
   "src/lib/strength-exercises.test.js": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
   "src/lib/strength-level.js": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
   "src/views/Plan.test.jsx": {

@@ -41,7 +41,7 @@ const eofModeFor = undecided => {
 /**
  * @param {File} file
  * @param {import('../lib/catalogue.js').Catalogue} catalogue
- * @param {{ unit?: import('../lib/types.js').Unit, signal?: AbortSignal, onProgress?: (progress: { loaded: number, total: number }) => void }} [options]
+ * @param {{ unit?: import('../lib/types.ts').Unit, signal?: AbortSignal, onProgress?: (progress: { loaded: number, total: number }) => void }} [options]
  */
 export async function importFile(file, catalogue, { unit = 'kg', signal, onProgress = () => {} } = {}) {
   const total = Number.isFinite(file.size) ? file.size : 0

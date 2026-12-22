@@ -4,12 +4,12 @@ import { workoutTimestamp, DAY_MS } from './dates.js'
 import { weighIns as weighInsInUnit, sessionBodyweight } from './bodyweight.js'
 import { cleanSex } from './sex.js'
 import { ageCoefficientOf } from './birth-year.js'
-import { sanitizeUnit } from './units.js'
+import { sanitizeUnit } from './units.ts'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').WeighIn} WeighIn */
-/** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').WeighIn} WeighIn */
+/** @typedef {import('./types.ts').Unit} Unit */
 /** @typedef {{ key: string, name: string, ids: string[], male: number[], female: number[] }} StrengthStandard */
 /** @typedef {{ level: string | null, ratio: number }} LevelReading */
 /** @typedef {{ key: string, name: string, everTrained: boolean, trainedLately: boolean, current: LevelReading | null, peak: LevelReading | null, next: { level: string, weight: number } | null }} LiftReading */

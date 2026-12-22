@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeWeight } from './units.js'
+import { normalizeWeight } from './units.ts'
 import {
   currentBodyweightKg,
   deleteWeighIn,

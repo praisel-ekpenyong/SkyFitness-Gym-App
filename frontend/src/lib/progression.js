@@ -4,7 +4,7 @@ import {
   plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
   workSets, doneWorkSets,
 } from './set-row.js'
-import { round1, profileUnit } from './units.js'
+import { round1, profileUnit } from './units.ts'
 import { fmtNum, fmtSigned } from './format.js'
 import { t } from './i18n.js'
 import { BODY_PARTS } from './body-parts.js'
@@ -13,19 +13,19 @@ import {
   streamOf, workoutSeconds, weakestPerformed,
 } from './progression-stream.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').Routine} Routine */
-/** @typedef {import('./types.js').Unit} Unit */
-/** @typedef {import('./types.js').LoggingMode} LoggingMode */
-/** @typedef {import('./types.js').ProgressionPolicy} ProgressionPolicy */
-/** @typedef {import('./types.js').PrescriptionKind} PrescriptionKind */
-/** @typedef {import('./types.js').Prescription} Prescription */
-/** @typedef {import('./types.js').PrescriptionRecord} PrescriptionRecord */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').Routine} Routine */
+/** @typedef {import('./types.ts').Unit} Unit */
+/** @typedef {import('./types.ts').LoggingMode} LoggingMode */
+/** @typedef {import('./types.ts').ProgressionPolicy} ProgressionPolicy */
+/** @typedef {import('./types.ts').PrescriptionKind} PrescriptionKind */
+/** @typedef {import('./types.ts').Prescription} Prescription */
+/** @typedef {import('./types.ts').PrescriptionRecord} PrescriptionRecord */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /** @typedef {import('./progression-stream.js').Position} Position */
 /** @typedef {import('./progression-stream.js').WorkoutReading} WorkoutReading */
@@ -866,7 +866,7 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
   return spec.milestone({ setRow, workIdx, plannedCount, targetReps, prescribed, verdict })
 }
 
-/** @typedef {import('./types.js').ProspectiveReadingLike & { judged: import('./progression-stream.js').WorkoutReading }} ProspectiveReadingLike */
+/** @typedef {import('./types.ts').ProspectiveReadingLike & { judged: import('./progression-stream.js').WorkoutReading }} ProspectiveReadingLike */
 
 /**
  * @param {Entry} entry

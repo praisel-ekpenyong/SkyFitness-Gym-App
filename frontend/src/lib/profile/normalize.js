@@ -4,12 +4,12 @@ import { DEF } from './def.js'
 import { admit } from './admit.js'
 import { isRecord, cloneProfile } from './plain.js'
 
-/** @typedef {import('../types.js').Profile} Profile */
-/** @typedef {import('../types.js').Workout} Workout */
-/** @typedef {import('../types.js').Entry} Entry */
-/** @typedef {import('../types.js').Routine} Routine */
-/** @typedef {import('../types.js').Target} Target */
-/** @typedef {import('../types.js').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('../types.ts').Profile} Profile */
+/** @typedef {import('../types.ts').Workout} Workout */
+/** @typedef {import('../types.ts').Entry} Entry */
+/** @typedef {import('../types.ts').Routine} Routine */
+/** @typedef {import('../types.ts').Target} Target */
+/** @typedef {import('../types.ts').ActiveWorkout} ActiveWorkout */
 
 /** @returns {Profile} */
 export function freshProfile() {

@@ -4,8 +4,8 @@ import { actRoutine } from './routines.js'
 import { customExRecord } from './custom-ex-record.js'
 import { uid } from './format.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 
 /**
  * @param {Profile} S

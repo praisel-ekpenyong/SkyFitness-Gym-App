@@ -1,8 +1,8 @@
 import { setsDone, workSetsDone } from './session-progress.js'
 import { tonnage } from './training-log.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
 
 /**
  * @param {Workout | null | undefined} w

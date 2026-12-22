@@ -1,7 +1,7 @@
 import { DEFAULT_STYLE } from '../volume-ranges.js'
 import { SCHEMA_VERSION } from './upgrades.js'
 
-/** @typedef {import('../types.js').Profile} Profile */
+/** @typedef {import('../types.ts').Profile} Profile */
 
 /** @type {Profile} */
 export const DEF = {

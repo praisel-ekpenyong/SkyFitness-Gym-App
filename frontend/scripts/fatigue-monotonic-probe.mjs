@@ -11,7 +11,7 @@ const ID = '1254'
 
 /**
  * @param {number} weight
- * @returns {import('../src/lib/types.js').SetRow}
+ * @returns {import('../src/lib/types.ts').SetRow}
  */
 const set = weight => ({ done: true, weight, r: 8 })
 
@@ -19,7 +19,7 @@ const set = weight => ({ done: true, weight, r: 8 })
  * @param {number} start
  * @param {number} weight
  * @param {number} [count]
- * @returns {import('../src/lib/types.js').Workout}
+ * @returns {import('../src/lib/types.ts').Workout}
  */
 const workout = (start, weight, count = 8) => ({
   id: String(start),

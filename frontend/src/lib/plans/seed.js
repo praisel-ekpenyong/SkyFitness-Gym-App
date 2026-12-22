@@ -1,6 +1,6 @@
 import { applyHypertrophyPlan } from './hypertrophy-5day.js'
 
-/** @typedef {import('../types.js').Profile} Profile */
+/** @typedef {import('../types.ts').Profile} Profile */
 
 /** @type {Record<string, (S: Profile) => void>} */
 export const SEED_PLANS = { 'hypertrophy-5day': applyHypertrophyPlan }

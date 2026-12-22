@@ -6,7 +6,7 @@ import { t } from '../lib/i18n.js'
 import { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 
-/** @typedef {import('../lib/types.js').Entry} Entry */
+/** @typedef {import('../lib/types.ts').Entry} Entry */
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
 /** @type {Entry[]} */

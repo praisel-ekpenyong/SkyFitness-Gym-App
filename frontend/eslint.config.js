@@ -30,17 +30,17 @@ const noCommonJsShim = {
 
 const noKgFallback = {
   selector: "LogicalExpression[right.value='kg']",
-  message: "No `|| 'kg'` fallback: read the Profile unit with profileUnit; other units go through lib/units.js (sanitizeUnit, entryUnit).",
+  message: "No `|| 'kg'` fallback: read the Profile unit with profileUnit; other units go through lib/units.ts (sanitizeUnit, entryUnit).",
 }
 
-const kgLb = 'lib/units.js (normalizeWeight)'
+const kgLb = 'lib/units.ts (normalizeWeight)'
 const LB_SYNTAX = [
   { selector: "Identifier[name='LB_TO_KG']", message: `Convert kg and lb with ${kgLb}, never the factor.` },
   { selector: "Literal[value=2.2046]", message: `Convert kg and lb with ${kgLb}, never the factor.` },
   { selector: "Literal[value=0.4535]", message: `Convert kg and lb with ${kgLb}, never the factor.` },
   {
     selector: "BinaryExpression[operator='/'][right.value=10][left.callee.object.name='Math'][left.callee.property.name='round'][left.arguments.0.operator='*'][left.arguments.0.right.value=10]",
-    message: 'Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.',
+    message: 'Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.',
   },
 ]
 const WEEKDAY_SYNTAX = [
@@ -174,11 +174,11 @@ const restrictedSyntax = [
   { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.js', ...TESTS] },
   { selectors: COPY_SYNTAX, files: [SRC], exempt: TESTS },
   { selectors: GIT_CWD_SYNTAX, files: TESTS },
-  { selectors: LB_SYNTAX, exempt: ['src/lib/units.js', 'src/lib/units.test.js'] },
+  { selectors: LB_SYNTAX, exempt: ['src/lib/units.ts', 'src/lib/units.test.js'] },
   { selectors: WEEKDAY_SYNTAX, exempt: ['src/lib/dates.js', 'src/lib/dates.test.js'] },
   { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.{js,ts}'], exempt: ['src/lib/format.js', 'src/lib/dates.js', ...TESTS] },
   { selectors: [noModulo60], files: [SRC], exempt: ['src/lib/format.js', 'src/lib/dates.js'] },
-  { selectors: [noKgFallback], files: [SRC], exempt: ['src/lib/units.js'] },
+  { selectors: [noKgFallback], files: [SRC], exempt: ['src/lib/units.ts'] },
   { selectors: [importMetaEnv], files: [SRC], exempt: ['src/lib/env.js', ...TESTS, 'src/store/useStore.js', 'src/components/Modals.jsx'] },
   { selectors: [importMetaEnvExcept('MODE')], files: ['src/store/useStore.js'] },
   { selectors: [importMetaEnvExcept('DEV')], files: ['src/components/Modals.jsx'] },

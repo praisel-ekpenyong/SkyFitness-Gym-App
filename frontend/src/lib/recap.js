@@ -2,10 +2,10 @@ import { loadRecords, e1rmRecords } from './training-log.js'
 import { summarizeWorkouts } from './workout-summary.js'
 import { isoOf, monthKey } from './dates.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').WeighIn} WeighIn */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').WeighIn} WeighIn */
 
 /**
  * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} yearMonth

@@ -15,12 +15,12 @@ import { ROW_DEFAULTS } from './set-row.js'
 import { catalogueOfProfile } from './catalogue.js'
 import { cleanupSg } from './supersetFlow.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Target} Target */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Target} Target */
 /** @typedef {import('./active-sets.js').HoldRef} HoldRef */
 /** @typedef {{ workout: string, layout: number, entry: number }} Pin */
 /** @typedef {{ type: string, [key: string]: unknown }} Effect */
-/** @typedef {import('./types.js').SetField} SetField */
+/** @typedef {import('./types.ts').SetField} SetField */
 /** @typedef {{
   begin: { routineId?: string | null, bw?: number | null },
   discard: {},
@@ -53,7 +53,7 @@ import { cleanupSg } from './supersetFlow.js'
 /** @typedef {{ ok: boolean, effects: Effect[], result?: unknown }} ActResult */
 
 /**
- * @param {import('./types.js').ActiveWorkout | null | undefined} active
+ * @param {import('./types.ts').ActiveWorkout | null | undefined} active
  * @param {number} entry
  * @returns {Pin | undefined}
  */

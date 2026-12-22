@@ -85,7 +85,7 @@
     "src/lib/strength-level.js": [
       "STRENGTH_STANDARDS"
     ],
-    "src/lib/units.js": [
+    "src/lib/units.ts": [
       "LB_TO_KG"
     ]
   }

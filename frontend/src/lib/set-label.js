@@ -3,8 +3,8 @@ import { loggedMode } from './set-row.js'
 import { EFFORT } from './effort-scales.js'
 import { fmtNum, fmtSigned, fmtSec } from './format.js'
 
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').Target} Target */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').Target} Target */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 /** @param {SetRow | null | undefined} s */

@@ -1,13 +1,13 @@
-import { WEIGHT_NUDGE } from './units.js'
+import { WEIGHT_NUDGE } from './units.ts'
 import { EFFORT } from './effort-scales.js'
 import { t } from './i18n.js'
 
-/** @typedef {import('./types.js').LoggingMode} LoggingMode */
-/** @typedef {import('./types.js').SetPhase} SetPhase */
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').LoggingMode} LoggingMode */
+/** @typedef {import('./types.ts').SetPhase} SetPhase */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 /** @type {readonly LoggingMode[]} */
