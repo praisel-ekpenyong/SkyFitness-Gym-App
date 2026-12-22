@@ -57,6 +57,7 @@ describe('npm run lint:unused', { timeout: 60000 }, () => {
     const r = lintUnused()
     expect(r.code).toBe(1)
     expect(r.out).toContain('Suppressions file is out of date')
+    expect(r.out).not.toContain('Unused')
   })
 
   it('fails on a config entry that no longer matches anything', () => {
@@ -64,5 +65,6 @@ describe('npm run lint:unused', { timeout: 60000 }, () => {
     const r = lintUnused()
     expect(r.code).toBe(1)
     expect(r.out).toMatch(/public\/sw\.js\s+Refine knip\.json/)
+    expect(r.out).not.toContain('Unused')
   })
 })
