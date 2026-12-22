@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { SCHEMA_VERSION } from '../profile/index.ts'
 import { applyHypertrophyPlan, REST_COMPOUND } from './hypertrophy-5day.ts'
 import { catalogueOf } from '../catalogue.ts'
 import { primaryMuscleOf, secondaryMusclesOf } from '../muscles.ts'
@@ -172,7 +173,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('starts a 180 s rest after a set on a compound lift', () => {
-    const S = { ...fresh(), unit: 'kg', workouts: [], bodyweight: [], dayPlan: {} }
+    const S = { ...fresh(), schemaVersion: SCHEMA_VERSION, unit: 'kg', workouts: [], bodyweight: [], dayPlan: {} }
     const { routineIds } = applyHypertrophyPlan(S)
     act(S, { type: 'begin', routineId: routineIds[1] })
     const res = act(S, { type: 'toggle', entry: 0, set: 0 })
