@@ -1,10 +1,8 @@
 import { EFFORT } from '../effort-scales.ts'
+import { EFFECT_TYPES } from '../effect-types.ts'
 import { SCHEMA_VERSION } from './upgrades.ts'
 import { sortWorkouts } from './workouts.ts'
 import type { Profile, SetRow } from '../types.ts'
-
-const EFFECT_TYPES = ['rest:start', 'rest:stop', 'hold:start', 'hold:stop', 'sound:set', 'sound:finish', 'notice', 'open-finish'] as const
-export type EffectType = typeof EFFECT_TYPES[number]
 
 export interface CommandTrace { finished: string[], effects: Array<{ type: string }> }
 
@@ -49,8 +47,8 @@ const PROFILE_RULES: Record<string, (profile: Profile) => string | undefined> = 
 
 const COMMAND_RULES: Record<string, (profile: Profile, trace: CommandTrace) => string | undefined> = {
   'finished-workouts-untouched': (profile, { finished }) => {
-    const now = new Set(finishedRecords(profile))
-    return finished.find(record => !now.has(record))
+    const now = new Set(finishedWorkoutSnapshots(profile))
+    return finished.find(snapshot => !now.has(snapshot))
   },
   'effect-types-closed': (_, { effects }) => {
     const unknown = effects.find(({ type }) => !EFFECT_TYPES.some(known => known === type))
@@ -58,14 +56,14 @@ const COMMAND_RULES: Record<string, (profile: Profile, trace: CommandTrace) => s
   },
 }
 
-function refuse(rule: string, detail: string | undefined): void {
+function throwIfBroken(rule: string, detail: string | undefined): void {
   if (detail !== undefined) throw new Error(`Profile invariant broken: ${rule} (${detail})`)
 }
 
-export const finishedRecords = (profile: Profile): string[] => workoutsOf(profile).map(workout => JSON.stringify(workout))
+export const finishedWorkoutSnapshots = (profile: Profile): string[] => workoutsOf(profile).map(workout => JSON.stringify(workout))
 
 export function assertProfileInvariants(profile: Profile, trace?: CommandTrace): void {
-  for (const [rule, find] of Object.entries(PROFILE_RULES)) refuse(rule, find(profile))
+  for (const [rule, find] of Object.entries(PROFILE_RULES)) throwIfBroken(rule, find(profile))
   if (!trace) return
-  for (const [rule, find] of Object.entries(COMMAND_RULES)) refuse(rule, find(profile, trace))
+  for (const [rule, find] of Object.entries(COMMAND_RULES)) throwIfBroken(rule, find(profile, trace))
 }

@@ -123,6 +123,9 @@ load, and the message names the variable. Profile preferences (`restSec`,
 `sound`, `unit`) are fields on `S`, read when used. Exception: the two Vite
 build flags that are not configuration, `import.meta.env.MODE` in `useStore.js`
 (Immer's test freeze) and `import.meta.env.DEV` in `components/Modals.jsx`.
+`lib/env.ts` also exports `DEV`, read outside `validateEnv` so that the build can
+drop the code behind it. `lib/` uses that export
+(`frontend/scripts/invariants-build.test.mjs` checks the drop).
 
 **Runs:** `frontend/src/lib/env.test.js` pins the defaults. ESLint
 `no-restricted-syntax` selectors on
