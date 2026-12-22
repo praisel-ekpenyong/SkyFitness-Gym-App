@@ -8,7 +8,10 @@ import { sanitizeUnit, targetIn, profileUnit } from './units.ts'
 import { actRoutine } from './routines.ts'
 import { customExRecord } from './custom-ex-record.ts'
 import { supersetGroups } from './supersetFlow.ts'
-import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRoutines } from './profile/keys.ts'
+import { toStoredExercises, toStoredRoutines } from './profile/keys.ts'
+import { admitRows } from './profile/normalize.ts'
+import { droppedRows, rowCounts } from './profile/backup.ts'
+import { isRecord } from './profile/plain.ts'
 import type { Profile, Routine, Target, CustomExercise, Unit } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 
@@ -68,35 +71,32 @@ export function buildPlanBundle(S: Profile, name?: string): PlanBundle {
 
 export function parsePlan(raw: unknown, catalogue: Catalogue): { name: string, unit: Unit | null, routines: Routine[], week: Record<string, string>, customEx: CustomExercise[], dropped: number, routineCount: number, exerciseCount: number, scheduledDays: number } {
   const data = typeof raw === 'string' ? JSON.parse(raw) : raw
-  if (!data || typeof data !== 'object' || !data.sky_plan || !Array.isArray(data.routines)) {
+  if (!isRecord(data) || !data.sky_plan || !Array.isArray(data.routines)) {
     throw new Error(t('this isn’t a Sky plan file'))
   }
-  const customEx: CustomExercise[] = toInMemoryExercises((Array.isArray(data.customEx) ? data.customEx : []).filter((c: CustomExercise) => c && c.id))
+  const file = { routines: data.routines, customEx: data.customEx, week: data.week }
+  const admitted = admitRows(file)
+  const { customEx, week } = admitted
+  let dropped = Object.values(droppedRows(rowCounts(file), rowCounts(admitted))).reduce((total, n) => total + n, 0)
   const known = new Set(customEx.map(c => c.id))
-  let dropped = 0
-  const routines: Routine[] = toInMemoryRoutines(data.routines).filter((r: Routine) => r && Array.isArray(r.ex)).map((r: Routine & { emoji?: string }) => {
-    const { emoji, ...rest } = r
-    const icon = r.icon ?? emoji
-    return {
-      ...rest,
-      ...(icon !== undefined ? { icon } : {}),
-      ex: r.ex.filter(e => {
-        const ok = !!e && !!e.id && (known.has(e.id) || catalogue.has(e.id))
-        if (!ok) dropped++
-        return ok
-      })
-    }
-  })
+  const routines = admitted.routines.map(r => ({
+    ...r,
+    ex: r.ex.filter(e => {
+      const ok = known.has(e.id ?? '') || catalogue.has(e.id)
+      if (!ok) dropped++
+      return ok
+    })
+  }))
   return {
-    name: String(data.name || '').trim(),
+    name: typeof data.name === 'string' || typeof data.name === 'number' ? String(data.name).trim() : '',
     unit: typeof data.unit === 'string' ? sanitizeUnit(data.unit) : null,
     routines,
-    week: data.week || {},
+    week,
     customEx,
     dropped,
     routineCount: routines.length,
     exerciseCount: routines.reduce((n, r) => n + r.ex.length, 0),
-    scheduledDays: WEEK_ORDER.filter(d => data.week?.[d]).length
+    scheduledDays: Object.keys(week).length
   }
 }
 

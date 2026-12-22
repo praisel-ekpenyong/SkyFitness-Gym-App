@@ -123,3 +123,17 @@ describe('normalizeState drops malformed rows and junk collections', () => {
     expect(S.dayPlan).toEqual({ d1: 'r1', d3: 'rest' })
   })
 })
+
+describe('normalizeState applies the field rules a plan file import uses', () => {
+  it('removes a field of the wrong type, keeps a null one and every weekday row', () => {
+    const S = normalizeState({
+      schemaVersion: SCHEMA_VERSION,
+      routines: [{ id: 'r1', name: 'A', icon: null, prog: 4, ex: [{ id: 'x1', weight: '60', group: 2 }] }],
+      customEx: [{ id: 'c1', name: 'Mine', bodyPart: 3, sm: ['abs', 1] }],
+      week: { 0: 'r1', 6: 'r1', 7: 'r1' },
+    }, NOW)
+    expect(S.routines[0]).toEqual({ id: 'r1', name: 'A', icon: null, ex: [{ id: 'x1', weight: '60', rowId: S.routines[0].ex[0].rowId }] })
+    expect(S.customEx).toEqual([{ id: 'c1', name: 'Mine', sm: ['abs'] }])
+    expect(S.week).toEqual({ 0: 'r1', 6: 'r1' })
+  })
+})

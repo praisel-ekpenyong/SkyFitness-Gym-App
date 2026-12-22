@@ -177,7 +177,7 @@ describe('PlanTools sheet', () => {
 
     expect(screen().getByRole('heading', { name: 'Import “Friend Plan”' })).toBeTruthy()
     expect(container.textContent).toContain('1 routine · 1 exercise')
-    expect(container.textContent).toContain('1 exercise in the file isn’t in your library and was left out.')
+    expect(container.textContent).toContain('1 item in the file couldn’t be read or isn’t in your library, and was left out.')
     expect(useUI.getState().sheets).toHaveLength(1)
   })
 
@@ -213,7 +213,7 @@ describe('PlanImport sheet', () => {
     expect(container.textContent).toContain('1 routine · 1 exercise · scheduled on 1 day')
     expect(container.textContent).not.toContain('scheduled on 1 days')
     expect(container.textContent).toContain('These are added as new routines — nothing you already have is changed.')
-    expect(container.textContent).toContain('1 exercise in the file isn’t in your library and was left out.')
+    expect(container.textContent).toContain('1 item in the file couldn’t be read or isn’t in your library, and was left out.')
     expect(screen().getByText('Use this weekly schedule')).toBeTruthy()
     expect(container.textContent).toContain('Replaces your current Mon–Sun assignments.')
     expect(screen().getByRole('switch', { name: 'Use this weekly schedule' }).getAttribute('aria-checked')).toBe('false')
@@ -233,7 +233,7 @@ describe('PlanImport sheet', () => {
     await open(() => planImportSheet(bundle({ scheduledDays: 2, dropped: 2 })))
 
     expect(container.textContent).toContain('scheduled on 2 days')
-    expect(container.textContent).toContain('2 exercises in the file aren’t in your library and was left out.')
+    expect(container.textContent).toContain('2 items in the file couldn’t be read or aren’t in your library, and were left out.')
   })
 
   it('adds the routines without touching the week when the schedule switch stays off', async () => {

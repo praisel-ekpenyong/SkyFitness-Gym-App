@@ -130,9 +130,7 @@
     "eslint/complexity": 1
   },
   "src/lib/plan-share.ts": {
-    "typescript/no-unsafe-assignment": 4,
-    "typescript/no-unsafe-call": 3,
-    "typescript/no-unsafe-member-access": 13
+    "typescript/no-unsafe-assignment": 1
   },
   "src/lib/profile/admit.ts": {
     "typescript/no-unsafe-return": 1,
@@ -143,9 +141,6 @@
   },
   "src/lib/profile/keys.ts": {
     "typescript/no-unsafe-type-assertion": 5
-  },
-  "src/lib/profile/normalize.ts": {
-    "typescript/no-unsafe-type-assertion": 7
   },
   "src/lib/profile/plain.ts": {
     "typescript/no-unsafe-return": 1
