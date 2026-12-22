@@ -39,6 +39,12 @@ describe('assertProfileInvariants', () => {
         { id: '0047', target: { rowId: 'row' }, sets: [] },
       ] },
     })],
+    ['two finished Entries with one row id', 'entry-row-ids-unique', profileWith({
+      workouts: [{ ...workout('w1', '2026-01-01'), entries: [
+        { id: '0025', target: { rowId: 'row' }, sets: [] },
+        { id: '0047', target: { rowId: 'row' }, sets: [] },
+      ] }],
+    })],
     ['two live Sets with one id', 'set-ids-unique', withLiveSets({ id: 's', done: false }, { id: 's', done: false })],
     ['two finished Sets with one id', 'set-ids-unique', profileWith({ workouts: [workout('w1', '2026-01-01', [{ id: 's', done: true }, { id: 's', done: true }])] })],
     ['an older schemaVersion', 'schema-version', profileWith({ schemaVersion: SCHEMA_VERSION - 1 })],

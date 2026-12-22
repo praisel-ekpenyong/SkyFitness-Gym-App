@@ -103,7 +103,8 @@ their roles.
 
 ### Adding an effect
 
-1. Add its type to `EFFECT_TYPES` in `lib/effect-types.ts`, then push it
+1. Add its type to `EFFECT_TYPES` in `lib/effect-types.ts` and to the guard
+   test's own list in `frontend/src/effect-types.test.js`, then push it
    from the command in `active-act.ts` (or from the helper that command calls,
    still returned through `act`).
 2. Perform it in `runEffects`, or in the view when the store is not allowed
