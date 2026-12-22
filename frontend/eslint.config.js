@@ -96,8 +96,8 @@ const LOG_WRITER_MESSAGE = 'Finish or import a Workout through lib/active-finish
 const LOG_WRITERS = [
   'src/lib/active-finish.js',
   'src/lib/import-csv.js',
-  'src/lib/profile/admit.js',
-  'src/lib/profile/normalize.js',
+  'src/lib/profile/admit.ts',
+  'src/lib/profile/normalize.ts',
   'src/lib/profile/upgrades.ts',
   'src/lib/profile/workouts.ts',
 ]

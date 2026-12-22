@@ -1,6 +1,6 @@
-import { evaluateSetMilestone, judgeNextPrescription, workoutProgressionItems } from './progression.js'
-import { readWorkout } from './progression-stream.js'
-import { defaultConfig } from './target-config.js'
+import { evaluateSetMilestone, judgeNextPrescription, workoutProgressionItems } from './progression.ts'
+import { readWorkout } from './progression-stream.ts'
+import { defaultConfig } from './target-config.ts'
 import { sanitizeUnit } from './units.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 
@@ -111,7 +111,7 @@ function judgingContext(S, workout, logged) {
  * @param {Workout} workout
  * @param {Routine | null} routine
  * @param {Unit} unit
- * @param {import('./progression-stream.js').Position} at
+ * @param {import('./progression-stream.ts').Position} at
  * @returns {ProspectiveReading}
  */
 function readingFor(entry, finished, workout, routine, unit, at) {

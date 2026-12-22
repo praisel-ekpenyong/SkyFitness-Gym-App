@@ -3,9 +3,9 @@ import {
   fatigueOf,
   strengthOf,
   fatigueStateOf,
-} from './recovery.js'
+} from './recovery.ts'
 import { EXDB } from './exercises.ts'
-import { MUSCLES, musclesOf } from './muscles.js'
+import { MUSCLES, musclesOf } from './muscles.ts'
 import { estimate1RM } from './onerm.ts'
 import { catalogueOf } from './catalogue.ts'
 

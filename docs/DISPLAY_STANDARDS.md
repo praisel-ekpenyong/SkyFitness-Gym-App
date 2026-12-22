@@ -48,7 +48,7 @@ one helper in `lib/dates.ts`. Never write `toISOString().slice(0, 10)` and never
 generator, which is UTC end to end on purpose.
 
 **Why:** `toISOString()` is UTC, so a lifter west of Greenwich logging in the
-evening gets tomorrow's key. `lib/progression.js` (line 762) does exactly that.
+evening gets tomorrow's key. `lib/progression.ts` (line 762) does exactly that.
 A day-only string parses as UTC midnight, so an unstamped Workout sorts hours
 off a stamped one: `lib/dates.ts` (line 89), `lib/training-log.ts` (line 182),
 `lib/import-csv.js` (lines 400 and 412).
@@ -74,7 +74,7 @@ the rule is stated; the other sections point here.
 **Why:** a default hides the clock from every caller that omits it, and tests run
 on wall time without saying so. `streakOf(S, today = Date.now())` even names a
 millisecond value `today`. Seven reads sat outside the two owners: four were
-defaults (in `lib/active-finish.js`, `lib/profile/normalize.js`, and the
+defaults (in `lib/active-finish.js`, `lib/profile/normalize.ts`, and the
 then-separate streak and history modules), one a bare `Date.now()` inside a
 filter (`lib/effort.ts`). Those five are fixed: the caller passes `now`. Two
 remain in `lib/active-finish.js` and `lib/active-session.js`, baselined.

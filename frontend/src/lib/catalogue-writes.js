@@ -1,5 +1,5 @@
 
-import { bodypartForMuscle } from './muscles.js'
+import { bodypartForMuscle } from './muscles.ts'
 import { actRoutine } from './routines.js'
 import { customExRecord } from './custom-ex-record.ts'
 import { uid } from './format.ts'

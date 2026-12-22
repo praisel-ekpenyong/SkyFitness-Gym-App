@@ -6,7 +6,7 @@ import {
 import {
   updateActiveSetField, addActiveSet, removeActiveSet, addActiveWarmup,
   pairActiveSuperset, unpairActiveSuperset, holdRef, findHoldRow
-} from './active-sets.js'
+} from './active-sets.ts'
 import { toggleActiveSet } from './active-toggle.js'
 import { completeActiveWorkout } from './active-finish.js'
 import { activeWorkoutView } from './session-view.js'
@@ -17,7 +17,7 @@ import { cleanupSg } from './supersetFlow.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./active-sets.js').HoldRef} HoldRef */
+/** @typedef {import('./active-sets.ts').HoldRef} HoldRef */
 /** @typedef {{ workout: string, layout: number, entry: number }} Pin */
 /** @typedef {{ type: string, [key: string]: unknown }} Effect */
 /** @typedef {import('./types.ts').SetField} SetField */

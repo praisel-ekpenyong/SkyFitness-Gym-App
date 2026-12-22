@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXDB, smOf } from './exercises.ts'
 import { UPPER_BODY_CORRECTIONS } from './catalogue-corrections.ts'
-import { MUSCLES, PICKABLE_MUSCLES, FILTER_MUSCLES, muscleName, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf, muscleWeightsOf, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf, canonicalMuscle, resolveMuscleSlug, bodypartForMuscle, exerciseMuscleSnapshot } from './muscles.js'
+import { MUSCLES, PICKABLE_MUSCLES, FILTER_MUSCLES, muscleName, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf, muscleWeightsOf, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf, canonicalMuscle, resolveMuscleSlug, bodypartForMuscle, exerciseMuscleSnapshot } from './muscles.ts'
 import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
@@ -202,7 +202,7 @@ describe('upper-body and core movement corrections', () => {
 
 describe('canonical muscle filter taxonomy & extraction helpers', () => {
   it('correctly extracts primary muscle from catalogue exercises and custom exercises', async () => {
-    const { primaryMuscleOf } = await import('./muscles.js')
+    const { primaryMuscleOf } = await import('./muscles.ts')
     expect(primaryMuscleOf(builtIns.get('0025'))).toBe('chest')
     expect(primaryMuscleOf(builtIns.get('0027'))).toBe('upper-back')
     expect(primaryMuscleOf(builtIns.get('0043'))).toBe('quadriceps')
@@ -215,7 +215,7 @@ describe('canonical muscle filter taxonomy & extraction helpers', () => {
   })
 
   it('correctly extracts secondary muscles excluding the primary muscle', async () => {
-    const { secondaryMusclesOf } = await import('./muscles.js')
+    const { secondaryMusclesOf } = await import('./muscles.ts')
     const benchSm = secondaryMusclesOf(builtIns.get('0025'))
     expect(benchSm).toContain('triceps')
     expect(benchSm).toContain('front-delts')
@@ -243,7 +243,7 @@ describe('canonical muscle filter taxonomy & extraction helpers', () => {
   })
 
   it('matches muscle filter for primary, secondary, and cardio movements', async () => {
-    const { matchesMuscleFilter } = await import('./muscles.js')
+    const { matchesMuscleFilter } = await import('./muscles.ts')
     const bench = builtIns.get('0025')
 
     expect(matchesMuscleFilter(bench, '')).toBe(true)
@@ -266,7 +266,7 @@ describe('canonical muscle filter taxonomy & extraction helpers', () => {
   })
 
   it('derives legacy bodypart from canonical muscle group via bodypartForMuscle', async () => {
-    const { bodypartForMuscle } = await import('./muscles.js')
+    const { bodypartForMuscle } = await import('./muscles.ts')
     expect(bodypartForMuscle('trapezius')).toBe('neck')
     expect(bodypartForMuscle('traps')).toBe('neck')
     expect(bodypartForMuscle('front-delts')).toBe('shoulders')
@@ -293,7 +293,7 @@ describe('canonical muscle filter taxonomy & extraction helpers', () => {
   })
 
   it('determines whether an exercise matched as a secondary muscle', async () => {
-    const { isSecondaryMuscleMatch } = await import('./muscles.js')
+    const { isSecondaryMuscleMatch } = await import('./muscles.ts')
     const bench = builtIns.get('0025')
 
     expect(isSecondaryMuscleMatch(bench, 'triceps')).toBe(true)
@@ -309,7 +309,7 @@ describe('canonical muscle filter taxonomy & extraction helpers', () => {
   })
 
   it('normalizes cardio target strings case-insensitively', async () => {
-    const { primaryMuscleOf, secondaryMusclesOf, canonicalMuscle } = await import('./muscles.js')
+    const { primaryMuscleOf, secondaryMusclesOf, canonicalMuscle } = await import('./muscles.ts')
     expect(canonicalMuscle('Cardiovascular System')).toBe('cardio')
     expect(canonicalMuscle('Cardio')).toBe('cardio')
     expect(primaryMuscleOf({ id: 'c1', tg: 'Cardiovascular System' })).toBe('cardio')
@@ -319,7 +319,7 @@ describe('canonical muscle filter taxonomy & extraction helpers', () => {
 
 describe('lats taxonomy expansion', () => {
   it('resolves lats aliases to lats and keeps rhomboids on upper-back', async () => {
-    const { canonicalMuscle, resolveMuscleSlug } = await import('./muscles.js')
+    const { canonicalMuscle, resolveMuscleSlug } = await import('./muscles.ts')
     expect(canonicalMuscle('lats')).toBe('lats')
     expect(canonicalMuscle('LATS')).toBe('lats')
     expect(canonicalMuscle('Latissimus Dorsi')).toBe('lats')
@@ -334,13 +334,13 @@ describe('lats taxonomy expansion', () => {
   })
 
   it('names lats Primary and the other back muscles Secondaries for legacy { bodyPart: back }', async () => {
-    const { musclesOf } = await import('./muscles.js')
+    const { musclesOf } = await import('./muscles.ts')
     const legacy = { id: 'c-back', name: 'Old Pull', bodyPart: 'back' }
     expect(musclesOf(legacy)).toEqual({ lats: 1, 'upper-back': 0.4, 'lower-back': 0.4 })
   })
 
   it('correctly handles lat-dominant and upper-back-dominant catalogue entries with cross-credit', async () => {
-    const { primaryMuscleOf, secondaryMusclesOf, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf } = await import('./muscles.js')
+    const { primaryMuscleOf, secondaryMusclesOf, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf } = await import('./muscles.ts')
     const latEx = builtIns.get('0007')
     expect(primaryMuscleOf(latEx)).toBe('lats')
     const latSm = secondaryMusclesOf(latEx)
@@ -371,7 +371,7 @@ describe('lats taxonomy expansion', () => {
   })
 
   it('handles case-insensitive lats slug via canonicalMuscle and resolveMuscleSlug', async () => {
-    const { canonicalMuscle, resolveMuscleSlug, bodypartForMuscle } = await import('./muscles.js')
+    const { canonicalMuscle, resolveMuscleSlug, bodypartForMuscle } = await import('./muscles.ts')
     expect(canonicalMuscle('Lats')).toBe('lats')
     expect(canonicalMuscle('LATS')).toBe('lats')
     expect(canonicalMuscle('LaTs')).toBe('lats')
@@ -383,21 +383,21 @@ describe('lats taxonomy expansion', () => {
   })
 
   it('reinterprets a historic 2-way back snapshot and leaves a frozen 3-way one as it was', async () => {
-    const { musclesOf } = await import('./muscles.js')
+    const { musclesOf } = await import('./muscles.ts')
     const staleSnapshot = { name: 'Old Back Lift', bodyPart: 'back', muscleWeights: { 'upper-back': 0.75, 'lower-back': 0.25 } }
     expect(musclesOf(staleSnapshot)).toEqual({ lats: 1, 'upper-back': 0.4, 'lower-back': 0.4 })
     const freshSnapshot = { name: 'New Back Lift', bodyPart: 'back', muscleWeights: { lats: 0.5, 'upper-back': 0.35, 'lower-back': 0.15 } }
     expect(musclesOf(freshSnapshot)).toEqual({ lats: 0.5, 'upper-back': 0.35, 'lower-back': 0.15 })
     const explicitSnapshot = { name: 'Row', bodyPart: 'back', muscleWeights: { 'upper-back': 1, biceps: 0.4 }, muscleGroups: ['upper-back', 'biceps'] }
     expect(musclesOf(explicitSnapshot)).toEqual({ 'upper-back': 1, biceps: 0.4 })
-    const { canonicalMuscle } = await import('./muscles.js')
+    const { canonicalMuscle } = await import('./muscles.ts')
     expect(canonicalMuscle('latissimus')).toBe('lats')
   })
 })
 
 describe('legacy custom exercises and BY_BODYPART fallbacks', () => {
   it('resolves primary and secondary muscles across all 10 legacy body parts', async () => {
-    const { primaryMuscleOf, secondaryMusclesOf, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf } = await import('./muscles.js')
+    const { primaryMuscleOf, secondaryMusclesOf, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf } = await import('./muscles.ts')
 
     const legacyChest = { id: 'c-chest', name: 'Old Fly', bodyPart: 'chest' }
     expect(primaryMuscleOf(legacyChest)).toBe('chest')
@@ -481,7 +481,7 @@ describe('legacy custom exercises and BY_BODYPART fallbacks', () => {
   })
 
   it('keeps explicit empty secondary muscles when tg is set, without falling back to bodypart secondaries', async () => {
-    const { primaryMuscleOf, secondaryMusclesOf } = await import('./muscles.js')
+    const { primaryMuscleOf, secondaryMusclesOf } = await import('./muscles.ts')
 
     const explicitBicepIsolation = {
       id: 'c-iso-1',

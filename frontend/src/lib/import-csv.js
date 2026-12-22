@@ -8,7 +8,7 @@ import { isoOf, parseDay } from './dates.ts'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.ts'
 import { entryUnit, normalizeWeight, profileUnit, round1 } from './units.ts'
 import { sortWorkouts } from './profile/index.js'
-import { cleanNote } from './target-config.js'
+import { cleanNote } from './target-config.ts'
 import { loggedMode } from './set-row.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */

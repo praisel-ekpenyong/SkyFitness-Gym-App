@@ -1,5 +1,5 @@
 
-import { cleanNote } from './target-config.js'
+import { cleanNote } from './target-config.ts'
 import { doneWorkSets } from './set-row.ts'
 import { cleanupSg, supersetGroups } from './supersetFlow.ts'
 import { uid } from './format.ts'

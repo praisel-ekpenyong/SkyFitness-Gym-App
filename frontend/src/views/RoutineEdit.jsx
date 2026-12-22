@@ -14,12 +14,12 @@ import { confirmSheet } from '../sheets/confirm.jsx'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.ts'
 import { Button, SelectRow } from '../components/ui.jsx'
-import { POLICIES_FOR } from '../lib/progression.js'
+import { POLICIES_FOR } from '../lib/progression.ts'
 import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.js'
 import BodyMap from '../components/BodyMap.jsx'
-import { muscleName } from '../lib/muscles.js'
-import { loadOfRoutine, rankOf } from '../lib/muscle-load.js'
-import { seedForReplacement } from '../lib/target-config.js'
+import { muscleName } from '../lib/muscles.ts'
+import { loadOfRoutine, rankOf } from '../lib/muscle-load.ts'
+import { seedForReplacement } from '../lib/target-config.ts'
 
 export default function RoutineEdit() {
   const nav = useNavigate()

@@ -7,8 +7,8 @@ import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, SearchField } from '../components/ui.jsx'
-import { FILTER_MUSCLES, muscleName } from '../lib/muscles.js'
-import { queryCatalogue } from '../lib/catalogue-query.js'
+import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
+import { queryCatalogue } from '../lib/catalogue-query.ts'
 import { customExSheet } from './custom-exercise.jsx'
 
 export function ExercisePicker({ onPick }) {

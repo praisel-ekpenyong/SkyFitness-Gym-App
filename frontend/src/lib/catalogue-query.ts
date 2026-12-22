@@ -5,7 +5,7 @@ import {
   matchesMuscleFilter,
   primaryMuscleOf,
   resolveMuscleSlug,
-} from './muscles.js'
+} from './muscles.ts'
 import {
   exerciseContext,
   matchesExerciseSearch,
@@ -13,19 +13,10 @@ import {
   stringIncludesToken,
   tokenizeSearchQuery,
   tokenMatchesExercise,
-} from './exercise-search.js'
+} from './exercise-search.ts'
+import type { Profile, Workout, CustomExercise } from './types.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
-
-/**
- * @param {CustomExercise} exercise
- * @param {string[]} tokens
- * @param {string} rawQuery
- * @returns {number}
- */
-function scoreExerciseMatch(exercise, tokens, rawQuery) {
+function scoreExerciseMatch(exercise: CustomExercise, tokens: string[], rawQuery: string): number {
   const tokenList = [...new Set(tokens)]
 
   const ctx = exerciseContext(exercise)
@@ -52,10 +43,8 @@ function scoreExerciseMatch(exercise, tokens, rawQuery) {
   return (matchedTokenCount * 100) + exactPhraseBonus + (titleMatchCount * 10)
 }
 
-/** @param {{ profile?: Profile | null, scope?: { kind: string, muscle?: string }, search?: string, equipment?: string, searchAttribution?: boolean, ownFirst?: boolean }} [options] */
-export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', equipment = '', searchAttribution = true, ownFirst = false } = {}) {
-  /** @type {Partial<Profile>} */
-  const safeProfile = profile && typeof profile === 'object' ? profile : {}
+export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', equipment = '', searchAttribution = true, ownFirst = false }: { profile?: Profile | null, scope?: { kind: string, muscle?: string }, search?: string, equipment?: string, searchAttribution?: boolean, ownFirst?: boolean } = {}) {
+  const safeProfile: Partial<Profile> = profile && typeof profile === 'object' ? profile : {}
   const favoriteList = Array.isArray(safeProfile.favorites) ? safeProfile.favorites : []
   const favoriteIds = new Set(favoriteList)
   const usage = usageMap(safeProfile)
@@ -73,8 +62,7 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
     )
 
   if (searchTokens.length > 0) {
-    /** @type {Map<string, number>} */
-    const scores = new Map()
+    const scores: Map<string, number> = new Map()
     for (const ex of matching) {
       scores.set(ex.id, scoreExerciseMatch(ex, searchTokens, search))
     }
@@ -86,8 +74,7 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
   } else if (kind === 'chosen') {
     matching.sort((a, b) => compareChosenUsage(a, b, usage))
   } else if (ownFirst) {
-    /** @param {CustomExercise} ex */
-    const rank = ex => (favoriteIds.has(ex.id) ? 1e6 : 0) + (usage[ex.id] || 0)
+    const rank = (ex: CustomExercise) => (favoriteIds.has(ex.id) ? 1e6 : 0) + (usage[ex.id] || 0)
     matching.sort((a, b) => rank(b) - rank(a))
   }
 
@@ -115,26 +102,15 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
   }
 }
 
-/**
- * @param {CustomExercise} a
- * @param {CustomExercise} b
- * @param {Record<string, number>} usage
- * @returns {number}
- */
-function compareChosenUsage(a, b, usage) {
+function compareChosenUsage(a: CustomExercise, b: CustomExercise, usage: Record<string, number>): number {
   const usageDiff = (usage[b.id] || 0) - (usage[a.id] || 0)
   if (usageDiff !== 0) return usageDiff
   return String(a.name || '').localeCompare(String(b.name || ''))
 }
 
-/** @type {WeakMap<Workout[], Record<string, number>>} */
-const workoutUsageCache = new WeakMap()
+const workoutUsageCache: WeakMap<Workout[], Record<string, number>> = new WeakMap()
 
-/**
- * @param {Workout[]} workouts
- * @returns {Record<string, number>}
- */
-function workoutUsage(workouts) {
+function workoutUsage(workouts: Workout[]): Record<string, number> {
   let usage = workoutUsageCache.get(workouts)
   if (usage) return usage
   usage = {}
@@ -148,11 +124,7 @@ function workoutUsage(workouts) {
   return usage
 }
 
-/**
- * @param {Partial<Profile>} profile
- * @returns {Record<string, number>}
- */
-function usageMap(profile) {
+function usageMap(profile: Partial<Profile>): Record<string, number> {
   const workouts = Array.isArray(profile.workouts) ? profile.workouts : []
   const usage = { ...workoutUsage(workouts) }
   const routines = Array.isArray(profile.routines) ? profile.routines : []

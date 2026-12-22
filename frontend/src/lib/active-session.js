@@ -1,7 +1,7 @@
-import { buildSets, defaultConfig, cleanNote } from './target-config.js'
+import { buildSets, defaultConfig, cleanNote } from './target-config.ts'
 import { liveActive } from './session-progress.ts'
-import { nextPrescription, applyPrescription } from './progression.js'
-import { withSetId } from './active-sets.js'
+import { nextPrescription, applyPrescription } from './progression.ts'
+import { withSetId } from './active-sets.ts'
 import { uid } from './format.ts'
 import { todayISO } from './dates.ts'
 import { t } from './i18n.ts'
@@ -21,7 +21,7 @@ import { cloneProfile } from './profile/plain.ts'
  * @param {Target} cfg
  * @param {string | null | undefined} routineId
  * @param {Prescription} prescription
- * @param {import('./progression-stream.js').Position} at
+ * @param {import('./progression-stream.ts').Position} at
  * @returns {SetRow[]}
  */
 function seedSets(S, cfg, routineId, prescription, at) {
@@ -89,7 +89,7 @@ export function discardActiveWorkout(S) {
  * @param {Profile} S
  * @param {Partial<Target>} target
  * @param {number} [index]
- * @returns {import('./progression-stream.js').Position}
+ * @returns {import('./progression-stream.ts').Position}
  */
 function activeSlot(S, target, index) {
   const entries = S?.active?.entries || []

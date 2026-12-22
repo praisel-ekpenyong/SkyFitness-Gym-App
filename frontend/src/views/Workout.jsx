@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
 import { routineReading } from '../lib/schedule.ts'
-import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
+import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { stepEffort, capEffort, floorEffort } from '../lib/effort.ts'
 import { activeWorkoutView, activeEntriesView, pinOf } from '../lib/active-workout.js'
@@ -26,7 +26,7 @@ import { Button, Check, NumberField, dotted } from '../components/ui.jsx'
 import { glyphOf } from '../lib/glyphs.ts'
 import { isWarmupRow, isPerSide, sideReps } from '../lib/set-row.ts'
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.js'
-import { primaryMuscleName } from '../lib/muscles.js'
+import { primaryMuscleName } from '../lib/muscles.ts'
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
 function StartChooser() {

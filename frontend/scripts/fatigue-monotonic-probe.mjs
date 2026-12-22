@@ -1,4 +1,4 @@
-import { FATIGUE_SCAN_MS, fatigueOf } from '../src/lib/recovery.js'
+import { FATIGUE_SCAN_MS, fatigueOf } from '../src/lib/recovery.ts'
 import { catalogueOf } from '../src/lib/catalogue.ts'
 import { isoOf } from '../src/lib/dates.ts'
 

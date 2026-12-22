@@ -2,13 +2,13 @@ import { assertClock } from './dates.ts'
 import { isPerformed } from './set-row.ts'
 import { loadRecords, e1rmRecords } from './training-log.ts'
 import { catalogueOfProfile } from './catalogue.ts'
-import { exerciseMuscleSnapshot } from './muscles.js'
+import { exerciseMuscleSnapshot } from './muscles.ts'
 import { diffRoutineWithWorkout, removedRoutineRowIds } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
 import { cloneProfile } from './profile/plain.ts'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { profileUnit } from './units.ts'
-import { cleanNote } from './target-config.js'
+import { cleanNote } from './target-config.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Workout} Workout */

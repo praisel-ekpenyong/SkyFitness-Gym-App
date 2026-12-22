@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadOfWorkouts, loadOfRoutine, loadOfActive, lastTrainedByMuscle, levelsOf, rankOf, sessionMuscleDistribution } from './muscle-load.js'
+import { loadOfWorkouts, loadOfRoutine, loadOfActive, lastTrainedByMuscle, levelsOf, rankOf, sessionMuscleDistribution } from './muscle-load.ts'
 import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])

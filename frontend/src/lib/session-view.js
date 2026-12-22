@@ -5,7 +5,7 @@ import { catalogueOfProfile } from './catalogue.ts'
 import { effortOf } from './effort.ts'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { best } from './training-log.ts'
-import { previousWorkoutOf } from './progression-stream.js'
+import { previousWorkoutOf } from './progression-stream.ts'
 import { profileUnit } from './units.ts'
 
 /** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */

@@ -58,7 +58,7 @@ The code wins; these are the facts on `main`.
 - **Best also reads a legacy `topW`.** ADR 0021 said Best is the heaviest performed Work set. On an Entry whose Target is reps (or has no Mode) and that has no Warm-up set, a heavier `topW` raises Best, and can make a load Record with no Set behind it. The chart metric is stricter: the Entry must also have a performed reps Set and no Work set in another Mode.
 - **CSV import no longer writes `topW`** (ticket 16), so no new Workout writes it, as ADR 0020 says. It was always the heaviest imported Work set, so it held nothing the Sets lack. Workouts imported earlier keep their `topW`, read as legacy.
 - **Strength levels read the Training log's estimate** (ticket 16). `lib/strength-level.ts` takes each Workout's Estimated 1RM from `e1rmByWorkout`, in `S.unit`. One lift spans several exercises, so a Workout holding two of them counts the greater estimate. The level takes "trained" and "trained lately" from `latestWorkSetAt`. The current window, the peak and the body weight at the time stay the level's own rules.
-- **Fatigue reads in kg.** `lib/recovery.js` converts every load to kg, not `S.unit`, through its own stamp lookup. That lookup also accepts the stamp spellings `u`, `weightUnit`, `weight_unit` and `loadUnit`.
+- **Fatigue reads in kg.** `lib/recovery.ts` converts every load to kg, not `S.unit`, through its own stamp lookup. That lookup also accepts the stamp spellings `u`, `weightUnit`, `weight_unit` and `loadUnit`.
 
 ## Considered options
 

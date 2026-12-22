@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseImport } from './import-csv.js'
 import { mergePlan } from './plan-share.js'
-import { primaryMuscleOf, secondaryMusclesOf, musclesOf } from './muscles.js'
+import { primaryMuscleOf, secondaryMusclesOf, musclesOf } from './muscles.ts'
 import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
