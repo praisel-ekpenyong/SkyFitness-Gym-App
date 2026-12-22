@@ -17,7 +17,7 @@ let navigated
 
 const screen = () => within(container)
 const ex = () => catalogueOf([]).get('0025')
-const rowOf = text => screen().getByText(text).parentElement.parentElement
+const rowOf = text => within(screen().getByRole('dialog')).getByRole('button', { name: new RegExp('^' + text) })
 
 const seed = () => useStore.getState().update(s => {
   s.routines = [
@@ -76,7 +76,7 @@ describe('AddToRoutine sheet', () => {
   it('picking an existing routine replaces this sheet with its config, inheriting its progression rule, and saving adds the exercise there', async () => {
     seed()
     await open()
-    fireEvent.click(screen().getByText('Push Day'))
+    fireEvent.click(rowOf('Push Day'))
 
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(screen().getByRole('heading', { name: 'barbell bench press' })).toBeTruthy()
@@ -95,7 +95,7 @@ describe('AddToRoutine sheet', () => {
   it('picking New routine creates one on save, adds the exercise, toasts its name and navigates to it', async () => {
     seed()
     await open()
-    fireEvent.click(screen().getByText('New routine'))
+    fireEvent.click(rowOf('New routine'))
 
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(screen().getByRole('heading', { name: 'barbell bench press' })).toBeTruthy()
