@@ -65,7 +65,7 @@ owners below are the legal ones, including the call sites that exist today.
 | `AudioContext`, `webkitAudioContext`, `navigator.vibrate` | `frontend/src/platform/sound.ts` |
 | `wakeLock` | `frontend/src/platform/wakelock.ts` |
 | `Notification` | `frontend/src/platform/rest-notifications.ts` |
-| `navigator.serviceWorker` | `platform/`: `rest-notifications.ts` (`getRegistration`), `media-warm.js` (reads state). `main.jsx` registers the worker and is allowlisted for that call alone. |
+| `navigator.serviceWorker` | `platform/`: `rest-notifications.ts` (`getRegistration`), `media-warm.ts` (reads state). `main.jsx` registers the worker and is allowlisted for that call alone. |
 | `Date.now()`, `new Date()` | See "The clock is an argument in `lib/`". `useStore.js` stamps `_ts`. |
 | `Math.random()` | `uid()` in `lib/format.ts` |
 | `console` | `components/ErrorBoundary.jsx`, `components/Modals.jsx` |
