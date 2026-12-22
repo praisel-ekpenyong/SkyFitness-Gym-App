@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanSex } from './sex.js'
+import { cleanSex } from './sex.ts'
 
 describe('cleanSex', () => {
   it('keeps a stored male or female', () => {

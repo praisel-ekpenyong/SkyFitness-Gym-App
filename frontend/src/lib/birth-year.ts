@@ -1,22 +1,12 @@
 
 const MASTERS = [[40, 1.00], [45, 1.06], [50, 1.13], [55, 1.21], [60, 1.30], [65, 1.43], [70, 1.59], [75, 1.79], [80, 2.03]]
 
-/**
- * @param {unknown} value
- * @param {number} now
- * @returns {number|null}
- */
-export function cleanBirthYear(value, now) {
+export function cleanBirthYear(value: unknown, now: number): number | null {
   const year = new Date(now).getFullYear()
   return typeof value === 'number' && Number.isInteger(value) && value >= 1000 && value <= 9999 && value <= year ? value : null
 }
 
-/**
- * @param {number|null} birthYear
- * @param {number} now
- * @returns {number}
- */
-export function ageCoefficientOf(birthYear, now) {
+export function ageCoefficientOf(birthYear: number | null, now: number): number {
   if (birthYear == null) return 1
   const age = new Date(now).getFullYear() - birthYear
   if (age < MASTERS[0][0]) return 1

@@ -1,4 +1,4 @@
-import { isPerformed, workSets, doneWorkSets } from './set-row.js'
+import { isPerformed, workSets, doneWorkSets } from './set-row.ts'
 
 /** @typedef {import('./types.ts').Workout} Workout */
 /** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */

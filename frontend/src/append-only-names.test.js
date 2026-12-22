@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ICON_NAMES } from './components/Icon.jsx'
-import { BODY_PARTS } from './lib/body-parts.js'
-import { GLYPH_LABELS } from './lib/glyphs.js'
+import { BODY_PARTS } from './lib/body-parts.ts'
+import { GLYPH_LABELS } from './lib/glyphs.ts'
 import { canonicalMuscle, MUSCLES } from './lib/muscles.js'
 
 const STORED = {
@@ -22,7 +22,7 @@ describe('names a lifter\'s Profile stores are append-only', () => {
     expect(STORED.muscles.filter(m => !MUSCLES.includes(canonicalMuscle(m) ?? ''))).toEqual([])
   })
 
-  it('every body part ever stored still exists; a rename adds an upgrade step in lib/profile/upgrades.js', () => {
+  it('every body part ever stored still exists; a rename adds an upgrade step in lib/profile/upgrades.ts', () => {
     expect(STORED.bodyParts.filter(b => !Object.hasOwn(BODY_PARTS, b))).toEqual([])
   })
 

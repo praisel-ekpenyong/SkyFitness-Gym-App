@@ -199,7 +199,7 @@ describe('lib/ stays pure and owns no browser or UI edge', () => {
   })
 
   it('accepts an allowlisted file that exists and has a reason', () => {
-    expect(allowlistProblems({ 'dates.js': { reason: 'clock owner' } })).toEqual([])
+    expect(allowlistProblems({ 'dates.ts': { reason: 'clock owner' } })).toEqual([])
   })
 
   it('rejects an allowlist entry for a file that does not exist', () => {
@@ -208,7 +208,7 @@ describe('lib/ stays pure and owns no browser or UI edge', () => {
   })
 
   it('rejects an allowlist entry with a blank reason', () => {
-    expect(allowlistProblems({ 'dates.js': { reason: '  ' } }))
-      .toEqual(['dates.js must have a reason'])
+    expect(allowlistProblems({ 'dates.ts': { reason: '  ' } }))
+      .toEqual(['dates.ts must have a reason'])
   })
 })

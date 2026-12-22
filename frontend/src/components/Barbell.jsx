@@ -1,4 +1,4 @@
-import { platesFor, plateCaption, plateTone, plateSize } from '../lib/plates.js'
+import { platesFor, plateCaption, plateTone, plateSize } from '../lib/plates.ts'
 
 const STRAIGHT_BARS = new Set(['barbell', 'olympic barbell'])
 

@@ -1,33 +1,21 @@
 
-import { isRecord } from './plain.js'
+import { isRecord } from './plain.ts'
 
-/** @typedef {import('../types.ts').EffortScale} EffortScale */
+import type { EffortScale } from '../types.ts'
 
-/**
- * @param {Record<string, unknown>} raw
- * @returns {EffortScale}
- */
-function sealEffort(raw) {
+function sealEffort(raw: Record<string, unknown>): EffortScale {
   const e = raw.effort
   if (e === 'none' || e === 'rir' || e === 'rpe') return e
   return raw.showRir ? 'rir' : 'none'
 }
 
-/**
- * @param {unknown} set
- * @returns {unknown}
- */
-function upgradeSet(set) {
+function upgradeSet(set: unknown): unknown {
   if (!isRecord(set) || set.warmup !== true) return set
   const { warmup, ...rest } = set
   return rest.phase == null || rest.phase === '' ? { ...rest, phase: 'warmup' } : rest
 }
 
-/**
- * @param {unknown} set
- * @returns {unknown}
- */
-function renameSetKeys(set) {
+function renameSetKeys(set: unknown): unknown {
   if (!isRecord(set) || !('reps' in set || 'seconds' in set)) return set
   const { reps, seconds, ...rest } = set
   return {
@@ -37,12 +25,7 @@ function renameSetKeys(set) {
   }
 }
 
-/**
- * @param {unknown} sets
- * @param {(set: unknown) => unknown} upgradeRow
- * @returns {unknown}
- */
-function upgradeSets(sets, upgradeRow) {
+function upgradeSets(sets: unknown, upgradeRow: (set: unknown) => unknown): unknown {
   if (!Array.isArray(sets)) return sets
   let changed = false
   const upgraded = sets.map(set => {
@@ -53,12 +36,7 @@ function upgradeSets(sets, upgradeRow) {
   return changed ? upgraded : sets
 }
 
-/**
- * @param {unknown} entries
- * @param {(set: unknown) => unknown} upgradeRow
- * @returns {unknown}
- */
-function upgradeEntries(entries, upgradeRow) {
+function upgradeEntries(entries: unknown, upgradeRow: (set: unknown) => unknown): unknown {
   if (!Array.isArray(entries)) return entries
   let changed = false
   const upgraded = entries.map(entry => {
@@ -71,48 +49,29 @@ function upgradeEntries(entries, upgradeRow) {
   return changed ? upgraded : entries
 }
 
-/**
- * @param {unknown} workout
- * @param {(set: unknown) => unknown} upgradeRow
- * @returns {unknown}
- */
-function upgradeWorkout(workout, upgradeRow) {
+function upgradeWorkout(workout: unknown, upgradeRow: (set: unknown) => unknown): unknown {
   if (!isRecord(workout)) return workout
   const entries = upgradeEntries(workout.entries, upgradeRow)
   return entries === workout.entries ? workout : { ...workout, entries }
 }
 
-/**
- * @param {Record<string, unknown>} raw
- * @returns {Record<string, unknown>}
- */
-function fromVersion0(raw) {
-  /** @type {Record<string, unknown>} */
-  const next = { ...raw, effort: sealEffort(raw) }
+function fromVersion0(raw: Record<string, unknown>): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...raw, effort: sealEffort(raw) }
   delete next.showRir
   if (Array.isArray(raw.workouts)) next.workouts = raw.workouts.map(w => upgradeWorkout(w, upgradeSet))
   if (isRecord(raw.active)) next.active = upgradeWorkout(raw.active, upgradeSet)
   return next
 }
 
-/**
- * @param {Record<string, unknown>} raw
- * @returns {Record<string, unknown>}
- */
-function fromVersion1(raw) {
-  /** @type {Record<string, unknown>} */
-  const next = { ...raw }
+function fromVersion1(raw: Record<string, unknown>): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...raw }
   delete next.exWeights
   if (Array.isArray(raw.workouts)) next.workouts = raw.workouts.map(w => upgradeWorkout(w, renameSetKeys))
   if (isRecord(raw.active)) next.active = upgradeWorkout(raw.active, renameSetKeys)
   return next
 }
 
-/**
- * @param {Record<string, unknown>} raw
- * @returns {Record<string, unknown>}
- */
-function fromVersion2(raw) {
+function fromVersion2(raw: Record<string, unknown>): Record<string, unknown> {
   if (!Array.isArray(raw.routines)) return raw
   let changed = false
   const routines = raw.routines.map(r => {
@@ -128,40 +87,27 @@ export const UPGRADES = [fromVersion0, fromVersion1, fromVersion2]
 
 export const SCHEMA_VERSION = UPGRADES.length
 
-/**
- * @param {Record<string, unknown> | null | undefined} raw
- * @returns {number}
- */
-export function schemaVersionOf(raw) {
+export function schemaVersionOf(raw: Record<string, unknown> | null | undefined): number {
   const v = raw?.schemaVersion
   if (v === undefined) return 0
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : Infinity
 }
 
-/**
- * @param {unknown} raw
- * @returns {boolean}
- */
-export function isNewerProfile(raw) {
+export function isNewerProfile(raw: unknown): boolean {
   return isRecord(raw) && schemaVersionOf(raw) > SCHEMA_VERSION
 }
 
 export class NewerProfileError extends Error {
-  /** @param {unknown} version */
-  constructor(version) {
+  declare version: unknown
+
+  constructor(version: unknown) {
     super('this Profile was saved by a newer version of Sky')
     this.name = 'NewerProfileError'
     this.version = version
   }
 }
 
-/**
- * @param {Record<string, unknown>} raw
- * @param {number} from
- * @param {Array<(raw: Record<string, unknown>) => Record<string, unknown>>} [steps]
- * @returns {Record<string, unknown>}
- */
-export function upgrade(raw, from, steps = UPGRADES) {
+export function upgrade(raw: Record<string, unknown>, from: number, steps: Array<(raw: Record<string, unknown>) => Record<string, unknown>> = UPGRADES): Record<string, unknown> {
   let S = raw
   for (let v = from; v < steps.length; v++) S = steps[v](S)
   return S

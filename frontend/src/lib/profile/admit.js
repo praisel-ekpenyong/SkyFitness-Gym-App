@@ -1,11 +1,11 @@
 import { uid } from '../format.js'
 import { sanitizeUnit } from '../units.ts'
 import { DEF } from './def.js'
-import { isRecord, cloneProfile } from './plain.js'
+import { isRecord, cloneProfile } from './plain.ts'
 import { sortWorkouts } from './workouts.js'
 import { renameClashingCustomIds } from './custom-ids.js'
-import { toInMemoryProfile } from './keys.js'
-import { NewerProfileError, SCHEMA_VERSION, schemaVersionOf, upgrade } from './upgrades.js'
+import { toInMemoryProfile } from './keys.ts'
+import { NewerProfileError, SCHEMA_VERSION, schemaVersionOf, upgrade } from './upgrades.ts'
 
 /** @typedef {import('../types.ts').Profile} Profile */
 

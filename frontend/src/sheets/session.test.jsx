@@ -11,7 +11,7 @@ import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { setNav } from '../platform/nav.js'
-import { todayISO } from '../lib/dates.js'
+import { todayISO } from '../lib/dates.ts'
 import { pinOf } from '../lib/active-workout.js'
 
 let container

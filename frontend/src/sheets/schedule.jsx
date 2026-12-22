@@ -2,10 +2,10 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { routineReading, setDayOverride, assignWeekday } from '../lib/schedule.js'
 import { exCount } from '../lib/format.js'
-import { fmtDate, DAYN } from '../lib/dates.js'
-import { glyphOf } from '../lib/glyphs.js'
+import { fmtDate, DAYN } from '../lib/dates.ts'
+import { glyphOf } from '../lib/glyphs.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 function DayOverride({ iso, close }) {
   const st = useStore(s => s.S)

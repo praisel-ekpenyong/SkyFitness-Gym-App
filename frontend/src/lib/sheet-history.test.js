@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backRewindsHistory, consumesBack, createSheetHistoryState, isProgrammaticRewindPending, transitionSheetHistory } from './sheet-history.js'
+import { backRewindsHistory, consumesBack, createSheetHistoryState, isProgrammaticRewindPending, transitionSheetHistory } from './sheet-history.ts'
 
 const sheet = (id, locked = false) => ({ id, locked })
 

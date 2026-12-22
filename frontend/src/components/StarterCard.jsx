@@ -1,4 +1,4 @@
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.jsx'
 import { Button } from './ui.jsx'
 

@@ -2,14 +2,14 @@
 import { EXDB } from './exercises.js'
 import { catalogueOfProfile } from './catalogue.js'
 import { uid } from './format.js'
-import { customExRecord } from './custom-ex-record.js'
-import { EFFORT } from './effort-scales.js'
-import { isoOf, parseDay } from './dates.js'
-import { mergeWeighIns, weighInsPreview } from './bodyweight.js'
+import { customExRecord } from './custom-ex-record.ts'
+import { EFFORT } from './effort-scales.ts'
+import { isoOf, parseDay } from './dates.ts'
+import { mergeWeighIns, weighInsPreview } from './bodyweight.ts'
 import { entryUnit, normalizeWeight, profileUnit, round1 } from './units.ts'
 import { sortWorkouts } from './profile/index.js'
 import { cleanNote } from './target-config.js'
-import { loggedMode } from './set-row.js'
+import { loggedMode } from './set-row.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Workout} Workout */

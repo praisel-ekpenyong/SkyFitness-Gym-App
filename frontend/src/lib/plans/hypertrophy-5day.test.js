@@ -3,7 +3,7 @@ import { applyHypertrophyPlan, REST_COMPOUND } from './hypertrophy-5day.js'
 import { catalogueOf } from '../catalogue.js'
 import { primaryMuscleOf, secondaryMusclesOf } from '../muscles.js'
 import { policyFor, nextPrescription } from '../progression.js'
-import { isBodyweight } from '../set-row.js'
+import { isBodyweight } from '../set-row.ts'
 import { act } from '../active-workout.js'
 
 const fresh = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })

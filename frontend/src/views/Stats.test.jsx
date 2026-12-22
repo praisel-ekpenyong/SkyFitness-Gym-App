@@ -7,7 +7,7 @@ import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.js'
-import { isoOf } from '../lib/dates.js'
+import { isoOf } from '../lib/dates.ts'
 
 const navigate = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }))

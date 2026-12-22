@@ -7,7 +7,7 @@ import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.js'
-import { DAYN } from '../lib/dates.js'
+import { DAYN } from '../lib/dates.ts'
 import { fireEvent, screen, within } from '@testing-library/react'
 
 const mocks = vi.hoisted(() => ({

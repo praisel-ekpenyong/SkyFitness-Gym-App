@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sliderPercent, sliderSteppedValue, sliderValueAtX } from './slider.js'
+import { sliderPercent, sliderSteppedValue, sliderValueAtX } from './slider.ts'
 
 describe('sliderPercent', () => {
   it('places the value along the range', () => {

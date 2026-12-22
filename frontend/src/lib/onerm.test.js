@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { estimate1RM, cappedEpley1RM, REP_CAP, FORMULAS } from './onerm.js'
+import { estimate1RM, cappedEpley1RM, REP_CAP, FORMULAS } from './onerm.ts'
 
 describe('estimate1RM', () => {
   it('returns the load unchanged for a single rep', () => {

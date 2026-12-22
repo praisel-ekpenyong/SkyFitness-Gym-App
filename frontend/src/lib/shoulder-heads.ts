@@ -1,4 +1,4 @@
-import { isPlainShoulders } from './muscle-spelling.js'
+import { isPlainShoulders } from './muscle-spelling.ts'
 
 
 export const PRIMARY_DELT_HEAD_IDS = {
@@ -154,37 +154,29 @@ export const PRIMARY_DELT_HEAD_IDS = {
   ],
 }
 
-/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
+import type { CustomExercise } from './types.ts'
 
-/** @type {Record<string, string>} */
-export const ASSIST_DELT_HEAD_BY_TARGET = {
+export const ASSIST_DELT_HEAD_BY_TARGET: Record<string, string> = {
   'upper back': 'rear-delts',
   lats: 'rear-delts',
   traps: 'side-delts',
 }
 export const DEFAULT_ASSIST_DELT_HEAD = 'front-delts'
 
-/** @type {Record<string, string>} */
-export const ASSIST_DELT_HEAD_IDS = {
+export const ASSIST_DELT_HEAD_IDS: Record<string, string> = {
   '0022': 'front-delts',
   '0139': 'rear-delts',
   '0140': 'rear-delts',
   '0232': 'rear-delts',
 }
 
-/** @type {Record<string, string>} */
-const HEAD_OF_ID = {}
+const HEAD_OF_ID: Record<string, string> = {}
 for (const [head, ids] of Object.entries(PRIMARY_DELT_HEAD_IDS)) ids.forEach(id => { HEAD_OF_ID[id] = head })
 
-/**
- * @param {CustomExercise} ex
- * @returns {CustomExercise}
- */
-export function withShoulderHeads(ex) {
+export function withShoulderHeads(ex: CustomExercise): CustomExercise {
   const primaryHead = HEAD_OF_ID[ex.id]
   const assistHead = ASSIST_DELT_HEAD_IDS[ex.id] || (ex.tg ? ASSIST_DELT_HEAD_BY_TARGET[ex.tg] : undefined) || DEFAULT_ASSIST_DELT_HEAD
-  /** @param {string | undefined} name */
-  const read = name => isPlainShoulders(name) ? assistHead : name
+  const read = (name: string | undefined) => isPlainShoulders(name) ? assistHead : name
   const names = [ex.mg, ...(Array.isArray(ex.sm) ? ex.sm : [])]
   if (!primaryHead && !names.some(n => read(n) !== n)) return ex
   return {

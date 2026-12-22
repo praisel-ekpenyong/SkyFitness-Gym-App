@@ -1,11 +1,11 @@
 
-import { cleanSex } from '../sex.js'
-import { cleanBirthYear } from '../birth-year.js'
+import { cleanSex } from '../sex.ts'
+import { cleanBirthYear } from '../birth-year.ts'
 import { sanitizeUnit } from '../units.ts'
 import { ACCENT_KEYS } from '../format.js'
-import { trainingStyleOf, cleanVolumeRanges } from '../volume-ranges.js'
+import { trainingStyleOf, cleanVolumeRanges } from '../volume-ranges.ts'
 import { DEF } from './def.js'
-import { sanitizeDisplayName } from './display-name.js'
+import { sanitizeDisplayName } from './display-name.ts'
 
 /** @typedef {import('../types.ts').Profile} Profile */
 

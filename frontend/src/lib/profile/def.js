@@ -1,5 +1,5 @@
-import { DEFAULT_STYLE } from '../volume-ranges.js'
-import { SCHEMA_VERSION } from './upgrades.js'
+import { DEFAULT_STYLE } from '../volume-ranges.ts'
+import { SCHEMA_VERSION } from './upgrades.ts'
 
 /** @typedef {import('../types.ts').Profile} Profile */
 

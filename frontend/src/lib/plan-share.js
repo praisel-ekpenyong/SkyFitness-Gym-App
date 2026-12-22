@@ -1,15 +1,15 @@
 
 import { catalogueOfProfile } from './catalogue.js'
 import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './target-config.js'
-import { plannedMode } from './set-row.js'
+import { plannedMode } from './set-row.ts'
 import { uid, exCount, exLine } from './format.js'
-import { todayISO, DAYN } from './dates.js'
-import { t } from './i18n.js'
+import { todayISO, DAYN } from './dates.ts'
+import { t } from './i18n.ts'
 import { sanitizeUnit, targetIn, profileUnit } from './units.ts'
 import { actRoutine } from './routines.js'
-import { customExRecord } from './custom-ex-record.js'
+import { customExRecord } from './custom-ex-record.ts'
 import { supersetGroups } from './supersetFlow.js'
-import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRoutines } from './profile/keys.js'
+import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRoutines } from './profile/keys.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Routine} Routine */

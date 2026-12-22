@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { sanitizeDisplayName } from '../lib/profile/display-name.js'
-import { cleanBirthYear } from '../lib/birth-year.js'
+import { sanitizeDisplayName } from '../lib/profile/display-name.ts'
+import { cleanBirthYear } from '../lib/birth-year.ts'
 import { Button } from '../components/ui.jsx'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 function DisplayNameSheet({ close }) {
   const st = useStore(s => s.S)

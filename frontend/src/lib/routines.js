@@ -2,8 +2,8 @@ import { cleanupSg, pairAdjacent, unpairSuperset, supersetGroups } from './super
 import { detachRoutine } from './schedule.js'
 import { defaultConfig, cleanNote } from './target-config.js'
 import { uid } from './format.js'
-import { DEFAULT_GLYPH } from './glyphs.js'
-import { t } from './i18n.js'
+import { DEFAULT_GLYPH } from './glyphs.ts'
+import { t } from './i18n.ts'
 import { syncRoutineFromWorkout } from './routine-sync.js'
 import { catalogueOfProfile } from './catalogue.js'
 

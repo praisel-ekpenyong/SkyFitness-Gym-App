@@ -16,7 +16,7 @@ const cases = [
   ['the 2.2046 literal', 'const k = x * 2.2046\n', 'lib/units.ts'],
   ['the 0.4535 literal', 'const k = x * 0.4535\n', 'lib/units.ts'],
   ['inline one-decimal rounding', 'const r = Math.round(x * 10) / 10\n', 'lib/units.ts'],
-  ['Monday-first weekday', 'const d = (new Date().getDay() + 6) % 7\n', 'lib/dates.js'],
+  ['Monday-first weekday', 'const d = (new Date().getDay() + 6) % 7\n', 'lib/dates.ts'],
 ]
 
 describe('owner selectors', () => {
@@ -39,10 +39,10 @@ describe('owner selectors', () => {
     const hits = await messages('export const s = seconds % 60\n', 'src/views/Fixture.jsx')
     expect(hits).toHaveLength(1)
     expect(hits[0]).toContain('lib/format.js')
-    expect(hits[0]).toContain('lib/dates.js')
+    expect(hits[0]).toContain('lib/dates.ts')
   })
 
-  it.each(['src/lib/format.js', 'src/lib/dates.js'])('allows a % 60 duration in %s', async path => {
+  it.each(['src/lib/format.js', 'src/lib/dates.ts'])('allows a % 60 duration in %s', async path => {
     expect(await messages('export const s = seconds % 60\n', path)).toEqual([])
   })
 })

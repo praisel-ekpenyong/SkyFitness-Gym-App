@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { curationsByIdOf } from './catalogue-corrections.js'
+import { curationsByIdOf } from './catalogue-corrections.ts'
 
 describe('curationsByIdOf', () => {
   it('gives every id its pattern\'s curation, without the pattern name or id list', () => {

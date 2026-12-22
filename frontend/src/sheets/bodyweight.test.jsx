@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.js'
 import { setNav } from '../platform/nav.js'
-import { fmtDate, todayISO } from '../lib/dates.js'
+import { fmtDate, todayISO } from '../lib/dates.ts'
 import { weighInSheet, goalSheet } from './bodyweight.jsx'
 
 let container

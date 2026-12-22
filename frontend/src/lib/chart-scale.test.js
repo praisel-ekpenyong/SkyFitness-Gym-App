@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, thinXTicks, tooltipPosition, xTicks, yTickValues } from './chart-scale.js'
+import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, thinXTicks, tooltipPosition, xTicks, yTickValues } from './chart-scale.ts'
 
 describe('chartDomain', () => {
   it('pads the data range on both sides', () => {

@@ -4,9 +4,9 @@ Status: Superseded by [0031](0031-the-training-log-is-the-only-reading.md).
 
 ## Context
 
-ADR 0017 established read-time unit normalization against `S.unit` specifically for estimated 1RM calculations, PR detection, and strength retention curves (`lib/onerm.js`). 
+ADR 0017 established read-time unit normalization against `S.unit` specifically for estimated 1RM calculations, PR detection, and strength retention curves (`lib/onerm.ts`). 
 
-However, set load normalization remained siloed inside `lib/onerm.js`. As a result:
+However, set load normalization remained siloed inside `lib/onerm.ts`. As a result:
 1. **Progression Stream Discontinuity**: In `lib/progression.js::workoutsFor`, raw set loads (`set.w`) were evaluated without checking `workout.unit` against active `S.unit`. Toggling the profile unit between kilograms and pounds resulted in a 2.2x load jump or a 0.45x load collapse in the next session's prescription, corrupting progressive overload runs.
 2. **Stats View Curve Divergence**: In `lib/stats-selectors.js::selectExerciseStats`, the "Top set" curve evaluated raw set weights (`bestWeightForEntry`) while the "Estimated 1RM" curve evaluated normalized weights, producing an artificial 2.2x step divergence on the same chart.
 3. **Recovery Model Math Duplication**: The recovery engine (`lib/recovery.js`) maintained duplicate private unit math (`toKilograms`), and `bodyweight.js` served as the awkward home for the shared `LB_TO_KG` conversion constant.
