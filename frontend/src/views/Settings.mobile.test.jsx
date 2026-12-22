@@ -7,13 +7,13 @@ import Settings from './Settings.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
-import { syncReminder } from '../platform/mobile.js'
+import { syncReminder } from '../platform/mobile.ts'
 
 const wake = vi.hoisted(() => ({ supported: true }))
 
-vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig(), { MOBILE: true }))
+vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig(), { MOBILE: true }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('../platform/wakelock.js', () => ({ wakeLockSupported: () => wake.supported }))
+vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => wake.supported }))
 vi.mock('../sheets/plan-tools.jsx', () => ({ loadStarterPlan: vi.fn(), loadHypertrophyPlan: vi.fn() }))
 vi.mock('../sheets/confirm.jsx', () => ({ confirmSheet: vi.fn() }))
 vi.mock('../sheets/import.jsx', () => ({ importFromApp: vi.fn() }))

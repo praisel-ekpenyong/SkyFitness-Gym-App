@@ -7,8 +7,8 @@ import { restoreFromBackup, resetProfile } from './restore.js'
 import { buildPlanBundle } from '../lib/plan-share.ts'
 import { streakReading } from '../lib/schedule.ts'
 
-vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
-vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
+vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))

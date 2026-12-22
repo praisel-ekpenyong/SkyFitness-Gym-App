@@ -56,7 +56,7 @@ vi.mock('@capacitor/filesystem', () => ({
   Encoding: { UTF8: 'utf8' },
 }))
 
-import { createStorage } from './storage.js'
+import { createStorage } from './storage.ts'
 import { LOCAL_KEY } from '../test/fake-storage.js'
 
 const profile = (reminder, week = { 1: 'r1', 4: 'r1' }) => ({
@@ -71,7 +71,7 @@ let shareExport
 
 beforeEach(async () => {
   vi.resetModules()
-  const mobile = await import('./mobile.js')
+  const mobile = await import('./mobile.ts')
   nativeSink = mobile.nativeSink
   syncReminder = mobile.syncReminder
   shareExport = mobile.shareExport
