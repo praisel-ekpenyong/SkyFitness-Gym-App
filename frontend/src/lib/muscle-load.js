@@ -1,7 +1,7 @@
 import { doneWorkSets, hasWorkSet } from './set-row.js'
 import { exerciseFor } from './catalogue.js'
 import { workoutTimestamp } from './dates.js'
-import { round1 } from './units.js'
+import { round1 } from './units.ts'
 import {
   MUSCLES,
   muscleName,
@@ -12,14 +12,14 @@ import {
   secondaryMusclesOf,
 } from './muscles.js'
 
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Routine} Routine */
-/** @typedef {import('./types.js').SetRow} SetRow */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').MuscleSnapshot} MuscleSnapshot */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Routine} Routine */
+/** @typedef {import('./types.ts').SetRow} SetRow */
 /** @typedef {CustomExercise | Entry | MuscleSnapshot | Target} MuscleSource */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 

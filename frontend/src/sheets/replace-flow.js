@@ -1,9 +1,9 @@
 import { exercisePicker } from './exercise-picker.jsx'
 import { exConfigSheet } from './exercise-config.jsx'
 
-/** @typedef {import('../lib/types.js').CustomExercise} CustomExercise */
-/** @typedef {import('../lib/types.js').Routine} Routine */
-/** @typedef {import('../lib/types.js').Target} Target */
+/** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('../lib/types.ts').Routine} Routine */
+/** @typedef {import('../lib/types.ts').Target} Target */
 
 /**
  * @typedef {Object} ReplaceFlowOptions

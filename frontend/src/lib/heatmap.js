@@ -1,7 +1,7 @@
 import { isoOf, mondayIndexOf } from './dates.js'
 import { summarizeWorkouts } from './workout-summary.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
+/** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {{ workouts: number, tonnage: number, minutes: number }} DayActivity */
 
 /**
@@ -9,7 +9,7 @@ import { summarizeWorkouts } from './workout-summary.js'
  * @returns {Record<string, DayActivity>}
  */
 export function dailyActivity(S) {
-  /** @type {Record<string, import('./types.js').Workout[]>} */
+  /** @type {Record<string, import('./types.ts').Workout[]>} */
   const byDay = {}
   for (const w of S.workouts || []) (byDay[w.date] = byDay[w.date] || []).push(w)
   /** @type {Record<string, DayActivity>} */

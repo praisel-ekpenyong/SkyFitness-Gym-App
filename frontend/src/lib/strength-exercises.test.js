@@ -4,7 +4,7 @@ import { loadOfWorkouts } from './muscle-load.js'
 import { catalogueOf } from './catalogue.js'
 import { isoOf } from './dates.js'
 import { STRENGTH_FLOOR } from './recovery.js'
-import { round1 } from './units.js'
+import { round1 } from './units.ts'
 
 const DAY = 86400000
 const NOW = Date.UTC(2026, 7, 8, 12)

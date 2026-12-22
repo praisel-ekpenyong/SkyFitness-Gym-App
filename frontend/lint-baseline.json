@@ -173,7 +173,7 @@
   "src/lib/training-log.js": {
     "eslint/complexity": 1
   },
-  "src/lib/units.js": {
+  "src/lib/units.ts": {
     "eslint/complexity": 1
   },
   "src/lib/volume-ranges.js": {

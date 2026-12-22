@@ -1,7 +1,7 @@
 
 import { DAY_MS } from '../lib/dates.js'
 
-/** @typedef {import('../lib/types.js').Profile} Profile */
+/** @typedef {import('../lib/types.ts').Profile} Profile */
 /** @typedef {{ id: string, rank: number, read: () => any, write: (snapshot: any) => any }} Sink */
 
 const LOCAL_KEY = 'gym_state_v1'

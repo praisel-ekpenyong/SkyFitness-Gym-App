@@ -1,6 +1,6 @@
-import { normalizeWeight } from './units.js'
+import { normalizeWeight } from './units.ts'
 
-/** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./types.ts').Unit} Unit */
 
 export const REP_CAP = 12
 const EPLEY_DIVISOR = 30

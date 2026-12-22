@@ -15,9 +15,9 @@ import {
   tokenMatchesExercise,
 } from './exercise-search.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 
 /**
  * @param {CustomExercise} exercise

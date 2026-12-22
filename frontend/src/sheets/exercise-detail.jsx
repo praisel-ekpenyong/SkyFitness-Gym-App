@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { catalogueOfProfile } from '../lib/catalogue.js'
 import { fmtVol, sentenceCase } from '../lib/format.js'
 import { fmtDate } from '../lib/dates.js'
-import { WEIGHT_NUDGE } from '../lib/units.js'
+import { WEIGHT_NUDGE } from '../lib/units.ts'
 import { setLabel } from '../lib/set-label.js'
 import { best as bestOf, best1RM, lastExerciseWorkout } from '../lib/training-log.js'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
@@ -20,7 +20,7 @@ import { ExerciseStrengthLine } from '../components/StrengthLine.jsx'
 import { addToRoutineSheet } from './add-to-routine.jsx'
 import { customExSheet, deleteCustomEx } from './custom-exercise.jsx'
 
-/** @typedef {import('../lib/types.js').CustomExercise} CustomExercise */
+/** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
 
 function OneRM({ ex }) {
   const st = useStore(s => s.S)

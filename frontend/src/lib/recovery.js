@@ -4,16 +4,16 @@ import { MUSCLES, muscleWeightsOf } from './muscles.js'
 import { lastTrainedByMuscle } from './muscle-load.js'
 import { isWorkSet, isPerformed } from './set-row.js'
 import { workoutTimestamp, DAY_MS } from './dates.js'
-import { normalizeWeight } from './units.js'
+import { normalizeWeight } from './units.ts'
 import { cappedEpley1RM } from './onerm.js'
 
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
-/** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').Unit} Unit */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /** @typedef {{
   bodyweightKg?: number | null,

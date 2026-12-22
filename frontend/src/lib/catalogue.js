@@ -1,9 +1,9 @@
 import { EXDB, EXIDX, isCardio, isBodyweightEq } from './exercises.js'
 import { t } from './i18n.js'
 
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').Target} Target */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').Target} Target */
 /** @typedef {Partial<Omit<Entry, 'sets'> & Omit<Target, 'sets'>>} Named */
 
 /** @type {CustomExercise[]} */

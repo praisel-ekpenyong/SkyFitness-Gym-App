@@ -26,7 +26,7 @@
     "lint-baseline.json#unicorn/no-array-reverse": 1
   },
   "docs/DISPLAY_STANDARDS.md": {
-    "eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10.": 1
+    "eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
   },
   "docs/INTERFACE_STANDARDS.md": {
     "test-only-exports-baseline.json#*": 1,

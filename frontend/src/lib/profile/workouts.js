@@ -1,9 +1,9 @@
 import { compareWorkouts } from '../dates.js'
 
-/** @typedef {import('../types.js').Workout} Workout */
+/** @typedef {import('../types.ts').Workout} Workout */
 
 /**
- * @param {import('../types.js').Profile} S
+ * @param {import('../types.ts').Profile} S
  * @param {string} id
  * @returns {boolean}
  */

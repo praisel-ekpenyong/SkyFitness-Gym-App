@@ -1,5 +1,5 @@
 import { uid } from '../format.js'
-import { sanitizeUnit } from '../units.js'
+import { sanitizeUnit } from '../units.ts'
 import { DEF } from './def.js'
 import { isRecord, cloneProfile } from './plain.js'
 import { sortWorkouts } from './workouts.js'
@@ -7,7 +7,7 @@ import { renameClashingCustomIds } from './custom-ids.js'
 import { toInMemoryProfile } from './keys.js'
 import { NewerProfileError, SCHEMA_VERSION, schemaVersionOf, upgrade } from './upgrades.js'
 
-/** @typedef {import('../types.js').Profile} Profile */
+/** @typedef {import('../types.ts').Profile} Profile */
 
 /**
  * @param {Record<string, unknown>} stored

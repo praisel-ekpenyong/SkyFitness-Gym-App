@@ -154,7 +154,7 @@ export const PRIMARY_DELT_HEAD_IDS = {
   ],
 }
 
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 
 /** @type {Record<string, string>} */
 export const ASSIST_DELT_HEAD_BY_TARGET = {

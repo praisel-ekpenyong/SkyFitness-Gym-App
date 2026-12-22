@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum } from '../lib/format.js'
-import { PLATE_STEP, WEIGHT_NUDGE, sanitizeUnit } from '../lib/units.js'
+import { PLATE_STEP, WEIGHT_NUDGE, sanitizeUnit } from '../lib/units.ts'
 import { defaultConfig, ownRest, REST_CHOICES, cleanTarget } from '../lib/target-config.js'
 import { isBodyweight, isPerSide, sideReps } from '../lib/set-row.js'
 import { plannedMode, ROW_DEFAULTS } from '../lib/set-row.js'
@@ -16,9 +16,9 @@ import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentatio
 import { confirmSheet } from './confirm.jsx'
 import { customExSheet } from './custom-exercise.jsx'
 
-/** @typedef {import('../lib/types.js').CustomExercise} CustomExercise */
-/** @typedef {import('../lib/types.js').Target} Target */
-/** @typedef {import('../lib/types.js').Routine} Routine */
+/** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('../lib/types.ts').Target} Target */
+/** @typedef {import('../lib/types.ts').Routine} Routine */
 
 function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
   const catalogue = useCatalogue()

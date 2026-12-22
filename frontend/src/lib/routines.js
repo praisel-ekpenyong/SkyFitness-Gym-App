@@ -7,10 +7,10 @@ import { t } from './i18n.js'
 import { syncRoutineFromWorkout } from './routine-sync.js'
 import { catalogueOfProfile } from './catalogue.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Routine} Routine */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').ProgressionPolicy} ProgressionPolicy */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Routine} Routine */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').ProgressionPolicy} ProgressionPolicy */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /** @typedef {{
   type: string,

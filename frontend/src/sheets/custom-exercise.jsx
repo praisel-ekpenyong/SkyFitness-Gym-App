@@ -9,7 +9,7 @@ import { Button } from '../components/ui.jsx'
 import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.js'
 import { confirmSheet } from './confirm.jsx'
 
-/** @typedef {import('../lib/types.js').CustomExercise} CustomExercise */
+/** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
 
 export function CustomExForm({ existing, prefill, onDone, close }) {
   const [name, setName] = useState(existing ? existing.name : (prefill || ''))

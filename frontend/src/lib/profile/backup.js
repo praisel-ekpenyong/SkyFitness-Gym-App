@@ -4,7 +4,7 @@ import { isRecord } from './plain.js'
 import { normalizeState } from './normalize.js'
 import { toStoredProfile } from './keys.js'
 
-/** @typedef {import('../types.js').Profile} Profile */
+/** @typedef {import('../types.ts').Profile} Profile */
 
 /**
  * @typedef {Object} DroppedByCollection

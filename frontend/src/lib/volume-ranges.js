@@ -1,8 +1,8 @@
 
 import { t } from './i18n.js'
 
-/** @typedef {import('./types.js').TrainingStyle} TrainingStyle */
-/** @typedef {import('./types.js').Profile} Profile */
+/** @typedef {import('./types.ts').TrainingStyle} TrainingStyle */
+/** @typedef {import('./types.ts').Profile} Profile */
 
 /** @type {TrainingStyle} */
 export const DEFAULT_STYLE = 'standard'

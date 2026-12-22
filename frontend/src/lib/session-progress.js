@@ -1,8 +1,8 @@
 import { isPerformed, workSets, doneWorkSets } from './set-row.js'
 
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Entry} Entry */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Entry} Entry */
 
 /**
  * @param {readonly unknown[] | null | undefined} entries
@@ -13,7 +13,7 @@ export const isEntryIndex = (entries, idx) =>
   Array.isArray(entries) && typeof idx === 'number' && Number.isInteger(idx) && idx >= 0 && idx < entries.length
 
 /**
- * @param {import('./types.js').Profile} S
+ * @param {import('./types.ts').Profile} S
  * @returns {ActiveWorkout}
  */
 export const liveActive = S => /** @type {ActiveWorkout} */ (S.active)

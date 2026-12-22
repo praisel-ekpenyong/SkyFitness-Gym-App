@@ -7,7 +7,7 @@ import { ACCENT_KEYS } from '../lib/format.js'
 import { todayISO, localTZ } from '../lib/dates.js'
 import { effortOf } from '../lib/effort.js'
 import { setReminder } from '../lib/reminder-days.js'
-import { switchUnit } from '../lib/units.js'
+import { switchUnit } from '../lib/units.ts'
 import { REST_CHOICES } from '../lib/target-config.js'
 import { wakeLockSupported } from '../platform/wakelock.js'
 import { t } from '../lib/i18n.js'
@@ -206,8 +206,8 @@ function effortHelpSheet() {
   </>)
 }
 
-/** @typedef {import('../lib/types.js').Profile} Profile */
-/** @typedef {import('../lib/types.js').Reminder} Reminder */
+/** @typedef {import('../lib/types.ts').Profile} Profile */
+/** @typedef {import('../lib/types.ts').Reminder} Reminder */
 /** @typedef {import('immer').Draft<Profile>} ProfileDraft */
 /** @typedef {{ reminder: Reminder | null, update: (mut: (draft: ProfileDraft) => void) => void, toast: (msg: string) => void, previewReminder: () => Promise<boolean> }} NotificationsCardProps */
 
