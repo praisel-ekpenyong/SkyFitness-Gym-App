@@ -1,8 +1,8 @@
 import { assignWeekday } from './schedule.js'
 import { actRoutine } from './routines.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Routine} Routine */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Routine} Routine */
 
 /** @type {[string, string, [string, number, number][]][]} */
 const SPEC = [

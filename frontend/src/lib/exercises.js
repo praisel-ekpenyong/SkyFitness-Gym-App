@@ -3,9 +3,9 @@ import { withShoulderHeads } from './shoulder-heads.js'
 import { muscleKey } from './muscle-spelling.js'
 import { LOWER_BODY_CORRECTIONS, UPPER_BODY_CORRECTIONS, curationsByIdOf } from './catalogue-corrections.js'
 
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').Target} Target */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').Target} Target */
 
 export { EXDB }
 

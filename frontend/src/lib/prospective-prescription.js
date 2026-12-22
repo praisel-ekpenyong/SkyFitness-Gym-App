@@ -1,18 +1,18 @@
 import { evaluateSetMilestone, judgeNextPrescription, workoutProgressionItems } from './progression.js'
 import { readWorkout } from './progression-stream.js'
 import { defaultConfig } from './target-config.js'
-import { sanitizeUnit } from './units.js'
+import { sanitizeUnit } from './units.ts'
 import { catalogueOfProfile } from './catalogue.js'
 
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Unit} Unit */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').Prescription} Prescription */
-/** @typedef {import('./types.js').PrescriptionRecord} PrescriptionRecord */
-/** @typedef {import('./types.js').Routine} Routine */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Unit} Unit */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').Prescription} Prescription */
+/** @typedef {import('./types.ts').PrescriptionRecord} PrescriptionRecord */
+/** @typedef {import('./types.ts').Routine} Routine */
 
 /**
  * @typedef {Object} ProspectiveReading

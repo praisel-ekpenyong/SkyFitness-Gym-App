@@ -2,7 +2,7 @@ import { t } from '../lib/i18n.js'
 import { MOBILE as ENV_MOBILE } from '../lib/env.js'
 import { reminderDays } from '../lib/reminder-days.js'
 
-/** @typedef {import('../lib/types.js').Profile} Profile */
+/** @typedef {import('../lib/types.ts').Profile} Profile */
 
 export const MOBILE = ENV_MOBILE
 

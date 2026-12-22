@@ -4,10 +4,10 @@ import { exerciseFor } from './catalogue.js'
 import { t } from './i18n.js'
 import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.js'
 
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {import('./types.js').Target} Target */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').MuscleSnapshot} MuscleSnapshot */
+/** @typedef {import('./types.ts').Target} Target */
 /** @typedef {CustomExercise | Entry | MuscleSnapshot | Target} MuscleSource */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 

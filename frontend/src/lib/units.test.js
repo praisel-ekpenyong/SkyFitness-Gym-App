@@ -11,7 +11,7 @@ import {
   entryUnit,
   switchUnit,
   profileUnit,
-} from './units.js'
+} from './units.ts'
 
 describe('units module', () => {
   describe('constants & rounding', () => {

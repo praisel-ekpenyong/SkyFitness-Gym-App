@@ -22,9 +22,9 @@ import { confirmSheet } from './confirm.jsx'
 import { weighInSheet } from './bodyweight.jsx'
 import { replaceFlow } from './replace-flow.js'
 
-/** @typedef {import('../lib/types.js').Routine} Routine */
-/** @typedef {import('../lib/types.js').Entry} Entry */
-/** @typedef {import('../lib/types.js').Workout} Workout */
+/** @typedef {import('../lib/types.ts').Routine} Routine */
+/** @typedef {import('../lib/types.ts').Entry} Entry */
+/** @typedef {import('../lib/types.ts').Workout} Workout */
 /** @typedef {import('../lib/active-finish.js').RoutineSync} RoutineSync */
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 

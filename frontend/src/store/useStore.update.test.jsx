@@ -94,7 +94,7 @@ describe('act results outlive the update', () => {
       },
     })
     const { result } = useStore.getState().act({ type: 'finish' })
-    const { workout } = /** @type {{ workout: import('../lib/types.js').Workout }} */ (result)
+    const { workout } = /** @type {{ workout: import('../lib/types.ts').Workout }} */ (result)
     expect(workout).toEqual(useStore.getState().S.workouts[0])
     workout.entries[0].sets[0].weight = 999
     expect(useStore.getState().S.workouts[0].entries[0].sets[0].weight).toBe(50)

@@ -12,12 +12,12 @@ import {
   isPerSide,
 } from './set-row.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').LoggingMode} LoggingMode */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').LoggingMode} LoggingMode */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /** @typedef {import('./progression-stream.js').Position} Position */
 
@@ -89,7 +89,7 @@ const topRepsAtLeast = (repsMax, reps) => (Number(repsMax) > 0 ? Math.max(reps, 
  * @param {Partial<Target> & { id: string }} cfg
  * @param {LoggingMode} mode
  * @param {Catalogue} catalogue
- * @param {import('./types.js').Routine | null} [routine]
+ * @param {import('./types.ts').Routine | null} [routine]
  * @returns {Target}
  */
 export function cleanTarget(cfg, mode, catalogue, routine) {

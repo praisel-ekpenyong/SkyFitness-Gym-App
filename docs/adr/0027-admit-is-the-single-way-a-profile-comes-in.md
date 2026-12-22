@@ -92,7 +92,7 @@ Profile to get canonical log order.
 ### Amendment 2026-11-25: `admit` sanitizes the stored unit
 
 A bad stored unit must not survive the boundary: `admit({ unit: 'lbs' })` has to yield a valid unit, not rely on
-every reader to repair it. `admit` now runs the stored `unit` through `sanitizeUnit` from `lib/units.js` just
+every reader to repair it. `admit` now runs the stored `unit` through `sanitizeUnit` from `lib/units.ts` just
 after defaults, so `lbs`, ` LB ` and unknown values become `lb` or `kg` at the entrance. This supersedes the
 "never rewrites values: units stay converted at read time" half of Decision 3 for the unit field only. Shape
 upgrades, `topW`, `asked` and read-time conversion of logged workout weights are unchanged.

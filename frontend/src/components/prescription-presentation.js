@@ -1,9 +1,9 @@
 import { policyHasRepRange } from '../lib/progression.js'
 
-/** @typedef {import('../lib/types.js').ProgressionPolicy} ProgressionPolicy */
-/** @typedef {import('../lib/types.js').PrescriptionKind} PrescriptionKind */
-/** @typedef {import('../lib/types.js').Prescription} Prescription */
-/** @typedef {import('../lib/types.js').PrescriptionRecord} PrescriptionRecord */
+/** @typedef {import('../lib/types.ts').ProgressionPolicy} ProgressionPolicy */
+/** @typedef {import('../lib/types.ts').PrescriptionKind} PrescriptionKind */
+/** @typedef {import('../lib/types.ts').Prescription} Prescription */
+/** @typedef {import('../lib/types.ts').PrescriptionRecord} PrescriptionRecord */
 
 /** @type {Record<ProgressionPolicy, string>} */
 export const POLICY_NAME = {

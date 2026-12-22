@@ -1,6 +1,6 @@
 import { planPrintHTML } from './plan-print-document.js'
 
-/** @typedef {import('../lib/types.js').Profile} Profile */
+/** @typedef {import('../lib/types.ts').Profile} Profile */
 
 /**
  * @param {Profile} S

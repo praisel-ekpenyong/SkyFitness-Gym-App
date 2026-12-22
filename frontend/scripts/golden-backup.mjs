@@ -3,7 +3,7 @@ import { join, relative, resolve } from 'node:path'
 import { backupJson, SCHEMA_VERSION } from '../src/lib/profile/index.js'
 
 const fixtures = resolve(import.meta.dirname, '../src/lib/profile/fixtures')
-/** @type {import('../src/lib/types.js').Profile} */
+/** @type {import('../src/lib/types.ts').Profile} */
 const profile = JSON.parse(readFileSync(join(fixtures, 'profile.json'), 'utf8'))
 
 if (profile.schemaVersion !== SCHEMA_VERSION) {

@@ -1,12 +1,12 @@
 import { mergePlan } from '../plan-share.js'
 import { assignWeekday } from '../schedule.js'
 
-/** @typedef {import('../types.js').Profile} Profile */
-/** @typedef {import('../types.js').Routine} Routine */
-/** @typedef {import('../types.js').Target} Target */
-/** @typedef {import('../types.js').CustomExercise} CustomExercise */
-/** @typedef {import('../types.js').ProgressionPolicy} ProgressionPolicy */
-/** @typedef {import('../types.js').Unit} Unit */
+/** @typedef {import('../types.ts').Profile} Profile */
+/** @typedef {import('../types.ts').Routine} Routine */
+/** @typedef {import('../types.ts').Target} Target */
+/** @typedef {import('../types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('../types.ts').ProgressionPolicy} ProgressionPolicy */
+/** @typedef {import('../types.ts').Unit} Unit */
 
 export const REST_COMPOUND = 180
 export const REST_ISO = 120

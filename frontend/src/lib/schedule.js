@@ -1,5 +1,5 @@
 
-/** @typedef {import('./types.js').Profile} Profile */
+/** @typedef {import('./types.ts').Profile} Profile */
 
 import { assertClock, isoOf, mondayOf, parseDay, weekKey } from './dates.js'
 import { hasWorkSet } from './set-row.js'
@@ -22,7 +22,7 @@ function requireDayKey(iso) {
 
 /** @param {Profile | null | undefined} S */
 function routineIndex(S) {
-  /** @type {Map<string, import('./types.js').Routine>} */
+  /** @type {Map<string, import('./types.ts').Routine>} */
   const index = new Map()
   for (const r of Array.isArray(S?.routines) ? S.routines : []) {
     if (r && typeof r.id === 'string' && !index.has(r.id)) index.set(r.id, r)
@@ -32,12 +32,12 @@ function routineIndex(S) {
 
 /** @typedef {'routine' | 'rest'} OverrideKind */
 /** @typedef {{ kind: OverrideKind, routineId: string | null, applied: boolean }} OverrideReading */
-/** @typedef {{ routine: import('./types.js').Routine | null, weeklyRoutine: import('./types.js').Routine | null, override: OverrideReading | null }} RoutineReading */
+/** @typedef {{ routine: import('./types.ts').Routine | null, weeklyRoutine: import('./types.ts').Routine | null, override: OverrideReading | null }} RoutineReading */
 
 /**
  * @param {Profile | null | undefined} S
  * @param {string} iso
- * @param {Map<string, import('./types.js').Routine>} index
+ * @param {Map<string, import('./types.ts').Routine>} index
  * @returns {OverrideReading | null}
  */
 function overrideOf(S, iso, index) {
@@ -63,7 +63,7 @@ function routineIdOf(override, weekdayId) {
 /**
  * @param {Profile | null | undefined} S
  * @param {string} iso
- * @param {Map<string, import('./types.js').Routine>} index
+ * @param {Map<string, import('./types.ts').Routine>} index
  * @returns {RoutineReading}
  */
 function resolveSchedule(S, iso, index) {
@@ -89,15 +89,15 @@ export function routineReading(S, iso) {
 }
 
 /** @typedef {'trained' | 'rescheduled' | 'planned' | 'none'} DayStatus */
-/** @typedef {{ iso: string, status: DayStatus, workouts: import('./types.js').Workout[], routine: import('./types.js').Routine | null, overridden: boolean }} DayReading */
+/** @typedef {{ iso: string, status: DayStatus, workouts: import('./types.ts').Workout[], routine: import('./types.ts').Routine | null, overridden: boolean }} DayReading */
 /** @typedef {{ from: string, to: string, days: DayReading[], planned: number, trained: number }} RangeReading */
 
-/** @param {import('./types.js').Workout} w */
+/** @param {import('./types.ts').Workout} w */
 const isTrainedWorkout = w => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
 
 /** @param {Profile | null | undefined} S */
 function workoutsByDate(S) {
-  /** @type {Map<string, import('./types.js').Workout[]>} */
+  /** @type {Map<string, import('./types.ts').Workout[]>} */
   const byDate = new Map()
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     if (!w || !isDayKey(w.date)) continue
@@ -122,8 +122,8 @@ function statusOf(trained, schedule) {
 /**
  * @param {Profile | null | undefined} S
  * @param {string} iso
- * @param {Map<string, import('./types.js').Routine>} index
- * @param {Map<string, import('./types.js').Workout[]>} byDate
+ * @param {Map<string, import('./types.ts').Routine>} index
+ * @param {Map<string, import('./types.ts').Workout[]>} byDate
  * @returns {DayReading}
  */
 function dayAt(S, iso, index, byDate) {

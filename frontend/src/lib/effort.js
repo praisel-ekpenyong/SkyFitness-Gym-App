@@ -2,11 +2,11 @@ import { weekKey, mondayOf, workoutTimestamp, assertClock, DAY_MS, parseDay } fr
 import { doneWorkSets } from './set-row.js'
 import { EFFORT } from './effort-scales.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').EffortScale} EffortScale */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').EffortScale} EffortScale */
 
 
 /**

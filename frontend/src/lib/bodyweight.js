@@ -1,11 +1,11 @@
 
-import { normalizeWeight, round1, sanitizeUnit } from './units.js'
+import { normalizeWeight, round1, sanitizeUnit } from './units.ts'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').WeighIn} WeighIn */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').WeighIn} WeighIn */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Unit} Unit */
 
 /**
  * @param {WeighIn} a

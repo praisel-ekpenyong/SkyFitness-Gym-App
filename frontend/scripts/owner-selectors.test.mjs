@@ -12,10 +12,10 @@ async function messages(code, file) {
 }
 
 const cases = [
-  ['LB_TO_KG identifier', 'const k = x * LB_TO_KG\n', 'lib/units.js'],
-  ['the 2.2046 literal', 'const k = x * 2.2046\n', 'lib/units.js'],
-  ['the 0.4535 literal', 'const k = x * 0.4535\n', 'lib/units.js'],
-  ['inline one-decimal rounding', 'const r = Math.round(x * 10) / 10\n', 'lib/units.js'],
+  ['LB_TO_KG identifier', 'const k = x * LB_TO_KG\n', 'lib/units.ts'],
+  ['the 2.2046 literal', 'const k = x * 2.2046\n', 'lib/units.ts'],
+  ['the 0.4535 literal', 'const k = x * 0.4535\n', 'lib/units.ts'],
+  ['inline one-decimal rounding', 'const r = Math.round(x * 10) / 10\n', 'lib/units.ts'],
   ['Monday-first weekday', 'const d = (new Date().getDay() + 6) % 7\n', 'lib/dates.js'],
 ]
 

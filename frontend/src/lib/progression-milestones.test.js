@@ -4,7 +4,7 @@ import {
   workoutProgressionItems
 } from './progression.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
-import { sanitizeUnit } from './units.js'
+import { sanitizeUnit } from './units.ts'
 
 /**
  * @param {any} entry

@@ -8,7 +8,7 @@ import BodyMap from './BodyMap.jsx'
 import { Button } from './ui.jsx'
 
 /** @param {{
-  workout: import('../lib/types.js').Workout | import('../lib/types.js').ActiveWorkout | null | undefined,
+  workout: import('../lib/types.ts').Workout | import('../lib/types.ts').ActiveWorkout | null | undefined,
   body?: string,
   compact?: boolean,
 }} props */

@@ -1,8 +1,8 @@
 import { hasWork, isEntryIndex } from './session-progress.js'
 import { doneWorkSets } from './set-row.js'
 
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').Target} Target */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').Target} Target */
 
 /**
  * @param {Entry} entry

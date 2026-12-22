@@ -1,7 +1,7 @@
 import { DEF } from './profile/def.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Reminder} Reminder */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Reminder} Reminder */
 
 /**
  * @param {Profile} S
