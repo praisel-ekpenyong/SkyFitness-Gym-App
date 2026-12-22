@@ -61,6 +61,7 @@ h4.sec, .sec {
 .item .tt { font-size: var(--fs-body); font-weight: 600; line-height: 1.25 }
 .item .ss { color: var(--label-2); font-size: var(--fs-meta); margin-top: 2px; line-height: 1.32 }
 .item .grow { flex: 1; min-width: 0 }
+button.item > .lrow-i + .grow > span { display: block }
 .item.pad { padding-left: 14px }
 .chev { color: var(--label-3); flex: none; font-size: var(--fs-small); --icon-stroke: 2 }
 .item > .icn:not(.chev) { font-size: var(--fs-lead) }
