@@ -136,9 +136,6 @@
     "typescript/no-unsafe-return": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/lib/profile/backup.ts": {
-    "typescript/no-unsafe-return": 3
-  },
   "src/lib/profile/keys.ts": {
     "typescript/no-unsafe-type-assertion": 5
   },

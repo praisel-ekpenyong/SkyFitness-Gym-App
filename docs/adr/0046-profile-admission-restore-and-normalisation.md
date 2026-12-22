@@ -18,3 +18,11 @@ Every stored or restored payload becomes a Profile through `admit`. The row rule
 ## Consequences
 
 - `lib/profile/restore-keys.test.js` checks the restored key list against an independent literal list. Deriving the expectation from the defaults would let a field that should not be restored change both sides together.
+
+## Amendment 2026-12-22: a Plan file import uses the same row rules
+
+Issue #589. A Plan file was only partly checked, so a junk Week schedule or a nameless custom exercise reached the Profile.
+
+- `admitRows` (`lib/profile/normalize.ts`) is `admit` plus the row predicates. `normalizeState` and `parsePlan` both call it, so a Restore and a Plan import cannot disagree. `parsePlan` passes only the file's `routines`, `customEx` and `week`; the Profile defaults it gets back are not read.
+- The rules now also remove a field of the wrong type from a row that is kept (names, numbers, flags and the like; `null` stays), and keep only the Week schedule days `0` to `6`. This applies at boot and Restore too. Sky writes none of the removed shapes, and a removed field is not counted as a skipped row.
+- A Plan import counts the rows it lost, plus the exercise rows naming an exercise the importer does not have, and the preview shows that number.

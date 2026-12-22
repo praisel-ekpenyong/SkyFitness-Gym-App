@@ -89,8 +89,8 @@ function PlanImport({ bundle, close }) {
       {bundle.dropped > 0 && (
         <div className="warn-note">
           {t(bundle.dropped === 1
-            ? '{0} item in the file couldn’t be read or isn’t in your library, and was left out.'
-            : '{0} items in the file couldn’t be read or aren’t in your library, and were left out.', bundle.dropped)}
+            ? '{0} item in the file couldn’t be used and was left out.'
+            : '{0} items in the file couldn’t be used and were left out.', bundle.dropped)}
         </div>
       )}
       {bundle.scheduledDays > 0 && (

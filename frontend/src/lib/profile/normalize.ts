@@ -30,22 +30,25 @@ const isGoodRoutine = (r: unknown): r is Routine => isRecord(r) && nonEmptyStrin
 const isWeekday = (day: string): boolean => /^[0-6]$/.test(day)
 
 const isText = (value: unknown): boolean => typeof value === 'string'
-const isAmount = (value: unknown): boolean => typeof value === 'number' || typeof value === 'string'
+const isFlag = (value: unknown): boolean => typeof value === 'boolean'
+const isAmount = (value: unknown): boolean => (typeof value === 'number' || typeof value === 'string') && Number.isFinite(Number(value))
 
-type FieldRules = Record<string, (value: unknown) => boolean>
+type FieldRules<T> = Partial<Record<keyof T, (value: unknown) => boolean>>
 
-const ROUTINE_FIELDS: FieldRules = { name: isText, icon: isText, prog: isText }
-const TARGET_FIELDS: FieldRules = {
-  name: isText, group: isText, prog: isText,
-  ...Object.fromEntries(['sets', 'reps', 'repsMin', 'repsMax', 'weight', 'sec', 'min', 'speed', 'inc', 'rest'].map(key => [key, isAmount])),
+const ROUTINE_FIELDS: FieldRules<Routine> = { name: isText, icon: isText, prog: isText }
+const TARGET_FIELDS: FieldRules<Target> = {
+  name: isText, group: isText, prog: isText, mode: isText, notes: isText, side: isFlag, bodyweight: isFlag,
+  sets: isAmount, reps: isAmount, repsMin: isAmount, repsMax: isAmount, weight: isAmount,
+  sec: isAmount, min: isAmount, speed: isAmount, inc: isAmount, rest: isAmount,
 }
-const CUSTOM_EXERCISE_FIELDS: FieldRules = {
+const CUSTOM_EXERCISE_FIELDS: FieldRules<CustomExercise> = {
   bodyPart: isText, tg: isText, desc: isText, eq: isText,
   sm: value => isText(value) || (Array.isArray(value) && value.every(isText)),
 }
 
-function cleanFields<T extends object>(row: T, rules: FieldRules): T {
-  const bad = Object.entries(row).filter(([key, value]) => value != null && Object.hasOwn(rules, key) && !rules[key](value))
+function cleanFields<T extends object>(row: T, rules: FieldRules<T>): T {
+  const checks = new Map<string, (value: unknown) => boolean>(Object.entries(rules))
+  const bad = Object.entries(row).filter(([key, value]) => value != null && checks.get(key)?.(value) === false)
   if (!bad.length) return row
   const out = { ...row }
   for (const [key, value] of bad) {
