@@ -311,8 +311,8 @@ new and must be clean. Exception: none.
 
 The first work after the checker is JSDoc `@typedef`s for `Profile`, `Workout`,
 `Entry`, `SetRow` and the Routine exercise (`Target`). They are in
-`frontend/src/lib/types.ts`, and app code imports them by name (253 `@typedef`
-lines in 60 non-test files, counted 2026-11-25). No `@param {Object}` is left in
+`frontend/src/lib/types.ts`, now as TypeScript, and app code imports them by name
+(253 `@typedef` lines in 60 non-test files, counted 2026-11-25). No `@param {Object}` is left in
 non-test code: a parameter names its type. After that, rename files to `.ts`
 starting with `lib/`. Tests join last.
 
