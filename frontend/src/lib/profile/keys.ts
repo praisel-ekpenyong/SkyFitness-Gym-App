@@ -67,11 +67,11 @@ export function toInMemoryProfile(S: unknown): unknown {
   return mapField(out, 'customEx', toInMemoryExercises)
 }
 
-export function toInMemoryRoutines<T>(rows: T): T {
+function toInMemoryRoutines<T>(rows: T): T {
   return mapRows(rows, forwardRoutine) as T
 }
 
-export function toInMemoryExercises<T>(rows: T): T {
+function toInMemoryExercises<T>(rows: T): T {
   return mapRows(rows, forwardExercise) as T
 }
 

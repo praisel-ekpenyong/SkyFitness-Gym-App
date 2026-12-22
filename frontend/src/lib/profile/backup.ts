@@ -25,7 +25,7 @@ export interface PreparedBackup {
 
 const countRows = (rows: unknown): number => (Array.isArray(rows) ? rows.length : 0)
 
-function rowCounts(S: unknown): Record<string, number> {
+export function rowCounts(S: unknown): Record<string, number> {
   const profile = (isRecord(S) ? S : {}) as Record<string, unknown>
   const workouts = Array.isArray(profile.workouts) ? profile.workouts : []
   const routines = Array.isArray(profile.routines) ? profile.routines : []
@@ -47,6 +47,12 @@ function rowCounts(S: unknown): Record<string, number> {
   }
 }
 
+export function droppedRows(before: Record<string, number>, after: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.entries(before)
+    .map(([collection, count]): [string, number] => [collection, count - after[collection]])
+    .filter(([, dropped]) => dropped > 0))
+}
+
 function restoreProjection(raw: Record<string, unknown>): Record<string, unknown> {
   const projected: Record<string, unknown> = {}
   for (const key of RESTORE_TOP_KEYS) {
@@ -64,14 +70,8 @@ export function prepareBackup(raw: unknown, now: number): PreparedBackup {
   const before = rowCounts(projected)
   const profile = normalizeState(projected, now)
   const after = rowCounts(profile)
-  const droppedByCollection: DroppedByCollection = {}
-  let skipped = 0
-  for (const [collection, count] of Object.entries(before)) {
-    const dropped = count - after[collection]
-    if (dropped <= 0) continue
-    (droppedByCollection as Record<string, number>)[collection] = dropped
-    skipped += dropped
-  }
+  const droppedByCollection: DroppedByCollection = droppedRows(before, after)
+  const skipped = Object.values(droppedByCollection).reduce((total, n) => total + n, 0)
   return { profile, skipped, droppedByCollection }
 }
 
