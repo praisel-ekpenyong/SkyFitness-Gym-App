@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readProspectivePrescription } from './prospective-prescription.ts'
 import { act } from './active-workout.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 /**
  * @param {Array<any>} entries
@@ -21,6 +22,7 @@ const activeOf = (entries, overrides = {}) => ({
 
 /** @param {Record<string, any>} [overrides] */
 const profileOf = (overrides = {}) => ({
+  schemaVersion: SCHEMA_VERSION,
   unit: 'kg',
   workouts: [],
   routines: [{ id: 'r-1', name: 'Push', prog: 'linear', ex: [] }],
@@ -199,7 +201,7 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
     expect(items).toHaveLength(1)
     expect(items[0].text).toBe('135 lb → 140 lb (+5 lb)')
 
-    const workout = finishActive({ ...S, active: { ...logged, end: undefined } })
+    const workout = finishActive({ ...S, workouts: [], active: { ...logged, end: undefined } })
     expect(workout.entries[0].plan).toEqual({ kind: 'up', weight: 140 })
   })
 
