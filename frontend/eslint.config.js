@@ -148,10 +148,14 @@ const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS 
 const UI_TEST_CLASS_MESSAGE = 'Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.'
 const DOM_QUERY = 'CallExpression[callee.property.name=/^(querySelector(All)?|closest|matches)$/]'
 const CLASS_OR_ID = '/^(?:[^\\[]|\\[[^\\]]*\\])*?(?:[.#][\\w-]|\\[(?:class|id)\\b)/'
+const PLACEHOLDER_CLASS_OR_ID = '/^(?:[^\\[]|\\[[^\\]]*\\])*?[.#]$/'
+const OPEN_ATTRIBUTE = '/\\[[^\\]]*$/'
+const TEMPLATE_QUERY = `${DOM_QUERY} > TemplateLiteral.arguments:first-child`
 const noCssQueryInUiTests = [
   { selector: `${DOM_QUERY}[arguments.0.value=${CLASS_OR_ID}]`, message: UI_TEST_QUERY_MESSAGE },
+  { selector: `${TEMPLATE_QUERY} > TemplateElement[value.raw=${CLASS_OR_ID}]`, message: UI_TEST_QUERY_MESSAGE },
   {
-    selector: `${DOM_QUERY} > TemplateLiteral.arguments:first-child > TemplateElement[value.raw=${CLASS_OR_ID}]`,
+    selector: `${TEMPLATE_QUERY}:not(:has(> TemplateElement[value.raw=${OPEN_ATTRIBUTE}])) > TemplateElement[value.raw=${PLACEHOLDER_CLASS_OR_ID}]:not([value.raw=${CLASS_OR_ID}])`,
     message: UI_TEST_QUERY_MESSAGE,
   },
   { selector: "CallExpression[callee.property.name='getAttribute'][arguments.0.value='class']", message: UI_TEST_CLASS_MESSAGE },
