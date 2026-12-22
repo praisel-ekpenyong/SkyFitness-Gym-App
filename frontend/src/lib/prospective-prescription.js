@@ -2,7 +2,7 @@ import { evaluateSetMilestone, judgeNextPrescription, workoutProgressionItems } 
 import { readWorkout } from './progression-stream.js'
 import { defaultConfig } from './target-config.js'
 import { sanitizeUnit } from './units.ts'
-import { catalogueOfProfile } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.ts'
 
 /** @typedef {import('./types.ts').Entry} Entry */
 /** @typedef {import('./types.ts').Workout} Workout */

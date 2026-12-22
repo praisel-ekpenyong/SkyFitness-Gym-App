@@ -3,8 +3,8 @@ import { prepareBackup, normalizeState } from './index.js'
 
 const NOW = Date.UTC(2026, 0, 5)
 const admit = raw => normalizeState(raw, NOW)
-import { EXDB } from '../exercises.js'
-import { catalogueOf } from '../catalogue.js'
+import { EXDB } from '../exercises.ts'
+import { catalogueOf } from '../catalogue.ts'
 
 const BUILT_IN = EXDB[0].id
 const OTHER = EXDB[1].id

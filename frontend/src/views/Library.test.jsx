@@ -7,7 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import { fireEvent, within } from '@testing-library/react'
-import { EXDB } from '../lib/exercises.js'
+import { EXDB } from '../lib/exercises.ts'
 import { chipIn, chipNamesIn, search, tileNamed, tilesIn } from '../test/library-queries.js'
 
 const FILTER_CHIP_LABELS = [

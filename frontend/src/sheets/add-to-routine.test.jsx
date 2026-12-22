@@ -7,7 +7,7 @@ import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOf } from '../lib/catalogue.ts'
 import { setNav } from '../platform/nav.js'
 import { addToRoutineSheet } from './add-to-routine.jsx'
 

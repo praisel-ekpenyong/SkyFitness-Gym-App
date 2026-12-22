@@ -1,26 +1,14 @@
-import { hasWork, isEntryIndex } from './session-progress.js'
+import { hasWork, isEntryIndex } from './session-progress.ts'
 import { doneWorkSets } from './set-row.ts'
 
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').Target} Target */
+import type { Entry, Target } from './types.ts'
 
-/**
- * @param {Entry} entry
- * @param {number} [previous=0]
- * @returns {{ isNew: boolean, highWater: number }}
- */
-export function setProgressHighWater(entry, previous = 0) {
+export function setProgressHighWater(entry: Entry, previous: number = 0): { isNew: boolean; highWater: number } {
   const done = doneWorkSets(entry).length
   return { isNew: done > previous, highWater: Math.max(previous, done) }
 }
 
-/**
- * @param {Entry[]} entries
- * @param {number[]} group
- * @param {number} fromIdx
- * @returns {{ groupDone: boolean, roundDone: boolean, nextIdx: number | null } | null}
- */
-export function supersetFlowStep(entries, group, fromIdx) {
+export function supersetFlowStep(entries: Entry[], group: number[], fromIdx: number): { groupDone: boolean; roundDone: boolean; nextIdx: number | null } | null {
   if (!Array.isArray(entries) || !Array.isArray(group) || group.length <= 1) return null
   const pos = group.indexOf(fromIdx)
   if (pos < 0) return null
@@ -34,20 +22,14 @@ export function supersetFlowStep(entries, group, fromIdx) {
   return { groupDone: false, roundDone, nextIdx }
 }
 
-/** @param {Array<Entry | Target> | null | undefined} ex */
-export function cleanupSg(ex) {
+export function cleanupSg(ex: Array<Entry | Target> | null | undefined) {
   if (!Array.isArray(ex)) return
   ex.forEach((e, i) => {
     if (e.group && !(ex[i - 1]?.group === e.group || ex[i + 1]?.group === e.group)) delete e.group
   })
 }
 
-/**
- * @param {Array<Entry | Target>} items
- * @param {number} idx
- * @returns {number[]}
- */
-function contiguousSgGroup(items, idx) {
+function contiguousSgGroup(items: Array<Entry | Target>, idx: number): number[] {
   const sg = items[idx]?.group
   if (!sg) return [idx]
   let first = idx
@@ -57,13 +39,7 @@ function contiguousSgGroup(items, idx) {
   return Array.from({ length: last - first + 1 }, (_, i) => first + i)
 }
 
-/**
- * @param {Array<Entry | Target>} items
- * @param {number} first
- * @param {number} second
- * @returns {string}
- */
-function freshSg(items, first, second) {
+function freshSg(items: Array<Entry | Target>, first: number, second: number): string {
   const base = `sg-${Math.min(first, second)}-${Math.max(first, second)}`
   let sg = base
   let n = 2
@@ -71,31 +47,12 @@ function freshSg(items, first, second) {
   return sg
 }
 
-/**
- * @param {Array<Entry | Target> | null | undefined} items
- * @param {unknown} first
- * @param {unknown} second
- * @returns {boolean}
- */
-export const canPair = (items, first, second) =>
+export const canPair = (items: Array<Entry | Target> | null | undefined, first: unknown, second: unknown): boolean =>
   isEntryIndex(items, first) && isEntryIndex(items, second) && typeof first === 'number' && typeof second === 'number' && Math.abs(first - second) === 1
 
-/**
- * @param {Array<Entry | Target> | null | undefined} items
- * @param {unknown} idx
- * @returns {boolean}
- */
-const canUnpair = (items, idx) => isEntryIndex(items, idx)
+const canUnpair = (items: Array<Entry | Target> | null | undefined, idx: unknown): boolean => isEntryIndex(items, idx)
 
-/**
- * @template {Entry | Target} T
- * @param {T[]} items
- * @param {number} first
- * @param {number} second
- * @param {string} [groupId]
- * @returns {T[]}
- */
-export function pairAdjacent(items, first, second, groupId) {
+export function pairAdjacent<T extends Entry | Target>(items: T[], first: number, second: number, groupId?: string): T[] {
   if (!Array.isArray(items)) throw new TypeError('Superset entries must be an array')
   if (!canPair(items, first, second)) throw new RangeError('Superset entries must be two adjacent Entries')
 
@@ -108,13 +65,7 @@ export function pairAdjacent(items, first, second, groupId) {
   return next
 }
 
-/**
- * @template {Entry | Target} T
- * @param {T[]} items
- * @param {number} idx
- * @returns {T[]}
- */
-export function unpairSuperset(items, idx) {
+export function unpairSuperset<T extends Entry | Target>(items: T[], idx: number): T[] {
   if (!Array.isArray(items)) throw new TypeError('Superset entries must be an array')
   if (!canUnpair(items, idx)) throw new RangeError('Superset entry index is invalid')
   const next = items.map(e => ({ ...e }))
@@ -125,14 +76,9 @@ export function unpairSuperset(items, idx) {
   return next
 }
 
-/**
- * @param {Array<Entry | Target> | null | undefined} items
- * @returns {number[][]}
- */
-export function supersetGroups(items) {
+export function supersetGroups(items: Array<Entry | Target> | null | undefined): number[][] {
   if (!Array.isArray(items)) return []
-  /** @type {number[][]} */
-  const groups = []
+  const groups: number[][] = []
   items.forEach((e, i) => {
     const prev = items[i - 1]
     if (i > 0 && e.group && prev && prev.group && e.group === prev.group) groups[groups.length - 1].push(i)

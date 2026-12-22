@@ -15,7 +15,7 @@ import { primaryMuscleOf, secondaryMusclesOf, matchesMuscleFilter } from './lib/
 import { loadOfWorkouts, levelsOf, rankOf } from './lib/muscle-load.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './lib/plan-share.js'
 import { act as actOn } from './lib/active-workout.js'
-import { catalogueOf } from './lib/catalogue.js'
+import { catalogueOf } from './lib/catalogue.ts'
 
 const builtIns = catalogueOf([])
 const liveEx = id => catalogueOf(useStore.getState().S.customEx).get(id)

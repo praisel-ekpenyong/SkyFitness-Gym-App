@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { tonnage } from './training-log.js'
+import { tonnage } from './training-log.ts'
 import { isWarmupRow } from './set-row.ts'
-import { EXDB } from './exercises.js'
+import { EXDB } from './exercises.ts'
 import { activeWorkoutView, activeEntriesView, act, pinOf } from './active-workout.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))

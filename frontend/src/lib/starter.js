@@ -1,4 +1,4 @@
-import { assignWeekday } from './schedule.js'
+import { assignWeekday } from './schedule.ts'
 import { actRoutine } from './routines.js'
 
 /** @typedef {import('./types.ts').Profile} Profile */

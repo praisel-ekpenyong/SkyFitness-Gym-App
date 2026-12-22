@@ -1,4 +1,4 @@
-import { catalogueOfProfile } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.ts'
 import {
   plannedMode, isBodyweight, isPerformed, workSets, doneWorkSets, hasWorkSet,
 } from './set-row.ts'
@@ -16,7 +16,7 @@ import { t } from './i18n.ts'
 /** @typedef {import('./types.ts').LoggingMode} LoggingMode */
 /** @typedef {import('./types.ts').Prescription} Prescription */
 /** @typedef {import('./types.ts').PrescriptionRecord} PrescriptionRecord */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 
 export const MIN_TIME_SEC = 5
 

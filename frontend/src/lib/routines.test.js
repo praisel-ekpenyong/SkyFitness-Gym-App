@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { actRoutine, routineView } from './routines.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOf } from './catalogue.ts'
 import { act } from './active-workout.js'
 import { DEFAULT_GLYPH } from './glyphs.ts'
 import { t } from './i18n.ts'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { prefillOf, previousWorkoutOf, readWorkout, replacementOf, streamOf, targetInStream } from './progression-stream.js'
-import { catalogueOf } from './catalogue.js'
-import { EXDB } from './exercises.js'
+import { catalogueOf } from './catalogue.ts'
+import { EXDB } from './exercises.ts'
 
 const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bodyPart)).id
 const OTHER = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight' && e.id !== LIFT).id

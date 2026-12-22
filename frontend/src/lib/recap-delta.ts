@@ -1,16 +1,9 @@
-import { fmtDur, fmtNum, fmtSigned, fmtVol } from './format.js'
+import { fmtDur, fmtNum, fmtSigned, fmtVol } from './format.ts'
 
-/** @typedef {'vol' | 'sets' | 'workouts' | 'durationMs'} DeltaKey */
-/** @typedef {{ deltas?: Record<DeltaKey, number | null>, prev?: Record<DeltaKey, number | null> }} RecapDeltaRec */
+type DeltaKey = 'vol' | 'sets' | 'workouts' | 'durationMs'
+interface RecapDeltaRec { deltas?: Record<DeltaKey, number | null>, prev?: Record<DeltaKey, number | null> }
 
-/**
- * @param {RecapDeltaRec} rec
- * @param {DeltaKey} key
- * @param {string} unit
- * @param {boolean} isCurrent
- * @returns {{ label: string, tone: 'ahead' | 'behind' | 'level' } | null}
- */
-export function recapDelta(rec, key, unit, isCurrent) {
+export function recapDelta(rec: RecapDeltaRec, key: DeltaKey, unit: string, isCurrent: boolean): { label: string; tone: 'ahead' | 'behind' | 'level' } | null {
   if (isCurrent) return null
   const v = rec.deltas?.[key]
   if (v == null) return null

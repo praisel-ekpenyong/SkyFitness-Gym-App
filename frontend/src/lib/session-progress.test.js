@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { isEntryIndex, setsDone, workSetsDone, hasWork, isExerciseDone, sessionProgress } from './session-progress.js'
-import { EXDB } from './exercises.js'
+import { isEntryIndex, setsDone, workSetsDone, hasWork, isExerciseDone, sessionProgress } from './session-progress.ts'
+import { EXDB } from './exercises.ts'
 
 const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && e.eq !== 'body weight').id
 

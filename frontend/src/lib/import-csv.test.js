@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { parseImport, createAppleHealthBodyweightParser, mergeImport, importPreview } from './import-csv.js'
-import { best, e1rmSeries, tonnage } from './training-log.js'
+import { best, e1rmSeries, tonnage } from './training-log.ts'
 import { act } from './active-workout.js'
 import { normalizeState } from './profile/index.js'
 import { normalizeWeight, switchUnit } from './units.ts'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
 const NOW = Date.UTC(2026, 0, 5)

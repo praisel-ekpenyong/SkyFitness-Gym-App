@@ -4,11 +4,11 @@ Status: Accepted, 2026-12-07.
 
 ## Context
 
-The Week's behaviour was spread across the old history module (Week schedule resolution and a week count), the old streak module (the Week streak), `lib/schedule.js` (Day override commands and a day reading), and private counts in `views/Home.jsx` and `lib/stats-selectors.js`. "Trained" had two rules, so two Stats tiles built from one Training log could disagree about the same week.
+The Week's behaviour was spread across the old history module (Week schedule resolution and a week count), the old streak module (the Week streak), `lib/schedule.ts` (Day override commands and a day reading), and private counts in `views/Home.jsx` and `lib/stats-selectors.js`. "Trained" had two rules, so two Stats tiles built from one Training log could disagree about the same week.
 
 ## Decision
 
-`lib/schedule.js` exposes four readings beside its schedule writes:
+`lib/schedule.ts` exposes four readings beside its schedule writes:
 
 - `routineReading(S, iso)` — one date's resolution: the effective Routine, the Week schedule's own answer, and the Day override with whether it applied.
 - `rangeReading(S, from, to)` — a clock-free span: one day reading per date, and the planned and trained counts.
@@ -25,10 +25,10 @@ The day reading is internal to the module. One private predicate decides "traine
 
 ## Consequences
 
-- The streak and history modules are deleted; `deleteWorkout` moves to `lib/profile/workouts.js`.
+- The streak and history modules are deleted; `deleteWorkout` moves to `lib/profile/workouts.ts`.
 - The Home card, the Stats tiles, the Calendar dot and the Week streak share one Trained-day rule, so they cannot disagree.
 - `weekReading` is a composition, not a fifth rule: a change to any reading reaches every surface through it.
-- Callers keep their own spans, presentation and copy; `lib/streak-explain.js` stays the copy for a Week mark.
+- Callers keep their own spans, presentation and copy; `lib/streak-explain.ts` stays the copy for a Week mark.
 
 ## Amendment 2026-12-08 (streak rule).
 

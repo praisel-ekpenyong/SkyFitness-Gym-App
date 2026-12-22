@@ -20,7 +20,7 @@ const processEnv = {
 
 const noModulo60 = {
   selector: "BinaryExpression[operator='%'][right.value=60]",
-  message: 'Format durations and times through lib/format.js or lib/dates.ts, not `% 60`.',
+  message: 'Format durations and times through lib/format.ts or lib/dates.ts, not `% 60`.',
 }
 
 const noCommonJsShim = {
@@ -99,7 +99,7 @@ const LOG_WRITERS = [
   'src/lib/profile/admit.js',
   'src/lib/profile/normalize.js',
   'src/lib/profile/upgrades.ts',
-  'src/lib/profile/workouts.js',
+  'src/lib/profile/workouts.ts',
 ]
 const LOG_WRITE = [
   { selector: "AssignmentExpression[left.type='MemberExpression'][left.property.name='workouts']", message: LOG_WRITER_MESSAGE },
@@ -174,14 +174,14 @@ const restrictedSyntax = [
   { selectors: DIRECT_PROTECTED_WRITE, files: [SRC], exempt: ['src/lib/**', 'src/store/**', ...TESTS] },
   { selectors: LOG_WRITE, files: ['src/lib/**', 'src/store/**'], exempt: [...LOG_WRITERS, ...TESTS] },
   { selectors: LOCKED_SHEET, files: [SRC], exempt: [...LOCKED_SHEETS, ...TESTS] },
-  { selectors: DAY_KEY_SYNTAX, files: [SRC], exempt: ['src/lib/dates.ts', 'src/lib/format.js', ...TESTS] },
+  { selectors: DAY_KEY_SYNTAX, files: [SRC], exempt: ['src/lib/dates.ts', 'src/lib/format.ts', ...TESTS] },
   { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.ts', ...TESTS] },
   { selectors: COPY_SYNTAX, files: [SRC], exempt: TESTS },
   { selectors: GIT_CWD_SYNTAX, files: TESTS },
   { selectors: LB_SYNTAX, exempt: ['src/lib/units.ts', 'src/lib/units.test.js'] },
   { selectors: WEEKDAY_SYNTAX, exempt: ['src/lib/dates.ts', 'src/lib/dates.test.js'] },
-  { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.{js,ts}'], exempt: ['src/lib/format.js', 'src/lib/dates.ts', ...TESTS] },
-  { selectors: [noModulo60], files: [SRC], exempt: ['src/lib/format.js', 'src/lib/dates.ts'] },
+  { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.{js,ts}'], exempt: ['src/lib/format.ts', 'src/lib/dates.ts', ...TESTS] },
+  { selectors: [noModulo60], files: [SRC], exempt: ['src/lib/format.ts', 'src/lib/dates.ts'] },
   { selectors: [noKgFallback], files: [SRC], exempt: ['src/lib/units.ts'] },
   { selectors: [importMetaEnv], files: [SRC], exempt: ['src/lib/env.ts', ...TESTS, 'src/store/useStore.js', 'src/components/Modals.jsx'] },
   { selectors: [importMetaEnvExcept('MODE')], files: ['src/store/useStore.js'] },

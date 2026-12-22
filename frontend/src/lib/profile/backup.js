@@ -1,4 +1,4 @@
-import { RESTORE_TOP_KEYS } from './restore-keys.js'
+import { RESTORE_TOP_KEYS } from './restore-keys.ts'
 import { isNewerProfile } from './upgrades.ts'
 import { isRecord } from './plain.ts'
 import { normalizeState } from './normalize.js'

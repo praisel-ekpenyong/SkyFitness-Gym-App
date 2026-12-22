@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sortWorkouts } from './index.js'
-import { deleteWorkout } from './workouts.js'
+import { deleteWorkout } from './workouts.ts'
 
 describe('the one Workout order', () => {
   it('sorts by date, then start, then original position', () => {

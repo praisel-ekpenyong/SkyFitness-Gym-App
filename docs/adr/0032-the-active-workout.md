@@ -6,7 +6,7 @@ Status: Accepted, 2026-11-19. Supersedes 0006 and 0023. Amended 2026-12-07 with 
 
 `lib/active-workout.js` is the Active workout's interface. It exports `act` to change the Active workout, and `activeWorkoutView` and `activeEntriesView` (added in the 2026-12-07 amendment below) to read it.
 
-The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.js`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetGroups` stay public in `lib/supersetFlow.js`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.js` (ADR 0014).
+The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.js`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetGroups` stay public in `lib/supersetFlow.ts`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.js` (ADR 0014).
 
 ### `act(S, command)`
 
@@ -82,7 +82,7 @@ The code wins; these are the facts on `main`.
 
 ## Amendment 2026-12-07: `activeEntriesView(S)`
 
-`views/Workout.jsx` previously imported `lib/prospective-prescription.js`, `lib/training-log.js`, `lib/set-row.ts`, `lib/effort.js`, `lib/catalogue.js` and `lib/units.ts` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.js` as `activeEntriesView(S)` keeps the Workout view behind one seam.
+`views/Workout.jsx` previously imported `lib/prospective-prescription.js`, `lib/training-log.ts`, `lib/set-row.ts`, `lib/effort.ts`, `lib/catalogue.ts` and `lib/units.ts` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.js` as `activeEntriesView(S)` keeps the Workout view behind one seam.
 
 - `activeEntriesView(S)` takes the Profile `S` (returning `[]` when `S.active` has no Entries) and returns one slice per Entry in `S.active.entries` order: `{ entry, ex, mode, columns, last, best, reading, milestone, unit }`.
 - It runs `readProspectivePrescription(S.active, S)` once for the whole Active workout (ADR 0037), resolves `ex` via `catalogueOfProfile(S)` and `columns` via `columnsFor(entry, catalogue, { unit, effort })`, reads `last` (`lastExerciseWorkout(S, entry.id)`) and `best` (`0` for cardio, otherwise `best(S, entry.id)`), and binds `milestone(setIdx)` to `prospective.milestone(entryIdx, setIdx)`.

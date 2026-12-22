@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BODYPARTS, EXIDX } from './exercises.js'
+import { BODYPARTS, EXIDX } from './exercises.ts'
 import { FILTER_MUSCLES, bodypartForMuscle, matchesMuscleFilter, primaryMuscleOf, secondaryMusclesOf } from './muscles.js'
 
 const builtins = Object.values(EXIDX)

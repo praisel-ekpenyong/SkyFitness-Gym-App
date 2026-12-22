@@ -1,4 +1,4 @@
-import { DEF } from './def.js'
+import { DEF } from './def.ts'
 
 const NOT_RESTORED = new Set(['active'])
 

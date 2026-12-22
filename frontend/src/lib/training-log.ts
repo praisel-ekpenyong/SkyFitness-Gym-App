@@ -3,47 +3,25 @@ import { resolveSetWeight, normalizeWeight, entryUnit, round1, setIn, targetIn, 
 import { estimate1RM } from './onerm.ts'
 import { workoutTimestamp, compareWorkouts } from './dates.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').SetRow} SetRow */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./types.ts').Unit} Unit */
-/** @typedef {import('./types.ts').LoggingMode} LoggingMode */
+import type { Profile, Workout, ActiveWorkout, Entry, SetRow, Target, Unit, LoggingMode } from './types.ts'
 
-/**
- * @typedef {{ workout: Workout, sets: SetRow[], target: Target | Partial<Target> | null, unit: Unit | null }} RawWorkoutSlot
- * @typedef {{ any: RawWorkoutSlot | null, latest: Workout | null }} ExWorkoutSlots
- * @typedef {{ date: string, sets: SetRow[], target: Partial<Target> | null }} PublicWorkout
- * @typedef {{ load: number, loadSet: SetRow | null, est: number, estSet: { set: SetRow, weight: number } | null }} ExWorkoutSummary
- * @typedef {{ pos: number, date: string, start: number, load: number, est: number }} TimelinePoint
- * @typedef {{ load: number, est: number, seen: boolean }} RunningBest
- * @typedef {{ id: string, kind: 'load' | 'e1rm', set: SetRow | null, weight: number, r: number, est: number, prev: number }} WorkoutRecord
- */
+interface RawWorkoutSlot { workout: Workout, sets: SetRow[], target: Target | Partial<Target> | null, unit: Unit | null }
+interface ExWorkoutSlots { any: RawWorkoutSlot | null, latest: Workout | null }
+interface PublicWorkout { date: string, sets: SetRow[], target: Partial<Target> | null }
+interface ExWorkoutSummary { load: number, loadSet: SetRow | null, est: number, estSet: { set: SetRow, weight: number } | null }
+interface TimelinePoint { pos: number, date: string, start: number, load: number, est: number }
+interface RunningBest { load: number, est: number, seen: boolean }
+interface WorkoutRecord { id: string, kind: 'load' | 'e1rm', set: SetRow | null, weight: number, r: number, est: number, prev: number }
 
-/** @type {WeakMap<Workout[], Map<Unit, Map<string, number>>>} */
-const indexes = new WeakMap()
+const indexes: WeakMap<Workout[], Map<Unit, Map<string, number>>> = new WeakMap()
 
-/**
- * @param {Entry} entry
- * @param {Workout | ActiveWorkout} workout
- * @param {Unit} unit
- * @returns {number | null}
- */
-const legacyTop = (entry, workout, unit) => {
+const legacyTop = (entry: Entry, workout: Workout | ActiveWorkout, unit: Unit): number | null => {
   const raw = Number(entry?.topW)
   if (!Number.isFinite(raw)) return null
   return normalizeWeight(raw, entryUnit(entry, workout, unit), unit)
 }
 
-/**
- * @param {Entry} entry
- * @param {Workout | ActiveWorkout} workout
- * @param {Unit} unit
- * @returns {number}
- */
-function bestOfEntry(entry, workout, unit) {
+function bestOfEntry(entry: Entry, workout: Workout | ActiveWorkout, unit: Unit): number {
   const sets = Array.isArray(entry?.sets) ? entry.sets : []
   let top = 0
   for (const set of sets) {
@@ -57,12 +35,7 @@ function bestOfEntry(entry, workout, unit) {
   return top
 }
 
-/**
- * @param {Workout[]} workouts
- * @param {Unit} unit
- * @returns {Map<string, number>}
- */
-function indexFor(workouts, unit) {
+function indexFor(workouts: Workout[], unit: Unit): Map<string, number> {
   let byUnit = indexes.get(workouts)
   if (!byUnit) indexes.set(workouts, byUnit = new Map())
   let index = byUnit.get(unit)
@@ -79,36 +52,17 @@ function indexFor(workouts, unit) {
   return index
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @returns {Workout[] | null}
- */
-const logOf = S => (Array.isArray(S?.workouts) ? S.workouts : null)
+const logOf = (S: Profile | null | undefined): Workout[] | null => (Array.isArray(S?.workouts) ? S.workouts : null)
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string | null | undefined} exId
- * @returns {number}
- */
-export function best(S, exId) {
+export function best(S: Profile | null | undefined, exId: string | null | undefined): number {
   const workouts = logOf(S)
   if (!workouts || !exId) return 0
   return round1(indexFor(workouts, profileUnit(S)).get(exId) || 0)
 }
 
-/**
- * @param {number} value
- * @returns {number}
- */
-const roundedOrZero = value => (Number.isFinite(value) && value > 0 ? round1(value) : 0)
+const roundedOrZero = (value: number): number => (Number.isFinite(value) && value > 0 ? round1(value) : 0)
 
-/**
- * @param {Entry} entry
- * @param {LoggingMode} mode
- * @param {'sec' | 'speed'} field
- * @returns {number}
- */
-const peakOf = (entry, mode, field) => {
+const peakOf = (entry: Entry, mode: LoggingMode, field: 'sec' | 'speed'): number => {
   let top = 0
   for (const set of metricRowsForEntry(entry, mode)) {
     const n = Number(set?.[field]) || 0
@@ -117,22 +71,12 @@ const peakOf = (entry, mode, field) => {
   return roundedOrZero(top)
 }
 
-/**
- * @param {Entry} entry
- * @returns {boolean}
- */
-const isPlainRepsEntry = entry => {
+const isPlainRepsEntry = (entry: Entry): boolean => {
   if (Array.isArray(entry?.sets) && entry.sets.some(isWarmupRow)) return false
   return loggedMode(entry) === 'reps'
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {Workout | ActiveWorkout} workout
- * @param {Entry} entry
- * @returns {number}
- */
-export function metric(S, workout, entry) {
+export function metric(S: Profile | null | undefined, workout: Workout | ActiveWorkout, entry: Entry): number {
   const mode = loggedMode(entry, { metric: true })
   if (mode === 'time') return peakOf(entry, 'time', 'sec')
   if (mode === 'cardio') return peakOf(entry, 'cardio', 'speed')
@@ -149,39 +93,19 @@ export function metric(S, workout, entry) {
   return roundedOrZero(top)
 }
 
-/** @type {WeakMap<Workout[], Map<string, ExWorkoutSlots>>} */
-const workoutIndexes = new WeakMap()
+const workoutIndexes: WeakMap<Workout[], Map<string, ExWorkoutSlots>> = new WeakMap()
 
-/**
- * @param {SetRow | null | undefined} set
- * @returns {boolean}
- */
-const isPerformedWork = set => !!set?.done && !isWarmupRow(set)
+const isPerformedWork = (set: SetRow | null | undefined): boolean => !!set?.done && !isWarmupRow(set)
 
-/**
- * @param {Workout | null | undefined} workout
- * @returns {number}
- */
-const startOf = workout => {
+const startOf = (workout: Workout | null | undefined): number => {
   const t = workoutTimestamp(workout)
   return Number.isFinite(t) ? t : 0
 }
 
-/**
- * @param {Workout} a
- * @param {Workout | null | undefined} b
- * @returns {boolean}
- */
-const isLater = (a, b) => !b || compareWorkouts(a, b) >= 0
+const isLater = (a: Workout, b: Workout | null | undefined): boolean => !b || compareWorkouts(a, b) >= 0
 
-/**
- * @param {Workout} workout
- * @param {Entry[]} entries
- * @returns {RawWorkoutSlot | null}
- */
-function slotOf(workout, entries) {
-  /** @type {RawWorkoutSlot | null} */
-  let slot = null
+function slotOf(workout: Workout, entries: Entry[]): RawWorkoutSlot | null {
+  let slot: RawWorkoutSlot | null = null
   for (const entry of entries) {
     const sets = Array.isArray(entry?.sets) ? entry.sets.filter(isPerformedWork) : []
     if (!sets.length) continue
@@ -191,25 +115,15 @@ function slotOf(workout, entries) {
   return slot
 }
 
-/**
- * @param {RawWorkoutSlot | null | undefined} current
- * @param {RawWorkoutSlot} slot
- * @returns {RawWorkoutSlot}
- */
-const keepLater = (current, slot) => (isLater(slot.workout, current?.workout) ? slot : (current ?? slot))
+const keepLater = (current: RawWorkoutSlot | null | undefined, slot: RawWorkoutSlot): RawWorkoutSlot => (isLater(slot.workout, current?.workout) ? slot : (current ?? slot))
 
-/**
- * @param {Workout[]} workouts
- * @returns {Map<string, ExWorkoutSlots>}
- */
-function workoutIndexFor(workouts) {
+function workoutIndexFor(workouts: Workout[]): Map<string, ExWorkoutSlots> {
   let index = workoutIndexes.get(workouts)
   if (!index) {
     index = new Map()
     workoutIndexes.set(workouts, index)
     for (const workout of workouts) {
-      /** @type {Map<string, Entry[]>} */
-      const byEx = new Map()
+      const byEx: Map<string, Entry[]> = new Map()
       for (const entry of workout?.entries || []) {
         if (!entry) continue
         const cur = byEx.get(entry.id)
@@ -229,12 +143,7 @@ function workoutIndexFor(workouts) {
   return index
 }
 
-/**
- * @param {RawWorkoutSlot | null | undefined} slot
- * @param {Unit} unit
- * @returns {PublicWorkout | null}
- */
-function publicWorkout(slot, unit) {
+function publicWorkout(slot: RawWorkoutSlot | null | undefined, unit: Unit): PublicWorkout | null {
   if (!slot) return null
   const from = slot.unit ?? unit
   const read = slot.sets.map(set => setIn(set, from, unit))
@@ -242,23 +151,13 @@ function publicWorkout(slot, unit) {
   return { date: slot.workout.date, sets, target: targetIn(slot.target, from, unit) }
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string | null | undefined} exId
- * @returns {PublicWorkout | null}
- */
-export function lastExerciseWorkout(S, exId) {
+export function lastExerciseWorkout(S: Profile | null | undefined, exId: string | null | undefined): PublicWorkout | null {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
   return publicWorkout(workoutIndexFor(workouts).get(exId)?.any, profileUnit(S))
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string | null | undefined} exId
- * @returns {number | null}
- */
-export function latestWorkSetAt(S, exId) {
+export function latestWorkSetAt(S: Profile | null | undefined, exId: string | null | undefined): number | null {
   const workouts = logOf(S)
   if (!workouts || !exId) return null
   const workout = workoutIndexFor(workouts).get(exId)?.latest
@@ -267,33 +166,20 @@ export function latestWorkSetAt(S, exId) {
   return Number.isFinite(ts) ? ts : null
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string | null | undefined} routineId
- * @returns {Workout | null}
- */
-export function lastWorkoutInRoutine(S, routineId) {
+export function lastWorkoutInRoutine(S: Profile | null | undefined, routineId: string | null | undefined): Workout | null {
   const workouts = logOf(S)
   if (!workouts || !routineId) return null
-  /** @type {Workout | null} */
-  let latest = null
+  let latest: Workout | null = null
   for (const workout of workouts) {
     if (workout?.routineId === routineId && isLater(workout, latest)) latest = workout
   }
   return latest
 }
 
-/** @type {WeakMap<Workout[], Map<Unit, { byEx: Map<string, { list: TimelinePoint[], before: RunningBest[] }>, ids: Map<string, number> }>>} */
-const timelines = new WeakMap()
-/** @type {WeakMap<Workout[], Map<Unit, Array<Map<string, ExWorkoutSummary>>>>} */
-const summaries = new WeakMap()
+const timelines: WeakMap<Workout[], Map<Unit,{ byEx: Map<string,{ list: TimelinePoint[]; before: RunningBest[] }>; ids: Map<string, number> }>> = new WeakMap()
+const summaries: WeakMap<Workout[], Map<Unit, Array<Map<string, ExWorkoutSummary>>>> = new WeakMap()
 
-/**
- * @param {Workout[]} workouts
- * @param {Unit} unit
- * @returns {Array<Map<string, ExWorkoutSummary>>}
- */
-function summariesFor(workouts, unit) {
+function summariesFor(workouts: Workout[], unit: Unit): Array<Map<string, ExWorkoutSummary>> {
   let byUnit = summaries.get(workouts)
   if (!byUnit) summaries.set(workouts, byUnit = new Map())
   let list = byUnit.get(unit)
@@ -304,20 +190,13 @@ function summariesFor(workouts, unit) {
   return list
 }
 
-/**
- * @param {Workout} workout
- * @param {Unit} unit
- * @returns {Map<string, ExWorkoutSummary>}
- */
-function summarize(workout, unit) {
-  /** @type {Map<string, ExWorkoutSummary>} */
-  const byEx = new Map()
+function summarize(workout: Workout, unit: Unit): Map<string, ExWorkoutSummary> {
+  const byEx: Map<string, ExWorkoutSummary> = new Map()
   for (const entry of workout?.entries || []) {
     if (!entry?.id) continue
     const cur = byEx.get(entry.id) || { load: 0, loadSet: null, est: 0, estSet: null }
     let setTop = 0
-    /** @type {SetRow | null} */
-    let topSet = null
+    let topSet: SetRow | null = null
     for (const set of doneWorkSets(entry)) {
       const w = resolveSetWeight(set, entry, workout, unit)
       if (w > setTop) { setTop = w; topSet = set }
@@ -331,27 +210,16 @@ function summarize(workout, unit) {
   return byEx
 }
 
-/**
- * @param {{ pos: number, date: string, start: number }} a
- * @param {{ pos: number, date: string, start: number }} b
- * @returns {number}
- */
-const cmpPoint = (a, b) => compareWorkouts(a, b) || a.pos - b.pos
+const cmpPoint = (a: { pos: number; date: string; start: number }, b: { pos: number; date: string; start: number }): number => compareWorkouts(a, b) || a.pos - b.pos
 
-/**
- * @param {Workout[]} workouts
- * @param {Unit} unit
- */
-function timelineFor(workouts, unit) {
+function timelineFor(workouts: Workout[], unit: Unit) {
   let byUnit = timelines.get(workouts)
   if (!byUnit) timelines.set(workouts, byUnit = new Map())
   let line = byUnit.get(unit)
   if (!line) {
     const sums = summariesFor(workouts, unit)
-    /** @type {Map<string, TimelinePoint[]>} */
-    const points = new Map()
-    /** @type {Map<string, number>} */
-    const ids = new Map()
+    const points: Map<string, TimelinePoint[]> = new Map()
+    const ids: Map<string, number> = new Map()
     workouts.forEach((workout, pos) => {
       if (workout?.id != null && !ids.has(workout.id)) ids.set(workout.id, pos)
       for (const [id, top] of sums[pos]) {
@@ -360,8 +228,7 @@ function timelineFor(workouts, unit) {
         list.push({ pos, date: String(workout?.date || ''), start: startOf(workout), load: top.load, est: top.est })
       }
     })
-    /** @type {Map<string, { list: TimelinePoint[], before: RunningBest[] }>} */
-    const byEx = new Map()
+    const byEx: Map<string,{ list: TimelinePoint[]; before: RunningBest[] }> = new Map()
     for (const [id, list] of points) {
       list.sort(cmpPoint)
       let load = 0
@@ -381,12 +248,7 @@ function timelineFor(workouts, unit) {
   return line
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {Workout | null | undefined} workout
- * @returns {WorkoutRecord[]}
- */
-function records(S, workout) {
+function records(S: Profile | null | undefined, workout: Workout | null | undefined): WorkoutRecord[] {
   const workouts = logOf(S)
   if (!workouts || !workout) return []
   const unit = profileUnit(S)
@@ -394,8 +256,7 @@ function records(S, workout) {
   const found = workouts.indexOf(workout)
   const at = found >= 0 ? found : ids.get(workout.id) ?? Infinity
   const target = { date: String(workout.date || ''), start: startOf(workout), pos: at }
-  /** @type {WorkoutRecord[]} */
-  const out = []
+  const out: WorkoutRecord[] = []
   for (const [id, now] of summarize(workout, unit)) {
     const line = byEx.get(id)
     if (!line) continue
@@ -419,17 +280,11 @@ function records(S, workout) {
   return out
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string | null | undefined} exId
- * @returns {Array<{workout: Workout, t: number, date: string, y: number, weight: number, r: number}>}
- */
-export function e1rmByWorkout(S, exId) {
+export function e1rmByWorkout(S: Profile | null | undefined, exId: string | null | undefined): Array<{ workout: Workout; t: number; date: string; y: number; weight: number; r: number }> {
   const workouts = logOf(S)
   if (!workouts || !exId) return []
   const sums = summariesFor(workouts, profileUnit(S))
-  /** @type {Array<{workout: Workout, t: number, date: string, y: number, weight: number, r: number}>} */
-  const points = []
+  const points: Array<{ workout: Workout; t: number; date: string; y: number; weight: number; r: number }> = []
   workouts.forEach((workout, i) => {
     const top = sums[i].get(exId)
     if (!top?.est || !top.estSet) return
@@ -445,23 +300,12 @@ export function e1rmByWorkout(S, exId) {
   return points
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string | null | undefined} exId
- * @returns {Array<{t: number, date: string, y: number, weight: number, r: number}>}
- */
-export function e1rmSeries(S, exId) {
+export function e1rmSeries(S: Profile | null | undefined, exId: string | null | undefined): Array<{ t: number; date: string; y: number; weight: number; r: number }> {
   return e1rmByWorkout(S, exId).map(({ workout, ...point }) => point)
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string | null | undefined} exId
- * @returns {{ est: number, weight: number, r: number, date: string, t: number } | null}
- */
-export function best1RM(S, exId) {
-  /** @type {{ est: number, weight: number, r: number, date: string, t: number } | null} */
-  let standing = null
+export function best1RM(S: Profile | null | undefined, exId: string | null | undefined): { est: number; weight: number; r: number; date: string; t: number } | null {
+  let standing: { est: number; weight: number; r: number; date: string; t: number } | null = null
   for (const point of e1rmSeries(S, exId)) {
     if (!standing || point.y > standing.est) {
       standing = { est: point.y, weight: point.weight, r: point.r, date: point.date, t: point.t }
@@ -470,37 +314,16 @@ export function best1RM(S, exId) {
   return standing
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {Workout | null | undefined} workout
- * @returns {WorkoutRecord[]}
- */
-export const loadRecords = (S, workout) => records(S, workout).filter(r => r.kind === 'load')
+export const loadRecords = (S: Profile | null | undefined, workout: Workout | null | undefined): WorkoutRecord[] => records(S, workout).filter(r => r.kind === 'load')
 
-/**
- * @param {Profile | null | undefined} S
- * @param {Workout | null | undefined} workout
- * @returns {Array<{ id: string, est: number, weight: number, r: number, prev: number }>}
- */
-export const e1rmRecords = (S, workout) =>
+export const e1rmRecords = (S: Profile | null | undefined, workout: Workout | null | undefined): Array<{ id: string; est: number; weight: number; r: number; prev: number }> =>
   records(S, workout).filter(r => r.kind === 'e1rm').map(({ id, est, weight: w, r, prev }) => ({ id, est, weight: w, r, prev }))
 
-/**
- * @param {Workout} workout
- * @param {string} id
- * @param {SetRow} set
- * @returns {Entry | undefined}
- */
-function workoutEntryOf(workout, id, set) {
+function workoutEntryOf(workout: Workout, id: string, set: SetRow): Entry | undefined {
   return (workout.entries || []).find(e => e?.id === id && e.sets?.includes(set))
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {Workout | ActiveWorkout | null | undefined} workout
- * @returns {number}
- */
-export function tonnage(S, workout) {
+export function tonnage(S: Profile | null | undefined, workout: Workout | ActiveWorkout | null | undefined): number {
   const unit = profileUnit(S)
   let total = 0
   for (const entry of workout?.entries || []) {

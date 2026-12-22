@@ -10,7 +10,7 @@ import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStor
 import { isRecord } from '../lib/profile/plain.ts'
 import { act } from '../lib/active-workout.js'
 import { actRoutine } from '../lib/routines.js'
-import { setReminder } from '../lib/reminder-days.js'
+import { setReminder } from '../lib/reminder-days.ts'
 import { runEffects } from './effects.js'
 
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */

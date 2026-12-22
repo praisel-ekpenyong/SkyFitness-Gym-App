@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, createStore, appStorage } from './useStore.js'
 import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, freshProfile, normalizeState, prepareBackup, toStoredProfile } from '../lib/profile/index.js'
-import { catalogueOfProfile } from '../lib/catalogue.js'
+import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { useUI } from './useUI.js'
 import { todayISO } from '../lib/dates.ts'
 
@@ -118,7 +118,7 @@ describe('Restore skips bad Entries', () => {
 describe('Restore of an old backup carrying exWeights and stamped prs', () => {
   it('loads, shows the same Best and Records as a backup without them, drops exWeights and keeps prs unchanged in storage', async () => {
     const { restoreFromBackup } = await import('./restore.js')
-    const { best, loadRecords } = await import('../lib/training-log.js')
+    const { best, loadRecords } = await import('../lib/training-log.ts')
     const wk = (id, d, w, extra = {}) => ({ id, date: d, start: 1, end: 2, name: 'Push', entries: [{ id: '0025', sets: [{ weight: w, r: 5, done: true }] }], ...extra })
     const legacyCache = { '0025': { weight: 999, date: '2026-01-01', unit: 'kg' }, gone: { weight: 5 } }
     const clean = { ...cloneDef(), unit: 'kg', workouts: [wk('w1', '2026-01-01', 100), wk('w2', '2026-01-08', 110)] }
