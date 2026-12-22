@@ -147,7 +147,7 @@ const noActiveInternalImports = {
 const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.'
 const UI_TEST_CLASS_MESSAGE = 'Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.'
 const DOM_QUERY = 'CallExpression[callee.property.name=/^(querySelector(All)?|closest|matches)$/]'
-const CLASS_OR_ID = '/^(?:[^\\[]|\\[[^\\]]*\\])*?(?:[.#][\\w-]|\\[(?:class|id)\\b)/'
+const CLASS_OR_ID = '/^(?:[^\\[]|\\[[^\\]]*\\])*?(?:[.#](?:[\\w-]|$)|\\[(?:class|id)\\b)/'
 const noCssQueryInUiTests = [
   { selector: `${DOM_QUERY}[arguments.0.value=${CLASS_OR_ID}]`, message: UI_TEST_QUERY_MESSAGE },
   {
