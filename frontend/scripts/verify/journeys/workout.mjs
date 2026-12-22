@@ -45,6 +45,16 @@ export default async ({ page, go, step, check, state, expect }) => {
     await expect(third).toHaveAttribute('aria-expanded', 'true')
   })
 
+  await step('tap-on-folded-field-focuses-it-only', async () => {
+    const field = page.getByRole('textbox', { name: 'Set 4 Reps' })
+    await field.evaluate((/** @type {Element} */ el) => el.scrollIntoView({ block: 'center' }))
+    const box = await field.boundingBox()
+    if (!box) throw new Error('set 4 is not on screen')
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(field).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Set 4 of 4' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
   await step('finish', () => page.getByRole('banner').getByRole('button', { name: 'Finish' }).click())
   await step('confirm-finish-early', async () => {
     await expect(page.getByRole('alertdialog', { name: 'Finish early?' })).toBeVisible()

@@ -48,6 +48,7 @@ describe('test guardrail selectors', { timeout: 30000 }, () => {
       ['a class in a template string', "container.querySelector(`.row-${i}`)\n"],
       ['a class after a placeholder', "container.querySelector(`${tag}.thumb`)\n"],
       ['a placeholder class on a tag', "container.querySelector(`li.${kind}`)\n"],
+      ['a placeholder id on a tag', "container.querySelector(`li#${id}`)\n"],
       ['closest by class', "button.closest('.extools')\n"],
       ['matches by class', "button.matches('.done')\n"],
       ['the class attribute', "expect(button.getAttribute('class')).toContain('done')\n"],
