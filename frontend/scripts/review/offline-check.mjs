@@ -1,11 +1,10 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { createRequire } from 'node:module'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { FRONTEND, buildSeed, config, freezeClock, parseArgs, seedStorage } from './lib.mjs'
+import { FRONTEND, buildSeed, chromium, config, findBrowser, freezeClock, parseArgs, seedStorage } from './lib.mjs'
 
-const { chromium } = createRequire(join(FRONTEND, 'package.json'))('playwright')
 const { flags } = parseArgs()
+const executablePath = findBrowser(flags)
 const cfg = config({ port: 4399, ...flags })
 const base = `http://127.0.0.1:${cfg.port}/`
 const profile = join(FRONTEND, '.tmp', 'offline-check', 'profile')
@@ -21,7 +20,7 @@ const server = spawn(process.execPath, [join(FRONTEND, 'scripts/review/serve.mjs
 await new Promise(r => setTimeout(r, 800))
 
 rmSync(profile, { recursive: true, force: true })
-const launch = () => chromium.launchPersistentContext(profile, { headless: true, viewport: { width: 390, height: 844 }, timezoneId: 'UTC' })
+const launch = () => chromium.launchPersistentContext(profile, { executablePath, headless: true, viewport: { width: 390, height: 844 }, timezoneId: 'UTC' })
 
 const pageErrors = []
 const track = page => page.on('pageerror', e => pageErrors.push(e.message))
