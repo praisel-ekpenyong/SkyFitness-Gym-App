@@ -1,29 +1,29 @@
 {
-  "unit": "kg",
+  "unit": "lb",
   "restSec": 120,
   "sound": false,
-  "keepAwake": true,
+  "keepAwake": false,
   "theme": "light",
   "accent": "teal",
   "body": "female",
-  "targetW": 78,
+  "targetW": 172,
   "bodyweight": [
     {
       "d": "2026-10-01",
-      "w": 80.4,
+      "w": 177.2,
       "t": 1790836200000
     },
     {
       "d": "2026-10-08",
-      "w": 176.5,
+      "w": 80.1,
       "t": 1791441300000,
-      "unit": "lb"
+      "unit": "kg"
     },
     {
       "d": "2026-10-15",
-      "w": 79.8,
+      "w": 175.9,
       "t": 1792045200000,
-      "unit": "kg"
+      "unit": "lb"
     }
   ],
   "routines": [
@@ -37,8 +37,8 @@
           "id": "0025",
           "sets": 3,
           "reps": 8,
-          "weight": 60,
-          "inc": 2.5,
+          "weight": 135,
+          "inc": 5,
           "prog": "double",
           "repsMin": 6,
           "rest": 150,
@@ -48,7 +48,7 @@
           "id": "cx7landmine",
           "sets": 2,
           "reps": 12,
-          "weight": 25,
+          "weight": 55,
           "side": true,
           "sg": "sg-0025-cx7landmine",
           "notes": "Bar in the corner"
@@ -64,7 +64,7 @@
           "id": "0043",
           "sets": 3,
           "reps": 5,
-          "weight": 85
+          "weight": 185
         }
       ]
     }
@@ -90,7 +90,6 @@
       "entries": [
         {
           "id": "0025",
-          "sg": "sg-0025-cx7landmine",
           "topW": 60,
           "target": {
             "id": "0025",
@@ -111,32 +110,31 @@
           "sets": [
             {
               "w": 40,
-              "reps": 10,
+              "r": 10,
               "done": true,
               "warmup": true
             },
             {
               "w": 60,
-              "reps": 8,
               "done": true,
-              "rir": 2
+              "rir": 2,
+              "reps": 8
             },
             {
               "w": 60,
-              "reps": 7,
+              "r": 7,
               "done": true,
               "rir": 0
             },
             {
               "w": 60,
-              "reps": 6,
+              "r": 6,
               "done": false
             }
           ]
         },
         {
           "id": "cx7landmine",
-          "sg": "sg-0025-cx7landmine",
           "target": {
             "id": "cx7landmine",
             "sets": 2,
@@ -158,12 +156,12 @@
           "sets": [
             {
               "w": 25,
-              "reps": 12,
+              "r": 12,
               "done": true
             },
             {
               "w": 27.5,
-              "reps": 10,
+              "r": 10,
               "done": true
             }
           ]
@@ -191,17 +189,19 @@
           "sets": [
             {
               "w": 135,
-              "reps": 5,
-              "done": true
+              "r": 5,
+              "done": true,
+              "warmup": true,
+              "phase": "warmup"
             },
             {
               "w": 185,
-              "reps": 5,
+              "r": 5,
               "done": true
             },
             {
               "w": 187.5,
-              "reps": 4,
+              "r": 4,
               "done": true
             }
           ]
@@ -229,7 +229,7 @@
           "sets": [
             {
               "w": 10,
-              "seconds": 60,
+              "sec": 60,
               "done": true
             },
             {

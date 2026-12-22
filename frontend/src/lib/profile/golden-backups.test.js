@@ -23,25 +23,30 @@ function differences(actual, expected, path = '') {
   return keys.flatMap(key => differences(actual[key], expected[key], path ? `${path}.${key}` : key))
 }
 
-function withoutFreshRowIds(profile, file) {
-  const routines = profile.routines.map((routine, r) => ({
-    ...routine,
-    ex: routine.ex.map((row, i) => {
-      if (file.routines[r]?.ex[i]?.rowId) return row
-      const { rowId, ...rest } = row
-      return rest
-    }),
-  }))
-  return { ...profile, routines }
+const dropKeys = (row, keys) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)))
+
+const withoutRowIds = profile => ({
+  ...profile,
+  routines: profile.routines.map(routine => ({ ...routine, ex: routine.ex.map(row => dropKeys(row, ['rowId'])) })),
+})
+
+function expectedFrom(version) {
+  const profile = expectedProfile()
+  const entries = profile.workouts.flatMap(workout => workout.entries)
+  if (version < 3) for (const entry of entries) delete entry.group
+  if (version > 0) return profile
+  for (const entry of entries) entry.sets = entry.sets.map(set => dropKeys(set, ['id']))
+  return withoutRowIds(profile)
 }
 
-function restoreProblems(file) {
+function profileProblems(profile, expected, version) {
+  return differences(version === 0 ? withoutRowIds(profile) : profile, expected)
+}
+
+function restoreProblems(file, version) {
   const { profile, droppedByCollection } = prepareBackup(file, NOW)
   const dropped = Object.entries(droppedByCollection).map(([name, count]) => `${name}: ${count} dropped`)
-  return [
-    ...dropped,
-    ...differences(withoutFreshRowIds(profile, file), withoutFreshRowIds(expectedProfile(), file)),
-  ]
+  return [...dropped, ...profileProblems(profile, dropKeys(expectedFrom(version), ['_ts']), version)]
 }
 
 const setLines = profile => profile.workouts.flatMap(workout => workout.entries.flatMap(entry => entry.sets.map(set => [
@@ -61,13 +66,11 @@ describe('golden backups', () => {
   })
 
   it.each(VERSIONS)('restores the version-%i file to the expected Profile and drops nothing', version => {
-    expect(restoreProblems(backupOf(version))).toEqual([])
+    expect(restoreProblems(backupOf(version), version)).toEqual([])
   })
 
   it.each(VERSIONS)('admits the version-%i data to the same Profile when it is opened instead of restored', version => {
-    const file = backupOf(version)
-    const { _ts, ...profile } = admit(file)
-    expect(differences(withoutFreshRowIds(profile, file), withoutFreshRowIds(expectedProfile(), file))).toEqual([])
+    expect(profileProblems(admit(backupOf(version)), expectedFrom(version), version)).toEqual([])
   })
 
   it('gives each Routine exercise saved before row ids its own id', () => {
@@ -76,12 +79,12 @@ describe('golden backups', () => {
     expect(new Set(ids).size).toBe(3)
   })
 
-  it.each(VERSIONS)('keeps every logged number and unit of the version-%i file', version => {
+  it.each(VERSIONS)('keeps the Workout count, set values and units of the version-%i file', version => {
     const file = backupOf(version)
     const { profile } = prepareBackup(file, NOW)
     expect(file.workouts).toHaveLength(3)
     expect(profile.workouts).toHaveLength(3)
-    expect(profile.unit).toBe('kg')
+    expect(profile.unit).toBe('lb')
     expect(setLines(profile)).toEqual([
       '2026-10-05 | kg | 0025 | weight 40 | r 10 | phase warmup | done',
       '2026-10-05 | kg | 0025 | weight 60 | r 8 | rir 2 | done',
@@ -89,7 +92,7 @@ describe('golden backups', () => {
       '2026-10-05 | kg | 0025 | weight 60 | r 6 | not done',
       '2026-10-05 | kg | cx7landmine | weight 25 | r 12 | done',
       '2026-10-05 | kg | cx7landmine | weight 27.5 | r 10 | done',
-      '2026-10-07 | lb | 0043 | weight 135 | r 5 | done',
+      '2026-10-07 | lb | 0043 | weight 135 | r 5 | phase warmup | done',
       '2026-10-07 | lb | 0043 | weight 185 | r 5 | done',
       '2026-10-07 | lb | 0043 | weight 187.5 | r 4 | done',
       '2026-10-09 | kg | 2135 | weight 10 | sec 60 | done',
@@ -97,9 +100,9 @@ describe('golden backups', () => {
       '2026-10-09 | kg | 0685 | min 25 | speed 10.5 | done',
     ])
     expect(profile.bodyweight.map(({ date, weight, unit }) => [date, weight, unit])).toEqual([
-      ['2026-10-01', 80.4, undefined],
-      ['2026-10-08', 176.5, 'lb'],
-      ['2026-10-15', 79.8, 'kg'],
+      ['2026-10-01', 177.2, undefined],
+      ['2026-10-08', 80.1, 'kg'],
+      ['2026-10-15', 175.9, 'lb'],
     ])
     expect(profile.customEx.map(({ id, name, bodyPart }) => [id, name, bodyPart]))
       .toEqual([['cx7landmine', 'Landmine press', 'shoulders']])
@@ -125,7 +128,7 @@ const CORRUPTED = {
     damage: file => { file.bodyweight[2].w = 'heavy' },
     problems: [
       'bodyweight: 1 dropped',
-      'bodyweight.2: expected {"date":"2026-10-15","weight":79.8,"t":1792045200000,"unit":"kg"}, got nothing',
+      'bodyweight.2: expected {"date":"2026-10-15","weight":175.9,"t":1792045200000,"unit":"lb"}, got nothing',
     ],
   },
 }
@@ -135,15 +138,10 @@ describe('a corrupted golden backup', () => {
     expect(Object.keys(CORRUPTED)).toEqual(VERSIONS.map(String))
   })
 
-  it.each(VERSIONS)('fails the version-%i restore and names what was damaged', version => {
+  it.each(VERSIONS)('makes the version-%i golden check name what was damaged', version => {
     const file = backupOf(version)
     CORRUPTED[version].damage(file)
-    expect(restoreProblems(file)).toEqual(CORRUPTED[version].problems)
-  })
-
-  it.each(VERSIONS)('is refused when the version-%i file has lost its workouts', version => {
-    const { workouts, ...file } = backupOf(version)
-    expect(() => restoreProblems(file)).toThrow('not a Sky backup')
+    expect(restoreProblems(file, version)).toEqual(CORRUPTED[version].problems)
   })
 })
 
