@@ -5,6 +5,7 @@ import { act } from './active-workout.ts'
 import { DEFAULT_GLYPH } from './glyphs.ts'
 import { t } from './i18n.ts'
 import { defaultConfig } from './target-config.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 const customLift = { id: 'c-custom', name: 'Custom lift', custom: true }
 
@@ -561,7 +562,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
 
     it('keeps an exercise added to the Routine after the finish, alongside the session change', () => {
       const P = {
-        unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+        schemaVersion: SCHEMA_VERSION, unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
         routines: [{ id: 'r-push', name: 'Push Day', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' }] }],
       }
       act(P, { type: 'begin', routineId: 'r-push', bw: 80 })
@@ -581,7 +582,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
 
     it('applies an in-session removal at Done while keeping an exercise added after the finish', () => {
       const P = {
-        unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+        schemaVersion: SCHEMA_VERSION, unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
         routines: [{ id: 'r-push', name: 'Push Day', ex: [
           { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' },
           { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
@@ -602,7 +603,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
 
     it('applies an in-session replacement at Done, drops the old row and keeps a post-finish addition', () => {
       const P = {
-        unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+        schemaVersion: SCHEMA_VERSION, unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
         routines: [{ id: 'r-push', name: 'Push Day', ex: [
           { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' },
           { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
@@ -623,7 +624,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
 
     it('keeps a skipped exercise that was never removed, alongside a post-finish addition', () => {
       const P = {
-        unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+        schemaVersion: SCHEMA_VERSION, unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
         routines: [{ id: 'r-push', name: 'Push Day', ex: [
           { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' },
           { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
@@ -821,7 +822,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
 describe('editing a Routine during an Active workout', () => {
   it('leaves the Active workout as it was', () => {
     const S = {
-      unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+      schemaVersion: SCHEMA_VERSION, unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
       routines: [{
         id: 'r-push', name: 'Push Day', ex: [
           { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', group: 's1', notes: 'Bench cue' },

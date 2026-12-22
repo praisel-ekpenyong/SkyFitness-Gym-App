@@ -5,8 +5,8 @@ import { ACCENT_KEYS } from './lib/format.ts'
 import { todayISO } from './lib/dates.ts'
 import { catalogueOfProfile } from './lib/catalogue.ts'
 import { t } from './lib/i18n.ts'
-import { setNav } from './platform/nav.js'
-import { useWakeLock } from './platform/wakelock.js'
+import { setNav } from './platform/nav.ts'
+import { useWakeLock } from './platform/wakelock.ts'
 import { startFlow } from './sheets/session.jsx'
 import Icon from './components/Icon.jsx'
 import { Button } from './components/ui.jsx'
@@ -36,7 +36,7 @@ function applyPrefs(theme, accent) {
   if (meta) meta.content = de.dataset.theme === 'light' ? '#f3f3f0' : '#0a0a09'
 }
 
-const warmExerciseArt = () => import('./platform/media-warm.js')
+const warmExerciseArt = () => import('./platform/media-warm.ts')
   .then(m => {
     const { S } = useStore.getState()
     return m.warmArt(m.exercisesToWarm(S, todayISO()), catalogueOfProfile(S))

@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react'
-import { nav } from '../platform/nav.js'
+import { nav } from '../platform/nav.ts'
 import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'

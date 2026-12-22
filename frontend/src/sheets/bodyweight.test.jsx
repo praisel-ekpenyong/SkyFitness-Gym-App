@@ -7,7 +7,7 @@ import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
-import { setNav } from '../platform/nav.js'
+import { setNav } from '../platform/nav.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { weighInSheet, goalSheet } from './bodyweight.jsx'
 

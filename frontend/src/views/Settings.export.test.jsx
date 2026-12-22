@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const saveJsonFile = vi.fn(async (_name, _json) => 'downloaded')
 const readTextFile = vi.fn()
-vi.mock('../platform/json-file.js', () => ({ saveJsonFile, readTextFile }))
+vi.mock('../platform/json-file.ts', () => ({ saveJsonFile, readTextFile }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('../platform/wakelock.js', () => ({ wakeLockSupported: () => true }))
+vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => true }))
 
 const { default: Settings } = await import('./Settings.jsx')
 const { useStore } = await import('../store/useStore.js')

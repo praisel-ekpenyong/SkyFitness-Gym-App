@@ -1,4 +1,4 @@
-import { createStorage } from '../platform/storage.js'
+import { createStorage } from '../platform/storage.ts'
 
 export const LOCAL_KEY = 'gym_state_v1'
 

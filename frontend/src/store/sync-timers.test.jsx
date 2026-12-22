@@ -5,8 +5,8 @@ import { LOCAL_KEY } from '../test/fake-storage.js'
 import { useUI } from './useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 
-vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
-vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
+vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
 const active = id => ({ id, date: '2026-01-01', start: 1, routineId: null, entries: [{ id: 'bench', sets: [] }] })

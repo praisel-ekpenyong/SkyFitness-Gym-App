@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { maybeRestNotification, requestRestNotificationPermission } from './rest-notifications.js'
+import { maybeRestNotification, requestRestNotificationPermission } from './rest-notifications.ts'
 
 function setHidden(hidden) {
   Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })

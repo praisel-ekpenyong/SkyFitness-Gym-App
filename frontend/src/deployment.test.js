@@ -1,6 +1,9 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { freshProfile } from './lib/profile/index.ts'
+import { planPrintHTML } from './platform/plan-print-document.js'
 
 const publicDir = resolve(import.meta.dirname, '..', 'public')
 
@@ -57,6 +60,12 @@ describe('Cloudflare Pages deployment configuration', () => {
       expect(sources, name).not.toContain("'unsafe-eval'")
       for (const source of sources.filter(s => s.startsWith('http'))) expect(source, name).toBe('https://cdn.jsdelivr.net')
     }
+  })
+
+  it('lets the printed plan keep its stylesheet, and allows no other inline style', () => {
+    const [, stylesheet] = planPrintHTML(freshProfile()).match(/<style>([\s\S]*?)<\/style>/)
+    const hash = createHash('sha256').update(stylesheet).digest('base64')
+    expect(policy()['style-src']).toEqual(["'self'", `'sha256-${hash}'`])
   })
 
   it('is deployed to Cloudflare Pages only', () => {
