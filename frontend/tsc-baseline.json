@@ -18,7 +18,7 @@
   "scripts/review/colour.mjs": 12,
   "scripts/review/lib.mjs": 24,
   "scripts/review/offline-check.mjs": 13,
-  "scripts/review/offline.mjs": 11,
+  "scripts/review/offline.mjs": 9,
   "scripts/review/open.mjs": 5,
   "scripts/review/port.mjs": 1,
   "scripts/review/seed.mjs": 2,
