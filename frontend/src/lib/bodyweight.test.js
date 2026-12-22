@@ -11,7 +11,7 @@ import {
   sessionBodyweight,
   weighIns,
   weighInsPreview,
-} from './bodyweight.js'
+} from './bodyweight.ts'
 
 
 describe('recordWeighIn (sheet write rule: upsert)', () => {

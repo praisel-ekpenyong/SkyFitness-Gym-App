@@ -1,6 +1,6 @@
 import { isExerciseDone, liveActive } from './session-progress.js'
 import { ownRest } from './target-config.js'
-import { plannedMode, isWorkSet, doneWorkSets } from './set-row.js'
+import { plannedMode, isWorkSet, doneWorkSets } from './set-row.ts'
 import { setProgressHighWater, supersetFlowStep } from './supersetFlow.js'
 import { stepOf } from './session-view.js'
 import { catalogueOfProfile } from './catalogue.js'

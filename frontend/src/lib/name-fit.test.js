@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fitName, stackClasses, NAME_LAYOUTS, NAME_MEDIA } from './name-fit.js'
+import { fitName, stackClasses, NAME_LAYOUTS, NAME_MEDIA } from './name-fit.ts'
 
 const css = file => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../styles', file), 'utf8')
 

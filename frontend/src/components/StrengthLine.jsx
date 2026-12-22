@@ -1,4 +1,4 @@
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { fmtVol } from '../lib/format.js'
 import { STRENGTH_REASON } from '../lib/strength-level.js'
 

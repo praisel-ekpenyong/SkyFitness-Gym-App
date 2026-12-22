@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { exCount } from '../lib/format.js'
-import { DAYN } from '../lib/dates.js'
-import { t } from '../lib/i18n.js'
+import { DAYN } from '../lib/dates.ts'
+import { t } from '../lib/i18n.ts'
 import { loadOfRoutine } from '../lib/muscle-load.js'
 import { catalogueOfProfile } from '../lib/catalogue.js'
 import { dayAssignSheet } from '../sheets/schedule.jsx'
@@ -11,7 +11,7 @@ import BodyMap from '../components/BodyMap.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import StarterCard from '../components/StarterCard.jsx'
-import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.js'
+import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.ts'
 
 export default function Plan() {
   const nav = useNavigate()

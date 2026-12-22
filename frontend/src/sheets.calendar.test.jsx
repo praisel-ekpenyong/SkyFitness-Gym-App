@@ -7,7 +7,7 @@ import { Calendar } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
 import { DEF } from './lib/profile/index.js'
 import { useUI } from './store/useUI.js'
-import { MONTHS_LONG } from './lib/dates.js'
+import { MONTHS_LONG } from './lib/dates.ts'
 
 const NOW = new Date(2026, 6, 1, 12)
 const trained = d => ({ id: `w-${d}`, date: d, name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] })

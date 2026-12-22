@@ -1,6 +1,6 @@
-import { isBodyweight } from './set-row.js'
-import { loggedMode } from './set-row.js'
-import { EFFORT } from './effort-scales.js'
+import { isBodyweight } from './set-row.ts'
+import { loggedMode } from './set-row.ts'
+import { EFFORT } from './effort-scales.ts'
 import { fmtNum, fmtSigned, fmtSec } from './format.js'
 
 /** @typedef {import('./types.ts').SetRow} SetRow */

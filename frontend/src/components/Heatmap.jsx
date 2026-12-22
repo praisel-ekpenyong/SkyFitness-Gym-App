@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { fmtVol } from '../lib/format.js'
-import { DAYS_MONDAY_FIRST_SHORT, MONTHS } from '../lib/dates.js'
+import { DAYS_MONDAY_FIRST_SHORT, MONTHS } from '../lib/dates.ts'
 import { dailyActivity, heatGrid, heatLevel, heatThresholds } from '../lib/heatmap.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 export default function Heatmap({ S, onDay }) {
   const wrapRef = useRef(null)

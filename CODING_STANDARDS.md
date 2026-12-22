@@ -114,7 +114,7 @@ in a file oxlint lints (fixture: `check-lint-baseline.test.mjs`). The decisions 
 ## Configuration
 
 Read every environment variable in `validateEnv`
-([`frontend/src/lib/env.js`](./frontend/src/lib/env.js)). Callers use its
+([`frontend/src/lib/env.ts`](./frontend/src/lib/env.ts)). Callers use its
 named exports (`IMG_BASE`, `GIF_BASE`, `BASE_URL`, `MOBILE`, `SEED_PLAN`),
 never `import.meta.env` inside a feature branch. An optional
 variable has its default in `validateEnv`: a missing `VITE_IMG_BASE` is
@@ -127,7 +127,7 @@ build flags that are not configuration, `import.meta.env.MODE` in `useStore.js`
 **Runs:** `frontend/src/lib/env.test.js` pins the defaults. ESLint
 `no-restricted-syntax` selectors on
 `MemberExpression[object.type='MetaProperty'][property.name='env']` and on
-`process.env` fail outside `lib/env.js`, `vite.config.js`, scripts and tests.
+`process.env` fail outside `lib/env.ts`, `vite.config.js`, scripts and tests.
 The two build flags above are the allowlist, each with its reason in the
 config: `useStore.js` may read only `import.meta.env.MODE` and `Modals.jsx` only
 `import.meta.env.DEV`; any other `import.meta.env` read there fails.
@@ -441,7 +441,7 @@ Exception: none.
 
 ### Vocabulary renames keep an alias and an upgrade step
 
-Renaming a muscle slug or a body part (`BODY_PARTS` in `lib/body-parts.js`)
+Renaming a muscle slug or a body part (`BODY_PARTS` in `lib/body-parts.ts`)
 means adding an alias for the old name and a Profile upgrade step that moves
 stored data over, never a bare rename. A bare rename silently drops a lifter's
 edited volume ranges, which are keyed by the old name.

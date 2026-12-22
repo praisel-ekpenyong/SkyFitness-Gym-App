@@ -1,10 +1,10 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exCount } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.js'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
-import { glyphOf } from '../lib/glyphs.js'
+import { glyphOf } from '../lib/glyphs.ts'
 import { exConfigSheet } from './exercise-config.jsx'
 
 function AddToRoutine({ ex, close }) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { timerFraction } from './timer-scale.js'
+import { timerFraction } from './timer-scale.ts'
 
 describe('timerFraction', () => {
   it('is the elapsed share of the timer', () => {

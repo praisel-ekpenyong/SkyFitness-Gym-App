@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { ExerciseDetail, exerciseDetailSheet } from './exercise-detail.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
-import { isoOf } from '../lib/dates.js'
+import { isoOf } from '../lib/dates.ts'
 import { useUI } from '../store/useUI.js'
 import { fireEvent, within } from '@testing-library/react'
 

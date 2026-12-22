@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { barWidth, fmtDur, durPart, fmtNum, fmtVol, fmtSigned, fmtDurParts, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.js'
-import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.js'
+import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
 import { setLabel } from './set-label.js'
 import { EXDB } from './exercises.js'
 import { catalogueOf } from './catalogue.js'

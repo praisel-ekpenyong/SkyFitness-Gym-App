@@ -87,13 +87,8 @@ export const LOWER_BODY_CORRECTIONS = [
   },
 ]
 
-/**
- * @param {Array<{ pattern: string, ids: string[], tg?: string, smAdd?: string[], smRemove?: string[] }>} patterns
- * @returns {Record<string, { tg?: string, smAdd?: string[], smRemove?: string[] }>}
- */
-export function curationsByIdOf(patterns) {
-  /** @type {Record<string, { tg?: string, smAdd?: string[], smRemove?: string[] }>} */
-  const out = {}
+export function curationsByIdOf(patterns: Array<{ pattern: string; ids: string[]; tg?: string; smAdd?: string[]; smRemove?: string[] }>): Record<string, { tg?: string; smAdd?: string[]; smRemove?: string[] }> {
+  const out: Record<string, { tg?: string; smAdd?: string[]; smRemove?: string[] }> = {}
   for (const { ids, pattern, ...curation } of patterns) {
     for (const id of ids) {
       if (out[id]) throw new Error(`catalogue id ${id} is curated twice (${pattern})`)

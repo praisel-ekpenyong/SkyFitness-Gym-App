@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { Button, Segmented, Stepper, Section, Row } from '../components/ui.jsx'
 import { muscleName } from '../lib/muscles.js'
 import {
   STYLE_RANGES, TRAINING_STYLES, RANGED_MUSCLES, RANGE_MAX, trainingStyleOf, volumeRangeOf, validRangeEdit, hasRangeEdits,
   lowPinned, setVolumeRange, clearVolumeRanges, switchTrainingStyle, trainingStyleName,
-} from '../lib/volume-ranges.js'
+} from '../lib/volume-ranges.ts'
 import { confirmSheet } from './confirm.jsx'
 
 /**

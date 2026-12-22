@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { tonnage } from './training-log.js'
-import { isWarmupRow } from './set-row.js'
+import { isWarmupRow } from './set-row.ts'
 import { EXDB } from './exercises.js'
 import { activeWorkoutView, activeEntriesView, act, pinOf } from './active-workout.js'
 

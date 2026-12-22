@@ -5,10 +5,10 @@ Status: Accepted, 2026-11-17. Amends [0012](0012-catalogue-curations-and-hamstri
 ## Decision
 
 - The curation overlay (ADR 0012) can also drop secondary muscles (`smRemove`), spelled as the catalogue spells them. A removed muscle is dropped from `sm` and from `mg`, through `smOf` and `mgOf` in `lib/exercises.js`.
-- Every reviewed curation is a catalogue id list per movement pattern in `lib/catalogue-corrections.js`. Name patterns only proposed the ids; every id was read by hand, and no name matching happens at runtime. An id may be curated once; a second curation throws when the catalogue loads.
+- Every reviewed curation is a catalogue id list per movement pattern in `lib/catalogue-corrections.ts`. Name patterns only proposed the ids; every id was read by hand, and no name matching happens at runtime. An id may be curated once; a second curation throws when the catalogue loads.
 - Combination moves and misfires keep their catalogue tags. The exclusions are listed beside the id lists.
 - Each upper-body and core pattern applies its row in full: the primary, every listed secondary, and removal of every other secondary its ids carry.
-- The overlay never sets a shoulder head as the primary. `PRIMARY_DELT_HEAD_IDS` in `lib/shoulder-heads.js` owns those (ADR 0024); the shoulder patterns carry only secondary changes.
+- The overlay never sets a shoulder head as the primary. `PRIMARY_DELT_HEAD_IDS` in `lib/shoulder-heads.ts` owns those (ADR 0024); the shoulder patterns carry only secondary changes.
 - Two tiers only: the primary counts 1 effective set and each secondary 0.4. One primary per exercise.
 - Catalogue exercises are read live, so every past Workout re-reads through the corrections with no migration. Built-in exercises carry no `muscleSnapshot` for that reason; custom exercises keep the muscles the lifter picked.
 

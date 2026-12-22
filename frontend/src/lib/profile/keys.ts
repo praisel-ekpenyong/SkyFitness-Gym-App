@@ -1,37 +1,20 @@
-import { isRecord } from './plain.js'
+import { isRecord } from './plain.ts'
 
-/**
- * @param {unknown} row
- * @param {string} from
- * @param {string} to
- * @returns {unknown}
- */
-function rename(row, from, to) {
+function rename(row: unknown, from: string, to: string): unknown {
   if (!isRecord(row) || !(from in row)) return row
   const out = { ...row, [to]: row[from] }
   delete out[from]
   return out
 }
 
-/**
- * @param {unknown} row
- * @param {string} key
- * @param {(value: unknown) => unknown} fn
- * @returns {unknown}
- */
-function mapField(row, key, fn) {
+function mapField(row: unknown, key: string, fn: (value: unknown) => unknown): unknown {
   if (!isRecord(row) || !(key in row)) return row
   const value = row[key]
   const next = fn(value)
   return next === value ? row : { ...row, [key]: next }
 }
 
-/**
- * @param {unknown} rows
- * @param {(row: unknown) => unknown} fn
- * @returns {unknown}
- */
-function mapRows(rows, fn) {
+function mapRows(rows: unknown, fn: (row: unknown) => unknown): unknown {
   if (!Array.isArray(rows)) return rows
   let changed = false
   const out = rows.map(row => {
@@ -42,23 +25,19 @@ function mapRows(rows, fn) {
   return changed ? out : rows
 }
 
-/** @param {unknown} ex */
-function forwardExercise(ex) {
+function forwardExercise(ex: unknown) {
   return rename(rename(ex, 'n', 'name'), 'bp', 'bodyPart')
 }
 
-/** @param {unknown} target */
-function forwardTarget(target) {
+function forwardTarget(target: unknown) {
   return rename(rename(target, 'n', 'name'), 'sg', 'group')
 }
 
-/** @param {unknown} set */
-function forwardSet(set) {
+function forwardSet(set: unknown) {
   return rename(set, 'w', 'weight')
 }
 
-/** @param {unknown} entry */
-function forwardEntry(entry) {
+function forwardEntry(entry: unknown) {
   let out = rename(rename(entry, 'n', 'name'), 'sg', 'group')
   out = mapField(out, 'target', forwardTarget)
   out = mapField(out, 'muscleSnapshot', forwardExercise)
@@ -66,27 +45,20 @@ function forwardEntry(entry) {
   return mapField(out, 'sets', sets => mapRows(sets, forwardSet))
 }
 
-/** @param {unknown} workout */
-function forwardWorkout(workout) {
+function forwardWorkout(workout: unknown) {
   const out = rename(workout, 'd', 'date')
   return mapField(out, 'entries', entries => mapRows(entries, forwardEntry))
 }
 
-/** @param {unknown} weighIn */
-function forwardWeighIn(weighIn) {
+function forwardWeighIn(weighIn: unknown) {
   return rename(rename(weighIn, 'd', 'date'), 'w', 'weight')
 }
 
-/** @param {unknown} routine */
-function forwardRoutine(routine) {
+function forwardRoutine(routine: unknown) {
   return mapField(routine, 'ex', ex => mapRows(ex, forwardTarget))
 }
 
-/**
- * @param {unknown} S
- * @returns {unknown}
- */
-export function toInMemoryProfile(S) {
+export function toInMemoryProfile(S: unknown): unknown {
   if (!isRecord(S)) return S
   let out = mapField(S, 'bodyweight', rows => mapRows(rows, forwardWeighIn))
   out = mapField(out, 'routines', toInMemoryRoutines)
@@ -95,41 +67,27 @@ export function toInMemoryProfile(S) {
   return mapField(out, 'customEx', toInMemoryExercises)
 }
 
-/**
- * @template T
- * @param {T} rows
- * @returns {T}
- */
-export function toInMemoryRoutines(rows) {
-  return /** @type {T} */ (mapRows(rows, forwardRoutine))
+export function toInMemoryRoutines<T>(rows: T): T {
+  return mapRows(rows, forwardRoutine) as T
 }
 
-/**
- * @template T
- * @param {T} rows
- * @returns {T}
- */
-export function toInMemoryExercises(rows) {
-  return /** @type {T} */ (mapRows(rows, forwardExercise))
+export function toInMemoryExercises<T>(rows: T): T {
+  return mapRows(rows, forwardExercise) as T
 }
 
-/** @param {unknown} ex */
-function storedExercise(ex) {
+function storedExercise(ex: unknown) {
   return rename(rename(ex, 'name', 'n'), 'bodyPart', 'bp')
 }
 
-/** @param {unknown} target */
-function storedTarget(target) {
+function storedTarget(target: unknown) {
   return rename(rename(target, 'name', 'n'), 'group', 'sg')
 }
 
-/** @param {unknown} set */
-function storedSet(set) {
+function storedSet(set: unknown) {
   return rename(set, 'weight', 'w')
 }
 
-/** @param {unknown} entry */
-function storedEntry(entry) {
+function storedEntry(entry: unknown) {
   let out = rename(rename(entry, 'name', 'n'), 'group', 'sg')
   out = mapField(out, 'target', storedTarget)
   out = mapField(out, 'muscleSnapshot', storedExercise)
@@ -137,50 +95,32 @@ function storedEntry(entry) {
   return mapField(out, 'sets', sets => mapRows(sets, storedSet))
 }
 
-/** @param {unknown} workout */
-function storedWorkout(workout) {
+function storedWorkout(workout: unknown) {
   const out = rename(workout, 'date', 'd')
   return mapField(out, 'entries', entries => mapRows(entries, storedEntry))
 }
 
-/** @param {unknown} weighIn */
-function storedWeighIn(weighIn) {
+function storedWeighIn(weighIn: unknown) {
   return rename(rename(weighIn, 'date', 'd'), 'weight', 'w')
 }
 
-/** @param {unknown} routine */
-function storedRoutine(routine) {
+function storedRoutine(routine: unknown) {
   return mapField(routine, 'ex', ex => mapRows(ex, storedTarget))
 }
 
-/**
- * @template T
- * @param {T} S
- * @returns {T}
- */
-export function toStoredProfile(S) {
+export function toStoredProfile<T>(S: T): T {
   if (!isRecord(S)) return S
   let out = mapField(S, 'bodyweight', rows => mapRows(rows, storedWeighIn))
   out = mapField(out, 'routines', toStoredRoutines)
   out = mapField(out, 'workouts', rows => mapRows(rows, storedWorkout))
   out = mapField(out, 'active', storedWorkout)
-  return /** @type {T} */ (mapField(out, 'customEx', toStoredExercises))
+  return mapField(out, 'customEx', toStoredExercises) as T
 }
 
-/**
- * @template T
- * @param {T} rows
- * @returns {T}
- */
-export function toStoredRoutines(rows) {
-  return /** @type {T} */ (mapRows(rows, storedRoutine))
+export function toStoredRoutines<T>(rows: T): T {
+  return mapRows(rows, storedRoutine) as T
 }
 
-/**
- * @template T
- * @param {T} rows
- * @returns {T}
- */
-export function toStoredExercises(rows) {
-  return /** @type {T} */ (mapRows(rows, storedExercise))
+export function toStoredExercises<T>(rows: T): T {
+  return mapRows(rows, storedExercise) as T
 }

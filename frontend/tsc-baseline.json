@@ -75,7 +75,6 @@
   "src/lib/custom-ex-record.test.js": 4,
   "src/lib/dates.test.js": 3,
   "src/lib/effort.test.js": 56,
-  "src/lib/env.js": 3,
   "src/lib/exercise-media.test.js": 15,
   "src/lib/exercise-search.test.js": 41,
   "src/lib/exercises.test.js": 19,

@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
 import { useUI } from '../store/useUI.js'
 import Modals from '../components/Modals.jsx'
-import { todayISO, isoOf, fmtDate } from '../lib/dates.js'
+import { todayISO, isoOf, fmtDate } from '../lib/dates.ts'
 import { openSheets, topSheet } from '../test/sheet-host.jsx'
 
 const navigate = vi.hoisted(() => vi.fn())

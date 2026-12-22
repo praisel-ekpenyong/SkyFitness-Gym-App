@@ -459,7 +459,7 @@
     },
     {
       "files": ["src/lib/**/*.js", "src/lib/**/*.ts"],
-      "excludeFiles": ["src/lib/format.js", "src/lib/dates.js", "**/*.test.js", "**/*.test.ts"],
+      "excludeFiles": ["src/lib/format.js", "src/lib/dates.ts", "**/*.test.js", "**/*.test.ts"],
       "rules": {
         "eslint/no-restricted-properties": [
           "error",

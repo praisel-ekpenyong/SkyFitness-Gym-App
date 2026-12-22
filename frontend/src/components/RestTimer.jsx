@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useUI } from '../store/useUI.js'
 import { fmtSec, fmtSigned } from '../lib/format.js'
-import { timerFraction } from '../lib/timer-scale.js'
-import { t } from '../lib/i18n.js'
+import { timerFraction } from '../lib/timer-scale.ts'
+import { t } from '../lib/i18n.ts'
 import { Button } from './ui.jsx'
 
 export default function RestTimer() {

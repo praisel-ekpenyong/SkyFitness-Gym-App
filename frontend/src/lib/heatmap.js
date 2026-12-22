@@ -1,4 +1,4 @@
-import { isoOf, mondayIndexOf } from './dates.js'
+import { isoOf, mondayIndexOf } from './dates.ts'
 import { summarizeWorkouts } from './workout-summary.js'
 
 /** @typedef {import('./types.ts').Profile} Profile */

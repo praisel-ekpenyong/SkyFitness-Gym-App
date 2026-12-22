@@ -1,5 +1,4 @@
-/** @type {Record<string, number>} */
-const EM = {
+const EM: Record<string, number> = {
   A: .5, B: .482, C: .505, D: .503, E: .452, F: .395, G: .532, H: .504, I: .243, J: .426, K: .501, L: .411, M: .677,
   N: .508, O: .543, P: .472, Q: .543, R: .498, S: .454, T: .458, U: .495, V: .473, W: .703, X: .487, Y: .48, Z: .463,
   0: .427, 1: .361, 2: .417, 3: .424, 4: .414, 5: .426, 6: .427, 7: .38, 8: .415, 9: .427,
@@ -8,8 +7,7 @@ const EM = {
 const OTHER = .7
 const MARGIN = 1.02
 
-/** @param {string} word */
-export function wordEm(word) {
+export function wordEm(word: string) {
   let em = 0
   for (const ch of word.toUpperCase()) {
     const base = ch.normalize('NFD')[0]
@@ -24,11 +22,10 @@ export const NAME_MEDIA = {
   desktop: '(min-width: 1000px)',
 }
 
-/** @typedef {{ column: number, full: number, px: number[] }} NameBreakpoint */
-/** @typedef {{ steps: string[], longName?: number, at: Record<string, NameBreakpoint> & { phone: NameBreakpoint } }} NameLayout */
+interface NameBreakpoint { column: number, full: number, px: number[] }
+interface NameLayout { steps: string[], longName?: number, at: Record<string, NameBreakpoint> & { phone: NameBreakpoint } }
 
-/** @type {{ hero: NameLayout, card: NameLayout }} */
-export const NAME_LAYOUTS = {
+export const NAME_LAYOUTS: { hero: NameLayout; card: NameLayout } = {
   hero: {
     steps: ['poster', 's', 'xs', 'xxs'], longName: 20,
     at: {
@@ -47,18 +44,12 @@ export const NAME_LAYOUTS = {
   },
 }
 
-/**
- * @param {string} name
- * @param {NameLayout} layout
- * @returns {{ step: string, stacked: string[] }}
- */
-export function fitName(name, layout) {
+export function fitName(name: string, layout: NameLayout): { step: string; stacked: string[] } {
   const text = String(name || '').trim()
   const longest = Math.max(0, ...text.split(/\s+/).map(wordEm))
   const first = layout.longName != null && text.length > layout.longName && layout.steps.length > 1 ? 1 : 0
   const phone = layout.at.phone
-  /** @param {number} width */
-  const fits = width => {
+  const fits = (width: number) => {
     for (let i = first; i < layout.steps.length; i++) if (longest * phone.px[i] <= width) return i
     return -1
   }
@@ -69,5 +60,4 @@ export function fitName(name, layout) {
   return { step: layout.steps[i], stacked }
 }
 
-/** @param {{ stacked: string[] }} fit */
-export const stackClasses = fit => fit.stacked.map(k => ' name-stacked-' + k).join('')
+export const stackClasses = (fit: { stacked: string[] }) => fit.stacked.map(k => ' name-stacked-' + k).join('')

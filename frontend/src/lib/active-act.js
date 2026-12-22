@@ -11,7 +11,7 @@ import { toggleActiveSet } from './active-toggle.js'
 import { completeActiveWorkout } from './active-finish.js'
 import { activeWorkoutView } from './session-view.js'
 import { setsDone, isEntryIndex, liveActive } from './session-progress.js'
-import { ROW_DEFAULTS } from './set-row.js'
+import { ROW_DEFAULTS } from './set-row.ts'
 import { catalogueOfProfile } from './catalogue.js'
 import { cleanupSg } from './supersetFlow.js'
 

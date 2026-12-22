@@ -1,8 +1,8 @@
 
 import { Fragment, useRef, useState, useEffect, useCallback, forwardRef } from 'react'
 import Icon from './Icon.jsx'
-import { t } from '../lib/i18n.js'
-import { sliderPercent, sliderSteppedValue, sliderValueAtX } from '../lib/slider.js'
+import { t } from '../lib/i18n.ts'
+import { sliderPercent, sliderSteppedValue, sliderValueAtX } from '../lib/slider.ts'
 import { useUI } from '../store/useUI.js'
 
 

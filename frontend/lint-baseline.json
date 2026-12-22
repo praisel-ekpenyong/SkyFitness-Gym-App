@@ -98,7 +98,7 @@
   "src/lib/catalogue-query.js": {
     "eslint/complexity": 1
   },
-  "src/lib/dates.js": {
+  "src/lib/dates.ts": {
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/lib/effort.js": {
@@ -121,13 +121,13 @@
   "src/lib/muscles.js": {
     "typescript/no-unsafe-type-assertion": 11
   },
-  "src/lib/onerm.js": {
+  "src/lib/onerm.ts": {
     "eslint/complexity": 1
   },
   "src/lib/profile/admit.js": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/lib/profile/keys.js": {
+  "src/lib/profile/keys.ts": {
     "typescript/no-unsafe-type-assertion": 5
   },
   "src/lib/profile/normalize.js": {
@@ -152,7 +152,7 @@
   "src/lib/session-progress.js": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/lib/set-row.js": {
+  "src/lib/set-row.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/stats-selectors.js": {
@@ -176,7 +176,7 @@
   "src/lib/units.ts": {
     "eslint/complexity": 1
   },
-  "src/lib/volume-ranges.js": {
+  "src/lib/volume-ranges.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/main.jsx": {

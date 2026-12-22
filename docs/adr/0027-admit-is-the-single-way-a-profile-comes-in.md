@@ -39,7 +39,7 @@ Old data shapes (a `warmup: true` flag, a missing `phase`) are handled by reader
 a Profile came from a newer one, and the `DEF` overlay was shallow, so a new field inside `reminder` would not reach
 existing Profiles.
 
-1. **The Profile carries `schemaVersion`.** `SCHEMA_VERSION` (`lib/profile/upgrades.js`) is the length of
+1. **The Profile carries `schemaVersion`.** `SCHEMA_VERSION` (`lib/profile/upgrades.ts`) is the length of
    `UPGRADES`, the ordered steps: step `n` takes a version-`n` Profile to `n + 1`. Every Profile saved before this
    has no version and reads as **version 0**; the shape upgrades above (`showRir` → `effort`, `warmup: true` →
    `phase: 'warmup'`) are the 0 → 1 step, so `SCHEMA_VERSION` is 1. `admit` runs the steps from the stored version
@@ -152,7 +152,7 @@ Issue #392. The Routine field named `emoji` held an icon key, not an emoji, sinc
 
 1. **Step 2 → 3** (`SCHEMA_VERSION` is 3) renames each Routine's `emoji` to `icon`. When a Routine has both keys,
    `icon` wins and `emoji` is dropped. The value is untouched, so a legacy emoji stays an emoji in `icon`, and
-   `glyphOf` (`lib/glyphs.js`) still resolves it at read time. A Profile with no `emoji` key keeps its Routine objects.
+   `glyphOf` (`lib/glyphs.ts`) still resolves it at read time. A Profile with no `emoji` key keeps its Routine objects.
 2. **Shape only.** No value changes, and the step does not touch other collections.
 3. **Older builds** read a Profile written by this one as a newer Sky and refuse it (`NewerProfileError`), as for any version raise.
 

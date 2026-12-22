@@ -10,7 +10,7 @@ Status: Accepted, 2026-10-28. Amended by [0025](0025-movement-pattern-correction
 - The first curation: the Romanian deadlift, stiff-leg deadlift and stiff-leg good morning family is hamstrings-primary, with glutes and lower back as secondaries. Four sets credit hamstrings 4, glutes 1.6 and lower back 1.6. A full set to all three was rejected, because the lower back only stabilises a hinge.
 - One primary per exercise (`GLOSSARY.md`).
 
-Why each id is on its list, and which near-misses were left out, is written beside the lists in `lib/catalogue-corrections.js`.
+Why each id is on its list, and which near-misses were left out, is written beside the lists in `lib/catalogue-corrections.ts`.
 
 ## Amendment 2026-12-14: mechanical mojibake repair in the pinned data
 

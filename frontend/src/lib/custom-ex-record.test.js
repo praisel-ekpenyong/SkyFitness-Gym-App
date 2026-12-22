@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { customExRecord } from './custom-ex-record.js'
+import { customExRecord } from './custom-ex-record.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 
 describe('customExRecord', () => {
