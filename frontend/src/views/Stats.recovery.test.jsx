@@ -82,7 +82,8 @@ function entry(id, sets) {
 }
 
 function lifecycleWorkouts(now = BASE_NOW) {
-  const fatigueEdge = now - (50 * HOUR + 90000)
+  const ageWhenSixSetsStopReadingFatigued = 50 * HOUR + 120000
+  const fatigueEdge = now - (ageWhenSixSetsStopReadingFatigued - 30000)
   const balanceEdge = now - (30 * DAY - 30000)
   const strengthEdge = now - (14 * DAY - 30000)
   return [

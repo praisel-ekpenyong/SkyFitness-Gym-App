@@ -29,7 +29,7 @@ const SINGLE_WEIGHTS = musclesOf(SINGLE)
 const WEIGHTED_WEIGHTS = musclesOf(WEIGHTED)
 const SINGLE_SLUG = Object.keys(SINGLE_WEIGHTS)[0]
 const SECONDARY_SLUG = Object.keys(WEIGHTED_WEIGHTS).find(slug => WEIGHTED_WEIGHTS[slug] === 0.4)
-if (!SECONDARY_SLUG) throw new Error('recovery tests require a weighted secondary fixture')
+if (!SECONDARY_SLUG || !Object.values(WEIGHTED_WEIGHTS).includes(1)) throw new Error('recovery tests require weighted primary and secondary fixtures')
 
 const workoutAt = (id, start, sets = [{ done: true }]) => ({
   date: new Date(start).toISOString(),
