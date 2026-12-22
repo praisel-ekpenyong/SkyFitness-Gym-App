@@ -167,6 +167,36 @@ describe('Modals Tab trap', () => {
   })
 })
 
+describe('Modals held Enter', () => {
+  const enter = (name, repeat = false) => {
+    const event = new window.KeyboardEvent('keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true })
+    act(() => { screen.getByRole('button', { name }).dispatchEvent(event) })
+    return event.defaultPrevented ? 'ignored' : 'pressed'
+  }
+
+  it('does not let the Enter that opened a sheet press its first control', async () => {
+    await setSheets([sheet('a', { render: buttons('First', 'Second') })])
+    expect(enter('First', true)).toBe('ignored')
+    expect(enter('First')).toBe('pressed')
+  })
+
+  it('keeps pressing the control the hold started on', async () => {
+    await setSheets([sheet('a', { render: buttons('More', 'Save') })])
+    enter('More')
+    expect(enter('More', true)).toBe('pressed')
+    expect(enter('Save', true)).toBe('ignored')
+  })
+
+  it('does not press the sheet below when a hold closes the one above', async () => {
+    await setSheets([sheet('a', { render: buttons('Open') })])
+    enter('Open')
+    await setSheets([sheet('a', { render: buttons('Open') }), sheet('b', { render: buttons('Cancel') })])
+    enter('Cancel')
+    await setSheets([sheet('a', { render: buttons('Open') })])
+    expect(enter('Open', true)).toBe('ignored')
+  })
+})
+
 describe('Modals dismiss', () => {
   it.each(['sheet', 'center'])('closes a %s when the backdrop is tapped', async kind => {
     await setSheets([sheet('a', { kind })])
