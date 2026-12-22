@@ -228,6 +228,19 @@ export default function Modals({ host } = {}) {
     return () => window.removeEventListener('keydown', onKey)
   }, [sheets.length])
   useEffect(() => {
+    if (!open) return
+    /** @type {EventTarget | null} */
+    let holdStartedOn = null
+    /** @param {KeyboardEvent} e */
+    const blockCarriedEnter = e => {
+      if (e.key !== 'Enter') return
+      if (!e.repeat) holdStartedOn = e.target
+      else if (e.target !== holdStartedOn) { e.preventDefault(); e.stopPropagation() }
+    }
+    window.addEventListener('keydown', blockCarriedEnter, true)
+    return () => window.removeEventListener('keydown', blockCarriedEnter, true)
+  }, [open])
+  useEffect(() => {
     if (!sheets.length) return
     const y = window.scrollY || 0
     const b = document.body.style
