@@ -5,7 +5,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.js'
-import { catalogueOf } from '../lib/catalogue.js'
 import { useUI } from '../store/useUI.js'
 import Modals from '../components/Modals.jsx'
 import { fireEvent, screen, within } from '@testing-library/react'
@@ -28,7 +27,7 @@ const routine = () => useStore.getState().S.routines.find(x => x.id === 'r-test-
 
 const renderEditor = () => act(async () => { root.render(<><RoutineEdit /><Modals /></>) })
 
-const openRow = name => fireEvent.click(screen.getByText(name))
+const openRow = name => fireEvent.click(screen.getByRole('button', { name }))
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -285,16 +284,6 @@ describe('RoutineEdit exercise notes display and replacement', () => {
     expect(secondPreview).toBeNull()
   })
 
-})
-
-describe('RoutineEdit exercise rows', () => {
-  it('opens the config of the exercise whose button is pressed', async () => {
-    await renderEditor()
-
-    fireEvent.click(screen.getByRole('button', { name: catalogueOf([]).get('0003').name }))
-
-    expect(within(topSheet()).getByRole('heading', { name: catalogueOf([]).get('0003').name })).toBeTruthy()
-  })
 })
 
 describe('RoutineEdit delete key', () => {

@@ -79,16 +79,16 @@ export default function RoutineEdit() {
           <div className="grow">
             <div className="tt capitalize">
               <button type="button" className="rt-open" onClick={() => exConfigSheet(ex, {
-              existing: item.entry,
-              onSave: cfg => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: ex.id, target: cfg }),
-              onDelete: () => actRoutine({ type: 'removeExercise', routineId: id, index: i }),
-              routine: r,
-              onReplace: () => replaceFlow({
-                seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, { entries: r.ex, index: i }),
-                commit: (newEx, cfg) => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg }),
+                existing: item.entry,
+                onSave: cfg => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: ex.id, target: cfg }),
+                onDelete: () => actRoutine({ type: 'removeExercise', routineId: id, index: i }),
                 routine: r,
-              }),
-            })}>{ex.name}</button>
+                onReplace: () => replaceFlow({
+                  seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, { entries: r.ex, index: i }),
+                  commit: (newEx, cfg) => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg }),
+                  routine: r,
+                }),
+              })}>{ex.name}</button>
             </div>
             <div className="ss">{exLine(item, S.unit, catalogue)}</div>
             {item.hasNote && <div className="small dim rt-note"><Icon name="clipboard" size={13} /><span>{item.notes}</span></div>}

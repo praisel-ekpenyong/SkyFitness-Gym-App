@@ -45,9 +45,8 @@
 .rt-cover .bm-v { max-height: 150px }
 .rt-prog { margin-bottom: 6px }
 .rt-prog-note { margin: 0 2px 14px }
-.rt-ex { flex-wrap: wrap; row-gap: 0; padding-bottom: 2px }
+.rt-ex { position: relative; flex-wrap: wrap; row-gap: 0; padding-bottom: 2px }
 .rt-ex .grow { flex: 1 1 calc(100% - 64px) }
-.rt-ex { position: relative }
 .rt-open { display: block; width: 100%; padding: 0; text-align: left; text-transform: inherit; letter-spacing: inherit }
 .rt-open::after { content: ''; position: absolute; inset: 0 }
 .rt-open:focus-visible { outline: none }
