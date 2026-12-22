@@ -47,7 +47,7 @@ view, the store, and the lib function.
 |---|---|
 | Training rules, prescriptions, history | The pure function in `lib/`, Profile in, value out |
 | Changing the Active workout | `act(S, command)` and `activeWorkoutView` |
-| Changing a Routine | `actRoutine(S, command)` and `routineView` in `lib/routines.js` |
+| Changing a Routine | `actRoutine(S, command)` and `routineView` in `lib/routines.ts` |
 | What a command asks the UI to do | The `effects` array on `act`'s result |
 | A Profile entering the app | `admit` |
 | Stats, catalogue search | `selectStatsOverview` / `queryCatalogue` |
@@ -211,11 +211,11 @@ test. Several of them are mechanical.
 
 **Runs:** the seams this doc names are where the existing suite already
 asserts. `lib/active-workout.test.js` imports `act` and `activeWorkoutView` from
-`active-workout.js`, not the files under `lib/active-*`. ESLint
+`active-workout.ts`, not the files under `lib/active-*`. ESLint
 `no-restricted-syntax` (`noActiveInternalImports` in `frontend/eslint.config.js`,
 fixture in `frontend/scripts/eslint-test-rules.test.mjs`) fails any test import
-from `lib/active-*` (`active-act.js`, `active-finish.js`, `active-session.js`,
-`active-sets.ts`, `active-toggle.js`) (0 hits).
+from `lib/active-*` (`active-act.ts`, `active-finish.ts`, `active-session.ts`,
+`active-sets.ts`, `active-toggle.ts`) (0 hits).
 
 **Runs:** ESLint `no-restricted-syntax` (`noTestSnapshots` in
 `frontend/eslint.config.js`, fixture in

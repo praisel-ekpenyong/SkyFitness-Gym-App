@@ -1,4 +1,4 @@
-import { createAppleHealthBodyweightParser, parseImport } from '../lib/import-csv.js'
+import { createAppleHealthBodyweightParser, parseImport } from '../lib/import-csv.ts'
 
 const READ_CHUNK_SIZE = 64 * 1024
 

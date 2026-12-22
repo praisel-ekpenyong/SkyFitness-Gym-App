@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { diffRoutineWithWorkout, syncRoutineFromWorkout, toTitleCase, removedRoutineRowIds } from './routine-sync.js'
+import { diffRoutineWithWorkout, syncRoutineFromWorkout, toTitleCase, removedRoutineRowIds } from './routine-sync.ts'
 
 describe('diffRoutineWithWorkout', () => {
   const ex1 = { id: '0025', name: 'Barbell Bench Press', sets: 3, reps: 8, weight: 60, mode: 'reps' }

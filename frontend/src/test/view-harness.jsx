@@ -6,7 +6,7 @@ import Workout from '../views/Workout.jsx'
 import RestTimer from '../components/RestTimer.jsx'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
-import { DEF, normalizeState } from '../lib/profile/index.js'
+import { DEF, normalizeState } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 
 const normalizeAtEdge = raw => normalizeState(raw, Date.now())

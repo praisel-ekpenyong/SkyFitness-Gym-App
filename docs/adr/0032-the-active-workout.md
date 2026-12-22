@@ -4,9 +4,9 @@ Status: Accepted, 2026-11-19. Supersedes 0006 and 0023. Amended 2026-12-07 with 
 
 ## Decision
 
-`lib/active-workout.js` is the Active workout's interface. It exports `act` to change the Active workout, and `activeWorkoutView` and `activeEntriesView` (added in the 2026-12-07 amendment below) to read it.
+`lib/active-workout.ts` is the Active workout's interface. It exports `act` to change the Active workout, and `activeWorkoutView` and `activeEntriesView` (added in the 2026-12-07 amendment below) to read it.
 
-The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.js`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetGroups` stay public in `lib/supersetFlow.ts`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.js` (ADR 0014).
+The files behind it are internal: `active-act`, `active-session`, `active-sets`, `active-toggle`, `active-finish`, `session-view`, and the flow helpers `setProgressHighWater` and `supersetFlowStep` in `supersetFlow`. Tests import only `lib/active-workout.ts`. Superset pairing (`pairAdjacent`, `unpairSuperset`, `cleanupSg`) and `supersetGroups` stay public in `lib/supersetFlow.ts`, because Routines use them too. Routine sync is its own module, `lib/routine-sync.ts` (ADR 0014).
 
 ### `act(S, command)`
 
@@ -62,7 +62,7 @@ The module stays pure over the Profile. Timers, sound, notices and the finish sh
 The code wins; these are the facts on `main`.
 
 - **The store's method is `act(command, send)`.** ADR 0023 wrote `act(command)`. The `send` argument is where a hold's `completeHold` goes, so its `open-finish` reaches the view.
-- **The "Next" key reads `activeWorkoutView`.** ADR 0020 names `nextUnitTarget` in `lib/active-toggle.js` as the domain answer for that key. That function is gone; the key reads `nextStep`.
+- **The "Next" key reads `activeWorkoutView`.** ADR 0020 names `nextUnitTarget` in `lib/active-toggle.ts` as the domain answer for that key. That function is gone; the key reads `nextStep`.
 - **`finishGate` is a word, not counts.** ADR 0023 said it comes with the remaining counts. The counts are in Session progress (`progress.remaining`).
 - **Finishing reads Records; it does not detect or remember them.** ADR 0006's `bestKnownWeight`, `mergeExWeight` and Record detection are gone (ADR 0031).
 
@@ -82,7 +82,7 @@ The code wins; these are the facts on `main`.
 
 ## Amendment 2026-12-07: `activeEntriesView(S)`
 
-`views/Workout.jsx` previously imported `lib/prospective-prescription.js`, `lib/training-log.ts`, `lib/set-row.ts`, `lib/effort.ts`, `lib/catalogue.ts` and `lib/units.ts` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.js` as `activeEntriesView(S)` keeps the Workout view behind one seam.
+`views/Workout.jsx` previously imported `lib/prospective-prescription.ts`, `lib/training-log.ts`, `lib/set-row.ts`, `lib/effort.ts`, `lib/catalogue.ts` and `lib/units.ts` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.ts` as `activeEntriesView(S)` keeps the Workout view behind one seam.
 
 - `activeEntriesView(S)` takes the Profile `S` (returning `[]` when `S.active` has no Entries) and returns one slice per Entry in `S.active.entries` order: `{ entry, ex, mode, columns, last, best, reading, milestone, unit }`.
 - It runs `readProspectivePrescription(S.active, S)` once for the whole Active workout (ADR 0037), resolves `ex` via `catalogueOfProfile(S)` and `columns` via `columnsFor(entry, catalogue, { unit, effort })`, reads `last` (`lastExerciseWorkout(S, entry.id)`) and `best` (`0` for cardio, otherwise `best(S, entry.id)`), and binds `milestone(setIdx)` to `prospective.milestone(entryIdx, setIdx)`.
@@ -90,7 +90,7 @@ The code wins; these are the facts on `main`.
 
 ## History
 
-- **0006** (2026-08): the lifecycle as one seam in `lib/active-workout.js`, behind named store actions such as `beginSession` and `finishSession`. Its 2026-08 amendment moved every in-session mutation into the seam. ADR 0020 later removed working-weight confirmation from it, and ADR 0021 its Best and Record merge.
+- **0006** (2026-08): the lifecycle as one seam in `lib/active-workout.ts`, behind named store actions such as `beginSession` and `finishSession`. Its 2026-08 amendment moved every in-session mutation into the seam. ADR 0020 later removed working-weight confirmation from it, and ADR 0021 its Best and Record merge.
 - **0023** (2026-11-16): one `act(command)` in place of 17 store methods, `activeWorkoutView` as the one read model, and effects in place of timer calls. Amended on 2026-11-16 (a hold is cancelled when Entries shift) and on 2026-11-18 by ADR 0029 (a `rest:start` may carry `sec`).
 
 ## Amendment 2026-12-08 (command contract and pins).

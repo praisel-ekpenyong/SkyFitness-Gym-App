@@ -15,7 +15,7 @@ Ticket 12 had previously marked routine domain encapsulation as wontfix under th
 
 ## Decision
 
-Introduce `frontend/src/lib/routines.js` as the deep domain module encapsulating all Routine lifecycle mutations and derived presentation properties behind two primary seams:
+Introduce `frontend/src/lib/routines.ts` as the deep domain module encapsulating all Routine lifecycle mutations and derived presentation properties behind two primary seams:
 
 1. **`actRoutine(S, command)`**: The single pure command interface for mutating routine state on profile drafts. Supported commands:
    - `create`: Allocates a unique ID (`uid()`), localized default name (`t('New routine')`), default glyph (`DEFAULT_GLYPH`), and empty exercise collection. Appends to `S.routines` and returns `{ ok: true, result: routine }`.
@@ -40,7 +40,7 @@ Introduce `frontend/src/lib/routines.js` as the deep domain module encapsulating
    - The bespoke `syncRoutineFromWorkout` action is removed from `useStore.js`.
 
 4. **Purity**:
-   - `lib/routines.js` remains pure domain logic with zero imports of React, Zustand, Capacitor, or browser globals, verified by `purity.test.js`.
+   - `lib/routines.ts` remains pure domain logic with zero imports of React, Zustand, Capacitor, or browser globals, verified by `purity.test.js`.
 
 ## Consequences
 

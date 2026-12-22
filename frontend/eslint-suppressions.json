@@ -54,7 +54,7 @@
       "count": 1
     }
   },
-  "src/lib/import-csv.js": {
+  "src/lib/import-csv.ts": {
     "no-restricted-syntax": {
       "count": 3
     }

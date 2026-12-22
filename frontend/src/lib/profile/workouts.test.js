@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sortWorkouts } from './index.js'
+import { sortWorkouts } from './index.ts'
 import { deleteWorkout } from './workouts.ts'
 
 describe('the one Workout order', () => {

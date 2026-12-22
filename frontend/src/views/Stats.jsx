@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { selectStatsOverview, selectExerciseStats } from '../lib/stats-selectors.js'
+import { selectStatsOverview, selectExerciseStats } from '../lib/stats-selectors.ts'
 import { barWidth, fmtNum, fmtSigned, fmtVol } from '../lib/format.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseImport } from './import-csv.js'
-import { mergePlan } from './plan-share.js'
+import { parseImport } from './import-csv.ts'
+import { mergePlan } from './plan-share.ts'
 import { primaryMuscleOf, secondaryMusclesOf, musclesOf } from './muscles.ts'
 import { catalogueOf } from './catalogue.ts'
 

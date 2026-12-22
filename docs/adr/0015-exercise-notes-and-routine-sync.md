@@ -11,7 +11,7 @@ Lifters keep technique cues and machine settings with an exercise, and note what
 3. **Replacement clears the note.** Replacing an exercise drops the outgoing exercise's note: cues do not carry over to a different movement. ADR 0030 applies the same rule in the Routine editor.
 4. **Editing in a session** happens in its own sheet, not inline, so the phone keyboard does not shift the set rows.
 5. **Routine sync** (ADR 0014) reports a changed or removed note and, when the lifter opts in, writes the session's note back to the Routine. Without opt-in the Routine keeps its note and the Workout keeps the session's.
-6. **Carried everywhere an exercise goes.** Plan files (`lib/plan-share.js`) export and import notes. CSV import (`lib/import-csv.js`) attaches a source's exercise notes, such as Hevy's `exercise_notes`.
+6. **Carried everywhere an exercise goes.** Plan files (`lib/plan-share.ts`) export and import notes. CSV import (`lib/import-csv.ts`) attaches a source's exercise notes, such as Hevy's `exercise_notes`.
 
 ## Consequences
 

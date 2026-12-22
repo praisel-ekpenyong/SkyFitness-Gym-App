@@ -6,7 +6,7 @@ import Plan from './Plan.jsx'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 import { DAYN } from '../lib/dates.ts'
 import { fireEvent, screen, within } from '@testing-library/react'
 

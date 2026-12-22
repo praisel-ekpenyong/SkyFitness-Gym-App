@@ -3,7 +3,7 @@ import {
   evaluateSetMilestone,
   workoutProgressionItems
 } from './progression.ts'
-import { readProspectivePrescription } from './prospective-prescription.js'
+import { readProspectivePrescription } from './prospective-prescription.ts'
 import { sanitizeUnit } from './units.ts'
 
 /**

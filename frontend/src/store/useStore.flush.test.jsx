@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeStorage } from '../test/fake-storage.js'
 
 const { createStore } = await import('./useStore.js')
-const { DEF } = await import('../lib/profile/index.js')
+const { DEF } = await import('../lib/profile/index.ts')
 
 const hide = () => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })

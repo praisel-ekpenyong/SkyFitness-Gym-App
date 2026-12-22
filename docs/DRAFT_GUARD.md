@@ -25,7 +25,7 @@ Completed workouts in `S.workouts` are an append-only historical log
   replaced ADR 0028). Unit switching
   is strictly refused while a workout is active.
 - **A finished Workout is not rewritten.** Custom exercises copy the muscles
-  the lifter picked into `muscleSnapshot` at finish (`active-finish.js`), so a
+  the lifter picked into `muscleSnapshot` at finish (`active-finish.ts`), so a
   later edit or delete of that custom exercise does not change the session.
   The frozen name is `muscleSnapshot.n`.
 - **A built-in exercise has no `muscleSnapshot`.** Catalogue corrections

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { nextPrescription, policyFor, policyHasRepRange, applyPrescription, workoutProgressionItems, evaluateSetMilestone } from './progression.ts'
-import { readProspectivePrescription } from './prospective-prescription.js'
+import { readProspectivePrescription } from './prospective-prescription.ts'
 import { MIN_TIME_SEC } from './progression-stream.ts'
 import { EXDB } from './exercises.ts'
 

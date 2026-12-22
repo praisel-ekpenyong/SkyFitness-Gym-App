@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, appStorage } from './useStore.js'
 import { LOCAL_KEY } from '../test/fake-storage.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 import { useUI } from './useUI.js'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { EXIDX } from '../lib/exercises.ts'
-import { selectExerciseStats } from '../lib/stats-selectors.js'
+import { selectExerciseStats } from '../lib/stats-selectors.ts'
 import { sessionMuscleDistribution } from '../lib/muscle-load.ts'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))

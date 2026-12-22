@@ -1,4 +1,3 @@
-
 import { catalogueOfProfile } from './catalogue.ts'
 import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './target-config.ts'
 import { plannedMode } from './set-row.ts'
@@ -6,27 +5,28 @@ import { uid, exCount, exLine } from './format.ts'
 import { todayISO, DAYN } from './dates.ts'
 import { t } from './i18n.ts'
 import { sanitizeUnit, targetIn, profileUnit } from './units.ts'
-import { actRoutine } from './routines.js'
+import { actRoutine } from './routines.ts'
 import { customExRecord } from './custom-ex-record.ts'
 import { supersetGroups } from './supersetFlow.ts'
 import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRoutines } from './profile/keys.ts'
+import type { Profile, Routine, Target, CustomExercise, Unit } from './types.ts'
+import type { Catalogue } from './catalogue.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Routine} Routine */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
-/** @typedef {import('./types.ts').Unit} Unit */
-/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
+type PlanBundle = {
+  sky_plan: number
+  exported: string
+  name: string
+  unit: Unit
+  week: Record<string, string>
+  routines: Array<Pick<Routine, 'id' | 'name' | 'icon' | 'prog' | 'ex'>>
+  customEx: CustomExercise[]
+  [key: string]: unknown
+}
 
 const PLAN_FMT = 1
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
 
-/**
- * @param {Target} e
- * @param {Catalogue} catalogue
- * @returns {Target}
- */
-function cleanEx(e, catalogue) {
+function cleanEx(e: Target, catalogue: Catalogue): Target {
   const mode = plannedMode(e, catalogue)
   const o = pickTargetFields(e, mode)
   o.id = e.id
@@ -49,11 +49,7 @@ function cleanEx(e, catalogue) {
   return o
 }
 
-/**
- * @param {Profile} S
- * @param {string} [name]
- */
-export function buildPlanBundle(S, name) {
+export function buildPlanBundle(S: Profile, name?: string): PlanBundle {
   const catalogue = catalogueOfProfile(S)
   const routines = (S.routines || []).map(r => ({
     id: r.id, name: r.name, icon: r.icon, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(e => cleanEx(e, catalogue))
@@ -62,8 +58,7 @@ export function buildPlanBundle(S, name) {
   const customEx = (S.customEx || [])
     .filter(c => usedIds.has(c.id))
     .map(c => customExRecord(c, { dropEmpty: true }))
-  /** @type {Record<string, string>} */
-  const week = {}
+  const week: Record<string, string> = {}
   WEEK_ORDER.forEach(d => { if (S.week?.[d]) week[d] = S.week[d] })
   return {
     sky_plan: PLAN_FMT, exported: todayISO(), name: name || '', unit: sanitizeUnit(S.unit), week,
@@ -71,22 +66,15 @@ export function buildPlanBundle(S, name) {
   }
 }
 
-/**
- * @param {unknown} raw
- * @param {Catalogue} catalogue
- * @returns {{ name: string, unit: Unit | null, routines: Routine[], week: Record<string, string>, customEx: CustomExercise[], dropped: number, routineCount: number, exerciseCount: number, scheduledDays: number }}
- */
-export function parsePlan(raw, catalogue) {
+export function parsePlan(raw: unknown, catalogue: Catalogue): { name: string, unit: Unit | null, routines: Routine[], week: Record<string, string>, customEx: CustomExercise[], dropped: number, routineCount: number, exerciseCount: number, scheduledDays: number } {
   const data = typeof raw === 'string' ? JSON.parse(raw) : raw
   if (!data || typeof data !== 'object' || !data.sky_plan || !Array.isArray(data.routines)) {
     throw new Error(t('this isn’t a Sky plan file'))
   }
-  /** @type {CustomExercise[]} */
-  const customEx = toInMemoryExercises((Array.isArray(data.customEx) ? data.customEx : []).filter((/** @type {CustomExercise} */ c) => c && c.id))
+  const customEx: CustomExercise[] = toInMemoryExercises((Array.isArray(data.customEx) ? data.customEx : []).filter((c: CustomExercise) => c && c.id))
   const known = new Set(customEx.map(c => c.id))
   let dropped = 0
-  /** @type {Routine[]} */
-  const routines = toInMemoryRoutines(data.routines).filter((/** @type {Routine} */ r) => r && Array.isArray(r.ex)).map((/** @type {Routine & { emoji?: string }} */ r) => {
+  const routines: Routine[] = toInMemoryRoutines(data.routines).filter((r: Routine) => r && Array.isArray(r.ex)).map((r: Routine & { emoji?: string }) => {
     const { emoji, ...rest } = r
     const icon = r.icon ?? emoji
     return {
@@ -112,19 +100,12 @@ export function parsePlan(raw, catalogue) {
   }
 }
 
-/**
- * @param {Profile} s
- * @param {{ unit: Unit | null, routines: Routine[], week: Record<string, string>, customEx: CustomExercise[] }} bundle
- * @param {{ schedule?: boolean }} [options]
- * @returns {{ routines: number }}
- */
-export function mergePlan(s, bundle, { schedule } = {}) {
+export function mergePlan(s: Profile, bundle: { unit: Unit | null, routines: Routine[], week: Record<string, string>, customEx: CustomExercise[] }, { schedule }: { schedule?: boolean } = {}): { routines: number } {
   const catalogue = catalogueOfProfile(s)
   s.customEx = s.customEx || []
   const unit = sanitizeUnit(s.unit)
   const fileUnit = bundle.unit || unit
-  /** @type {Record<string, string>} */
-  const exIdMap = {}
+  const exIdMap: Record<string, string> = {}
   bundle.customEx.forEach(c => {
     const same = s.customEx.find(x => (x.name || '').toLowerCase() === (c.name || '').toLowerCase() && x.bodyPart === c.bodyPart)
     if (same) { exIdMap[c.id] = same.id; return }
@@ -132,9 +113,8 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     exIdMap[c.id] = nid
     s.customEx = [...s.customEx, customExRecord({ ...c, id: nid }, { dropEmpty: true })]
   })
-  /** @type {Record<string, string>} */
-  const ridMap = {}
-  bundle.routines.forEach((/** @type {Routine & { emoji?: string }} */ r) => {
+  const ridMap: Record<string, string> = {}
+  bundle.routines.forEach((r: Routine & { emoji?: string }) => {
     const ex = (r.ex || []).map(e => {
       const target = targetIn(e, fileUnit, unit)
       const id = (e.id && exIdMap[e.id]) || e.id || ''
@@ -153,20 +133,12 @@ export function mergePlan(s, bundle, { schedule } = {}) {
   return { routines: bundle.routines.length }
 }
 
+interface PrintedExercise { name: string, part: string, line: string }
+export interface PrintedRoutine { name: string, count: string, groups: PrintedExercise[][] }
+interface PrintedDay { day: string, routine: string | null }
+export interface PlanPrintData { owner: string, date: string, week: PrintedDay[], routines: PrintedRoutine[] }
 
-/**
- * @typedef {{ name: string, part: string, line: string }} PrintedExercise
- * @typedef {{ name: string, count: string, groups: PrintedExercise[][] }} PrintedRoutine
- * @typedef {{ day: string, routine: string | null }} PrintedDay
- * @typedef {{ owner: string, date: string, week: PrintedDay[], routines: PrintedRoutine[] }} PlanPrintData
- */
-
-/**
- * @param {Profile} S
- * @param {string} [owner]
- * @returns {PlanPrintData}
- */
-export function planPrintData(S, owner) {
+export function planPrintData(S: Profile, owner?: string): PlanPrintData {
   const unit = profileUnit(S)
   const catalogue = catalogueOfProfile(S)
   const week = WEEK_ORDER.map(d => {

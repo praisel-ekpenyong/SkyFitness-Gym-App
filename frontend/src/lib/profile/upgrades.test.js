@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEF, SCHEMA_VERSION, NewerProfileError, isNewerProfile, normalizeState, prepareBackup,
-} from './index.js'
+} from './index.ts'
 
 const NOW = Date.UTC(2026, 0, 5)
 const admit = raw => normalizeState(raw, NOW)

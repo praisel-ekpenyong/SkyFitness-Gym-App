@@ -3,32 +3,21 @@ import { isPerformed } from './set-row.ts'
 import { loadRecords, e1rmRecords } from './training-log.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { exerciseMuscleSnapshot } from './muscles.ts'
-import { diffRoutineWithWorkout, removedRoutineRowIds } from './routine-sync.js'
-import { sortWorkouts } from './profile/index.js'
+import { diffRoutineWithWorkout, removedRoutineRowIds } from './routine-sync.ts'
+import { sortWorkouts } from './profile/index.ts'
 import { cloneProfile } from './profile/plain.ts'
-import { readProspectivePrescription } from './prospective-prescription.js'
+import { readProspectivePrescription } from './prospective-prescription.ts'
 import { profileUnit } from './units.ts'
 import { cleanNote } from './target-config.ts'
+import type { Profile, Workout, ActiveWorkout, Entry, Unit, MuscleSnapshot } from './types.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').Unit} Unit */
-/** @typedef {import('./types.ts').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string, workoutId: string }} RoutineSync */
+export type RoutineSync = ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string, workoutId: string }
 
-/**
- * @param {ActiveWorkout} active
- * @param {{ end: number, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }} options
- * @returns {Workout}
- */
-function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
+function buildCompletedWorkout(active: ActiveWorkout, { end, unit, profile, snapshotFor }: { end: number, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }): Workout {
   assertClock(end, 'end')
   const prospective = readProspectivePrescription(active, profile)
   const entries = (active?.entries || []).map((entry, i) => {
-    /** @type {Entry} */
-    const completed = {
+    const completed: Entry = {
       id: entry.id,
       sets: entry.sets,
       target: entry.target || null,
@@ -58,16 +47,11 @@ function buildCompletedWorkout(active, { end, unit, profile, snapshotFor }) {
   }
 }
 
-/**
- * @param {Profile} S
- * @returns {{ workout: Workout, prs: string[], e1prs: Array<{ id: string, est: number, weight: number, r: number, prev: number }>, routineSync: RoutineSync | null } | null}
- */
-export function completeActiveWorkout(S) {
+export function completeActiveWorkout(S: Profile): { workout: Workout, prs: string[], e1prs: Array<{ id: string, est: number, weight: number, r: number, prev: number }>, routineSync: RoutineSync | null } | null {
   const A = S.active
   if (!A) return null
   let routineSync = null
-  /** @type {string[]} */
-  let removedIds = []
+  let removedIds: string[] = []
   if (A.routineId && Array.isArray(S.routines)) {
     const routine = S.routines.find(r => r.id === A.routineId)
     if (routine) {

@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { seedPlanInto } from './seed.js'
+import { seedPlanInto } from './seed.ts'
 
 const empty = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
 

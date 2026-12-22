@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseImport, importPreview, mergeImport, createAppleHealthBodyweightParser } from './import-csv.js'
+import { parseImport, importPreview, mergeImport, createAppleHealthBodyweightParser } from './import-csv.ts'
 import { catalogueOf, catalogueOfProfile } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
