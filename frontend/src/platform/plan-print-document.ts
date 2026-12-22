@@ -1,15 +1,9 @@
 import { t } from '../lib/i18n.ts'
 import { planPrintData } from '../lib/plan-share.ts'
+import type { PlanPrintData, PrintedRoutine } from '../lib/plan-share.ts'
+import type { Profile } from '../lib/types.ts'
 
-/** @typedef {import('../lib/types.ts').Profile} Profile */
-/** @typedef {import('../lib/plan-share.ts').PlanPrintData} PlanPrintData */
-/** @typedef {import('../lib/plan-share.ts').PrintedRoutine} PrintedRoutine */
-
-/**
- * @param {unknown} str
- * @returns {string}
- */
-const esc = str => String(str == null ? '' : str)
+const esc = (str: unknown): string => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const STYLE = `  @page { margin: 16mm 15mm; }
@@ -55,11 +49,7 @@ const STYLE = `  @page { margin: 16mm 15mm; }
   footer { margin-top: 26px; padding-top: 10px; border-top: 1px solid #eef0f4; color: #5a6272; font-size: 11px; text-align: center; }
 `
 
-/**
- * @param {PrintedRoutine} r
- * @returns {string}
- */
-function routineHTML(r) {
+function routineHTML(r: PrintedRoutine): string {
   const rows = r.groups.map(group => {
     const items = group.map(e => {
       const part = e.part ? `<span class="part">${esc(e.part)}</span>` : ''
@@ -75,11 +65,7 @@ function routineHTML(r) {
   </section>`
 }
 
-/**
- * @param {PlanPrintData['week']} week
- * @returns {string}
- */
-function weekHTML(week) {
+function weekHTML(week: PlanPrintData['week']): string {
   const rows = week.map(({ day, routine }) => {
     const val = routine != null ? esc(routine) : `<span class="rest">${esc(t('Rest'))}</span>`
     return `<div class="w-row"><div class="w-day">${esc(day)}</div><div class="w-r">${val}</div></div>`
@@ -87,12 +73,7 @@ function weekHTML(week) {
   return `<div class="week">${rows}</div>`
 }
 
-/**
- * @param {Profile} S
- * @param {string} [owner]
- * @returns {string}
- */
-export function planPrintHTML(S, owner) {
+export function planPrintHTML(S: Profile, owner?: string): string {
   const plan = planPrintData(S, owner)
   const body = plan.routines.length
     ? plan.routines.map(routineHTML).join('')

@@ -1,5 +1,5 @@
 import { useUI } from './useUI.js'
-import { playSetComplete, playWorkoutComplete } from '../platform/sound.js'
+import { playSetComplete, playWorkoutComplete } from '../platform/sound.ts'
 import { t } from '../lib/i18n.ts'
 
 /** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { catalogueOf } from '../lib/catalogue.ts'
-import { importFile } from './import-file.js'
+import { importFile } from './import-file.ts'
 
 const fileWithChunks = chunks => {
   const encoded = chunks.map(chunk => new TextEncoder().encode(chunk))

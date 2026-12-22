@@ -9,14 +9,14 @@ const mocks = vi.hoisted(() => ({
   saveJsonFile: vi.fn(async () => 'downloaded'),
   readTextFile: vi.fn(),
 }))
-vi.mock('../platform/wakelock.js', () => ({ wakeLockSupported: () => mocks.wake }))
-vi.mock('../platform/json-file.js', () => ({ saveJsonFile: mocks.saveJsonFile, readTextFile: mocks.readTextFile }))
+vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => mocks.wake }))
+vi.mock('../platform/json-file.ts', () => ({ saveJsonFile: mocks.saveJsonFile, readTextFile: mocks.readTextFile }))
 
 const { default: Settings } = await import('./Settings.jsx')
 const { useStore } = await import('../store/useStore.js')
 const { useUI } = await import('../store/useUI.js')
 const { DEF } = await import('../lib/profile/index.ts')
-const { setNav } = await import('../platform/nav.js')
+const { setNav } = await import('../platform/nav.ts')
 
 let container
 let root

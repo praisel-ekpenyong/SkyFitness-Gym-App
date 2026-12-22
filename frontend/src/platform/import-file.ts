@@ -1,21 +1,17 @@
 import { createAppleHealthBodyweightParser, parseImport } from '../lib/import-csv.ts'
+import type { Catalogue } from '../lib/catalogue.ts'
+import type { Unit } from '../lib/types.ts'
 
 const READ_CHUNK_SIZE = 64 * 1024
 
 const abortError = () => new DOMException('The operation was aborted', 'AbortError')
-/** @param {AbortSignal | undefined} signal */
-const throwIfAborted = signal => {
+const throwIfAborted = (signal: AbortSignal | undefined) => {
   if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : abortError()
 }
 
-/** @type {string[]} */
-const XML_OPENERS = ['<?xml', '<!DOCTYPE', '<HealthData', '<Record']
+const XML_OPENERS: string[] = ['<?xml', '<!DOCTYPE', '<HealthData', '<Record']
 
-/**
- * @param {string} head
- * @returns {'xml' | 'csv' | ''}
- */
-const xmlOrCsv = head => {
+const xmlOrCsv = (head: string): 'xml' | 'csv' | '' => {
   if (!head.startsWith('<')) return 'csv'
   let prefixOfOpener = false
   for (const opener of XML_OPENERS) {
@@ -29,36 +25,30 @@ const xmlOrCsv = head => {
   return prefixOfOpener ? '' : 'csv'
 }
 
-/**
- * @param {string} undecided
- * @returns {'xml' | 'csv'}
- */
-const eofModeFor = undecided => {
+const eofModeFor = (undecided: string): 'xml' | 'csv' => {
   const first = undecided.search(/\S/)
   return first >= 0 && xmlOrCsv(undecided.slice(first)) === '' ? 'xml' : 'csv'
 }
 
-/**
- * @param {File} file
- * @param {import('../lib/catalogue.ts').Catalogue} catalogue
- * @param {{ unit?: import('../lib/types.ts').Unit, signal?: AbortSignal, onProgress?: (progress: { loaded: number, total: number }) => void }} [options]
- */
-export async function importFile(file, catalogue, { unit = 'kg', signal, onProgress = () => {} } = {}) {
+export async function importFile(
+  file: File,
+  catalogue: Catalogue,
+  { unit = 'kg', signal, onProgress = () => {} }: { unit?: Unit, signal?: AbortSignal, onProgress?: (progress: { loaded: number, total: number }) => void } = {},
+) {
   const total = Number.isFinite(file.size) ? file.size : 0
   const decoder = new TextDecoder()
   let loaded = 0
   let mode = ''
   let undecided = ''
   let csv = ''
-  const xmlParser = /** @type {{ current: ReturnType<typeof createAppleHealthBodyweightParser> | null }} */ ({ current: null })
+  const xmlParser = { current: null } as { current: ReturnType<typeof createAppleHealthBodyweightParser> | null }
 
   const beginXml = () => {
     xmlParser.current = createAppleHealthBodyweightParser({ unit })
     xmlParser.current.write(undecided)
   }
 
-  /** @param {string} chunk */
-  const acceptText = chunk => {
+  const acceptText = (chunk: string) => {
     if (!mode) {
       undecided += chunk
       const first = undecided.search(/\S/)
@@ -73,8 +63,7 @@ export async function importFile(file, catalogue, { unit = 'kg', signal, onProgr
     else csv += chunk
   }
 
-  /** @param {Uint8Array} bytes */
-  const consume = bytes => {
+  const consume = (bytes: Uint8Array) => {
     loaded += bytes.byteLength
     acceptText(decoder.decode(bytes, { stream: true }))
     onProgress({ loaded, total })
