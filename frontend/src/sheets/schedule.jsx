@@ -28,22 +28,22 @@ function DayOverride({ iso, close }) {
       </div>
       <div className="list">
         {st.routines.map(r => (
-          <div key={r.id} className="item" onClick={() => set(r.id)}>
+          <button type="button" key={r.id} className="item" onClick={() => set(r.id)}>
             <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
-            <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
+            <span className="grow"><span className="tt">{r.name}</span><span className="ss">{exCount(r.ex.length)}</span></span>
             {effId === r.id && <Icon name="check" />}
-          </div>
+          </button>
         ))}
-        <div className="item" onClick={() => set('rest')}>
+        <button type="button" className="item" onClick={() => set('rest')}>
           <span className="lrow-i"><Icon name="moon" /></span>
-          <div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>
+          <span className="grow"><span className="tt">{t('Rest / skip this day')}</span></span>
           {effId === null && <Icon name="check" />}
-        </div>
+        </button>
         {hasOvr && (
-          <div className="item" onClick={() => set('')}>
+          <button type="button" className="item" onClick={() => set('')}>
             <span className="lrow-i"><Icon name="reset" /></span>
-            <div className="grow"><div className="tt">{t('Back to weekly plan')}</div></div>
-          </div>
+            <span className="grow"><span className="tt">{t('Back to weekly plan')}</span></span>
+          </button>
         )}
       </div>
     </>
@@ -58,17 +58,17 @@ function DayAssign({ day, close }) {
     <>
       <h3>{t(DAYN[day])}</h3>
       <div className="list">
-        <div className="item" onClick={() => set('')}>
+        <button type="button" className="item" onClick={() => set('')}>
           <span className="lrow-i"><Icon name="moon" /></span>
-          <div className="grow"><div className="tt">{t('Rest day')}</div></div>
+          <span className="grow"><span className="tt">{t('Rest day')}</span></span>
           {!st.week[day] && <Icon name="check" />}
-        </div>
+        </button>
         {st.routines.map(r => (
-          <div key={r.id} className="item" onClick={() => set(r.id)}>
+          <button type="button" key={r.id} className="item" onClick={() => set(r.id)}>
             <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
-            <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
+            <span className="grow"><span className="tt">{r.name}</span><span className="ss">{exCount(r.ex.length)}</span></span>
             {st.week[day] === r.id && <Icon name="check" />}
-          </div>
+          </button>
         ))}
       </div>
     </>
