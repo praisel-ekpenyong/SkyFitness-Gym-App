@@ -101,8 +101,9 @@ their roles.
 
 ### Adding an effect
 
-1. Push it from the command in `active-act.ts` (or from the helper that
-   command calls, still returned through `act`).
+1. Add its type to `EFFECT_TYPES` in `lib/profile/invariants.ts`, then push it
+   from the command in `active-act.ts` (or from the helper that command calls,
+   still returned through `act`).
 2. Perform it in `runEffects`, or in the view when the store is not allowed
    to (the `open-finish` case). A type the view performs is listed in
    `VIEW_TYPES` in `frontend/src/effect-types.test.js`.

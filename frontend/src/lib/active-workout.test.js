@@ -3,10 +3,12 @@ import { tonnage } from './training-log.ts'
 import { isWarmupRow } from './set-row.ts'
 import { EXDB } from './exercises.ts'
 import { activeWorkoutView, activeEntriesView, act, pinOf } from './active-workout.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 
 const blankProfile = () => ({
+  schemaVersion: SCHEMA_VERSION,
   unit: 'kg', sound: 'off', restSec: 90,
   routines: [], workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
 })
@@ -694,8 +696,8 @@ describe('replacing an Exercise', () => {
     for (const [entry, exId] of [[-1, '0025'], [5, '0025'], [0, ''], [0, null]]) {
       expect(replace(S, entry, exId).ok).toBe(false)
     }
-    expect(replace({ active: null }, 0, '0025').ok).toBe(false)
-    expect(replace({ active: { entries: 'not-array' } }, 0, '0025').ok).toBe(false)
+    expect(replace({ schemaVersion: SCHEMA_VERSION, active: null }, 0, '0025').ok).toBe(false)
+    expect(replace({ schemaVersion: SCHEMA_VERSION, active: { entries: 'not-array' } }, 0, '0025').ok).toBe(false)
     expect(ids(S)).toEqual(['ex0'])
   })
 
@@ -745,8 +747,8 @@ describe('reordering Exercises', () => {
 
   it('refuses a bad index or direction, or no Active workout', () => {
     const S = withActive([{ id: 'a' }])
-    expect(move({}, 0, 1)).toBe(false)
-    expect(move({ active: null }, 0, 1)).toBe(false)
+    expect(move({ schemaVersion: SCHEMA_VERSION }, 0, 1)).toBe(false)
+    expect(move({ schemaVersion: SCHEMA_VERSION, active: null }, 0, 1)).toBe(false)
     for (const [entry, dir] of [[-1, 1], [5, 1], [0, 0], [0, 2], ['0', 1], [0, '1']]) {
       expect(move(S, entry, dir), `${entry},${dir}`).toBe(false)
     }
@@ -808,7 +810,7 @@ describe('exercise notes', () => {
     expect('notes' in S.active.entries[0]).toBe(false)
     expect(S.active.entries[0].target.notes).toBe('Baseline routine note')
     expect(act(S, { type: 'note', entry: 99, text: 'note' }).ok).toBe(false)
-    expect(act({ active: null }, { type: 'note', entry: 0, text: 'note' }).ok).toBe(false)
+    expect(act({ schemaVersion: SCHEMA_VERSION, active: null }, { type: 'note', entry: 0, text: 'note' }).ok).toBe(false)
   })
 })
 
@@ -1050,7 +1052,7 @@ describe('activeWorkoutView', () => {
 describe('act', () => {
   const work = (done = false) => ({ weight: 50, r: 8, done })
   const entry = (id, sets, extra = {}) => ({ id, target: { reps: 8, weight: 50 }, sets, ...extra })
-  const profile = (entries, cur = 0) => ({ unit: 'kg', routines: [], workouts: [], active: { id: 'a1', date: '2026-11-16', start: 1, name: 'Push', cur, entries } })
+  const profile = (entries, cur = 0) => ({ schemaVersion: SCHEMA_VERSION, unit: 'kg', routines: [], workouts: [], active: { id: 'a1', date: '2026-11-16', start: 1, name: 'Push', cur, entries } })
   const types = res => res.effects.map(e => e.type)
 
   it('rests after a lone set while Work sets are left, and plays the set sound', () => {
@@ -1086,7 +1088,7 @@ describe('act', () => {
   })
 
   it('begins a workout and stops any rest or hold left running', () => {
-    const S = { unit: 'kg', routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 2, reps: 8, weight: 50 }] }], workouts: [], active: null }
+    const S = { schemaVersion: SCHEMA_VERSION, unit: 'kg', routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 2, reps: 8, weight: 50 }] }], workouts: [], active: null }
     const res = act(S, { type: 'begin', routineId: 'r1', bw: 80 })
     expect(res.ok).toBe(true)
     expect(types(res)).toEqual(['rest:stop', 'hold:stop'])
@@ -1138,7 +1140,7 @@ describe('act', () => {
   })
 
   it('cannot finish or discard without an Active workout', () => {
-    const S = { routines: [], workouts: [], active: null }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: [], workouts: [], active: null }
     expect(act(S, { type: 'finish' })).toEqual({ ok: false, effects: [] })
     expect(act(S, { type: 'discard' })).toEqual({ ok: false, effects: [] })
   })
@@ -1798,6 +1800,27 @@ describe('beginning and adding through the seam', () => {
     const T = withActive([{ id: 'a', target: { reps: 8, weight: 60 }, sets: [] }])
     act(T, { type: 'addWarmup', entry: 0 })
     expect(T.active.entries[0].sets[0]).toMatchObject({ weight: 60, r: 8, done: false, phase: 'warmup' })
+  })
+})
+
+describe('act checks the Profile after every command', () => {
+  /** @returns {any} */
+  const live = sets => withActive([{ id: BW_EXERCISE, target: {}, sets }])
+
+  it('throws when a command writes a value no Set may hold', () => {
+    const S = live([{ id: 's1', weight: 50, r: 8, done: false }])
+    expect(() => act(S, { type: 'editSet', entry: 0, set: 0, field: 'weight', value: -5 })).toThrow('Profile invariant broken: set-values-not-negative')
+  })
+
+  it('throws when a command reaches a finished Workout through a shared Entry', () => {
+    const S = live([{ id: 's1', weight: 50, r: 8, done: false }])
+    S.workouts = [{ id: 'w1', date: '2026-01-01', start: 1, end: 2, entries: S.active.entries }]
+    expect(() => act(S, { type: 'editSet', entry: 0, set: 0, field: 'r', value: 9 })).toThrow('Profile invariant broken: finished-workouts-untouched')
+  })
+
+  it('checks after a refused command too', () => {
+    const S = { ...live([{ id: 's1', weight: 50, r: 8, done: false }]), schemaVersion: 0 }
+    expect(() => act(S, { type: 'toggle', entry: 9, set: 0 })).toThrow('Profile invariant broken: schema-version')
   })
 })
 
