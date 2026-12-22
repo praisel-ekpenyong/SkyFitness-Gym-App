@@ -31,10 +31,16 @@ export default async ({ page, go, step, state, expect }) => {
     await expect(page.getByText(/dumbbell goblet squat\s*3 × 10 · 24 kg/)).toBeVisible()
   })
 
+  /** @param {import('playwright-core').Locator} row */
+  const tabTo = async row => {
+    for (let i = 0; i < 10 && !(await row.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+    await expect(row).toBeFocused()
+  }
   await step('schedule-tuesday', async () => {
     await page.getByRole('button', { name: 'Plan', exact: true }).first().click()
     await page.getByRole('button', { name: 'Tuesday: Rest' }).click()
-    await page.getByRole('dialog', { name: 'Tuesday' }).getByText('Goblet Day').click()
+    await tabTo(page.getByRole('dialog', { name: 'Tuesday' }).getByRole('button', { name: /^Goblet Day/ }))
+    await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: 'Tuesday: Goblet Day' })).toBeVisible()
   })
   const after = await state('after')
@@ -48,4 +54,18 @@ export default async ({ page, go, step, state, expect }) => {
     await page.getByRole('button', { name: 'Tuesday 10 November' }).click()
     await expect(page.getByRole('dialog', { name: 'Tue 10 Nov' })).toContainText('Weekly plan: Goblet Day')
   })
+  const day = page.getByRole('dialog', { name: 'Tue 10 Nov' })
+  await step('override-by-enter', async () => {
+    await tabTo(day.getByRole('button', { name: 'Rest / skip this day' }))
+    await page.keyboard.press('Enter')
+    await expect(day).toBeHidden()
+  })
+  expect((await state('rest-by-keyboard')).local.dayPlan).toEqual({ '2026-11-10': 'rest' })
+  await step('weekly-plan-by-space', async () => {
+    await page.getByRole('button', { name: 'Tuesday 10 November' }).click()
+    await tabTo(day.getByRole('button', { name: 'Back to weekly plan' }))
+    await page.keyboard.press('Space')
+    await expect(day).toBeHidden()
+  })
+  expect((await state('weekly-plan-by-keyboard')).local.dayPlan).toEqual({})
 }
