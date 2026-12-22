@@ -14,7 +14,7 @@ let root
 
 const screen = () => within(container)
 const ISO = '2026-02-16'
-const rowOf = text => screen().getByText(text).parentElement.parentElement
+const rowOf = text => within(screen().getByRole('dialog')).getByRole('button', { name: new RegExp('^' + text) })
 const iconsIn = text => rowOf(text).querySelectorAll('svg').length
 
 const seed = mutate => useStore.getState().update(s => {
@@ -107,7 +107,7 @@ describe('DayOverride sheet', () => {
   it('picking another routine overrides the day, closes and toasts its name', async () => {
     seed()
     await openOverride()
-    fireEvent.click(screen().getByText('Pull Day'))
+    fireEvent.click(rowOf('Pull Day'))
 
     expect(useStore.getState().S.dayPlan).toEqual({ [ISO]: 'r-pull' })
     expect(useUI.getState().sheets).toHaveLength(0)
@@ -117,7 +117,7 @@ describe('DayOverride sheet', () => {
   it('picking Rest overrides the day to rest, closes and toasts', async () => {
     seed()
     await openOverride()
-    fireEvent.click(screen().getByText('Rest / skip this day'))
+    fireEvent.click(rowOf('Rest / skip this day'))
 
     expect(useStore.getState().S.dayPlan).toEqual({ [ISO]: 'rest' })
     expect(useUI.getState().sheets).toHaveLength(0)
@@ -127,7 +127,7 @@ describe('DayOverride sheet', () => {
   it('going Back to weekly plan clears the override, closes and toasts', async () => {
     seed(s => { s.dayPlan = { [ISO]: 'r-pull' } })
     await openOverride()
-    fireEvent.click(screen().getByText('Back to weekly plan'))
+    fireEvent.click(rowOf('Back to weekly plan'))
 
     expect(useStore.getState().S.dayPlan).toEqual({})
     expect(useUI.getState().sheets).toHaveLength(0)
@@ -157,7 +157,7 @@ describe('DayAssign sheet', () => {
   it('assigning a routine writes the weekday and closes', async () => {
     seed()
     await openAssign()
-    fireEvent.click(screen().getByText('Pull Day'))
+    fireEvent.click(rowOf('Pull Day'))
 
     expect(useStore.getState().S.week).toEqual({ 1: 'r-pull' })
     expect(useUI.getState().sheets).toHaveLength(0)
@@ -166,7 +166,7 @@ describe('DayAssign sheet', () => {
   it('assigning Rest day clears the weekday and closes', async () => {
     seed()
     await openAssign()
-    fireEvent.click(screen().getByText('Rest day'))
+    fireEvent.click(rowOf('Rest day'))
 
     expect(useStore.getState().S.week).toEqual({})
     expect(useUI.getState().sheets).toHaveLength(0)
