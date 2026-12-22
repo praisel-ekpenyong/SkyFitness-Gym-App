@@ -67,6 +67,12 @@ in review. Each rule is an imperative that names its one legal exception, and a
   `tsc` is TypeScript 7, installed as `typescript-7`. The package name `typescript`
   is TypeScript 6, for the ESLint parser (ADR 0035).
   oxlint's type-aware rows run against the same `tsconfig.json`.
+- **Knip** (`npm run lint:unused`, in `npm run lint` and the pre-commit hook) fails on a
+  file nothing loads and on a dependency nothing uses. A file or package that a tool
+  loads by path (the service worker, a script a shell script runs, a binary found with
+  `require.resolve`) is named in `frontend/knip.json`, never in the baseline, and a
+  config line that matches nothing fails too. Unused exports stay with
+  `frontend/scripts/check-test-only-exports.mjs`. Fixture: `knip.test.mjs`.
 - **Vitest guard tests** (`npm test`) and `frontend/scripts/check-*.mjs`
   scripts cover what no linter can express.
 - **Doc count claims** in this file and the `docs/*_STANDARDS.md` it points to sit inside an
@@ -95,11 +101,13 @@ recorded count above the real count), so a fix has to lower the file too.
 | Custom checks | `*-allowlist.json`, `{ "path": { "count": N, "reason": "..." } }` | by hand, with a reason |
 | Test-only `lib/` and `platform/` exports | `frontend/test-only-exports-baseline.json` (exported symbol names per file) | `npm run lint:exports:baseline` (`frontend/scripts/check-test-only-exports.mjs --write`), which lowers entries and never adds one (a baseline with no `unimported` section is seeded once) |
 | Disallowed "session" names | `frontend/session-names-baseline.json` (identifier count per file) | `npm run lint:session-names:baseline` (`frontend/scripts/check-session-names.mjs --write`), which lowers counts and never raises one |
+| Knip | `frontend/.knip-suppressions.json` (Knip's own, unused files and dependencies by name; empty today) | `npm run lint:unused:baseline` (`knip --prune-suppressions`), which drops entries and never adds one |
 | tsc | `frontend/tsc-baseline.json` (error count per file) | `npm run typecheck:baseline` |
 
 A renamed file keeps its entries: `npm run baseline:move -- <old> <new>` moves
-them in every ratchet file, unchanged, and refuses when the new path already has
-an entry (fixture: `move-baseline.test.mjs`).
+them in every ratchet file except Knip's, unchanged, and refuses when the new path
+already has an entry (fixture: `move-baseline.test.mjs`). Delete an unused file
+instead of renaming it.
 
 Every check script has a fixture that must fail, so the check cannot rot into
 always-green. A file that is not in a baseline must be clean. A disable comment
@@ -660,6 +668,7 @@ names every one:
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
 | `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` and `platform/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->10 hits in 9 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-module-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |
+| Knip, `npm run lint:unused` in `npm run lint` and the hook | Unused files and unused dependencies in `frontend/`, configured in `frontend/knip.json`, with its failing fixture `knip.test.mjs`. Ratchet: `frontend/.knip-suppressions.json` | nothing |
 | Babel and CI | `babel-plugin-react-compiler` (done, #122), `@babel/core` pinned to 7.x with `scripts/compiler-coverage.test.mjs` guarding against silent compiler skips, `npm run test:fatigue-probe`, `npm run build`, and the `React Doctor` floor (`frontend/react-doctor-floor.json`, checked by `frontend/scripts/check-react-doctor-floor.mjs` with its failing fixture in `npm test`) | |
 | Doc count claims | `CODING_STANDARDS.md` and the `docs/*_STANDARDS.md` it points to: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |
 | Doc paths | Markdown links and backticked `frontend/`, `docs/`, `.github/` and `.githooks/` paths in this file and the `docs/*_STANDARDS.md` files, checked by `frontend/scripts/check-doc-paths.mjs` in `npm test`, with failing fixture `check-doc-paths.test.mjs` | nothing |

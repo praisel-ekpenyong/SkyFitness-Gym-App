@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { readFileSync, existsSync, mkdirSync } from 'node:fs'
 import { resolve, extname, join } from 'node:path'
-import { chromium } from 'playwright'
+import { chromium } from '@playwright/test'
 
 const frontendDir = resolve(import.meta.dirname, '..')
 const distDir = resolve(frontendDir, 'dist')
