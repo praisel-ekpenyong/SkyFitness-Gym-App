@@ -1813,7 +1813,7 @@ describe('act checks the Profile after every command', () => {
     expect(() => act(S, { type: 'editSet', entry: 0, set: 0, field: 'r', value: 9 })).toThrow('Profile invariant broken: finished-workouts-untouched')
   })
 
-  it('checks after a refused command too', () => {
+  it('checks on a refused command too', () => {
     const S = { ...live([{ id: 's1', weight: 50, r: 8, done: false }]), schemaVersion: 0 }
     expect(() => act(S, { type: 'toggle', entry: 9, set: 0 })).toThrow('Profile invariant broken: schema-version')
   })
