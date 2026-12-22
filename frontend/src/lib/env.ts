@@ -43,6 +43,7 @@ function readRawEnv() {
 
 const env = validateEnv(readRawEnv())
 
+export const DEV = !!import.meta.env?.DEV
 export const MOBILE = env.mobile
 export const IMG_BASE = env.imgBase
 export const GIF_BASE = env.gifBase

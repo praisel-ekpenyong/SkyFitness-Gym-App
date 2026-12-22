@@ -14,11 +14,14 @@ import { setsDone, isEntryIndex, liveActive } from './session-progress.ts'
 import { ROW_DEFAULTS } from './set-row.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { cleanupSg } from './supersetFlow.ts'
+import { DEV } from './env.ts'
+import { assertProfileInvariants, finishedWorkoutSnapshots } from './profile/invariants.ts'
+import type { EffectType } from './effect-types.ts'
 import type { Profile, Target, SetField, ActiveWorkout } from './types.ts'
 import type { HoldRef } from './active-sets.ts'
 
 interface Pin { workout: string, layout: number, entry: number }
-interface Effect { type: string, [key: string]: unknown }
+interface Effect { type: EffectType, [key: string]: unknown }
 interface CommandFields {
   begin: { routineId?: string | null, bw?: number | null }
   discard: {  }
@@ -51,7 +54,7 @@ export const pinOf = (active: ActiveWorkout | null | undefined, entry: number): 
 
 export const pinHolds = (S: Profile, pin: Pin | undefined) => !pin || (!!S.active && S.active.id === pin.workout && (S.active.layout || 0) === pin.layout)
 
-const effect = (type: string, extra?: Record<string, unknown> | null): Effect => (extra ? { type, ...extra } : { type })
+const effect = (type: EffectType, extra?: Record<string, unknown> | null): Effect => (extra ? { type, ...extra } : { type })
 const refused = (): { ok: false, effects: Effect[] } => ({ ok: false, effects: [] })
 const applied = (ok: boolean, effects: Effect[] = []): { ok: boolean, effects: Effect[] } => (ok ? { ok: true, effects } : refused())
 const stopTimers = (): Effect[] => [effect('rest:stop'), effect('hold:stop')]
@@ -179,11 +182,19 @@ function namesLiveTarget(S: Profile, command: ActiveCommand): boolean {
 
 const run = <K extends CommandType>(S: Profile, command: CommandOf<K>): ActResult => COMMANDS[command.type](S, command)
 
-export function act(S: Profile, command: ActiveCommand) {
+function dispatch(S: Profile, command: ActiveCommand) {
   if (!COMMANDS[command?.type]) throw new Error(`Unknown Active workout command: ${command?.type}`)
   if (!pinHolds(S, 'pin' in command ? command.pin : undefined)) return refused()
   if (!namesLiveTarget(S, command)) return refused()
   const res = run(S, command)
   if (res.ok && S.active?.entries) cleanupSg(S.active.entries)
+  return res
+}
+
+export function act(S: Profile, command: ActiveCommand) {
+  if (!DEV) return dispatch(S, command)
+  const finished = finishedWorkoutSnapshots(S)
+  const res = dispatch(S, command)
+  assertProfileInvariants(S, { finished, effects: res.effects })
   return res
 }

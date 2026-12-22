@@ -123,12 +123,15 @@ load, and the message names the variable. Profile preferences (`restSec`,
 `sound`, `unit`) are fields on `S`, read when used. Exception: the two Vite
 build flags that are not configuration, `import.meta.env.MODE` in `useStore.js`
 (Immer's test freeze) and `import.meta.env.DEV` in `components/Modals.jsx`.
+A third, `DEV` in `lib/env.ts`, is read outside `validateEnv` so that the build
+can drop the code behind it. `lib/` uses that export
+(`frontend/scripts/invariants-build.test.mjs` checks the drop).
 
 **Runs:** `frontend/src/lib/env.test.js` pins the defaults. ESLint
 `no-restricted-syntax` selectors on
 `MemberExpression[object.type='MetaProperty'][property.name='env']` and on
 `process.env` fail outside `lib/env.ts`, `vite.config.js`, scripts and tests.
-The two build flags above are the allowlist, each with its reason in the
+The two build flags read outside `lib/env.ts` are the allowlist, each with its reason in the
 config: `useStore.js` may read only `import.meta.env.MODE` and `Modals.jsx` only
 `import.meta.env.DEV`; any other `import.meta.env` read there fails.
 `frontend/scripts/env-lint.test.mjs` pins the allowlist. No ratchet.
