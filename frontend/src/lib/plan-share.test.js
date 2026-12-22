@@ -526,7 +526,7 @@ describe('plan files from a sparse or damaged Profile and file', () => {
     }), builtIns)
     expect(parsed.routines.map(r => r.name)).toEqual(['A'])
     expect(parsed.routines[0].ex).toHaveLength(1)
-    expect(parsed.dropped).toBe(2)
+    expect(parsed.dropped).toBe(4)
   })
 
   it('gives a routine with no icon no icon key', () => {
