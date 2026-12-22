@@ -2,6 +2,7 @@ import { RESTORE_TOP_KEYS } from './restore-keys.js'
 import { isNewerProfile } from './upgrades.js'
 import { isRecord } from './plain.js'
 import { normalizeState } from './normalize.js'
+import { toStoredProfile } from './keys.js'
 
 /** @typedef {import('../types.js').Profile} Profile */
 
@@ -99,4 +100,12 @@ export function prepareBackup(raw, now) {
     skipped += dropped
   }
   return { profile, skipped, droppedByCollection }
+}
+
+/**
+ * @param {Profile} profile
+ * @returns {string}
+ */
+export function backupJson(profile) {
+  return JSON.stringify(toStoredProfile(profile), null, 2)
 }

@@ -1,0 +1,306 @@
+{
+  "unit": "lb",
+  "restSec": 120,
+  "sound": false,
+  "keepAwake": false,
+  "theme": "light",
+  "accent": "teal",
+  "body": "female",
+  "targetW": 172,
+  "bodyweight": [
+    {
+      "d": "2026-10-01",
+      "w": 177.2,
+      "t": 1790836200000
+    },
+    {
+      "d": "2026-10-08",
+      "w": 80.1,
+      "t": 1791441300000,
+      "unit": "kg"
+    },
+    {
+      "d": "2026-10-15",
+      "w": 175.9,
+      "t": 1792045200000,
+      "unit": "lb"
+    }
+  ],
+  "routines": [
+    {
+      "id": "r-push",
+      "name": "Push",
+      "emoji": "💪",
+      "prog": "linear",
+      "ex": [
+        {
+          "id": "0025",
+          "sets": 3,
+          "reps": 8,
+          "weight": 135,
+          "inc": 5,
+          "prog": "double",
+          "repsMin": 6,
+          "rest": 150,
+          "sg": "sg-0-1"
+        },
+        {
+          "id": "cx7landmine",
+          "sets": 2,
+          "reps": 12,
+          "weight": 55,
+          "side": true,
+          "sg": "sg-0-1",
+          "notes": "Bar in the corner"
+        }
+      ]
+    },
+    {
+      "id": "r-legs",
+      "name": "Legs",
+      "emoji": "barbell",
+      "ex": [
+        {
+          "id": "0043",
+          "sets": 3,
+          "reps": 5,
+          "weight": 185
+        }
+      ]
+    }
+  ],
+  "week": {
+    "1": "r-push",
+    "3": "r-legs"
+  },
+  "dayPlan": {
+    "2026-10-12": "rest",
+    "2026-10-13": "r-push"
+  },
+  "workouts": [
+    {
+      "id": "w-push",
+      "d": "2026-10-05",
+      "start": 1791219600000,
+      "end": 1791222720000,
+      "routineId": "r-push",
+      "name": "Push",
+      "bw": 80.4,
+      "unit": "kg",
+      "prs": [
+        "0025"
+      ],
+      "entries": [
+        {
+          "id": "0025",
+          "topW": 60,
+          "target": {
+            "id": "0025",
+            "sets": 3,
+            "reps": 8,
+            "weight": 60,
+            "inc": 2.5,
+            "prog": "double",
+            "repsMin": 6,
+            "rest": 150,
+            "sg": "sg-0-1"
+          },
+          "plan": {
+            "kind": "hold",
+            "weight": 60,
+            "reps": 8
+          },
+          "sets": [
+            {
+              "w": 40,
+              "r": 10,
+              "done": true,
+              "warmup": true
+            },
+            {
+              "w": 60,
+              "done": true,
+              "rir": 2,
+              "reps": 8
+            },
+            {
+              "w": 60,
+              "r": 7,
+              "done": true,
+              "rir": 0
+            },
+            {
+              "w": 60,
+              "r": 6,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "cx7landmine",
+          "target": {
+            "id": "cx7landmine",
+            "sets": 2,
+            "reps": 12,
+            "weight": 25,
+            "side": true,
+            "sg": "sg-0-1",
+            "notes": "Bar in the corner"
+          },
+          "notes": "Left side weaker",
+          "muscleSnapshot": {
+            "n": "Landmine press",
+            "bp": "shoulders",
+            "muscleWeights": {
+              "front-delts": 1,
+              "side-delts": 0.4,
+              "rear-delts": 0.4,
+              "triceps": 0.4
+            },
+            "muscleGroups": [
+              "front-delts",
+              "triceps"
+            ]
+          },
+          "sets": [
+            {
+              "w": 25,
+              "r": 12,
+              "done": true
+            },
+            {
+              "w": 27.5,
+              "r": 10,
+              "done": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w-legs",
+      "d": "2026-10-07",
+      "start": 1791393000000,
+      "end": 1791395700000,
+      "routineId": "r-legs",
+      "name": "Legs",
+      "bw": null,
+      "unit": "lb",
+      "entries": [
+        {
+          "id": "0043",
+          "target": {
+            "id": "0043",
+            "sets": 3,
+            "reps": 5,
+            "weight": 185
+          },
+          "sets": [
+            {
+              "w": 135,
+              "r": 5,
+              "done": true,
+              "warmup": true,
+              "phase": "warmup"
+            },
+            {
+              "w": 185,
+              "r": 5,
+              "done": true
+            },
+            {
+              "w": 187.5,
+              "r": 4,
+              "done": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w-conditioning",
+      "d": "2026-10-09",
+      "start": 1791525600000,
+      "end": 1791528000000,
+      "routineId": null,
+      "name": "Conditioning",
+      "bw": 80,
+      "unit": "kg",
+      "entries": [
+        {
+          "id": "2135",
+          "target": {
+            "id": "2135",
+            "sets": 2,
+            "mode": "time",
+            "sec": 60
+          },
+          "sets": [
+            {
+              "w": 10,
+              "sec": 60,
+              "done": true
+            },
+            {
+              "w": 0,
+              "seconds": 45,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "0685",
+          "target": {
+            "id": "0685",
+            "sets": 1,
+            "mode": "cardio",
+            "min": 25,
+            "speed": 10.5
+          },
+          "sets": [
+            {
+              "min": 25,
+              "speed": 10.5,
+              "done": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "active": null,
+  "customEx": [
+    {
+      "id": "cx7landmine",
+      "n": "Landmine press",
+      "bp": "shoulders",
+      "tg": "delts",
+      "sm": [
+        "triceps"
+      ],
+      "desc": "One arm, bar in the corner.",
+      "eq": "custom",
+      "custom": true
+    }
+  ],
+  "gifSize": "mini",
+  "favorites": [
+    "0025",
+    "cx7landmine"
+  ],
+  "reminder": {
+    "on": true,
+    "time": "07:30"
+  },
+  "showRir": true,
+  "effort": null,
+  "lastExport": 1791619200000,
+  "displayName": "Sam",
+  "exWeights": {
+    "0025": {
+      "w": 60,
+      "d": "2026-10-05"
+    }
+  },
+  "_ts": 1792141200000
+}

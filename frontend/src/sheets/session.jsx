@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.js'
 import { fmtDate, todayISO } from '../lib/dates.js'
 import { latestWeighIn } from '../lib/bodyweight.js'
-import { activeWorkoutView, pinOf } from '../lib/active-workout.js'
+import { activeWorkoutView, pinHolds, pinOf } from '../lib/active-workout.js'
 import { seedForReplacement } from '../lib/target-config.js'
 import { toTitleCase } from '../lib/routine-sync.js'
 import { catalogueOfProfile } from '../lib/catalogue.js'
@@ -28,7 +28,7 @@ import { replaceFlow } from './replace-flow.js'
 /** @typedef {import('../lib/active-finish.js').RoutineSync} RoutineSync */
 /** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
 
-const CHANGED = () => t('The workout changed. Try again.')
+export const toastWorkoutChanged = () => useUI.getState().toast(t('The workout changed. Try again.'))
 
 export function startFlow(routineId) {
   const weighed = latestWeighIn(useStore.getState().S)
@@ -56,7 +56,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
 
   /** @param {string} text */
   const send = text => {
-    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin }).ok && pin) useUI.getState().toast(CHANGED())
+    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin }).ok && pin) toastWorkoutChanged()
     close()
   }
   const save = () => send(val)
@@ -264,15 +264,17 @@ function doFinishWorkout() {
 /**
  * @param {number} idx
  * @param {(command: ActiveCommand) => { ok: boolean } | undefined} send
+ * @param {ReturnType<typeof pinOf>} [startPin]
  */
-export function replaceActiveExerciseFlow(idx, send) {
+export function replaceActiveExerciseFlow(idx, send, startPin) {
   if (typeof send !== 'function') throw new TypeError('Replacing an exercise needs the view\'s sender')
   const curS = useStore.getState().S
+  if (!pinHolds(curS, startPin)) return toastWorkoutChanged()
   const A = curS?.active
   if (!A) return
   const entry = A.entries?.[idx]
   if (!entry) return
-  const pin = pinOf(A, idx)
+  const pin = startPin ?? pinOf(A, idx)
 
   const seed = newEx => {
     const s = useStore.getState().S
@@ -288,7 +290,7 @@ export function replaceActiveExerciseFlow(idx, send) {
     replaceFlow({
       seed,
       commit: (newEx, cfg) => {
-        if (!send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg, pin })?.ok) useUI.getState().toast(CHANGED())
+        if (!send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg, pin })?.ok) toastWorkoutChanged()
       },
       routine: s?.routines?.find(r => r.id === s?.active?.routineId),
       actionLabel: t('Replace'),
