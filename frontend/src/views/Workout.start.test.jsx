@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { setNav } from '../platform/nav.js'
+import { setNav } from '../platform/nav.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { todayISO } from '../lib/dates.ts'
 

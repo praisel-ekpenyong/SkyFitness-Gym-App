@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createSheetHistory } from './sheet-history.js'
+import { createSheetHistory } from './sheet-history.ts'
 
 const sheet = (id, locked = false) => ({ id, locked })
 

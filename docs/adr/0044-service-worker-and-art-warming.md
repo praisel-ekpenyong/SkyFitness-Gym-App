@@ -10,7 +10,7 @@ The host answers every unknown path with `index.html` (the SPA fallback), and th
 
 - `public/sw.js` stores only a real image. A missing local file comes back as the app page, which must not be kept under an image's name.
 - The worker clones a response before anything awaits. By the time `caches.open` resolves, the page has started reading the response body, so a late clone throws and nothing is cached.
-- `platform/media-warm.js` fetches artwork only when the device is online and a service worker controls the page.
+- `platform/media-warm.ts` fetches artwork only when the device is online and a service worker controls the page.
 - The real warming policy reads the store when the idle callback fires, not at boot.
 
 ## Consequences
