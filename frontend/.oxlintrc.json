@@ -455,7 +455,14 @@
     },
     {
       "files": ["src/lib/**"],
-      "rules": { "typescript/no-unsafe-type-assertion": "error" }
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "error",
+        "typescript/no-unsafe-argument": "error",
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-member-access": "error",
+        "typescript/no-unsafe-return": "error"
+      }
     },
     {
       "files": ["src/lib/**/*.js", "src/lib/**/*.ts"],

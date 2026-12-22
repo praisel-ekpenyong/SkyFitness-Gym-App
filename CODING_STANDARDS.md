@@ -359,12 +359,25 @@ baseline entry. A new hit is fixed, never baselined.
 (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->44 hits in 17 files<!-- /ratchet -->): the recorded casts predate the rule, and a
 new one is narrowed with a type guard instead.
 
-**Deferred, not rules now:** the other `typescript/no-unsafe-*` rules and
+`typescript/no-unsafe-argument`
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-argument -->6 hits in 3 files<!-- /ratchet -->),
+`no-unsafe-assignment`
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-assignment -->10 hits in 6 files<!-- /ratchet -->),
+`no-unsafe-call`
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-call -->3 hits in 1 file<!-- /ratchet -->),
+`no-unsafe-member-access`
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-member-access -->18 hits in 3 files<!-- /ratchet -->) and
+`no-unsafe-return`
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-return -->12 hits in 8 files<!-- /ratchet -->) run on
+`lib/` at error too, leaving out tests. The recorded hits can only shrink; a new
+`any` is typed or narrowed where it enters.
+
+**Deferred, not rules now:** `typescript/no-unsafe-*` outside `lib/`, where
+values are still implicit `any` until the folder is converted, and
 `typescript/no-unnecessary-condition` (117 hits in the probe on `ea9b171`).
-Today they fire hundreds to thousands of times and mean nothing, because every
-value is an implicit `any`. Each becomes a rule, with a baseline, once the
-typedefs above are in. Branded `Kg` and `Lb` types are deferred too: once real
-types exist they turn the unit mix-up into a compile error.
+Each becomes a rule, with a baseline, once the typedefs above are in. Branded
+`Kg` and `Lb` types are deferred too: once real types exist they turn the unit
+mix-up into a compile error.
 
 ### Absent is not 0
 
@@ -643,7 +656,7 @@ names every one:
 | ESLint 10, `npm run lint` after the oxlint ratchet (CI only) | `react-hooks/set-state-in-effect`, `react-hooks/no-deriving-state-in-effects`, `react-hooks/set-state-in-render`, `react-hooks/immutability`, `react-hooks/preserve-manual-memoization`, `react-hooks/globals`, all at error, 0 hits. `static-components` (<!-- ratchet: eslint-suppressions.json#react-hooks/static-components -->9 hits in 2 files<!-- /ratchet -->) and `purity` (<!-- ratchet: eslint-suppressions.json#react-hooks/purity -->5 hits in 4 files<!-- /ratchet -->), at error with `frontend/eslint-suppressions.json`. `react-hooks/todo` stays off. `no-restricted-syntax` selectors, one table in `frontend/eslint.config.js`: One-owner (`LB_TO_KG` and the `2.2046` and `0.4535` literals at 0 suppressions, inline `Math.round(x * 10) / 10`, `(getDay() + 6) % 7`, `\|\| 'kg'`), `% 60`, local dates (including hand-padded day keys), store selectors, assignments to `.active` and `.routines` outside `lib/`, `store/` and tests (including computed access), writes to `.workouts` in `lib/` and `store/` outside `LOG_WRITERS`, `locked` sheets outside `LOCKED_SHEETS`, the `lib/` clock, `import.meta.env` and `process.env`, the CommonJS shim, and `vi.mock`/`vi.doMock` scope, snapshots, and `lib/active-*` internal imports in tests. `noInlineConfig`, with `--max-warnings 0`, so no disable comment hides a hit. Ratchets: `frontend/eslint-suppressions.json` for counts, and `frontend/eslint-selector-suppressions.json` for the selector message of each suppressed `no-restricted-syntax` hit — `check-eslint-selectors.mjs` runs in `npm run lint` with its fixture | nothing |
 | oxlint, ratchet in the pre-commit hook and in `npm run lint` (CI) | `correctness` category (with the `no-unused-vars` carve-out: ESLint's old options, 0 hits, no baseline entry), `react/rules-of-hooks`, `react/exhaustive-deps`, `complexity`, restricted globals and properties (including `Date.now` in `lib/`), `unicorn/no-array-sort`, `unicorn/no-array-reverse`, `react/no-array-index-key`, `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role`, `jsx-a11y/no-autofocus`, all at error. `frontend/.oxlintrc.tests.json` adds the `jest` rules `expect-expect`, `no-conditional-expect`, `no-focused-tests`, `no-disabled-tests` and `no-identical-title` on test files, 0 hits. Ratchet: `frontend/lint-baseline.json`, checked by `scripts/check-lint-baseline.mjs` with its failing fixture in `npm test` | nothing |
 | tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in every source file. `tsconfig.scripts.json` (strict) and `tsconfig.tests.json` (shapes only) feed the same ratchet | `noImplicitAny` and `strictNullChecks` in tests (last) |
-| oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->10 hits in 7 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits; `no-unsafe-type-assertion` on `lib/` (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->44 hits in 17 files<!-- /ratchet -->). Failing fixtures: `check-lint-baseline.test.mjs` with a floating promise, `typescript-files.test.mjs` with a cast | the other `no-unsafe-*`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
+| oxlint type-aware (`oxlint-tsgolint` 7.0.2008, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->10 hits in 7 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits; `no-unsafe-type-assertion` on `lib/` (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->44 hits in 17 files<!-- /ratchet -->) and the five other `no-unsafe-*` rules (`argument`, `assignment`, `call`, `member-access`, `return`) on `lib/` without tests, with their recorded hits. Failing fixtures: `check-lint-baseline.test.mjs` with a floating promise, `typescript-files.test.mjs` with a cast and a new `any` | `no-unsafe-*` outside `lib/`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
 | `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` and `platform/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->10 hits in 9 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-module-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |

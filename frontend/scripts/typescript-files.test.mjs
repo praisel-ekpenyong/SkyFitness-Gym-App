@@ -54,6 +54,30 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
     ])
   })
 
+  it('oxlint: a new any that lib/ lets through fails the ratchet', () => {
+    project({
+      'src/lib/a.ts': [
+        "const raw = () => JSON.parse('{}')",
+        'const take = (n: number) => n',
+        'export const passed = () => take(raw())',
+        'export const stored = () => { const v: number = raw(); return v }',
+        'export const called = () => { raw()() }',
+        'export const read = () => { void raw().a }',
+        'export const returned = (): number => raw()',
+        '',
+      ].join('\n'),
+      'src/platform/a.ts': "export const returned = (): number => JSON.parse('1')\n",
+    })
+    const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => /^src/.test(l)).map(l => l.split(' has ')[0])
+    expect(hits.toSorted()).toEqual([
+      'src/lib/a.ts: typescript/no-unsafe-argument',
+      'src/lib/a.ts: typescript/no-unsafe-assignment',
+      'src/lib/a.ts: typescript/no-unsafe-call',
+      'src/lib/a.ts: typescript/no-unsafe-member-access',
+      'src/lib/a.ts: typescript/no-unsafe-return',
+    ])
+  })
+
   it('tsc: no syntax Node cannot strip, no unmarked type import, and .ts import paths', () => {
     project({
       'src/types.ts': 'export interface A { a: number }\nexport const one = 1\n',
