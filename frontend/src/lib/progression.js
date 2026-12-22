@@ -1,13 +1,13 @@
 import { catalogueOfProfile } from './catalogue.js'
-import { repStep } from './set-row.js'
+import { repStep } from './set-row.ts'
 import {
   plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
   workSets, doneWorkSets,
-} from './set-row.js'
+} from './set-row.ts'
 import { round1, profileUnit } from './units.ts'
 import { fmtNum, fmtSigned } from './format.js'
-import { t } from './i18n.js'
-import { BODY_PARTS } from './body-parts.js'
+import { t } from './i18n.ts'
+import { BODY_PARTS } from './body-parts.ts'
 import {
   MIN_TIME_SEC, plannedSetCount, positive, prescribedOf, prescribedReps, prescribedSeconds,
   streamOf, workoutSeconds, weakestPerformed,

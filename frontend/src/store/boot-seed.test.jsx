@@ -4,7 +4,7 @@ import { createStore } from './useStore.js'
 import { syncReminder } from '../platform/mobile.js'
 import { fakeStorage } from '../test/fake-storage.js'
 import { freshProfile, toStoredProfile } from '../lib/profile/index.js'
-import { localTZ } from '../lib/dates.js'
+import { localTZ } from '../lib/dates.ts'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))

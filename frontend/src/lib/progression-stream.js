@@ -1,10 +1,10 @@
 import { catalogueOfProfile } from './catalogue.js'
 import {
   plannedMode, isBodyweight, isPerformed, workSets, doneWorkSets, hasWorkSet,
-} from './set-row.js'
+} from './set-row.ts'
 import { resolveSetWeight, targetIn, entryUnit, normalizeWeight, setIn, profileUnit } from './units.ts'
-import { compareWorkouts } from './dates.js'
-import { t } from './i18n.js'
+import { compareWorkouts } from './dates.ts'
+import { t } from './i18n.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Workout} Workout */

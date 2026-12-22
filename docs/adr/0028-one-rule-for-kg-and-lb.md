@@ -53,7 +53,7 @@ What the inventory found:
   records that unit, so a switch relabelled them. Decision 3 covers them and every older unstamped Workout.
 - **Weigh-ins had no stamp.** They are a log, so they are not converted in place. Leaving them relabelled was not an
   option once the Goal weight converts: Home would have compared 80 "lb" with a 176.4 lb goal. Decision 3 stamps
-  them, and every Body-weight log reading now honours the stamp, through `weighIns(S)` in `lib/bodyweight.js`
+  them, and every Body-weight log reading now honours the stamp, through `weighIns(S)` in `lib/bodyweight.ts`
   (Home, the weigh-in sheet, Stats, strength levels) or the stamp directly (the body weight in kg).
 - **The Active workout has a stamp, but nothing reads it.** Decision 4.
 - **Some history readings skipped the stamp:** last session (`lastExerciseWorkout`, which seeds the next Workout's rows and

@@ -1,20 +1,13 @@
-import { dateLocale } from './i18n.js'
+import { dateLocale } from './i18n.ts'
 
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').WeighIn} WeighIn */
+import type { Workout, ActiveWorkout, WeighIn } from './types.ts'
 
-/** @returns {string} */
-export const todayISO = () => {
+export const todayISO = (): string => {
   const d = new Date()
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 }
 
-/**
- * @param {Date} d
- * @returns {string}
- */
-export const isoOf = d =>
+export const isoOf = (d: Date): string =>
   d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 
 export const DAY_MS = 86400000
@@ -28,43 +21,22 @@ export const DAYS_MONDAY_FIRST_SHORT = MONDAY_FIRST.map(i => DAYN[i].slice(0, 3)
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-/**
- * @param {string} d
- * @returns {Date}
- */
-export function parseDay(d) {
+export function parseDay(d: string): Date {
   return d ? new Date(d + 'T12:00:00') : new Date(NaN)
 }
 
-/**
- * @param {string} iso
- * @param {boolean} long
- * @returns {string}
- */
-export function fmtDate(iso, long) {
+export function fmtDate(iso: string, long: boolean): string {
   const d = parseDay(iso)
   return d.toLocaleDateString(dateLocale(), long ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' })
 }
 
-/**
- * @param {Date} d
- * @returns {number}
- */
-export const mondayIndexOf = d => (d.getDay() + 6) % 7
+export const mondayIndexOf = (d: Date): number => (d.getDay() + 6) % 7
 
-/**
- * @param {*} now
- * @param {string} name
- */
-export function assertClock(now, name = 'now') {
+export function assertClock(now: unknown, name: string = 'now') {
   if (!Number.isFinite(now)) throw new TypeError(`${name} must be a finite millisecond timestamp, got ${String(now)}`)
 }
 
-/**
- * @param {string} d
- * @returns {string}
- */
-export function weekKey(d) {
+export function weekKey(d: string): string {
   const dt = parseDay(d)
   const day = mondayIndexOf(dt)
   dt.setDate(dt.getDate() - day + 3)
@@ -73,33 +45,20 @@ export function weekKey(d) {
   return dt.getFullYear() + '-' + week
 }
 
-/**
- * @param {string} d
- * @returns {string}
- */
-export function mondayOf(d) {
+export function mondayOf(d: string): string {
   const dt = parseDay(d)
   dt.setDate(dt.getDate() - mondayIndexOf(dt))
   return isoOf(dt)
 }
 
-/**
- * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} value
- * @returns {string}
- */
-export function monthKey(value) {
+export function monthKey(value: string | Workout | ActiveWorkout | WeighIn | null | undefined): string {
   const raw = value && typeof value === 'object' ? value.date ?? value : value
   return String(raw || '').slice(0, 7)
 }
 
-/** @returns {string} */
-export const localTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' } catch { return 'UTC' } }
+export const localTZ = (): string => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' } catch { return 'UTC' } }
 
-/**
- * @param {Workout | ActiveWorkout | WeighIn | null | undefined} w
- * @returns {number}
- */
-export function workoutTimestamp(w) {
+export function workoutTimestamp(w: Workout | ActiveWorkout | WeighIn | null | undefined): number {
   if (!w) return NaN
   const ts = ('start' in w ? w.start : undefined) ?? ('t' in w ? w.t : undefined)
   if (ts != null) {
@@ -111,17 +70,12 @@ export function workoutTimestamp(w) {
   return Number.isFinite(t) ? t : NaN
 }
 
-/**
- * @param {Partial<Workout> | Partial<ActiveWorkout> | Partial<WeighIn> | { date?: string, start?: number } | null | undefined} a
- * @param {Partial<Workout> | Partial<ActiveWorkout> | Partial<WeighIn> | { date?: string, start?: number } | null | undefined} b
- * @returns {number}
- */
-export function compareWorkouts(a, b) {
+export function compareWorkouts(a: Partial<Workout> | Partial<ActiveWorkout> | Partial<WeighIn> | { date?: string; start?: number } | null | undefined, b: Partial<Workout> | Partial<ActiveWorkout> | Partial<WeighIn> | { date?: string; start?: number } | null | undefined): number {
   const da = String(a?.date ?? '')
   const db = String(b?.date ?? '')
   if (da !== db) return da < db ? -1 : 1
-  const ta = workoutTimestamp(/** @type {Workout | ActiveWorkout | WeighIn | null | undefined} */ (a))
-  const tb = workoutTimestamp(/** @type {Workout | ActiveWorkout | WeighIn | null | undefined} */ (b))
+  const ta = workoutTimestamp(a as Workout | ActiveWorkout | WeighIn | null | undefined)
+  const tb = workoutTimestamp(b as Workout | ActiveWorkout | WeighIn | null | undefined)
   const na = Number.isFinite(ta) ? ta : 0
   const nb = Number.isFinite(tb) ? tb : 0
   if (na !== nb) return na < nb ? -1 : 1

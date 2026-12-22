@@ -1,8 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { routineReading } from '../lib/schedule.js'
-import { todayISO } from '../lib/dates.js'
-import { t } from '../lib/i18n.js'
+import { todayISO } from '../lib/dates.ts'
+import { t } from '../lib/i18n.ts'
 import Icon from './Icon.jsx'
 import Mark from './Mark.jsx'
 

@@ -1,45 +1,20 @@
 
 import { normalizeWeight, round1, sanitizeUnit } from './units.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').WeighIn} WeighIn */
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').Unit} Unit */
+import type { Profile, WeighIn, Workout, ActiveWorkout, Unit } from './types.ts'
 
-/**
- * @param {WeighIn} a
- * @param {WeighIn} b
- * @returns {number}
- */
-const byDay = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
+const byDay = (a: WeighIn, b: WeighIn): number => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
 
-/**
- * @param {WeighIn} e
- * @returns {WeighIn}
- */
-const stored = e => ({ date: e.date, weight: round1(e.weight), ...(e.t !== undefined ? { t: e.t } : {}) })
+const stored = (e: WeighIn): WeighIn => ({ date: e.date, weight: round1(e.weight), ...(e.t !== undefined ? { t: e.t } : {}) })
 
-/**
- * @param {WeighIn} e
- * @param {number} weight
- * @param {number | undefined} t
- * @returns {WeighIn}
- */
-function overwritten(e, weight, t) {
+function overwritten(e: WeighIn, weight: number, t: number | undefined): WeighIn {
   const next = { ...e, weight: round1(weight) }
   delete next.unit
   if (t !== undefined) next.t = t
   return next
 }
 
-/**
- * @param {Profile} S
- * @param {{ date?: string, weight?: number, t?: number }} [entry]
- * @param {{ overwrite?: boolean }} [options]
- * @returns {WeighIn | undefined}
- */
-export function recordWeighIn(S, { date = '', weight = 0, t } = {}, { overwrite = true } = {}) {
+export function recordWeighIn(S: Profile, { date = '', weight = 0, t }: { date?: string; weight?: number; t?: number } = {}, { overwrite = true }: { overwrite?: boolean } = {}): WeighIn | undefined {
   const log = Array.isArray(S.bodyweight) ? S.bodyweight : []
   const ex = log.find(b => b.date === date)
   if (ex && !overwrite) return ex
@@ -51,12 +26,7 @@ export function recordWeighIn(S, { date = '', weight = 0, t } = {}, { overwrite 
   return next.find(b => b.date === date)
 }
 
-/**
- * @param {WeighIn[]} log
- * @param {WeighIn[]} entries
- * @returns {WeighIn[]}
- */
-function freshByDay(log, entries) {
+function freshByDay(log: WeighIn[], entries: WeighIn[]): WeighIn[] {
   const have = new Set(log.map(b => b.date))
   const fresh = []
   for (const e of entries || []) {
@@ -67,12 +37,7 @@ function freshByDay(log, entries) {
   return fresh
 }
 
-/**
- * @param {Profile} S
- * @param {WeighIn[]} [entries=[]]
- * @returns {{ added: number, skipped: number }}
- */
-export function mergeWeighIns(S, entries = []) {
+export function mergeWeighIns(S: Profile, entries: WeighIn[] = []): { added: number; skipped: number } {
   const log = Array.isArray(S.bodyweight) ? S.bodyweight : []
   const fresh = freshByDay(log, entries)
   const next = [...log, ...fresh.map(stored)]
@@ -81,41 +46,25 @@ export function mergeWeighIns(S, entries = []) {
   return { added: fresh.length, skipped: (entries || []).length - fresh.length }
 }
 
-/**
- * @param {Profile} S
- * @param {WeighIn[]} [entries=[]]
- * @returns {{ added: number, skipped: number }}
- */
-export function weighInsPreview(S, entries = []) {
+export function weighInsPreview(S: Profile, entries: WeighIn[] = []): { added: number; skipped: number } {
   const log = Array.isArray(S.bodyweight) ? S.bodyweight : []
   const fresh = freshByDay(log, entries)
   return { added: fresh.length, skipped: (entries || []).length - fresh.length }
 }
 
-/**
- * @param {Profile} S
- * @param {string} iso
- * @returns {number}
- */
-export function deleteWeighIn(S, iso) {
+export function deleteWeighIn(S: Profile, iso: string): number {
   if (!Array.isArray(S?.bodyweight)) return 0
   const before = S.bodyweight.length
   S.bodyweight = S.bodyweight.filter(b => b.date !== iso)
   return before - S.bodyweight.length
 }
 
-/** @type {WeakMap<WeighIn[], Map<Unit, WeighIn[]>>} */
-const readings = new WeakMap()
+const readings: WeakMap<WeighIn[], Map<Unit, WeighIn[]>> = new WeakMap()
 
-/**
- * @param {Profile | null | undefined} S
- * @returns {WeighIn[]}
- */
-export function weighIns(S) {
+export function weighIns(S: Profile | null | undefined): WeighIn[] {
   const log = Array.isArray(S?.bodyweight) ? S.bodyweight : []
   const unit = sanitizeUnit(S?.unit)
-  /** @param {WeighIn} b */
-  const foreign = b => b?.unit != null && sanitizeUnit(b.unit) !== unit
+  const foreign = (b: WeighIn) => b?.unit != null && sanitizeUnit(b.unit) !== unit
   if (!log.some(foreign)) return log
   let byUnit = readings.get(log)
   if (!byUnit) readings.set(log, byUnit = new Map())
@@ -123,46 +72,29 @@ export function weighIns(S) {
   return byUnit.get(unit) ?? log
 }
 
-/**
- * @param {WeighIn[]} log
- * @returns {WeighIn | null}
- */
-function latestOf(log) {
+function latestOf(log: WeighIn[]): WeighIn | null {
   if (!log.length) return null
   let best = log[0]
   for (let i = 1; i < log.length; i++) if (log[i].date > best.date) best = log[i]
   return best
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @returns {WeighIn | null}
- */
-export function prevWeighIn(S) {
+export function prevWeighIn(S: Profile | null | undefined): WeighIn | null {
   const log = weighIns(S)
   const last = latestOf(log)
   if (!last) return null
-  /** @type {WeighIn | null} */
-  let prev = null
+  let prev: WeighIn | null = null
   for (const b of log) {
     if (b.date < last.date && (!prev || b.date > prev.date)) prev = b
   }
   return prev
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @returns {WeighIn | null}
- */
-export function latestWeighIn(S) {
+export function latestWeighIn(S: Profile | null | undefined): WeighIn | null {
   return latestOf(weighIns(S))
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @returns {number | null}
- */
-export function currentBodyweightKg(S) {
+export function currentBodyweightKg(S: Profile | null | undefined): number | null {
   const log = Array.isArray(S?.bodyweight) ? S.bodyweight : []
   const last = latestOf(log.filter(b => Number(b?.weight) > 0))
   if (!last) return null
@@ -170,25 +102,14 @@ export function currentBodyweightKg(S) {
   return normalizeWeight(w, last.unit ?? S?.unit, 'kg')
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {Workout | ActiveWorkout | null | undefined} workout
- * @returns {number | null}
- */
-export function sessionBodyweight(S, workout) {
+export function sessionBodyweight(S: Profile | null | undefined, workout: Workout | ActiveWorkout | null | undefined): number | null {
   const bw = Number(workout?.bw)
   if (workout?.bw == null || !Number.isFinite(bw) || bw <= 0) return null
   const unit = sanitizeUnit(S?.unit)
   return normalizeWeight(bw, ('bwUnit' in workout ? workout.bwUnit : undefined) || workout.unit || unit, unit)
 }
 
-/**
- * @param {number | null | undefined} targetW
- * @param {number} currentW
- * @param {number} delta
- * @returns {'toward' | 'away' | 'neutral'}
- */
-export function deltaTowardGoal(targetW, currentW, delta) {
+export function deltaTowardGoal(targetW: number | null | undefined, currentW: number, delta: number): 'toward' | 'away' | 'neutral' {
   if (!delta || !targetW) return 'neutral'
   const up = targetW > currentW
   return (delta > 0) === up ? 'toward' : 'away'

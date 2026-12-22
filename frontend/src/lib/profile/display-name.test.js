@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { sanitizeDisplayName } from './display-name.js'
+import { sanitizeDisplayName } from './display-name.ts'
 
 describe('sanitizeDisplayName', () => {
   it('returns null for nullish or empty values', () => {

@@ -8,7 +8,7 @@ An open sheet owns a browser history entry, so a Back press must close the sheet
 
 ## Decision
 
-- `lib/sheet-history.js` holds the pure transitions: whether the Module still owns an entry a Back press should consume; whether a rewind already in flight absorbs the press (the pending pop must be the one consumed, or the browser walks one entry too far); whether a consumed press moves history at all.
+- `lib/sheet-history.ts` holds the pure transitions: whether the Module still owns an entry a Back press should consume; whether a rewind already in flight absorbs the press (the pending pop must be the one consumed, or the browser walks one entry too far); whether a consumed press moves history at all.
 - A locked sheet keeps its own history entry while it stays open. Its Back press is absorbed without a rewind, and the entry is rewound when the sheet is eventually closed. If the browser has already walked off a locked sheet's entry, the Module re-pushes the browser's entry so the sheet stays on its page.
 - `platform/sheet-history.js` is the one interpreter. A hardware press is the same Back as a browser pop: it steps one browser entry through the interpreter, which closes the sheet and drains tombstones.
 - Commit state before closing a sheet, because closing re-enters the sheets subscription synchronously.

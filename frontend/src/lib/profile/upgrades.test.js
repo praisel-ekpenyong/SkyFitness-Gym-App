@@ -5,7 +5,7 @@ import {
 
 const NOW = Date.UTC(2026, 0, 5)
 const admit = raw => normalizeState(raw, NOW)
-import { schemaVersionOf, upgrade } from './upgrades.js'
+import { schemaVersionOf, upgrade } from './upgrades.ts'
 
 const legacy = () => ({
   showRir: true,

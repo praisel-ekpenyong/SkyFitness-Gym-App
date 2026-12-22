@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanBirthYear, ageCoefficientOf } from './birth-year.js'
+import { cleanBirthYear, ageCoefficientOf } from './birth-year.ts'
 
 const NOW = Date.UTC(2026, 6, 1, 12)
 

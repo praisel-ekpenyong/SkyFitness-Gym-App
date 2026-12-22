@@ -1,8 +1,8 @@
 import { RESTORE_TOP_KEYS } from './restore-keys.js'
-import { isNewerProfile } from './upgrades.js'
-import { isRecord } from './plain.js'
+import { isNewerProfile } from './upgrades.ts'
+import { isRecord } from './plain.ts'
 import { normalizeState } from './normalize.js'
-import { toStoredProfile } from './keys.js'
+import { toStoredProfile } from './keys.ts'
 
 /** @typedef {import('../types.ts').Profile} Profile */
 

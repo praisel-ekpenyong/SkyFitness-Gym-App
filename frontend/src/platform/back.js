@@ -1,5 +1,5 @@
 import { MOBILE } from './mobile.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 const EXIT_WINDOW = 2000
 

@@ -375,11 +375,11 @@ function emBlock(widths) {
     line(DIGITS),
     line(PUNCT),
   ]
-  return `const EM = {\n  ${lines.join('\n  ')}\n}`
+  return `const EM: Record<string, number> = {\n  ${lines.join('\n  ')}\n}`
 }
 
 function tableOf(source) {
-  const block = source.match(/const EM = \{[\s\S]*?\n\}/)
+  const block = source.match(/const EM: Record<string, number> = \{[\s\S]*?\n\}/)
   if (!block) throw new Error('name-fit EM table not found')
   const values = {}
   for (const m of block[0].matchAll(/(?:'([^']*)'|"([^"]*)"|([A-Za-z0-9]))\s*:\s*([0-9]*\.?[0-9]+)/g)) {
@@ -403,7 +403,7 @@ function divergences(widths, committedValues) {
 }
 
 const root = resolve(option('--root') ?? frontend)
-const nameFitFile = join(root, 'src/lib/name-fit.js')
+const nameFitFile = join(root, 'src/lib/name-fit.ts')
 const fontFile = join(root, 'node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2')
 
 try {

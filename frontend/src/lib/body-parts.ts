@@ -1,5 +1,4 @@
-/** @type {Record<string, { heavy: boolean }>} */
-export const BODY_PARTS = {
+export const BODY_PARTS: Record<string, { heavy: boolean }> = {
   neck: { heavy: false },
   shoulders: { heavy: false },
   chest: { heavy: false },

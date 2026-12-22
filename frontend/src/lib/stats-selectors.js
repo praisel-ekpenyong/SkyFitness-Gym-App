@@ -2,17 +2,17 @@ import { catalogueOfProfile } from './catalogue.js'
 import { fatigueOf, strengthOf, fatigueStateOf } from './recovery.js'
 import { MUSCLES } from './muscles.js'
 import { loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscle-load.js'
-import { currentBodyweightKg, weighIns } from './bodyweight.js'
+import { currentBodyweightKg, weighIns } from './bodyweight.ts'
 import { readSet, round1, profileUnit } from './units.ts'
 import { best1RM, e1rmSeries, loadRecords, metric } from './training-log.js'
 import {
   displayScale, scaleName, toScale, avgRir,
   effortSummary, effortWeeks, effortHistogram, isHardSet, rirOf, hasEffort, effortOf, HARD_RIR,
 } from './effort.js'
-import { plannedMode, loggedMode, isPerformed, isWorkSet, metricRowsForEntry } from './set-row.js'
-import { workoutTimestamp, isoOf, weekKey, DAY_MS, parseDay } from './dates.js'
+import { plannedMode, loggedMode, isPerformed, isWorkSet, metricRowsForEntry } from './set-row.ts'
+import { workoutTimestamp, isoOf, weekKey, DAY_MS, parseDay } from './dates.ts'
 import { strengthExerciseRowsForMuscle } from './strength-exercises.js'
-import { volumeRangeOf, verdictOf } from './volume-ranges.js'
+import { volumeRangeOf, verdictOf } from './volume-ranges.ts'
 import { REST, rangeReading, routineReading, streakReading } from './schedule.js'
 import { strengthLevelsOf, strengthLevelOf } from './strength-level.js'
 

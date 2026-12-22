@@ -1,7 +1,7 @@
-import { isWarmupRow, doneWorkSets, loggedMode, metricRowsForEntry } from './set-row.js'
+import { isWarmupRow, doneWorkSets, loggedMode, metricRowsForEntry } from './set-row.ts'
 import { resolveSetWeight, normalizeWeight, entryUnit, round1, setIn, targetIn, profileUnit } from './units.ts'
-import { estimate1RM } from './onerm.js'
-import { workoutTimestamp, compareWorkouts } from './dates.js'
+import { estimate1RM } from './onerm.ts'
+import { workoutTimestamp, compareWorkouts } from './dates.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Workout} Workout */

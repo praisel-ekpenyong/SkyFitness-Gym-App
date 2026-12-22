@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { best, best1RM, e1rmByWorkout, e1rmRecords, e1rmSeries, loadRecords, metric, tonnage, lastExerciseWorkout, latestWorkSetAt, lastWorkoutInRoutine } from './training-log.js'
-import { isoOf } from './dates.js'
+import { isoOf } from './dates.ts'
 
 const lift = (sets, extra = {}) => ({ id: 'bench', sets, ...extra })
 const day = (d, entries, unit) => ({ date: d, entries, ...(unit ? { unit } : {}) })

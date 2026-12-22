@@ -1,37 +1,26 @@
 
-/**
- * @param {unknown} value
- * @param {string} fallback
- * @returns {string}
- */
-function withSlash(value, fallback) {
+declare const process: { env?: Record<string, string | undefined> } | undefined
+
+function withSlash(value: unknown, fallback: string): string {
   const s = String(value ?? '').trim()
   if (!s) return fallback
   return s.replace(/\/?$/, '/')
 }
 
-/**
- * @param {unknown} value
- * @returns {string | undefined}
- */
-function nonEmpty(value) {
+function nonEmpty(value: unknown): string | undefined {
   const s = String(value ?? '').trim()
   return s ? s : undefined
 }
 
-/** @typedef {{
-  mobile: boolean,
-  imgBase: string,
-  gifBase: string,
-  baseUrl: string,
-  seedPlan: string | undefined,
-}} ValidatedEnv */
+interface ValidatedEnv {
+  mobile: boolean
+  imgBase: string
+  gifBase: string
+  baseUrl: string
+  seedPlan: string | undefined
+}
 
-/**
- * @param {Record<string, unknown>} [raw={}]
- * @returns {ValidatedEnv}
- */
-function validateEnv(raw = {}) {
+function validateEnv(raw: Record<string, unknown> = {}): ValidatedEnv {
   const mobile = raw.VITE_MOBILE === '1'
   const imgBase = withSlash(raw.VITE_IMG_BASE, 'media/images/')
   const gifBase = withSlash(raw.VITE_GIF_BASE, 'media/videos/')

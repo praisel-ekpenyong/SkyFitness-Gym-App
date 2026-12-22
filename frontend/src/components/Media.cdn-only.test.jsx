@@ -5,13 +5,13 @@ import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 await vi.hoisted(async () => {
-  const { CDN_IMG_BASE, CDN_GIF_BASE } = await import('../lib/media-cdn.js')
+  const { CDN_IMG_BASE, CDN_GIF_BASE } = await import('../lib/media-cdn.ts')
   process.env.VITE_IMG_BASE = CDN_IMG_BASE
   process.env.VITE_GIF_BASE = CDN_GIF_BASE
 })
 
 import Media, { Thumb } from './Media.jsx'
-import { CDN_IMG_BASE, CDN_GIF_BASE } from '../lib/media-cdn.js'
+import { CDN_IMG_BASE, CDN_GIF_BASE } from '../lib/media-cdn.ts'
 
 const cdnImgSrc = ex => CDN_IMG_BASE + ex.img
 const cdnGifSrc = ex => CDN_GIF_BASE + ex.gif

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 function subscribe(fn) {
   window.addEventListener('online', fn)

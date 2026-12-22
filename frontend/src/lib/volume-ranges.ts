@@ -1,14 +1,11 @@
 
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 
-/** @typedef {import('./types.ts').TrainingStyle} TrainingStyle */
-/** @typedef {import('./types.ts').Profile} Profile */
+import type { TrainingStyle, Profile } from './types.ts'
 
-/** @type {TrainingStyle} */
-export const DEFAULT_STYLE = 'standard'
+export const DEFAULT_STYLE: TrainingStyle = 'standard'
 
-/** @type {Record<TrainingStyle, Record<string, [number, number]>>} */
-export const STYLE_RANGES = {
+export const STYLE_RANGES: Record<TrainingStyle, Record<string, [number, number]>> = {
   low: {
     chest: [4, 10], lats: [4, 10], 'upper-back': [3, 8],
     'front-delts': [0, 6], 'side-delts': [4, 10], 'rear-delts': [3, 8],
@@ -34,74 +31,41 @@ export const STYLE_RANGES = {
 
 export const RANGED_MUSCLES = Object.keys(STYLE_RANGES[DEFAULT_STYLE])
 
-/**
- * @param {string} slug
- * @returns {boolean}
- */
-export const lowPinned = slug => slug === 'front-delts'
+export const lowPinned = (slug: string): boolean => slug === 'front-delts'
 
-/** @type {TrainingStyle[]} */
-export const TRAINING_STYLES = ['low', 'standard', 'high']
+export const TRAINING_STYLES: TrainingStyle[] = ['low', 'standard', 'high']
 
-/** @type {Record<TrainingStyle, string>} */
-const STYLE_NAME = { low: 'Low volume', standard: 'Standard', high: 'High volume' }
+const STYLE_NAME: Record<TrainingStyle, string> = { low: 'Low volume', standard: 'Standard', high: 'High volume' }
 
-/**
- * @param {TrainingStyle} style
- * @returns {string}
- */
-export const trainingStyleName = style => t(STYLE_NAME[style] || STYLE_NAME[DEFAULT_STYLE])
+export const trainingStyleName = (style: TrainingStyle): string => t(STYLE_NAME[style] || STYLE_NAME[DEFAULT_STYLE])
 
-/**
- * @param {{trainingStyle?: unknown} | null | undefined} S
- * @returns {TrainingStyle}
- */
-export function trainingStyleOf(S) {
+export function trainingStyleOf(S: { trainingStyle?: unknown } | null | undefined): TrainingStyle {
   const style = S?.trainingStyle
   return TRAINING_STYLES.find(candidate => candidate === style) || DEFAULT_STYLE
 }
 
 export const RANGE_MAX = 40
 
-/**
- * @param {unknown} n
- * @returns {n is number}
- */
-const isWhole = n => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= RANGE_MAX
+const isWhole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= RANGE_MAX
 
-/**
- * @param {string} slug
- * @param {*} value
- * @returns {[number, number]|null}
- */
-export function validRangeEdit(slug, value) {
+export function validRangeEdit(slug: string, value: unknown): [number, number] | null {
   if (!RANGED_MUSCLES.includes(slug) || !Array.isArray(value) || value.length !== 2) return null
   const [low, high] = value
   if (!isWhole(low) || !isWhole(high) || low > high) return null
   return [lowPinned(slug) ? 0 : low, high]
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string} slug
- * @returns {{range: [number, number]|null, edited: boolean}}
- */
-export function volumeRangeOf(S, slug) {
+export function volumeRangeOf(S: Profile | null | undefined, slug: string): { range: [number, number] | null; edited: boolean } {
   const style = STYLE_RANGES[trainingStyleOf(S)][slug]
   if (!style) return { range: null, edited: false }
   const edit = validRangeEdit(slug, S?.volumeRanges?.[slug])
   return edit ? { range: edit, edited: true } : { range: [...style], edited: false }
 }
 
-/**
- * @param {*} value
- * @returns {Record<string, [number, number]>}
- */
-export function cleanVolumeRanges(value) {
+export function cleanVolumeRanges(value: unknown): Record<string, [number, number]> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-  /** @type {Record<string, [number, number]>} */
-  const out = {}
-  const record = /** @type {Record<string, unknown>} */ (value)
+  const out: Record<string, [number, number]> = {}
+  const record = value as Record<string, unknown>
   for (const slug of RANGED_MUSCLES) {
     const edit = validRangeEdit(slug, record[slug])
     if (edit) out[slug] = edit
@@ -109,12 +73,7 @@ export function cleanVolumeRanges(value) {
   return out
 }
 
-/**
- * @param {Profile} S
- * @param {string} slug
- * @param {[number, number]} range
- */
-export function setVolumeRange(S, slug, range) {
+export function setVolumeRange(S: Profile, slug: string, range: [number, number]) {
   const edit = validRangeEdit(slug, range)
   if (!edit) return
   const style = STYLE_RANGES[trainingStyleOf(S)][slug]
@@ -124,36 +83,21 @@ export function setVolumeRange(S, slug, range) {
   S.volumeRanges = next
 }
 
-/** @param {Profile} S */
-export function clearVolumeRanges(S) {
+export function clearVolumeRanges(S: Profile) {
   S.volumeRanges = {}
 }
 
-/**
- * @param {Profile} S
- * @param {TrainingStyle} style
- */
-export function switchTrainingStyle(S, style) {
+export function switchTrainingStyle(S: Profile, style: TrainingStyle) {
   if (!TRAINING_STYLES.includes(style)) return
   S.trainingStyle = style
   S.volumeRanges = {}
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @returns {boolean}
- */
-export function hasRangeEdits(S) {
+export function hasRangeEdits(S: Profile | null | undefined): boolean {
   return RANGED_MUSCLES.some(slug => volumeRangeOf(S, slug).edited)
 }
 
-/**
- * @param {number} sets
- * @param {[number, number]|null} range
- * @param {string} slug
- * @returns {'below'|'in'|'above'|null}
- */
-export function verdictOf(sets, range, slug) {
+export function verdictOf(sets: number, range: [number, number] | null, slug: string): 'below' | 'in' | 'above' | null {
   if (!range) return null
   if (sets < range[0] && !lowPinned(slug)) return 'below'
   if (sets > range[1]) return 'above'

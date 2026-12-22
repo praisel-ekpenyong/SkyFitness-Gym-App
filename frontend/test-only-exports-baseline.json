@@ -7,16 +7,16 @@
       "BODYPARTS",
       "CATALOGUE_CURATIONS"
     ],
-    "src/lib/name-fit.js": [
+    "src/lib/name-fit.ts": [
       "NAME_MEDIA"
     ],
-    "src/lib/onerm.js": [
+    "src/lib/onerm.ts": [
       "FORMULAS"
     ],
     "src/lib/plans/hypertrophy-5day.js": [
       "REST_COMPOUND"
     ],
-    "src/lib/plates.js": [
+    "src/lib/plates.ts": [
       "BAR_WEIGHT"
     ],
     "src/lib/profile/fields.js": [
@@ -47,10 +47,10 @@
     "src/lib/muscles.js": [
       "SHOULDERS"
     ],
-    "src/lib/name-fit.js": [
+    "src/lib/name-fit.ts": [
       "wordEm"
     ],
-    "src/lib/onerm.js": [
+    "src/lib/onerm.ts": [
       "DEFAULT_FORMULA"
     ],
     "src/lib/plans/hypertrophy-5day.js": [
@@ -59,7 +59,7 @@
     "src/lib/plans/seed.js": [
       "SEED_PLANS"
     ],
-    "src/lib/profile/upgrades.js": [
+    "src/lib/profile/upgrades.ts": [
       "UPGRADES"
     ],
     "src/lib/recap.js": [
@@ -73,10 +73,10 @@
       "detectStructuralChanges",
       "detectSupersetChanges"
     ],
-    "src/lib/sex.js": [
+    "src/lib/sex.ts": [
       "SEXES"
     ],
-    "src/lib/shoulder-heads.js": [
+    "src/lib/shoulder-heads.ts": [
       "ASSIST_DELT_HEAD_BY_TARGET",
       "ASSIST_DELT_HEAD_IDS",
       "DEFAULT_ASSIST_DELT_HEAD",

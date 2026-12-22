@@ -10,7 +10,7 @@ import {
   SETS_DEFAULTS,
   isBodyweight,
   isPerSide,
-} from './set-row.js'
+} from './set-row.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Workout} Workout */

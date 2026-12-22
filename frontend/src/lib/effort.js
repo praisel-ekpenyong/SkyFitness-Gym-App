@@ -1,6 +1,6 @@
-import { weekKey, mondayOf, workoutTimestamp, assertClock, DAY_MS, parseDay } from './dates.js'
-import { doneWorkSets } from './set-row.js'
-import { EFFORT } from './effort-scales.js'
+import { weekKey, mondayOf, workoutTimestamp, assertClock, DAY_MS, parseDay } from './dates.ts'
+import { doneWorkSets } from './set-row.ts'
+import { EFFORT } from './effort-scales.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Workout} Workout */

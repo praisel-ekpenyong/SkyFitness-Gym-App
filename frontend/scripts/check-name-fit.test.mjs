@@ -10,7 +10,7 @@ const script = join(here, 'check-name-fit.mjs')
 const frontend = join(here, '..')
 const latinFont = join(frontend, 'node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2')
 const vietnameseFont = join(frontend, 'node_modules/@fontsource-variable/archivo/files/archivo-vietnamese-wdth-normal.woff2')
-const committed = readFileSync(join(frontend, 'src/lib/name-fit.js'), 'utf8')
+const committed = readFileSync(join(frontend, 'src/lib/name-fit.ts'), 'utf8')
 
 let root
 afterEach(() => { if (root) rmSync(root, { recursive: true, force: true }); root = undefined })
@@ -22,9 +22,9 @@ function project(nameFit = committed, font = latinFont) {
   const lib = join(root, 'src/lib')
   mkdirSync(lib, { recursive: true })
   mkdirSync(dirname(fontInRoot()), { recursive: true })
-  writeFileSync(join(lib, 'name-fit.js'), nameFit)
+  writeFileSync(join(lib, 'name-fit.ts'), nameFit)
   if (font) copyFileSync(font, fontInRoot())
-  return join(lib, 'name-fit.js')
+  return join(lib, 'name-fit.ts')
 }
 
 function check(...args) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXDB, smOf } from './exercises.js'
-import { UPPER_BODY_CORRECTIONS } from './catalogue-corrections.js'
+import { UPPER_BODY_CORRECTIONS } from './catalogue-corrections.ts'
 import { MUSCLES, PICKABLE_MUSCLES, FILTER_MUSCLES, muscleName, matchesMuscleFilter, isSecondaryMuscleMatch, musclesOf, muscleWeightsOf, primaryMuscleOf, primaryMuscleName, secondaryMusclesOf, canonicalMuscle, resolveMuscleSlug, bodypartForMuscle, exerciseMuscleSnapshot } from './muscles.js'
 import { catalogueOf } from './catalogue.js'
 

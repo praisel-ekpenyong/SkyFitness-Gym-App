@@ -7,20 +7,20 @@ import sky from './eslint-rules/no-comments.mjs'
 
 const importMetaEnv = {
   selector: "MemberExpression[object.type='MetaProperty'][property.name='env']",
-  message: 'Read import.meta.env only in lib/env.js (validateEnv); use env.* instead.',
+  message: 'Read import.meta.env only in lib/env.ts (validateEnv); use env.* instead.',
 }
 const importMetaEnvExcept = flag => ({
   selector: `${importMetaEnv.selector}:not(MemberExpression[property.name='${flag}'][computed=false] > MemberExpression.object)`,
-  message: `Only import.meta.env.${flag} is allowed here. Read any other setting in lib/env.js (validateEnv).`,
+  message: `Only import.meta.env.${flag} is allowed here. Read any other setting in lib/env.ts (validateEnv).`,
 })
 const processEnv = {
   selector: "MemberExpression[object.name='process'][property.name='env']",
-  message: 'Read process.env only in lib/env.js (validateEnv); use env.* instead.',
+  message: 'Read process.env only in lib/env.ts (validateEnv); use env.* instead.',
 }
 
 const noModulo60 = {
   selector: "BinaryExpression[operator='%'][right.value=60]",
-  message: 'Format durations and times through lib/format.js or lib/dates.js, not `% 60`.',
+  message: 'Format durations and times through lib/format.js or lib/dates.ts, not `% 60`.',
 }
 
 const noCommonJsShim = {
@@ -46,23 +46,23 @@ const LB_SYNTAX = [
 const WEEKDAY_SYNTAX = [
   {
     selector: "BinaryExpression[operator='%'][right.value=7][left.type='BinaryExpression'][left.operator='+'][left.right.value=6][left.left.callee.property.name='getDay']",
-    message: 'Get the Monday-first weekday from lib/dates.js (mondayIndexOf), not (getDay() + 6) % 7.',
+    message: 'Get the Monday-first weekday from lib/dates.ts (mondayIndexOf), not (getDay() + 6) % 7.',
   },
 ]
 
 const UTC_SYNTAX = [
   {
     selector: "CallExpression[callee.property.name='slice'][callee.object.callee.property.name='toISOString']",
-    message: "toISOString() is UTC: build a day key with todayISO() or isoOf() from lib/dates.js.",
+    message: "toISOString() is UTC: build a day key with todayISO() or isoOf() from lib/dates.ts.",
   },
   {
     selector: "NewExpression[callee.name='Date'][arguments.length=1] > :matches(MemberExpression[property.name='d'], Identifier[name='d'])",
-    message: "new Date('YYYY-MM-DD') parses as UTC midnight: use parseDay() from lib/dates.js (local noon).",
+    message: "new Date('YYYY-MM-DD') parses as UTC midnight: use parseDay() from lib/dates.ts (local noon).",
   },
 ]
 const DAY_KEY_SYNTAX = [{
   selector: "CallExpression[callee.property.name='padStart'][arguments.0.value=2][arguments.1.value='0']",
-  message: 'Build a day key with todayISO() or isoOf(), and a month key with monthKey(), from lib/dates.js; never pad by hand.',
+  message: 'Build a day key with todayISO() or isoOf(), and a month key with monthKey(), from lib/dates.ts; never pad by hand.',
 }]
 const STORE_SYNTAX = [
   {
@@ -98,7 +98,7 @@ const LOG_WRITERS = [
   'src/lib/import-csv.js',
   'src/lib/profile/admit.js',
   'src/lib/profile/normalize.js',
-  'src/lib/profile/upgrades.js',
+  'src/lib/profile/upgrades.ts',
   'src/lib/profile/workouts.js',
 ]
 const LOG_WRITE = [
@@ -120,7 +120,7 @@ const LOCKED_SHEET = [
 ]
 const EPLEY_SYNTAX = [{
   selector: "BinaryExpression[operator='/'][right.value=30]",
-  message: 'Estimate a 1RM with estimate1RM or cappedEpley1RM from lib/onerm.js; do not rewrite Epley.',
+  message: 'Estimate a 1RM with estimate1RM or cappedEpley1RM from lib/onerm.ts; do not rewrite Epley.',
 }]
 const COPY_SYNTAX = [{
   selector: "CallExpression[callee.name='t'] > Literal.arguments:first-child[value=/&|\\.\\.\\./]",
@@ -174,19 +174,19 @@ const restrictedSyntax = [
   { selectors: DIRECT_PROTECTED_WRITE, files: [SRC], exempt: ['src/lib/**', 'src/store/**', ...TESTS] },
   { selectors: LOG_WRITE, files: ['src/lib/**', 'src/store/**'], exempt: [...LOG_WRITERS, ...TESTS] },
   { selectors: LOCKED_SHEET, files: [SRC], exempt: [...LOCKED_SHEETS, ...TESTS] },
-  { selectors: DAY_KEY_SYNTAX, files: [SRC], exempt: ['src/lib/dates.js', 'src/lib/format.js', ...TESTS] },
-  { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.js', ...TESTS] },
+  { selectors: DAY_KEY_SYNTAX, files: [SRC], exempt: ['src/lib/dates.ts', 'src/lib/format.js', ...TESTS] },
+  { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.ts', ...TESTS] },
   { selectors: COPY_SYNTAX, files: [SRC], exempt: TESTS },
   { selectors: GIT_CWD_SYNTAX, files: TESTS },
   { selectors: LB_SYNTAX, exempt: ['src/lib/units.ts', 'src/lib/units.test.js'] },
-  { selectors: WEEKDAY_SYNTAX, exempt: ['src/lib/dates.js', 'src/lib/dates.test.js'] },
-  { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.{js,ts}'], exempt: ['src/lib/format.js', 'src/lib/dates.js', ...TESTS] },
-  { selectors: [noModulo60], files: [SRC], exempt: ['src/lib/format.js', 'src/lib/dates.js'] },
+  { selectors: WEEKDAY_SYNTAX, exempt: ['src/lib/dates.ts', 'src/lib/dates.test.js'] },
+  { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.{js,ts}'], exempt: ['src/lib/format.js', 'src/lib/dates.ts', ...TESTS] },
+  { selectors: [noModulo60], files: [SRC], exempt: ['src/lib/format.js', 'src/lib/dates.ts'] },
   { selectors: [noKgFallback], files: [SRC], exempt: ['src/lib/units.ts'] },
-  { selectors: [importMetaEnv], files: [SRC], exempt: ['src/lib/env.js', ...TESTS, 'src/store/useStore.js', 'src/components/Modals.jsx'] },
+  { selectors: [importMetaEnv], files: [SRC], exempt: ['src/lib/env.ts', ...TESTS, 'src/store/useStore.js', 'src/components/Modals.jsx'] },
   { selectors: [importMetaEnvExcept('MODE')], files: ['src/store/useStore.js'] },
   { selectors: [importMetaEnvExcept('DEV')], files: ['src/components/Modals.jsx'] },
-  { selectors: [processEnv], files: [SRC], exempt: ['src/lib/env.js', ...TESTS] },
+  { selectors: [processEnv], files: [SRC], exempt: ['src/lib/env.ts', ...TESTS] },
   { selectors: [noOwnModuleMock, noTestSnapshots, noActiveInternalImports], files: TESTS },
   { selectors: noCssQueryInUiTests, files: ['src/**/*.test.{jsx,tsx}'] },
 ]

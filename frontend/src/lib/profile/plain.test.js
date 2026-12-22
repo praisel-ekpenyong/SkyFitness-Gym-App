@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { isRecord, cloneProfile } from './plain.js'
+import { isRecord, cloneProfile } from './plain.ts'
 
 describe('isRecord', () => {
   it('accepts plain objects only', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEF } from './profile/def.js'
-import { STYLE_RANGES, TRAINING_STYLES, validRangeEdit, volumeRangeOf } from './volume-ranges.js'
+import { STYLE_RANGES, TRAINING_STYLES, validRangeEdit, volumeRangeOf } from './volume-ranges.ts'
 
 const EXPECTED_RANGES = {
   low: {

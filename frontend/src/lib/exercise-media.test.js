@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { gifSrc, imgSrc, mediaSrc } from './exercise-media.js'
-import { CDN_IMG_BASE, CDN_GIF_BASE } from './media-cdn.js'
+import { gifSrc, imgSrc, mediaSrc } from './exercise-media.ts'
+import { CDN_IMG_BASE, CDN_GIF_BASE } from './media-cdn.ts'
 
 describe('exercise media sources', () => {
   const sampleEx = { id: '0001', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }

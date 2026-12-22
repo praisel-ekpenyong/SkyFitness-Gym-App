@@ -1,4 +1,4 @@
-import { plannedMode, makeRow, insertWarmupRow, removeRowAt, cascadeWeight, workSets, isWarmupRow } from './set-row.js'
+import { plannedMode, makeRow, insertWarmupRow, removeRowAt, cascadeWeight, workSets, isWarmupRow } from './set-row.ts'
 import { pairAdjacent, unpairSuperset, canPair } from './supersetFlow.js'
 import { uid } from './format.js'
 import { catalogueOfProfile } from './catalogue.js'

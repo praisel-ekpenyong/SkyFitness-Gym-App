@@ -1,5 +1,5 @@
 
-import { DAY_MS } from '../lib/dates.js'
+import { DAY_MS } from '../lib/dates.ts'
 
 /** @typedef {import('../lib/types.ts').Profile} Profile */
 /** @typedef {{ id: string, rank: number, read: () => any, write: (snapshot: any) => any }} Sink */

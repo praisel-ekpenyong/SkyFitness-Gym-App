@@ -6,7 +6,7 @@ import {
 } from './recovery.js'
 import { EXDB } from './exercises.js'
 import { MUSCLES, musclesOf } from './muscles.js'
-import { estimate1RM } from './onerm.js'
+import { estimate1RM } from './onerm.ts'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])

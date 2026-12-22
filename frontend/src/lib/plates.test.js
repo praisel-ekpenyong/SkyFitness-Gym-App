@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { BAR_WEIGHT, platesFor, plateCaption, plateTone, plateSize } from './plates.js'
+import { BAR_WEIGHT, platesFor, plateCaption, plateTone, plateSize } from './plates.ts'
 
 describe('platesFor', () => {
   it('loads the heaviest calibrated plates first, per side, on a 20 kg bar', () => {

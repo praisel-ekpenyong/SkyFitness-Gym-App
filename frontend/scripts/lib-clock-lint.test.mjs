@@ -29,7 +29,7 @@ describe('lib/ clock selector', { timeout: 60000 }, () => {
 
   it('exempts the two owners and tests, and leaves other folders alone', async () => {
     const code = 'export const now = () => new Date()\n'
-    expect(await lint(code, 'src/lib/dates.js')).toEqual([])
+    expect(await lint(code, 'src/lib/dates.ts')).toEqual([])
     expect(await lint(code, 'src/lib/format.js')).toEqual([])
     expect(await lint(code, 'src/lib/sample.test.js')).toEqual([])
     expect(await lint(code, 'src/store/sample.js')).toEqual([])

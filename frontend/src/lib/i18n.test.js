@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 
 describe('t', () => {
   it('fills {0}, {1}… with its arguments', () => {

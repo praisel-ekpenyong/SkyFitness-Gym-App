@@ -2,7 +2,7 @@ import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
 import { activeWorkoutView } from '../lib/active-workout.js'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 

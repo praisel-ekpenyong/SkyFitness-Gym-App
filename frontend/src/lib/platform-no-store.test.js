@@ -19,7 +19,7 @@ describe('platform/ imports no store', () => {
     const file = join(PLATFORM, 'planted.js')
     expect(storeImports(file, "import { useUI } from '../store/useUI.js'")).toEqual(['../store/useUI.js'])
     expect(storeImports(file, "const m = await import('../store/useStore.js')")).toEqual(['../store/useStore.js'])
-    expect(storeImports(file, "import { t } from '../lib/i18n.js'\nimport { x } from './mobile.js'")).toEqual([])
+    expect(storeImports(file, "import { t } from '../lib/i18n.ts'\nimport { x } from './mobile.js'")).toEqual([])
   })
 
   it('has none today', () => {

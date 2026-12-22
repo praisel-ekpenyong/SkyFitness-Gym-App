@@ -1,9 +1,9 @@
 
 import { e1rmByWorkout, latestWorkSetAt } from './training-log.js'
-import { workoutTimestamp, DAY_MS } from './dates.js'
-import { weighIns as weighInsInUnit, sessionBodyweight } from './bodyweight.js'
-import { cleanSex } from './sex.js'
-import { ageCoefficientOf } from './birth-year.js'
+import { workoutTimestamp, DAY_MS } from './dates.ts'
+import { weighIns as weighInsInUnit, sessionBodyweight } from './bodyweight.ts'
+import { cleanSex } from './sex.ts'
+import { ageCoefficientOf } from './birth-year.ts'
 import { sanitizeUnit } from './units.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */

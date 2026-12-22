@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_GLYPH, GLYPH_GROUPS, GLYPH_LABELS, glyphOf } from './glyphs.js'
+import { DEFAULT_GLYPH, GLYPH_GROUPS, GLYPH_LABELS, glyphOf } from './glyphs.ts'
 
 const ICONS = ['figureStrength', 'arm', 'legs', 'dumbbell', 'timer']
 

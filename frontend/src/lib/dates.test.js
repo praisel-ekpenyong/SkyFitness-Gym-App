@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { workoutTimestamp, parseDay, compareWorkouts, monthKey, assertClock, localTZ, todayISO, isoOf } from './dates.js'
+import { workoutTimestamp, parseDay, compareWorkouts, monthKey, assertClock, localTZ, todayISO, isoOf } from './dates.ts'
 
 describe('dates: date-only workoutTimestamp and parseDay', () => {
   const origTZ = process.env.TZ
