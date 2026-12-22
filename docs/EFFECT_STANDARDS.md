@@ -76,12 +76,12 @@ An effect keeps its meaning only while the producer and the runner stay in
 their roles.
 
 - **`lib/` returns effects and never performs them.** No `useUI`, no
-  `platform/sound.js`, no sheet, from `act` or from anything it calls.
+  `platform/sound.ts`, no sheet, from `act` or from anything it calls.
   `purity.test.js` holds this. A function under `lib/active-*` that starts a
   timer "just this once" has left the boundary, and a unit test of `act`
   will not see it.
 - **`runEffects` is the only store code that touches `useUI`.** Sound goes
-  through `platform/sound.js`. At the start of the run it reads the Profile
+  through `platform/sound.ts`. At the start of the run it reads the Profile
   once. `rest:start` without `sec` uses that `restSec`. `sound:set` and
   `sound:finish` use that `sound`. The timer tick is the live read: `soundOn`
   calls `getS().sound` on each tick, so a sound toggle during the rest is heard.

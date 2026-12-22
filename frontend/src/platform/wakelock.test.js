@@ -59,7 +59,7 @@ beforeEach(async () => {
   fakeBrowser()
   cleanups = []
   vi.resetModules()
-  ;({ useWakeLock, wakeLockSupported } = await import('./wakelock.js'))
+  ;({ useWakeLock, wakeLockSupported } = await import('./wakelock.ts'))
 })
 afterEach(() => { delete globalThis.document; delete globalThis.navigator })
 

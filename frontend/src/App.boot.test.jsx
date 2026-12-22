@@ -5,12 +5,12 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.jsx'
 import { useStore } from './store/useStore.js'
-import { nav } from './platform/nav.js'
-import { useWakeLock } from './platform/wakelock.js'
+import { nav } from './platform/nav.ts'
+import { useWakeLock } from './platform/wakelock.ts'
 
-vi.mock('./platform/sound.js', async orig => (await import('./test/platform-mocks.js')).mockSound(await orig()))
-vi.mock('./platform/mobile.js', async orig => (await import('./test/platform-mocks.js')).mockMobile(await orig()))
-vi.mock('./platform/wakelock.js', async orig => (await import('./test/platform-mocks.js')).stubPlatformModule(await orig()))
+vi.mock('./platform/sound.ts', async orig => (await import('./test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('./platform/mobile.ts', async orig => (await import('./test/platform-mocks.js')).mockMobile(await orig()))
+vi.mock('./platform/wakelock.ts', async orig => (await import('./test/platform-mocks.js')).stubPlatformModule(await orig()))
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createHardwareBackAdapter } from './back.js'
+import { createHardwareBackAdapter } from './back.ts'
 
 const cap = vi.hoisted(() => ({
   handler: /** @type {any} */ (null),
@@ -274,7 +274,7 @@ describe('hardware-Back Adapter default native wiring', () => {
   const loadMobile = async () => {
     vi.resetModules()
     vi.stubEnv('VITE_MOBILE', '1')
-    return import('./back.js')
+    return import('./back.ts')
   }
 
   beforeEach(() => {
@@ -331,7 +331,7 @@ describe('hardware-Back Adapter default native wiring', () => {
   it('never touches the native bridge on the web build', async () => {
     vi.resetModules()
     vi.stubEnv('VITE_MOBILE', '')
-    const { createHardwareBackAdapter: create } = await import('./back.js')
+    const { createHardwareBackAdapter: create } = await import('./back.ts')
     const dispose = create({ toast: () => {} }).install(() => false)
     await settle()
     expect(cap.addListenerCalls).toEqual([])

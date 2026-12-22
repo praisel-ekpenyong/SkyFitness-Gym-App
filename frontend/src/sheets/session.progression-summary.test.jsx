@@ -6,7 +6,7 @@ import { FinishSummary, finishWorkout } from './session.jsx'
 import { useStore } from '../store/useStore.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
-import { setNav } from '../platform/nav.js'
+import { setNav } from '../platform/nav.ts'
 
 let container
 let root

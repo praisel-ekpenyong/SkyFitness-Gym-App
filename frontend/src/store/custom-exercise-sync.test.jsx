@@ -9,8 +9,8 @@ import { EXIDX } from '../lib/exercises.ts'
 import { selectExerciseStats } from '../lib/stats-selectors.ts'
 import { sessionMuscleDistribution } from '../lib/muscle-load.ts'
 
-vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
-vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
+vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
 const custom = (id, n) => ({ id, name: n, bodyPart: 'chest', tg: 'pectorals', eq: 'cable', sm: [], st: [] })

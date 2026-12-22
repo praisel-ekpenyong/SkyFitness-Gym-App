@@ -48,3 +48,7 @@ The typedefs are in and `lib/` has 3 recorded errors, so the rename starts. `lib
 - **Deferred:** `no-unnecessary-condition` (261 hits in `lib/`; some of those checks may protect against damaged saved data), `strict-boolean-expressions` (410), and branded `Kg` and `Lb` types. `no-unsafe-argument`, `-assignment`, `-call`, `-member-access` and `-return` joined for `lib/`, leaving out tests, once it was converted; their remaining hits are in `frontend/lint-baseline.json`.
 
 Every check that matched only `.js` and `.jsx` now covers `.ts` and `.tsx`. The fixtures are in `frontend/scripts/typescript-files.test.mjs` and beside each check, and the guard tests share `frontend/src/test/source-files.js`.
+
+## Amendment 2026-12-22: `platform/` is converted the same way
+
+`platform/` is `.ts`, converted as `lib/` was (#590). `no-unsafe-type-assertion` and the five other `no-unsafe-*` rules run on it too, leaving out tests, with their existing hits in `frontend/lint-baseline.json`. `store/` follows once #560 is built.
