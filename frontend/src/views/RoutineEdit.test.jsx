@@ -27,7 +27,7 @@ const routine = () => useStore.getState().S.routines.find(x => x.id === 'r-test-
 
 const renderEditor = () => act(async () => { root.render(<><RoutineEdit /><Modals /></>) })
 
-const openRow = name => fireEvent.click(screen.getByText(name))
+const openRow = name => fireEvent.click(screen.getByRole('button', { name }))
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
