@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nav, setNav, setNavGate } from './nav.js'
+import { nav, setNav, setNavGate } from './nav.ts'
 
 describe('nav gate', () => {
   let off = () => {}
@@ -7,7 +7,7 @@ describe('nav gate', () => {
 
   it('does nothing, without throwing, before any handler is registered', async () => {
     vi.resetModules()
-    const fresh = await import('./nav.js')
+    const fresh = await import('./nav.ts')
     expect(() => fresh.nav('/home')).not.toThrow()
   })
 

@@ -2,10 +2,10 @@
 import { create } from 'zustand'
 import { produce, setAutoFreeze } from 'immer'
 import { localTZ } from '../lib/dates.ts'
-import { MOBILE, syncReminder } from '../platform/mobile.js'
+import { MOBILE, syncReminder } from '../platform/mobile.ts'
 import { SEED_PLAN } from '../lib/env.ts'
 import { seedPlanInto } from '../lib/plans/seed.ts'
-import { createStorage, loadLocal, onStorageSync } from '../platform/storage.js'
+import { createStorage, loadLocal, onStorageSync } from '../platform/storage.ts'
 import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStoredProfile } from '../lib/profile/index.ts'
 import { isRecord } from '../lib/profile/plain.ts'
 import { act } from '../lib/active-workout.ts'
@@ -57,7 +57,7 @@ const hasData = st => !!((st.workouts || []).length || (st.routines || []).lengt
 
 export const appStorage = createStorage()
 
-/** @param {ReturnType<typeof import('../platform/storage.js').createStorage>} [storage] */
+/** @param {ReturnType<typeof import('../platform/storage.ts').createStorage>} [storage] */
 export const createStore = (storage = appStorage) => create(/** @type {import('zustand').StateCreator<StoreState>} */ ((set, get) => {
   storage.onSinkFailure?.(() => { if (!get().newerProfile && !get().storageBlocked) set({ storageBlocked: true }) })
 

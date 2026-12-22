@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { uid } from '../lib/format.ts'
-import { playTimerComplete, playTimerWarning, vibrate } from '../platform/sound.js'
-import { maybeRestNotification, requestRestNotificationPermission } from '../platform/rest-notifications.js'
+import { playTimerComplete, playTimerWarning, vibrate } from '../platform/sound.ts'
+import { maybeRestNotification, requestRestNotificationPermission } from '../platform/rest-notifications.ts'
 import { t } from '../lib/i18n.ts'
 
 /** @typedef {{ left: number, total: number, endsAt: number, label?: string }} Countdown */
