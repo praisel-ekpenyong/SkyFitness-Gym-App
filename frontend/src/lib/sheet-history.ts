@@ -1,5 +1,5 @@
 interface SheetHistoryEntry { sheetId: string, openedHref: string, backEligible: boolean, locked: boolean }
-interface SheetDescriptor { id: string, locked?: boolean }
+export interface SheetDescriptor { id: string, locked?: boolean }
 interface SheetHistoryState { sheetIds: string[], entries: SheetHistoryEntry[], pendingProgrammaticPops: number }
 export type SheetHistoryAction = { type: 'sheets-changed', sheets: SheetDescriptor[], href: string } | { type: 'pop', sheets: SheetDescriptor[], href: string } | { type: 'rewind-timeout' }
 export type SheetHistoryEffect = { type: 'push' } | { type: 'rewind', count: number } | { type: 'close', id: string }

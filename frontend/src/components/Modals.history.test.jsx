@@ -5,7 +5,7 @@ import { screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Modals from './Modals.jsx'
 import { useUI } from '../store/useUI.js'
-import { createBrowserHistoryAdapter } from '../platform/browser-history.js'
+import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { exercisesToWarm, warmArt } from './media-warm.js'
+import { exercisesToWarm, warmArt } from './media-warm.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 
 const base = {

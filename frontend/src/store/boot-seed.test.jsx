@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStore } from './useStore.js'
-import { syncReminder } from '../platform/mobile.js'
+import { syncReminder } from '../platform/mobile.ts'
 import { fakeStorage } from '../test/fake-storage.js'
 import { freshProfile, toStoredProfile } from '../lib/profile/index.ts'
 import { localTZ } from '../lib/dates.ts'
 
-vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
-vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
+vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
+vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
 const withWorkout = ts => ({
   ...freshProfile(),
