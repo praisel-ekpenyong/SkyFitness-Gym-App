@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { langOf, sourceFiles } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
-const ACT = 'lib/active-act.js'
+const ACT = 'lib/active-act.ts'
 const read = file => readFileSync(join(SRC, file), 'utf8')
 
 const EFFECT_TYPES = ['rest:start', 'rest:stop', 'hold:start', 'hold:stop', 'sound:set', 'sound:finish', 'notice', 'open-finish']

@@ -1,9 +1,9 @@
 import { t } from '../lib/i18n.ts'
-import { planPrintData } from '../lib/plan-share.js'
+import { planPrintData } from '../lib/plan-share.ts'
 
 /** @typedef {import('../lib/types.ts').Profile} Profile */
-/** @typedef {import('../lib/plan-share.js').PlanPrintData} PlanPrintData */
-/** @typedef {import('../lib/plan-share.js').PrintedRoutine} PrintedRoutine */
+/** @typedef {import('../lib/plan-share.ts').PlanPrintData} PlanPrintData */
+/** @typedef {import('../lib/plan-share.ts').PrintedRoutine} PrintedRoutine */
 
 /**
  * @param {unknown} str

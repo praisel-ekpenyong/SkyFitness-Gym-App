@@ -5,7 +5,7 @@ import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { Calendar } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
-import { DEF } from './lib/profile/index.js'
+import { DEF } from './lib/profile/index.ts'
 import { useUI } from './store/useUI.js'
 import { MONTHS_LONG } from './lib/dates.ts'
 

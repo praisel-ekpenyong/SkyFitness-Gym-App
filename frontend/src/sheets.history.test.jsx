@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { WorkoutDetail, workoutDetailSheet, Calendar, calendarSheet, RecapSheet, recapSheet, WorkoutRow, workoutRowData } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
-import { DEF } from './lib/profile/index.js'
+import { DEF } from './lib/profile/index.ts'
 import { useUI } from './store/useUI.js'
 
 let container

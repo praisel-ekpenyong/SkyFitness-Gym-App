@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { backupJson, SCHEMA_VERSION } from '../src/lib/profile/index.js'
+import { backupJson, SCHEMA_VERSION } from '../src/lib/profile/index.ts'
 
 const fixtures = resolve(import.meta.dirname, '../src/lib/profile/fixtures')
 /** @type {import('../src/lib/types.ts').Profile} */

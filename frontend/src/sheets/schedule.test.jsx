@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 import { dayAssignSheet, dayOverrideSheet } from './schedule.jsx'
 
 let container

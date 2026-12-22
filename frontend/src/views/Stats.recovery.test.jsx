@@ -8,7 +8,7 @@ import Modals from '../components/Modals.jsx'
 import { isoOf } from '../lib/dates.ts'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { DEF, normalizeState } from '../lib/profile/index.js'
+import { DEF, normalizeState } from '../lib/profile/index.ts'
 
 const DAY = 86400000
 const HOUR = 3600000

@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { nav } from '../platform/nav.js'
 import { useStore, hasData } from '../store/useStore.js'
-import { backupJson, DEF, prepareBackup } from '../lib/profile/index.js'
+import { backupJson, DEF, prepareBackup } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { ACCENT_KEYS } from '../lib/format.ts'
 import { todayISO, localTZ } from '../lib/dates.ts'

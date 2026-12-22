@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { actRoutine, routineView } from './routines.js'
+import { actRoutine, routineView } from './routines.ts'
 import { catalogueOf } from './catalogue.ts'
-import { act } from './active-workout.js'
+import { act } from './active-workout.ts'
 import { DEFAULT_GLYPH } from './glyphs.ts'
 import { t } from './i18n.ts'
 import { defaultConfig } from './target-config.ts'
 
 const customLift = { id: 'c-custom', name: 'Custom lift', custom: true }
 
-describe('Routine Domain Module (lib/routines.js)', () => {
+describe('Routine Domain Module (lib/routines.ts)', () => {
   let S
 
   beforeEach(() => {

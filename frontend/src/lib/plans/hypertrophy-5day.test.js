@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { applyHypertrophyPlan, REST_COMPOUND } from './hypertrophy-5day.js'
+import { applyHypertrophyPlan, REST_COMPOUND } from './hypertrophy-5day.ts'
 import { catalogueOf } from '../catalogue.ts'
 import { primaryMuscleOf, secondaryMusclesOf } from '../muscles.ts'
 import { policyFor, nextPrescription } from '../progression.ts'
 import { isBodyweight } from '../set-row.ts'
-import { act } from '../active-workout.js'
+import { act } from '../active-workout.ts'
 
 const fresh = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
 

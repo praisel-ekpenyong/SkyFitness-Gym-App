@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeState, SCHEMA_VERSION } from './index.js'
+import { normalizeState, SCHEMA_VERSION } from './index.ts'
 
 const admit = raw => normalizeState(raw, NOW)
 import { PROFILE_CLEAN, cleanProfileFields } from './fields.ts'

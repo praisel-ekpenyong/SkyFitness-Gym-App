@@ -2,31 +2,18 @@ import { isExerciseDone, liveActive } from './session-progress.ts'
 import { ownRest } from './target-config.ts'
 import { plannedMode, isWorkSet, doneWorkSets } from './set-row.ts'
 import { setProgressHighWater, supersetFlowStep } from './supersetFlow.ts'
-import { stepOf } from './session-view.js'
+import { stepOf } from './session-view.ts'
 import { catalogueOfProfile } from './catalogue.ts'
+import type { Profile, Entry } from './types.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Entry} Entry */
-
-/**
- * @param {Profile} S
- * @param {Entry[]} entries
- * @param {number[]} stepEntries
- * @returns {number | null}
- */
-function stepRest(S, entries, stepEntries) {
+function stepRest(S: Profile, entries: Entry[], stepEntries: number[]): number | null {
   const own = stepEntries.map(i => ownRest(entries[i]?.target))
   if (!own.some(sec => sec != null)) return null
   const profile = S.restSec > 0 ? S.restSec : 0
   return Math.max(...own.map(sec => sec ?? profile))
 }
 
-/**
- * @param {Profile} S
- * @param {number} entryIdx
- * @param {number} setIdx
- */
-export function toggleActiveSet(S, entryIdx, setIdx) {
+export function toggleActiveSet(S: Profile, entryIdx: number, setIdx: number) {
   const A = liveActive(S)
   const entry = A.entries[entryIdx]
 

@@ -83,16 +83,16 @@
     "jsx-a11y/prefer-tag-over-role": 3,
     "react/no-array-index-key": 1
   },
-  "src/lib/active-act.js": {
+  "src/lib/active-act.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/lib/active-finish.js": {
+  "src/lib/active-finish.ts": {
     "eslint/no-restricted-properties": 1
   },
-  "src/lib/active-session.js": {
+  "src/lib/active-session.ts": {
     "eslint/no-restricted-properties": 1
   },
-  "src/lib/active-toggle.js": {
+  "src/lib/active-toggle.ts": {
     "eslint/complexity": 1
   },
   "src/lib/catalogue-query.ts": {
@@ -110,7 +110,7 @@
   "src/lib/exercises.ts": {
     "unicorn/no-array-sort": 2
   },
-  "src/lib/import-csv.js": {
+  "src/lib/import-csv.ts": {
     "eslint/complexity": 1,
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-sort": 6
@@ -139,14 +139,14 @@
   "src/lib/progression.ts": {
     "typescript/no-unsafe-type-assertion": 3
   },
-  "src/lib/prospective-prescription.js": {
+  "src/lib/prospective-prescription.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/recovery.ts": {
     "typescript/no-unsafe-type-assertion": 3,
     "unicorn/no-array-sort": 1
   },
-  "src/lib/routine-sync.js": {
+  "src/lib/routine-sync.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/session-progress.ts": {
@@ -155,13 +155,13 @@
   "src/lib/set-row.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/lib/stats-selectors.js": {
+  "src/lib/stats-selectors.ts": {
     "eslint/complexity": 3,
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-reverse": 2,
     "unicorn/no-array-sort": 1
   },
-  "src/lib/strength-exercises.js": {
+  "src/lib/strength-exercises.ts": {
     "unicorn/no-array-sort": 1
   },
   "src/lib/strength-level.ts": {

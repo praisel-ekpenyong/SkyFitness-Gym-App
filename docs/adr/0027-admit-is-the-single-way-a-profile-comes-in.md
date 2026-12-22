@@ -82,7 +82,7 @@ the store's Profile is already admitted, and the parsed rows are freshly built W
 `phase` shape, so `admit` had no defaults, upgrade step or version check to do. It manufactured a throwaway
 Profile to get canonical log order.
 
-1. `mergeImport` (`lib/import-csv.js`) calls `sortWorkouts` directly on the fresh Workouts. This supersedes the
+1. `mergeImport` (`lib/import-csv.ts`) calls `sortWorkouts` directly on the fresh Workouts. This supersedes the
    CSV-import half of Decision 2 and the matching line in the 2026-11-18 amendment. Boot, cross-tab sync and
    restore still call `admit`, unchanged.
 2. `admit` throws on a non-record payload instead of passing it through, so a bad blob fails at the boundary

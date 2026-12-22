@@ -15,7 +15,7 @@ vi.mock('../platform/wakelock.js', () => ({ wakeLockSupported: () => true }))
 const { default: Settings } = await import('./Settings.jsx')
 const { useStore } = await import('../store/useStore.js')
 const { useUI } = await import('../store/useUI.js')
-const { DEF, normalizeState } = await import('../lib/profile/index.js')
+const { DEF, normalizeState } = await import('../lib/profile/index.ts')
 
 let container
 let root
