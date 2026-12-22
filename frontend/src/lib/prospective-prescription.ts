@@ -1,5 +1,5 @@
 import { evaluateSetMilestone, judgeNextPrescription, workoutProgressionItems } from './progression.ts'
-import { askedOf, readWorkout } from './progression-stream.ts'
+import { prescribedOf, readWorkout } from './progression-stream.ts'
 import { defaultConfig } from './target-config.ts'
 import { sanitizeUnit } from './units.ts'
 import { catalogueOfProfile } from './catalogue.ts'
@@ -78,7 +78,7 @@ function judgingContext(S: Partial<Profile>, workout: Workout, logged: boolean):
 function readingFor(entry: Entry, finished: Partial<Profile>, workout: Workout, routine: Routine | null, unit: Unit, at: Position): ProspectiveReading {
   const catalogue = catalogueOfProfile(finished)
   const cfg = { ...defaultConfig(entry.id, catalogue), ...(entry.target || {}), id: entry.id }
-  const asked = askedOf(finished, { workout, entry, target: cfg, at })
+  const prescribed = prescribedOf(finished, { workout, entry, target: cfg, at })
   const { prescription, step, progress } = judgeNextPrescription(finished, cfg, routine, at)
   return {
     id: entry.id,
@@ -90,7 +90,7 @@ function readingFor(entry: Entry, finished: Partial<Profile>, workout: Workout, 
     progress,
     unit,
     cfg,
-    judged: readWorkout(entry, cfg, workout, unit, catalogue, asked),
+    judged: readWorkout(entry, cfg, workout, unit, catalogue, prescribed),
     prescriptionRecord: freezePrescriptionRecord(prescription)
   }
 }
