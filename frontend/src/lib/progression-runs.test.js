@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { nextPrescription, DELOAD_AFTER } from './progression.ts'
 import { readWorkout, MIN_TIME_SEC } from './progression-stream.ts'
-import { act } from './active-workout.js'
+import { act } from './active-workout.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'
 

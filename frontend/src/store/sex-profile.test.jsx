@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, appStorage } from './useStore.js'
-import { DEF, normalizeState } from '../lib/profile/index.js'
+import { DEF, normalizeState } from '../lib/profile/index.ts'
 import { restoreFromBackup, resetProfile } from './restore.js'
-import { buildPlanBundle } from '../lib/plan-share.js'
+import { buildPlanBundle } from '../lib/plan-share.ts'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))

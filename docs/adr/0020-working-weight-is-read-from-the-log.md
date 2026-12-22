@@ -19,7 +19,7 @@ the only automatic move to the next exercise, and only loaded Entries had it (de
 2. When every Work set of the open Entry, or of its superset, is performed and another Entry follows, the set ladder
    ends in one key, "Next: <exercise>", naming the first Entry of the next Entry or superset. It reads the same for
    every Mode, nothing advances by itself, and it goes away when a Set is unchecked. The domain answers when it shows
-   and where it leads (`nextUnitTarget` in `lib/active-toggle.js`); the view only renders it.
+   and where it leads (`nextUnitTarget` in `lib/active-toggle.ts`); the view only renders it.
 3. On the last Entry or superset the workout complete sheet opens directly (`open-finish`).
 4. New Workouts stop writing `topW`. `peekWeightCommit`, `commitWorkingWeight`, `applyWorkingWeight`, the
    `open-topweight` and `topweight-then-*` outcomes, the `asked` flag and the store actions

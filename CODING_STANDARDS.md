@@ -217,7 +217,7 @@ the file when it is split. A disable comment is never the way out.
 
 **Why:** <!-- ratchet: lint-baseline.json#eslint/complexity -->27 functions in 21 files<!-- /ratchet --> are over the bar today. The worst is
 `evaluateSetMilestone` in `lib/progression.ts` (83, line 603), then
-`evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.js`
+`evaluateWorkoutProgression` (74), `parseWorkoutCSV` in `lib/import-csv.ts`
 (66) and `Home.jsx` (62). A function that size has branches no test reaches.
 **Runs:** oxlint `eslint/complexity` at error (`max: 15`, `variant: 'modified'`),
 tests excluded. Its <!-- ratchet: lint-baseline.json#eslint/complexity -->27 hits in 21 files<!-- /ratchet --> sit in
@@ -481,7 +481,7 @@ Filters must stay in sync with the shape of the data they filter. When a new
 field is added to an entity that affects what something is (status, category,
 bodypart, equipment, shoulder heads), every filter in `lib/catalogue-query.ts`,
 badge in `sheets/exercise-detail.jsx`, `sheets/exercise-picker.jsx` and
-`sheets/exercise-config.jsx`, and aggregate in `lib/stats-selectors.js` must be
+`sheets/exercise-config.jsx`, and aggregate in `lib/stats-selectors.ts` must be
 updated to take the new field into account. Drift between filters and entity
 definitions produces silently wrong results.
 

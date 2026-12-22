@@ -1,12 +1,6 @@
-import { mergePlan } from '../plan-share.js'
+import { mergePlan } from '../plan-share.ts'
 import { assignWeekday } from '../schedule.ts'
-
-/** @typedef {import('../types.ts').Profile} Profile */
-/** @typedef {import('../types.ts').Routine} Routine */
-/** @typedef {import('../types.ts').Target} Target */
-/** @typedef {import('../types.ts').CustomExercise} CustomExercise */
-/** @typedef {import('../types.ts').ProgressionPolicy} ProgressionPolicy */
-/** @typedef {import('../types.ts').Unit} Unit */
+import type { Profile, Routine, Target, CustomExercise, ProgressionPolicy, Unit } from '../types.ts'
 
 export const REST_COMPOUND = 180
 export const REST_ISO = 120
@@ -14,15 +8,10 @@ export const REST_ISO = 120
 const COMPOUND = 'Stop 1–2 reps short of failure.'
 const ISO = 'Take the last set to failure.'
 const firstSet = 'Plan rule: go up once set 1 reaches the top and later sets stay in range.'
-/**
- * @param {number} n
- * @returns {string}
- */
-const totalReps = n => `Plan rule: go up one step once total reps reach ${n} with no set below the range.`
+const totalReps = (n: number): string => `Plan rule: go up one step once total reps reach ${n} with no set below the range.`
 const linear = 'Add load every session while form stays clean; switch to double progression once it stalls.'
 
-/** @type {CustomExercise[]} */
-const CUSTOM = [
+const CUSTOM: CustomExercise[] = [
   { id: 'hyp-bayesian-curl', name: 'Bayesian cable curl', bodyPart: 'upper arms', eq: 'cable', tg: 'biceps', sm: ['forearm'],
     desc: 'Face away from a low pulley, arm drawn behind the body, and curl with the shoulder extended.' },
   { id: 'hyp-incline-db-leg-curl', name: 'Incline lying dumbbell leg curl', bodyPart: 'upper legs', eq: 'dumbbell', tg: 'hamstring', sm: ['calves'],
@@ -35,64 +24,18 @@ const CUSTOM = [
     desc: 'Lat pulldown with a separate D-handle in each hand, pulling the elbows down to the sides.' },
 ]
 
-/**
- * @param {string} id
- * @param {number} sets
- * @param {number} bottom
- * @param {number} top
- * @param {ProgressionPolicy} prog
- * @param {string} notes
- * @param {Partial<Target>} [extra={}]
- * @returns {Target}
- */
-const ex = (id, sets, bottom, top, prog, notes, extra = {}) =>
+const ex = (id: string, sets: number, bottom: number, top: number, prog: ProgressionPolicy, notes: string, extra: Partial<Target> = {}): Target =>
   ({ id, sets, reps: top, repsMin: bottom, prog, notes, rest: REST_COMPOUND, ...extra })
-/**
- * @param {string} id
- * @param {number} sets
- * @param {number} bottom
- * @param {number} top
- * @param {string} notes
- * @param {Partial<Target>} [extra={}]
- * @returns {Target}
- */
-const perLeg = (id, sets, bottom, top, notes, extra = {}) =>
+const perLeg = (id: string, sets: number, bottom: number, top: number, notes: string, extra: Partial<Target> = {}): Target =>
   ex(id, sets, bottom * 2, top * 2, 'double', `Reps are both legs together (${bottom}–${top} per leg). ${notes}`, { side: true, ...extra })
-/**
- * @param {string} id
- * @param {number} sets
- * @param {number} bottom
- * @param {number} top
- * @param {string} notes
- * @returns {Target}
- */
-const lin = (id, sets, bottom, top, notes) =>
+const lin = (id: string, sets: number, bottom: number, top: number, notes: string): Target =>
   ({ id, sets, reps: bottom, prog: 'linear', inc: 2.5, rest: REST_COMPOUND, notes: `${notes}${notes ? ' ' : ''}Range ${bottom}–${top}. ${COMPOUND} ${linear}` })
-/**
- * @param {string} id
- * @param {number} sets
- * @param {number} bottom
- * @param {number} top
- * @param {string} [notes='']
- * @param {Partial<Target>} [extra={}]
- * @returns {Target}
- */
-const iso = (id, sets, bottom, top, notes = '', extra = {}) =>
+const iso = (id: string, sets: number, bottom: number, top: number, notes: string = '', extra: Partial<Target> = {}): Target =>
   ex(id, sets, bottom, top, 'double', `${notes}${notes ? ' ' : ''}${ISO} ${totalReps(Math.ceil(sets * (bottom + top) / 2))}`, { rest: REST_ISO, ...extra })
-/**
- * @param {string} id
- * @param {number} sets
- * @param {number} bottom
- * @param {number} top
- * @param {string} [notes='']
- * @param {Partial<Target>} [extra={}]
- * @returns {Target}
- */
-const comp = (id, sets, bottom, top, notes = '', extra = {}) =>
+const comp = (id: string, sets: number, bottom: number, top: number, notes: string = '', extra: Partial<Target> = {}): Target =>
   ex(id, sets, bottom, top, 'double', `${notes}${notes ? ' ' : ''}${COMPOUND} ${firstSet}`, extra)
 
-/** @type {Routine[]} */
-const ROUTINES = [
+const ROUTINES: Routine[] = [
   { id: 'upper', name: 'Upper', icon: 'figureStrength', ex: [
     comp('0025', 2, 5, 8),
     comp('0652', 2, 6, 10, 'Straps on, dumbbell held between the feet. Add load once both sets reach 10 clean reps.'),
@@ -139,16 +82,11 @@ const ROUTINES = [
 
 const WEEK = { 1: 'upper', 2: 'lower', 4: 'push', 5: 'pull', 6: 'legs' }
 
-/** @returns {{ sky_plan: number, name: string, unit: Unit, week: Record<string, string>, routines: Routine[], customEx: CustomExercise[] }} */
-function hypertrophyPlanBundle() {
-  return structuredClone({ sky_plan: 1, name: '5-day hypertrophy', unit: /** @type {Unit} */ ('kg'), week: WEEK, routines: ROUTINES, customEx: CUSTOM })
+function hypertrophyPlanBundle(): { sky_plan: number, name: string, unit: Unit, week: Record<string, string>, routines: Routine[], customEx: CustomExercise[] } {
+  return structuredClone({ sky_plan: 1, name: '5-day hypertrophy', unit: 'kg' as Unit, week: WEEK, routines: ROUTINES, customEx: CUSTOM })
 }
 
-/**
- * @param {Profile} S
- * @returns {{ routineIds: string[] }}
- */
-export function applyHypertrophyPlan(S) {
+export function applyHypertrophyPlan(S: Profile): { routineIds: string[] } {
   S.routines ??= []
   S.week ??= {}
   S.customEx ??= []

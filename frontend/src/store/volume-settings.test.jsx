@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, appStorage } from './useStore.js'
 import { LOCAL_KEY } from '../test/fake-storage.js'
-import { DEF, normalizeState } from '../lib/profile/index.js'
+import { DEF, normalizeState } from '../lib/profile/index.ts'
 import { useUI } from './useUI.js'
-import { selectStatsOverview } from '../lib/stats-selectors.js'
+import { selectStatsOverview } from '../lib/stats-selectors.ts'
 import { switchTrainingStyle, setVolumeRange } from '../lib/volume-ranges.ts'
-import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.js'
+import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 
 const builtIns = catalogueOf([])

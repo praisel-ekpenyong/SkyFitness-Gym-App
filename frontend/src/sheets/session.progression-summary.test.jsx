@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { FinishSummary, finishWorkout } from './session.jsx'
 import { useStore } from '../store/useStore.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { setNav } from '../platform/nav.js'
 

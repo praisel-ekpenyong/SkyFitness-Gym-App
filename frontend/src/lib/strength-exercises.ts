@@ -3,43 +3,33 @@ import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay 
 import { muscleWeightsOf } from './muscles.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { round1 } from './units.ts'
+import type { Profile, Entry } from './types.ts'
+import type { MuscleSource } from './muscles.ts'
+import type { Catalogue } from './catalogue.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./muscles.ts').MuscleSource} MuscleSource */
-/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
-
-/** @param {number} ageMs */
-function strengthFromAge(ageMs) {
+function strengthFromAge(ageMs: number) {
   if (!Number.isFinite(ageMs)) return STRENGTH_FLOOR
   if (ageMs <= STRENGTH_FULL_MS) return 1
   return Math.max(STRENGTH_FLOOR, halfLifeDecay(ageMs - STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS))
 }
 
-/** @param {MuscleSource | null | undefined} entry @param {Catalogue} catalogue */
-function primaryMuscleOf(entry, catalogue) {
+function primaryMuscleOf(entry: MuscleSource | null | undefined, catalogue: Catalogue) {
   const weights = muscleWeightsOf(entry, catalogue)
-  let best = /** @type {{ slug: string, weight: number } | null} */ (null)
+  let best = null as { slug: string, weight: number } | null
   for (const [slug, weight] of Object.entries(weights)) {
     if (!best || weight > best.weight) best = { slug, weight }
   }
   return best
 }
 
-/** @param {Entry | null | undefined} entry @param {Catalogue} catalogue */
-function exerciseName(entry, catalogue) {
+function exerciseName(entry: Entry | null | undefined, catalogue: Catalogue) {
   const ex = entry && typeof entry === 'object' ? catalogue.get(entry.id) : null
   if (ex?.name) return ex.name
   if (entry?.muscleSnapshot?.name) return entry.muscleSnapshot.name
   return entry && typeof entry === 'object' && 'name' in entry && entry.name ? entry.name : null
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {number} now
- * @param {string} slug
- */
-export function strengthExerciseRowsForMuscle(S, now, slug) {
+export function strengthExerciseRowsForMuscle(S: Profile | null | undefined, now: number, slug: string) {
   const workouts = S?.workouts || []
   const catalogue = catalogueOfProfile(S)
   const seen = new Map()

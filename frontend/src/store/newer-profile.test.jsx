@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, createStore, appStorage } from './useStore.js'
 import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { useUI } from './useUI.js'
-import { DEF, SCHEMA_VERSION } from '../lib/profile/index.js'
+import { DEF, SCHEMA_VERSION } from '../lib/profile/index.ts'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))

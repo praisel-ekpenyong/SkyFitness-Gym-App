@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { backupJson, prepareBackup, SCHEMA_VERSION } from './index.js'
+import { backupJson, prepareBackup, SCHEMA_VERSION } from './index.ts'
 import { admit } from './admit.ts'
 
 const NOW = new Date(2026, 11, 22, 12).getTime()

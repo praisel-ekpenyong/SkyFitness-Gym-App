@@ -10,7 +10,7 @@ vi.mock('../platform/sound.js', async orig => ({
 }))
 
 const { useStore } = await import('./useStore.js')
-const { DEF } = await import('../lib/profile/index.js')
+const { DEF } = await import('../lib/profile/index.ts')
 const { useUI } = await import('./useUI.js')
 const { playSetComplete, playWorkoutComplete, playTimerWarning, playTimerComplete } = await import('../platform/sound.js')
 

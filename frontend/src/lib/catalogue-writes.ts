@@ -1,39 +1,21 @@
-
 import { bodypartForMuscle } from './muscles.ts'
-import { actRoutine } from './routines.js'
+import { actRoutine } from './routines.ts'
 import { customExRecord } from './custom-ex-record.ts'
 import { uid } from './format.ts'
+import type { Profile, CustomExercise } from './types.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
-
-/**
- * @param {Profile} S
- * @param {string} id
- * @returns {boolean}
- */
-export function toggleFavorite(S, id) {
+export function toggleFavorite(S: Profile, id: string): boolean {
   const cur = S.favorites || []
   const star = !cur.includes(id)
   S.favorites = star ? [...cur, id] : cur.filter(x => x !== id)
   return star
 }
 
-/**
- * @param {Profile} S
- * @param {string} id
- * @returns {boolean}
- */
-export function isUsedByActiveWorkout(S, id) {
+export function isUsedByActiveWorkout(S: Profile, id: string): boolean {
   return !!S.active?.entries?.some(e => e.id === id)
 }
 
-/**
- * @param {Profile} S
- * @param {CustomExercise} ex
- * @returns {{ ok: boolean, reason: string | null }}
- */
-export function deleteCustomEx(S, ex) {
+export function deleteCustomEx(S: Profile, ex: CustomExercise): { ok: boolean, reason: string | null } {
   if (isUsedByActiveWorkout(S, ex.id)) return { ok: false, reason: 'active' }
   ;(S.workouts || []).forEach(w => (w.entries || []).forEach(e => {
     if (e.id === ex.id && !e.muscleSnapshot?.name && !e.name) e.name = ex.name
@@ -44,12 +26,7 @@ export function deleteCustomEx(S, ex) {
   return { ok: true, reason: null }
 }
 
-/**
- * @param {Profile} S
- * @param {{ id?: string, name: string, tg?: string, sm?: string[], desc?: string }} draft
- * @returns {string}
- */
-export function upsertCustomEx(S, draft) {
+export function upsertCustomEx(S: Profile, draft: { id?: string, name: string, tg?: string, sm?: string[], desc?: string }): string {
   const bp = bodypartForMuscle(draft.tg)
   if (draft.id) {
     const entry = (S.customEx || []).find(x => x.id === draft.id)

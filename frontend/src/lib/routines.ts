@@ -4,57 +4,38 @@ import { defaultConfig, cleanNote } from './target-config.ts'
 import { uid } from './format.ts'
 import { DEFAULT_GLYPH } from './glyphs.ts'
 import { t } from './i18n.ts'
-import { syncRoutineFromWorkout } from './routine-sync.js'
+import { syncRoutineFromWorkout } from './routine-sync.ts'
 import { catalogueOfProfile } from './catalogue.ts'
+import type { Profile, Routine, Target, ProgressionPolicy } from './types.ts'
+import type { Catalogue } from './catalogue.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Routine} Routine */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./types.ts').ProgressionPolicy} ProgressionPolicy */
-/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
-/** @typedef {{
-  type: string,
-  id?: string,
-  routineId?: string,
-  name?: string,
-  icon?: string,
-  prog?: ProgressionPolicy,
-  exId?: string,
-  target?: Partial<Target>,
-  index?: number,
-  dir?: number,
-  workoutId?: string,
-  routine?: Partial<Routine>,
-}} RoutineCommand */
-/** @typedef {{ ok: boolean, result?: Routine | Target }} RoutineResult */
+export interface RoutineCommand {
+  type: string
+  id?: string
+  routineId?: string
+  name?: string
+  icon?: string
+  prog?: ProgressionPolicy
+  exId?: string
+  target?: Partial<Target>
+  index?: number
+  dir?: number
+  workoutId?: string
+  routine?: Partial<Routine>
+}
+export interface RoutineResult { ok: boolean, result?: Routine | Target }
 
-/** @returns {{ ok: false }} */
-const refused = () => ({ ok: false })
-/**
- * @template T
- * @param {T} [result]
- * @returns {{ ok: true, result?: T }}
- */
-const applied = result => ({ ok: true, result })
+const refused = (): { ok: false } => ({ ok: false })
+const applied = <T = undefined>(result?: T): { ok: true, result?: T } => ({ ok: true, result })
 
-/**
- * @param {Profile} S
- * @param {string | undefined} id
- * @returns {Routine | null}
- */
-function findRoutine(S, id) {
+function findRoutine(S: Profile, id: string | undefined): Routine | null {
   if (!S || !Array.isArray(S.routines) || !id) return null
   return S.routines.find(r => r && r.id === id) ?? null
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function create(S, command) {
+function create(S: Profile, command: RoutineCommand) {
   if (!S || !Array.isArray(S.routines)) return refused()
-  /** @type {Routine} */
-  const routine = {
+  const routine: Routine = {
     id: command.id || uid(),
     name: command.name || t('New routine'),
     icon: command.icon || DEFAULT_GLYPH,
@@ -64,17 +45,12 @@ function create(S, command) {
   return applied(routine)
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function importRoutine(S, command) {
+function importRoutine(S: Profile, command: RoutineCommand) {
   if (!S || !Array.isArray(S.routines)) return refused()
   const src = command.routine || {}
   const catalogue = catalogueOfProfile(S)
   const ex = (Array.isArray(src.ex) ? src.ex : []).map(e => routineRow(e.id ?? '', catalogue, e))
-  /** @type {Routine} */
-  const routine = {
+  const routine: Routine = {
     id: uid(),
     name: src.name || t('New routine'),
     icon: src.icon || DEFAULT_GLYPH,
@@ -85,11 +61,7 @@ function importRoutine(S, command) {
   return applied(routine)
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function deleteRoutine(S, command) {
+function deleteRoutine(S: Profile, command: RoutineCommand) {
   if (!S || !Array.isArray(S.routines) || !command.routineId) return refused()
   const idx = S.routines.findIndex(r => r && r.id === command.routineId)
   if (idx === -1) return refused()
@@ -98,69 +70,42 @@ function deleteRoutine(S, command) {
   return applied()
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function rename(S, command) {
+function rename(S: Profile, command: RoutineCommand) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()
   r.name = command.name ?? ''
   return applied()
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function setGlyph(S, command) {
+function setGlyph(S: Profile, command: RoutineCommand) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()
   r.icon = command.icon ?? ''
   return applied()
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function setProgression(S, command) {
+function setProgression(S: Profile, command: RoutineCommand) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()
   r.prog = command.prog
   return applied()
 }
 
-/**
- * @param {Partial<Target>} [target={}]
- * @returns {{ target: Partial<Target>, note: string | undefined }}
- */
-function extractTarget(target = {}) {
+function extractTarget(target: Partial<Target> = {}): { target: Partial<Target>, note: string | undefined } {
   const t = { ...(target || {}) }
   const note = cleanNote(t.notes)
   delete t.notes
   return { target: t, note }
 }
 
-/**
- * @param {string} exId
- * @param {Catalogue} catalogue
- * @param {Partial<Target>} [rawTarget]
- * @returns {Target}
- */
-function routineRow(exId, catalogue, rawTarget) {
+function routineRow(exId: string, catalogue: Catalogue, rawTarget?: Partial<Target>): Target {
   const { target, note } = extractTarget(rawTarget)
-  /** @type {Target} */
-  const entry = { ...defaultConfig(exId, catalogue, target.mode), ...target, id: exId, rowId: uid() }
+  const entry: Target = { ...defaultConfig(exId, catalogue, target.mode), ...target, id: exId, rowId: uid() }
   if (note) entry.notes = note
   return entry
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function addExercise(S, command) {
+function addExercise(S: Profile, command: RoutineCommand) {
   const r = findRoutine(S, command.routineId)
   const exId = command.exId || ''
   const catalogue = catalogueOfProfile(S)
@@ -171,11 +116,7 @@ function addExercise(S, command) {
   return applied(entry)
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function removeExercise(S, command) {
+function removeExercise(S: Profile, command: RoutineCommand) {
   const r = findRoutine(S, command.routineId)
   if (!r || !Array.isArray(r.ex)) return refused()
   const idx = command.index
@@ -184,21 +125,13 @@ function removeExercise(S, command) {
   return applied()
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function purgeExercise(S, command) {
+function purgeExercise(S: Profile, command: RoutineCommand) {
   if (!command.exId) return refused()
   ;(S?.routines || []).forEach(r => { r.ex = (r.ex || []).filter(e => e.id !== command.exId) })
   return applied()
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function moveExercise(S, command) {
+function moveExercise(S: Profile, command: RoutineCommand) {
   const r = findRoutine(S, command.routineId)
   if (!r || !Array.isArray(r.ex)) return refused()
   const idx = command.index
@@ -212,23 +145,12 @@ function moveExercise(S, command) {
   return applied()
 }
 
-/**
- * @param {string | undefined} requested
- * @param {string | undefined} current
- * @param {Catalogue} catalogue
- * @returns {string | null}
- */
-function replaceableExId(requested, current, catalogue) {
+function replaceableExId(requested: string | undefined, current: string | undefined, catalogue: Catalogue): string | null {
   if (!requested) return current ?? null
   return catalogue.has(requested) ? requested : null
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- * @returns {{ ok: boolean, result?: Target }}
- */
-function replaceExercise(S, command) {
+function replaceExercise(S: Profile, command: RoutineCommand): { ok: boolean, result?: Target } {
   const r = findRoutine(S, command.routineId)
   if (!r || !Array.isArray(r.ex)) return refused()
   const idx = command.index
@@ -242,8 +164,7 @@ function replaceExercise(S, command) {
   const { target, note } = extractTarget(command.target)
   delete target.id
   const defaults = defaultConfig(exId, catalogue, target.mode)
-  /** @type {Target} */
-  const next = { id: exId, ...defaults, ...target }
+  const next: Target = { id: exId, ...defaults, ...target }
   if (note) next.notes = note
 
   if (oldEntry.group != null && target.group === undefined) {
@@ -255,11 +176,7 @@ function replaceExercise(S, command) {
   return applied(next)
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function toggleSuperset(S, command) {
+function toggleSuperset(S: Profile, command: RoutineCommand) {
   const r = findRoutine(S, command.routineId)
   if (!r || !Array.isArray(r.ex)) return refused()
 
@@ -277,16 +194,11 @@ function toggleSuperset(S, command) {
   return applied()
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- */
-function syncFromWorkout(S, command) {
+function syncFromWorkout(S: Profile, command: RoutineCommand) {
   return command.workoutId && syncRoutineFromWorkout(S, command.workoutId) ? applied() : refused()
 }
 
-/** @type {Record<string, (S: Profile, command: RoutineCommand) => RoutineResult>} */
-const COMMANDS = {
+const COMMANDS: Record<string, (S: Profile, command: RoutineCommand) => RoutineResult> = {
   create,
   import: importRoutine,
   delete: deleteRoutine,
@@ -302,12 +214,7 @@ const COMMANDS = {
   purgeExercise,
 }
 
-/**
- * @param {Profile} S
- * @param {RoutineCommand} command
- * @returns {RoutineResult}
- */
-export function actRoutine(S, command) {
+export function actRoutine(S: Profile, command: RoutineCommand): RoutineResult {
   const run = COMMANDS[command?.type]
   if (!run) throw new Error(`Unknown Routine command: ${command?.type}`)
   const res = run(S, command)
@@ -321,8 +228,7 @@ export function actRoutine(S, command) {
   return res.result !== undefined ? { ok: true, result: structuredClone(res.result) } : { ok: true }
 }
 
-/** @param {Routine | null | undefined} routine */
-export function routineView(routine) {
+export function routineView(routine: Routine | null | undefined) {
   const ex = Array.isArray(routine?.ex) ? routine.ex : []
   const groups = supersetGroups(ex)
   const groupFirst = new Set(groups.filter(g => g.length > 1).map(g => g[0]))

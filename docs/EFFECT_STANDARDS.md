@@ -9,7 +9,7 @@ the UI must do after a command. Building one does nothing until a runner
 performs it. The three rules are the same idea: run it, handle failure in the
 result, keep it inside the boundary.
 
-The producer is `act` in `frontend/src/lib/active-act.js`. The runner is
+The producer is `act` in `frontend/src/lib/active-act.ts`. The runner is
 `runEffects` in `frontend/src/store/effects.js`, called from the store's
 `act` before that function returns. One effect, `open-finish`, is performed
 by the view (`frontend/src/views/Workout.jsx`), because the store cannot
@@ -101,7 +101,7 @@ their roles.
 
 ### Adding an effect
 
-1. Push it from the command in `active-act.js` (or from the helper that
+1. Push it from the command in `active-act.ts` (or from the helper that
    command calls, still returned through `act`).
 2. Perform it in `runEffects`, or in the view when the store is not allowed
    to (the `open-finish` case). A type the view performs is listed in
@@ -120,7 +120,7 @@ or the DOM. `lib/active-workout.test.js` asserts the effect list from `act`.
 `send`, and `open-finish` is still on the list for the view.
 
 **Runs:** the guard test `frontend/src/effect-types.test.js`, in `npm test`.
-It collects every `effect('<type>')` call in `lib/active-act.js` (the
+It collects every `effect('<type>')` call in `lib/active-act.ts` (the
 producer) and every `e.type === '<type>'` branch in `runEffects` and in
 `Workout.jsx`'s `send`. A type in the producer with no branch fails. A branch
 the producer never builds fails too. `open-finish` is the one type whose branch
@@ -128,7 +128,7 @@ is the view. No allowlist: the set is closed at `rest:start`, `rest:stop`,
 `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and
 `open-finish`. A fixture with a made-up producer type must fail, so the parse
 cannot rot into always-green. The same file holds the closed set of command
-types: the keys of `COMMANDS` in `active-act.js` against its own `COMMAND_TYPES`. In JavaScript this pair stands in for
+types: the keys of `COMMANDS` in `active-act.ts` against its own `COMMAND_TYPES`. In JavaScript this pair stands in for
 `typescript/switch-exhaustiveness-check`, which needs `tsconfig`.
 
 **Runs:** `lib/active-workout.test.js` asserts that

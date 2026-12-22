@@ -8,7 +8,7 @@ import { routineReading } from '../lib/schedule.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { stepEffort, capEffort, floorEffort } from '../lib/effort.ts'
-import { activeWorkoutView, activeEntriesView, pinOf } from '../lib/active-workout.js'
+import { activeWorkoutView, activeEntriesView, pinOf } from '../lib/active-workout.ts'
 import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.ts'
 import { fmtDate, todayISO, DAYN } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
@@ -27,7 +27,7 @@ import { glyphOf } from '../lib/glyphs.ts'
 import { isWarmupRow, isPerSide, sideReps } from '../lib/set-row.ts'
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.js'
 import { primaryMuscleName } from '../lib/muscles.ts'
-/** @typedef {import('../lib/active-workout.js').ActiveCommand} ActiveCommand */
+/** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */
 
 function StartChooser() {
   const S = useStore(s => s.S)

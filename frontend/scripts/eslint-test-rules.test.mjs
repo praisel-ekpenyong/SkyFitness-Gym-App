@@ -19,8 +19,10 @@ describe('test guardrail selectors', { timeout: 30000 }, () => {
     ['toThrowErrorMatchingSnapshot', "expect(() => run()).toThrowErrorMatchingSnapshot()\n"],
     ['toThrowErrorMatchingInlineSnapshot', "expect(() => run()).toThrowErrorMatchingInlineSnapshot(`'err'`)\n"],
     ['static import of active-finish.js', "import { buildCompletedWorkout } from './active-finish.js'\n"],
+    ['static import of active-finish.ts', "import { completeActiveWorkout } from './active-finish.ts'\n"],
     ['static import of active-act.js', "import { act } from '../lib/active-act.js'\n"],
     ['dynamic import of active-session.js', "const m = await import('./active-session.js')\n"],
+    ['dynamic import of active-session.ts', "const m = await import('./active-session.ts')\n"],
   ])('fails %s in tests', async (_name, code) => {
     expect(await messages(code)).toHaveLength(1)
   })

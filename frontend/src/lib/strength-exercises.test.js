@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { strengthExerciseRowsForMuscle } from './strength-exercises.js'
+import { strengthExerciseRowsForMuscle } from './strength-exercises.ts'
 import { loadOfWorkouts } from './muscle-load.ts'
 import { catalogueOf } from './catalogue.ts'
 import { isoOf } from './dates.ts'

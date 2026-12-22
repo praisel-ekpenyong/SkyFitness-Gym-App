@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { backupDue, loadLocal, createStorage, onStorageSync, persistOnFirstKeep } from './storage.js'
 import { LOCAL_KEY } from '../test/fake-storage.js'
-import { freshProfile } from '../lib/profile/index.js'
+import { freshProfile } from '../lib/profile/index.ts'
 
 const PERSIST_ASKED_KEY = 'sky_persist_asked'
 

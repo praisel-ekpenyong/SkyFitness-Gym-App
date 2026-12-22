@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { langOf, sourceFiles } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
-const ACT = 'lib/active-act.js'
+const ACT = 'lib/active-act.ts'
 const read = file => readFileSync(join(SRC, file), 'utf8')
 
 const EFFECT_TYPES = ['rest:start', 'rest:stop', 'hold:start', 'hold:stop', 'sound:set', 'sound:finish', 'notice', 'open-finish']
@@ -61,8 +61,8 @@ function branchTypes(code, name, file = 'fixture.jsx') {
 function effectProblems({ producer, runner, view }) {
   const problems = []
   const branched = new Set([...runner, ...view])
-  for (const type of producer) if (!branched.has(type)) problems.push(`${type}: built by active-act.js, no branch handles it`)
-  for (const type of branched) if (!producer.has(type)) problems.push(`${type}: a branch handles it, active-act.js never builds it`)
+  for (const type of producer) if (!branched.has(type)) problems.push(`${type}: built by active-act.ts, no branch handles it`)
+  for (const type of branched) if (!producer.has(type)) problems.push(`${type}: a branch handles it, active-act.ts never builds it`)
   for (const type of view) if (!VIEW_TYPES.includes(type)) problems.push(`${type}: handled in the view, only ${VIEW_TYPES} belong there`)
   for (const type of runner) if (VIEW_TYPES.includes(type)) problems.push(`${type}: handled in runEffects, it belongs to the view`)
   if (sorted(producer).join() !== sorted(EFFECT_TYPES).join()) problems.push(`effect types ${sorted(producer)} are not the closed set ${sorted(EFFECT_TYPES)}`)
@@ -98,14 +98,14 @@ describe('effect types', () => {
     const producer = producedTypes("const a = [effect('rest:start'), effect('rest:pause', { sec: 5 })]")
     expect(producer).toEqual(new Set(['rest:start', 'rest:pause']))
     expect(effectProblems({ ...tree, producer: new Set([...tree.producer, ...producer]) }))
-      .toContain('rest:pause: built by active-act.js, no branch handles it')
+      .toContain('rest:pause: built by active-act.ts, no branch handles it')
   })
 
   it('fail when a branch handles a type the producer never builds', () => {
     const tree = current()
     const runner = branchTypes("function runEffects(effects) { for (const e of effects) if (e.type === 'rest:pause') stop() }", 'runEffects')
     expect(effectProblems({ ...tree, runner: new Set([...tree.runner, ...runner]) }))
-      .toContain('rest:pause: a branch handles it, active-act.js never builds it')
+      .toContain('rest:pause: a branch handles it, active-act.ts never builds it')
   })
 
   it('fail when a type is handled on the wrong side of the view boundary', () => {
