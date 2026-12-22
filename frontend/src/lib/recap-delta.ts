@@ -1,7 +1,7 @@
 import { fmtDur, fmtNum, fmtSigned, fmtVol } from './format.ts'
 
 type DeltaKey = 'vol' | 'sets' | 'workouts' | 'durationMs'
-type RecapDeltaRec = { deltas?: Record<DeltaKey, number | null>, prev?: Record<DeltaKey, number | null> }
+interface RecapDeltaRec { deltas?: Record<DeltaKey, number | null>, prev?: Record<DeltaKey, number | null> }
 
 export function recapDelta(rec: RecapDeltaRec, key: DeltaKey, unit: string, isCurrent: boolean): { label: string; tone: 'ahead' | 'behind' | 'level' } | null {
   if (isCurrent) return null
