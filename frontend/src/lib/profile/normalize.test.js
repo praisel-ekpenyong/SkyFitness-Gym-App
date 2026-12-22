@@ -136,4 +136,21 @@ describe('normalizeState applies the field rules a plan file import uses', () =>
     expect(S.customEx).toEqual([{ id: 'c1', name: 'Mine', sm: ['abs'] }])
     expect(S.week).toEqual({ 0: 'r1', 6: 'r1' })
   })
+
+  it('keeps every valid field value', () => {
+    const target = {
+      id: 'x1', rowId: 'row-1', name: 'Shown', group: 'sg-1', prog: 'double', mode: 'time', notes: 'slow', side: true, bodyweight: false,
+      sets: 3, reps: 8, repsMin: 6, repsMax: 12, weight: 20, sec: 30, min: 15, speed: 9, inc: 2.5, rest: 90,
+    }
+    const custom = { id: 'c1', name: 'Mine', bodyPart: 'back', tg: 'lats', sm: 'biceps', desc: 'Slow', eq: 'custom' }
+    const routine = { id: 'r1', name: 'A', icon: 'barbell', prog: 'linear', ex: [target] }
+    const S = normalizeState({ schemaVersion: SCHEMA_VERSION, routines: [routine], customEx: [custom] }, NOW)
+    expect(S.routines).toEqual([routine])
+    expect(S.customEx).toEqual([custom])
+  })
+
+  it('removes an amount that is not a number', () => {
+    const S = normalizeState({ schemaVersion: SCHEMA_VERSION, routines: [{ id: 'r1', ex: [{ id: 'x1', rowId: 'row-1', sets: 'abc' }] }] }, NOW)
+    expect(S.routines[0].ex).toEqual([{ id: 'x1', rowId: 'row-1' }])
+  })
 })
