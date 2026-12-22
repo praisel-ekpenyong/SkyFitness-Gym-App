@@ -58,6 +58,7 @@ async function idbSave(snapshot) {
     tx.objectStore(STORE).put(snapshot, KEY)
     tx.oncomplete = resolve
     tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error)
   })
 }
 
