@@ -1,9 +1,9 @@
-import { uid } from '../format.js'
+import { uid } from '../format.ts'
 import { sanitizeUnit } from '../units.ts'
-import { DEF } from './def.js'
+import { DEF } from './def.ts'
 import { isRecord, cloneProfile } from './plain.ts'
-import { sortWorkouts } from './workouts.js'
-import { renameClashingCustomIds } from './custom-ids.js'
+import { sortWorkouts } from './workouts.ts'
+import { renameClashingCustomIds } from './custom-ids.ts'
 import { toInMemoryProfile } from './keys.ts'
 import { NewerProfileError, SCHEMA_VERSION, schemaVersionOf, upgrade } from './upgrades.ts'
 

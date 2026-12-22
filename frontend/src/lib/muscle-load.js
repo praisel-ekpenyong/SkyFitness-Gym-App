@@ -1,5 +1,5 @@
 import { doneWorkSets, hasWorkSet } from './set-row.ts'
-import { exerciseFor } from './catalogue.js'
+import { exerciseFor } from './catalogue.ts'
 import { workoutTimestamp } from './dates.ts'
 import { round1 } from './units.ts'
 import {
@@ -21,7 +21,7 @@ import {
 /** @typedef {import('./types.ts').Routine} Routine */
 /** @typedef {import('./types.ts').SetRow} SetRow */
 /** @typedef {CustomExercise | Entry | MuscleSnapshot | Target} MuscleSource */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 
 /** @param {Array<{ id?: string, ex?: MuscleSource, sets?: number }>} items @param {Catalogue} catalogue @returns {Record<string, number>} */
 function loadOf(items, catalogue) {

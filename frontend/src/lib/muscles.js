@@ -1,6 +1,6 @@
 
-import { smOf, mgOf, isCardio } from './exercises.js'
-import { exerciseFor } from './catalogue.js'
+import { smOf, mgOf, isCardio } from './exercises.ts'
+import { exerciseFor } from './catalogue.ts'
 import { t } from './i18n.ts'
 import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.ts'
 
@@ -9,7 +9,7 @@ import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.ts'
 /** @typedef {import('./types.ts').MuscleSnapshot} MuscleSnapshot */
 /** @typedef {import('./types.ts').Target} Target */
 /** @typedef {CustomExercise | Entry | MuscleSnapshot | Target} MuscleSource */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 
 export const MUSCLES = [
   'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'chest', 'upper-back', 'lats', 'serratus',

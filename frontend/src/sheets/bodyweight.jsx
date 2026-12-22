@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { fmtNum, fmtSigned, fmtVol } from '../lib/format.js'
+import { fmtNum, fmtSigned, fmtVol } from '../lib/format.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { recordWeighIn, deleteWeighIn, latestWeighIn, weighIns } from '../lib/bodyweight.ts'
 import { round1 } from '../lib/units.ts'

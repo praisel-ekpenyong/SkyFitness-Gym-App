@@ -1,5 +1,5 @@
 import { FATIGUE_SCAN_MS, fatigueOf } from '../src/lib/recovery.js'
-import { catalogueOf } from '../src/lib/catalogue.js'
+import { catalogueOf } from '../src/lib/catalogue.ts'
 import { isoOf } from '../src/lib/dates.ts'
 
 const builtIns = catalogueOf([])

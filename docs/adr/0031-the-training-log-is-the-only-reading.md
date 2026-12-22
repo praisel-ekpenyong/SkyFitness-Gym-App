@@ -6,7 +6,7 @@ Status: Accepted, 2026-11-19. Supersedes 0017, 0019, 0021, 0022 and 0028.
 
 ### One module reads the log
 
-`lib/training-log.js` reads, from the finished Workouts alone:
+`lib/training-log.ts` reads, from the finished Workouts alone:
 
 - Best;
 - Records;
@@ -57,7 +57,7 @@ The code wins; these are the facts on `main`.
 
 - **Best also reads a legacy `topW`.** ADR 0021 said Best is the heaviest performed Work set. On an Entry whose Target is reps (or has no Mode) and that has no Warm-up set, a heavier `topW` raises Best, and can make a load Record with no Set behind it. The chart metric is stricter: the Entry must also have a performed reps Set and no Work set in another Mode.
 - **CSV import no longer writes `topW`** (ticket 16), so no new Workout writes it, as ADR 0020 says. It was always the heaviest imported Work set, so it held nothing the Sets lack. Workouts imported earlier keep their `topW`, read as legacy.
-- **Strength levels read the Training log's estimate** (ticket 16). `lib/strength-level.js` takes each Workout's Estimated 1RM from `e1rmByWorkout`, in `S.unit`. One lift spans several exercises, so a Workout holding two of them counts the greater estimate. The level takes "trained" and "trained lately" from `latestWorkSetAt`. The current window, the peak and the body weight at the time stay the level's own rules.
+- **Strength levels read the Training log's estimate** (ticket 16). `lib/strength-level.ts` takes each Workout's Estimated 1RM from `e1rmByWorkout`, in `S.unit`. One lift spans several exercises, so a Workout holding two of them counts the greater estimate. The level takes "trained" and "trained lately" from `latestWorkSetAt`. The current window, the peak and the body weight at the time stay the level's own rules.
 - **Fatigue reads in kg.** `lib/recovery.js` converts every load to kg, not `S.unit`, through its own stamp lookup. That lookup also accepts the stamp spellings `u`, `weightUnit`, `weight_unit` and `loadUnit`.
 
 ## Considered options
@@ -80,7 +80,7 @@ The code wins; these are the facts on `main`.
 
 - **0017** (2026-10-31): the Estimated 1RM, Records and strength curves are read in `S.unit` through the unit cascade, and history is never rewritten.
 - **0019** (2026-11-08): the same normalisation for progression, the Top-set curve and Tonnage, with `lib/units.ts` as the one home of the conversion.
-- **0021** (2026-11-16): Best, Records, last session and Tonnage move into `lib/training-log.js`. `exWeights` and `prs` stop being written, and `mergeExWeight` and `heaviestForEntry` are deleted. It amended ADRs 0006, 0011 and 0020.
+- **0021** (2026-11-16): Best, Records, last session and Tonnage move into `lib/training-log.ts`. `exWeights` and `prs` stop being written, and `mergeExWeight` and `heaviestForEntry` are deleted. It amended ADRs 0006, 0011 and 0020.
 - **0022** (2026-11-16): the chart metric and the Estimated 1RM series join the Training log; Best and the chart stay two readings.
 - **0028** (2026-11-18): one rule for kg and lb. It replaced 0017's "switching only changes the label" and 0019's "routine definitions remain immutable", and listed every stored load. Ticket 15 amends it: a converted Increment snaps to a plate step.
 

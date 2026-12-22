@@ -1,6 +1,6 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { exCount } from '../lib/format.js'
+import { exCount } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.js'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'

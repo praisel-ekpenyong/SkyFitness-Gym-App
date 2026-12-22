@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reminderDays, setReminder } from './reminder-days.js'
+import { reminderDays, setReminder } from './reminder-days.ts'
 
 describe('setReminder', () => {
   it('merges a patch over the stored reminder and stamps the device timezone last', () => {

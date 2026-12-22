@@ -101,13 +101,13 @@
   "src/lib/dates.ts": {
     "typescript/no-unsafe-type-assertion": 2
   },
-  "src/lib/effort.js": {
+  "src/lib/effort.ts": {
     "unicorn/no-array-sort": 1
   },
   "src/lib/exercise-search.js": {
     "eslint/complexity": 2
   },
-  "src/lib/exercises.js": {
+  "src/lib/exercises.ts": {
     "unicorn/no-array-sort": 2
   },
   "src/lib/import-csv.js": {
@@ -133,7 +133,7 @@
   "src/lib/profile/normalize.js": {
     "typescript/no-unsafe-type-assertion": 7
   },
-  "src/lib/profile/workouts.js": {
+  "src/lib/profile/workouts.ts": {
     "unicorn/no-array-sort": 1
   },
   "src/lib/progression.js": {
@@ -149,7 +149,7 @@
   "src/lib/routine-sync.js": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/lib/session-progress.js": {
+  "src/lib/session-progress.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/set-row.ts": {
@@ -164,13 +164,13 @@
   "src/lib/strength-exercises.js": {
     "unicorn/no-array-sort": 1
   },
-  "src/lib/strength-level.js": {
+  "src/lib/strength-level.ts": {
     "unicorn/no-array-sort": 1
   },
   "src/lib/target-config.js": {
     "typescript/no-unsafe-type-assertion": 2
   },
-  "src/lib/training-log.js": {
+  "src/lib/training-log.ts": {
     "eslint/complexity": 1
   },
   "src/lib/units.ts": {

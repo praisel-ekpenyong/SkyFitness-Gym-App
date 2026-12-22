@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { normalizeState, SCHEMA_VERSION } from './index.js'
 
 const admit = raw => normalizeState(raw, NOW)
-import { PROFILE_CLEAN, cleanProfileFields } from './fields.js'
+import { PROFILE_CLEAN, cleanProfileFields } from './fields.ts'
 
 const NOW = new Date(2026, 0, 15, 12).getTime()
 const comeIn = unit => normalizeState({ schemaVersion: SCHEMA_VERSION, unit }, NOW).unit

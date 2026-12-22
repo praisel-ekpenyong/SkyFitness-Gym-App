@@ -5,7 +5,7 @@ import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.js'
 import { restoreFromBackup, resetProfile } from './restore.js'
 import { buildPlanBundle } from '../lib/plan-share.js'
-import { streakReading } from '../lib/schedule.js'
+import { streakReading } from '../lib/schedule.ts'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.js', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))

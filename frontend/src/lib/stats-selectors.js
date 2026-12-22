@@ -1,20 +1,20 @@
-import { catalogueOfProfile } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.ts'
 import { fatigueOf, strengthOf, fatigueStateOf } from './recovery.js'
 import { MUSCLES } from './muscles.js'
 import { loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscle-load.js'
 import { currentBodyweightKg, weighIns } from './bodyweight.ts'
 import { readSet, round1, profileUnit } from './units.ts'
-import { best1RM, e1rmSeries, loadRecords, metric } from './training-log.js'
+import { best1RM, e1rmSeries, loadRecords, metric } from './training-log.ts'
 import {
   displayScale, scaleName, toScale, avgRir,
   effortSummary, effortWeeks, effortHistogram, isHardSet, rirOf, hasEffort, effortOf, HARD_RIR,
-} from './effort.js'
+} from './effort.ts'
 import { plannedMode, loggedMode, isPerformed, isWorkSet, metricRowsForEntry } from './set-row.ts'
 import { workoutTimestamp, isoOf, weekKey, DAY_MS, parseDay } from './dates.ts'
 import { strengthExerciseRowsForMuscle } from './strength-exercises.js'
 import { volumeRangeOf, verdictOf } from './volume-ranges.ts'
-import { REST, rangeReading, routineReading, streakReading } from './schedule.js'
-import { strengthLevelsOf, strengthLevelOf } from './strength-level.js'
+import { REST, rangeReading, routineReading, streakReading } from './schedule.ts'
+import { strengthLevelsOf, strengthLevelOf } from './strength-level.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Workout} Workout */
@@ -26,7 +26,7 @@ import { strengthLevelsOf, strengthLevelOf } from './strength-level.js'
 /** @typedef {import('./types.ts').WeighIn} WeighIn */
 /** @typedef {import('./types.ts').Unit} Unit */
 /** @typedef {import('./types.ts').LoggingMode} LoggingMode */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 /** @typedef {(id: string) => CustomExercise | null} RecordLookup */
 
 /**

@@ -105,7 +105,7 @@ the next registration deleted it. Sky never creates such an id; it takes an edit
 1. `admit` gives that custom exercise a new id and rewrites every reference to the old id in the same Profile:
    favourites, the legacy `exWeights` keys (dropped by the 2026-12-07 amendment), Routine exercises, the Entries (with their `target` and legacy
    embedded `exercise`) of the Active workout and of finished Workouts, and a finished Workout's legacy `prs`
-   (`lib/profile/custom-ids.js`). A numeric id and its string form are the same id. Every such
+   (`lib/profile/custom-ids.ts`). A numeric id and its string form are the same id. Every such
    reference showed the custom exercise, so the lifter sees what they saw and the built-in comes back.
 2. This is the one case where `admit` rewrites ids, finished Workouts included, on every admission path: only the
    exercise id changes, and only for a clash. It is an exception to "values are never rewritten" and to "completed
@@ -169,7 +169,7 @@ it again: two passes over the same payload, and a second list of collection shap
    after admission, not a second sanitiser: the row predicates below are the only place a drop is decided.
 2. **One row predicate per collection lives in `normalizeState`.** It keeps a Weigh-in only with a `date` string and a
    finite, positive `weight`; a custom exercise only with a non-empty `id` — a string, or a finite number for legacy
-   customs, which `custom-ids.js` keys the same way — and a `name`; a Favorite only when it is a string; a Week
+   customs, which `custom-ids.ts` keys the same way — and a `name`; a Favorite only when it is a string; a Week
    schedule value only when it names a Routine that survived the same pass; a Day override only when it is `'rest'` or
    names a survived Routine; and a Workout, Entry, Routine or Routine exercise under the predicates the deleted Restore
    sanitiser used, which now live in `normalizeState` only. A malformed row is dropped silently. Boot and another

@@ -1,9 +1,9 @@
-import { isExerciseDone, liveActive } from './session-progress.js'
+import { isExerciseDone, liveActive } from './session-progress.ts'
 import { ownRest } from './target-config.js'
 import { plannedMode, isWorkSet, doneWorkSets } from './set-row.ts'
-import { setProgressHighWater, supersetFlowStep } from './supersetFlow.js'
+import { setProgressHighWater, supersetFlowStep } from './supersetFlow.ts'
 import { stepOf } from './session-view.js'
-import { catalogueOfProfile } from './catalogue.js'
+import { catalogueOfProfile } from './catalogue.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Entry} Entry */

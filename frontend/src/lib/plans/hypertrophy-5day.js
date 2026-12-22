@@ -1,5 +1,5 @@
 import { mergePlan } from '../plan-share.js'
-import { assignWeekday } from '../schedule.js'
+import { assignWeekday } from '../schedule.ts'
 
 /** @typedef {import('../types.ts').Profile} Profile */
 /** @typedef {import('../types.ts').Routine} Routine */

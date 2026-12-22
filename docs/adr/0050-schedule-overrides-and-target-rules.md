@@ -8,7 +8,7 @@ A Day override changes one date's Routine, and a Target sets what a lifter does 
 
 ## Decision
 
-- **Day override reading** (`lib/schedule.js`): one date's effective Routine comes from a valid Day override, else the weekday entry. A stale declaration is kept with `applied: false`, so the Day override sheet can still clear it.
+- **Day override reading** (`lib/schedule.ts`): one date's effective Routine comes from a valid Day override, else the weekday entry. A stale declaration is kept with `applied: false`, so the Day override sheet can still clear it.
 - `'rest'` is the Week schedule's sentinel, so a Routine that happens to hold that id is never scheduled.
 - **Target rules** (`lib/target-config.js`): the exercise-config sheet and Plan-file import share one rule set. Per-side reps round up to even. `repsMin` is clamped to `[1, reps]` under double progression only. `repsMax` stays only for unloaded bodyweight and is raised to at least `reps`. Weight and speed are not negative. The note is clean.
 - A zero the lifter can see is saved as shown where it is a real value (speed). Where it is not (reps), it becomes the nearest valid value, 1. It never becomes a default they did not see.

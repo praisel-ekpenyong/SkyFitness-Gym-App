@@ -1,28 +1,19 @@
 import { isBodyweight } from './set-row.ts'
 import { loggedMode } from './set-row.ts'
 import { EFFORT } from './effort-scales.ts'
-import { fmtNum, fmtSigned, fmtSec } from './format.js'
+import { fmtNum, fmtSigned, fmtSec } from './format.ts'
 
-/** @typedef {import('./types.ts').SetRow} SetRow */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+import type { SetRow, Target } from './types.ts'
+import type { Catalogue } from './catalogue.ts'
 
-/** @param {SetRow | null | undefined} s */
-const effortTail = s => {
+const effortTail = (s: SetRow | null | undefined) => {
   const k = s?.rir != null ? 'rir' : s?.rpe != null ? 'rpe' : null
   if (!k) return ''
   const v = k === 'rir' ? s?.rir : s?.rpe
   return v != null ? ` (${EFFORT[k].hd} ${fmtNum(v)})` : ''
 }
 
-/**
- * @param {string} id
- * @param {SetRow} s
- * @param {Catalogue} catalogue
- * @param {Partial<Target> & { id?: string, perSide?: boolean }} [cfg]
- * @returns {string}
- */
-export function setLabel(id, s, catalogue, cfg) {
+export function setLabel(id: string, s: SetRow, catalogue: Catalogue, cfg?: Partial<Target> & { id?: string; perSide?: boolean }): string {
   const c = cfg || { id }
   const mode = loggedMode(s, { target: c })
   const w = Number(s.weight)

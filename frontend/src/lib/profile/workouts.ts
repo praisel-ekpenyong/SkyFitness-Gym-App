@@ -1,23 +1,14 @@
 import { compareWorkouts } from '../dates.ts'
 
-/** @typedef {import('../types.ts').Workout} Workout */
+import type { Workout, Profile } from '../types.ts'
 
-/**
- * @param {import('../types.ts').Profile} S
- * @param {string} id
- * @returns {boolean}
- */
-export function deleteWorkout(S, id) {
+export function deleteWorkout(S: Profile, id: string): boolean {
   const before = (S.workouts || []).length
   S.workouts = (S.workouts || []).filter(w => w.id !== id)
   return S.workouts.length !== before
 }
 
-/**
- * @param {Workout[] | unknown} workouts
- * @returns {Workout[]}
- */
-export function sortWorkouts(workouts) {
+export function sortWorkouts(workouts: Workout[] | unknown): Workout[] {
   if (!Array.isArray(workouts)) return []
   return workouts
     .map((workout, index) => ({ workout, index }))

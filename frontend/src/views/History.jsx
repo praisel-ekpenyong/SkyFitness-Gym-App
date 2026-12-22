@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.ts'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import { WorkoutRow, workoutDetailSheet, workoutRowData } from '../sheets/history.jsx'
 import Icon from '../components/Icon.jsx'
 

@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { nextPrescription } from './progression.js'
 import { readWorkout, MIN_TIME_SEC } from './progression-stream.js'
-import { tonnage } from './training-log.js'
+import { tonnage } from './training-log.ts'
 import { fatigueOf } from './recovery.js'
-import { EXDB } from './exercises.js'
-import { catalogueOf } from './catalogue.js'
+import { EXDB } from './exercises.ts'
+import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
 

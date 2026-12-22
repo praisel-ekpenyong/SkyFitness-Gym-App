@@ -1,5 +1,5 @@
 import { isoOf, mondayIndexOf } from './dates.ts'
-import { summarizeWorkouts } from './workout-summary.js'
+import { summarizeWorkouts } from './workout-summary.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {{ workouts: number, tonnage: number, minutes: number }} DayActivity */
