@@ -1,4 +1,4 @@
-import { routineReading } from '../lib/schedule.js'
+import { routineReading } from '../lib/schedule.ts'
 import { isoOf } from '../lib/dates.ts'
 import { imgSrc, gifSrc } from '../lib/exercise-media.ts'
 
@@ -14,7 +14,7 @@ export function exercisesToWarm(S, iso, cap = 24) {
   return ids.slice(0, cap)
 }
 
-/** @param {string[]} ids @param {import('../lib/catalogue.js').Catalogue} catalogue */
+/** @param {string[]} ids @param {import('../lib/catalogue.ts').Catalogue} catalogue */
 export async function warmArt(ids, catalogue) {
   if (typeof navigator === 'undefined' || !navigator.onLine || !navigator.serviceWorker?.controller) return
   for (const id of ids) {

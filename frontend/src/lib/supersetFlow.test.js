@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pairAdjacent, unpairSuperset, supersetGroups, setProgressHighWater, supersetFlowStep, cleanupSg, canPair } from './supersetFlow.js'
+import { pairAdjacent, unpairSuperset, supersetGroups, setProgressHighWater, supersetFlowStep, cleanupSg, canPair } from './supersetFlow.ts'
 
 describe('pairAdjacent / unpairSuperset', () => {
   it('pairs adjacent entries under one sg-{i}-{j} id without mutating the source', () => {

@@ -4,10 +4,10 @@ import {
   strengthOf,
   fatigueStateOf,
 } from './recovery.js'
-import { EXDB } from './exercises.js'
+import { EXDB } from './exercises.ts'
 import { MUSCLES, musclesOf } from './muscles.js'
 import { estimate1RM } from './onerm.ts'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
 

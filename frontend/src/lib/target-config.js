@@ -1,8 +1,8 @@
-import { catalogueOfProfile } from './catalogue.js'
-import { best } from './training-log.js'
+import { catalogueOfProfile } from './catalogue.ts'
+import { best } from './training-log.ts'
 import { policyFor, policyHasRepRange, defaultBottomReps } from './progression.js'
 import { prefillOf, previousWorkoutOf, replacementOf, targetInStream } from './progression-stream.js'
-import { isEntryIndex } from './session-progress.js'
+import { isEntryIndex } from './session-progress.ts'
 import {
   plannedMode,
   makeRow,
@@ -18,7 +18,7 @@ import {
 /** @typedef {import('./types.ts').SetRow} SetRow */
 /** @typedef {import('./types.ts').Target} Target */
 /** @typedef {import('./types.ts').LoggingMode} LoggingMode */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 /** @typedef {import('./progression-stream.js').Position} Position */
 
 /** @type {readonly LoggingMode[]} */

@@ -9,7 +9,7 @@ import {
   isCardio,
   isBodyweightEq,
   CATALOGUE_CURATIONS,
-} from './exercises.js'
+} from './exercises.ts'
 
 describe('exercise dataset integrity and helpers', () => {
   it('gives every exercise an id, a name, a body part and media files named after its id', () => {

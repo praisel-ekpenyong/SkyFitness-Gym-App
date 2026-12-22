@@ -43,13 +43,13 @@ callback, a setting) by injection from its caller. Exception: none.
 
 ### One way to read the Catalogue
 
-App code reads the Catalogue through `useCatalogue()` (React) or `catalogueOfProfile(profile)` (everything else). Only `lib/catalogue.js` and the hook name `catalogueOf`, so no caller knows the Catalogue comes from the Profile's custom exercises. Tests may still pass a literal list to `catalogueOf(customEx)`. Check: `catalogue-reads.test.js`.
+App code reads the Catalogue through `useCatalogue()` (React) or `catalogueOfProfile(profile)` (everything else). Only `lib/catalogue.ts` and the hook name `catalogueOf`, so no caller knows the Catalogue comes from the Profile's custom exercises. Tests may still pass a literal list to `catalogueOf(customEx)`. Check: `catalogue-reads.test.js`.
 
 ### One display name
 
 A display name is cleaned by `sanitizeDisplayName` in `lib/profile/display-name.ts`,
 applied on the way in by the `displayName` cleaner in `PROFILE_CLEAN`
-(`lib/profile/fields.js`), which `normalizeState` runs, and by the Profile sheet on
+(`lib/profile/fields.ts`), which `normalizeState` runs, and by the Profile sheet on
 save. No other code trims or normalises a name itself. Exception: none.
 **Runs:** `frontend/src/lib/profile/display-name.test.js` asserts the sanitiser and
 `frontend/src/lib/profile/fields.test.js` that the field cleaner and `normalizeState` apply it.
@@ -67,7 +67,7 @@ owners below are the legal ones, including the call sites that exist today.
 | `Notification` | `frontend/src/platform/rest-notifications.js` |
 | `navigator.serviceWorker` | `platform/`: `rest-notifications.js` (`getRegistration`), `media-warm.js` (reads state). `main.jsx` registers the worker and is allowlisted for that call alone. |
 | `Date.now()`, `new Date()` | See "The clock is an argument in `lib/`". `useStore.js` stamps `_ts`. |
-| `Math.random()` | `uid()` in `lib/format.js` |
+| `Math.random()` | `uid()` in `lib/format.ts` |
 | `console` | `components/ErrorBoundary.jsx`, `components/Modals.jsx` |
 | `fetch` | `platform/media-warm.js`, for static media. There is no API client. |
 

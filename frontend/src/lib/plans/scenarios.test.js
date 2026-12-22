@@ -6,8 +6,8 @@ import { isPerSide, isWorkSet } from '../set-row.ts'
 import { freshProfile } from '../profile/index.js'
 import { round1 } from '../units.ts'
 import { DAY_MS } from '../dates.ts'
-import { loadRecords } from '../training-log.js'
-import { deleteWorkout } from '../profile/workouts.js'
+import { loadRecords } from '../training-log.ts'
+import { deleteWorkout } from '../profile/workouts.ts'
 import { DELOAD_AFTER } from '../progression.js'
 
 const BODYWEIGHT = 75

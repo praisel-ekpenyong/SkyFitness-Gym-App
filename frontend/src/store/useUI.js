@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { uid } from '../lib/format.js'
+import { uid } from '../lib/format.ts'
 import { playTimerComplete, playTimerWarning, vibrate } from '../platform/sound.js'
 import { maybeRestNotification, requestRestNotificationPermission } from '../platform/rest-notifications.js'
 import { t } from '../lib/i18n.ts'

@@ -14,7 +14,7 @@ The repository enforces several rules with lint configuration and with small scr
 - `sound.js` owns `AudioContext` and `webkitAudioContext` (including the `window.` forms) and `navigator.vibrate`.
 - `wakelock.js` owns `navigator.wakeLock`.
 - `media-warm.js` owns `fetch`, and it already reads `navigator.serviceWorker`.
-- `lib/format.js` `uid()` is the only `Math.random` call site.
+- `lib/format.ts` `uid()` is the only `Math.random` call site.
 - `ErrorBoundary.jsx` and `Modals.jsx` own `console`.
 - `useUI.js` calls `Notification` and `navigator.serviceWorker`, and `main.jsx` registers the worker. This is allowlisted until that code moves into `platform/`.
 - The rest of `platform/` owns `Notification` and `navigator.serviceWorker`. The four files above are excluded because their overrides also drop the API that file owns.

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { fmtNum, sentenceCase } from '../lib/format.js'
+import { fmtNum, sentenceCase } from '../lib/format.ts'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.jsx'

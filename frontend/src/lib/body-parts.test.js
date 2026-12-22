@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { BODY_PARTS } from './body-parts.ts'
-import { EXDB } from './exercises.js'
+import { EXDB } from './exercises.ts'
 import { defaultIncrement } from './progression.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOf } from './catalogue.ts'
 
 describe('BODY_PARTS', () => {
   it('lists every body part a catalogue exercise uses', () => {

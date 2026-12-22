@@ -44,12 +44,12 @@
       "count": 2
     }
   },
-  "src/lib/effort.js": {
+  "src/lib/effort.ts": {
     "no-restricted-syntax": {
       "count": 1
     }
   },
-  "src/lib/format.js": {
+  "src/lib/format.ts": {
     "no-restricted-syntax": {
       "count": 1
     }
@@ -74,7 +74,7 @@
       "count": 1
     }
   },
-  "src/lib/strength-level.js": {
+  "src/lib/strength-level.ts": {
     "no-restricted-syntax": {
       "count": 1
     }

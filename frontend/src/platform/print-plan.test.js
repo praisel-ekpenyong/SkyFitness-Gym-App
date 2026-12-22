@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { printPlan } from './print-plan.js'
-import { EXDB } from '../lib/exercises.js'
+import { EXDB } from '../lib/exercises.ts'
 
 const BENCH = EXDB.find(e => e.bodyPart === 'chest' && e.eq === 'barbell')?.id || '0025'
 const profile = () => ({

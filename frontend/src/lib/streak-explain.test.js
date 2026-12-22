@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { weekExplanation, markLabel, markIcon } from './streak-explain.js'
+import { weekExplanation, markLabel, markIcon } from './streak-explain.ts'
 
 describe('weekExplanation', () => {
   it('a counted week says so with its streak', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { planPrintHTML } from './plan-print-document.js'
-import { EXDB } from '../lib/exercises.js'
+import { EXDB } from '../lib/exercises.ts'
 
 const BARBELL_BENCH = EXDB.find(e => e.bodyPart === 'chest' && e.eq === 'barbell')?.id || '0025'
 const PUSH_UP = EXDB.find(e => e.eq === 'body weight')?.id || '0047'

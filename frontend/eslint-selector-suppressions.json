@@ -43,12 +43,12 @@
       "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
     }
   },
-  "src/lib/effort.js": {
+  "src/lib/effort.ts": {
     "no-restricted-syntax": {
       "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
-  "src/lib/format.js": {
+  "src/lib/format.ts": {
     "no-restricted-syntax": {
       "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
@@ -73,7 +73,7 @@
       "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
-  "src/lib/strength-level.js": {
+  "src/lib/strength-level.ts": {
     "no-restricted-syntax": {
       "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }

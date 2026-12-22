@@ -1,6 +1,6 @@
 import { assertClock } from '../dates.ts'
-import { cleanProfileFields } from './fields.js'
-import { DEF } from './def.js'
+import { cleanProfileFields } from './fields.ts'
+import { DEF } from './def.ts'
 import { admit } from './admit.js'
 import { isRecord, cloneProfile } from './plain.ts'
 

@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n.ts'
 import { MOBILE as ENV_MOBILE } from '../lib/env.ts'
-import { reminderDays } from '../lib/reminder-days.js'
+import { reminderDays } from '../lib/reminder-days.ts'
 
 /** @typedef {import('../lib/types.ts').Profile} Profile */
 

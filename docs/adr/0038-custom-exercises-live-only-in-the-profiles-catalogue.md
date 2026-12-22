@@ -6,7 +6,7 @@ Status: Accepted, 2026-12-06.
 
 The built-in exercises sat in one shared, mutable index, `EXIDX`. The store called `registerCustom(S.customEx)` on load, on every save and on cross-tab sync, writing the Profile's Custom exercises into that index. Any `lib/` lookup by id therefore gave one answer before the store ran and another after it, and a test or plan scenario that never touched the store saw no Custom exercises at all. A late or missed `registerCustom` showed a stale or missing Custom exercise; the order of calls was the only guarantee.
 
-Tickets #293 and #294 added `catalogueOf(customEx)` in `lib/catalogue.js` and moved every reader to it: a function that has the Profile derives the catalogue, one that does not takes it as an argument.
+Tickets #293 and #294 added `catalogueOf(customEx)` in `lib/catalogue.ts` and moved every reader to it: a function that has the Profile derives the catalogue, one that does not takes it as an argument.
 
 ## Decision
 

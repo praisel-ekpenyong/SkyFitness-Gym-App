@@ -1,5 +1,5 @@
-import { isCardio } from './exercises.js'
-import { exerciseFor } from './catalogue.js'
+import { isCardio } from './exercises.ts'
+import { exerciseFor } from './catalogue.ts'
 import { MUSCLES, muscleWeightsOf } from './muscles.js'
 import { lastTrainedByMuscle } from './muscle-load.js'
 import { isWorkSet, isPerformed } from './set-row.ts'
@@ -14,7 +14,7 @@ import { cappedEpley1RM } from './onerm.ts'
 /** @typedef {import('./types.ts').Target} Target */
 /** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('./types.ts').Unit} Unit */
-/** @typedef {import('./catalogue.js').Catalogue} Catalogue */
+/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 /** @typedef {{
   bodyweightKg?: number | null,
   bodyweight?: number | null,

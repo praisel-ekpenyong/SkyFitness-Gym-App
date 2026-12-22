@@ -1,18 +1,15 @@
-
-import { e1rmByWorkout, latestWorkSetAt } from './training-log.js'
+import { e1rmByWorkout, latestWorkSetAt } from './training-log.ts'
 import { workoutTimestamp, DAY_MS } from './dates.ts'
 import { weighIns as weighInsInUnit, sessionBodyweight } from './bodyweight.ts'
 import { cleanSex } from './sex.ts'
 import { ageCoefficientOf } from './birth-year.ts'
 import { sanitizeUnit } from './units.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').WeighIn} WeighIn */
-/** @typedef {import('./types.ts').Unit} Unit */
-/** @typedef {{ key: string, name: string, ids: string[], male: number[], female: number[] }} StrengthStandard */
-/** @typedef {{ level: string | null, ratio: number }} LevelReading */
-/** @typedef {{ key: string, name: string, everTrained: boolean, trainedLately: boolean, current: LevelReading | null, peak: LevelReading | null, next: { level: string, weight: number } | null }} LiftReading */
+import type { Profile, Workout, WeighIn, Unit } from './types.ts'
+
+type StrengthStandard = { key: string, name: string, ids: string[], male: number[], female: number[] }
+type LevelReading = { level: string | null, ratio: number }
+type LiftReading = { key: string, name: string, everTrained: boolean, trainedLately: boolean, current: LevelReading | null, peak: LevelReading | null, next: { level: string, weight: number } | null }
 
 const CURRENT_WEEKS = 12
 const WEIGH_IN_DAYS = 30
@@ -21,16 +18,11 @@ export const LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite'
 
 export const STRENGTH_REASON = Object.freeze({ sex: 'sex', weighIn: 'weighIn' })
 
-/**
- * @param {string | null | undefined} level
- * @returns {number}
- */
-export const levelStepOf = level => (level ? LEVELS.indexOf(level) + 1 : 0)
+export const levelStepOf = (level: string | null | undefined): number => (level ? LEVELS.indexOf(level) + 1 : 0)
 
 const LOAD_STEP = { kg: 2.5, lb: 5 }
 
-/** @type {StrengthStandard[]} */
-export const STRENGTH_STANDARDS = [
+export const STRENGTH_STANDARDS: StrengthStandard[] = [
   { key: 'squat', name: 'Squat', ids: ['0043', '1461', '1462', '1436'], male: [0.75, 1.25, 1.5, 2.25, 2.75], female: [0.5, 0.75, 1.25, 1.5, 2] },
   { key: 'bench', name: 'Bench press', ids: ['0025'], male: [0.5, 0.75, 1, 1.5, 2], female: [0.25, 0.5, 0.75, 1, 1.5] },
   { key: 'deadlift', name: 'Deadlift', ids: ['0032'], male: [1, 1.5, 2, 2.5, 3], female: [0.5, 1, 1.25, 1.75, 2.5] },
@@ -44,46 +36,24 @@ export const STRENGTH_STANDARDS = [
 
 const LIFT_BY_ID = new Map(STRENGTH_STANDARDS.flatMap(lift => lift.ids.map(id => [id, lift])))
 
-/**
- * @param {unknown} value
- * @returns {number | null}
- */
-const positiveOf = value => {
+const positiveOf = (value: unknown): number | null => {
   const n = Number(value)
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-/**
- * @param {number} value
- * @returns {number}
- */
-const round2 = value => Math.round(value * 100) / 100
+const round2 = (value: number): number => Math.round(value * 100) / 100
 
-/**
- * @param {Profile | null | undefined} S
- * @returns {Unit}
- */
-const profileUnit = S => sanitizeUnit(S?.unit)
+const profileUnit = (S: Profile | null | undefined): Unit => sanitizeUnit(S?.unit)
 
-/**
- * @param {Profile | null | undefined} S
- * @returns {WeighIn[]}
- */
-function weighInsOf(S) {
+function weighInsOf(S: Profile | null | undefined): WeighIn[] {
   return weighInsInUnit(S)
     .filter(b => b && positiveOf(b.weight) !== null && Number.isFinite(workoutTimestamp(b)))
     .slice()
     .sort((a, b) => workoutTimestamp(a) - workoutTimestamp(b))
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {WeighIn[]} logged
- * @returns {number | null}
- */
-function latestWeighInOf(S, logged) {
-  /** @type {{ ts: number, weight: number } | null} */
-  let latest = null
+function latestWeighInOf(S: Profile | null | undefined, logged: WeighIn[]): number | null {
+  let latest: { ts: number; weight: number } | null = null
   for (const b of logged) {
     const ts = workoutTimestamp(b)
     if (latest === null || ts > latest.ts) latest = { ts, weight: Number(b.weight) }
@@ -96,19 +66,12 @@ function latestWeighInOf(S, logged) {
   return latest ? latest.weight : null
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {Workout} workout
- * @param {WeighIn[]} logged
- * @returns {number | null}
- */
-function bodyweightThen(S, workout, logged) {
+function bodyweightThen(S: Profile | null | undefined, workout: Workout, logged: WeighIn[]): number | null {
   const own = sessionBodyweight(S, workout)
   if (own !== null) return own
   const ts = workoutTimestamp(workout)
   if (!Number.isFinite(ts)) return null
-  /** @type {WeighIn | null} */
-  let best = null
+  let best: WeighIn | null = null
   let bestGap = Infinity
   for (const b of logged) {
     const gap = Math.abs(workoutTimestamp(b) - ts)
@@ -117,34 +80,16 @@ function bodyweightThen(S, workout, logged) {
   return best ? Number(best.weight) : null
 }
 
-/**
- * @param {number} ratio
- * @param {number[]} thresholds
- * @returns {number}
- */
-const levelIndexOf = (ratio, thresholds) => thresholds.reduce((n, t) => (ratio >= t ? n + 1 : n), 0) - 1
+const levelIndexOf = (ratio: number, thresholds: number[]): number => thresholds.reduce((n, t) => (ratio >= t ? n + 1 : n), 0) - 1
 
-/**
- * @param {number} weight
- * @param {Unit} unit
- * @returns {number}
- */
-function roundUpToStep(weight, unit) {
+function roundUpToStep(weight: number, unit: Unit): number {
   const step = LOAD_STEP[unit] || LOAD_STEP.kg
   const steps = Math.ceil(Number((weight / step).toFixed(6)))
   return Math.round(steps * step * 10) / 10
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {StrengthStandard} lift
- * @param {WeighIn[]} weighIns
- * @param {number} windowStart
- * @returns {Array<{ recent: boolean, ratio: number }>}
- */
-function liftRatiosOf(S, lift, weighIns, windowStart) {
-  /** @type {Map<Workout, { workout: Workout, t: number, y: number }>} */
-  const byWorkout = new Map()
+function liftRatiosOf(S: Profile | null | undefined, lift: StrengthStandard, weighIns: WeighIn[], windowStart: number): Array<{ recent: boolean; ratio: number }> {
+  const byWorkout: Map<Workout,{ workout: Workout; t: number; y: number }> = new Map()
   for (const id of lift.ids) {
     for (const point of e1rmByWorkout(S, id)) {
       const held = byWorkout.get(point.workout)
@@ -160,14 +105,8 @@ function liftRatiosOf(S, lift, weighIns, windowStart) {
   return ratios
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {StrengthStandard} lift
- * @returns {number | null}
- */
-function lastTrainedAt(S, lift) {
-  /** @type {number | null} */
-  let last = null
+function lastTrainedAt(S: Profile | null | undefined, lift: StrengthStandard): number | null {
+  let last: number | null = null
   for (const id of lift.ids) {
     const at = latestWorkSetAt(S, id)
     if (at != null && (last === null || at > last)) last = at
@@ -175,22 +114,9 @@ function lastTrainedAt(S, lift) {
   return last
 }
 
-/**
- * @param {number[]} ratios
- * @returns {number | null}
- */
-const maxRatio = ratios => ratios.reduce((/** @type {number | null} */ m, r) => (m === null || r > m ? r : m), null)
+const maxRatio = (ratios: number[]): number | null => ratios.reduce((m: number | null, r) => (m === null || r > m ? r : m), null)
 
-/**
- * @param {Profile | null | undefined} S
- * @param {StrengthStandard} lift
- * @param {number | null} latestWeight
- * @param {WeighIn[]} weighIns
- * @param {number} now
- * @param {boolean} graded
- * @returns {LiftReading}
- */
-function readLift(S, lift, latestWeight, weighIns, now, graded) {
+function readLift(S: Profile | null | undefined, lift: StrengthStandard, latestWeight: number | null, weighIns: WeighIn[], now: number, graded: boolean): LiftReading {
   const windowStart = now - CURRENT_WEEKS * 7 * DAY_MS
   const lastAt = lastTrainedAt(S, lift)
   const identity = {
@@ -204,11 +130,7 @@ function readLift(S, lift, latestWeight, weighIns, now, graded) {
 
   const coefficient = ageCoefficientOf(S?.birthYear ?? null, now)
   const thresholds = lift[sex].map(t => t / coefficient)
-  /**
-   * @param {number} ratio
-   * @returns {LevelReading}
-   */
-  const levelReadingOf = ratio => ({ level: LEVELS[levelIndexOf(ratio, thresholds)] ?? null, ratio: round2(ratio) })
+  const levelReadingOf = (ratio: number): LevelReading => ({ level: LEVELS[levelIndexOf(ratio, thresholds)] ?? null, ratio: round2(ratio) })
 
   const ratios = liftRatiosOf(S, lift, weighIns, windowStart)
   const peakRatio = maxRatio(ratios.map(r => r.ratio))
@@ -216,8 +138,7 @@ function readLift(S, lift, latestWeight, weighIns, now, graded) {
   const peak = peakRatio == null ? null : levelReadingOf(peakRatio)
   const current = currentRatio == null ? null : levelReadingOf(currentRatio)
 
-  /** @type {{ level: string, weight: number } | null} */
-  let next = null
+  let next: { level: string; weight: number } | null = null
   if (current && currentRatio !== null && latestWeight !== null) {
     const nextIndex = levelIndexOf(currentRatio, thresholds) + 1
     if (nextIndex < LEVELS.length) {
@@ -227,12 +148,7 @@ function readLift(S, lift, latestWeight, weighIns, now, graded) {
   return { ...identity, current, peak, next }
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {number} now
- * @returns {{reason: null|'sex'|'weighIn', lifts: LiftReading[]}}
- */
-export function strengthLevelsOf(S, now) {
+export function strengthLevelsOf(S: Profile | null | undefined, now: number): { reason: null | 'sex' | 'weighIn'; lifts: LiftReading[] } {
   const sex = cleanSex(S?.sex)
   const weighIns = weighInsOf(S)
   const latestWeight = latestWeighInOf(S, weighIns)
@@ -244,13 +160,7 @@ export function strengthLevelsOf(S, now) {
   }
 }
 
-/**
- * @param {Profile | null | undefined} S
- * @param {string} exId
- * @param {number} now
- * @returns {(LiftReading & { reason: null | 'sex' | 'weighIn' }) | null}
- */
-export function strengthLevelOf(S, exId, now) {
+export function strengthLevelOf(S: Profile | null | undefined, exId: string, now: number): (LiftReading & { reason: null | 'sex' | 'weighIn' }) | null {
   const lift = LIFT_BY_ID.get(exId)
   if (!lift) return null
   const { reason, lifts } = strengthLevelsOf(S, now)

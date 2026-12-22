@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from './useStore.js'
 import { useCatalogue } from './useCatalogue.js'
-import { catalogueOf } from '../lib/catalogue.js'
+import { catalogueOf } from '../lib/catalogue.ts'
 import { DEF } from '../lib/profile/index.js'
 
 vi.mock('../platform/sound.js', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))

@@ -1,9 +1,9 @@
 {
   "testOnly": {
-    "src/lib/effort.js": [
+    "src/lib/effort.ts": [
       "MIN_RATED"
     ],
-    "src/lib/exercises.js": [
+    "src/lib/exercises.ts": [
       "BODYPARTS",
       "CATALOGUE_CURATIONS"
     ],
@@ -19,7 +19,7 @@
     "src/lib/plates.ts": [
       "BAR_WEIGHT"
     ],
-    "src/lib/profile/fields.js": [
+    "src/lib/profile/fields.ts": [
       "PROFILE_CLEAN"
     ],
     "src/lib/profile/index.js": [
@@ -33,10 +33,10 @@
     "src/lib/active-session.js": [
       "buildActiveEntry"
     ],
-    "src/lib/effort.js": [
+    "src/lib/effort.ts": [
       "BUCKETS"
     ],
-    "src/lib/format.js": [
+    "src/lib/format.ts": [
       "MINUS"
     ],
     "src/lib/import-csv.js": [
@@ -82,7 +82,7 @@
       "DEFAULT_ASSIST_DELT_HEAD",
       "PRIMARY_DELT_HEAD_IDS"
     ],
-    "src/lib/strength-level.js": [
+    "src/lib/strength-level.ts": [
       "STRENGTH_STANDARDS"
     ],
     "src/lib/units.ts": [

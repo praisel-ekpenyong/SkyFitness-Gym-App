@@ -1,5 +1,5 @@
 
-import { smOf } from './exercises.js'
+import { smOf } from './exercises.ts'
 import { muscleName, canonicalMuscle, primaryMuscleOf, secondaryMusclesOf } from './muscles.js'
 
 /** @typedef {{

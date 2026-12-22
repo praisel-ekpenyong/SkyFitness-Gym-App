@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { parseImport } from './import-csv.js'
-import { setLabel } from './set-label.js'
-import { effortOf } from './effort.js'
+import { setLabel } from './set-label.ts'
+import { effortOf } from './effort.ts'
 import { normalizeState } from './profile/index.js'
-import { catalogueOf } from './catalogue.js'
+import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
 const NOW = Date.UTC(2026, 0, 5)

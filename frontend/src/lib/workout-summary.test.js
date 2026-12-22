@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { workoutSummary, summarizeWorkouts } from './workout-summary.js'
+import { workoutSummary, summarizeWorkouts } from './workout-summary.ts'
 
 const S = { unit: 'kg', workouts: [] }
 const set = (w, r, extra = {}) => ({ weight: w, r, done: true, ...extra })

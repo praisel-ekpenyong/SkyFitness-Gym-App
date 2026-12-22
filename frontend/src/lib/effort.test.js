@@ -3,7 +3,7 @@ import {
   rirOf, toScale, displayScale, avgRir, effortSummary, hasEffort, effortWeeks,
   effortHistogram, isHardSet, HARD_RIR, MIN_RATED,
   stepEffort, capEffort, floorEffort, effortOf, scaleName
-} from './effort.js'
+} from './effort.ts'
 import { isoOf } from './dates.ts'
 
 const NOW = new Date(2026, 6, 15, 12).getTime()

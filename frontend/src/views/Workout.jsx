@@ -4,12 +4,12 @@ import { nav } from '../platform/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { routineReading } from '../lib/schedule.js'
+import { routineReading } from '../lib/schedule.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.js'
-import { setLabel } from '../lib/set-label.js'
-import { stepEffort, capEffort, floorEffort } from '../lib/effort.js'
+import { setLabel } from '../lib/set-label.ts'
+import { stepEffort, capEffort, floorEffort } from '../lib/effort.ts'
 import { activeWorkoutView, activeEntriesView, pinOf } from '../lib/active-workout.js'
-import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.js'
+import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.ts'
 import { fmtDate, todayISO, DAYN } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
 import Media from '../components/Media.jsx'
@@ -68,7 +68,7 @@ function Elapsed({ start }) {
  * @param {object} props
  * @param {number} props.entryIdx
  * @param {ReturnType<typeof activeEntriesView>[number]} props.entryView
- * @param {import('../lib/catalogue.js').Catalogue} props.catalogue
+ * @param {import('../lib/catalogue.ts').Catalogue} props.catalogue
  * @param {boolean} [props.compact]
  * @param {boolean} [props.isCurrent]
  * @param {boolean} [props.arrived]
