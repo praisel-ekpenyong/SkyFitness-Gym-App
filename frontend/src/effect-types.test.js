@@ -3,6 +3,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
+import { EFFECT_TYPES as RUNTIME_TYPES } from './lib/effect-types.ts'
 import { langOf, sourceFiles } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
@@ -119,6 +120,10 @@ describe('effect types', () => {
 
   it('are the closed set, each handled, open-finish in the view', () => {
     expect(effectProblems(current())).toEqual([])
+  })
+
+  it('are the same set the check in act accepts', () => {
+    expect([...RUNTIME_TYPES].sort()).toEqual([...EFFECT_TYPES].sort())
   })
 })
 
