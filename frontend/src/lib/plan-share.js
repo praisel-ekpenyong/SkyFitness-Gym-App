@@ -5,17 +5,17 @@ import { plannedMode } from './set-row.js'
 import { uid, exCount, exLine } from './format.js'
 import { todayISO, DAYN } from './dates.js'
 import { t } from './i18n.js'
-import { sanitizeUnit, targetIn, profileUnit } from './units.js'
+import { sanitizeUnit, targetIn, profileUnit } from './units.ts'
 import { actRoutine } from './routines.js'
 import { customExRecord } from './custom-ex-record.js'
 import { supersetGroups } from './supersetFlow.js'
 import { toInMemoryExercises, toInMemoryRoutines, toStoredExercises, toStoredRoutines } from './profile/keys.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Routine} Routine */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
-/** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Routine} Routine */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').Unit} Unit */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 const PLAN_FMT = 1

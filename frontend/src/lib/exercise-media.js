@@ -1,7 +1,7 @@
 import { IMG_BASE, GIF_BASE } from './env.js'
 import { CDN_IMG_BASE, CDN_GIF_BASE } from './media-cdn.js'
 
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
 
 /**
  * @param {CustomExercise | null | undefined} ex

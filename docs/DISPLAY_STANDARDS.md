@@ -11,7 +11,7 @@ inline. A second copy drifts. Exception: none; a copy is deleted, not allowliste
 | Value | Owner |
 |---|---|
 | Day key, month key, today, Monday-first week, the length of a day | `lib/dates.js` (`todayISO`, `isoOf`, `monthKey`, `mondayOf`, `DAY_MS`) |
-| kg and lb conversion, one-decimal rounding, the unit cascade, the Profile unit | `lib/units.js` (`normalizeWeight`, `round1`, `resolveSetWeight`, `profileUnit`) |
+| kg and lb conversion, one-decimal rounding, the unit cascade, the Profile unit | `lib/units.ts` (`normalizeWeight`, `round1`, `resolveSetWeight`, `profileUnit`) |
 | Best, Records, Tonnage, last session, Estimated 1RM series | `lib/training-log.js` |
 | Estimated 1RM formula and `REP_CAP` | `lib/onerm.js` |
 | A Workout's timestamp | `workoutTimestamp` in `lib/dates.js` |
@@ -27,10 +27,10 @@ now import the owner.
 each failing outside its owner with a message naming the owner:
 `Identifier[name='LB_TO_KG']` and the literals `2.2046` and `0.4535` (0 hits; the
 copies in `lib/import-csv.js` and `lib/bodyweight.js` are fixed);
-`LogicalExpression[right.value='kg']` (0 hits; the `lib/` copies now call `profileUnit`, exempt in `lib/units.js`); the inline
+`LogicalExpression[right.value='kg']` (0 hits; the `lib/` copies now call `profileUnit`, exempt in `lib/units.ts`); the inline
 `Math.round(x * 10) / 10`, selector
 `BinaryExpression[operator='/'][right.value=10][left.callee.object.name='Math'][left.callee.property.name='round'][left.arguments.0.operator='*'][left.arguments.0.right.value=10]`
-(<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.js, not Math.round(x * 10) / 10. -->10 hits in 8 files<!-- /ratchet --> outside `lib/units.js`);
+(<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10. -->10 hits in 8 files<!-- /ratchet --> outside `lib/units.ts`);
 `(getDay() + 6) % 7`, selector
 `BinaryExpression[operator='%'][right.value=7][left.type='BinaryExpression'][left.operator='+'][left.right.value=6][left.left.callee.property.name='getDay']`
 (no hits outside `lib/dates.js`). The `% 7` selector does not hit `padded.length % 7`
@@ -93,7 +93,7 @@ Formatting logic must never be duplicated across components:
   (`lib/format.js`, `lib/dates.js`). Hand-rolled division (`seconds % 60`) or
   `padStart(2)` formatting is prohibited.
 - **Set badges**: Format via `frontend/src/lib/set-label.js`.
-- **Units and plate grids**: Format via `frontend/src/lib/units.js` and
+- **Units and plate grids**: Format via `frontend/src/lib/units.ts` and
   `frontend/src/lib/plates.js`.
 - **Toasts**: Dispatched exclusively through `useUI().toast()` and rendered by
   `components/Toast.jsx`.

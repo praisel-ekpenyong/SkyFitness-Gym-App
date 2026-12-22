@@ -9,7 +9,7 @@ import { muscleName, canonicalMuscle, primaryMuscleOf, secondaryMusclesOf } from
   rawSm: string[],
 }} ExerciseSearchContext */
 
-/** @typedef {import('./types.js').CustomExercise & { notes?: string }} SearchableExercise */
+/** @typedef {import('./types.ts').CustomExercise & { notes?: string }} SearchableExercise */
 
 const SEARCH_STOP_WORDS = new Set(['with', 'on', 'in', 'for', 'the', 'to', 'at', 'and', 'or', 'a', 'an'])
 

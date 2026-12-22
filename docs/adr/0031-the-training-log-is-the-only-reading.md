@@ -42,14 +42,14 @@ The Epley formula (`estimate1RM` in `lib/onerm.js`, refused above 12 reps) also 
    - the Session body weight: `bwUnit`, else the Workout's unit;
    - a Weigh-in: its own `unit`.
 
-   No stamp means `S.unit`. The conversions live in `lib/units.js` (`normalizeWeight` rounds to 0.1). The Body-weight log is read through `weighIns(S)` and `sessionBodyweight` in `lib/bodyweight.js`. Progression's `workoutsFor` reads Sets, the frozen Target and the Prescription the same way.
+   No stamp means `S.unit`. The conversions live in `lib/units.ts` (`normalizeWeight` rounds to 0.1). The Body-weight log is read through `weighIns(S)` and `sessionBodyweight` in `lib/bodyweight.js`. Progression's `workoutsFor` reads Sets, the frozen Target and the Prescription the same way.
 2. **Plans and settings convert in place.** A Routine's `weight` and `inc` and the Goal weight (`targetW`) carry no stamp. A switch converts them inside the same `update` as the unit change. A time-Mode `inc` is seconds and never converts.
 3. **A converted Increment snaps to a plate step** (ticket 15, amending ADR 0028). An Increment is a plate step, not a measured load. It converts, then rounds to the nearest multiple of the target unit's smallest plate step (1.25 kg, 2.5 lb), and never below one step: 2.5 kg becomes 5 lb, 1.25 kg becomes 2.5 lb, and 10 kg becomes 22.5 lb. The switch, plan import and reads of a frozen Target all snap the same way. Loads still convert exactly. The default Increment, used when `inc` is absent, is already a plate step in each unit (2.5 or 5 kg, 5 or 10 lb) and never converts. Until ticket 15 merges, `main` converts an Increment like a load (2.5 kg becomes 5.5 lb).
 4. **A switch fills missing stamps.** It writes the outgoing unit into every Workout and Weigh-in that has no `unit`. No number and no existing stamp changes. Workouts finished in Sky carry the Active workout's unit. Weigh-ins and CSV and Apple Health imports are written in `S.unit` without a stamp, and get one at the next switch.
 5. **No switch during a workout.** The Active workout is read in `S.unit`, so a switch is refused while one exists.
 6. **A plan file carries its unit.** Export writes `unit`. Import converts the loads into the importing Profile's unit. A file without `unit` is read in the importing Profile's unit. The built-in 5-day plan is a plan file in kg and loads the same way (`mergePlan`); the starter plan carries no loads.
 
-One function does the switch: `switchUnit(S, unit)` in `lib/units.js`, called by the Settings control.
+One function does the switch: `switchUnit(S, unit)` in `lib/units.ts`, called by the Settings control.
 
 ## Where the code differs from the earlier ADRs
 
@@ -79,7 +79,7 @@ The code wins; these are the facts on `main`.
 ## History
 
 - **0017** (2026-10-31): the Estimated 1RM, Records and strength curves are read in `S.unit` through the unit cascade, and history is never rewritten.
-- **0019** (2026-11-08): the same normalisation for progression, the Top-set curve and Tonnage, with `lib/units.js` as the one home of the conversion.
+- **0019** (2026-11-08): the same normalisation for progression, the Top-set curve and Tonnage, with `lib/units.ts` as the one home of the conversion.
 - **0021** (2026-11-16): Best, Records, last session and Tonnage move into `lib/training-log.js`. `exWeights` and `prs` stop being written, and `mergeExWeight` and `heaviestForEntry` are deleted. It amended ADRs 0006, 0011 and 0020.
 - **0022** (2026-11-16): the chart metric and the Estimated 1RM series join the Training log; Best and the chart stay two readings.
 - **0028** (2026-11-18): one rule for kg and lb. It replaced 0017's "switching only changes the label" and 0019's "routine definitions remain immutable", and listed every stored load. Ticket 15 amends it: a converted Increment snaps to a plate step.

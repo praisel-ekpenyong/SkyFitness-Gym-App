@@ -7,15 +7,15 @@ import { diffRoutineWithWorkout, removedRoutineRowIds } from './routine-sync.js'
 import { sortWorkouts } from './profile/index.js'
 import { cloneProfile } from './profile/plain.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
-import { profileUnit } from './units.js'
+import { profileUnit } from './units.ts'
 import { cleanNote } from './target-config.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').Unit} Unit */
-/** @typedef {import('./types.js').MuscleSnapshot} MuscleSnapshot */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').Unit} Unit */
+/** @typedef {import('./types.ts').MuscleSnapshot} MuscleSnapshot */
 /** @typedef {ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string, workoutId: string }} RoutineSync */
 
 /**

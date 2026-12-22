@@ -6,12 +6,12 @@ import { effortOf } from './effort.js'
 import { readProspectivePrescription } from './prospective-prescription.js'
 import { best } from './training-log.js'
 import { previousWorkoutOf } from './progression-stream.js'
-import { profileUnit } from './units.js'
+import { profileUnit } from './units.ts'
 
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').SetRow} SetRow */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').SetRow} SetRow */
 
 /**
  * @param {Entry | null | undefined} e

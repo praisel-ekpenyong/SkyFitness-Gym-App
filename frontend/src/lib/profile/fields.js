@@ -1,13 +1,13 @@
 
 import { cleanSex } from '../sex.js'
 import { cleanBirthYear } from '../birth-year.js'
-import { sanitizeUnit } from '../units.js'
+import { sanitizeUnit } from '../units.ts'
 import { ACCENT_KEYS } from '../format.js'
 import { trainingStyleOf, cleanVolumeRanges } from '../volume-ranges.js'
 import { DEF } from './def.js'
 import { sanitizeDisplayName } from './display-name.js'
 
-/** @typedef {import('../types.js').Profile} Profile */
+/** @typedef {import('../types.ts').Profile} Profile */
 
 /** @type {{
   unit: (value: unknown) => Profile['unit'],

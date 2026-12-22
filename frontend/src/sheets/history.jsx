@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDur, durPart } from '../lib/format.js'
 import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.js'
 import { setLabel } from '../lib/set-label.js'
-import { readSet } from '../lib/units.js'
+import { readSet } from '../lib/units.ts'
 import { sessionBodyweight } from '../lib/bodyweight.js'
 import { isWarmupRow, isWorkSet } from '../lib/set-row.js'
 import { deleteWorkout } from '../lib/profile/workouts.js'
@@ -25,7 +25,7 @@ import { t } from '../lib/i18n.js'
 import { confirmSheet } from './confirm.jsx'
 import { dayOverrideSheet } from './schedule.jsx'
 
-/** @typedef {import('../lib/types.js').Workout} Workout */
+/** @typedef {import('../lib/types.ts').Workout} Workout */
 
 /**
  * @param {Workout} w
@@ -295,7 +295,7 @@ export function RecapSheet({ start, close }) {
 export const recapSheet = (start) => useUI.getState().openSheet(close => <RecapSheet start={start} close={close} />)
 
 /**
- * @param {import('../lib/types.js').Profile} S
+ * @param {import('../lib/types.ts').Profile} S
  * @param {Workout} w
  */
 export function workoutRowData(S, w) {

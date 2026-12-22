@@ -1,6 +1,6 @@
 import { t, dateLocale } from './i18n.js'
 
-/** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./types.ts').Unit} Unit */
 
 export const BAR_WEIGHT = { kg: 20, lb: 45 }
 

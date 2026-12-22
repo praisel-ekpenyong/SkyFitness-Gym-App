@@ -24,7 +24,7 @@ import { LEVELS, STRENGTH_REASON, levelStepOf } from '../lib/strength-level.js'
 import { Button, Segmented, SelectRow } from '../components/ui.jsx'
 
 /** @typedef {ReturnType<typeof selectStatsOverview>} StatsOverview */
-/** @typedef {import('../lib/types.js').Unit} Unit */
+/** @typedef {import('../lib/types.ts').Unit} Unit */
 /** @typedef {{ body: string, styleName: string, volume: StatsOverview['weeklyVolume'], sel: string | null, setSel: Function, toggleSel: Function }} WeeklyVolumeProps */
 /** @typedef {{ body: string, unit: Unit, styleName: string, overview: StatsOverview, win: number, setWin: Function, setHard: Function }} MuscleBalanceProps */
 /** @typedef {{ unit: Unit, overview: StatsOverview }} StrengthLevelsCardProps */

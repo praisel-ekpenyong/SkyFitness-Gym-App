@@ -92,7 +92,7 @@ export function ExercisePicker({ onPick }) {
   </>
 }
 /**
- * @param {(ex: import('../lib/types.js').CustomExercise) => void} onPick
+ * @param {(ex: import('../lib/types.ts').CustomExercise) => void} onPick
  * @returns {{ id: string, close: () => void }}
  */
 export const exercisePicker = onPick => useUI.getState().openSheet(close => <ExercisePicker onPick={onPick} close={close} />)

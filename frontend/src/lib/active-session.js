@@ -6,15 +6,15 @@ import { uid } from './format.js'
 import { todayISO } from './dates.js'
 import { t } from './i18n.js'
 import { catalogueOfProfile } from './catalogue.js'
-import { profileUnit } from './units.js'
+import { profileUnit } from './units.ts'
 import { cloneProfile } from './profile/plain.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').Prescription} Prescription */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').Prescription} Prescription */
 
 /**
  * @param {Profile} S

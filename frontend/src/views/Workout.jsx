@@ -226,7 +226,7 @@ function NextLabel({ name }) {
   return <span>{before}<span className="capitalize">{name}</span>{after}</span>
 }
 
-/** @param {{ A: import('../lib/types.js').ActiveWorkout }} props */
+/** @param {{ A: import('../lib/types.ts').ActiveWorkout }} props */
 function ActiveWorkout({ A }) {
   const S = useStore(s => s.S)
   const catalogue = useCatalogue()

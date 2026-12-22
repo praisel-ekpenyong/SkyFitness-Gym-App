@@ -3,7 +3,7 @@ import { fatigueOf, strengthOf, fatigueStateOf } from './recovery.js'
 import { MUSCLES } from './muscles.js'
 import { loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscle-load.js'
 import { currentBodyweightKg, weighIns } from './bodyweight.js'
-import { readSet, round1, profileUnit } from './units.js'
+import { readSet, round1, profileUnit } from './units.ts'
 import { best1RM, e1rmSeries, loadRecords, metric } from './training-log.js'
 import {
   displayScale, scaleName, toScale, avgRir,
@@ -16,16 +16,16 @@ import { volumeRangeOf, verdictOf } from './volume-ranges.js'
 import { REST, rangeReading, routineReading, streakReading } from './schedule.js'
 import { strengthLevelsOf, strengthLevelOf } from './strength-level.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').CustomExercise} CustomExercise */
-/** @typedef {import('./types.js').WeighIn} WeighIn */
-/** @typedef {import('./types.js').Unit} Unit */
-/** @typedef {import('./types.js').LoggingMode} LoggingMode */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
+/** @typedef {import('./types.ts').WeighIn} WeighIn */
+/** @typedef {import('./types.ts').Unit} Unit */
+/** @typedef {import('./types.ts').LoggingMode} LoggingMode */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 /** @typedef {(id: string) => CustomExercise | null} RecordLookup */
 

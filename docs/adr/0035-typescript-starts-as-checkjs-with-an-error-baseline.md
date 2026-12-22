@@ -33,13 +33,14 @@ The CI fatigue probe logged each set's load as `w` while the app reads `weight`,
 - `tsconfig.scripts.json`: scripts, Stryker configs, ESLint rules and root config files, strict.
 - `tsconfig.tests.json`: tests and `src/test/`, with `noImplicitAny` and `strictNullChecks` off. A test runs, so a null fails by itself; a wrong field name may not. This leaves 3028 recorded errors instead of 8908.
 
-Checking alone does not flag a wrong key in an untyped fixture. Give a fixture builder a `@returns` or `@type` from `lib/types.js`, as the probe's `set` does. `check-ts-comments.mjs` now covers tests and `.mjs` files, so they cannot opt out. `@types/node` becomes a declared dev dependency.
+Checking alone does not flag a wrong key in an untyped fixture. Give a fixture builder a `@returns` or `@type` from `lib/types.ts`, as the probe's `set` does. `check-ts-comments.mjs` now covers tests and `.mjs` files, so they cannot opt out. `@types/node` becomes a declared dev dependency.
 
 ## Amendment 2026-12-17: how `lib/` is renamed to `.ts`
 
 The typedefs are in and `lib/` has 3 recorded errors, so the rename starts. `lib/` is converted first; the other app folders are planned after it, tests come last, and `scripts/` stays as type-checked `.mjs`.
 
 - **A conversion changes types only.** TypeScript ignores JSDoc types in a `.ts` file, so they are rewritten in the same change as the rename. `npm run compare:stripped` prints each changed file without its types and comments, and fails when the code differs from `origin/main`. A bug the types reveal gets its own issue.
+- **Shapes.** An object shape becomes an `interface`, and a union or alias a `type`. A shape that code reads as a `Record<string, unknown>` stays a `type`, because an interface has no index signature: `Profile`, `Workout`, `ActiveWorkout`, `Entry` and `Target`. (Added 2026-12-22, #564.)
 - **Imports name the real file** (`./units.ts`). Vite accepts `./units.js` for a `.ts` file, but Node does not, and the fatigue probe imports `lib/` through Node. `allowImportingTsExtensions`, `erasableSyntaxOnly` and `verbatimModuleSyntax` hold this: only syntax Node can strip is allowed, and a type-only import says `import type`.
 - **A rename carries its baseline entries.** `npm run baseline:move -- <old> <new>` moves them unchanged, and refuses when the new path already has an entry.
 - **Casts carry over as `as`.** `lib/` has 64 JSDoc casts, and a type guard in their place would change behaviour. `typescript/no-unsafe-type-assertion` runs on `lib/` with its 44 existing hits in `frontend/lint-baseline.json`, so they can only shrink.

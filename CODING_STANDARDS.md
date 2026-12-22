@@ -311,8 +311,8 @@ new and must be clean. Exception: none.
 
 The first work after the checker is JSDoc `@typedef`s for `Profile`, `Workout`,
 `Entry`, `SetRow` and the Routine exercise (`Target`). They are in
-`frontend/src/lib/types.js`, and app code imports them by name (253 `@typedef`
-lines in 60 non-test files, counted 2026-11-25). No `@param {Object}` is left in
+`frontend/src/lib/types.ts`, now as TypeScript, and app code imports them by name
+(253 `@typedef` lines in 60 non-test files, counted 2026-11-25). No `@param {Object}` is left in
 non-test code: a parameter names its type. After that, rename files to `.ts`
 starting with `lib/`. Tests join last.
 
@@ -322,9 +322,10 @@ starting with `lib/`. Tests join last.
 
 Renaming a file to `.ts` rewrites its JSDoc types as TypeScript in the same
 change, and leaves the code alone. An object shape becomes an `interface`, a
-union or alias becomes a `type`, and a JSDoc cast becomes `as`. An import names
-the real file (`./units.ts`), and a type-only import says `import type`. A bug
-the types reveal gets its own issue.
+union or alias becomes a `type`, and a JSDoc cast becomes `as`. A shape that
+code reads as a `Record<string, unknown>` stays a `type`, because an interface
+has no index signature. An import names the real file (`./units.ts`), and a
+type-only import says `import type`. A bug the types reveal gets its own issue.
 
 **Runs:** `npm run compare:stripped` compares each changed file with
 `origin/main` once types and comments are gone, and is run by hand for a

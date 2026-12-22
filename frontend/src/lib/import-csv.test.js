@@ -3,7 +3,7 @@ import { parseImport, createAppleHealthBodyweightParser, mergeImport, importPrev
 import { best, e1rmSeries, tonnage } from './training-log.js'
 import { act } from './active-workout.js'
 import { normalizeState } from './profile/index.js'
-import { normalizeWeight, switchUnit } from './units.js'
+import { normalizeWeight, switchUnit } from './units.ts'
 import { catalogueOf } from './catalogue.js'
 
 const builtIns = catalogueOf([])

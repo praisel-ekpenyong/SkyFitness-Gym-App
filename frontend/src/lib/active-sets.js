@@ -4,8 +4,8 @@ import { uid } from './format.js'
 import { catalogueOfProfile } from './catalogue.js'
 import { liveActive } from './session-progress.js'
 
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').SetField} SetField */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').SetField} SetField */
 
 /**
  * @param {SetRow} set
@@ -16,8 +16,8 @@ export function withSetId(set) {
   return { ...set, id: uid() }
 }
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
 /** @typedef {{ workout: string, layout: number, entryIdx: number, entryId: string, warm: boolean, nth: number }} HoldRef */
 
 /**

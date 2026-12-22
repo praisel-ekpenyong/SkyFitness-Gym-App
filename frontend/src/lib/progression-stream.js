@@ -2,20 +2,20 @@ import { catalogueOfProfile } from './catalogue.js'
 import {
   plannedMode, isBodyweight, isPerformed, workSets, doneWorkSets, hasWorkSet,
 } from './set-row.js'
-import { resolveSetWeight, targetIn, entryUnit, normalizeWeight, setIn, profileUnit } from './units.js'
+import { resolveSetWeight, targetIn, entryUnit, normalizeWeight, setIn, profileUnit } from './units.ts'
 import { compareWorkouts } from './dates.js'
 import { t } from './i18n.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Workout} Workout */
-/** @typedef {import('./types.js').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.js').Entry} Entry */
-/** @typedef {import('./types.js').SetRow} SetRow */
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').Unit} Unit */
-/** @typedef {import('./types.js').LoggingMode} LoggingMode */
-/** @typedef {import('./types.js').Prescription} Prescription */
-/** @typedef {import('./types.js').PrescriptionRecord} PrescriptionRecord */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Workout} Workout */
+/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
+/** @typedef {import('./types.ts').Entry} Entry */
+/** @typedef {import('./types.ts').SetRow} SetRow */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').Unit} Unit */
+/** @typedef {import('./types.ts').LoggingMode} LoggingMode */
+/** @typedef {import('./types.ts').Prescription} Prescription */
+/** @typedef {import('./types.ts').PrescriptionRecord} PrescriptionRecord */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 export const MIN_TIME_SEC = 5

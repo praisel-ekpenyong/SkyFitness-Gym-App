@@ -13,9 +13,9 @@ However, set load normalization remained siloed inside `lib/onerm.js`. As a resu
 
 ## Decision
 
-Establish a single, authoritative unit normalization seam at `frontend/src/lib/units.js` and extend **read-time unit normalization across all training history reads, progression evaluations, and workout metrics**.
+Establish a single, authoritative unit normalization seam at `frontend/src/lib/units.ts` and extend **read-time unit normalization across all training history reads, progression evaluations, and workout metrics**.
 
-1. **Dedicated Domain Seam (`lib/units.js`)**:
+1. **Dedicated Domain Seam (`lib/units.ts`)**:
    - `resolveSetWeight(set, entry, workout, targetUnit)`: Canonical load resolution inspecting the unit cascade (`set.unit ?? entry?.unit ?? workout?.unit ?? targetUnit`). Converts between `'kg'` and `'lb'` using `LB_TO_KG` (0.45359237).
    - `normalizeWeight(weight, fromUnit, toUnit)`: Pure scalar conversion with 1-decimal rounding (`round1`) for cross-unit conversions.
    - Centralizes `LB_TO_KG` and case-insensitive unit token matching (`'lb'`, `'lbs'`, `'kg'`).

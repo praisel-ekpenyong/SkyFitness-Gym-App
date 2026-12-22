@@ -1,7 +1,7 @@
 
 import { isRecord } from './plain.js'
 
-/** @typedef {import('../types.js').EffortScale} EffortScale */
+/** @typedef {import('../types.ts').EffortScale} EffortScale */
 
 /**
  * @param {Record<string, unknown>} raw

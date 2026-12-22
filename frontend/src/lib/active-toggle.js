@@ -5,8 +5,8 @@ import { setProgressHighWater, supersetFlowStep } from './supersetFlow.js'
 import { stepOf } from './session-view.js'
 import { catalogueOfProfile } from './catalogue.js'
 
-/** @typedef {import('./types.js').Profile} Profile */
-/** @typedef {import('./types.js').Entry} Entry */
+/** @typedef {import('./types.ts').Profile} Profile */
+/** @typedef {import('./types.ts').Entry} Entry */
 
 /**
  * @param {Profile} S

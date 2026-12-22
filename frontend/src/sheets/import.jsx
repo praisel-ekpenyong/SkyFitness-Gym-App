@@ -12,7 +12,7 @@ import { importFile } from '../platform/import-file.js'
 
 /**
  * @param {import('../lib/import-csv.js').ParsedWorkoutsImport | import('../lib/import-csv.js').ParsedBodyweightImport} parsed
- * @param {import('../lib/types.js').Unit} unit
+ * @param {import('../lib/types.ts').Unit} unit
  * @returns {string}
  */
 const conversionNote = (parsed, unit) => {

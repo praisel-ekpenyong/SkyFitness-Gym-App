@@ -2,8 +2,8 @@ import { dateLocale, t } from './i18n.js'
 import { isBodyweight, isPerSide, sideReps } from './set-row.js'
 import { plannedMode, ROW_DEFAULTS } from './set-row.js'
 
-/** @typedef {import('./types.js').Target} Target */
-/** @typedef {import('./types.js').Unit} Unit */
+/** @typedef {import('./types.ts').Target} Target */
+/** @typedef {import('./types.ts').Unit} Unit */
 /** @typedef {import('./catalogue.js').Catalogue} Catalogue */
 
 /**

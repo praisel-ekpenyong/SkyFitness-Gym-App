@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { selectStatsOverview, selectExerciseStats } from './stats-selectors.js'
 import { best1RM } from './training-log.js'
-import { switchUnit } from './units.js'
+import { switchUnit } from './units.ts'
 import { isoOf } from './dates.js'
 import { catalogueOf } from './catalogue.js'
 import { strengthLevelsOf, strengthLevelOf, levelStepOf } from './strength-level.js'
