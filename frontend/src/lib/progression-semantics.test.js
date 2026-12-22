@@ -32,7 +32,7 @@ describe('a finished Entry with zero performed Work sets is a Miss', () => {
   ])
 
   it('judges the untouched Entry as a Miss', () => {
-    const session = readWorkout(fallenApart.workouts[0].entries[0], null, null, 'kg', builtIns)
+    const session = readWorkout(fallenApart.workouts[0].entries[0], null, null, 'kg', builtIns, null)
     expect(session.hit).toBe(false)
     expect(nextPrescription(fallenApart, LINEAR).kind).toBe('hold')
   })
@@ -82,7 +82,7 @@ describe('unticked Warm-up sets never count as a Miss', () => {
     const s = readWorkout({
       id: LIFT, target: TARGET_3X5,
       sets: [warmupUnticked(20, 8), work(60, 5), work(60, 5), work(60, 5)]
-    }, null, null, 'kg', builtIns)
+    }, null, null, 'kg', builtIns, null)
     expect(s.hit).toBe(true)
   })
 })
@@ -93,7 +93,7 @@ describe('bonus Work sets never flip a Hit to a Miss', () => {
   ])
 
   it('judges only the first N planned Work sets, so the Hit stands', () => {
-    expect(readWorkout(cleanPlusBonus.workouts[0].entries[0], null, null, 'kg', builtIns).hit).toBe(true)
+    expect(readWorkout(cleanPlusBonus.workouts[0].entries[0], null, null, 'kg', builtIns, null).hit).toBe(true)
   })
 
   it('advances the Prescription from the planned work with a visible Hit outcome', () => {
@@ -194,7 +194,7 @@ describe('a Set stamped in another unit from its Entry', () => {
   it('reads the session weight from the row stamp, the Target from the Entry stamp', () => {
     const w = { ...finishedWorkout('2026-04-01', TARGET_3X5, [work(100, 5), work(100, 5), work(100, 5)].map(s => ({ ...s, unit: 'lb' }))), unit: 'lb' }
     w.entries[0].unit = 'kg'
-    const session = readWorkout(w.entries[0], null, w, 'kg', builtIns)
+    const session = readWorkout(w.entries[0], null, w, 'kg', builtIns, null)
     expect(session.weight).toBe(45.4)
     expect(nextPrescription({ unit: 'kg', workouts: [w] }, LINEAR)).toMatchObject({ kind: 'up', weight: 47.9 })
 

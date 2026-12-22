@@ -209,7 +209,7 @@ describe('double progression runs', () => {
   })
 
   it('keeps readWorkout.hit as "reached the Target top"', () => {
-    const s = readWorkout(session({ rows: rowsOf(40, 11) }).entries[0], null, null, 'kg', builtIns)
+    const s = readWorkout(session({ rows: rowsOf(40, 11) }).entries[0], null, null, 'kg', builtIns, null)
     expect(s.hit).toBe(false)
     expect(s.weakest).toBe(11)
   })
@@ -266,6 +266,15 @@ describe('linear deload runs', () => {
     const p = nextPrescription(S, LINEAR)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(50)
+  })
+
+  it('starts a new Run at a new load for Entries that kept only their next Prescription', () => {
+    const logged = (w, i) => ({
+      date: day(i), routineId: 'r1',
+      entries: [{ id: LIFT, target, plan: { kind: 'hold', weight: w }, sets: rowsOf(w, 3) }],
+    })
+    const S = /** @type {any} */ (state([60, 60, 60, 55, 55, 55].map(logged)))
+    expect(nextPrescription(S, /** @type {any} */ (LINEAR))).toMatchObject({ kind: 'hold', weight: 55 })
   })
 
   it('keeps the all-history count for Entries written before Prescription records', () => {

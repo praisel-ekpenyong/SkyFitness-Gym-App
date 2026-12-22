@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { act } from './active-workout.ts'
-import { streamOf } from './progression-stream.ts'
 import { readProspectivePrescription } from './prospective-prescription.ts'
 
 /** @type {any} */
@@ -161,16 +160,45 @@ describe('Workouts logged before Entries kept what they were prescribed', () => 
     expect(nextStart(asLoggedBefore(S))).toMatchObject({ kind: 'up', sec: 50 })
   })
 
-  it('reads the previous Workout\'s record in the Profile unit', () => {
+  it('sums up a full hold from what it was asked, not from the Target', () => {
+    const S = profileFor(PLANK)
+    trainDays(S, 3)
+    asLoggedBefore(S)
+    expect(readProspectivePrescription(S.workouts[2], S).progressionItems()[0].text).toBe('55s → 60s (+5s)')
+  })
+
+  it('reads a short hold as short when the old start had raised the hold instead of deloading', () => {
+    const S = profileFor(PLANK)
+    const short = (/** @type {any} */ set, /** @type {number} */ i) => { set.sec = i === 2 ? 40 : 45 }
+    for (let day = 1; day <= 5; day++) train(S, day, short)
+    asLoggedBefore(S)
+    expect(S.workouts[3].entries[0].plan).toEqual({ kind: 'deload', sec: 35 })
+    S.workouts[4].entries[0].plan = { kind: 'hold', sec: 45 }
+
+    expect(nextStart(S)).toMatchObject({ kind: 'deload', sec: 35, why: ['No progress in {0} Workouts — back off to {1}s and build up again.', 4, 35] })
+  })
+
+  it('judges an Entry with no record at all by its Target', () => {
     const S = profileFor(PLANK)
     train(S, 1)
-    train(S, 2)
-    S.workouts[0].unit = 'lb'
-    S.workouts[0].entries[0].plan.weight = 220
-    const { latest } = streamOf(asLoggedBefore(S), { target: PLANK })
+    train(S, 2, set => { set.sec = 45 })
+    asLoggedBefore(S)
+    delete S.workouts[1].entries[0].plan
 
-    expect(latest?.prescriptionRecord).toMatchObject({ sec: 50 })
-    expect(latest?.prescriptionRecord?.weight).toBeCloseTo(99.8, 1)
+    expect(nextStart(S)).toMatchObject({ kind: 'up', sec: 50 })
+  })
+
+  it('holds a lift nobody performed at the load it was asked for, in the unit in use now', () => {
+    const cfg = { id: '0025', mode: 'reps', sets: 1, reps: 5, weight: 132.3, prog: 'linear' }
+    const entry = (/** @type {any} */ plan, /** @type {any} */ set) => ({ id: '0025', target: { ...cfg, weight: 60 }, plan, sets: [set] })
+    const S = /** @type {any} */ ({ ...profileFor(cfg), unit: 'lb', workouts: [
+      { id: 'a', date: '2026-01-01', start: 1, routineId: 'r1', unit: 'kg', entries: [entry({ kind: 'up', weight: 62.5 }, { weight: 60, r: 5, done: true })] },
+      { id: 'b', date: '2026-01-02', start: 2, routineId: 'r1', unit: 'kg', entries: [entry({ kind: 'hold', weight: 62.5 }, { weight: 62.5, r: 5, done: false })] },
+    ] })
+
+    expect(nextStart(S)).toMatchObject({ kind: 'hold' })
+    act(S, { type: 'begin', routineId: 'r1' })
+    expect(S.active.entries[0].plan.weight).toBe(137.8)
   })
 
   it('ignores the confirm-weight flag old Entries carry as asked', () => {
@@ -184,10 +212,10 @@ describe('Workouts logged before Entries kept what they were prescribed', () => 
     expect(S.workouts[2].entries[0].prescribed).toEqual({ kind: 'up', sec: 55 })
   })
 
-  it('counts a set the previous session added', () => {
+  it('counts a set an earlier session added as asked for, not as new', () => {
     const S = profileFor({ ...PUSH_UP, prog: 'linear' })
-    trainDays(S, 3)
+    trainDays(S, 4)
     asLoggedBefore(S)
-    expect(readProspectivePrescription(S.workouts[2], S).progressionItems()[0].text).toBe('4 sets (+1 set)')
+    expect(readProspectivePrescription(S.workouts[3], S).progressionItems()[0].text).toBe('Aim for 11 reps')
   })
 })
