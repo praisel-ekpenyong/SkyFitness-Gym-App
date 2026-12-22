@@ -95,6 +95,9 @@
   "src/lib/active-toggle.ts": {
     "eslint/complexity": 1
   },
+  "src/lib/bodyweight.ts": {
+    "typescript/no-unsafe-argument": 1
+  },
   "src/lib/catalogue-query.ts": {
     "eslint/complexity": 1
   },
@@ -102,6 +105,7 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/lib/effort.ts": {
+    "typescript/no-unsafe-assignment": 1,
     "unicorn/no-array-sort": 1
   },
   "src/lib/exercise-search.ts": {
@@ -119,13 +123,23 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/lib/muscles.ts": {
+    "typescript/no-unsafe-return": 1,
     "typescript/no-unsafe-type-assertion": 11
   },
   "src/lib/onerm.ts": {
     "eslint/complexity": 1
   },
+  "src/lib/plan-share.ts": {
+    "typescript/no-unsafe-assignment": 4,
+    "typescript/no-unsafe-call": 3,
+    "typescript/no-unsafe-member-access": 13
+  },
   "src/lib/profile/admit.ts": {
+    "typescript/no-unsafe-return": 1,
     "typescript/no-unsafe-type-assertion": 1
+  },
+  "src/lib/profile/backup.ts": {
+    "typescript/no-unsafe-return": 3
   },
   "src/lib/profile/keys.ts": {
     "typescript/no-unsafe-type-assertion": 5
@@ -133,7 +147,16 @@
   "src/lib/profile/normalize.ts": {
     "typescript/no-unsafe-type-assertion": 7
   },
+  "src/lib/profile/plain.ts": {
+    "typescript/no-unsafe-return": 1
+  },
+  "src/lib/profile/upgrades.ts": {
+    "typescript/no-unsafe-return": 2
+  },
   "src/lib/profile/workouts.ts": {
+    "typescript/no-unsafe-argument": 2,
+    "typescript/no-unsafe-assignment": 1,
+    "typescript/no-unsafe-return": 2,
     "unicorn/no-array-sort": 1
   },
   "src/lib/progression.ts": {
@@ -147,21 +170,27 @@
     "unicorn/no-array-sort": 1
   },
   "src/lib/routine-sync.ts": {
+    "typescript/no-unsafe-assignment": 2,
+    "typescript/no-unsafe-member-access": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/session-progress.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/set-row.ts": {
+    "typescript/no-unsafe-assignment": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/stats-selectors.ts": {
     "eslint/complexity": 3,
+    "typescript/no-unsafe-return": 1,
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-reverse": 2,
     "unicorn/no-array-sort": 1
   },
   "src/lib/strength-exercises.ts": {
+    "typescript/no-unsafe-member-access": 4,
+    "typescript/no-unsafe-return": 1,
     "unicorn/no-array-sort": 1
   },
   "src/lib/strength-level.ts": {
@@ -171,12 +200,14 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/lib/training-log.ts": {
-    "eslint/complexity": 1
+    "eslint/complexity": 1,
+    "typescript/no-unsafe-argument": 3
   },
   "src/lib/units.ts": {
     "eslint/complexity": 1
   },
   "src/lib/volume-ranges.ts": {
+    "typescript/no-unsafe-assignment": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/main.jsx": {
