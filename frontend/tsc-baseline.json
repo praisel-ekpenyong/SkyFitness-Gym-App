@@ -109,7 +109,7 @@
   "src/lib/prospective-prescription.test.js": 31,
   "src/lib/recap-delta.test.js": 28,
   "src/lib/recap.test.js": 25,
-  "src/lib/recovery.test.js": 135,
+  "src/lib/recovery.test.js": 134,
   "src/lib/reminder-days.test.js": 5,
   "src/lib/routine-sync.test.js": 47,
   "src/lib/routines.test.js": 97,
