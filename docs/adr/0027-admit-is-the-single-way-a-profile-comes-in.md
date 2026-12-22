@@ -190,7 +190,7 @@ it again: two passes over the same payload, and a second list of collection shap
   reports the rows as skipped, and `catalogueOfProfile` no longer throws for a null custom exercise.
 - The count a lifter sees is the row predicates' own count, so it cannot drift from what actually happened.
 - Boot, another tab and Restore share one admission rule; a new collection predicate is added in `normalizeState`,
-  plus that collection's row in `rowCounts` (`lib/profile/backup.ts`) so a Restore can report what it dropped.
+  plus that collection's row in `rowCounts` (`lib/profile/row-counts.ts`; `lib/profile/backup.ts` until 2026-12-22) so a Restore can report what it dropped.
 
 ## Amendment 2026-12-08 (row predicates and restore).
 
