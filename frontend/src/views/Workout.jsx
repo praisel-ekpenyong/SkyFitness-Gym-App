@@ -178,8 +178,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         return <div key={s.id}>
           {isFirstWarmup && <div className="setph">{t('Warm-up')}</div>}
           {!warm && warmBefore && <div className="setph">{t('Working sets')}</div>}
-          <div ref={open ? openRef : undefined} className={'setrow' + (s.done ? ' done' : '') + (open ? ' cur' : '') + (warm ? ' warm' : '') + (col2 ? '' : ' solo') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}
-            onClick={e => { if (!open && !e.target.closest('input,button')) setPicked(i) }}>
+          <div ref={open ? openRef : undefined} className={'setrow' + (s.done ? ' done' : '') + (open ? ' cur' : '') + (warm ? ' warm' : '') + (col2 ? '' : ' solo') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
             <button className="n" aria-label={rowName} aria-expanded={open} onClick={() => setPicked(open ? -1 : i)}>
               <b>{phaseNum}</b><span className="n-l">{rowName}</span>
             </button>
