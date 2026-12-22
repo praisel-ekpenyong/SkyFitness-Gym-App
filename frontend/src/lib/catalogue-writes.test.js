@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toggleFavorite, deleteCustomEx, upsertCustomEx, isUsedByActiveWorkout } from './catalogue-writes.js'
+import { toggleFavorite, deleteCustomEx, upsertCustomEx, isUsedByActiveWorkout } from './catalogue-writes.ts'
 
 const custom = () => ({ id: 'ex-fly', name: 'Homemade fly', bodyPart: 'chest', custom: true })
 

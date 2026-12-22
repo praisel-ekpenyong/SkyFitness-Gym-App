@@ -1,29 +1,17 @@
-
 import { cleanNote } from './target-config.ts'
 import { doneWorkSets } from './set-row.ts'
 import { cleanupSg, supersetGroups } from './supersetFlow.ts'
 import { uid } from './format.ts'
+import type { Profile, Routine, Target, Entry, ActiveWorkout, Workout } from './types.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Routine} Routine */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').Workout} Workout */
+interface SyncChange {
+  kind: 'replaced' | 'reordered' | 'superset' | 'unlinkedSuperset' | 'added' | 'removed' | 'sets' | 'noteUpdated' | 'noteRemoved'
+  ids: string[]
+  from?: number
+  to?: number
+}
 
-/**
- * @typedef {Object} SyncChange
- * @property {'replaced' | 'reordered' | 'superset' | 'unlinkedSuperset' | 'added' | 'removed' | 'sets' | 'noteUpdated' | 'noteRemoved'} kind
- * @property {string[]} ids
- * @property {number} [from]
- * @property {number} [to]
- */
-
-/**
- * @param {string | undefined} str
- * @returns {string}
- */
-export function toTitleCase(str) {
+export function toTitleCase(str: string | undefined): string {
   if (!str) return ''
   return String(str)
     .split(' ')
@@ -31,11 +19,7 @@ export function toTitleCase(str) {
     .join(' ')
 }
 
-/**
- * @param {Target[]} routineExercises
- * @param {Entry[]} workoutEntries
- */
-export function detectStructuralChanges(routineExercises, workoutEntries) {
+export function detectStructuralChanges(routineExercises: Target[], workoutEntries: Entry[]) {
   const rIds = routineExercises.map(e => e.id ?? '')
   const wIds = workoutEntries.map(e => e.id)
 
@@ -46,21 +30,14 @@ export function detectStructuralChanges(routineExercises, workoutEntries) {
   const commonW = wIds.filter(id => rIds.includes(id))
   const isReordered = commonR.some((id, idx) => id !== commonW[idx])
 
-  /** @type {Array<{ from: string, to: string }>} */
-  const replacements = []
-  /** @type {string[]} */
-  const additions = []
-  /** @type {string[]} */
-  const removals = []
+  const replacements: Array<{ from: string, to: string }> = []
+  const additions: string[] = []
+  const removals: string[] = []
 
   const matchedRemoved = new Set()
   const matchedAdded = new Set()
 
-  /**
-   * @param {string[]} rSlice
-   * @param {string[]} wSlice
-   */
-  function pairSegments(rSlice, wSlice) {
+  function pairSegments(rSlice: string[], wSlice: string[]) {
     const rSeg = rSlice.filter(id => trulyRemoved.includes(id) && !matchedRemoved.has(id))
     const wSeg = wSlice.filter(id => trulyAdded.includes(id) && !matchedAdded.has(id))
     const pairCount = Math.min(rSeg.length, wSeg.length)
@@ -99,11 +76,10 @@ export function detectStructuralChanges(routineExercises, workoutEntries) {
     if (!matchedAdded.has(id)) additions.push(id)
   }
 
-  /** @type {SyncChange[]} */
-  const changes = [
-    ...replacements.map(rep => ({ kind: /** @type {const} */ ('replaced'), ids: [rep.from, rep.to] })),
-    ...additions.map(id => ({ kind: /** @type {const} */ ('added'), ids: [id] })),
-    ...removals.map(id => ({ kind: /** @type {const} */ ('removed'), ids: [id] })),
+  const changes: SyncChange[] = [
+    ...replacements.map(rep => ({ kind: 'replaced' as const, ids: [rep.from, rep.to] })),
+    ...additions.map(id => ({ kind: 'added' as const, ids: [id] })),
+    ...removals.map(id => ({ kind: 'removed' as const, ids: [id] })),
   ]
   if (isReordered) changes.push({ kind: 'reordered', ids: [] })
 
@@ -116,17 +92,11 @@ export function detectStructuralChanges(routineExercises, workoutEntries) {
   }
 }
 
-/**
- * @param {Target[]} routineExercises
- * @param {Target[]} projectedExercises
- * @param {Array<{ from: string, to: string }>} replacements
- * @returns {SyncChange[]}
- */
 export function detectSupersetChanges(
-  routineExercises,
-  projectedExercises,
-  replacements
-) {
+  routineExercises: Target[],
+  projectedExercises: Target[],
+  replacements: Array<{ from: string, to: string }>
+): SyncChange[] {
   const repMap = new Map(replacements.map(r => [r.from, r.to]))
   const routineGroups = supersetGroups(routineExercises).filter(g => g.length >= 2)
   const workoutGroups = supersetGroups(projectedExercises).filter(g => g.length >= 2)
@@ -137,13 +107,11 @@ export function detectSupersetChanges(
   }))
   const workoutSupersets = workoutGroups.map(g => g.map(idx => projectedExercises[idx].id ?? ''))
 
-  /** @param {string[]} ids */
-  const keyOf = ids => ids.join('+')
+  const keyOf = (ids: string[]) => ids.join('+')
   const routineKeys = new Set(routineSupersets.map(keyOf))
   const workoutKeys = new Set(workoutSupersets.map(keyOf))
 
-  /** @type {SyncChange[]} */
-  const changes = []
+  const changes: SyncChange[] = []
 
   for (const ids of workoutSupersets) {
     if (!routineKeys.has(keyOf(ids))) changes.push({ kind: 'superset', ids })
@@ -158,15 +126,9 @@ export function detectSupersetChanges(
   return changes
 }
 
-/**
- * @param {Target[]} routineExercises
- * @param {Entry[]} workoutEntries
- * @returns {Array<{ orig: Target, entry: Entry }>}
- */
-function matchedRoutineEntries(routineExercises, workoutEntries) {
+function matchedRoutineEntries(routineExercises: Target[], workoutEntries: Entry[]): Array<{ orig: Target, entry: Entry }> {
   const matchedIndices = new Set()
-  /** @type {Array<{ orig: Target, entry: Entry }>} */
-  const pairs = []
+  const pairs: Array<{ orig: Target, entry: Entry }> = []
   for (let wIdx = 0; wIdx < workoutEntries.length; wIdx++) {
     const entry = workoutEntries[wIdx]
     const inPlace =
@@ -183,17 +145,12 @@ function matchedRoutineEntries(routineExercises, workoutEntries) {
   return pairs
 }
 
-/**
- * @param {Entry} entry
- * @returns {Target}
- */
-function projectWorkoutEntry(entry) {
+function projectWorkoutEntry(entry: Entry): Target {
   const target = entry.target || {}
   const doneCount = doneWorkSets(entry).length
   const sets = doneCount > 0 ? doneCount : (target.sets || 3)
 
-  /** @type {Target} */
-  const projected = {
+  const projected: Target = {
     ...target,
     id: entry.id,
     sets,
@@ -215,12 +172,7 @@ function projectWorkoutEntry(entry) {
   return projected
 }
 
-/**
- * @param {Routine | null | undefined} routine
- * @param {ActiveWorkout | Workout | null | undefined} activeWorkout
- * @returns {{ hasDiff: boolean, changes: SyncChange[] }}
- */
-export function diffRoutineWithWorkout(routine, activeWorkout) {
+export function diffRoutineWithWorkout(routine: Routine | null | undefined, activeWorkout: ActiveWorkout | Workout | null | undefined): { hasDiff: boolean, changes: SyncChange[] } {
   if (
     !routine ||
     !Array.isArray(routine.ex) ||
@@ -261,8 +213,7 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
 
   const matchedPairs = matchedRoutineEntries(routineExercises, workoutEntries)
 
-  /** @type {SyncChange[]} */
-  const setCountChanges = []
+  const setCountChanges: SyncChange[] = []
   for (const { orig, entry } of matchedPairs) {
     const doneCount = doneWorkSets(entry).length
     if (doneCount > 0 && doneCount !== orig.sets) {
@@ -270,8 +221,7 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
     }
   }
 
-  /** @type {SyncChange[]} */
-  const noteChanges = []
+  const noteChanges: SyncChange[] = []
   for (const { orig, entry } of matchedPairs) {
     const workoutNote = cleanNote(entry.notes)
     const origNote = cleanNote(orig.notes)
@@ -296,12 +246,7 @@ export function diffRoutineWithWorkout(routine, activeWorkout) {
   }
 }
 
-/**
- * @param {Target[]} routineEx
- * @param {Entry[]} entries
- * @returns {string[]}
- */
-export function removedRoutineRowIds(routineEx, entries) {
+export function removedRoutineRowIds(routineEx: Target[], entries: Entry[]): string[] {
   const matched = new Set()
   entries.forEach((entry, wIdx) => {
     const rowId = entry.target?.rowId
@@ -322,15 +267,10 @@ export function removedRoutineRowIds(routineEx, entries) {
   routineEx.forEach(row => {
     if (typeof row.rowId !== 'string' || !row.rowId) row.rowId = uid()
   })
-  return routineEx.filter((_, i) => !matched.has(i)).map(row => /** @type {string} */ (row.rowId))
+  return routineEx.filter((_, i) => !matched.has(i)).map(row => row.rowId as string)
 }
 
-/**
- * @param {Profile} S
- * @param {string} workoutId
- * @returns {boolean}
- */
-export function syncRoutineFromWorkout(S, workoutId) {
+export function syncRoutineFromWorkout(S: Profile, workoutId: string): boolean {
   if (!S || !Array.isArray(S.routines) || !Array.isArray(S.workouts) || !workoutId) {
     return false
   }

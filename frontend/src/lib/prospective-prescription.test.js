@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { readProspectivePrescription } from './prospective-prescription.js'
-import { act } from './active-workout.js'
+import { readProspectivePrescription } from './prospective-prescription.ts'
+import { act } from './active-workout.ts'
 
 /**
  * @param {Array<any>} entries

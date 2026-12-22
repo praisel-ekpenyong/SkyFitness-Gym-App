@@ -24,7 +24,7 @@ Establish a single, authoritative unit normalization seam at `frontend/src/lib/u
    - Progression policies (`linear`, `double`, `greyskull`, `time`) evaluate working loads and compute increments in the active profile's unit space, ensuring progressive overload is preserved across unit toggles without artificial deload cascades.
 3. **Workout Metrics & Selector Parity**:
    - `workout-model.js::bestWeightForEntry(entry, workout, targetUnit)` and `tonnageOf(workout, targetUnit)` accept unit context and evaluate normalized loads.
-   - `stats-selectors.js` evaluates "Top set" metrics in the active target unit, keeping top set curves and 1RM curves strictly aligned.
+   - `stats-selectors.ts` evaluates "Top set" metrics in the active target unit, keeping top set curves and 1RM curves strictly aligned.
 4. **Immutable Storage Preserved**:
    - Historical workout logs, routine definitions, and set rows remain immutable. Stamped units are never modified; all conversions occur purely in memory at read time.
 

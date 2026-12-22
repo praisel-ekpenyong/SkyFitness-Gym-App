@@ -6,7 +6,7 @@ import Stats from './Stats.jsx'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 import { isoOf } from '../lib/dates.ts'
 
 const navigate = vi.fn()

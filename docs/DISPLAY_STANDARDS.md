@@ -26,7 +26,7 @@ now import the owner.
 **Runs:** ESLint `no-restricted-syntax` selectors in `frontend/eslint.config.js`,
 each failing outside its owner with a message naming the owner:
 `Identifier[name='LB_TO_KG']` and the literals `2.2046` and `0.4535` (0 hits; the
-copies in `lib/import-csv.js` and `lib/bodyweight.ts` are fixed);
+copies in `lib/import-csv.ts` and `lib/bodyweight.ts` are fixed);
 `LogicalExpression[right.value='kg']` (0 hits; the `lib/` copies now call `profileUnit`, exempt in `lib/units.ts`); the inline
 `Math.round(x * 10) / 10`, selector
 `BinaryExpression[operator='/'][right.value=10][left.callee.object.name='Math'][left.callee.property.name='round'][left.arguments.0.operator='*'][left.arguments.0.right.value=10]`
@@ -51,7 +51,7 @@ generator, which is UTC end to end on purpose.
 evening gets tomorrow's key. `lib/progression.ts` (line 762) does exactly that.
 A day-only string parses as UTC midnight, so an unstamped Workout sorts hours
 off a stamped one: `lib/dates.ts` (line 89), `lib/training-log.ts` (line 182),
-`lib/import-csv.js` (lines 400 and 412).
+`lib/import-csv.ts` (lines 400 and 412).
 **Runs:** ESLint `no-restricted-syntax` in `frontend/eslint.config.js` on
 `CallExpression[callee.property.name='slice'][callee.object.callee.property.name='toISOString']`
 and on
@@ -74,10 +74,10 @@ the rule is stated; the other sections point here.
 **Why:** a default hides the clock from every caller that omits it, and tests run
 on wall time without saying so. `streakOf(S, today = Date.now())` even names a
 millisecond value `today`. Seven reads sat outside the two owners: four were
-defaults (in `lib/active-finish.js`, `lib/profile/normalize.ts`, and the
+defaults (in `lib/active-finish.ts`, `lib/profile/normalize.ts`, and the
 then-separate streak and history modules), one a bare `Date.now()` inside a
 filter (`lib/effort.ts`). Those five are fixed: the caller passes `now`. Two
-remain in `lib/active-finish.js` and `lib/active-session.js`, baselined.
+remain in `lib/active-finish.ts` and `lib/active-session.ts`, baselined.
 **Runs:** oxlint `eslint/no-restricted-properties` (`Date.now`), in an
 `overrides` block for `src/lib/**` with the two owner files and tests excluded,
 and ESLint `no-restricted-syntax`

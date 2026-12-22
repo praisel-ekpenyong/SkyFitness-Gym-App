@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { mergeImport, importPreview } from '../lib/import-csv.js'
+import { mergeImport, importPreview } from '../lib/import-csv.ts'
 import { effortOf } from '../lib/effort.ts'
 import { fmtNum } from '../lib/format.ts'
 import { fmtDate } from '../lib/dates.ts'
@@ -11,7 +11,7 @@ import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { importFile } from '../platform/import-file.js'
 
 /**
- * @param {import('../lib/import-csv.js').ParsedWorkoutsImport | import('../lib/import-csv.js').ParsedBodyweightImport} parsed
+ * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport | import('../lib/import-csv.ts').ParsedBodyweightImport} parsed
  * @param {import('../lib/types.ts').Unit} unit
  * @returns {string}
  */
@@ -23,7 +23,7 @@ const conversionNote = (parsed, unit) => {
 }
 
 /**
- * @param {import('../lib/import-csv.js').ParsedWorkoutsImport | import('../lib/import-csv.js').ParsedBodyweightImport} parsed
+ * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport | import('../lib/import-csv.ts').ParsedBodyweightImport} parsed
  * @returns {string}
  */
 const leftOutNote = ({ kind, skipped }) => {

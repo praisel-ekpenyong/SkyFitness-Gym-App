@@ -15,7 +15,7 @@ vi.mock('../platform/json-file.js', () => ({ saveJsonFile: mocks.saveJsonFile, r
 const { default: Settings } = await import('./Settings.jsx')
 const { useStore } = await import('../store/useStore.js')
 const { useUI } = await import('../store/useUI.js')
-const { DEF } = await import('../lib/profile/index.js')
+const { DEF } = await import('../lib/profile/index.ts')
 const { setNav } = await import('../platform/nav.js')
 
 let container

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { customExRecord } from './custom-ex-record.ts'
-import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
+import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.ts'
 
 describe('customExRecord', () => {
   it('keeps an empty tg and desc the draft gives, and drops stray keys', () => {

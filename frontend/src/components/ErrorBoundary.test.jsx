@@ -5,7 +5,7 @@ import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { useStore } from '../store/useStore.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 
 function Bomb() { throw new Error('draw failed') }

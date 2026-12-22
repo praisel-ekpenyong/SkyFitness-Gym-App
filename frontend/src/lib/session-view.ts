@@ -3,24 +3,15 @@ import { sessionProgress } from './session-progress.ts'
 import { isWarmupRow, workSets, doneWorkSets, isPerformed, plannedMode, columnsFor } from './set-row.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { effortOf } from './effort.ts'
-import { readProspectivePrescription } from './prospective-prescription.js'
+import { readProspectivePrescription } from './prospective-prescription.ts'
 import { best } from './training-log.ts'
 import { previousWorkoutOf } from './progression-stream.ts'
 import { profileUnit } from './units.ts'
+import type { ActiveWorkout, Entry, Profile, SetRow } from './types.ts'
 
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').SetRow} SetRow */
+const setsOf = (e: Entry | null | undefined): SetRow[] => (Array.isArray(e?.sets) ? e.sets : [])
 
-/**
- * @param {Entry | null | undefined} e
- * @returns {SetRow[]}
- */
-const setsOf = e => (Array.isArray(e?.sets) ? e.sets : [])
-
-/** @param {Pick<ActiveWorkout, 'entries'> & Partial<Pick<ActiveWorkout, 'cur'>> | null | undefined} active */
-export function activeWorkoutView(active) {
+export function activeWorkoutView(active: (Pick<ActiveWorkout, 'entries'> & Partial<Pick<ActiveWorkout, 'cur'>>) | null | undefined) {
   const entries = Array.isArray(active?.entries) ? active.entries : []
   const { steps, entryProgress } = readSteps(entries)
   const cur = Math.min(active?.cur ?? 0, Math.max(0, entries.length - 1))
@@ -34,8 +25,7 @@ export function activeWorkoutView(active) {
   return { steps, cur, stepIdx, step, nextStep, canPrev, canNext, progress, entryProgress, hasPerformed, finishGate: finishGate(entries, progress) }
 }
 
-/** @param {Profile | null | undefined} S */
-export function activeEntriesView(S) {
+export function activeEntriesView(S: Profile | null | undefined) {
   if (!S?.active?.entries?.length) return []
   const entries = S.active.entries
   const catalogue = catalogueOfProfile(S)
@@ -57,14 +47,13 @@ export function activeEntriesView(S) {
       }),
       best: mode === 'cardio' ? 0 : best(S, entry.id),
       reading: prospective.items[entryIdx] ?? null,
-      milestone: (/** @type {number} */ setIdx) => prospective.milestone(entryIdx, setIdx),
+      milestone: (setIdx: number) => prospective.milestone(entryIdx, setIdx),
       unit,
     }
   })
 }
 
-/** @param {Entry[]} entries */
-function readSteps(entries) {
+function readSteps(entries: Entry[]) {
   const entryProgress = entries.map(e => ({ done: doneWorkSets(e).length, total: workSets(e).length }))
   const groups = supersetGroups(entries)
   const steps = groups.map((idxs, k) => {
@@ -75,21 +64,11 @@ function readSteps(entries) {
   return { steps, entryProgress }
 }
 
-/**
- * @param {Entry[] | null | undefined} entries
- * @param {number} entryIdx
- * @returns {{entries: number[], done: number, total: number, isDone: boolean, isLast: boolean}|null}
- */
-export function stepOf(entries, entryIdx) {
+export function stepOf(entries: Entry[] | null | undefined, entryIdx: number): { entries: number[], done: number, total: number, isDone: boolean, isLast: boolean } | null {
   return readSteps(Array.isArray(entries) ? entries : []).steps.find(s => s.entries.includes(entryIdx)) ?? null
 }
 
-/**
- * @param {Entry[]} entries
- * @param {{ done: number, remaining: number }} progress
- * @returns {'warmups-only' | 'empty' | 'early' | 'complete'}
- */
-function finishGate(entries, progress) {
+function finishGate(entries: Entry[], progress: { done: number, remaining: number }): 'warmups-only' | 'empty' | 'early' | 'complete' {
   if (!progress.done) {
     const warmupLogged = entries.some(e => setsOf(e).some(s => isPerformed(s) && isWarmupRow(s)))
     return warmupLogged ? 'warmups-only' : 'empty'

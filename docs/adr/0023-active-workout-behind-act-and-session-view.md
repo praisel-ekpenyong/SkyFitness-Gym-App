@@ -2,8 +2,8 @@
 
 Status: Superseded by [0032](0032-the-active-workout.md).
 
-ADR 0006 named the Active workout lifecycle as one seam. By 2026-11 that seam had become shallow. `lib/active-workout.js` only re-exported five files. The store wrapped 17 of their functions in the same `let ok; update(s => ok = fn(s)); return ok`. `views/Workout.jsx` still did the session's own work:
-- It rebuilt the cursor (`units`, `unitOf`, `unitIdx`, Prev/Next) beside `describeUnit` in `active-toggle.js`.
+ADR 0006 named the Active workout lifecycle as one seam. By 2026-11 that seam had become shallow. `lib/active-workout.ts` only re-exported five files. The store wrapped 17 of their functions in the same `let ok; update(s => ok = fn(s)); return ok`. `views/Workout.jsx` still did the session's own work:
+- It rebuilt the cursor (`units`, `unitOf`, `unitIdx`, Prev/Next) beside `describeUnit` in `active-toggle.ts`.
 - It counted Session progress per Step in a second place, and the reorder sheet counted it in a third. `finishWorkout` in `sheets/session.jsx` also counted it, to choose between nothing logged, warm-ups only, finish early and complete.
 - It finished a timed hold as two store writes plus a toggle. That is why `holdRef` and `findHoldRow` were exported.
 - It had to remember to stop the hold and rest timers on begin, finish and discard. PR #26 added the missing `stopWork()` calls in three places.
@@ -12,7 +12,7 @@ As a result, about 95 render tests across 11 `Workout.*.test.jsx` files were che
 
 ## Decision
 
-The Active workout is one module, `lib/active-workout.js`. Its interface has two parts:
+The Active workout is one module, `lib/active-workout.ts`. Its interface has two parts:
 
 - **`act(S, command)`** mutates the Profile draft and returns `{ ok, effects, result? }`. Commands:
   - `begin`, `discard`, `finish`
@@ -34,7 +34,7 @@ A hold is started with `startHold`, which returns an opaque ref inside the `hold
 
 The views only render and send commands. A sheet decides whether to ask "your logged sets will be lost" from `hasPerformed`, and chooses the finish wording from `finishGate`.
 
-`active-session`, `active-sets`, `active-toggle`, `active-finish` and the flow helpers in `supersetFlow` (`setProgressHighWater`, `supersetFlowStep`) stay as files, but they are internal. Tests import only `lib/active-workout.js`. Superset pairing and `supersetGroups` stay public in `supersetFlow`, because Routines use them too. `routine-sync` leaves the barrel and is its own module (ADR 0014).
+`active-session`, `active-sets`, `active-toggle`, `active-finish` and the flow helpers in `supersetFlow` (`setProgressHighWater`, `supersetFlowStep`) stay as files, but they are internal. Tests import only `lib/active-workout.ts`. Superset pairing and `supersetGroups` stay public in `supersetFlow`, because Routines use them too. `routine-sync` leaves the barrel and is its own module (ADR 0014).
 
 ## Considered options
 

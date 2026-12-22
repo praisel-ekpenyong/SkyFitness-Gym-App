@@ -5,7 +5,7 @@ import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TabBar from './TabBar.jsx'
 import { useStore } from '../store/useStore.js'
-import { DEF } from '../lib/profile/index.js'
+import { DEF } from '../lib/profile/index.ts'
 
 const route = vi.hoisted(() => ({ pathname: '/home' }))
 const navigate = vi.hoisted(() => vi.fn())

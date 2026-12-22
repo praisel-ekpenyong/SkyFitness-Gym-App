@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { selectStatsOverview, selectExerciseStats } from './stats-selectors.js'
+import { selectStatsOverview, selectExerciseStats } from './stats-selectors.ts'
 import { best1RM } from './training-log.ts'
 import { switchUnit } from './units.ts'
 import { isoOf } from './dates.ts'

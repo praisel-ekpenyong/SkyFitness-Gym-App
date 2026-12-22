@@ -8,23 +8,10 @@ import { t } from './i18n.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { profileUnit } from './units.ts'
 import { cloneProfile } from './profile/plain.ts'
+import type { Profile, ActiveWorkout, Entry, Target, SetRow, Prescription } from './types.ts'
+import type { Position } from './progression-stream.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./types.ts').SetRow} SetRow */
-/** @typedef {import('./types.ts').Prescription} Prescription */
-
-/**
- * @param {Profile} S
- * @param {Target} cfg
- * @param {string | null | undefined} routineId
- * @param {Prescription} prescription
- * @param {import('./progression-stream.ts').Position} at
- * @returns {SetRow[]}
- */
-function seedSets(S, cfg, routineId, prescription, at) {
+function seedSets(S: Profile, cfg: Target, routineId: string | null | undefined, prescription: Prescription, at: Position): SetRow[] {
   return buildSets(S, cfg, {
     routineId,
     seedWeightOnly: prescription.kind === 'first',
@@ -32,23 +19,15 @@ function seedSets(S, cfg, routineId, prescription, at) {
   })
 }
 
-/**
- * @param {Profile} S
- * @param {string | null | undefined} routineId
- * @param {number | null | undefined} bw
- * @returns {ActiveWorkout}
- */
-export function createActiveWorkout(S, routineId, bw) {
+export function createActiveWorkout(S: Profile, routineId: string | null | undefined, bw: number | null | undefined): ActiveWorkout {
   const routine = routineId ? (S.routines || []).find(r => r.id === routineId) : null
   const targets = routine ? routine.ex : []
   const entries = targets.map((cfg, index) => {
     const at = { entries: targets, index }
     const prescription = nextPrescription(S, cfg, routine, at)
     const sets = applyPrescription(seedSets(S, cfg, routine?.id, prescription, at), prescription).map(withSetId)
-    /** @type {Target} */
-    const target = cloneProfile(cfg)
-    /** @type {Entry} */
-    const entry = { id: cfg.id ?? '', group: cfg.group, target, sets, plan: prescription }
+    const target: Target = cloneProfile(cfg)
+    const entry: Entry = { id: cfg.id ?? '', group: cfg.group, target, sets, plan: prescription }
     const note = cleanNote(cfg.notes)
     if (note) {
       entry.notes = note
@@ -72,38 +51,20 @@ export function createActiveWorkout(S, routineId, bw) {
   }
 }
 
-/**
- * @param {Profile} S
- * @param {number} idx
- */
-export function setActiveIndex(S, idx) {
+export function setActiveIndex(S: Profile, idx: number) {
   liveActive(S).cur = idx
 }
 
-/** @param {Profile} S */
-export function discardActiveWorkout(S) {
+export function discardActiveWorkout(S: Profile) {
   S.active = null
 }
 
-/**
- * @param {Profile} S
- * @param {Partial<Target>} target
- * @param {number} [index]
- * @returns {import('./progression-stream.ts').Position}
- */
-function activeSlot(S, target, index) {
+function activeSlot(S: Profile, target: Partial<Target>, index?: number): Position {
   const entries = S?.active?.entries || []
   return { entries, index: index ?? entries.length, replacement: target }
 }
 
-/**
- * @param {Profile} S
- * @param {string} exId
- * @param {Partial<Target>} [targetCfg={}]
- * @param {number} [index]
- * @returns {Entry}
- */
-export function buildActiveEntry(S, exId, targetCfg = {}, index) {
+export function buildActiveEntry(S: Profile, exId: string, targetCfg: Partial<Target> = {}, index?: number): Entry {
   const routine = S?.active?.routineId ? (S.routines || []).find(r => r.id === S.active?.routineId) : null
   const freestyle = !S?.active?.routineId
   const full = { ...defaultConfig(exId, catalogueOfProfile(S)), ...targetCfg, id: exId }
@@ -113,10 +74,8 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
     ? seedSets(S, full, S?.active?.routineId, prescription, at)
     : buildSets(S, full, { preferLast: true, at })
   const sets = (freestyle ? baseSets : applyPrescription(baseSets, prescription)).map(withSetId)
-  /** @type {Partial<Target>} */
-  const target = cloneProfile(targetCfg)
-  /** @type {Entry} */
-  const entry = { id: exId, target, sets, plan: prescription }
+  const target: Partial<Target> = cloneProfile(targetCfg)
+  const entry: Entry = { id: exId, target, sets, plan: prescription }
   const note = cleanNote(targetCfg.notes)
   if (note) {
     entry.notes = note
@@ -128,13 +87,7 @@ export function buildActiveEntry(S, exId, targetCfg = {}, index) {
   return entry
 }
 
-/**
- * @param {Profile} S
- * @param {string} exId
- * @param {Partial<Target>} [targetCfg={}]
- * @returns {Entry}
- */
-export function addActiveExercise(S, exId, targetCfg = {}) {
+export function addActiveExercise(S: Profile, exId: string, targetCfg: Partial<Target> = {}): Entry {
   const A = liveActive(S)
   const cleanTarget = { ...targetCfg }
   delete cleanTarget.notes
@@ -144,11 +97,7 @@ export function addActiveExercise(S, exId, targetCfg = {}) {
   return entry
 }
 
-/**
- * @param {Profile} S
- * @param {number} idx
- */
-export function removeActiveExercise(S, idx) {
+export function removeActiveExercise(S: Profile, idx: number) {
   const A = liveActive(S)
   A.entries.splice(idx, 1)
   if (idx < A.cur) A.cur--
@@ -157,14 +106,7 @@ export function removeActiveExercise(S, idx) {
   }
 }
 
-/**
- * @param {Profile} S
- * @param {number} idx
- * @param {string} newExId
- * @param {Partial<Target>} [targetCfg={}]
- * @returns {Entry | null}
- */
-export function replaceActiveExercise(S, idx, newExId, targetCfg = {}) {
+export function replaceActiveExercise(S: Profile, idx: number, newExId: string, targetCfg: Partial<Target> = {}): Entry | null {
   if (!newExId) return null
 
   const A = liveActive(S)
@@ -179,12 +121,7 @@ export function replaceActiveExercise(S, idx, newExId, targetCfg = {}) {
   return entry
 }
 
-/**
- * @param {Profile} S
- * @param {number} entryIdx
- * @param {string} noteText
- */
-export function updateActiveExerciseNote(S, entryIdx, noteText) {
+export function updateActiveExerciseNote(S: Profile, entryIdx: number, noteText: string) {
   const entry = liveActive(S).entries[entryIdx]
   const clean = cleanNote(noteText)
   if (clean) {
@@ -194,13 +131,7 @@ export function updateActiveExerciseNote(S, entryIdx, noteText) {
   }
 }
 
-/**
- * @param {Profile} S
- * @param {number} idx
- * @param {number} dir
- * @returns {boolean}
- */
-export function moveActiveExercise(S, idx, dir) {
+export function moveActiveExercise(S: Profile, idx: number, dir: number): boolean {
   if (dir !== -1 && dir !== 1) return false
   const A = liveActive(S)
   const targetIdx = idx + dir
