@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { queryCatalogue } from './catalogue-query.js'
-import { PICKABLE_MUSCLES, isSecondaryMuscleMatch, matchesMuscleFilter, musclesOf, primaryMuscleOf, secondaryMusclesOf } from './muscles.js'
-import { sessionMuscleDistribution } from './muscle-load.js'
+import { queryCatalogue } from './catalogue-query.ts'
+import { PICKABLE_MUSCLES, isSecondaryMuscleMatch, matchesMuscleFilter, musclesOf, primaryMuscleOf, secondaryMusclesOf } from './muscles.ts'
+import { sessionMuscleDistribution } from './muscle-load.ts'
 import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])

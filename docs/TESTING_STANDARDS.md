@@ -215,7 +215,7 @@ asserts. `lib/active-workout.test.js` imports `act` and `activeWorkoutView` from
 `no-restricted-syntax` (`noActiveInternalImports` in `frontend/eslint.config.js`,
 fixture in `frontend/scripts/eslint-test-rules.test.mjs`) fails any test import
 from `lib/active-*` (`active-act.js`, `active-finish.js`, `active-session.js`,
-`active-sets.js`, `active-toggle.js`) (0 hits).
+`active-sets.ts`, `active-toggle.js`) (0 hits).
 
 **Runs:** ESLint `no-restricted-syntax` (`noTestSnapshots` in
 `frontend/eslint.config.js`, fixture in
@@ -285,7 +285,7 @@ measures what the tests check, not how many lines they run.
 `mutate:components` or `mutate:platform` (platform, store and the root files),
 from `frontend/`. One layer takes 30 to 65 minutes.
 
-**Run one file:** `npm run mutate:lib -- --mutate src/lib/progression.js`. This
+**Run one file:** `npm run mutate:lib -- --mutate src/lib/progression.ts`. This
 is the proof a mutation-testing PR gives.
 
 Configs are in `frontend/stryker/`: `base.mjs` holds the shared settings and

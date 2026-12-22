@@ -11,66 +11,36 @@ import { BODY_PARTS } from './body-parts.ts'
 import {
   MIN_TIME_SEC, plannedSetCount, positive, prescribedOf, prescribedReps, prescribedSeconds,
   streamOf, workoutSeconds, weakestPerformed,
-} from './progression-stream.js'
+} from './progression-stream.ts'
+import type { Profile, Workout, Entry, SetRow, Target, Routine, Unit, LoggingMode, ProgressionPolicy, PrescriptionKind, Prescription, PrescriptionRecord, ProspectiveReadingLike as ReadingLike } from './types.ts'
+import type { Catalogue } from './catalogue.ts'
+import type { Position, WorkoutReading } from './progression-stream.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').SetRow} SetRow */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./types.ts').Routine} Routine */
-/** @typedef {import('./types.ts').Unit} Unit */
-/** @typedef {import('./types.ts').LoggingMode} LoggingMode */
-/** @typedef {import('./types.ts').ProgressionPolicy} ProgressionPolicy */
-/** @typedef {import('./types.ts').PrescriptionKind} PrescriptionKind */
-/** @typedef {import('./types.ts').Prescription} Prescription */
-/** @typedef {import('./types.ts').PrescriptionRecord} PrescriptionRecord */
-/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
-/** @typedef {import('./progression-stream.js').Position} Position */
-/** @typedef {import('./progression-stream.js').WorkoutReading} WorkoutReading */
+interface Judgement { prescription: Prescription, step: number, progress: number }
 
-/** @typedef {{ prescription: Prescription, step: number, progress: number }} Judgement */
+const judgement = (prescription: Prescription, facts: { step?: number, progress?: number } = {}): Judgement => ({ prescription, step: facts.step ?? 0, progress: facts.progress ?? 0 })
 
-/**
- * @param {Prescription} prescription
- * @param {{ step?: number, progress?: number }} [facts]
- * @returns {Judgement}
- */
-const judgement = (prescription, facts = {}) => ({ prescription, step: facts.step ?? 0, progress: facts.progress ?? 0 })
+export interface ProgressionDescriptor {
+  id: string
+  date: string | null
+  exName: string
+  policy: ProgressionPolicy
+  kind: PrescriptionKind
+  weight: number | undefined
+  reps: number | undefined
+  sec: number | undefined
+  sets: number | undefined
+  why: Array<string | number> | undefined
+  label: string
+  text: string
+}
 
-/** @typedef {{
-  id: string,
-  date: string | null,
-  exName: string,
-  policy: ProgressionPolicy,
-  kind: PrescriptionKind,
-  weight: number | undefined,
-  reps: number | undefined,
-  sec: number | undefined,
-  sets: number | undefined,
-  why: Array<string | number> | undefined,
-  label: string,
-  text: string,
-}} ProgressionDescriptor */
-
-/**
- * @param {LoggingMode} mode
- * @param {ProgressionPolicy} policy
- * @returns {boolean}
- */
-function policyAllowed(mode, policy) {
+function policyAllowed(mode: LoggingMode, policy: ProgressionPolicy): boolean {
   return POLICIES_FOR[mode].includes(policy)
 }
 const DELOAD_FACTOR = 0.9
 
-/**
- * @param {string} exId
- * @param {Unit | string} unit
- * @param {Catalogue} catalogue
- * @returns {number}
- */
-export function defaultIncrement(exId, unit, catalogue) {
+export function defaultIncrement(exId: string, unit: Unit | string, catalogue: Catalogue): number {
   const ex = catalogue.get(exId)
   const heavy = ex && BODY_PARTS[ex.bodyPart]?.heavy
   if (unit === 'lb') return heavy ? 10 : 5
@@ -79,121 +49,57 @@ export function defaultIncrement(exId, unit, catalogue) {
 const DEFAULT_SEC_INCREMENT = 5
 
 export const MAX_BW_SETS = 6
-/**
- * @param {Partial<Target> | null | undefined} cfg
- * @param {Routine | null | undefined} routine
- * @param {LoggingMode} mode
- * @returns {ProgressionPolicy}
- */
-export function policyFor(cfg, routine, mode) {
+export function policyFor(cfg: Partial<Target> | null | undefined, routine: Routine | null | undefined, mode: LoggingMode): ProgressionPolicy {
   const pick = (cfg && cfg.prog) || (routine && routine.prog) || 'linear'
   return policyAllowed(mode, pick) ? pick : 'off'
 }
 
-/**
- * @param {number} v
- * @returns {number}
- */
-const round2 = v => Math.round(v * 100) / 100
-/**
- * @param {number} v
- * @param {number} step
- * @returns {number}
- */
-const snap = (v, step) => round1(Math.round(v / step) * step)
-/**
- * @param {number} cur
- * @param {number} step
- * @returns {number}
- */
-function deloadTo(cur, step) {
+const round2 = (v: number): number => Math.round(v * 100) / 100
+const snap = (v: number, step: number): number => round1(Math.round(v / step) * step)
+function deloadTo(cur: number, step: number): number {
   const next = snap(cur * DELOAD_FACTOR, step)
   return next < cur ? next : snap(cur - step, step)
 }
 
-/**
- * @param {number} cur
- * @param {number} next
- * @param {number} step
- * @returns {number | null}
- */
-function lowerTo(cur, next, step) {
+function lowerTo(cur: number, next: number, step: number): number | null {
   const at = Math.max(step, next)
   return at < cur ? at : null
 }
 
-/**
- * @param {number} cur
- * @param {number} step
- * @returns {{ tag: 'hold' | 'deload', at: number }}
- */
-function reduceLoad(cur, step) {
+function reduceLoad(cur: number, step: number): { tag: 'hold' | 'deload', at: number } {
   const at = lowerTo(cur, deloadTo(cur, step), step)
   return at == null ? { tag: 'hold', at: cur } : { tag: 'deload', at }
 }
 
-/**
- * @param {number} cur
- * @param {number} step
- * @param {number} noProgress
- * @param {number} deloadAt
- * @returns {{ tag: 'hold' | 'deload', at: number } | null}
- */
-function deloadIfStalled(cur, step, noProgress, deloadAt) {
+function deloadIfStalled(cur: number, step: number, noProgress: number, deloadAt: number): { tag: 'hold' | 'deload', at: number } | null {
   if (noProgress < deloadAt) return null
   return reduceLoad(cur, step)
 }
 
-/**
- * @param {WorkoutReading} reading
- * @param {number | undefined} fallback
- * @returns {number}
- */
-const loadOf = (reading, fallback) =>
+const loadOf = (reading: WorkoutReading, fallback: number | undefined): number =>
   reading.weight ?? reading.prescriptionRecord?.weight ?? reading.target?.weight ?? fallback ?? 0
 
-/**
- * @param {WorkoutReading[]} readings
- * @returns {number}
- */
-function afterLastDeload(readings) {
+function afterLastDeload(readings: WorkoutReading[]): number {
   for (let i = readings.length - 1; i >= 0; i--) {
     if (readings[i].prescriptionRecord?.kind === 'deload') return i + 1
   }
   return 0
 }
 
-/**
- * @param {WorkoutReading[]} readings
- * @param {(s: WorkoutReading) => number} valueOf
- * @returns {number}
- */
-function runStart(readings, valueOf) {
+function runStart(readings: WorkoutReading[], valueOf: (s: WorkoutReading) => number): number {
   const value = valueOf(readings[readings.length - 1])
   let start = readings.length - 1
   while (start > 0 && valueOf(readings[start - 1]) === value) start--
   return start
 }
 
-/**
- * @param {WorkoutReading[]} readings
- * @param {WorkoutReading} last
- * @param {Partial<Target>} cfg
- * @returns {WorkoutReading[]}
- */
-function linearRun(readings, last, cfg) {
+function linearRun(readings: WorkoutReading[], last: WorkoutReading, cfg: Partial<Target>): WorkoutReading[] {
   if (!last.prescriptionRecord) return readings.slice(afterLastDeload(readings))
   const start = runStart(readings, s => loadOf(s, cfg.weight))
   return readings.slice(start > 0 ? start + 1 : start)
 }
 
-/**
- * @param {WorkoutReading[]} readings
- * @param {number} start
- * @param {(s: WorkoutReading, prev: WorkoutReading) => boolean} progressed
- * @returns {number}
- */
-function noProgressSince(readings, start, progressed) {
+function noProgressSince(readings: WorkoutReading[], start: number, progressed: (s: WorkoutReading, prev: WorkoutReading) => boolean): number {
   let n = 0
   for (let i = readings.length - 1; i > start; i--) {
     const s = readings[i]
@@ -204,67 +110,34 @@ function noProgressSince(readings, start, progressed) {
   return n
 }
 
-/**
- * @param {{ top: number, bottom: number, step: number }} range
- * @param {number} low
- * @returns {number}
- */
-const aimUp = (range, low) => Math.min(range.top, Math.max(range.bottom, (low || 0) + range.step))
+const aimUp = (range: { top: number, bottom: number, step: number }, low: number): number => Math.min(range.top, Math.max(range.bottom, (low || 0) + range.step))
 
-/**
- * @param {WorkoutReading[]} readings
- * @param {number} start
- * @param {{ top: number, bottom: number, step: number }} range
- * @returns {number}
- */
-function doubleNoProgress(readings, start, range) {
+function doubleNoProgress(readings: WorkoutReading[], start: number, range: { top: number, bottom: number, step: number }): number {
   return noProgressSince(readings, start, (s, prev) => {
     const aim = aimUp(range, prev.weakest)
     return s.hit || (s.allPlannedLogged && s.weakest >= aim)
   })
 }
 
-/**
- * @param {WorkoutReading} reading
- * @param {Partial<Target>} cfg
- * @param {number} inc
- * @returns {number}
- */
-function timeAim(reading, cfg, inc) {
+function timeAim(reading: WorkoutReading, cfg: Partial<Target>, inc: number): number {
   const working = workoutSeconds(reading, cfg)
   const weak = weakestPerformed(reading)
   return weak > 0 ? Math.min(working, weak + inc) : working
 }
 
-/**
- * @param {WorkoutReading} reading
- * @param {Partial<Target>} cfg
- * @returns {boolean}
- */
-function timeHit(reading, cfg) {
+function timeHit(reading: WorkoutReading, cfg: Partial<Target>): boolean {
   const working = workoutSeconds(reading, cfg)
   const held = reading.held || []
   return reading.top > 0 && !!reading.allPlannedLogged && held.every(h => h >= working)
 }
 
-/**
- * @param {WorkoutReading[]} readings
- * @param {number} start
- * @param {Partial<Target>} cfg
- * @param {number} inc
- * @returns {number}
- */
-function timeNoProgress(readings, start, cfg, inc) {
+function timeNoProgress(readings: WorkoutReading[], start: number, cfg: Partial<Target>, inc: number): number {
   return noProgressSince(readings, start, (s, prev) => {
     const aim = timeAim(prev, cfg, inc)
     return s.allPlannedLogged && s.weakest >= aim
   })
 }
-/**
- * @param {WorkoutReading[]} readings
- * @returns {number}
- */
-function stallCount(readings) {
+function stallCount(readings: WorkoutReading[]): number {
   let n = 0
   for (let i = readings.length - 1; i >= 0; i--) {
     if (readings[i].hit) break
@@ -273,34 +146,20 @@ function stallCount(readings) {
   return n
 }
 
-/**
- * @param {WorkoutReading} last
- * @param {Partial<Target>} cfg
- * @returns {number}
- */
-function workingLoad(last, cfg) {
+function workingLoad(last: WorkoutReading, cfg: Partial<Target>): number {
   return last.weight ?? last.prescriptionRecord?.weight ?? cfg.weight ?? 0
 }
 
-/**
- * @param {number} top
- * @returns {number}
- */
-export const defaultBottomReps = top => top - 2
+export const defaultBottomReps = (top: number): number => top - 2
 
-/**
- * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number }} args
- * @returns {Judgement}
- */
-function timePrescription({ policy, cfg, inc, readings, last, deloadAt }) {
+function timePrescription({ policy, cfg, inc, readings, last, deloadAt }: { policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number }): Judgement {
   if (timeHit(last, cfg)) {
     const base = Math.max(workoutSeconds(last, cfg), weakestPerformed(last))
     const sec = round1(base + inc)
     return judgement({ policy, kind: 'up', sec, why: ['Held every set for the full time — target up by {0}s.', inc] }, { step: round1(sec - base) })
   }
   const prev = readings[readings.length - 2]
-  /** @param {number} sec */
-  const progressTo = sec => (prev ? Math.max(0, sec - timeAim(prev, cfg, inc)) : 0)
+  const progressTo = (sec: number) => (prev ? Math.max(0, sec - timeAim(prev, cfg, inc)) : 0)
   const start = runStart(readings, s => workoutSeconds(s, cfg))
   const noProgress = timeNoProgress(readings, start, cfg, inc)
   const weak = weakestPerformed(last)
@@ -317,12 +176,7 @@ function timePrescription({ policy, cfg, inc, readings, last, deloadAt }) {
   return judgement({ policy, kind: 'hold', sec: aim, why: ['Last time came up short — aim for {0}s and build from there.', aim] }, { progress: progressTo(aim) })
 }
 
-/**
- * @param {WorkoutReading} last
- * @param {Partial<Target>} cfg
- * @returns {{ workingSets: number, carrySets: { sets?: number } }}
- */
-function loadlessSets(last, cfg) {
+function loadlessSets(last: WorkoutReading, cfg: Partial<Target>): { workingSets: number, carrySets: { sets?: number } } {
   const recordSets = positive(last.prescriptionRecord?.sets)
   const baseSets = cfg.sets == null ? null : Math.max(1, cfg.sets)
   const workingSets = Math.max(1, recordSets ?? baseSets ?? last.count ?? 1)
@@ -330,11 +184,7 @@ function loadlessSets(last, cfg) {
   return { workingSets, carrySets }
 }
 
-/**
- * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, last: WorkoutReading }} args
- * @returns {Judgement}
- */
-function loadlessPrescription({ policy, cfg, last }) {
+function loadlessPrescription({ policy, cfg, last }: { policy: ProgressionPolicy, cfg: Partial<Target>, last: WorkoutReading }): Judgement {
   const prescribed = prescribedReps(last, cfg)
   const { workingSets, carrySets } = loadlessSets(last, cfg)
   const hit = prescribed > 0 && last.allPlannedLogged && last.weakest >= prescribed
@@ -352,21 +202,9 @@ function loadlessPrescription({ policy, cfg, last }) {
   return judgement({ policy, kind: 'up', weight: 0, reps: next, ...carrySets, why: ['Bodyweight — every rep last time, so go for {0} this time.', next] })
 }
 
-/**
- * @param {WorkoutReading} reading
- * @param {number} bottom
- * @returns {boolean}
- */
-const belowRange = (reading, bottom) => !!reading.firstPerformed && (reading.reps?.[0] || 0) < bottom
+const belowRange = (reading: WorkoutReading, bottom: number): boolean => !!reading.firstPerformed && (reading.reps?.[0] || 0) < bottom
 
-/**
- * @param {WorkoutReading[]} readings
- * @param {number} start
- * @param {(s: WorkoutReading) => number} load
- * @param {number} bottom
- * @returns {boolean}
- */
-function bouncedBack(readings, start, load, bottom) {
+function bouncedBack(readings: WorkoutReading[], start: number, load: (s: WorkoutReading) => number, bottom: number): boolean {
   if (start < 2) return false
   const w = load(readings[start])
   if (!belowRange(readings[start - 1], bottom)) return false
@@ -376,11 +214,7 @@ function bouncedBack(readings, start, load, bottom) {
   return load(before) === w && !!before.hit
 }
 
-/**
- * @param {{ policy: ProgressionPolicy, drop: boolean, noProgress: number, w: number, inc: number, unit: Unit, bottom: number, top: number, last: WorkoutReading }} args
- * @returns {Judgement}
- */
-function doubleReduced({ policy, drop, noProgress, w, inc, unit, bottom, top, last }) {
+function doubleReduced({ policy, drop, noProgress, w, inc, unit, bottom, top, last }: { policy: ProgressionPolicy, drop: boolean, noProgress: number, w: number, inc: number, unit: Unit, bottom: number, top: number, last: WorkoutReading }): Judgement {
   const next = drop ? round1(w - inc) : deloadTo(w, inc)
   const at = lowerTo(w, next, inc)
   const first = last.reps?.[0] || 0
@@ -400,18 +234,13 @@ function doubleReduced({ policy, drop, noProgress, w, inc, unit, bottom, top, la
   return judgement({ policy, kind: 'down', weight: at, reps: bottom, by, why: ['First set {0} reps, below the {1}–{2} range. {3} {4} less, back to {1} reps.', first, bottom, top, by, unit] })
 }
 
-/**
- * @param {{ policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, unit: Unit, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }} args
- * @returns {Judgement}
- */
-function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, w }) {
+function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, w }: { policy: ProgressionPolicy, cfg: Partial<Target>, inc: number, unit: Unit, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }): Judgement {
   const top = Math.max(1, positive(cfg.reps) ?? (last.top || 10))
   const cfgMin = positive(cfg.repsMin)
   const bottom = cfgMin != null ? Math.min(cfgMin, top) : Math.max(1, defaultBottomReps(top))
   const step = repStep(cfg)
   const range = { top, bottom, step }
-  /** @param {WorkoutReading} s */
-  const load = s => loadOf(s, cfg.weight)
+  const load = (s: WorkoutReading) => loadOf(s, cfg.weight)
   const start = runStart(readings, load)
   if (last.hit) {
     if (bouncedBack(readings, start, load, bottom) && readings.slice(start).filter(s => s.hit).length < 2) {
@@ -433,11 +262,7 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
   return doubleReduced({ policy, drop, noProgress, w, inc, unit, bottom, top, last })
 }
 
-/**
- * @param {{ policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }} args
- * @returns {Judgement}
- */
-function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w }) {
+function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w }: { policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }): Judgement {
   const stalls = stallCount(linearRun(readings, last, cfg))
   if (last.hit) {
     const weight = round1(w + inc)
@@ -453,11 +278,7 @@ function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, 
   return judgement({ policy, kind: 'hold', weight: w, why: ['Missed reps last time — same weight again ({0} of {1} to go).', deloadAt - stalls, deloadAt] })
 }
 
-/**
- * @param {{ policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }} args
- * @returns {Judgement}
- */
-function greyskullPrescription({ policy, inc, unit, readings, last, w }) {
+function greyskullPrescription({ policy, inc, unit, readings, last, w }: { policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }): Judgement {
   const stalls = stallCount(readings)
   if (last.hit) {
     const dbl = (last.amrap ?? 0) >= last.top * 2
@@ -479,14 +300,7 @@ function greyskullPrescription({ policy, inc, unit, readings, last, w }) {
     : ['Missed reps — reset to {0} {1} and work back up.', stalled.at, unit] })
 }
 
-/**
- * @param {Partial<Profile>} S
- * @param {Target} cfg
- * @param {Routine | null | undefined} [routine]
- * @param {Position} [at]
- * @returns {Judgement}
- */
-export function judgeNextPrescription(S, cfg, routine, at) {
+export function judgeNextPrescription(S: Partial<Profile>, cfg: Target, routine?: Routine | null | undefined, at?: Position): Judgement {
   const catalogue = catalogueOfProfile(S)
   const mode = plannedMode(cfg, catalogue)
   const policy = policyFor(cfg, routine, mode)
@@ -511,23 +325,11 @@ export function judgeNextPrescription(S, cfg, routine, at) {
   return spec.judge({ policy, inc, unit, cfg, readings, last, deloadAt, w })
 }
 
-/**
- * @param {Partial<Profile>} S
- * @param {Target} cfg
- * @param {Routine | null | undefined} [routine]
- * @param {Position} [at]
- * @returns {Prescription}
- */
-export function nextPrescription(S, cfg, routine, at) {
+export function nextPrescription(S: Partial<Profile>, cfg: Target, routine?: Routine | null | undefined, at?: Position): Prescription {
   return judgeNextPrescription(S, cfg, routine, at).prescription
 }
 
-/**
- * @param {SetRow[]} sets
- * @param {Prescription | PrescriptionRecord | null | undefined} p
- * @returns {SetRow[]}
- */
-export function applyPrescription(sets, p) {
+export function applyPrescription(sets: SetRow[], p: Prescription | PrescriptionRecord | null | undefined): SetRow[] {
   if (!p || p.kind === 'off' || p.kind === 'first') return sets
   const out = sets.map(s => {
     if (isPerformed(s) || !isWorkSet(s)) return s
@@ -545,13 +347,9 @@ export function applyPrescription(sets, p) {
   return out
 }
 
-/** @typedef {Judgement & { unit: Unit, judged: WorkoutReading, routineId?: string | null }} PolicyReading */
+type PolicyReading = Judgement & { unit: Unit, judged: WorkoutReading, routineId?: string | null }
 
-/**
- * @param {PolicyReading} verdict
- * @param {{ reps: number, targetReps: number }} extra
- */
-function unlockedCue(verdict, extra) {
+function unlockedCue(verdict: PolicyReading, extra: { reps: number, targetReps: number }) {
   const p = verdict.prescription
   if (p.kind !== 'up') return null
   if ((p.weight ?? 0) > 0) {
@@ -570,64 +368,53 @@ function unlockedCue(verdict, extra) {
   }
 }
 
-/**
- * @typedef {Object} MilestoneContext
- * @property {SetRow} setRow
- * @property {number} workIdx
- * @property {number} plannedCount
- * @property {number} targetReps
- * @property {ReturnType<typeof prescribedOf>} prescribed
- * @property {PolicyReading} verdict
- */
+interface MilestoneContext {
+  setRow: SetRow
+  workIdx: number
+  plannedCount: number
+  targetReps: number
+  prescribed: ReturnType<typeof prescribedOf>
+  verdict: PolicyReading
+}
 
-/**
- * @typedef {Object} SummaryContext
- * @property {Prescription} p
- * @property {Entry} entry
- * @property {Unit} unit
- * @property {number} oldWeight
- * @property {boolean} isLoadless
- * @property {number} plannedCount
- */
+interface SummaryContext {
+  p: Prescription
+  entry: Entry
+  unit: Unit
+  oldWeight: number
+  isLoadless: boolean
+  plannedCount: number
+}
 
-/**
- * @typedef {Object} JudgeContext
- * @property {ProgressionPolicy} policy
- * @property {number} inc
- * @property {Unit} unit
- * @property {Partial<Target>} cfg
- * @property {WorkoutReading[]} readings
- * @property {WorkoutReading} last
- * @property {number} deloadAt
- * @property {number} w
- */
+interface JudgeContext {
+  policy: ProgressionPolicy
+  inc: number
+  unit: Unit
+  cfg: Partial<Target>
+  readings: WorkoutReading[]
+  last: WorkoutReading
+  deloadAt: number
+  w: number
+}
 
-/**
- * @typedef {Object} PolicySpec
- * @property {readonly LoggingMode[]} modes
- * @property {number} [deloadAfter]
- * @property {boolean} [hasRepRange]
- * @property {(ctx: JudgeContext) => Judgement} judge
- * @property {(ctx: MilestoneContext) => ReturnType<typeof evaluateSetMilestone>} milestone
- * @property {(ctx: SummaryContext) => string} summaryText
- */
+interface PolicySpec {
+  modes: readonly LoggingMode[]
+  deloadAfter?: number
+  hasRepRange?: boolean
+  judge: (ctx: JudgeContext) => Judgement
+  milestone: (ctx: MilestoneContext) => ReturnType<typeof evaluateSetMilestone>
+  summaryText: (ctx: SummaryContext) => string
+}
 
-/** @param {MilestoneContext} ctx */
-function repCount({ setRow, targetReps }) {
+function repCount({ setRow, targetReps }: MilestoneContext) {
   return targetReps > 0 ? Number(setRow.r) || 0 : null
 }
 
-/**
- * @param {number} reps
- * @param {number} targetReps
- * @param {string} [label]
- */
-function repHitCue(reps, targetReps, label = t('{0}/{1} reps', reps, targetReps)) {
+function repHitCue(reps: number, targetReps: number, label: string = t('{0}/{1} reps', reps, targetReps)) {
   return { kind: 'hit', label, reps, targetReps }
 }
 
-/** @param {MilestoneContext} ctx */
-function linearMilestone(ctx) {
+function linearMilestone(ctx: MilestoneContext) {
   const reps = repCount(ctx)
   const { workIdx, plannedCount, targetReps, verdict } = ctx
   if (reps === null || reps < targetReps) return null
@@ -638,8 +425,7 @@ function linearMilestone(ctx) {
   return repHitCue(reps, targetReps)
 }
 
-/** @param {MilestoneContext} ctx */
-function timeMilestone({ setRow, workIdx, plannedCount, prescribed, verdict }) {
+function timeMilestone({ setRow, workIdx, plannedCount, prescribed, verdict }: MilestoneContext) {
   const targetSec = prescribedSeconds(prescribed) || 0
   if (targetSec <= 0) return null
   const sec = Number(setRow.sec) || 0
@@ -672,8 +458,7 @@ function timeMilestone({ setRow, workIdx, plannedCount, prescribed, verdict }) {
   }
 }
 
-/** @param {MilestoneContext} ctx */
-function doubleMilestone(ctx) {
+function doubleMilestone(ctx: MilestoneContext) {
   const reps = repCount(ctx)
   if (reps === null) return null
   const { workIdx, plannedCount, targetReps, verdict } = ctx
@@ -696,8 +481,7 @@ function doubleMilestone(ctx) {
   return reps >= targetReps ? repHitCue(reps, targetReps) : null
 }
 
-/** @param {MilestoneContext} ctx */
-function greyskullMilestone(ctx) {
+function greyskullMilestone(ctx: MilestoneContext) {
   const reps = repCount(ctx)
   if (reps === null) return null
   const { workIdx, plannedCount, targetReps, verdict } = ctx
@@ -724,11 +508,7 @@ function greyskullMilestone(ctx) {
   return reps >= targetReps ? repHitCue(reps, targetReps) : null
 }
 
-/**
- * @param {SummaryContext} ctx
- * @returns {string}
- */
-function repUpSummaryText({ p, plannedCount, unit, oldWeight, isLoadless }) {
+function repUpSummaryText({ p, plannedCount, unit, oldWeight, isLoadless }: SummaryContext): string {
   if (!isLoadless) {
     const weight = Number(p.weight)
     const delta = Math.round((weight - oldWeight) * 10) / 10
@@ -738,11 +518,7 @@ function repUpSummaryText({ p, plannedCount, unit, oldWeight, isLoadless }) {
   return t('Aim for {0} reps', p.reps)
 }
 
-/**
- * @param {SummaryContext} ctx
- * @returns {string}
- */
-function repSummaryText(ctx) {
+function repSummaryText(ctx: SummaryContext): string {
   const { p, unit } = ctx
   if (p.kind === 'up') return repUpSummaryText(ctx)
   if (p.kind === 'deload') return t('Deload to {0} {1}', fmtNum(Number(p.weight)), unit)
@@ -750,11 +526,7 @@ function repSummaryText(ctx) {
   return t('Hold at {0} {1} to solidify volume', fmtNum(Number(p.weight)), unit)
 }
 
-/**
- * @param {SummaryContext} ctx
- * @returns {string}
- */
-function doubleSummaryText(ctx) {
+function doubleSummaryText(ctx: SummaryContext): string {
   const { p, unit, isLoadless } = ctx
   if (p.kind === 'deload') return t('Deload to {0} {1}, back to {2} reps', fmtNum(Number(p.weight)), unit, p.reps)
   if (p.kind === 'down') return t('Drop {0} {1}, back to {2} reps', p.by, unit, p.reps)
@@ -762,11 +534,7 @@ function doubleSummaryText(ctx) {
   return isLoadless ? t('Aim for {0} reps', p.reps) : t('Aim for {0} reps at {1} {2}', p.reps, fmtNum(Number(p.weight)), unit)
 }
 
-/**
- * @param {SummaryContext} ctx
- * @returns {string}
- */
-function timeSummaryText({ p, entry }) {
+function timeSummaryText({ p, entry }: SummaryContext): string {
   if (p.kind === 'up') {
     const oldSec = entry.target?.sec || 0
     const deltaSec = Number(p.sec) - oldSec
@@ -777,8 +545,7 @@ function timeSummaryText({ p, entry }) {
   return t('Hold at {0}s to solidify volume', p.sec)
 }
 
-/** @type {{ off: PolicySpec & { judge: () => Judgement }, linear: PolicySpec, greyskull: PolicySpec, double: PolicySpec, time: PolicySpec }} */
-const POLICIES = {
+const POLICIES: { off: PolicySpec & { judge: () => Judgement }, linear: PolicySpec, greyskull: PolicySpec, double: PolicySpec, time: PolicySpec } = {
   off: {
     modes: ['reps', 'time', 'cardio'],
     judge: () => judgement({ policy: 'off', kind: 'off' }),
@@ -816,38 +583,24 @@ const POLICIES = {
   },
 }
 
-const MODES = /** @type {const} */ (['reps', 'time', 'cardio'])
+const MODES = ['reps', 'time', 'cardio'] as const
 
-/** @type {Record<LoggingMode, ProgressionPolicy[]>} */
-export const POLICIES_FOR = /** @type {Record<LoggingMode, ProgressionPolicy[]>} */ (
-  Object.fromEntries(MODES.map(mode => [
+export const POLICIES_FOR: Record<LoggingMode, ProgressionPolicy[]> = Object.fromEntries(MODES.map(mode => [
     mode,
-    /** @type {ProgressionPolicy[]} */ (Object.keys(POLICIES)).filter(name => POLICIES[name].modes.includes(mode))
-  ]))
-)
+    (Object.keys(POLICIES) as ProgressionPolicy[]).filter(name => POLICIES[name].modes.includes(mode))
+  ])) as Record<LoggingMode, ProgressionPolicy[]>
 
-/** @type {Partial<Record<ProgressionPolicy, number>>} */
-export const DELOAD_AFTER = Object.fromEntries(
-  /** @type {Array<[ProgressionPolicy, PolicySpec]>} */ (Object.entries(POLICIES))
+export const DELOAD_AFTER: Partial<Record<ProgressionPolicy, number>> = Object.fromEntries(
+  (Object.entries(POLICIES) as Array<[ProgressionPolicy, PolicySpec]>)
     .filter(([, spec]) => spec.deloadAfter != null)
     .map(([name, spec]) => [name, spec.deloadAfter])
 )
 
-/**
- * @param {ProgressionPolicy} policy
- * @returns {boolean}
- */
-export function policyHasRepRange(policy) {
+export function policyHasRepRange(policy: ProgressionPolicy): boolean {
   return Boolean(POLICIES[policy]?.hasRepRange)
 }
 
-/**
- * @param {Entry} entry
- * @param {number} setIdx
- * @param {{ state?: Profile | null, reading?: PolicyReading | null }} [context]
- * @returns {{ kind: string, label: string, reps?: number, targetReps?: number, sec?: number, targetSec?: number, step?: number, bonusReps?: number, inc?: number, unit?: Unit } | null}
- */
-export function evaluateSetMilestone(entry, setIdx, context = {}) {
+export function evaluateSetMilestone(entry: Entry, setIdx: number, context: { state?: Profile | null, reading?: PolicyReading | null } = {}): { kind: string, label: string, reps?: number, targetReps?: number, sec?: number, targetSec?: number, step?: number, bonusReps?: number, inc?: number, unit?: Unit } | null {
   if (!Array.isArray(entry?.sets)) return null
   const setRow = entry.sets[setIdx]
   if (!isPerformed(setRow) || isWarmupRow(setRow)) return null
@@ -866,15 +619,9 @@ export function evaluateSetMilestone(entry, setIdx, context = {}) {
   return spec.milestone({ setRow, workIdx, plannedCount, targetReps, prescribed, verdict })
 }
 
-/** @typedef {import('./types.ts').ProspectiveReadingLike & { judged: import('./progression-stream.js').WorkoutReading }} ProspectiveReadingLike */
+type ProspectiveReadingLike = ReadingLike & { judged: WorkoutReading }
 
-/**
- * @param {Entry} entry
- * @param {Partial<Profile> | null | undefined} state
- * @param {ProspectiveReadingLike} reading
- * @returns {ProgressionDescriptor}
- */
-function evaluateWorkoutProgression(entry, state, reading) {
+function evaluateWorkoutProgression(entry: Entry, state: Partial<Profile> | null | undefined, reading: ProspectiveReadingLike): ProgressionDescriptor {
   if (!reading) throw new TypeError('evaluateWorkoutProgression requires a Prospective Prescription reading')
 
   const { prescription: p, unit, judged } = reading
@@ -903,18 +650,11 @@ function evaluateWorkoutProgression(entry, state, reading) {
   }
 }
 
-/**
- * @param {Workout | null | undefined} workout
- * @param {Partial<Profile> | null | undefined} state
- * @param {readonly ProspectiveReadingLike[]} items
- * @returns {Array<ProgressionDescriptor & { entryIdx: number }>}
- */
-export function workoutProgressionItems(workout, state, items) {
+export function workoutProgressionItems(workout: Workout | null | undefined, state: Partial<Profile> | null | undefined, items: readonly ProspectiveReadingLike[]): Array<ProgressionDescriptor & { entryIdx: number }> {
   if (!workout?.entries) return []
   if (!items) throw new TypeError('workoutProgressionItems requires a Prospective Prescription reading')
 
-  /** @type {Array<ProgressionDescriptor & { entryIdx: number }>} */
-  const summary = []
+  const summary: Array<ProgressionDescriptor & { entryIdx: number }> = []
   workout.entries.forEach((entry, i) => {
     if (doneWorkSets(entry).length <= 0) return
     summary.push({ ...evaluateWorkoutProgression(entry, state, items[i]), entryIdx: i })

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { strengthExerciseRowsForMuscle } from './strength-exercises.js'
-import { loadOfWorkouts } from './muscle-load.js'
+import { loadOfWorkouts } from './muscle-load.ts'
 import { catalogueOf } from './catalogue.ts'
 import { isoOf } from './dates.ts'
-import { STRENGTH_FLOOR } from './recovery.js'
+import { STRENGTH_FLOOR } from './recovery.ts'
 import { round1 } from './units.ts'
 
 const DAY = 86400000

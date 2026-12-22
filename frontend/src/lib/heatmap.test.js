@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyActivity, heatGrid, heatLevel, heatThresholds } from './heatmap.js'
+import { dailyActivity, heatGrid, heatLevel, heatThresholds } from './heatmap.ts'
 
 const set = (weight, reps) => ({ weight, r: reps, done: true })
 const workout = (date, start, end, sets) => ({ id: date + start, date, start, end, entries: [{ id: 'bench', sets }] })

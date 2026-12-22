@@ -1,6 +1,6 @@
 import { cleanupSg, pairAdjacent, unpairSuperset, supersetGroups } from './supersetFlow.ts'
 import { detachRoutine } from './schedule.ts'
-import { defaultConfig, cleanNote } from './target-config.js'
+import { defaultConfig, cleanNote } from './target-config.ts'
 import { uid } from './format.ts'
 import { DEFAULT_GLYPH } from './glyphs.ts'
 import { t } from './i18n.ts'

@@ -1,5 +1,5 @@
 import { isExerciseDone, liveActive } from './session-progress.ts'
-import { ownRest } from './target-config.js'
+import { ownRest } from './target-config.ts'
 import { plannedMode, isWorkSet, doneWorkSets } from './set-row.ts'
 import { setProgressHighWater, supersetFlowStep } from './supersetFlow.ts'
 import { stepOf } from './session-view.js'

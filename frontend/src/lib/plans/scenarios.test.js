@@ -8,7 +8,7 @@ import { round1 } from '../units.ts'
 import { DAY_MS } from '../dates.ts'
 import { loadRecords } from '../training-log.ts'
 import { deleteWorkout } from '../profile/workouts.ts'
-import { DELOAD_AFTER } from '../progression.js'
+import { DELOAD_AFTER } from '../progression.ts'
 
 const BODYWEIGHT = 75
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { nextPrescription, policyFor, policyHasRepRange, applyPrescription, workoutProgressionItems, evaluateSetMilestone } from './progression.js'
+import { nextPrescription, policyFor, policyHasRepRange, applyPrescription, workoutProgressionItems, evaluateSetMilestone } from './progression.ts'
 import { readProspectivePrescription } from './prospective-prescription.js'
-import { MIN_TIME_SEC } from './progression-stream.js'
+import { MIN_TIME_SEC } from './progression-stream.ts'
 import { EXDB } from './exercises.ts'
 
 const LIFT = EXDB.find(e => e.bodyPart !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bodyPart)).id

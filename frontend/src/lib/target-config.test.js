@@ -9,7 +9,7 @@ import {
   freestyleConfig,
   seedForReplacement,
   buildSets,
-} from './target-config.js'
+} from './target-config.ts'
 import { isBodyweight } from './set-row.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'

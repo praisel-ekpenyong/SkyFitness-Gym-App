@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { nextPrescription } from './progression.js'
-import { readWorkout, MIN_TIME_SEC } from './progression-stream.js'
+import { nextPrescription } from './progression.ts'
+import { readWorkout, MIN_TIME_SEC } from './progression-stream.ts'
 import { tonnage } from './training-log.ts'
-import { fatigueOf } from './recovery.js'
+import { fatigueOf } from './recovery.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'
 

@@ -6,17 +6,10 @@ import { sortWorkouts } from './workouts.ts'
 import { renameClashingCustomIds } from './custom-ids.ts'
 import { toInMemoryProfile } from './keys.ts'
 import { NewerProfileError, SCHEMA_VERSION, schemaVersionOf, upgrade } from './upgrades.ts'
+import type { Profile } from '../types.ts'
 
-/** @typedef {import('../types.ts').Profile} Profile */
-
-/**
- * @param {Record<string, unknown>} stored
- * @param {Record<string, unknown>} defaults
- * @returns {Record<string, unknown>}
- */
-function fillDefaults(stored, defaults) {
-  /** @type {Record<string, unknown>} */
-  let out = stored
+function fillDefaults(stored: Record<string, unknown>, defaults: Record<string, unknown>): Record<string, unknown> {
+  let out: Record<string, unknown> = stored
   for (const [key, def] of Object.entries(defaults)) {
     const value = stored[key]
     let next = value
@@ -29,30 +22,16 @@ function fillDefaults(stored, defaults) {
   return out
 }
 
-/**
- * @param {unknown} row
- * @param {string} key
- * @returns {boolean}
- */
-function hasKey(row, key) {
+function hasKey(row: unknown, key: string): boolean {
   return !!(isRecord(row) && typeof row[key] === 'string' && row[key])
 }
 
-/**
- * @param {unknown} rows
- * @param {string} key
- * @returns {unknown}
- */
-function stampRows(rows, key) {
+function stampRows(rows: unknown, key: string): unknown {
   if (!Array.isArray(rows) || rows.every(row => hasKey(row, key))) return rows
   return rows.map(row => (hasKey(row, key) || !isRecord(row)) ? row : { ...row, [key]: uid() })
 }
 
-/**
- * @param {Record<string, unknown>} S
- * @returns {Record<string, unknown>}
- */
-function stampProfileRows(S) {
+function stampProfileRows(S: Record<string, unknown>): Record<string, unknown> {
   const active = isRecord(S.active) ? S.active : null
   const entries = active?.entries
   if (Array.isArray(entries)) {
@@ -72,25 +51,16 @@ function stampProfileRows(S) {
   return S
 }
 
-/**
- * @overload
- * @param {Record<string, unknown>} raw
- * @returns {Profile}
- */
-/**
- * @param {unknown} raw
- * @returns {unknown}
- */
-export function admit(raw) {
+export function admit(raw: Record<string, unknown>): Profile
+export function admit(raw: unknown): unknown {
   if (!isRecord(raw)) throw new Error('admit expects a Profile record')
   const from = schemaVersionOf(raw)
   if (from > SCHEMA_VERSION) throw new NewerProfileError(raw.schemaVersion)
   const upgraded = upgrade(raw, from)
   const filled = fillDefaults(upgraded, DEF)
   const renamed = renameClashingCustomIds(filled)
-  const inMemory = /** @type {Record<string, unknown>} */ (toInMemoryProfile(renamed))
-  /** @type {Record<string, unknown>} */
-  const S = { ...inMemory, schemaVersion: SCHEMA_VERSION }
+  const inMemory = toInMemoryProfile(renamed) as Record<string, unknown>
+  const S: Record<string, unknown> = { ...inMemory, schemaVersion: SCHEMA_VERSION }
   S.unit = sanitizeUnit(S.unit)
   if (Array.isArray(S.workouts)) S.workouts = sortWorkouts(S.workouts)
   if (isRecord(S.active)) S.active = structuredClone(S.active)

@@ -89,6 +89,6 @@ weight) convert exactly (round1); `inc` converts, then rounds to the nearest mul
 plate step (1.25 kg, 2.5 lb), never below one step. 2.5 kg is 5 lb, 1.25 kg is 2.5 lb, 5 kg is 10 lb, 10 kg is
 22.5 lb; 5 lb is 2.5 kg and 10 lb is 5 kg. A time-mode `inc` (seconds) never converts. One function,
 `convertIncrement` in `lib/units.ts`, does it for the switch, plan import and reads of a frozen Target (all through
-`targetIn`). The default Increment (no `inc`, `defaultIncrement` in `lib/progression.js`) was already a plate step per
+`targetIn`). The default Increment (no `inc`, `defaultIncrement` in `lib/progression.ts`) was already a plate step per
 unit (2.5 or 5 kg, 5 or 10 lb) and is not converted. Consequence: an lb to kg to lb trip can change an odd Increment
 (7.5 lb is 3.75 kg is 7.5 lb, but 3 lb is 1.25 kg is 2.5 lb).

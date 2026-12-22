@@ -1,6 +1,6 @@
 
 import { catalogueOfProfile } from './catalogue.ts'
-import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './target-config.js'
+import { cleanNote, cleanTarget, ownRest, pickTargetFields } from './target-config.ts'
 import { plannedMode } from './set-row.ts'
 import { uid, exCount, exLine } from './format.ts'
 import { todayISO, DAYN } from './dates.ts'

@@ -25,7 +25,7 @@
     "src/lib/profile/index.js": [
       "RESTORE_TOP_KEYS"
     ],
-    "src/lib/progression.js": [
+    "src/lib/progression.ts": [
       "DELOAD_AFTER"
     ]
   },
@@ -44,7 +44,7 @@
       "parseCSV",
       "parseWhen"
     ],
-    "src/lib/muscles.js": [
+    "src/lib/muscles.ts": [
       "SHOULDERS"
     ],
     "src/lib/name-fit.ts": [
@@ -62,10 +62,10 @@
     "src/lib/profile/upgrades.ts": [
       "UPGRADES"
     ],
-    "src/lib/recap.js": [
+    "src/lib/recap.ts": [
       "prevMonthKey"
     ],
-    "src/lib/recovery.js": [
+    "src/lib/recovery.ts": [
       "BODYWEIGHT_REF_LOAD",
       "CARDIO_TONNAGE_PER_MIN"
     ],

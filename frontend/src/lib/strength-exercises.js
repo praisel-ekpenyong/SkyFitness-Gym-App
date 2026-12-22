@@ -1,12 +1,12 @@
 import { best1RM, latestWorkSetAt } from './training-log.ts'
-import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.js'
-import { muscleWeightsOf } from './muscles.js'
+import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.ts'
+import { muscleWeightsOf } from './muscles.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { round1 } from './units.ts'
 
 /** @typedef {import('./types.ts').Profile} Profile */
 /** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./muscles.js').MuscleSource} MuscleSource */
+/** @typedef {import('./muscles.ts').MuscleSource} MuscleSource */
 /** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
 
 /** @param {number} ageMs */

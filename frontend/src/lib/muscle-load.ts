@@ -10,54 +10,35 @@ import {
   musclesOf,
   primaryMuscleOf,
   secondaryMusclesOf,
-} from './muscles.js'
+} from './muscles.ts'
+import type { Entry, MuscleSnapshot, Target, CustomExercise, Workout, ActiveWorkout, Routine, SetRow } from './types.ts'
+import type { Catalogue } from './catalogue.ts'
 
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').Routine} Routine */
-/** @typedef {import('./types.ts').SetRow} SetRow */
-/** @typedef {CustomExercise | Entry | MuscleSnapshot | Target} MuscleSource */
-/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
+export type MuscleSource = CustomExercise | Entry | MuscleSnapshot | Target
 
-/** @param {Array<{ id?: string, ex?: MuscleSource, sets?: number }>} items @param {Catalogue} catalogue @returns {Record<string, number>} */
-function loadOf(items, catalogue) {
-  /** @type {Record<string, number>} */
-  const load = {}
+function loadOf(items: Array<{ id?: string, ex?: MuscleSource, sets?: number }>, catalogue: Catalogue): Record<string, number> {
+  const load: Record<string, number> = {}
   items.forEach(item => {
     const { sets } = item || {}
     if (!sets) return
-    const m = muscleWeightsOf(item.ex || /** @type {MuscleSource} */ (item), catalogue)
+    const m = muscleWeightsOf(item.ex || (item as MuscleSource), catalogue)
     for (const slug in m) load[slug] = (load[slug] || 0) + m[slug] * sets
   })
   return load
 }
 
-/**
- * @param {Workout[] | null | undefined} workouts
- * @param {Catalogue} catalogue
- * @param {(set: SetRow) => boolean} [pick]
- * @returns {Record<string, number>}
- */
-export const loadOfWorkouts = (workouts, catalogue, pick) =>
+export const loadOfWorkouts = (workouts: Workout[] | null | undefined, catalogue: Catalogue, pick?: (set: SetRow) => boolean): Record<string, number> =>
   loadOf((workouts || []).flatMap(w =>
     (w.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).filter(s => !pick || pick(s)).length }))), catalogue)
 
-/** @param {Routine | null | undefined} routine @param {Catalogue} catalogue @returns {Record<string, number>} */
-export const loadOfRoutine = (routine, catalogue) =>
+export const loadOfRoutine = (routine: Routine | null | undefined, catalogue: Catalogue): Record<string, number> =>
   loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: c, sets: c.sets || 1 })), catalogue)
 
-/** @param {ActiveWorkout | null | undefined} active @param {Catalogue} catalogue @returns {Record<string, number>} */
-export const loadOfActive = (active, catalogue) =>
+export const loadOfActive = (active: ActiveWorkout | null | undefined, catalogue: Catalogue): Record<string, number> =>
   loadOf((active?.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).length })), catalogue)
 
-/** @param {Workout[] | null | undefined} workouts @param {Catalogue} catalogue @returns {Record<string, number>} */
-export function lastTrainedByMuscle(workouts, catalogue) {
-  /** @type {Record<string, number>} */
-  const latest = {}
+export function lastTrainedByMuscle(workouts: Workout[] | null | undefined, catalogue: Catalogue): Record<string, number> {
+  const latest: Record<string, number> = {}
   for (const workout of workouts || []) {
     const timestamp = workoutTimestamp(workout)
     if (!Number.isFinite(timestamp)) continue
@@ -71,15 +52,9 @@ export function lastTrainedByMuscle(workouts, catalogue) {
   return latest
 }
 
-/**
- * @param {Record<string, number>} load
- * @param {Array<{ at: number, level: number, exclusive?: boolean }>} [thresholds]
- * @returns {Record<string, number>}
- */
-export function levelsOf(load, thresholds) {
+export function levelsOf(load: Record<string, number>, thresholds?: Array<{ at: number, level: number, exclusive?: boolean }>): Record<string, number> {
   if (thresholds) {
-    /** @type {Record<string, number>} */
-    const lv = {}
+    const lv: Record<string, number> = {}
     MUSCLES.forEach(m => {
       const value = Number(load[m] || 0)
       let level = 0
@@ -93,8 +68,7 @@ export function levelsOf(load, thresholds) {
   }
 
   const max = Math.max(0, ...MUSCLES.map(m => load[m] || 0))
-  /** @type {Record<string, number>} */
-  const lv = {}
+  const lv: Record<string, number> = {}
   MUSCLES.forEach(m => {
     const v = load[m] || 0
     lv[m] = !v ? 0 : max <= 0 ? 0 : Math.max(1, Math.min(4, Math.ceil(v / max * 4)))
@@ -102,17 +76,15 @@ export function levelsOf(load, thresholds) {
   return lv
 }
 
-/** @param {Record<string, number>} load @returns {{ worked: string[], missed: string[] }} */
-export function rankOf(load) {
+export function rankOf(load: Record<string, number>): { worked: string[], missed: string[] } {
   const worked = MUSCLES.filter(m => (load[m] || 0) > 0).toSorted((a, b) => load[b] - load[a])
   const missed = MUSCLES.filter(m => !(load[m] > 0))
   return { worked, missed }
 }
 
-/** @param {MuscleSource} ex @returns {boolean} */
-function hasOwnMuscleMeta(ex) {
+function hasOwnMuscleMeta(ex: MuscleSource): boolean {
   if (['muscleGroups', 'muscles', 'targetMuscles'].some(key => Object.prototype.hasOwnProperty.call(ex, key))) return true
-  const c = /** @type {CustomExercise} */ (ex)
+  const c = ex as CustomExercise
   if (c.tg != null && c.tg !== '') return true
   if (c.mg != null && c.mg !== '') return true
   if (Array.isArray(c.sm) ? c.sm.some(v => v != null && v !== '') : c.sm != null && c.sm !== '') return true
@@ -120,18 +92,9 @@ function hasOwnMuscleMeta(ex) {
     && !Array.isArray(ex.muscleWeights) && Object.keys(ex.muscleWeights).length > 0
 }
 
-/**
- * @typedef {{ slug: string, primarySets: number, secondarySets: number, compoundSets: number, exercises: string[] }} MuscleDistAcc
- */
+interface MuscleDistAcc { slug: string, primarySets: number, secondarySets: number, compoundSets: number, exercises: string[] }
 
-/**
- * @param {Record<string, MuscleDistAcc>} map
- * @param {string} slug
- * @param {number} count
- * @param {string} exName
- * @param {boolean} [isSecondary=false]
- */
-function addMuscleSets(map, slug, count, exName, isSecondary = false) {
+function addMuscleSets(map: Record<string, MuscleDistAcc>, slug: string, count: number, exName: string, isSecondary: boolean = false) {
   const canonical = canonicalMuscle(slug)
   if (!canonical || canonical === 'cardio') return
   if (!map[canonical]) {
@@ -147,13 +110,7 @@ function addMuscleSets(map, slug, count, exName, isSecondary = false) {
   if (exName && !acc.exercises.includes(exName)) acc.exercises.push(exName)
 }
 
-/**
- * @param {Record<string, MuscleDistAcc>} map
- * @param {Entry} entry
- * @param {number} count
- * @param {Catalogue} catalogue
- */
-function accumulateEntryMuscles(map, entry, count, catalogue) {
+function accumulateEntryMuscles(map: Record<string, MuscleDistAcc>, entry: Entry, count: number, catalogue: Catalogue) {
   const exName = catalogue.name(entry)
   const source = hasOwnMuscleMeta(entry) ? entry : exerciseFor(entry, catalogue)
   const primary = primaryMuscleOf(source)
@@ -172,16 +129,10 @@ function accumulateEntryMuscles(map, entry, count, catalogue) {
   }
 }
 
-/**
- * @param {Workout | ActiveWorkout | null | undefined} workout
- * @param {Catalogue} catalogue
- * @returns {Array<{ slug: string, name: string, effectiveSets: number, primarySets: number, secondarySets: number, assistSets: number, compoundSets: number, exercises: string[] }>}
- */
-export function sessionMuscleDistribution(workout, catalogue) {
+export function sessionMuscleDistribution(workout: Workout | ActiveWorkout | null | undefined, catalogue: Catalogue): Array<{ slug: string, name: string, effectiveSets: number, primarySets: number, secondarySets: number, assistSets: number, compoundSets: number, exercises: string[] }> {
   if (!workout || !Array.isArray(workout.entries)) return []
 
-  /** @type {Record<string, MuscleDistAcc>} */
-  const map = {}
+  const map: Record<string, MuscleDistAcc> = {}
 
   for (const entry of workout.entries) {
     if (!entry || typeof entry !== 'object') continue

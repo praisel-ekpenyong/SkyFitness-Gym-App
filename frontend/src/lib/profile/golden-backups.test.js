@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { backupJson, prepareBackup, SCHEMA_VERSION } from './index.js'
-import { admit } from './admit.js'
+import { admit } from './admit.ts'
 
 const NOW = new Date(2026, 11, 22, 12).getTime()
 const FIXTURES = join(import.meta.dirname, 'fixtures')

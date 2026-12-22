@@ -64,7 +64,7 @@
       "count": 1
     }
   },
-  "src/lib/progression.js": {
+  "src/lib/progression.ts": {
     "no-restricted-syntax": {
       "count": 1
     }

@@ -1,51 +1,35 @@
 import { RESTORE_TOP_KEYS } from './restore-keys.ts'
 import { isNewerProfile } from './upgrades.ts'
 import { isRecord } from './plain.ts'
-import { normalizeState } from './normalize.js'
+import { normalizeState } from './normalize.ts'
 import { toStoredProfile } from './keys.ts'
+import type { Profile } from '../types.ts'
 
-/** @typedef {import('../types.ts').Profile} Profile */
+type DroppedByCollection = {
+  workouts?: number
+  entries?: number
+  routines?: number
+  routineExercises?: number
+  bodyweight?: number
+  customEx?: number
+  favorites?: number
+  week?: number
+  dayPlan?: number
+}
 
-/**
- * @typedef {Object} DroppedByCollection
- * @property {number} [workouts]
- * @property {number} [entries]
- * @property {number} [routines]
- * @property {number} [routineExercises]
- * @property {number} [bodyweight]
- * @property {number} [customEx]
- * @property {number} [favorites]
- * @property {number} [week]
- * @property {number} [dayPlan]
- */
+export interface PreparedBackup {
+  profile: Profile
+  skipped: number
+  droppedByCollection: DroppedByCollection
+}
 
-/**
- * @typedef {Object} PreparedBackup
- * @property {Profile} profile
- * @property {number} skipped
- * @property {DroppedByCollection} droppedByCollection
- */
+const countRows = (rows: unknown): number => (Array.isArray(rows) ? rows.length : 0)
 
-/**
- * @param {unknown} rows
- * @returns {number}
- */
-const countRows = rows => (Array.isArray(rows) ? rows.length : 0)
-
-/**
- * @param {unknown} S
- * @returns {Record<string, number>}
- */
-function rowCounts(S) {
-  const profile = /** @type {Record<string, unknown>} */ (isRecord(S) ? S : {})
+function rowCounts(S: unknown): Record<string, number> {
+  const profile = (isRecord(S) ? S : {}) as Record<string, unknown>
   const workouts = Array.isArray(profile.workouts) ? profile.workouts : []
   const routines = Array.isArray(profile.routines) ? profile.routines : []
-  /**
-   * @param {unknown} rows
-   * @param {string} key
-   * @returns {number}
-   */
-  const nestedCount = (rows, key) => (Array.isArray(rows) ? rows : []).reduce((total, row) => {
+  const nestedCount = (rows: unknown, key: string): number => (Array.isArray(rows) ? rows : []).reduce((total, row) => {
     if (!isRecord(row)) return total
     const children = row[key]
     return total + (Array.isArray(children) ? children.length : 0)
@@ -63,25 +47,15 @@ function rowCounts(S) {
   }
 }
 
-/**
- * @param {Record<string, unknown>} raw
- * @returns {Record<string, unknown>}
- */
-function restoreProjection(raw) {
-  /** @type {Record<string, unknown>} */
-  const projected = {}
+function restoreProjection(raw: Record<string, unknown>): Record<string, unknown> {
+  const projected: Record<string, unknown> = {}
   for (const key of RESTORE_TOP_KEYS) {
     if (raw[key] !== undefined) projected[key] = raw[key]
   }
   return projected
 }
 
-/**
- * @param {unknown} raw
- * @param {number} now
- * @returns {PreparedBackup}
- */
-export function prepareBackup(raw, now) {
+export function prepareBackup(raw: unknown, now: number): PreparedBackup {
   if (isNewerProfile(raw)) throw new Error('this backup is from a newer version of Sky. Update Sky, then import it again')
   if (!isRecord(raw) || !Array.isArray(raw.workouts) || !Array.isArray(raw.routines)) {
     throw new Error('not a Sky backup')
@@ -90,22 +64,17 @@ export function prepareBackup(raw, now) {
   const before = rowCounts(projected)
   const profile = normalizeState(projected, now)
   const after = rowCounts(profile)
-  /** @type {DroppedByCollection} */
-  const droppedByCollection = {}
+  const droppedByCollection: DroppedByCollection = {}
   let skipped = 0
   for (const [collection, count] of Object.entries(before)) {
     const dropped = count - after[collection]
     if (dropped <= 0) continue
-    /** @type {Record<string, number>} */ (droppedByCollection)[collection] = dropped
+    (droppedByCollection as Record<string, number>)[collection] = dropped
     skipped += dropped
   }
   return { profile, skipped, droppedByCollection }
 }
 
-/**
- * @param {Profile} profile
- * @returns {string}
- */
-export function backupJson(profile) {
+export function backupJson(profile: Profile): string {
   return JSON.stringify(toStoredProfile(profile), null, 2)
 }

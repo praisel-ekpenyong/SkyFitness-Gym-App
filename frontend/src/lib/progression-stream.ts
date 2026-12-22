@@ -1,0 +1,361 @@
+import { catalogueOfProfile } from './catalogue.ts'
+import {
+  plannedMode, isBodyweight, isPerformed, workSets, doneWorkSets, hasWorkSet,
+} from './set-row.ts'
+import { resolveSetWeight, targetIn, entryUnit, normalizeWeight, setIn, profileUnit } from './units.ts'
+import { compareWorkouts } from './dates.ts'
+import { t } from './i18n.ts'
+import type { Profile, Workout, ActiveWorkout, Entry, SetRow, Target, Unit, LoggingMode, Prescription, PrescriptionRecord } from './types.ts'
+import type { Catalogue } from './catalogue.ts'
+
+export const MIN_TIME_SEC = 5
+
+export interface WorkoutReading {
+  mode: LoggingMode
+  top: number
+  allPlannedLogged: boolean
+  weight: number | null
+  weakest: number
+  hit: boolean
+  held?: number[]
+  best?: number
+  reps?: number[]
+  firstPerformed?: boolean
+  count?: number
+  amrap?: number
+  date?: string
+  target?: Partial<Target> | null
+  prescriptionRecord?: PrescriptionRecord | Prescription | null
+}
+
+interface Slot { targets: Array<Partial<Target>>, index: number }
+
+export interface Position {
+  entries: Array<Entry | Partial<Target>>
+  index: number
+  replacement?: Partial<Target> | null
+}
+
+export interface StreamWorkout {
+  date: string
+  sets: SetRow[]
+  target: Partial<Target> | null
+  prescriptionRecord: PrescriptionRecord | Prescription | null
+  reading: WorkoutReading
+}
+
+interface Stream { workouts: StreamWorkout[], latest: StreamWorkout | null }
+
+type PreviousWorkout = StreamWorkout & { workout: Workout, routineId: string | null, otherRoutineName: string | null, inStream: boolean }
+
+interface PreviousCandidate { workout: Workout, stream: StreamWorkout, inStream: boolean }
+
+interface PreviousContext { S: Partial<Profile>, target: Partial<Target>, routineId: string | null, slot: Slot, unit: Unit, catalogue: Catalogue }
+
+interface Prescribed { prescriptionRecord?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }
+
+export const positive = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
+
+export const prescribedOf = (entry: Partial<Entry>): Prescribed => ({ prescriptionRecord: entry.plan ?? null, target: entry.target })
+
+export function prescribedSeconds(prescribed: Prescribed): number | null {
+  return positive(prescribed.prescriptionRecord?.sec) ?? positive(prescribed.target?.sec)
+}
+
+export function prescribedReps(prescribed: Prescribed, cfg: Partial<Target>): number {
+  return positive(prescribed.prescriptionRecord?.reps) ?? positive(prescribed.top) ?? positive(prescribed.target?.reps) ?? positive(cfg.reps) ?? 0
+}
+
+export function plannedSetCount(prescribed: Prescribed, target: Partial<Target>, fallbackCount: number): number {
+  return positive(prescribed.prescriptionRecord?.sets) ?? positive(target.sets) ?? fallbackCount
+}
+
+export function workoutSeconds(reading: WorkoutReading, cfg: Partial<Target>): number {
+  return prescribedSeconds(reading) ?? positive(cfg.sec) ?? MIN_TIME_SEC
+}
+
+export function weakestPerformed(reading: WorkoutReading): number {
+  const held = (reading.held || []).filter(v => v > 0)
+  return held.length ? Math.min(...held) : 0
+}
+
+function timeReading(mode: LoggingMode, target: Partial<Target>, plannedSets: SetRow[], performedWeight: number | null, allPlannedLogged: boolean): WorkoutReading {
+  const top = target.sec || 0
+  const held = plannedSets.map(s => (isPerformed(s) ? (s.sec || 0) : 0))
+  return {
+    mode, top, held, allPlannedLogged,
+    weight: performedWeight || 0,
+    best: Math.max(0, ...held),
+    weakest: held.length ? Math.min(...held) : 0,
+    hit: top > 0 && allPlannedLogged && held.length > 0 && held.every(h => h >= top)
+  }
+}
+
+function repsReading(mode: LoggingMode, target: Partial<Target>, plannedSets: SetRow[], performedWeight: number | null, allPlannedLogged: boolean): WorkoutReading {
+  const top = target.reps || 0
+  const reps = plannedSets.map(s => (isPerformed(s) ? (s.r || 0) : 0))
+  return {
+    mode, top, reps, allPlannedLogged,
+    firstPerformed: isPerformed(plannedSets[0]),
+    weight: performedWeight,
+    count: plannedSets.length,
+    weakest: reps.length ? Math.min(...reps) : 0,
+    amrap: reps.length ? reps[reps.length - 1] : 0,
+    hit: top > 0 && allPlannedLogged && reps.length > 0 && reps.every(r => r >= top)
+  }
+}
+
+export function readWorkout(entry: Entry, fallback: Partial<Target> | null | undefined, workout: Workout | ActiveWorkout | null, targetUnit: Unit, catalogue: Catalogue): WorkoutReading {
+  const target = entry.target || fallback || {}
+  const mode = plannedMode({ ...target, id: entry.id }, catalogue)
+  const sets = workSets(entry)
+  const planned = plannedSetCount(prescribedOf(entry), target, sets.length)
+  const plannedSets = sets.slice(0, planned)
+  const allPlannedLogged = sets.length >= planned
+  const performed = plannedSets.filter(isPerformed)
+  const performedWeight = performed.length
+    ? Math.max(0, ...performed.map(s => resolveSetWeight(s, entry, workout, targetUnit)))
+    : null
+  return mode === 'time'
+    ? timeReading(mode, target, plannedSets, performedWeight, allPlannedLogged)
+    : repsReading(mode, target, plannedSets, performedWeight, allPlannedLogged)
+}
+
+function prescriptionRecordIn(record: PrescriptionRecord | Prescription | null | undefined, from: Unit, to: Unit): PrescriptionRecord | Prescription | null | undefined {
+  if (typeof record?.weight !== 'number') return record
+  return { ...record, weight: normalizeWeight(record.weight, from, to) }
+}
+
+function inStream(reading: Pick<WorkoutReading, 'mode' | 'target'>, cfg: Partial<Target>, mode: LoggingMode, catalogue: Catalogue): boolean {
+  if (reading.mode !== mode) return false
+  const target = reading.target || {}
+  const bodyweight = mode === 'reps' && isBodyweight(cfg, catalogue) && (cfg.weight === 0 || cfg.weight == null)
+  if (!bodyweight) {
+    const wantTop = positive(mode === 'time' ? cfg.sec : cfg.reps)
+    const haveTop = positive(mode === 'time' ? target.sec : target.reps)
+    if (wantTop != null && haveTop != null && haveTop !== wantTop) return false
+  }
+  const wantSets = positive(cfg.sets)
+  const haveSets = positive(target.sets)
+  if (wantSets != null && haveSets != null && haveSets !== wantSets) return false
+  return true
+}
+
+export function targetInStream(cfg: Partial<Target>, target: Partial<Target> | null | undefined, catalogue: Catalogue): boolean {
+  if (!target) return false
+  const mode = plannedMode(cfg, catalogue)
+  return inStream({ mode: plannedMode({ ...target, id: target.id ?? cfg.id }, catalogue), target }, cfg, mode, catalogue)
+}
+
+const targetOfEntry = (entry: Entry | Partial<Target>): Partial<Target> => {
+  const base = 'target' in entry ? (entry.target || {}) : entry
+  return { ...base, id: entry.id }
+}
+
+const slotTargets = (entries: Array<Entry | Partial<Target>>): Array<Partial<Target>> => entries.map(targetOfEntry)
+
+const targetAt = (at: Position): Partial<Target> => targetOfEntry(at.entries[at.index])
+
+function slotOfPosition(at: Position | null | undefined, fallback: Partial<Target>): Slot {
+  if (!at) return { targets: [fallback], index: 0 }
+  const entries = Array.isArray(at.entries) ? at.entries : []
+  const index = Number.isInteger(at.index) ? at.index : 0
+  const targets = slotTargets(entries)
+  if (at.replacement) targets[index] = at.replacement
+  return { targets, index }
+}
+
+function pickForSlot(logged: Array<{ entry: Entry, weight: number }>, wanted: number[], mine: number): Entry | undefined {
+  const taken = new Set()
+  const matched = wanted.map(weight => {
+    const hit = logged.find(c => !taken.has(c) && c.weight === weight)
+    taken.add(hit)
+    return hit
+  })
+  const own = matched[mine]
+  if (own) return own.entry
+  const spare = logged.filter(c => !wanted.includes(c.weight))
+  const waiting = matched.slice(0, mine).filter(hit => !hit).length
+  return spare[waiting]?.entry
+}
+
+function candidateOf(entry: Entry, workout: Workout, cfg: Partial<Target>, unit: Unit, catalogue: Catalogue): { entry: Entry, weight: number, matches: boolean } {
+  const target = targetIn(entry.target || null, entryUnit(entry, workout, unit), unit)
+  const reading = { mode: plannedMode({ ...(entry.target || cfg), id: entry.id }, catalogue), target }
+  return { entry, weight: target?.weight ?? 0, matches: inStream(reading, cfg, plannedMode(cfg, catalogue), catalogue) }
+}
+
+const entriesOf = (workout: Workout, exId: string | undefined): Entry[] => (workout.entries || []).filter(e => e.id === exId)
+
+const slotsOf = (exId: string | undefined, { targets, index }: Slot): number[] => targets.flatMap((target, i) => (i === index || target.id === exId ? [i] : []))
+
+const pickAmong = (logged: Array<{ entry: Entry, weight: number }>, { targets, index }: Slot, rivals: number[]): Entry | undefined =>
+  pickForSlot(logged, rivals.map(i => targets[i].weight ?? 0), rivals.indexOf(index))
+
+function readStream(workout: Workout, cfg: Partial<Target>, slot: Slot, unit: Unit, catalogue: Catalogue): Entry | undefined {
+  const logged = entriesOf(workout, cfg.id).map(e => candidateOf(e, workout, cfg, unit, catalogue)).filter(c => c.matches)
+  const at = slot ?? { targets: [cfg], index: 0 }
+  const mode = plannedMode(cfg, catalogue)
+  const peers = slotsOf(cfg.id, at).filter(i => {
+    const target = at.targets[i]
+    return i === at.index || inStream({ mode: plannedMode(target, catalogue), target }, cfg, mode, catalogue)
+  })
+  return pickAmong(logged, at, peers)
+}
+
+function unclaimedEntry(workout: Workout, exId: string | undefined, slot: Slot, unit: Unit, catalogue: Catalogue): Entry | undefined {
+  const entries = entriesOf(workout, exId)
+  const inSlot = (entry: Entry, i: number) => candidateOf(entry, workout, slot.targets[i], unit, catalogue).matches
+  const slots = slotsOf(exId, slot)
+  const others = slots.filter(i => i !== slot.index)
+  const spare = entries.filter(e => !others.some(i => inSlot(e, i))).map(e => candidateOf(e, workout, slot.targets[slot.index], unit, catalogue))
+  const rivals = slots.filter(i => i === slot.index || !entries.some(e => inSlot(e, i)))
+  return pickAmong(spare, slot, rivals)
+}
+
+function readingOf(entry: Entry, workout: Workout, fallback: Partial<Target>, unit: Unit, catalogue: Catalogue): WorkoutReading {
+  const from = entryUnit(entry, workout, unit)
+  return {
+    date: workout.date,
+    ...readWorkout(entry, fallback, workout, unit, catalogue),
+    target: targetIn(entry.target || null, from, unit),
+    prescriptionRecord: prescriptionRecordIn(entry.plan ?? null, from, unit),
+  }
+}
+
+function streamWorkoutOf(workout: Workout, entry: Entry, reading: WorkoutReading, unit: Unit): StreamWorkout {
+  const from = entryUnit(entry, workout, unit)
+  return streamWorkout(workout.date, doneWorkSets(entry), reading, from, unit)
+}
+
+function streamWorkout(date: string, sets: SetRow[], reading: WorkoutReading, from: Unit, unit: Unit): StreamWorkout {
+  return {
+    date,
+    sets: sets.map(set => setIn(set, from, unit)),
+    target: reading.target ?? null,
+    prescriptionRecord: reading.prescriptionRecord ?? null,
+    reading,
+  }
+}
+
+function prefillEntriesFor(S: Partial<Profile>, cfg: Partial<Target>, routineId: string | null | undefined, slot: Slot, unit: Unit, catalogue: Catalogue): (workout: Workout) => Entry[] {
+  const only = (entry: Entry | undefined) => (entry ? [entry] : [])
+  const streamEntry = (workout: Workout) => readStream(workout, cfg, slot, unit, catalogue)
+
+  if (slotsOf(cfg.id, slot).length === 1) {
+    return workout => {
+      const entry = streamEntry(workout)
+      return entry && hasWorkSet(entry) ? [entry] : entriesOf(workout, cfg.id)
+    }
+  }
+  const trained = (S.workouts || []).some(w => (!routineId || w.routineId === routineId)
+    && (w.entries || []).some(e => e.id === cfg.id && hasWorkSet(e) && candidateOf(e, w, cfg, unit, catalogue).matches))
+  return trained
+    ? workout => only(streamEntry(workout))
+    : workout => only(unclaimedEntry(workout, cfg.id, slot, unit, catalogue))
+}
+
+function workoutFromEntries(workout: Workout, entries: Entry[], fallback: Partial<Target>, unit: Unit, catalogue: Catalogue): StreamWorkout | null {
+  let first: Entry | null = null
+  let sets: SetRow[] = []
+  for (const entry of entries) {
+    const performed = doneWorkSets(entry)
+    if (!performed.length) continue
+    if (!first) first = entry
+    sets = sets.concat(performed)
+  }
+  if (!first) return null
+  const reading = readingOf(first, workout, fallback, unit, catalogue)
+  const from = entryUnit(first, workout, unit)
+  return streamWorkout(workout.date, sets, reading, from, unit)
+}
+
+export function streamOf(S: Partial<Profile>, { target, at }: { target: Partial<Target>, routineId?: string | null, at?: Position | null }): Stream {
+  const unit = profileUnit(S)
+  const catalogue = catalogueOfProfile(S)
+  const slot = slotOfPosition(at, target)
+  const paired: Array<{ workout: Workout, index: number, stream: StreamWorkout }> = []
+  ;(S.workouts || []).forEach((workout, index) => {
+    const entry = readStream(workout, target, slot, unit, catalogue)
+    if (!entry || !workSets(entry).length) return
+    const reading = readingOf(entry, workout, target, unit, catalogue)
+    paired.push({ workout, index, stream: streamWorkoutOf(workout, entry, reading, unit) })
+  })
+  paired.sort((a, b) => compareWorkouts(a.workout, b.workout) || a.index - b.index)
+  const workouts = paired.map(p => p.stream)
+  return { workouts, latest: workouts[workouts.length - 1] ?? null }
+}
+
+function previousContextOf(S: Partial<Profile>, target: Partial<Target>, routineId: string | null, slot: Slot): PreviousContext {
+  return { S, target, routineId, slot, unit: profileUnit(S), catalogue: catalogueOfProfile(S) }
+}
+
+function streamCandidate({ S, target, slot, unit, catalogue }: PreviousContext): PreviousCandidate | null {
+  let best: PreviousCandidate | null = null
+  for (const workout of S.workouts || []) {
+    if (!workout) continue
+    const entry = readStream(workout, target, slot, unit, catalogue)
+    if (!entry || !workSets(entry).length) continue
+    if (best && compareWorkouts(workout, best.workout) < 0) continue
+    const reading = readingOf(entry, workout, target, unit, catalogue)
+    best = { workout, stream: streamWorkoutOf(workout, entry, reading, unit), inStream: true }
+  }
+  return best
+}
+
+function fallbackCandidate({ S, target, routineId, slot, unit, catalogue }: PreviousContext, ownEntryOnly: boolean): PreviousCandidate | null {
+  const pick = prefillEntriesFor(S, target, routineId, slot, unit, catalogue)
+  let best: PreviousCandidate | null = null
+  for (const workout of S.workouts || []) {
+    if (!workout || (routineId && workout.routineId !== routineId)) continue
+    const picked = pick(workout)
+    const entries = ownEntryOnly ? picked.filter(hasWorkSet).slice(0, 1) : picked
+    const read = workoutFromEntries(workout, entries, target, unit, catalogue)
+    if (read && (!best || compareWorkouts(workout, best.workout) >= 0)) {
+      best = { workout, stream: read, inStream: false }
+    }
+  }
+  return best
+}
+
+function previousCandidate(ctx: PreviousContext): PreviousCandidate | null {
+  return streamCandidate(ctx)
+    || fallbackCandidate(ctx, true)
+    || (ctx.routineId ? fallbackCandidate({ ...ctx, routineId: null }, true) : null)
+}
+
+function withRoutine({ S, routineId }: PreviousContext, candidate: PreviousCandidate): PreviousWorkout {
+  const workout = candidate.workout
+  const fromRoutine = workout.routineId ?? null
+  const otherRoutineName = fromRoutine === routineId
+    ? null
+    : fromRoutine
+      ? ((S.routines || []).find(r => r.id === fromRoutine)?.name || workout.name || t('another routine'))
+      : t('Freestyle')
+  return { ...candidate.stream, workout, routineId: fromRoutine, otherRoutineName, inStream: candidate.inStream }
+}
+
+export function previousWorkoutOf(S: Partial<Profile>, options: { target?: Partial<Target>, routineId?: string | null, at?: Position | null } = {}): PreviousWorkout | null {
+  const { target, at } = options
+  const routineId = options.routineId ?? null
+  if (!S || !target) return null
+  const ctx = previousContextOf(S, target, routineId, slotOfPosition(at, target))
+  const candidate = previousCandidate(ctx)
+  return candidate ? withRoutine(ctx, candidate) : null
+}
+function replacementTarget(at: Position, exId: string): Partial<Target> {
+  const held = targetAt(at)
+  return held.id === exId ? { ...held, id: exId } : { id: exId }
+}
+
+export function prefillOf(S: Partial<Profile>, { target, routineId, at }: { target: Partial<Target>, routineId?: string | null, at?: Position | null }): StreamWorkout | null {
+  const ctx = previousContextOf(S, target, routineId ?? null, slotOfPosition(at, target))
+  const candidate = fallbackCandidate(ctx, false)
+  return candidate?.stream ?? null
+}
+
+export function replacementOf(S: Partial<Profile>, { exId, routineId, at }: { exId: string, routineId?: string | null, at: Position }): StreamWorkout | null {
+  const target = replacementTarget(at, exId)
+  const previous = previousWorkoutOf(S, { target, routineId, at: { ...at, replacement: target } })
+  return previous?.sets.length ? previous : null
+}

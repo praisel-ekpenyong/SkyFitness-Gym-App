@@ -6,7 +6,7 @@ import { sentenceCase } from '../lib/format.ts'
 import * as catalogueWrites from '../lib/catalogue-writes.js'
 import { t } from '../lib/i18n.ts'
 import { Button } from '../components/ui.jsx'
-import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.js'
+import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.ts'
 import { confirmSheet } from './confirm.jsx'
 
 /** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */

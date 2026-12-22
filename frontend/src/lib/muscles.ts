@@ -1,15 +1,11 @@
-
 import { smOf, mgOf, isCardio } from './exercises.ts'
 import { exerciseFor } from './catalogue.ts'
 import { t } from './i18n.ts'
 import { DELT_HEADS, isPlainShoulders, muscleKey } from './muscle-spelling.ts'
+import type { CustomExercise, Entry, MuscleSnapshot, Target } from './types.ts'
+import type { Catalogue } from './catalogue.ts'
 
-/** @typedef {import('./types.ts').CustomExercise} CustomExercise */
-/** @typedef {import('./types.ts').Entry} Entry */
-/** @typedef {import('./types.ts').MuscleSnapshot} MuscleSnapshot */
-/** @typedef {import('./types.ts').Target} Target */
-/** @typedef {CustomExercise | Entry | MuscleSnapshot | Target} MuscleSource */
-/** @typedef {import('./catalogue.ts').Catalogue} Catalogue */
+export type MuscleSource = CustomExercise | Entry | MuscleSnapshot | Target
 
 export const MUSCLES = [
   'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'chest', 'upper-back', 'lats', 'serratus',
@@ -21,25 +17,15 @@ export const MUSCLES = [
 
 export const SHOULDERS = 'shoulders'
 
-/**
- * @param {unknown} value
- * @returns {string[]|null}
- */
-const shoulderHeadsOf = value => isPlainShoulders(value) ? DELT_HEADS : null
+const shoulderHeadsOf = (value: unknown): string[]|null => isPlainShoulders(value) ? DELT_HEADS : null
 
-
-/**
- * @param {boolean} asPrimary
- * @returns {Array<[string, number]>}
- */
-const plainShouldersWeights = asPrimary => asPrimary
+const plainShouldersWeights = (asPrimary: boolean): Array<[string, number]> => asPrimary
   ? [['front-delts', 1], ['side-delts', 0.4], ['rear-delts', 0.4]]
   : [['front-delts', 0.4]]
 
 export const INERT = ['head', 'hair', 'neck', 'hands', 'feet', 'knees', 'ankles']
 
-/** @type {Record<string, string>} */
-const MUSCLE_NAME = {
+const MUSCLE_NAME: Record<string, string> = {
   trapezius: 'Traps', shoulders: 'Shoulders',
   'front-delts': 'Front delts', 'side-delts': 'Side delts', 'rear-delts': 'Rear delts', chest: 'Chest', 'upper-back': 'Upper back',
   lats: 'Lats', serratus: 'Serratus', biceps: 'Biceps', triceps: 'Triceps', forearm: 'Forearms',
@@ -49,18 +35,13 @@ const MUSCLE_NAME = {
   cardio: 'Cardio',
 }
 
-/**
- * @param {string | null | undefined} slug
- * @returns {string}
- */
-export const muscleName = slug => (slug ? t(MUSCLE_NAME[slug] || slug) : '')
+export const muscleName = (slug: string | null | undefined): string => (slug ? t(MUSCLE_NAME[slug] || slug) : '')
 
 export const PICKABLE_MUSCLES = [...MUSCLES, 'cardio']
 
 export const FILTER_MUSCLES = [...MUSCLES.slice(0, 1), SHOULDERS, ...MUSCLES.slice(1), 'cardio']
 
-/** @type {Record<string, string>} */
-const MUSCLE_TO_BODYPART = {
+const MUSCLE_TO_BODYPART: Record<string, string> = {
   trapezius: 'neck',
   'front-delts': 'shoulders',
   'side-delts': 'shoulders',
@@ -85,8 +66,7 @@ const MUSCLE_TO_BODYPART = {
   cardio: 'cardio',
 }
 
-/** @type {Record<string, string | null>} */
-const ALIAS = {
+const ALIAS: Record<string, string | null> = {
   abs: 'abs', pectorals: 'chest', biceps: 'biceps', glutes: 'gluteal', delts: 'front-delts',
   triceps: 'triceps', 'upper back': 'upper-back', lats: 'lats', calves: 'calves',
   quads: 'quadriceps', forearms: 'forearm', hamstrings: 'hamstring', spine: 'lower-back',
@@ -107,8 +87,7 @@ const ALIAS = {
 }
 const SECONDARY = 0.4
 
-/** @type {Record<string, Record<string, number>>} */
-const BY_BODYPART = {
+const BY_BODYPART: Record<string, Record<string, number>> = {
   chest: { chest: 1 },
   back: { lats: 1, 'upper-back': SECONDARY, 'lower-back': SECONDARY },
   shoulders: { 'front-delts': 1, 'side-delts': SECONDARY, 'rear-delts': SECONDARY },
@@ -121,136 +100,82 @@ const BY_BODYPART = {
   cardio: {},
 }
 
-/**
- * @param {unknown} value
- * @returns {string[]}
- */
-const arrayOf = value => Array.isArray(value) ? value : value == null || value === '' ? [] : [String(value)]
+const arrayOf = (value: unknown): string[] => Array.isArray(value) ? value : value == null || value === '' ? [] : [String(value)]
 
-/**
- * @param {unknown} ex
- * @returns {boolean}
- */
-const hasDirectMuscleMeta = ex => !!ex && typeof ex === 'object' && (
+const hasDirectMuscleMeta = (ex: unknown): boolean => !!ex && typeof ex === 'object' && (
   ['muscleGroups', 'muscles', 'targetMuscles'].some(key => Object.prototype.hasOwnProperty.call(ex, key))
-  || [/** @type {CustomExercise} */ (ex).tg, /** @type {CustomExercise} */ (ex).mg, ...arrayOf(/** @type {CustomExercise} */ (ex).sm)].some(value => value != null && value !== '')
+  || [(ex as CustomExercise).tg, (ex as CustomExercise).mg, ...arrayOf((ex as CustomExercise).sm)].some(value => value != null && value !== '')
 )
 
-/**
- * @param {MuscleSource | null | undefined} ex
- * @returns {MuscleSource | null | undefined}
- */
-function metadataOf(ex) {
+function metadataOf(ex: MuscleSource | null | undefined): MuscleSource | null | undefined {
   if (!ex || typeof ex !== 'object') return ex
   return !hasDirectMuscleMeta(ex) && 'muscleSnapshot' in ex && ex.muscleSnapshot && typeof ex.muscleSnapshot === 'object' && !Array.isArray(ex.muscleSnapshot)
     ? ex.muscleSnapshot
     : ex
 }
 
-/**
- * @param {unknown} ex
- * @returns {boolean}
- */
-const hasOwnMuscleMeta = ex =>
+const hasOwnMuscleMeta = (ex: unknown): boolean =>
   hasDirectMuscleMeta(ex) || (!!ex && typeof ex === 'object' && 'muscleWeights' in ex && !!ex.muscleWeights
     && typeof ex.muscleWeights === 'object' && !Array.isArray(ex.muscleWeights)
     && Object.keys(ex.muscleWeights).length > 0)
 
-/**
- * @param {MuscleSource | null | undefined} entry
- * @param {Catalogue} catalogue
- * @returns {Record<string, number>}
- */
-export function muscleWeightsOf(entry, catalogue) {
+export function muscleWeightsOf(entry: MuscleSource | null | undefined, catalogue: Catalogue): Record<string, number> {
   return musclesOf(muscleSourceOf(entry, catalogue))
 }
 
-/**
- * @param {MuscleSource | null | undefined} entry
- * @param {Catalogue} catalogue
- * @returns {MuscleSource | null}
- */
-function muscleSourceOf(entry, catalogue) {
+function muscleSourceOf(entry: MuscleSource | null | undefined, catalogue: Catalogue): MuscleSource | null {
   const source = entry && typeof entry === 'object' ? entry : null
   if (!source) return null
   return hasOwnMuscleMeta(source) ? source : exerciseFor(source, catalogue)
 }
 
-/**
- * @param {unknown} ex
- * @returns {string[] | null}
- */
-function explicitGroupsOf(ex) {
+function explicitGroupsOf(ex: unknown): string[] | null {
   if (!ex || typeof ex !== 'object') return null
   if (Object.prototype.hasOwnProperty.call(ex, 'muscleGroups')) {
-    const groups = arrayOf(/** @type {CustomExercise} */ (ex).muscleGroups)
+    const groups = arrayOf((ex as CustomExercise).muscleGroups)
     return groups.length ? groups : null
   }
   if (Object.prototype.hasOwnProperty.call(ex, 'muscles')) {
-    const groups = arrayOf(/** @type {CustomExercise} */ (ex).muscles)
+    const groups = arrayOf((ex as CustomExercise).muscles)
     return groups.length ? groups : null
   }
   if (Object.prototype.hasOwnProperty.call(ex, 'targetMuscles')) {
-    const groups = arrayOf(/** @type {CustomExercise} */ (ex).targetMuscles)
+    const groups = arrayOf((ex as CustomExercise).targetMuscles)
     return groups.length ? groups : null
   }
   return null
 }
 
-/**
- * @param {MuscleSource | null | undefined} ex
- * @returns {boolean}
- */
-function hasExplicitMuscleMetadata(ex) {
-  const s = /** @type {CustomExercise} */ (metadataOf(ex))
+function hasExplicitMuscleMetadata(ex: MuscleSource | null | undefined): boolean {
+  const s = metadataOf(ex) as CustomExercise
   const groups = explicitGroupsOf(s)
   if (groups && groups.some(value => canonicalMuscle(value))) return true
   return [s.tg, s.mg, ...arrayOf(s.sm)].some(value => canonicalMuscle(value))
 }
 
-/**
- * @param {string | null | undefined} value
- * @returns {string|null}
- */
-export function canonicalMuscle(value) {
+export function canonicalMuscle(value: string | null | undefined): string | null {
   const name = muscleKey(value)
   if (name === 'cardio' || name === 'cardiovascular system') return 'cardio'
   if (MUSCLES.includes(name)) return name
   return ALIAS[name] || null
 }
 
-/**
- * @param {string | null | undefined} value
- * @returns {string | null}
- */
-export function resolveMuscleSlug(value) {
+export function resolveMuscleSlug(value: string | null | undefined): string | null {
   if (shoulderHeadsOf(value)) return SHOULDERS
   return canonicalMuscle(value) || muscleKey(value) || null
 }
 
-/**
- * @param {string | null | undefined} muscle
- * @returns {string}
- */
-export function bodypartForMuscle(muscle) {
+export function bodypartForMuscle(muscle: string | null | undefined): string {
   const slug = resolveMuscleSlug(muscle)
   return (slug && MUSCLE_TO_BODYPART[slug]) || (slug && BY_BODYPART[slug] ? slug : 'chest')
 }
 
-/**
- * @param {MuscleSource | null | undefined} exercise
- * @returns {CustomExercise | null}
- */
-function resolveMuscleSource(exercise) {
+function resolveMuscleSource(exercise: MuscleSource | null | undefined): CustomExercise | null {
   if (!exercise || typeof exercise !== 'object') return null
-  return /** @type {CustomExercise} */ (metadataOf(exercise))
+  return metadataOf(exercise) as CustomExercise
 }
 
-/**
- * @param {MuscleSource | null | undefined} exercise
- * @returns {string | null}
- */
-export function primaryMuscleOf(exercise) {
+export function primaryMuscleOf(exercise: MuscleSource | null | undefined): string | null {
   const s = resolveMuscleSource(exercise)
   if (!s) return null
   if (isCardio(s)) return 'cardio'
@@ -267,30 +192,20 @@ export function primaryMuscleOf(exercise) {
   return bpMuscles[0] || null
 }
 
-/**
- * @param {MuscleSource | null | undefined} exercise
- * @returns {string}
- */
-export function primaryMuscleName(exercise) {
+export function primaryMuscleName(exercise: MuscleSource | null | undefined): string {
   const primary = primaryMuscleOf(exercise)
   if (primary && Object.hasOwn(MUSCLE_NAME, primary)) return muscleName(primary)
-  const c = exercise && typeof exercise === 'object' ? /** @type {CustomExercise} */ (exercise) : null
+  const c = exercise && typeof exercise === 'object' ? (exercise as CustomExercise) : null
   return (c && (c.tg || c.bodyPart)) || ''
 }
 
-/**
- * @param {MuscleSource | null | undefined} exercise
- * @returns {string[]}
- */
-export function secondaryMusclesOf(exercise) {
+export function secondaryMusclesOf(exercise: MuscleSource | null | undefined): string[] {
   const s = resolveMuscleSource(exercise)
   if (!s || isCardio(s)) return []
   const primary = primaryMuscleOf(s)
   const explicit = explicitGroupsOf(s)
-  /** @type {string[]} */
-  const out = []
-  /** @param {string | undefined} val */
-  const add = val => {
+  const out: string[] = []
+  const add = (val: string | undefined) => {
     const slug = canonicalMuscle(val)
     if (slug && slug !== 'cardio' && slug !== primary && !out.includes(slug)) {
       out.push(slug)
@@ -317,12 +232,7 @@ export function secondaryMusclesOf(exercise) {
   return out
 }
 
-/**
- * @param {CustomExercise | null | undefined} ex
- * @param {string | null | undefined} filter
- * @returns {boolean}
- */
-export function matchesMuscleFilter(ex, filter) {
+export function matchesMuscleFilter(ex: CustomExercise | null | undefined, filter: string | null | undefined): boolean {
   if (!filter) return true
   const heads = shoulderHeadsOf(filter)
   if (heads) return heads.some(head => matchesMuscleFilter(ex, head))
@@ -339,12 +249,7 @@ export function matchesMuscleFilter(ex, filter) {
   return false
 }
 
-/**
- * @param {CustomExercise | null | undefined} ex
- * @param {string | null | undefined} filter
- * @returns {boolean}
- */
-export function isSecondaryMuscleMatch(ex, filter) {
+export function isSecondaryMuscleMatch(ex: CustomExercise | null | undefined, filter: string | null | undefined): boolean {
   if (!filter || filter === 'cardio' || filter === 'favorites') return false
   const heads = shoulderHeadsOf(filter)
   if (heads) {
@@ -358,17 +263,12 @@ export function isSecondaryMuscleMatch(ex, filter) {
   return secondaryMusclesOf(ex).includes(target)
 }
 
-/**
- * @param {MuscleSource | null | undefined} ex
- * @returns {string[]}
- */
-function muscleGroupsOf(ex) {
+function muscleGroupsOf(ex: MuscleSource | null | undefined): string[] {
   const sourceEx = metadataOf(ex)
-  const s = sourceEx && typeof sourceEx === 'object' ? /** @type {CustomExercise} */ (sourceEx) : null
+  const s = sourceEx && typeof sourceEx === 'object' ? (sourceEx as CustomExercise) : null
   const explicit = explicitGroupsOf(s)
   const source = explicit || [s?.tg, mgOf(s), ...arrayOf(smOf(s))]
-  /** @type {string[]} */
-  const out = []
+  const out: string[] = []
   source.forEach(value => {
     const slug = canonicalMuscle(value)
     if (slug && MUSCLES.includes(slug) && !out.includes(slug)) out.push(slug)
@@ -377,19 +277,10 @@ function muscleGroupsOf(ex) {
   return out
 }
 
-/**
- * @param {MuscleSource} ex
- * @returns {Record<string, number> | null}
- */
-function readMuscleSnapshot(ex) {
+function readMuscleSnapshot(ex: MuscleSource): Record<string, number> | null {
   if (!('muscleWeights' in ex) || !ex.muscleWeights || typeof ex.muscleWeights !== 'object' || Array.isArray(ex.muscleWeights)) return null
-  /** @type {Record<string, number>} */
-  const snapshot = {}
-  /**
-   * @param {string} slug
-   * @param {number} weight
-   */
-  const credit = (slug, weight) => { snapshot[slug] = Math.max(snapshot[slug] || 0, weight) }
+  const snapshot: Record<string, number> = {}
+  const credit = (slug: string, weight: number) => { snapshot[slug] = Math.max(snapshot[slug] || 0, weight) }
   Object.entries(ex.muscleWeights).forEach(([key, value]) => {
     const weight = Number(value)
     if (!Number.isFinite(weight) || weight <= 0) return
@@ -405,29 +296,19 @@ function readMuscleSnapshot(ex) {
   return isStaleBackSnapshot ? null : snapshot
 }
 
-/**
- * @param {MuscleSource | null | undefined} ex
- * @returns {Record<string, number>}
- */
-export function musclesOf(ex) {
+export function musclesOf(ex: MuscleSource | null | undefined): Record<string, number> {
   if (!ex) return {}
   const sourceEx = hasOwnMuscleMeta(ex) ? ex : metadataOf(ex)
   if (sourceEx && sourceEx !== ex) return musclesOf(sourceEx)
   const snapshot = readMuscleSnapshot(ex)
   if (snapshot) return snapshot
-  const c = /** @type {CustomExercise} */ (ex)
-  /** @type {Record<string, number>} */
-  const out = {}
-  /**
-   * @param {string | undefined} name
-   * @param {number} w
-   */
-  const add = (name, w) => {
+  const c = ex as CustomExercise
+  const out: Record<string, number> = {}
+  const add = (name: string | undefined, w: number) => {
     const slug = canonicalMuscle(name)
     if (slug && MUSCLES.includes(slug)) out[slug] = Math.max(out[slug] || 0, w)
   }
-  /** @param {string | undefined} name */
-  const addPrimary = name => isPlainShoulders(name)
+  const addPrimary = (name: string | undefined) => isPlainShoulders(name)
     ? plainShouldersWeights(true).forEach(([slug, w]) => add(slug, w))
     : add(name, 1)
   const explicit = explicitGroupsOf(c)
@@ -441,14 +322,9 @@ export function musclesOf(ex) {
   return out
 }
 
-/**
- * @param {MuscleSource | null | undefined} ex
- * @returns {MuscleSnapshot & { muscleGroups?: string[] }}
- */
-export function exerciseMuscleSnapshot(ex) {
+export function exerciseMuscleSnapshot(ex: MuscleSource | null | undefined): MuscleSnapshot & { muscleGroups?: string[] } {
   if (!ex || typeof ex !== 'object') return {}
-  /** @type {MuscleSnapshot & { muscleGroups?: string[] }} */
-  const out = {}
+  const out: MuscleSnapshot & { muscleGroups?: string[] } = {}
   if ('name' in ex && ex.name != null) out.name = ex.name
   if ('bodyPart' in ex && ex.bodyPart != null) out.bodyPart = ex.bodyPart
   const weights = musclesOf(ex)

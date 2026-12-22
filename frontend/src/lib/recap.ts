@@ -1,17 +1,9 @@
 import { loadRecords, e1rmRecords } from './training-log.ts'
 import { summarizeWorkouts } from './workout-summary.ts'
 import { isoOf, monthKey } from './dates.ts'
+import type { Profile, Workout, ActiveWorkout, WeighIn } from './types.ts'
 
-/** @typedef {import('./types.ts').Profile} Profile */
-/** @typedef {import('./types.ts').Workout} Workout */
-/** @typedef {import('./types.ts').ActiveWorkout} ActiveWorkout */
-/** @typedef {import('./types.ts').WeighIn} WeighIn */
-
-/**
- * @param {string | Workout | ActiveWorkout | WeighIn | null | undefined} yearMonth
- * @returns {string}
- */
-export function prevMonthKey(yearMonth) {
+export function prevMonthKey(yearMonth: string | Workout | ActiveWorkout | WeighIn | null | undefined): string {
   const ym = monthKey(yearMonth)
   const [yStr, mStr] = ym.split('-')
   const y = Number(yStr)
@@ -20,22 +12,13 @@ export function prevMonthKey(yearMonth) {
   return monthKey(isoOf(new Date(y, m - 2, 1)))
 }
 
-/**
- * @typedef {{ id: string, est: number, weight: number, r: number, prev: number, date: string, t: number }} MonthE1RMRecord
- * @typedef {{ vol: number, sets: number, workouts: number, durationMs: number, prs: string[], e1prs: MonthE1RMRecord[] }} MonthMetrics
- */
+interface MonthE1RMRecord { id: string, est: number, weight: number, r: number, prev: number, date: string, t: number }
+interface MonthMetrics { vol: number, sets: number, workouts: number, durationMs: number, prs: string[], e1prs: MonthE1RMRecord[] }
 
-/**
- * @param {Profile} S
- * @param {Workout[]} workouts
- * @returns {MonthMetrics}
- */
-function metricsFor(S, workouts) {
+function metricsFor(S: Profile, workouts: Workout[]): MonthMetrics {
   const sum = summarizeWorkouts(S, workouts)
-  /** @type {string[]} */
-  const prs = []
-  /** @type {MonthE1RMRecord[]} */
-  const e1prs = []
+  const prs: string[] = []
+  const e1prs: MonthE1RMRecord[] = []
 
   for (const w of workouts || []) {
     for (const r of loadRecords(S, w)) if (!prs.includes(r.id)) prs.push(r.id)
@@ -52,12 +35,7 @@ function metricsFor(S, workouts) {
   }
 }
 
-/**
- * @param {Profile} S
- * @param {string} yearMonth
- * @returns {{ vol: number, sets: number, workouts: number, durationMs: number, prs: string[], e1prs: MonthE1RMRecord[], prev: MonthMetrics, deltas: Record<'vol' | 'sets' | 'workouts' | 'durationMs', number | null> }}
- */
-export function monthRecap(S, yearMonth) {
+export function monthRecap(S: Profile, yearMonth: string): { vol: number, sets: number, workouts: number, durationMs: number, prs: string[], e1prs: MonthE1RMRecord[], prev: MonthMetrics, deltas: Record<'vol' | 'sets' | 'workouts' | 'durationMs', number | null> } {
   const workouts = S?.workouts || []
   const ym = monthKey(yearMonth)
   const prevYm = prevMonthKey(ym)
@@ -81,9 +59,8 @@ export function monthRecap(S, yearMonth) {
   const viewedEmpty = cur.workouts === 0
   const prevEmpty = prev.workouts === 0
 
-  /** @type {Record<'vol' | 'sets' | 'workouts' | 'durationMs', number | null>} */
-  const deltas = { vol: null, sets: null, workouts: null, durationMs: null }
-  for (const k of /** @type {const} */ (['vol', 'sets', 'workouts', 'durationMs'])) {
+  const deltas: Record<'vol' | 'sets' | 'workouts' | 'durationMs', number | null> = { vol: null, sets: null, workouts: null, durationMs: null }
+  for (const k of ['vol', 'sets', 'workouts', 'durationMs'] as const) {
     const c = cur[k]
     const p = prev[k]
     if (viewedEmpty) {

@@ -95,7 +95,7 @@
   "src/lib/active-toggle.js": {
     "eslint/complexity": 1
   },
-  "src/lib/catalogue-query.js": {
+  "src/lib/catalogue-query.ts": {
     "eslint/complexity": 1
   },
   "src/lib/dates.ts": {
@@ -104,7 +104,7 @@
   "src/lib/effort.ts": {
     "unicorn/no-array-sort": 1
   },
-  "src/lib/exercise-search.js": {
+  "src/lib/exercise-search.ts": {
     "eslint/complexity": 2
   },
   "src/lib/exercises.ts": {
@@ -115,34 +115,34 @@
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-sort": 6
   },
-  "src/lib/muscle-load.js": {
+  "src/lib/muscle-load.ts": {
     "typescript/no-unsafe-type-assertion": 2
   },
-  "src/lib/muscles.js": {
+  "src/lib/muscles.ts": {
     "typescript/no-unsafe-type-assertion": 11
   },
   "src/lib/onerm.ts": {
     "eslint/complexity": 1
   },
-  "src/lib/profile/admit.js": {
+  "src/lib/profile/admit.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/profile/keys.ts": {
     "typescript/no-unsafe-type-assertion": 5
   },
-  "src/lib/profile/normalize.js": {
+  "src/lib/profile/normalize.ts": {
     "typescript/no-unsafe-type-assertion": 7
   },
   "src/lib/profile/workouts.ts": {
     "unicorn/no-array-sort": 1
   },
-  "src/lib/progression.js": {
+  "src/lib/progression.ts": {
     "typescript/no-unsafe-type-assertion": 3
   },
   "src/lib/prospective-prescription.js": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/lib/recovery.js": {
+  "src/lib/recovery.ts": {
     "typescript/no-unsafe-type-assertion": 3,
     "unicorn/no-array-sort": 1
   },
@@ -167,7 +167,7 @@
   "src/lib/strength-level.ts": {
     "unicorn/no-array-sort": 1
   },
-  "src/lib/target-config.js": {
+  "src/lib/target-config.ts": {
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/lib/training-log.ts": {

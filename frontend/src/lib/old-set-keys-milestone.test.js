@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { admit } from './profile/admit.js'
+import { admit } from './profile/admit.ts'
 import { readProspectivePrescription } from './prospective-prescription.js'
 
 /** @param {any} set */

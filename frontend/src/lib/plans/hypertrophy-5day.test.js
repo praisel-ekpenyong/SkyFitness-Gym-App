@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { applyHypertrophyPlan, REST_COMPOUND } from './hypertrophy-5day.js'
 import { catalogueOf } from '../catalogue.ts'
-import { primaryMuscleOf, secondaryMusclesOf } from '../muscles.js'
-import { policyFor, nextPrescription } from '../progression.js'
+import { primaryMuscleOf, secondaryMusclesOf } from '../muscles.ts'
+import { policyFor, nextPrescription } from '../progression.ts'
 import { isBodyweight } from '../set-row.ts'
 import { act } from '../active-workout.js'
 
