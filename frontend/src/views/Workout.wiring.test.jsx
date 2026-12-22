@@ -175,13 +175,11 @@ describe('set ladder tools', () => {
     expect(active().entries[0].sets[0].done).toBe(true)
   })
 
-  it('opens a tapped row but leaves a tap on its fields alone', () => {
+  it('opens a row from its set button', () => {
     view = renderWorkout([entry('0025', sets(false, false))])
     const second = screen().getByRole('button', { name: 'Set 2 of 2' })
     expect(second.getAttribute('aria-expanded')).toBe('false')
-    click(screen().getByRole('textbox', { name: 'Set 2 Weight (kg)' }))
-    expect(second.getAttribute('aria-expanded')).toBe('false')
-    click(screen().getAllByText('kg')[1])
+    click(second)
     expect(second.getAttribute('aria-expanded')).toBe('true')
   })
 })

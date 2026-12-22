@@ -74,8 +74,8 @@
   height: var(--tap-target); display: flex; align-items: center; justify-content: flex-start; color: var(--label-2);
   font-size: var(--fs-figure); font-stretch: var(--narrow); font-weight: 700;
 }
-.setrow:not(.cur) .n { position: relative }
-.setrow:not(.cur) .n::after { content: ''; position: absolute; inset: 0 -6px 0 -8px }
+.setrow:not(.cur) .n::after { content: ''; position: absolute; inset: 0 }
+.setrow:not(.cur) :is(input, button:not(.n)) { position: relative; z-index: 1 }
 .setrow .n b { font-weight: 700 }
 .setrow .n-l { display: none }
 .setrow .stp { background: none; overflow: visible; display: block; min-width: 0 }

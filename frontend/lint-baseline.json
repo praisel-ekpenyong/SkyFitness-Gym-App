@@ -188,10 +188,6 @@
   "src/platform/wakelock.js": {
     "typescript/no-floating-promises": 2
   },
-  "src/sheets/add-to-routine.jsx": {
-    "jsx-a11y/click-events-have-key-events": 2,
-    "jsx-a11y/no-static-element-interactions": 2
-  },
   "src/sheets/bodyweight.jsx": {
     "unicorn/no-array-reverse": 1
   },
@@ -248,8 +244,6 @@
     "typescript/no-misused-promises": 1
   },
   "src/views/RoutineEdit.jsx": {
-    "jsx-a11y/click-events-have-key-events": 1,
-    "jsx-a11y/no-static-element-interactions": 1,
     "react-hooks/exhaustive-deps": 2,
     "typescript/no-floating-promises": 2,
     "typescript/no-misused-promises": 1
@@ -266,8 +260,6 @@
   },
   "src/views/Workout.jsx": {
     "eslint/complexity": 3,
-    "jsx-a11y/click-events-have-key-events": 1,
-    "jsx-a11y/no-static-element-interactions": 1,
     "jsx-a11y/prefer-tag-over-role": 4
   },
   "vite.config.js": {
