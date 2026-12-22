@@ -64,6 +64,8 @@ describe('test guardrail selectors', { timeout: 30000 }, () => {
       ['a tag selector', "container.querySelector('button')\n"],
       ['a dot inside an attribute value', "container.querySelector('img[src$=\".jpg\"]')\n"],
       ['a label in a template string', "container.querySelector(`[aria-label=\"${name}\"]`)\n"],
+      ['two placeholders in an attribute value', "container.querySelector(`[aria-label=\"${a} #${n}\"]`)\n"],
+      ['a dot between placeholders in an attribute value', "container.querySelector(`[data-v=\"${a}.${b}\"]`)\n"],
       ['closest by role', "button.closest('[role=\"group\"]')\n"],
       ['another attribute', "button.getAttribute('aria-pressed')\n"],
       ['a lookup by role', "within(container).getByRole('button', { name: 'Add note' })\n"],
