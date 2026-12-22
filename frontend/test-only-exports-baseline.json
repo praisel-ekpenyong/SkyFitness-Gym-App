@@ -23,8 +23,7 @@
       "PROFILE_CLEAN"
     ],
     "src/lib/profile/index.js": [
-      "RESTORE_TOP_KEYS",
-      "SCHEMA_VERSION"
+      "RESTORE_TOP_KEYS"
     ],
     "src/lib/progression.js": [
       "DELOAD_AFTER"

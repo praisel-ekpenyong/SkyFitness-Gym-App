@@ -1508,8 +1508,14 @@ describe('a pinned command', () => {
     const pin = pinOf(S.active, 0)
     act(S, { type: 'moveExercise', entry: 0, dir: 1 })
     const before = clone(S)
-    expect(act(S, { type: 'replaceExercise', entry: 0, exId: '0027', pin }).ok).toBe(false)
-    expect(act(S, { type: 'note', entry: 0, text: 'x', pin }).ok).toBe(false)
+    const commands = [
+      { type: 'replaceExercise', entry: 0, exId: '0027' },
+      { type: 'note', entry: 0, text: 'x' },
+      { type: 'removeExercise', entry: 0 },
+      { type: 'pair', first: 0, second: 1 },
+      { type: 'unpair', entry: 0 },
+    ]
+    for (const command of commands) expect(act(S, { ...command, pin }).ok, command.type).toBe(false)
     expect(S).toEqual(before)
   })
 
