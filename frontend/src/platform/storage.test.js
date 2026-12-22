@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { backupDue, loadLocal, createStorage, onStorageSync, persistOnFirstKeep } from './storage.js'
 import { LOCAL_KEY } from '../test/fake-storage.js'
+import { freshProfile } from '../lib/profile/index.js'
 
 const PERSIST_ASKED_KEY = 'sky_persist_asked'
 
@@ -579,7 +580,7 @@ describe('the IndexedDB mirror', () => {
   beforeEach(() => { vi.useRealTimers() })
   afterEach(() => { vi.unstubAllGlobals() })
 
-  function fakeIndexedDB({ openFailures = 0, failRead = false, failWrite = false, failTransaction = false } = {}) {
+  function fakeIndexedDB({ openFailures = 0, failRead = false, failWrite = false, failCommit = false, failTransaction = false } = {}) {
     const records = new Map()
     const stores = new Set()
     let failuresLeft = openFailures
@@ -600,7 +601,7 @@ describe('the IndexedDB mirror', () => {
           put(value, key) {
             if (mode !== 'readwrite') throw new DOMException('The transaction is read-only', 'ReadOnlyError')
             setTimeout(() => {
-              if (failWrite) { tx.error = new Error('write failed'); tx.onerror() } else { records.set(key, structuredClone(value)); tx.oncomplete() }
+              if (failWrite) { tx.error = new Error('write failed'); tx.onerror() } else if (failCommit) { tx.error = new DOMException('Disk full', 'QuotaExceededError'); tx.onabort?.() } else { records.set(key, structuredClone(value)); tx.oncomplete() }
             })
             return {}
           },
@@ -683,6 +684,21 @@ describe('the IndexedDB mirror', () => {
     expect(() => own.flush()).not.toThrow()
     await settle()
     expect(mod.loadLocal()).toEqual({ _ts: 2, name: 'local only' })
+  })
+
+  it('reports a write that aborts at commit without an error event', async () => {
+    fakeIndexedDB({ failCommit: true })
+    const mod = await freshModule()
+    const own = mod.createStorage()
+    const onSinkFailure = vi.fn()
+    own.onSinkFailure(onSinkFailure)
+    own.save({ ...freshProfile(), _ts: 2 })
+    own.flush()
+    await settle()
+    expect(onSinkFailure).toHaveBeenCalledTimes(1)
+    expect(onSinkFailure.mock.calls[0][0]).toMatchObject({ id: 'idb' })
+    expect(onSinkFailure.mock.calls[0][1]).toMatchObject({ name: 'QuotaExceededError' })
+    expect(mod.loadLocal()).toMatchObject({ _ts: 2 })
   })
 
   it('works from localStorage alone where IndexedDB does not exist', async () => {
