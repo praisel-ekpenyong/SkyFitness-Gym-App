@@ -63,15 +63,15 @@ describe('Backup export', () => {
     expect(normalizeState(file, Date.now()).workouts[0].date).toBe('2026-11-01')
   })
 
-  it('downloads the golden current-version backup for the golden Profile', async () => {
+  it('downloads the golden current-version backup, with its own save time', async () => {
     const golden = name => JSON.parse(readFileSync(join(import.meta.dirname, '../lib/profile/fixtures', name), 'utf8'))
     useStore.getState().replaceState(golden('profile.json'))
     await act(async () => { root.render(<Settings />) })
     const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
     await act(async () => { button.click() })
 
-    const { _ts, ...file } = JSON.parse(saveJsonFile.mock.calls.at(-1)[1])
-    expect(file).toEqual(golden(`backup-v${DEF.schemaVersion}.json`))
+    const file = JSON.parse(saveJsonFile.mock.calls.at(-1)[1])
+    expect(file).toEqual({ ...golden(`backup-v${DEF.schemaVersion}.json`), _ts: expect.any(Number) })
   })
 
   it('stamps the last-export time and confirms once the file is saved', async () => {
