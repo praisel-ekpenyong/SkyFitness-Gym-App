@@ -172,8 +172,8 @@ function timerProblems(files) {
 
 describe('timer controls', () => {
   it('fail when a file outside the allowlist touches a timer', () => {
-    expect(timerProblems([{ rel: 'sheets/session.jsx', code: 'useUI.getState().stopWork()' }]))
-      .toEqual(['sheets/session.jsx: stopWork touches a timer outside runEffects; return an effect from act instead'])
+    expect(timerProblems([{ rel: 'sheets/session.tsx', code: 'useUI.getState().stopWork()' }]))
+      .toEqual(['sheets/session.tsx: stopWork touches a timer outside runEffects; return an effect from act instead'])
     expect(timerProblems([{ rel: 'views/Workout.jsx', code: 'useUI.getState().stopWork()' }]))
       .toEqual(['views/Workout.jsx: stopWork touches a timer outside runEffects; return an effect from act instead'])
     expect(timerProblems([{ rel: 'lib/a.ts', code: 'export const f = <T>(x: T): T => { useUI.getState().stopWork(); return x }' }]))

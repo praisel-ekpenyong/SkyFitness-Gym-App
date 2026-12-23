@@ -4,7 +4,7 @@ Status: Accepted, 2026-11-18.
 
 ## Context
 
-`S.routines` mutations were previously open-coded directly across presentation views and sheets (`views/RoutineEdit.jsx`, `views/Plan.jsx`, `sheets/catalogue.jsx`, and `sheets/session.jsx`). Because routine management was scattered across UI components, callers had to manually coordinate structural invariants:
+`S.routines` mutations were previously open-coded directly across presentation views and sheets (`views/RoutineEdit.jsx`, `views/Plan.jsx`, `sheets/catalogue.jsx`, and `sheets/session.tsx`). Because routine management was scattered across UI components, callers had to manually coordinate structural invariants:
 
 1. **Schedule cascade leaks**: Deleting a routine required views to remember to call `detachRoutine(S, routineId)`. Omitting this left dangling routine IDs in `S.week` and `S.dayPlan`, corrupting the schedule.
 2. **Superset invariant leaks**: Moving, deleting, or pairing exercises required callers to manually import and run `cleanupSg(routine.ex)`. Omitting this broke positional superset groupings.

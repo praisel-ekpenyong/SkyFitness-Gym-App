@@ -10,7 +10,7 @@ const printPlan = vi.fn()
 vi.mock('../platform/json-file.ts', () => ({ saveJsonFile, readTextFile }))
 vi.mock('../platform/print-plan.ts', () => ({ printPlan }))
 
-const { planToolsSheet, planImportSheet, loadStarterPlan, loadHypertrophyPlan } = await import('./plan-tools.jsx')
+const { planToolsSheet, planImportSheet, loadStarterPlan, loadHypertrophyPlan } = await import('./plan-tools.tsx')
 const { useStore } = await import('../store/useStore.ts')
 const { seedProfile } = await import('../test/seed-profile.js')
 const { useUI } = await import('../store/useUI.ts')
