@@ -41,7 +41,8 @@ afterEach(async () => {
 describe('deleting a Routine from its edit screen', () => {
   it('waits for the confirm sheet to leave history, then replaces the deleted Routine with Plan', async () => {
     await act(async () => {
-      useStore.getState().update(s => { s.routines = [{ id: 'r-doomed', name: 'Push Day', icon: 'barbell', ex: [] }] })
+      const { S, replaceState } = useStore.getState()
+      replaceState({ ...S, routines: [{ id: 'r-doomed', name: 'Push Day', icon: 'barbell', ex: [] }] })
     })
     await tap('Plan')
     await tap('Push Day, 0 exercises')
