@@ -12,7 +12,7 @@ afterEach(() => { if (root) rmSync(root, { recursive: true, force: true }); root
 
 /**
  * @param {string[]} files
- * @param {Record<string, { reason: string }>} [allowlist]
+ * @param {Record<string, { reason?: string }>} [allowlist]
  */
 function check(files, allowlist = {}) {
   const dir = root = mkdtempSync(join(tmpdir(), 'app-javascript-'))
@@ -53,6 +53,13 @@ describe('check-app-javascript', () => {
     })
   })
 
+  it.each([['no reason', {}], ['a blank reason', { reason: ' ' }]])('fails an allowlist entry with %s', (_, entry) => {
+    expect(check(['src/lib/data.js'], { 'src/lib/data.js': entry })).toEqual({
+      code: 1,
+      out: 'src/lib/data.js: the allowlist entry has no reason. Say why the file stays JavaScript in app-javascript-allowlist.json.\n',
+    })
+  })
+
   it.each(['src/a.test.js', 'src/test/helper.js', 'src/a.ts', 'scripts/tool.mjs'])('fails an allowlist entry for %s, which needs none', file => {
     expect(check([file], { [file]: { reason: 'none' } })).toEqual({
       code: 1,
@@ -60,7 +67,7 @@ describe('check-app-javascript', () => {
     })
   })
 
-  it('runs in npm run typecheck, so in the pre-commit hook and CI, and passes the real tree', () => {
+  it('runs in npm run typecheck and passes the real tree', () => {
     const { scripts } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'))
     expect(scripts.typecheck.split(' && ')).toContain('node scripts/check-app-javascript.mjs')
     const r = spawnSync(process.execPath, [script], { encoding: 'utf8' })

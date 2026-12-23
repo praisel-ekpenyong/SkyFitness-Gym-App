@@ -8,7 +8,8 @@ const ALLOWLIST = 'app-javascript-allowlist.json'
 const rootAt = process.argv.indexOf('--root')
 const root = resolve(rootAt === -1 ? join(import.meta.dirname, '..') : process.argv[rootAt + 1])
 const allowlistFile = join(root, ALLOWLIST)
-const allowed = existsSync(allowlistFile) ? Object.keys(JSON.parse(readFileSync(allowlistFile, 'utf8'))) : []
+const allowlist = existsSync(allowlistFile) ? JSON.parse(readFileSync(allowlistFile, 'utf8')) : {}
+const allowed = Object.keys(allowlist)
 const found = readdirSync(join(root, 'src'), { recursive: true, withFileTypes: true })
   .filter(entry => !entry.isDirectory())
   .map(entry => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/'))
@@ -18,6 +19,8 @@ const found = readdirSync(join(root, 'src'), { recursive: true, withFileTypes: t
 const problems = [
   ...found.filter(path => !allowed.includes(path))
     .map(path => `${path}: app code is TypeScript. Write a .tsx file if it has JSX, otherwise a .ts file (ADR 0035).`),
+  ...allowed.filter(path => found.includes(path) && !(typeof allowlist[path]?.reason === 'string' && allowlist[path].reason.trim()))
+    .map(path => `${path}: the allowlist entry has no reason. Say why the file stays JavaScript in ${ALLOWLIST}.`),
   ...allowed.filter(path => !found.includes(path))
     .map(path => existsSync(join(root, path))
       ? `${path}: this file needs no allowlist entry. Drop it from ${ALLOWLIST}.`
