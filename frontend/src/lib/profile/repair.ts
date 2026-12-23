@@ -1,8 +1,8 @@
 import { readEffort } from '../effort-scales.ts'
 import { uid } from '../format.ts'
-import { amountText, SET_WEIGHT_CEILING } from '../read-number.ts'
+import { readAmount, SET_WEIGHT_CEILING } from '../read-number.ts'
 import { isRecord } from './plain.ts'
-import type { ActiveWorkout, Entry, SetRow, Workout } from '../types.ts'
+import type { ActiveWorkout, Entry, SetRow, Target, Workout } from '../types.ts'
 
 export function mapChanged<T>(rows: T[], fn: (row: T) => T): T[] {
   const out = rows.map(fn)
@@ -21,10 +21,8 @@ export function withUniqueIds<T>(rows: T[], idOf: (row: T) => unknown, withId: (
 }
 
 function amountIn(value: unknown, ceiling?: number): number | null {
-  if (typeof value !== 'number' && typeof value !== 'string') return null
-  const text = String(value).trim()
-  const n = Number(typeof value === 'string' ? amountText(text, ceiling) : text)
-  return text && Number.isFinite(n) && n >= 0 ? n : null
+  const n = typeof value === 'string' ? readAmount(value, ceiling) : value
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null
 }
 
 const SET_VALUES: Array<[key: 'weight' | 'r' | 'rir' | 'rpe', read: (stored: unknown) => number | null]> = [
@@ -48,10 +46,27 @@ function repairSet(set: SetRow): SetRow {
   return out
 }
 
+const TARGET_AMOUNTS = ['sets', 'reps', 'repsMin', 'repsMax', 'weight', 'sec', 'min', 'speed', 'inc', 'rest'] as const
+
+export function repairTarget<T extends Partial<Target>>(target: T): T {
+  let out = target
+  for (const key of TARGET_AMOUNTS) {
+    const stored: unknown = target[key]
+    if (stored == null) continue
+    const value = amountIn(stored, key === 'weight' ? SET_WEIGHT_CEILING : undefined)
+    if (value === stored) continue
+    if (out === target) out = { ...target }
+    if (value === null) delete out[key]
+    else Reflect.set(out, key, value)
+  }
+  return out
+}
+
 function repairEntry(entry: Entry): Entry {
   const rows = entry.sets.every(isRecord) ? entry.sets : entry.sets.filter(isRecord)
   const sets = withUniqueIds(mapChanged(rows, repairSet), set => set.id, (set, id) => ({ ...set, id }))
-  return sets === entry.sets ? entry : { ...entry, sets }
+  const target = isRecord(entry.target) ? repairTarget(entry.target) : entry.target
+  return sets === entry.sets && target === entry.target ? entry : { ...entry, sets, target }
 }
 
 function repairEntries<T extends Workout | ActiveWorkout>(workout: T): T {
