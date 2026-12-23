@@ -340,9 +340,10 @@ function whenOf(cell: Cell, dateCol: string): When | null {
 function measuresOf(cell: Cell) {
   const { w, unit } = weightOf(cell)
   const secs = amount(cell('seconds'))
+  const reps = amount(cell('reps'))
   return {
     w, unit,
-    reps: Math.round(amount(cell('reps'))),
+    reps: reps < 0 ? reps : Math.round(reps),
     mins: secs > 0 ? Math.round(secs / 60 * 10) / 10 : toMinutes(cell('time')),
     durationSec: secs > 0 ? secs : toSeconds(cell('time')),
     km: cell('distanceKm') ? num(cell('distanceKm')) : toKm(cell('distance'), cell('distanceUnit')),
@@ -351,7 +352,7 @@ function measuresOf(cell: Cell) {
 
 type Measures = ReturnType<typeof measuresOf>
 
-const hasUsableNumbers = ({ w, reps, mins, km }: Measures): boolean => !(w < 0 || reps < 0 || Math.max(w, reps, mins, km) <= 0)
+const hasUsableNumbers = ({ w, reps, mins, km }: Measures): boolean => !(w < 0 || reps < 0 || (km > 0 && mins < 0) || Math.max(w, reps, mins, km) <= 0)
 
 function effortOfRow(cell: Cell): Pick<SetRow, 'rir' | 'rpe'> {
   const rir = effortNum(cell('rir'), 'rir')
