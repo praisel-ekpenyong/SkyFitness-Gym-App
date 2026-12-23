@@ -154,6 +154,13 @@ describe('backupDue', () => {
     expect(backupDue(after, 1_000_000)).toBe(false)
   })
 
+  it('reads an export date saved as text', () => {
+    const now = Date.UTC(2026, 9, 25)
+    expect(backupDue('2026-10-09', now)).toBe(true)
+    expect(backupDue('2026-10-09T08:30:00.000Z', now)).toBe(true)
+    expect(backupDue('2026-10-20', now)).toBe(false)
+  })
+
   it('survives a lastExport stamp from the future without throwing or flipping out', () => {
     expect(backupDue(2_000_000, 1_000_000)).toBe(false)
   })

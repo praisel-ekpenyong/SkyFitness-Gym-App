@@ -247,8 +247,8 @@ export function persistOnFirstKeep<T>(
 
 const BACKUP_NAG_MS = 14 * DAY_MS
 
-export function backupDue(lastExportTs: number, now: number): boolean {
-  return !lastExportTs || now - lastExportTs > BACKUP_NAG_MS
+export function backupDue(lastExport: number | string | null, now: number): boolean {
+  return !lastExport || now - new Date(lastExport).getTime() > BACKUP_NAG_MS
 }
 
 export function onStorageSync(callback: (incoming: object) => void) {
