@@ -21,7 +21,18 @@ import type { Profile, Target, SetField, ActiveWorkout } from './types.ts'
 import type { HoldRef } from './active-sets.ts'
 
 interface Pin { workout: string, layout: number, entry: number }
-interface Effect { type: EffectType, [key: string]: unknown }
+interface EffectFields {
+  'rest:start': { sec?: number }
+  'rest:stop': {  }
+  'hold:start': { sec: number, label: string, ref: HoldRef }
+  'hold:stop': {  }
+  'sound:set': {  }
+  'sound:finish': {  }
+  notice: { notice: 'cardio' | 'timed' }
+  'open-finish': {  }
+}
+type EffectOf<K extends EffectType> = { type: K } & EffectFields[K]
+export type Effect = { [K in EffectType]: EffectOf<K> }[EffectType]
 interface CommandFields {
   begin: { routineId?: string | null, bw?: number | null }
   discard: {  }
@@ -54,10 +65,10 @@ export const pinOf = (active: ActiveWorkout | null | undefined, entry: number): 
 
 export const pinHolds = (S: Profile, pin: Pin | undefined) => !pin || (!!S.active && S.active.id === pin.workout && (S.active.layout || 0) === pin.layout)
 
-const effect = (type: EffectType, extra?: Record<string, unknown> | null): Effect => (extra ? { type, ...extra } : { type })
+const effect = <K extends EffectType>(type: K, fields: EffectFields[K]): EffectOf<K> => ({ type, ...fields })
 const refused = (): { ok: false, effects: Effect[] } => ({ ok: false, effects: [] })
 const applied = (ok: boolean, effects: Effect[] = []): { ok: boolean, effects: Effect[] } => (ok ? { ok: true, effects } : refused())
-const stopTimers = (): Effect[] => [effect('rest:stop'), effect('hold:stop')]
+const stopTimers = (): Effect[] => [effect('rest:stop', {}), effect('hold:stop', {})]
 
 function begin(S: Profile, { routineId = null, bw = null }: CommandOf<'begin'>) {
   if (S.active && setsDone(S.active) > 0) return refused()
@@ -72,23 +83,24 @@ function discard(S: Profile) {
 
 function finish(S: Profile) {
   const result = completeActiveWorkout(S)
-  return { ok: true, effects: [...stopTimers(), effect('sound:finish')], result }
+  return { ok: true, effects: [...stopTimers(), effect('sound:finish', {})], result }
 }
 
 function toggle(S: Profile, { entry, set }: CommandOf<'toggle'>) {
   const res = toggleActiveSet(S, entry, set)
   const effects = []
-  if (res.checked) effects.push(effect('sound:set'))
-  if (res.next.kind === 'open-finish') effects.push(effect('open-finish'))
+  if (res.checked) effects.push(effect('sound:set', {}))
+  if (res.next.kind === 'open-finish') effects.push(effect('open-finish', {}))
   else if (res.notice) effects.push(effect('notice', { notice: res.notice }))
-  if (res.rest.stop) effects.push(effect('rest:stop'))
-  if (res.rest.start) effects.push(effect('rest:start', res.rest.sec ? { sec: res.rest.sec } : null))
+  if (res.rest.stop) effects.push(effect('rest:stop', {}))
+  if (res.rest.start) effects.push(effect('rest:start', res.rest.sec ? { sec: res.rest.sec } : {}))
   return applied(true, effects)
 }
 
 function startHold(S: Profile, { entry, set }: CommandOf<'startHold'>) {
   const e = liveActive(S).entries[entry]
   const ref = holdRef(liveActive(S), entry, set)
+  if (!ref) return refused()
   return applied(true, [effect('hold:start', { sec: e.sets[set].sec || ROW_DEFAULTS.time.sec, label: catalogueOfProfile(S).name(e.id), ref })])
 }
 
@@ -96,7 +108,7 @@ function shifted(S: Profile, ok: boolean) {
   if (!ok) return refused()
   const A = liveActive(S)
   A.layout = (A.layout || 0) + 1
-  return applied(true, [effect('hold:stop')])
+  return applied(true, [effect('hold:stop', {})])
 }
 
 function completeHold(S: Profile, { ref, elapsed = 0 }: CommandOf<'completeHold'>) {
@@ -126,7 +138,7 @@ const stepBy = (dir: -1 | 1): (S: Profile) => ActResult => S => {
 
 const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>) => ActResult } = {
   begin, discard, finish, toggle, addExercise, goTo, startHold, completeHold,
-  stopHold: () => applied(true, [effect('hold:stop')]),
+  stopHold: () => applied(true, [effect('hold:stop', {})]),
   prev: stepBy(-1),
   next: stepBy(1),
   editSet(S, { entry, set, field, value }) {

@@ -28,7 +28,7 @@ const mustRead = soundOn => {
   if (typeof soundOn !== 'function') throw new TypeError('A timer needs a soundOn getter for the live sound setting')
 }
 
-let toastTm = null
+let toastTm
 let timerInt = null
 let timerTick = null
 let workInt = null
