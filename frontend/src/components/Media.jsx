@@ -3,6 +3,7 @@ import { mediaSrc } from '../lib/exercise-media.ts'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.ts'
 import Icon from './Icon.jsx'
+import { reportRefusal } from './refusal.js'
 
 const sources = (ex, playing) =>
   [...new Set([mediaSrc(ex, { playing }), mediaSrc(ex, { playing, fallback: true })])].filter(Boolean)
@@ -33,7 +34,7 @@ export default function Media({ ex, id, compact, minimizable }) {
   const actProfile = useStore(s => s.actProfile)
   if (!ex?.gif) return null
   const mini = minimizable && gifSize === 'mini'
-  const toggleSize = e => { e.stopPropagation(); actProfile({ type: 'setField', field: 'gifSize', value: mini ? 'full' : 'mini' }) }
+  const toggleSize = e => { e.stopPropagation(); reportRefusal(actProfile({ type: 'setField', field: 'gifSize', value: mini ? 'full' : 'mini' })) }
 
 
   const size = mini ? 84 : compact ? 120 : 320
