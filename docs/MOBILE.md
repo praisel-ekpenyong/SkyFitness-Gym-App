@@ -58,6 +58,8 @@ npx @capacitor/assets generate --iconBackgroundColor '#0c0e12' --splashBackgroun
 
 ## Notifications & Permissions
 
-- Notification permissions are requested only when the workout-day reminder is enabled in Settings.
-- On Android, `SCHEDULE_EXACT_ALARM` is declared in `AndroidManifest.xml` so reminders fire accurately.
+- Notification permission is requested when the workout-day reminder is enabled in Settings, or at the first Rest if the lifter has not decided yet.
+- A Rest schedules a native notification for the moment it ends, and withdraws it when the Rest is skipped or ends with Sky on screen.
+- Android 12+ may refuse exact alarms (Android 14 does so by default for new installs). The rest alert then uses an inexact alarm and can arrive late.
+- On Android, `SCHEDULE_EXACT_ALARM` is declared in `AndroidManifest.xml` so reminders and rest alerts can fire accurately.
 - Keep Screen Awake (Wake Lock) keeps your screen active during logged workout sessions.
