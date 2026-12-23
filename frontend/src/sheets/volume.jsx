@@ -20,9 +20,10 @@ export function RangeEditSheet({ slug, close }) {
   const style = trainingStyleOf(st)
   const styleRange = STYLE_RANGES[style][slug]
   const { range, edited } = volumeRangeOf(st, slug)
+  const shown = range ?? styleRange
   const pinned = lowPinned(slug)
-  const [low, setLow] = useState(range[0])
-  const [high, setHigh] = useState(range[1])
+  const [low, setLow] = useState(shown[0])
+  const [high, setHigh] = useState(shown[1])
   const capped = v => (v == null ? v : Math.min(RANGE_MAX, v))
   const valid = validRangeEdit(slug, [low, high])
   const save = () => {
@@ -71,7 +72,8 @@ function VolumeRangesSheet() {
     <Section title={t('Muscles')} footer={t('Defaults follow Schoenfeld’s research: about 4 hard sets a week is enough to grow, and 10 to 20 brings most of the growth. The Pelland et al. meta-regression finds gains keep rising with more sets, at a slowing rate. Strength needs less. No studies count side or rear delts alone, so those ranges are a judgement call.')}>
       {RANGED_MUSCLES.map(slug => {
         const { range, edited } = volumeRangeOf(st, slug)
-        return <Row key={slug} title={muscleName(slug)} value={t('{0} to {1}', range[0], range[1])} accessory="chevron"
+        const shown = range ?? STYLE_RANGES[style][slug]
+        return <Row key={slug} title={muscleName(slug)} value={t('{0} to {1}', shown[0], shown[1])} accessory="chevron"
           onClick={() => useUI.getState().openSheet(close => <RangeEditSheet slug={slug} close={close} />)}>
           {edited && <span className="tag">{t('edited')}</span>}
         </Row>
