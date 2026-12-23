@@ -5,6 +5,7 @@ import { sanitizeDisplayName } from '../lib/profile/display-name.ts'
 import { cleanBirthYear } from '../lib/birth-year.ts'
 import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.ts'
+import { reportRefusal } from '../components/refusal.js'
 
 function DisplayNameSheet({ close }) {
   const st = useStore(s => s.S)
@@ -14,15 +15,15 @@ function DisplayNameSheet({ close }) {
   const canClear = !!st.displayName
   const save = () => {
     if (!clean) { useUI.getState().toast(t('Enter a name')); return }
-    const { ok } = useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: clean })
-    close()
+    const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: clean }))
     if (!ok) return
+    close()
     useUI.getState().toast(t('Name saved'))
   }
   const clear = () => {
-    const { ok } = useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: null })
-    close()
+    const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: null }))
     if (!ok) return
+    close()
     useUI.getState().toast(t('Name cleared'))
   }
   return (
@@ -49,9 +50,9 @@ function DisplayNameSheet({ close }) {
 export const displayNameSheet = () => useUI.getState().openSheet(close => <DisplayNameSheet close={close} />)
 
 function setProfileField(close, change, message) {
-  const { ok } = useStore.getState().actProfile({ type: 'setField', ...change })
-  close()
+  const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'setField', ...change }))
   if (!ok) return
+  close()
   useUI.getState().toast(message)
 }
 

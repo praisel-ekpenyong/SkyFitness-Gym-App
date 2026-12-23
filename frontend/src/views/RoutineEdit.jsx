@@ -21,6 +21,7 @@ import BodyMap from '../components/BodyMap.jsx'
 import { muscleName } from '../lib/muscles.ts'
 import { loadOfRoutine, rankOf } from '../lib/muscle-load.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
+import { reportRefusal } from '../components/refusal.js'
 
 export default function RoutineEdit() {
   const nav = useNavigate()
@@ -31,8 +32,10 @@ export default function RoutineEdit() {
   useEffect(() => { if (!r) gatedNav('/plan', { replace: true }) }, [!!r])
   if (!r) return null
 
-  const move = (i, dir) => actRoutine({ type: 'moveExercise', routineId: id, index: i, dir })
-  const toggleLink = i => actRoutine({ type: 'toggleSuperset', routineId: id, index: i - 1 })
+  const move = (i, dir) => {
+    if (r.ex[i + dir]) reportRefusal(actRoutine({ type: 'moveExercise', routineId: id, index: i, dir }))
+  }
+  const toggleLink = i => reportRefusal(actRoutine({ type: 'toggleSuperset', routineId: id, index: i - 1 }))
 
   const view = routineView(r)
   const catalogue = catalogueOfProfile(S)
@@ -43,9 +46,9 @@ export default function RoutineEdit() {
       <button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
       <div className="grow">
         <input className="input rt-title d" defaultValue={r.name} aria-label={t('Routine name')} placeholder={t('Routine name')}
-          onChange={e => actRoutine({ type: 'rename', routineId: id, name: e.target.value.trim() || t('Routine') })} />
+          onChange={e => reportRefusal(actRoutine({ type: 'rename', routineId: id, name: e.target.value.trim() || t('Routine') }))} />
       </div>
-      <button className="btn sm plain hdr-act" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.icon, g => actRoutine({ type: 'setGlyph', routineId: id, icon: g }))}><Icon name={glyphOf(r.icon, ICON_NAMES)} />{t('Icon')}</button>
+      <button className="btn sm plain hdr-act" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.icon, g => reportRefusal(actRoutine({ type: 'setGlyph', routineId: id, icon: g })))}><Icon name={glyphOf(r.icon, ICON_NAMES)} />{t('Icon')}</button>
     </div>
 
     {view.entries.length > 0 && (() => {
@@ -64,7 +67,7 @@ export default function RoutineEdit() {
 
     <div className="sect-b rt-prog">
       <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}
-        value={r.prog || 'linear'} onChange={v => actRoutine({ type: 'setProgression', routineId: id, prog: v })}
+        value={r.prog || 'linear'} onChange={v => reportRefusal(actRoutine({ type: 'setProgression', routineId: id, prog: v }))}
         options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
     </div>
     <div className="small dim rt-prog-note">
@@ -81,12 +84,12 @@ export default function RoutineEdit() {
             <div className="tt capitalize">
               <button type="button" className="rt-open" onClick={() => exConfigSheet(ex, {
                 existing: item.entry,
-                onSave: cfg => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: ex.id, target: cfg }),
-                onDelete: () => actRoutine({ type: 'removeExercise', routineId: id, index: i }),
+                onSave: cfg => reportRefusal(actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: ex.id, target: cfg })),
+                onDelete: () => reportRefusal(actRoutine({ type: 'removeExercise', routineId: id, index: i })),
                 routine: r,
                 onReplace: () => replaceFlow({
                   seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, { entries: r.ex, index: i }),
-                  commit: (newEx, cfg) => actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg }),
+                  commit: (newEx, cfg) => reportRefusal(actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg })),
                   routine: r,
                 }),
               })}>{ex.name}</button>
@@ -103,10 +106,10 @@ export default function RoutineEdit() {
       </div>
     })}</div> : <div className="empty"><div className="ico"><Icon name="dumbbell" /></div>{t('No exercises yet — add your first one.')}</div>}
 
-    <Button variant="primary" onClick={() => exercisePicker(ex => exConfigSheet(ex, { onSave: cfg => actRoutine({ type: 'addExercise', routineId: id, exId: ex.id, target: cfg }), routine: r }))} icon="plus">{t('Add exercise')}</Button>
+    <Button variant="primary" onClick={() => exercisePicker(ex => exConfigSheet(ex, { onSave: cfg => reportRefusal(actRoutine({ type: 'addExercise', routineId: id, exId: ex.id, target: cfg })), routine: r }))} icon="plus">{t('Add exercise')}</Button>
     <Button variant="ghost" className="rt-delete" onClick={() => confirmSheet({
       title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
-      onConfirm: () => actRoutine({ type: 'delete', routineId: id })
+      onConfirm: () => reportRefusal(actRoutine({ type: 'delete', routineId: id }))
     })}>{t('Delete')}</Button>
   </div>
 }

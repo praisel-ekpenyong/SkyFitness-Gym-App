@@ -8,6 +8,7 @@ import { t } from '../lib/i18n.ts'
 import { Button } from '../components/ui.jsx'
 import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.ts'
 import { confirmSheet } from './confirm.jsx'
+import { reportRefusal } from '../components/refusal.js'
 
 /** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
 
@@ -47,7 +48,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
       || finalSm.length !== initialPick.secondaries.length
       || finalSm.some(m => !initialPick.secondaries.includes(m))
     const muscles = existing && !pickChanged ? { tg: existing.tg, sm: existing.sm } : { tg: primary, sm: finalSm }
-    const res = useStore.getState().actProfile({ type: 'saveCustomExercise', id: existing ? existing.id : null, name: trimmedName, ...muscles, desc: trimmedDesc })
+    const res = reportRefusal(useStore.getState().actProfile({ type: 'saveCustomExercise', id: existing ? existing.id : null, name: trimmedName, ...muscles, desc: trimmedDesc }))
     if (!res.ok) return
     close()
     useUI.getState().toast(existing ? t('Saved') : t('“{0}” created', trimmedName))
@@ -124,7 +125,7 @@ export function deleteCustomEx(ex, afterDelete) {
     confirmText: t('Delete'), danger: true,
     onConfirm: () => {
       const res = useStore.getState().actProfile({ type: 'deleteCustomExercise', id: ex.id })
-      if (!res.ok && res.reason === 'active') { useUI.getState().toast(t('Finish your current workout first')); return }
+      if (!res.ok) { useUI.getState().toast(res.reason === 'active' ? t('Finish your current workout first') : t('That exercise no longer exists')); return }
       useUI.getState().toast(t('Exercise deleted'))
       if (afterDelete) afterDelete()
     }

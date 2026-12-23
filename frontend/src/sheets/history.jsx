@@ -23,6 +23,7 @@ import { SessionMuscleDistribution } from '../components/SessionMuscleDistributi
 import { t } from '../lib/i18n.ts'
 import { confirmSheet } from './confirm.jsx'
 import { dayOverrideSheet } from './schedule.jsx'
+import { reportRefusal } from '../components/refusal.js'
 
 /** @typedef {import('../lib/types.ts').Workout} Workout */
 
@@ -86,7 +87,7 @@ export function WorkoutDetail({ w, close }) {
           confirmText: t('Delete'),
           danger: true,
           onConfirm: () => {
-            const { ok } = useStore.getState().actProfile({ type: 'deleteWorkout', id: w.id })
+            const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'deleteWorkout', id: w.id }))
             close()
             if (ok) useUI.getState().toast(t('Workout deleted'))
           },
