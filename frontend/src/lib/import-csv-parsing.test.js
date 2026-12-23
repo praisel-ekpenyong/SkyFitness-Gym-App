@@ -934,3 +934,35 @@ describe('cells that name a property every object has', () => {
     expect(parsed.workouts[0].entries[0].sets[0]).toMatchObject({ min: 30, speed: 10 })
   })
 })
+
+describe('reading a comma in an amount', () => {
+  const setOf = (header, row) => first(parse([`Date,Exercise,${header}`, `2026-08-08,Bench Press,${row}`])).entries[0].sets[0]
+  const weightAs = text => setOf('Weight,Reps', `"${text}",5`).weight
+
+  it('reads a comma before three digits as a thousands separator', () => {
+    expect(['1,000', '1,000.5', '1,000,000', '+1,000', '12,500', '1,000 kg'].map(weightAs))
+      .toEqual([1000, 1000.5, 1000000, 1000, 12500, 1000])
+    expect(setOf('Weight,Reps', '80,"1,000"').r).toBe(1000)
+    expect(setOf('Weight (kg),Reps', '"1,000",5').weight).toBe(1000)
+    expect(setOf('Exercise Notes,Seconds', ',"1,800"').sec).toBe(1800)
+  })
+
+  it('reads any other comma as a decimal point', () => {
+    expect(['62,5', '62,25', '0,125', '00,500', '1,0000', '1,000,5'].map(weightAs))
+      .toEqual([62.5, 62.25, 0.125, 0.5, 1, 1])
+  })
+
+  it('reads thousands in a small distance unit and three decimals in a large one', () => {
+    const minutes = (distance, unit) => setOf('Distance,Distance Unit,Time', `"${distance}",${unit},60:00`).speed
+    expect(minutes('1,500', 'm')).toBe(1.5)
+    expect(minutes('5,280', 'ft')).toBe(1.6)
+    expect(minutes('1,500', 'km')).toBe(1.5)
+    expect(minutes('1,500', 'mi')).toBe(2.4)
+    expect(minutes('1,500', '')).toBe(1.5)
+    expect(setOf('Distance (km),Time', '"1,500",60:00').speed).toBe(1.5)
+  })
+
+  it('reads a comma in a body weight as a decimal point, as no body weighs a thousand', () => {
+    expect(parse(['Date,Weight', '2026-08-08,"82,500"'])).toMatchObject({ bodyweight: [{ weight: 82.5 }] })
+  })
+})
