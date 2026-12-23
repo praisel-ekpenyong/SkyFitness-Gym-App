@@ -34,7 +34,7 @@ describe('storage', () => {
     const specs = many(int(4), i => ({ id: `s${i}`, rank: int(3), kind: pick(['ok', 'ok', 'ok', 'null', 'throws']), copy: copy(`s${i}`) }))
     const sinks = specs.map(s => ({ id: s.id, rank: s.rank, write: () => {}, read: async () => { if (s.kind === 'throws') throw new Error('x'); return s.kind === 'ok' ? s.copy : null } }))
     const running = copy('running')
-    const out = await createStorage({ sinks }).load({ running, overlay: x => x })
+    const out = await createStorage({ sinks }).load({ running: () => running, overlay: x => x })
     const candidates = [...(local ? [{ c: local, rank: 0 }] : []), ...specs.filter(s => s.kind === 'ok').map(s => ({ c: s.copy, rank: s.rank }))]
     const better = candidates.filter(k => ts(k.c) > ts(running) || (ts(k.c) === ts(running) && k.rank > 0))
     const best = better.toSorted((a, b) => ts(b.c) - ts(a.c) || b.rank - a.rank)[0]

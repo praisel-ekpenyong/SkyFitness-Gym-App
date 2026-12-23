@@ -12,7 +12,7 @@ interface Sink {
 
 interface Copy { snapshot: unknown, ts: number, rank: number }
 
-interface LoadArgs<T> { running: unknown, overlay: (stored: unknown) => T }
+interface LoadArgs<T> { running: () => unknown, overlay: (stored: unknown) => T }
 
 interface CopyState { durable: boolean, failing: boolean, started: number, settled: number }
 
@@ -196,11 +196,11 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
     },
 
     async load<T>({ running, overlay }: LoadArgs<T>): Promise<{ state: T | null, missing: Sink[] }> {
+      const stored = await Promise.all(sinks.map(readSink))
+
       const copies: Copy[] = []
       const local = copyOf(loadLocal(), DEFAULT_RANK)
       if (local) copies.push(local)
-
-      const stored = await Promise.all(sinks.map(readSink))
       const missing: Sink[] = []
       stored.forEach((snapshot, i) => {
         const sink = sinks[i]
@@ -208,7 +208,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
         copies.push(copyOf(snapshot, sink.rank ?? DEFAULT_RANK))
       })
 
-      const runningCopy = copyOf(running, DEFAULT_RANK)
+      const runningCopy = copyOf(running(), DEFAULT_RANK)
       let winner = runningCopy
       for (const copy of copies) {
         if (!winner || isNewer(copy, winner)) winner = copy
