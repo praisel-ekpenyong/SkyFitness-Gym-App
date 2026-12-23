@@ -67,7 +67,7 @@ export function ExercisePicker({ onPick }) {
           <div className="grow">
             <div className="tt capitalize">{e.name}</div>
             <div className="ss">
-              {sentenceCase(t(primaryLabel))} · {sentenceCase(t(e.eq))}
+              {sentenceCase(t(primaryLabel))}{e.eq && <> · {sentenceCase(t(e.eq))}</>}
               {secondaryMuscle && <span className="tag inline-tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}
             </div>
           </div>
