@@ -9,13 +9,15 @@ import { t } from '../lib/i18n.ts'
 
 const sayRoutineGone = () => useUI.getState().toast(t('That routine no longer exists'))
 
-function DayOverride({ iso, close }) {
+interface DayOverrideProps { iso: string, close: () => void }
+
+function DayOverride({ iso, close }: DayOverrideProps) {
   const st = useStore(s => s.S)
   const { routine, weeklyRoutine, override } = routineReading(st, iso)
   const hasOvr = override !== null
   const changed = override?.applied ?? false
   const effId = routine?.id ?? null
-  const set = v => {
+  const set = (v: string) => {
     const { ok } = useStore.getState().actProfile({ type: 'setDayOverride', iso, value: v })
     close()
     if (!ok) { sayRoutineGone(); return }
@@ -52,11 +54,13 @@ function DayOverride({ iso, close }) {
     </>
   )
 }
-export const dayOverrideSheet = iso => useUI.getState().openSheet(close => <DayOverride iso={iso} close={close} />)
+export const dayOverrideSheet = (iso: string) => useUI.getState().openSheet(close => <DayOverride iso={iso} close={close} />)
 
-function DayAssign({ day, close }) {
+interface DayAssignProps { day: number, close: () => void }
+
+function DayAssign({ day, close }: DayAssignProps) {
   const st = useStore(s => s.S)
-  const set = v => {
+  const set = (v: string) => {
     const { ok } = useStore.getState().actProfile({ type: 'assignWeekday', day, value: v })
     close()
     if (!ok) sayRoutineGone()
@@ -81,4 +85,4 @@ function DayAssign({ day, close }) {
     </>
   )
 }
-export const dayAssignSheet = day => useUI.getState().openSheet(close => <DayAssign day={day} close={close} />)
+export const dayAssignSheet = (day: number) => useUI.getState().openSheet(close => <DayAssign day={day} close={close} />)

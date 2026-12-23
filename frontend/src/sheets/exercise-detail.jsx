@@ -16,8 +16,8 @@ import { muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.
 import { estimate1RM, REP_CAP } from '../lib/onerm.ts'
 import { strengthLevelOf } from '../lib/strength-level.ts'
 import { ExerciseStrengthLine } from '../components/StrengthLine.tsx'
-import { addToRoutineSheet } from './add-to-routine.jsx'
-import { customExSheet, deleteCustomEx } from './custom-exercise.jsx'
+import { addToRoutineSheet } from './add-to-routine.tsx'
+import { customExSheet, deleteCustomEx } from './custom-exercise.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 
 /** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */

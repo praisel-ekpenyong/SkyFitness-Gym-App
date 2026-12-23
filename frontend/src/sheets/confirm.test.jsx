@@ -5,7 +5,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.tsx'
 import { useUI } from '../store/useUI.ts'
-import { confirmSheet } from './confirm.jsx'
+import { confirmSheet } from './confirm.tsx'
 
 let container
 let root

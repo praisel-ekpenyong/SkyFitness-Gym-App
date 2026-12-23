@@ -18,9 +18,9 @@ import { nav } from '../platform/nav.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, Switch, TextArea } from '../components/ui.tsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.tsx'
-import { confirmSheet } from './confirm.jsx'
-import { weighInSheet } from './bodyweight.jsx'
-import { replaceFlow } from './replace-flow.js'
+import { confirmSheet } from './confirm.tsx'
+import { weighInSheet } from './bodyweight.tsx'
+import { replaceFlow } from './replace-flow.ts'
 
 /** @typedef {import('../lib/types.ts').Routine} Routine */
 /** @typedef {import('../lib/types.ts').Entry} Entry */

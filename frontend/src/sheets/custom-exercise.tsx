@@ -7,12 +7,18 @@ import * as catalogueWrites from '../lib/catalogue-writes.ts'
 import { t } from '../lib/i18n.ts'
 import { Button } from '../components/ui.tsx'
 import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.ts'
-import { confirmSheet } from './confirm.jsx'
+import { confirmSheet } from './confirm.tsx'
 import { reportRefusal } from '../components/refusal.ts'
+import type { CustomExercise } from '../lib/types.ts'
 
-/** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
+interface CustomExFormProps {
+  existing?: CustomExercise | null
+  prefill?: string
+  onDone?: (ex: CustomExercise) => void
+  close: () => void
+}
 
-export function CustomExForm({ existing, prefill, onDone, close }) {
+export function CustomExForm({ existing, prefill, onDone, close }: CustomExFormProps) {
   const [name, setName] = useState(existing ? existing.name : (prefill || ''))
   const [initialPick] = useState(() => ({
     primary: existing ? (primaryMuscleOf(existing) || '') : '',
@@ -22,7 +28,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
   const [secondaries, setSecondaries] = useState(initialPick.secondaries)
   const [desc, setDesc] = useState(existing ? (existing.desc || '') : '')
 
-  const selectPrimary = m => {
+  const selectPrimary = (m: string) => {
     setPrimary(m)
     if (m === 'cardio') {
       setSecondaries([])
@@ -31,7 +37,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
     }
   }
 
-  const toggleSecondary = m => {
+  const toggleSecondary = (m: string) => {
     if (!primary || m === primary || primary === 'cardio') return
     setSecondaries(prev => prev.includes(m) ? prev.filter(s => s !== m) : [...prev, m])
   }
@@ -107,17 +113,8 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
     {existing && <><div className="gap8" /><Button variant="danger" icon="trash" onClick={() => { close(); deleteCustomEx(existing) }}>{t('Delete')}</Button></>}
   </>
 }
-/**
- * @param {CustomExercise | null | undefined} existing
- * @param {Function} onDone
- * @param {string} prefill
- */
-export const customExSheet = (existing, onDone, prefill) => useUI.getState().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)
-/**
- * @param {CustomExercise} ex
- * @param {Function} afterDelete
- */
-export function deleteCustomEx(ex, afterDelete) {
+export const customExSheet = (existing: CustomExercise | null | undefined, onDone?: (ex: CustomExercise) => void, prefill?: string) => useUI.getState().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)
+export function deleteCustomEx(ex: CustomExercise, afterDelete?: () => void) {
   if (catalogueWrites.isUsedByActiveWorkout(useStore.getState().S, ex.id)) { useUI.getState().toast(t('Finish your current workout first')); return }
   confirmSheet({
     title: t('Delete “{0}”?', ex.name),

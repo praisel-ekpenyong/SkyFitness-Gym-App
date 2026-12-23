@@ -7,15 +7,18 @@ import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
 import { exConfigSheet } from './exercise-config.jsx'
 import { reportRefusal } from '../components/refusal.ts'
+import type { CustomExercise, Target } from '../lib/types.ts'
 
-function AddToRoutine({ ex, close }) {
+interface AddToRoutineProps { ex: CustomExercise, close: () => void }
+
+function AddToRoutine({ ex, close }: AddToRoutineProps) {
   const st = useStore(s => s.S)
-  const pick = rid => {
+  const pick = (rid: string) => {
     close()
     const isNew = rid === '_new'
-    exConfigSheet(ex, { onSave: cfg => {
-      let targetRoutineId = rid
-      let routineName = t('routine')
+    exConfigSheet(ex, { onSave: (cfg: Target) => {
+      let targetRoutineId: string | undefined = rid
+      let routineName: string | undefined = t('routine')
       if (isNew) {
         const createRes = reportRefusal(useStore.getState().actRoutine({ type: 'create' }))
         if (!createRes.ok) return
@@ -52,4 +55,4 @@ function AddToRoutine({ ex, close }) {
     </div>
   </>
 }
-export const addToRoutineSheet = ex => useUI.getState().openSheet(close => <AddToRoutine ex={ex} close={close} />)
+export const addToRoutineSheet = (ex: CustomExercise) => useUI.getState().openSheet(close => <AddToRoutine ex={ex} close={close} />)

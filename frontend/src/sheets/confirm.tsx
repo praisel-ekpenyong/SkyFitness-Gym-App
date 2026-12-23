@@ -2,7 +2,17 @@ import { Button } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 
-function ConfirmDialog({ title, message, confirmText, cancelText, danger, onConfirm, close }) {
+interface ConfirmOptions {
+  title?: string
+  message?: string
+  confirmText?: string
+  cancelText?: string
+  danger?: boolean
+  onConfirm?: () => void
+}
+interface ConfirmDialogProps extends ConfirmOptions { close: () => void }
+
+function ConfirmDialog({ title, message, confirmText, cancelText, danger, onConfirm, close }: ConfirmDialogProps) {
   return (
     <div className="confirm">
       {title && <h3>{title}</h3>}
@@ -15,6 +25,6 @@ function ConfirmDialog({ title, message, confirmText, cancelText, danger, onConf
   )
 }
 
-export function confirmSheet(opts) {
+export function confirmSheet(opts: ConfirmOptions) {
   useUI.getState().openSheet(close => <ConfirmDialog {...opts} close={close} />, { kind: 'center', label: opts.title || t('Confirm') })
 }
