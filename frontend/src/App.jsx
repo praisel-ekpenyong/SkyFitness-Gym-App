@@ -17,15 +17,15 @@ import Modals from './components/Modals.tsx'
 import Toast from './components/Toast.tsx'
 import OfflineBadge from './components/OfflineBadge.tsx'
 import RestTimer from './components/RestTimer.tsx'
-import Home from './views/Home.jsx'
+import Home from './views/Home.tsx'
 
-const Plan = lazy(() => import('./views/Plan.jsx'))
-const RoutineEdit = lazy(() => import('./views/RoutineEdit.jsx'))
+const Plan = lazy(() => import('./views/Plan.tsx'))
+const RoutineEdit = lazy(() => import('./views/RoutineEdit.tsx'))
 const Workout = lazy(() => import('./views/Workout.jsx'))
 const Stats = lazy(() => import('./views/Stats.jsx'))
-const History = lazy(() => import('./views/History.jsx'))
-const Library = lazy(() => import('./views/Library.jsx'))
-const Settings = lazy(() => import('./views/Settings.jsx'))
+const History = lazy(() => import('./views/History.tsx'))
+const Library = lazy(() => import('./views/Library.tsx'))
+const Settings = lazy(() => import('./views/Settings.tsx'))
 
 
 function applyPrefs(theme, accent) {

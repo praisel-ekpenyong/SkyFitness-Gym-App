@@ -12,7 +12,7 @@ vi.mock('../platform/json-file.ts', () => ({ saveJsonFile, readTextFile }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => true }))
 
-const { default: Settings } = await import('./Settings.jsx')
+const { default: Settings } = await import('./Settings.tsx')
 const { useStore } = await import('../store/useStore.ts')
 const { useUI } = await import('../store/useUI.ts')
 const { DEF, normalizeState } = await import('../lib/profile/index.ts')

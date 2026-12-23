@@ -75,7 +75,7 @@ describe('Restore skips bad Entries', () => {
     expect(mixedR.ex).toHaveLength(1)
     const persisted = JSON.parse(localStorage.getItem(LOCAL_KEY))
     expect(persisted.workouts.map(w => w.id)).toEqual(expect.arrayContaining(['w-good', 'w-mixed']))
-    const { default: Home } = await import('../views/Home.jsx')
+    const { default: Home } = await import('../views/Home.tsx')
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -165,7 +165,7 @@ describe('stale Day override falls back without badge', () => {
       s.active = null
       s.bodyweight = []
     })
-    const { default: Home } = await import('../views/Home.jsx')
+    const { default: Home } = await import('../views/Home.tsx')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)

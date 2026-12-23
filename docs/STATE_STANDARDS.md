@@ -41,7 +41,7 @@ stays off for that reason.
 React discarded dropped the lifter's half-typed draft (#135, fixed).
 `sheets/session.tsx` read a ref in render (fixed). `components/TabBar.tsx` (line 28) and `sheets/history.tsx` (line 253) use a
 component defined in render, so it remounts every render and loses state.
-`views/Home.jsx` (line 37) bakes `Date.now()` into a memo keyed on `[S]`.
+`views/Home.tsx` (line 37) bakes `Date.now()` into a memo keyed on `[S]`.
 **Runs:** ESLint, `eslint-plugin-react-hooks` 7.1.1, at error with no hits:
 `react-hooks/set-state-in-effect`, `react-hooks/no-deriving-state-in-effects`,
 `react-hooks/set-state-in-render`, `react-hooks/immutability`,
@@ -97,7 +97,7 @@ finding is a judgement call, no tooth.
    fresh `[]` or `{}` (zustand 5 compares by reference, so a new array each call
    loops the render): hoist `const EMPTY = []` or use `useShallow`.
 
-**Why:** `App.jsx`, `views/Settings.jsx`, `components/Modals.tsx` and
+**Why:** `App.jsx`, `views/Settings.tsx`, `components/Modals.tsx` and
 `components/RestTimer.tsx` called `useStore()` or `useUI()` bare (fixed in #114),
 and `views/Workout.jsx` returned a new `[]` from a selector when no workout was
 active, which looped the render (#136, fixed).
@@ -147,7 +147,7 @@ clickable, or add `role`, `tabIndex` and a key handler. Exception: a static
 display list (barbell plates, instruction steps) may key by index.
 
 **Why:** Editable set rows in `views/Workout.jsx` (line 179) key on `s.id`, and
-editable Routine rows in `views/RoutineEdit.jsx` (line 70) key on `rowId`, so a
+editable Routine rows in `views/RoutineEdit.tsx` (line 70) key on `rowId`, so a
 row keeps what the lifter typed when the list shifts. Clickable `div` rows ship
 without a keyboard path; the a11y hit list is the count.
 **Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->15 hits in 9 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.

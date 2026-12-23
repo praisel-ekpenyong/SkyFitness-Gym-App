@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.ts'
@@ -26,9 +27,16 @@ import { Thumb } from '../components/Media.tsx'
 import { Button } from '../components/ui.tsx'
 import StarterCard from '../components/StarterCard.tsx'
 import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.ts'
+import type { Catalogue } from '../lib/catalogue.ts'
+import type { HeroStatus } from '../lib/home.ts'
+import type { Profile, Routine, Unit } from '../lib/types.ts'
 
-/** @param {{ S: import('../lib/types.ts').Profile }} props */
-function RecoveryMap({ S }) {
+type RangeReading = ReturnType<typeof rangeReading>
+type WeekReading = ReturnType<typeof weekReading>
+
+interface RecoveryMapProps { S: Profile }
+
+function RecoveryMap({ S }: RecoveryMapProps) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const refresh = () => setNow(Date.now())
@@ -52,16 +60,18 @@ function RecoveryMap({ S }) {
   </>
 }
 
-/** @param {{ status: import('../lib/home.ts').HeroStatus, rescheduled: boolean }} props */
-function HeroBadge({ status, rescheduled }) {
+interface HeroBadgeProps { status: HeroStatus, rescheduled: boolean }
+
+function HeroBadge({ status, rescheduled }: HeroBadgeProps) {
   if (status === 'active') return <span className="home-badge active"><span className="home-badge-dot" />{t('In progress')}</span>
   if (status === 'done') return <span className="home-badge done"><Icon name="check" />{t('Completed today')}</span>
   if (status === 'scheduled') return <span className="home-badge scheduled">{rescheduled ? t('Rescheduled today') : t('Scheduled today')}</span>
   return <span className="home-badge rest">{t('Rest day')}</span>
 }
 
-/** @param {{ status: import('../lib/home.ts').HeroStatus, routineId: string | undefined }} props */
-function HeroAction({ status, routineId }) {
+interface HeroActionProps { status: HeroStatus, routineId: string | undefined }
+
+function HeroAction({ status, routineId }: HeroActionProps) {
   const nav = useNavigate()
   if (status === 'active') return <Button variant="primary" className="live" icon="timer" onClick={() => { void nav('/workout') }}>
     {t('Resume workout')}
@@ -77,8 +87,9 @@ function HeroAction({ status, routineId }) {
   </Button>
 }
 
-/** @param {{ S: import('../lib/types.ts').Profile, today: ReturnType<typeof weekReading>['today'], catalogue: import('../lib/catalogue.ts').Catalogue }} props */
-function HeroCard({ S, today, catalogue }) {
+interface HeroCardProps { S: Profile, today: WeekReading['today'], catalogue: Catalogue }
+
+function HeroCard({ S, today, catalogue }: HeroCardProps) {
   const { routine, overridden, workouts } = today
   const doneToday = today.status === 'trained'
   const { status, name, meta, load, muscles } = heroReading(S.active, routine, doneToday, catalogue)
@@ -108,8 +119,9 @@ function HeroCard({ S, today, catalogue }) {
   </section>
 }
 
-/** @param {{ routine: import('../lib/types.ts').Routine, unit: import('../lib/types.ts').Unit, catalogue: import('../lib/catalogue.ts').Catalogue }} props */
-function TodayExercises({ routine, unit, catalogue }) {
+interface TodayExercisesProps { routine: Routine, unit: Unit, catalogue: Catalogue }
+
+function TodayExercises({ routine, unit, catalogue }: TodayExercisesProps) {
   const nav = useNavigate()
   return <section>
     <h2 className="sec">{t("Today's exercises")}</h2>
@@ -130,8 +142,9 @@ function TodayExercises({ routine, unit, catalogue }) {
   </section>
 }
 
-/** @param {{ reading: ReturnType<typeof rangeReading>['days'][number], isToday: boolean }} props */
-function WeekDay({ reading, isToday }) {
+interface WeekDayProps { reading: RangeReading['days'][number], isToday: boolean }
+
+function WeekDay({ reading, isToday }: WeekDayProps) {
   const d = parseDay(reading.iso)
   const done = reading.status === 'trained'
   const dotCls = DAY_CLASS[reading.status]
@@ -145,8 +158,15 @@ function WeekDay({ reading, isToday }) {
   )
 }
 
-/** @param {{ days: ReturnType<typeof rangeReading>['days'], label: string, todayIso: string, offset: number, onOffset: import('react').Dispatch<import('react').SetStateAction<number>> }} props */
-function WeekCard({ days, label, todayIso, offset, onOffset }) {
+interface WeekCardProps {
+  days: RangeReading['days']
+  label: string
+  todayIso: string
+  offset: number
+  onOffset: Dispatch<SetStateAction<number>>
+}
+
+function WeekCard({ days, label, todayIso, offset, onOffset }: WeekCardProps) {
   return <section className="card week-card">
     <div className="week-nav">
       <button className="iconbtn bare" onClick={() => onOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
@@ -160,8 +180,9 @@ function WeekCard({ days, label, todayIso, offset, onOffset }) {
   </section>
 }
 
-/** @param {{ shown: ReturnType<typeof rangeReading>, thisWeek: boolean, streak: ReturnType<typeof weekReading>['streak'], total: number }} props */
-function WeekProgress({ shown: { planned, trained }, thisWeek, streak, total }) {
+interface WeekProgressProps { shown: RangeReading, thisWeek: boolean, streak: WeekReading['streak'], total: number }
+
+function WeekProgress({ shown: { planned, trained }, thisWeek, streak, total }: WeekProgressProps) {
   const blocks = weekBlocks(planned, trained)
   return <button type="button" className="card tappable week-progress" onClick={() => calendarSheet()} aria-label={t('Weekly progress and calendar')}>
     <div className="row between">
@@ -182,8 +203,9 @@ function WeekProgress({ shown: { planned, trained }, thisWeek, streak, total }) 
   </button>
 }
 
-/** @param {{ S: import('../lib/types.ts').Profile }} props */
-function BodyWeightCard({ S }) {
+interface BodyWeightCardProps { S: Profile }
+
+function BodyWeightCard({ S }: BodyWeightCardProps) {
   const latestEntry = latestWeighIn(S)
   const prevEntry = prevWeighIn(S)
   const delta = latestEntry && prevEntry ? latestEntry.weight - prevEntry.weight : null

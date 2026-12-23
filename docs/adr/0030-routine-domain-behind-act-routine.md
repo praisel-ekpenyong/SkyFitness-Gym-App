@@ -4,7 +4,7 @@ Status: Accepted, 2026-11-18.
 
 ## Context
 
-`S.routines` mutations were previously open-coded directly across presentation views and sheets (`views/RoutineEdit.jsx`, `views/Plan.jsx`, `sheets/catalogue.jsx`, and `sheets/session.tsx`). Because routine management was scattered across UI components, callers had to manually coordinate structural invariants:
+`S.routines` mutations were previously open-coded directly across presentation views and sheets (`views/RoutineEdit.tsx`, `views/Plan.tsx`, `sheets/catalogue.jsx`, and `sheets/session.tsx`). Because routine management was scattered across UI components, callers had to manually coordinate structural invariants:
 
 1. **Schedule cascade leaks**: Deleting a routine required views to remember to call `detachRoutine(S, routineId)`. Omitting this left dangling routine IDs in `S.week` and `S.dayPlan`, corrupting the schedule.
 2. **Superset invariant leaks**: Moving, deleting, or pairing exercises required callers to manually import and run `cleanupSg(routine.ex)`. Omitting this broke positional superset groupings.
@@ -47,7 +47,7 @@ Introduce `frontend/src/lib/routines.ts` as the deep domain module encapsulating
 - **Atomic schedule cascades**: Routine deletion automatically cleans week and date overrides, eliminating dangling routine references.
 - **Automatic superset integrity**: All entry additions, removals, reorderings, replacements, and pairings preserve valid superset groupings automatically without views coordinating `cleanupSg`.
 - **Pure Node domain testability**: All routine invariants are verified test-first in fast Node unit tests (`lib/routines.test.js`) without DOM mounting.
-- **Component simplification**: `RoutineEdit.jsx`, `Plan.jsx`, `catalogue.jsx`, and `session.jsx` dispatch high-level intent through `actRoutine` and render from `routineView`, eliminating scattered domain rules.
+- **Component simplification**: `RoutineEdit.tsx`, `Plan.tsx`, `catalogue.jsx`, and `session.jsx` dispatch high-level intent through `actRoutine` and render from `routineView`, eliminating scattered domain rules.
 - **Supersedes ticket 12**: Formally reverses ticket 12's wontfix evaluation.
 
 ## Amendment 2026-12-23 (no `update`).
