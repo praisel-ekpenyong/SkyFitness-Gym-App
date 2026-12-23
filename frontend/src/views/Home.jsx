@@ -7,12 +7,11 @@ import { DAY_CLASS } from '../components/day-status.js'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.ts'
 import { fmtNum, fmtSigned, fmtVol, NBSP } from '../lib/format.ts'
-import { fmtDate, todayISO, parseDay, DAYS, workoutTimestamp } from '../lib/dates.ts'
+import { fmtDate, todayISO, isoOf, parseDay, DAYS, workoutTimestamp } from '../lib/dates.ts'
 import { exLine } from '../lib/format.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
-import { muscleName } from '../lib/muscles.ts'
-import { heroStatus, heroName, heroMeta, heroLoad, muscleNames, daySummary, weekSpan, weekLabel, weekProgressText, goalProgressText } from '../lib/home.ts'
+import { heroReading, muscleNames, daySummary, weekSpan, weekLabel, weekProgressText, weekBlocks, goalProgressText } from '../lib/home.ts'
 import { selectFatigue } from '../lib/stats-selectors.ts'
 import { FATIGUE_LEVELS } from '../lib/recovery.ts'
 import { weighInSheet, goalSheet } from '../sheets/bodyweight.jsx'
@@ -48,7 +47,7 @@ function RecoveryMap({ S }) {
   return <>
     <div className="home-hero-map"><BodyMap className="hm-fatigue" load={fatigue.values} thresholds={FATIGUE_LEVELS} body={S.body} /></div>
     <div className="home-hero-note">{tired.length
-      ? t('Still recovering: {0}', tired.slice(0, 3).map(m => muscleName(m)).join(' · '))
+      ? t('Still recovering: {0}', muscleNames(tired))
       : t('Every muscle is recovered.')}</div>
   </>
 }
@@ -82,11 +81,8 @@ function HeroAction({ status, routineId }) {
 function HeroCard({ S, today, catalogue }) {
   const { routine, overridden, workouts } = today
   const doneToday = today.status === 'trained'
-  const status = heroStatus(S.active, routine, doneToday)
-  const name = heroName(S.active, routine)
+  const { status, name, meta, load, muscles } = heroReading(S.active, routine, doneToday, catalogue)
   const fit = fitName(name, NAME_LAYOUTS.hero)
-  const load = heroLoad(S.active, routine, catalogue)
-  const muscles = muscleNames(load)
   const lastSame = routine && !doneToday ? lastWorkoutInRoutine(S, routine.id) : null
 
   return <section className={`home-hero hero-${status}`}>
@@ -98,7 +94,7 @@ function HeroCard({ S, today, catalogue }) {
     <div className={'home-hero-body' + stackClasses(fit)}>
       <div className="home-hero-text">
         <h2 className={'home-hero-title d' + (fit.step === 'poster' ? '' : ' ' + fit.step)}>{name}</h2>
-        <div className="home-hero-meta">{heroMeta(S.active, routine)}</div>
+        <div className="home-hero-meta">{meta}</div>
         {muscles && <div className="home-hero-note">{muscles}</div>}
         {doneToday && !S.active && <div className="home-hero-note">{daySummary(S, workouts)}</div>}
         {lastSame && <div className="home-hero-note dim">{t('Last time')} {fmtDate(lastSame.date)} · {fmtVol(tonnage(S, lastSame), S.unit)}</div>}
@@ -134,14 +130,14 @@ function TodayExercises({ routine, unit, catalogue }) {
   </section>
 }
 
-/** @param {{ reading: ReturnType<typeof rangeReading>['days'][number] }} props */
-function WeekDay({ reading }) {
+/** @param {{ reading: ReturnType<typeof rangeReading>['days'][number], isToday: boolean }} props */
+function WeekDay({ reading, isToday }) {
   const d = parseDay(reading.iso)
   const done = reading.status === 'trained'
   const dotCls = DAY_CLASS[reading.status]
   const dot = dotCls ? ' ' + dotCls : ''
   return (
-    <button className={'wday' + (reading.iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(reading.iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
+    <button className={'wday' + (isToday ? ' today' : '') + (done ? ' trained' : '')} aria-current={isToday ? 'date' : undefined} onClick={() => dayOverrideSheet(reading.iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
       <div className="lbl">{t(DAYS[d.getDay()])}</div>
       <div className="num">{d.getDate()}</div>
       <div className={'dot' + dot} />
@@ -149,8 +145,8 @@ function WeekDay({ reading }) {
   )
 }
 
-/** @param {{ days: ReturnType<typeof rangeReading>['days'], label: string, offset: number, onOffset: import('react').Dispatch<import('react').SetStateAction<number>> }} props */
-function WeekCard({ days, label, offset, onOffset }) {
+/** @param {{ days: ReturnType<typeof rangeReading>['days'], label: string, todayIso: string, offset: number, onOffset: import('react').Dispatch<import('react').SetStateAction<number>> }} props */
+function WeekCard({ days, label, todayIso, offset, onOffset }) {
   return <section className="card week-card">
     <div className="week-nav">
       <button className="iconbtn bare" onClick={() => onOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
@@ -160,12 +156,13 @@ function WeekCard({ days, label, offset, onOffset }) {
       </div>
       <button className="iconbtn bare" onClick={() => onOffset(w => w + 1)} aria-label={t('Next week')}><Icon name="chevronRight" /></button>
     </div>
-    <div className="week">{days.map(reading => <WeekDay key={reading.iso} reading={reading} />)}</div>
+    <div className="week">{days.map(reading => <WeekDay key={reading.iso} reading={reading} isToday={reading.iso === todayIso} />)}</div>
   </section>
 }
 
 /** @param {{ shown: ReturnType<typeof rangeReading>, thisWeek: boolean, streak: ReturnType<typeof weekReading>['streak'], total: number }} props */
 function WeekProgress({ shown: { planned, trained }, thisWeek, streak, total }) {
+  const blocks = weekBlocks(planned, trained)
   return <button type="button" className="card tappable week-progress" onClick={() => calendarSheet()} aria-label={t('Weekly progress and calendar')}>
     <div className="row between">
       <div className="grow">
@@ -179,8 +176,8 @@ function WeekProgress({ shown: { planned, trained }, thisWeek, streak, total }) 
       </div>
       <Icon name="chevronRight" className="chev" />
     </div>
-    {planned > 0 && <div className="wp-blocks" aria-hidden="true">
-      {Array.from({ length: Math.max(planned, trained) }, (_, i) => <i key={i} className={i < trained ? 'on' : ''} />)}
+    {blocks.length > 0 && <div className="wp-blocks" aria-hidden="true">
+      {blocks.map(({ nth, filled }) => <i key={nth} className={filled ? 'on' : ''} />)}
     </div>}
   </button>
 }
@@ -235,7 +232,7 @@ export default function Home() {
   const displayName = (S.displayName || '').trim()
   const firstRun = !S.routines.length && !S.active && !S.workouts.length
   const catalogue = catalogueOfProfile(S)
-  const planned = !S.active && week.today.status !== 'trained' ? week.today.routine : null
+  const plannedRoutine = !S.active && week.today.status !== 'trained' ? week.today.routine : null
 
   return <div className="page home">
     <div className="hdr home-hdr">
@@ -250,11 +247,11 @@ export default function Home() {
       <div className="home-main">
         {firstRun && <StarterCard onBuild={() => nav('/plan')} />}
         {!firstRun && <HeroCard S={S} today={week.today} catalogue={catalogue} />}
-        {planned && planned.ex.length > 0 && <TodayExercises routine={planned} unit={S.unit} catalogue={catalogue} />}
+        {plannedRoutine && plannedRoutine.ex.length > 0 && <TodayExercises routine={plannedRoutine} unit={S.unit} catalogue={catalogue} />}
       </div>
 
       <div className="home-side">
-        <WeekCard days={shown.days} label={weekLabel(span, weekOffset)} offset={weekOffset} onOffset={setWeekOffset} />
+        <WeekCard days={shown.days} label={weekLabel(span, weekOffset)} todayIso={isoOf(today)} offset={weekOffset} onOffset={setWeekOffset} />
         <WeekProgress shown={shown} thisWeek={weekOffset === 0} streak={week.streak} total={S.workouts.length} />
         <BodyWeightCard S={S} />
       </div>
