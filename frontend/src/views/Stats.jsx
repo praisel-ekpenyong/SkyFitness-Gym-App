@@ -73,7 +73,10 @@ function VolumeLegend() {
   </div>
 }
 
-const volumeVerdictLabel = verdict => t(VOLUME_VERDICTS[verdict]?.label || 'No volume range')
+/** @param {keyof typeof VOLUME_VERDICTS | null} verdict */
+const readVerdict = verdict => (verdict ? VOLUME_VERDICTS[verdict] : null)
+/** @param {keyof typeof VOLUME_VERDICTS | null} verdict */
+const volumeVerdictLabel = verdict => t(readVerdict(verdict)?.label ?? 'No volume range')
 
 /** @param {{ name: string, value: string, onClear: () => void, className?: string }} props */
 function MuscleInspector({ name, value, onClear, className = 'muscle-inspector' }) {
@@ -92,7 +95,7 @@ function WeeklyVolume({ body, styleName, volume, sel, setSel, toggleSel }) {
   const slugs = Object.keys(muscles)
   const ranged = slugs.filter(slug => muscles[slug].range)
   const countOnly = slugs.filter(slug => !muscles[slug].range)
-  const levels = Object.fromEntries(slugs.map(slug => [slug, VOLUME_VERDICTS[muscles[slug].verdict]?.level || 0]))
+  const levels = Object.fromEntries(slugs.map(slug => [slug, readVerdict(muscles[slug].verdict)?.level ?? 0]))
   const setsText = slug => setCount(muscles[slug].done)
   const readingText = slug => {
     const { done, projected, planned, range } = muscles[slug]
@@ -509,7 +512,7 @@ function ExerciseProgressCard({ S, overview, now }) {
     </div>
     {exercise ? <>
       <div className="sect-b ex-picker">
-        <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId}
+        <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={exercise.id} onChange={setExId}
           options={exHist.map(ex => ({ value: ex.id, label: <><span className="capitalize">{ex.name}</span>{ex.current ? ' · ' + fmtVol(ex.current, ex.unit) : ''}</> }))} />
       </div>
       <ExerciseReading S={S} exercise={exercise} chosen={exMetric} onChoose={setExMetric} scale={overview.scale} scaleName={overview.scaleName} />

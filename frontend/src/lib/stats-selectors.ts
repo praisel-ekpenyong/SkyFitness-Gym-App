@@ -355,9 +355,10 @@ export function selectExerciseStats(S: Profile | null | undefined, exId: string,
       effort: toScale(scale, rir),
     }
   })
-  const effortPoints: Array<{ t: number, date: string, y: number | null }> = []
+  const effortPoints: Array<{ t: number, date: string, y: number }> = []
   points.forEach((p, i) => {
-    if (rirs[i] != null) effortPoints.push({ t: p.t, date: p.date, y: toScale(scale, rirs[i]) })
+    const rir = rirs[i]
+    if (rir != null) effortPoints.push({ t: p.t, date: p.date, y: toScale(scale, rir) })
   })
 
   const e1rmPoints = mode === 'reps' ? e1rmSeries(S, exId) : []

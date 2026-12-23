@@ -197,14 +197,11 @@
       "muscleLookupOf": 21,
       "plannedLoadOf": 16
     },
-    "typescript/no-unsafe-return": 1,
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-reverse": 2,
     "unicorn/no-array-sort": 1
   },
   "src/lib/strength-exercises.ts": {
-    "typescript/no-unsafe-member-access": 4,
-    "typescript/no-unsafe-return": 1,
     "unicorn/no-array-sort": 1
   },
   "src/lib/strength-level.ts": {
@@ -333,8 +330,8 @@
   },
   "src/views/Workout.jsx": {
     "eslint/complexity": {
-      "ExerciseBlock": 34,
-      "(unnamed)": 28,
+      "ExerciseBlock": 33,
+      "(unnamed)": 27,
       "ActiveWorkout": 17
     },
     "jsx-a11y/prefer-tag-over-role": 4

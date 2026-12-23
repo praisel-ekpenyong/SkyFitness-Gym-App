@@ -13,10 +13,10 @@ export function stepEffort(kind: 'rir' | 'rpe', cur: number | null | undefined, 
   return dir > 0 ? Math.min(e.max, n) : Math.max(e.min, n)
 }
 
-export const capEffort = (kind: 'rir' | 'rpe', v: number | null | undefined): number | null | undefined =>
+export const capEffort = <Value extends number | null | undefined>(kind: 'rir' | 'rpe', v: Value): Value | number =>
   (v == null || !EFFORT[kind] ? v : Math.min(EFFORT[kind].max, v))
 
-export const floorEffort = (kind: 'rir' | 'rpe', v: number | null | undefined): number | null | undefined =>
+export const floorEffort = <Value extends number | null | undefined>(kind: 'rir' | 'rpe', v: Value): Value | number =>
   (v == null || !EFFORT[kind] ? v : Math.max(EFFORT[kind].min, v))
 
 export const effortOf = (S: Profile | null | undefined): EffortScale => {
@@ -30,8 +30,11 @@ export const MIN_RATED = 5
 export const rirOf = (s: Partial<SetRow> | null | undefined): number | null =>
   !s ? null : s.rir != null ? s.rir : s.rpe != null ? 10 - s.rpe : null
 
-export const toScale = (kind: 'rir' | 'rpe', rir: number | null | undefined): number | null =>
-  rir == null ? null : Math.round((kind === 'rpe' ? 10 - rir : rir) * 10) / 10
+export function toScale(kind: 'rir' | 'rpe', rir: number): number
+export function toScale(kind: 'rir' | 'rpe', rir: number | null | undefined): number | null
+export function toScale(kind: 'rir' | 'rpe', rir: number | null | undefined): number | null {
+  return rir == null ? null : Math.round((kind === 'rpe' ? 10 - rir : rir) * 10) / 10
+}
 
 export function displayScale(S: Profile | null | undefined): 'rir' | 'rpe' {
   const k = effortOf(S)
