@@ -5,7 +5,7 @@ import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.tsx'
 import Icon from '../components/Icon.tsx'
-import { Button, SearchField } from '../components/ui.tsx'
+import { Button, SearchField, dotted } from '../components/ui.tsx'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
 import { queryCatalogue } from '../lib/catalogue-query.ts'
 import { customExSheet } from './custom-exercise.tsx'
@@ -70,7 +70,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
           <div className="grow">
             <div className="tt capitalize">{e.name}</div>
             <div className="ss">
-              {sentenceCase(t(primaryLabel))}{e.eq && <> · {sentenceCase(t(e.eq))}</>}
+              {dotted([sentenceCase(t(primaryLabel)), e.eq && sentenceCase(t(e.eq))])}
               {secondaryMuscle && <span className="tag inline-tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}
             </div>
           </div>

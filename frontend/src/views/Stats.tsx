@@ -476,8 +476,8 @@ function ExerciseHeadline({ headline }: ExerciseHeadlineProps) {
   </div>
 }
 
-interface ExerciseScale { exercise: ExerciseStats, scale: StatsOverview['scale'], scaleName: string }
-interface ExerciseChartProps extends ExerciseScale { metric: ExerciseMetric, unit: Unit }
+interface ExerciseSharedProps { exercise: ExerciseStats, scale: StatsOverview['scale'], scaleName: string }
+interface ExerciseChartProps extends ExerciseSharedProps { metric: ExerciseMetric, unit: Unit }
 
 function ExerciseChart({ exercise, metric, unit, scale, scaleName }: ExerciseChartProps) {
   const e1Best = exercise.e1rmBest
@@ -515,7 +515,7 @@ function ExerciseHistory({ exId, recent }: ExerciseHistoryProps) {
   </div>
 }
 
-interface ExerciseReadingProps extends ExerciseScale { S: Profile, chosen: ExerciseMetric, onChoose: SetState<ExerciseMetric> }
+interface ExerciseReadingProps extends ExerciseSharedProps { S: Profile, chosen: ExerciseMetric, onChoose: SetState<ExerciseMetric> }
 
 function ExerciseReading({ S, exercise, chosen, onChoose, scale, scaleName }: ExerciseReadingProps) {
   const { metric, options } = exerciseMetrics(exercise, chosen)

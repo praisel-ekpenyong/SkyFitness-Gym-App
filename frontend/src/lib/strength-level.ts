@@ -17,6 +17,7 @@ const WEIGH_IN_DAYS = 30
 export const LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite']
 
 export const STRENGTH_REASON = Object.freeze({ sex: 'sex', weighIn: 'weighIn' })
+export type StrengthReason = null | 'sex' | 'weighIn'
 
 export const levelStepOf = (level: string | null | undefined): number => (level ? LEVELS.indexOf(level) + 1 : 0)
 
@@ -148,7 +149,7 @@ function readLift(S: Profile | null | undefined, lift: StrengthStandard, latestW
   return { ...identity, current, peak, next }
 }
 
-export function strengthLevelsOf(S: Profile | null | undefined, now: number): { reason: null | 'sex' | 'weighIn'; lifts: LiftReading[] } {
+export function strengthLevelsOf(S: Profile | null | undefined, now: number): { reason: StrengthReason; lifts: LiftReading[] } {
   const sex = cleanSex(S?.sex)
   const weighIns = weighInsOf(S)
   const latestWeight = latestWeighInOf(S, weighIns)
@@ -160,7 +161,7 @@ export function strengthLevelsOf(S: Profile | null | undefined, now: number): { 
   }
 }
 
-export function strengthLevelOf(S: Profile | null | undefined, exId: string, now: number): (LiftReading & { reason: null | 'sex' | 'weighIn' }) | null {
+export function strengthLevelOf(S: Profile | null | undefined, exId: string, now: number): (LiftReading & { reason: StrengthReason }) | null {
   const lift = LIFT_BY_ID.get(exId)
   if (!lift) return null
   const { reason, lifts } = strengthLevelsOf(S, now)

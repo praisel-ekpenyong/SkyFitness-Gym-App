@@ -112,7 +112,9 @@ export function weighInSheet(opts: WeighInOptions = {}) {
   return h
 }
 
-function GoalSheet({ close }: { close: () => void }) {
+interface GoalSheetProps { close: () => void }
+
+function GoalSheet({ close }: GoalSheetProps) {
   const st = useStore(s => s.S)
   const latest = latestWeighIn(st)
   const [v, setV] = useState(st.targetW || (latest ? latest.weight : 70))

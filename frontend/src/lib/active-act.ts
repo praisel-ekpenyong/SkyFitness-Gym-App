@@ -19,6 +19,7 @@ import { assertProfileInvariants, finishedWorkoutSnapshots } from './profile/inv
 import type { EffectType } from './effect-types.ts'
 import type { Profile, Target, SetField, ActiveWorkout } from './types.ts'
 import type { HoldRef } from './active-sets.ts'
+import type { LoggedNotice } from './active-toggle.ts'
 
 interface Pin { workout: string, layout: number, entry: number }
 interface EffectFields {
@@ -28,7 +29,7 @@ interface EffectFields {
   'hold:stop': {  }
   'sound:set': {  }
   'sound:finish': {  }
-  notice: { notice: 'cardio' | 'timed' }
+  notice: { notice: LoggedNotice }
   'open-finish': {  }
 }
 type EffectOf<K extends EffectType> = { type: K } & EffectFields[K]

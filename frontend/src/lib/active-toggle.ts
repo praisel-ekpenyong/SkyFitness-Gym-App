@@ -6,6 +6,8 @@ import { stepOf } from './session-view.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import type { Profile, Entry } from './types.ts'
 
+export type LoggedNotice = 'cardio' | 'timed'
+
 function stepRest(S: Profile, entries: Entry[], stepEntries: number[]): number | null {
   const own = stepEntries.map(i => ownRest(entries[i]?.target))
   if (!own.some(sec => sec != null)) return null
@@ -86,7 +88,7 @@ export function toggleActiveSet(S: Profile, entryIdx: number, setIdx: number) {
   else if (navigated) next = { kind: 'advance-to', targetIdx: A.cur }
   else next = { kind: 'stay', targetIdx: null }
 
-  const notice: 'cardio' | 'timed' | null = exJustDone && cardioEntry ? 'cardio' : exJustDone && timedEntry ? 'timed' : null
+  const notice: LoggedNotice | null = exJustDone && cardioEntry ? 'cardio' : exJustDone && timedEntry ? 'timed' : null
 
   return {
     checked,

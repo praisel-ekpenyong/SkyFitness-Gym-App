@@ -81,7 +81,9 @@ export const exerciseNoteSheet = (entryIdx: number) => {
   useUI.getState().openSheet(close => <ExerciseNoteSheet entryIdx={entryIdx} pin={pin} close={close} />)
 }
 
-function WorkoutComplete({ close }: { close: () => void }) {
+interface WorkoutCompleteProps { close: () => void }
+
+function WorkoutComplete({ close }: WorkoutCompleteProps) {
   return <div className="confirm">
     <h3>{t("That's the whole workout!")}</h3>
     <div className="confirm-msg">{t('Every exercise done — great work. Finish up, or keep going and add another exercise.')}</div>

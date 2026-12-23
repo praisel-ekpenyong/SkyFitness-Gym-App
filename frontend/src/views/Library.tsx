@@ -11,7 +11,7 @@ import { exerciseDetailSheet } from '../sheets/exercise-detail.tsx'
 import { addToRoutineSheet } from '../sheets/add-to-routine.tsx'
 import { customExSheet } from '../sheets/custom-exercise.tsx'
 import Icon from '../components/Icon.tsx'
-import { Button, SearchField } from '../components/ui.tsx'
+import { Button, SearchField, dotted } from '../components/ui.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 
 export default function Library() {
@@ -82,7 +82,7 @@ export default function Library() {
           <div className="grow">
             <div className="tt capitalize">{e.name}</div>
             <div className="ss">
-              {sentenceCase(t(primaryLabel))}{e.eq && <> · {sentenceCase(t(e.eq))}</>}
+              {dotted([sentenceCase(t(primaryLabel)), e.eq && sentenceCase(t(e.eq))])}
               {secondaryMuscle && <span className="tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}
             </div>
           </div>
