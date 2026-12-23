@@ -62,13 +62,13 @@ describe('prepareBackup reports the rows admit dropped', () => {
     expect(catalogueOfProfile(profile).get('cx-mine').name).toBe('Cable thing')
   })
 
-  it('drops Week schedule and Day override rows that name no Routine, and a non-string Favorite', () => {
+  it('drops Week schedule and Day override rows that name no Routine, and a Favorite that is not an id', () => {
     const raw = {
       ...blank(),
       routines: [{ id: 'r-push', name: 'Push', ex: [] }],
       week: { 1: 'r-push', 2: 'r-gone' },
       dayPlan: { '2026-01-05': 'r-push', '2026-01-06': 'r-gone', '2026-01-07': 'rest' },
-      favorites: ['ex-push', 5],
+      favorites: ['ex-push', {}],
     }
     const { profile, skipped, droppedByCollection } = prepareBackup(raw, NOW)
     expect(profile.week).toEqual({ 1: 'r-push' })
