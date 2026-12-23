@@ -277,7 +277,7 @@
   },
   "src/sheets/import.jsx": {
     "eslint/complexity": {
-      "ImportSummary": 21
+      "ImportSummary": 19
     }
   },
   "src/sheets/profile.jsx": {

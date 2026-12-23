@@ -23,6 +23,24 @@ const conversionNote = (parsed, unit) => {
 }
 
 /**
+ * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport} parsed
+ * @param {boolean} hidden
+ * @returns {string}
+ */
+const effortNote = ({ rirSets, rpeSets }, hidden) => {
+  const count = rirSets || rpeSets
+  const scale = rirSets ? 'RIR' : 'RPE'
+  if (count === 1) {
+    return t(hidden
+      ? '{0} set brings an {1} with it — switch on Effort per set in Settings to see it.'
+      : '{0} set brings an {1} with it.', count, scale)
+  }
+  return t(hidden
+    ? '{0} sets bring an {1} with them — switch on Effort per set in Settings to see it.'
+    : '{0} sets bring an {1} with them.', count, scale)
+}
+
+/**
  * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport | import('../lib/import-csv.ts').ParsedBodyweightImport} parsed
  * @returns {string}
  */
@@ -47,8 +65,8 @@ export function ImportSummary({ parsed, close }) {
     close()
     if (!res.ok) return
     useUI.getState().toast(isWeighIns
-      ? t('{0} weigh-ins imported', fmtNum(res.added))
-      : t('{0} workouts imported', fmtNum(res.added)))
+      ? t(res.added === 1 ? '{0} weigh-in imported' : '{0} weigh-ins imported', fmtNum(res.added))
+      : t(res.added === 1 ? '{0} workout imported' : '{0} workouts imported', fmtNum(res.added)))
   }
 
   return (
@@ -84,16 +102,13 @@ export function ImportSummary({ parsed, close }) {
       {have > 0 && (
         <output className="dim-note small dim">
           {isWeighIns
-            ? t('{0} existing weigh-ins will be left unchanged.', fmtNum(have))
+            ? t(have === 1 ? '{0} existing weigh-in will be left unchanged.' : '{0} existing weigh-ins will be left unchanged.', fmtNum(have))
             : t('{0} duplicate {1} will be skipped.', fmtNum(have), have === 1 ? 'Workout' : 'Workouts')}
         </output>
       )}
       {!isWeighIns && (parsed.rirSets + parsed.rpeSets) > 0 && (
         <div className="dim-note small dim">
-          {t(effortOf(st) === 'none'
-            ? '{0} sets bring an {1} with them — switch on Effort per set in Settings to see it.'
-            : '{0} sets bring an {1} with them.',
-          parsed.rirSets || parsed.rpeSets, parsed.rirSets ? 'RIR' : 'RPE')}
+          {effortNote(parsed, effortOf(st) === 'none')}
         </div>
       )}
       {!isWeighIns && parsed.unmatchedNames.length > 0 && (

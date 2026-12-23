@@ -35,7 +35,7 @@ describe('heroReading name and meta', () => {
   const logged = active([entry('a', set(true), set(false))])
 
   it('names and counts the Active workout over the scheduled Routine', () => {
-    expect(read(logged, two)).toMatchObject({ name: 'Arms', meta: '1 sets logged' })
+    expect(read(logged, two)).toMatchObject({ name: 'Arms', meta: '1 set logged' })
   })
 
   it('names the Routine and counts its exercises', () => {
@@ -133,10 +133,10 @@ describe('daySummary', () => {
   const workout = extra => ({ date: '2026-07-01', entries: [{ id: '0025', sets: [{ done: true, weight: 60, r: 5 }] }], ...extra })
 
   it('gives duration, work sets and tonnage', () => {
-    expect(daySummary(DEF, [workout({ start: 0, end: 3_000_000 })])).toBe('50 min · 1 sets · 300\u00a0kg')
+    expect(daySummary(DEF, [workout({ start: 0, end: 3_000_000 })])).toBe('50 min · 1 set · 300\u00a0kg')
   })
 
   it('drops a duration under a minute', () => {
-    expect(daySummary(DEF, [workout({ start: 0, end: 59_000 })])).toBe('1 sets · 300\u00a0kg')
+    expect(daySummary(DEF, [workout({ start: 0, end: 59_000 })])).toBe('1 set · 300\u00a0kg')
   })
 })

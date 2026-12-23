@@ -168,6 +168,7 @@ describe('SessionMuscleDistribution Component', () => {
     })
     const chestRow = Array.from(container.querySelectorAll('.smd-row')).find(r => r.textContent.includes('Chest'))
     expect(chestRow?.textContent).toContain('1 direct set')
+    expect(within(chestRow).getByText('1 set')).toBeTruthy()
 
     const tricepsRow = Array.from(container.querySelectorAll('.smd-row')).find(r => r.textContent.includes('Triceps'))
     expect(tricepsRow?.textContent).toContain('0.4 assist (1 compound set)')
@@ -287,7 +288,7 @@ describe('SessionMuscleDistribution Component', () => {
 
     const rows = within(container).getAllByRole('button').filter(b => !b.getAttribute('aria-label'))
     const rowFor = name => rows.find(r => r.textContent.startsWith(name))
-    expect(rowFor('Chest')?.textContent).toBe('Chest1 direct set1 sets')
+    expect(rowFor('Chest')?.textContent).toBe('Chest1 direct set1 set')
     expect(rowFor('Triceps')?.textContent).toBe('Triceps0.4 assist (1 compound set)0.4 sets')
   })
 

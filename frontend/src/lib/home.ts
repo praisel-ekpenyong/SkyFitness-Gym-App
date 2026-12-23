@@ -1,6 +1,6 @@
 import { activeWorkoutView } from './active-workout.ts'
 import { isoOf, mondayOf, parseDay } from './dates.ts'
-import { durPart, exCount, fmtNum, fmtVol } from './format.ts'
+import { durPart, exCount, fmtNum, fmtVol, setCount } from './format.ts'
 import { dateLocale, t } from './i18n.ts'
 import { loadOfActive, loadOfRoutine, rankOf } from './muscle-load.ts'
 import { muscleName } from './muscles.ts'
@@ -18,7 +18,10 @@ export function muscleNames(muscles: string[]): string {
 export function heroReading(active: ActiveWorkout | null | undefined, routine: Routine | null, doneToday: boolean, catalogue: Catalogue) {
   const read = (status: HeroStatus, name: string, meta: string, load: Record<string, number> | null) =>
     ({ status, name, meta, load, muscles: load ? muscleNames(rankOf(load).worked) : '' })
-  if (active) return read('active', active.name, t('{0} sets logged', fmtNum(activeWorkoutView(active).progress.done)), loadOfActive(active, catalogue))
+  if (active) {
+    const { done } = activeWorkoutView(active).progress
+    return read('active', active.name, t(done === 1 ? '{0} set logged' : '{0} sets logged', fmtNum(done)), loadOfActive(active, catalogue))
+  }
   if (!routine) return read('rest', t('Rest day'), t('Time to recover and rebuild'), null)
   const meta = routine.ex?.length ? exCount(routine.ex.length) : t("Today's routine")
   return read(doneToday ? 'done' : 'scheduled', routine.name, meta, loadOfRoutine(routine, catalogue))
@@ -58,5 +61,5 @@ export function goalProgressText(target: number, weight: number, unit: string): 
 
 export function daySummary(S: Profile, workouts: Workout[]): string {
   const sum = summarizeWorkouts(S, workouts)
-  return [...durPart(sum.durationMs), t('{0} sets', fmtNum(sum.workSets)), fmtVol(sum.tonnage, S.unit)].join(' · ')
+  return [...durPart(sum.durationMs), setCount(sum.workSets), fmtVol(sum.tonnage, S.unit)].join(' · ')
 }
