@@ -255,7 +255,7 @@
   },
   "src/sheets/exercise-config.jsx": {
     "eslint/complexity": {
-      "ExConfig": 38
+      "ExConfig": 37
     },
     "unicorn/no-array-sort": 1
   },
@@ -280,7 +280,7 @@
   },
   "src/sheets/import.jsx": {
     "eslint/complexity": {
-      "ImportSummary": 18
+      "ImportSummary": 17
     }
   },
   "src/sheets/profile.tsx": {
