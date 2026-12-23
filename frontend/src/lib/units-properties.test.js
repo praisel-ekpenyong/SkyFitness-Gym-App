@@ -37,10 +37,12 @@ const setRow = fc.record({
   stamp,
 }).map(({ stamp: rowStamp, ...row }) => ({ ...row, ...stampOf(rowStamp) }))
 
+const withExerciseIds = rows => rows.map((row, i) => ({ ...row, id: i === 0 ? '0025' : '0043' }))
+
 const entry = fc.record({
   sets: fc.array(setRow, { minLength: 1, maxLength: 3 }),
   stamp,
-}).map(({ sets, stamp: entryStamp }) => ({ id: '0025', target: null, sets, ...stampOf(entryStamp) }))
+}).map(({ sets, stamp: entryStamp }) => ({ target: null, sets, ...stampOf(entryStamp) }))
 
 const workout = fc.record({
   stamp,
@@ -56,7 +58,7 @@ const workout = fc.record({
   ...rest,
   ...stampOf(workoutStamp),
   ...(bwUnit === 'none' ? {} : { bwUnit }),
-  entries: entries.map((row, i) => ({ ...row, id: i === 0 ? '0025' : '0043' })),
+  entries: withExerciseIds(entries),
 }))
 
 const weighIn = fc.record({
@@ -72,7 +74,7 @@ const routine = fc.array(
   id: 'r1',
   name: 'Push',
   icon: 'barbell',
-  ex: rows.map((row, i) => ({ id: i === 0 ? '0025' : '0043', rowId: `rr${i}`, sets: 3, reps: 5, ...row })),
+  ex: withExerciseIds(rows).map((row, i) => ({ rowId: `rr${i}`, sets: 3, reps: 5, ...row })),
 }])
 
 const loggedProfile = fc.record({
@@ -107,7 +109,7 @@ const activeWorkout = fc.record({
   bw,
   cur: 0,
   ...stampOf(workoutStamp),
-  entries: entries.map((row, i) => ({ ...row, id: i === 0 ? '0025' : '0043' })),
+  entries: withExerciseIds(entries),
 }))
 
 const activeProfile = fc.record({
@@ -127,16 +129,16 @@ const switchingKeepsLoggedHistory = switcher => fc.property(loggedProfile, profi
   const before = structuredClone(profile)
   const expected = stampedLogs(before, from)
   const switched = switcher(profile, to)
-  expect(switched).toBe(true)
-  expect(profile.unit).toBe(to)
-  expect({ active: profile.active, workouts: profile.workouts, bodyweight: profile.bodyweight }).toEqual(expected)
+  expect(switched, 'switch result').toBe(true)
+  expect(profile.unit, 'switched unit').toBe(to)
+  expect({ active: profile.active, workouts: profile.workouts, bodyweight: profile.bodyweight }, 'logged history').toEqual(expected)
 })
 
 const switchingRefusesWhileActive = switcher => fc.property(activeProfile, profile => {
   const before = structuredClone(profile)
   const result = switcher(profile, otherUnit(profile.unit))
-  expect(result).toBe(false)
-  expect(profile).toEqual(before)
+  expect(result, 'switch refusal').toBe(false)
+  expect(profile, 'refused Profile').toEqual(before)
 })
 
 const rewritesLoggedWeights = (profile, unit) => {
@@ -167,7 +169,9 @@ describe('normalizeWeight round trip', () => {
   })
 
   it('catches a conversion that skips lb to kg', async () => {
-    expect(await failureInCI(roundTrips(skipsLbToKg))).toContain('Property failed after')
+    const report = await failureInCI(roundTrips(skipsLbToKg))
+    expect(report).toContain('Property failed after')
+    expect(report).toContain('kg round trip')
   })
 })
 
@@ -177,7 +181,9 @@ describe('switchUnit keeps logged history', () => {
   })
 
   it('catches a switch that rewrites logged weights', async () => {
-    expect(await failureInCI(switchingKeepsLoggedHistory(rewritesLoggedWeights))).toContain('Property failed after')
+    const report = await failureInCI(switchingKeepsLoggedHistory(rewritesLoggedWeights))
+    expect(report).toContain('Property failed after')
+    expect(report).toContain('logged history')
   })
 
   it('refuses while a Workout is active and leaves the Profile unchanged', async () => {
@@ -185,6 +191,8 @@ describe('switchUnit keeps logged history', () => {
   })
 
   it('catches a switch that ignores an active Workout', async () => {
-    expect(await failureInCI(switchingRefusesWhileActive(ignoresActive))).toContain('Property failed after')
+    const report = await failureInCI(switchingRefusesWhileActive(ignoresActive))
+    expect(report).toContain('Property failed after')
+    expect(report).toContain('switch refusal')
   })
 })
