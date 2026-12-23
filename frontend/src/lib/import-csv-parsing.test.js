@@ -947,6 +947,13 @@ describe('reading a comma in an amount', () => {
     expect(setOf('Exercise Notes,Seconds', ',"1,800"').sec).toBe(1800)
   })
 
+  it('reads a number with both separators by whichever comes last', () => {
+    expect(['1.000,5', '12.500,25', '1.000.000,5', '1.000', '0.500,5'].map(weightAs))
+      .toEqual([1000.5, 12500.25, 1000000.5, 1, 0.5])
+    expect(setOf('Distance (km),Time', '"1.000,5",60:00').speed).toBe(1000.5)
+    expect(setOf('Distance,Time', '"1,000.5",60:00').speed).toBe(1000.5)
+  })
+
   it('reads any other comma as a decimal point', () => {
     expect(['62,5', '62,25', '0,125', '00,500', '1,0000', '1,000,5'].map(weightAs))
       .toEqual([62.5, 62.25, 0.125, 0.5, 1, 1])
