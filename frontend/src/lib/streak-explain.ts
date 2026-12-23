@@ -20,8 +20,9 @@ export function markLabel(dayLabel: string, state: string): string {
   return t('Week of {0}: {1}', dayLabel, t(state))
 }
 
-const MARK_ICON: Record<string, string> = { counted: 'check', broke: 'xmark', missed: 'minus' }
+type MarkIcon = 'check' | 'xmark' | 'minus'
+const MARK_ICON: Record<string, MarkIcon> = { counted: 'check', broke: 'xmark', missed: 'minus' }
 
-export function markIcon(state: string): string | null {
+export function markIcon(state: string): MarkIcon | null {
   return MARK_ICON[state] ?? null
 }
