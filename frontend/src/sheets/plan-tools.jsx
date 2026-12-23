@@ -41,9 +41,9 @@ function PlanTools({ close }) {
     if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved — send it to a friend'))
   }
   const pickFile = ev => {
-    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return
+    const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return
     readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOfProfile(useStore.getState().S)); close(); planImportSheet(bundle) })
-      .catch(e => { useUI.getState().toast(t('Import failed: {0}', e.message)) })
+      .catch(e => { useUI.getState().toast(t('Import failed: {0}', e instanceof Error ? e.message : String(e))) })
   }
 
   return (

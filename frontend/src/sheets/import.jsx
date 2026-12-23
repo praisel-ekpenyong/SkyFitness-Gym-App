@@ -67,6 +67,15 @@ function LeftOutNotes({ parsed }) {
   </>
 }
 
+/**
+ * @param {{ from: string | null, to: string | null }} parsed
+ * @returns {string}
+ */
+const dateRange = ({ from, to }) => {
+  if (!from || !to) return ''
+  return from === to ? fmtDate(from, true) : t('{0} – {1}', fmtDate(from, true), fmtDate(to, true))
+}
+
 export function ImportSummary({ parsed, close }) {
   const st = useStore(s => s.S)
   const { added: fresh, skipped: have } = importPreview(st, parsed)
@@ -84,9 +93,7 @@ export function ImportSummary({ parsed, close }) {
   return (
     <>
       <h3>{parsed.source ? t('Import from {0}', parsed.source) : t('Import history')}</h3>
-      <div className="sheet-sub">
-        {parsed.from === parsed.to ? fmtDate(parsed.from, true) : t('{0} – {1}', fmtDate(parsed.from, true), fmtDate(parsed.to, true))}
-      </div>
+      <div className="sheet-sub">{dateRange(parsed)}</div>
 
       <div className="tiles">
         {isWeighIns ? (
