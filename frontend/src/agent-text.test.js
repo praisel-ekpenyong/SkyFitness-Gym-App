@@ -8,7 +8,7 @@ const BUDGET = { 'AGENTS.md': 1200, 'DESIGN.md': 2500 }
 const DOCS = new Set([
   'AGENTS.md', 'DESIGN.md', 'GLOSSARY.md', 'README.md', 'CHANGELOG.md', 'NOTICE.md', 'SECURITY.md',
   'CODING_STANDARDS.md', 'docs/TESTING_STANDARDS.md', 'docs/STATE_STANDARDS.md', 'docs/EFFECT_STANDARDS.md',
-  'docs/INTERFACE_STANDARDS.md', 'docs/DISPLAY_STANDARDS.md', 'docs/DRAFT_GUARD.md', 'docs/architecture.md',
+  'docs/INTERFACE_STANDARDS.md', 'docs/DISPLAY_STANDARDS.md', 'docs/DRAFT_GUARD.md',
   'docs/agents/issue-tracker.md', 'docs/MOBILE.md', 'docs/SELF_HOSTING.md', 'docs/user-guide.md', '.github/PULL_REQUEST_TEMPLATE.md',
 ])
 const AGENT_TEXT = /\.(md|mdc|mdx)$|(^|\/)(\.cursorrules|\.windsurfrules|llms\.txt)$|^\.(claude|cursor|agents|codex)\/(skills|rules|commands|agents)\//
