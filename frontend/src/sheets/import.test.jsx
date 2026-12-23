@@ -364,3 +364,30 @@ describe('import file preview flow', () => {
     expect(useStore.getState().S).toBe(before)
   })
 })
+
+describe('a history file holding one bad row', () => {
+  it('leaves it out of the preview, the result and the Training log alike', async () => {
+    const customEx = JSON.parse('[{"id":7,"name":"sled drag","bodyPart":"upper legs","eq":"custom"}]')
+    useStore.getState().replaceState({ ...DEF, workouts: [], bodyweight: [], customEx })
+    await preview('Date,Exercise Name,Weight,Reps\n2026-02-01,Bench Press,80,5\n2026-02-02,sled drag,50,5')
+
+    const tile = label => within(container).getByText(label).nextElementSibling.textContent
+    expect([tile('Workouts'), tile('Sets')]).toEqual(['1', '1'])
+    expect(within(container).getByText('1 row will be left out — no date, no exercise or no usable numbers.')).toBeTruthy()
+
+    await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })
+
+    expect(useUI.getState().toastMsg).toBe('1 workouts imported')
+    expect(useStore.getState().S.workouts.map(w => w.date)).toEqual(['2026-02-01'])
+  })
+
+  it('leaves out a weigh-in too large to store', async () => {
+    await preview('Date,Weight\n2026-02-01,80\n2026-02-02,1e308')
+
+    expect(within(container).getByText('1 row will be left out — no date or no usable weight.')).toBeTruthy()
+    await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })
+
+    expect(useUI.getState().toastMsg).toBe('1 weigh-ins imported')
+    expect(useStore.getState().S.bodyweight.map(b => b.date)).toEqual(['2026-02-01'])
+  })
+})

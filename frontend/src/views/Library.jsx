@@ -6,7 +6,6 @@ import { queryCatalogue } from '../lib/catalogue-query.ts'
 import { best as bestOf } from '../lib/training-log.ts'
 import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { toggleFavorite } from '../lib/catalogue-writes.ts'
 import { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.jsx'
 import { addToRoutineSheet } from '../sheets/add-to-routine.jsx'
@@ -16,7 +15,7 @@ import { Button, SearchField } from '../components/ui.jsx'
 
 export default function Library() {
   const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
+  const actProfile = useStore(s => s.actProfile)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('')
   const [eq, setEq] = useState('')
@@ -74,7 +73,7 @@ export default function Library() {
             aria-label={row.favorite ? t('Remove from favorites') : t('Add to favorites')}
             onClick={ev => {
               ev.stopPropagation()
-              update(s => { toggleFavorite(s, e.id) })
+              actProfile({ type: 'toggleFavorite', id: e.id })
             }}
           >
             <Icon name={row.favorite ? 'starFill' : 'star'} />

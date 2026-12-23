@@ -172,3 +172,26 @@ describe('DayAssign sheet', () => {
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 })
+
+describe('a Routine deleted while a schedule sheet is open', () => {
+  const tapAfterDeleting = async row => {
+    let kept
+    await act(async () => {
+      useStore.getState().actRoutine({ type: 'delete', routineId: 'r-pull' })
+      kept = useStore.getState().S
+      fireEvent.click(row)
+    })
+    return kept
+  }
+
+  it.each([['day override', openOverride], ['weekday', openAssign]])('closes the %s sheet, says so and changes nothing', async (_, open) => {
+    seed()
+    await open()
+
+    const kept = await tapAfterDeleting(rowOf('Pull Day'))
+
+    expect(useStore.getState().S).toBe(kept)
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('That routine no longer exists')
+  })
+})

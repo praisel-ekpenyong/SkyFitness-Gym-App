@@ -13,7 +13,7 @@ const nonEmptyString = (value: unknown): boolean => typeof value === 'string' &&
 
 const hasId = (value: unknown): boolean => nonEmptyString(value) || (typeof value === 'number' && Number.isFinite(value))
 
-const isGoodWeighIn = (row: unknown): row is WeighIn =>
+export const isGoodWeighIn = (row: unknown): row is WeighIn =>
   isRecord(row) && typeof row.date === 'string' && typeof row.weight === 'number' &&
   Number.isFinite(row.weight) && row.weight > 0
 
@@ -22,8 +22,8 @@ const isGoodCustomExercise = (row: unknown): row is CustomExercise => isRecord(r
 const isGoodFavorite = (id: unknown): id is string => typeof id === 'string'
 
 const isActiveWorkout = (a: unknown): a is ActiveWorkout => isRecord(a) && Array.isArray(a.entries)
-const isGoodWorkoutEntry = (e: unknown): e is Entry => isRecord(e) && nonEmptyString(e.id) && Array.isArray(e.sets)
-const isGoodWorkout = (w: unknown): w is Workout => isRecord(w) && Array.isArray(w.entries)
+export const isGoodWorkoutEntry = (e: unknown): e is Entry => isRecord(e) && nonEmptyString(e.id) && Array.isArray(e.sets)
+export const isGoodWorkout = (w: unknown): w is Workout => isRecord(w) && Array.isArray(w.entries)
 const isGoodRoutineEx = (e: unknown): e is Target => isRecord(e) && nonEmptyString(e.id)
 const isGoodRoutine = (r: unknown): r is Routine => isRecord(r) && nonEmptyString(r.id) && Array.isArray(r.ex)
 
@@ -63,6 +63,11 @@ function cleanRoutine(routine: Routine): Routine {
   const same = ex.length === routine.ex.length && ex.every((e, i) => e === routine.ex[i])
   return cleanFields(same ? routine : { ...routine, ex }, ROUTINE_FIELDS)
 }
+
+export const isCleanRoutine = (row: unknown): boolean => isGoodRoutine(row) && cleanRoutine(row) === row
+
+export const isCleanCustomExercise = (row: unknown): boolean =>
+  isGoodCustomExercise(row) && cleanFields(row, CUSTOM_EXERCISE_FIELDS) === row
 
 function dropMalformedRows(S: Profile): void {
   S.workouts = S.workouts.filter(isGoodWorkout).map(workout => {

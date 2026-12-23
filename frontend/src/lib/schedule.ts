@@ -5,7 +5,7 @@ import type { Profile, Routine, Workout } from './types.ts'
 
 export const REST = 'rest'
 
-const isDayKey = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && isoOf(parseDay(v)) === v
+export const isDayKey = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && isoOf(parseDay(v)) === v
 
 function requireDayKey(iso: unknown): asserts iso is string {
   if (!isDayKey(iso)) throw new TypeError(`iso must be a local YYYY-MM-DD day key, got ${String(iso)}`)
@@ -175,9 +175,9 @@ export function weekReading(S: Profile | null | undefined, now: number): WeekRea
   return { ...range, today, streak: streakReading(S, now) }
 }
 
-const isWeekday = (day: unknown): day is number => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6
+export const isWeekday = (day: unknown): day is number => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6
 
-const isSchedulable = (s: Profile | null | undefined, v: unknown): v is string =>
+export const isSchedulable = (s: Profile | null | undefined, v: unknown): v is string =>
   v === REST || (s?.routines || []).some(r => r && r.id === v)
 
 export function setDayOverride(s: Profile, iso: string, v: string | null | undefined) {
