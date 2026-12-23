@@ -6,6 +6,7 @@ import { nav } from '../platform/nav.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.ts'
 import { exConfigSheet } from './exercise-config.jsx'
+import { reportRefusal } from '../components/refusal.js'
 
 function AddToRoutine({ ex, close }) {
   const st = useStore(s => s.S)
@@ -16,8 +17,9 @@ function AddToRoutine({ ex, close }) {
       let targetRoutineId = rid
       let routineName = t('routine')
       if (isNew) {
-        const createRes = useStore.getState().actRoutine({ type: 'create' })
-        if (createRes.ok && createRes.result) {
+        const createRes = reportRefusal(useStore.getState().actRoutine({ type: 'create' }))
+        if (!createRes.ok) return
+        if (createRes.result) {
           targetRoutineId = createRes.result.id
           routineName = createRes.result.name
         }
@@ -25,12 +27,13 @@ function AddToRoutine({ ex, close }) {
         const r = st.routines.find(x => x.id === rid)
         if (r) routineName = r.name
       }
-      useStore.getState().actRoutine({
+      const added = reportRefusal(useStore.getState().actRoutine({
         type: 'addExercise',
         routineId: targetRoutineId,
         exId: ex.id,
         target: cfg,
-      })
+      }))
+      if (!added.ok) return
       useUI.getState().toast(t('“{0}” added to {1}', ex.name, routineName))
       if (isNew && targetRoutineId) nav('/plan/r/' + targetRoutineId)
     }, routine: isNew ? null : st.routines.find(x => x.id === rid) })

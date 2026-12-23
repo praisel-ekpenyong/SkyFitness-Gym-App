@@ -9,6 +9,7 @@ import {
   lowPinned, trainingStyleName,
 } from '../lib/volume-ranges.ts'
 import { confirmSheet } from './confirm.jsx'
+import { reportRefusal } from '../components/refusal.js'
 
 /**
  * @param {string} slug
@@ -26,11 +27,11 @@ export function RangeEditSheet({ slug, close }) {
   const valid = validRangeEdit(slug, [low, high])
   const save = () => {
     if (!valid) return
-    useStore.getState().actProfile({ type: 'setVolumeRange', slug, range: valid })
+    reportRefusal(useStore.getState().actProfile({ type: 'setVolumeRange', slug, range: valid }))
     close()
   }
   const useStyle = () => {
-    useStore.getState().actProfile({ type: 'setVolumeRange', slug, range: styleRange })
+    reportRefusal(useStore.getState().actProfile({ type: 'setVolumeRange', slug, range: styleRange }))
     close()
   }
   return <>
@@ -54,12 +55,12 @@ function VolumeRangesSheet() {
   const edits = hasRangeEdits(st)
   const pickStyle = next => {
     if (next === style) return
-    if (!edits) { useStore.getState().actProfile({ type: 'switchTrainingStyle', style: next }); return }
+    if (!edits) { reportRefusal(useStore.getState().actProfile({ type: 'switchTrainingStyle', style: next })); return }
     confirmSheet({
       title: t('Switch to {0}?', trainingStyleName(next)),
       message: t('Switching style clears your edited volume ranges.'),
       confirmText: t('Switch style'),
-      onConfirm: () => useStore.getState().actProfile({ type: 'switchTrainingStyle', style: next }),
+      onConfirm: () => reportRefusal(useStore.getState().actProfile({ type: 'switchTrainingStyle', style: next })),
     })
   }
   return <>
@@ -76,7 +77,7 @@ function VolumeRangesSheet() {
         </Row>
       })}
     </Section>
-    {edits && <><div className="gap8" /><Button variant="ghost" onClick={() => useStore.getState().actProfile({ type: 'clearVolumeRanges' })}>{t('Back to the style’s ranges')}</Button></>}
+    {edits && <><div className="gap8" /><Button variant="ghost" onClick={() => reportRefusal(useStore.getState().actProfile({ type: 'clearVolumeRanges' }))}>{t('Back to the style’s ranges')}</Button></>}
   </>
 }
 export const volumeRangesSheet = () => useUI.getState().openSheet(() => <VolumeRangesSheet />)

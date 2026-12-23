@@ -11,15 +11,16 @@ import { nav } from '../platform/nav.ts'
 import { Button, Switch } from '../components/ui.jsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
+import { reportRefusal } from '../components/refusal.js'
 
 export function loadStarterPlan() {
-  const { ok } = useStore.getState().actProfile({ type: 'loadPlan', plan: 'starter' })
+  const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan: 'starter' }))
   if (!ok) return
   useUI.getState().toast(t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'))
 }
 
 export function loadHypertrophyPlan() {
-  const { ok } = useStore.getState().actProfile({ type: 'loadPlan', plan: 'hypertrophy' })
+  const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan: 'hypertrophy' }))
   if (!ok) return
   useUI.getState().toast(t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'))
 }
@@ -70,7 +71,7 @@ export const planImportSheet = bundle => useUI.getState().openSheet(close => <Pl
 function PlanImport({ bundle, close }) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
-    const { ok } = useStore.getState().actProfile({ type: 'importPlan', bundle, schedule })
+    const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'importPlan', bundle, schedule }))
     if (!ok) return
     close()
     useUI.getState().toast(t('Added {0} routines to your plan', bundle.routineCount))
