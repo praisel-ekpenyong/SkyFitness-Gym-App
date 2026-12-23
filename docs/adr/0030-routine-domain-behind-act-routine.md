@@ -47,7 +47,7 @@ Introduce `frontend/src/lib/routines.ts` as the deep domain module encapsulating
 - **Atomic schedule cascades**: Routine deletion automatically cleans week and date overrides, eliminating dangling routine references.
 - **Automatic superset integrity**: All entry additions, removals, reorderings, replacements, and pairings preserve valid superset groupings automatically without views coordinating `cleanupSg`.
 - **Pure Node domain testability**: All routine invariants are verified test-first in fast Node unit tests (`lib/routines.test.js`) without DOM mounting.
-- **Component simplification**: `RoutineEdit.tsx`, `Plan.tsx`, `catalogue.jsx`, and `session.jsx` dispatch high-level intent through `actRoutine` and render from `routineView`, eliminating scattered domain rules.
+- **Component simplification**: `RoutineEdit.tsx`, `Plan.tsx`, `add-to-routine.tsx`, and `session.tsx` dispatch high-level intent through `actRoutine` and `RoutineEdit.tsx` renders from `routineView`, eliminating scattered domain rules.
 - **Supersedes ticket 12**: Formally reverses ticket 12's wontfix evaluation.
 
 ## Amendment 2026-12-23 (no `update`).
