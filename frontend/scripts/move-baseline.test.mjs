@@ -35,6 +35,7 @@ describe('move-baseline', () => {
       'eslint-selector-suppressions.json': { 'no-restricted-syntax': { 'Say it': 1 } },
       'session-names-baseline.json': 4,
       'frontend-state-allowlist.json': { count: 5, reason: 'r' },
+      'app-javascript-allowlist.json': { reason: 'r' },
     }
     const exportsFile = 'test-only-exports-baseline.json'
     project([NEW], {

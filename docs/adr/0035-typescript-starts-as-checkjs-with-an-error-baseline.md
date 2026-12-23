@@ -76,4 +76,4 @@ Look again if a real bug reads a field that the set's mode does not have.
 - **The `no-unsafe-*` rules** join a folder with its last ticket, in a pull request of their own, leaving out tests. They run on `store/`, whose one recorded hit is the starting value in `commit`, on `components/`, whose two are the casts in `prescriptionIcon`, on `sheets/`, whose one is the finished Workout cast in `doFinishWorkout`, and on `views/`, `App` and `main`, which have none.
 - **File endings.** A file with JSX becomes `.tsx`, any other file `.ts`.
 
-Tests, `src/test/`, `docs-paths.js`, `exercises-data.js`, `body-paths.js` and `scripts/` stay type-checked JavaScript.
+Tests, `src/test/`, `docs-paths.js`, `exercises-data.js`, `body-paths.js` and `scripts/` stay type-checked JavaScript. Any other JavaScript file under `src/` fails `npm run typecheck` (#653): `check-app-javascript.mjs` reads the three single files from `frontend/app-javascript-allowlist.json`, and fails an entry that no file needs.
