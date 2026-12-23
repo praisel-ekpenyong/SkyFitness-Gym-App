@@ -4,6 +4,7 @@ import { sanitizeUnit } from '../units.ts'
 import { ACCENT_KEYS } from '../format.ts'
 import { trainingStyleOf, cleanVolumeRanges } from '../volume-ranges.ts'
 import { DEF } from './def.ts'
+import { isRecord } from './plain.ts'
 import { sanitizeDisplayName } from './display-name.ts'
 
 import type { Profile, Reminder } from '../types.ts'
@@ -32,6 +33,12 @@ const REMINDER_VALID = new Map<string, (value: unknown) => boolean>(Object.entri
 
 export function isReminderPatch(patch: Partial<Reminder>, tz: string): boolean {
   return Object.entries({ ...patch, tz }).every(([key, value]) => REMINDER_VALID.get(key)?.(value) === true)
+}
+
+export function cleanReminder(value: unknown): Reminder {
+  const stored = isRecord(value) ? value : {}
+  const good = Object.entries(stored).filter(([key, v]) => REMINDER_VALID.get(key)?.(v) !== false)
+  return { ...DEF.reminder, ...Object.fromEntries(good) }
 }
 
 export const PROFILE_CLEAN: {

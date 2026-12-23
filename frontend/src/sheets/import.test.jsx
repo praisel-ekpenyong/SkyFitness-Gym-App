@@ -8,6 +8,7 @@ import { catalogueOf } from '../lib/catalogue.ts'
 import { mergeImport, parseImport } from '../lib/import-csv.ts'
 import { useStore } from '../store/useStore.js'
 import { seedProfile } from '../test/seed-profile.js'
+import { refuseProfileCommands } from '../test/refuse-commands.js'
 import { useUI } from '../store/useUI.js'
 import { importFromApp } from './import.jsx'
 
@@ -147,6 +148,13 @@ describe('import file preview flow', () => {
     expect(useStore.getState().S.workouts[0].entries[0].sets[0]).toMatchObject({ weight: 80, r: 5 })
     expect(useUI.getState().sheets).toEqual([])
     expect(useUI.getState().toastMsg).toBe('1 workouts imported')
+  })
+
+  it('reports no success when the import is refused', async () => {
+    await preview('Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5')
+    refuseProfileCommands()
+    fireEvent.click(within(container).getByRole('button', { name: 'Import' }))
+    expect(useUI.getState().toastMsg).toBe('')
   })
 
   it('shows one date and says the unit is unknown for a unitless workout file', async () => {
@@ -372,8 +380,7 @@ describe('a history file holding one bad row', () => {
     useStore.getState().replaceState({ ...DEF, workouts: [], bodyweight: [], customEx })
     await preview('Date,Exercise Name,Weight,Reps\n2026-02-01,Bench Press,80,5\n2026-02-02,sled drag,50,5')
 
-    const tile = label => within(container).getByText(label).nextElementSibling.textContent
-    expect([tile('Workouts'), tile('Sets')]).toEqual(['1', '1'])
+    expect(container.textContent).toContain('Workouts1Sets1Exercises matched')
     expect(within(container).getByText('1 row will be left out — no date, no exercise or no usable numbers.')).toBeTruthy()
 
     await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })

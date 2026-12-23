@@ -14,13 +14,15 @@ function DisplayNameSheet({ close }) {
   const canClear = !!st.displayName
   const save = () => {
     if (!clean) { useUI.getState().toast(t('Enter a name')); return }
-    useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: clean })
+    const { ok } = useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: clean })
     close()
+    if (!ok) return
     useUI.getState().toast(t('Name saved'))
   }
   const clear = () => {
-    useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: null })
+    const { ok } = useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: null })
     close()
+    if (!ok) return
     useUI.getState().toast(t('Name cleared'))
   }
   return (
@@ -47,8 +49,9 @@ function DisplayNameSheet({ close }) {
 export const displayNameSheet = () => useUI.getState().openSheet(close => <DisplayNameSheet close={close} />)
 
 function setProfileField(close, change, message) {
-  useStore.getState().actProfile({ type: 'setField', ...change })
+  const { ok } = useStore.getState().actProfile({ type: 'setField', ...change })
   close()
+  if (!ok) return
   useUI.getState().toast(message)
 }
 

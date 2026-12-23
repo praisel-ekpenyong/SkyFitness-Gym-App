@@ -42,9 +42,9 @@ function WeighInSheet({ required, onDone, close }) {
   const save = () => {
     if (!round1(v || 0)) { useUI.getState().toast(t('Enter a valid weight')); return }
     const n = clampW(v, unit)
-    useStore.getState().actProfile({ type: 'recordWeighIn', date: todayISO(), weight: n, t: Date.now() })
+    const { ok } = useStore.getState().actProfile({ type: 'recordWeighIn', date: todayISO(), weight: n, t: Date.now() })
     close()
-    if (onDone) onDone(n); else useUI.getState().toast(t('Weight saved'))
+    if (onDone) onDone(n); else if (ok) useUI.getState().toast(t('Weight saved'))
   }
   const recent = [...weighIns(st)].reverse().slice(0, 3)
   const delEntry = d => useStore.getState().actProfile({ type: 'deleteWeighIn', date: d })
@@ -120,8 +120,9 @@ function GoalSheet({ close }) {
       <Button variant="primary" onClick={() => {
         if (!round1(v || 0)) { useUI.getState().toast(t('Enter a valid weight')); return }
         const n = clampW(v, st.unit)
-        useStore.getState().actProfile({ type: 'setField', field: 'targetW', value: n })
+        const { ok } = useStore.getState().actProfile({ type: 'setField', field: 'targetW', value: n })
         close()
+        if (!ok) return
         const b = latestWeighIn(useStore.getState().S)
         useUI.getState().toast(b ? t('Goal set: {0} ({1})', fmtVol(n, st.unit), t('{0} to go', fmtNum(Math.abs(n - b.weight)))) : t('Goal set: {0}', fmtVol(n, st.unit)))
       }}>
@@ -134,7 +135,11 @@ function GoalSheet({ close }) {
             title: t('Delete goal?'),
             confirmText: t('Delete'),
             danger: true,
-            onConfirm: () => { useStore.getState().actProfile({ type: 'setField', field: 'targetW', value: null }); close(); useUI.getState().toast(t('Goal deleted')) },
+            onConfirm: () => {
+              const { ok } = useStore.getState().actProfile({ type: 'setField', field: 'targetW', value: null })
+              close()
+              if (ok) useUI.getState().toast(t('Goal deleted'))
+            },
           })}>
             {t('Delete goal')}
           </Button>

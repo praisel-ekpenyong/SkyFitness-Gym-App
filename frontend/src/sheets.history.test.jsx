@@ -6,6 +6,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import { WorkoutDetail, workoutDetailSheet, Calendar, calendarSheet, RecapSheet, recapSheet, WorkoutRow, workoutRowData } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
 import { seedProfile } from './test/seed-profile.js'
+import { refuseProfileCommands } from './test/refuse-commands.js'
 import { DEF } from './lib/profile/index.ts'
 import { useUI } from './store/useUI.js'
 
@@ -117,6 +118,19 @@ describe('WorkoutDetail', () => {
     expect(useStore.getState().S.workouts).toHaveLength(0)
     expect(close).toHaveBeenCalledTimes(1)
     expect(useUI.getState().toastMsg).toBe('Workout deleted')
+  })
+
+  it('reports no success for a Workout that is already gone', async () => {
+    const w = { id: 'w-gone', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000, routineId: null, bw: null, entries: [] }
+    seedProfile(s => { s.workouts = [w] })
+    workoutDetailSheet(w)
+    await render(useUI.getState().sheets.at(-1).render(vi.fn()))
+    fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
+    await render(useUI.getState().sheets.at(-1).render(vi.fn()))
+    seedProfile(s => { s.workouts = [] })
+    fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
+
+    expect(useUI.getState().toastMsg).toBe('')
   })
 })
 

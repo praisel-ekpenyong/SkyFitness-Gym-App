@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { seedProfile } from '../test/seed-profile.js'
+import { refuseProfileCommands } from '../test/refuse-commands.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { birthYearSheet, displayNameSheet, sexSheet } from './profile.jsx'
@@ -121,6 +122,23 @@ describe('DisplayNameSheet', () => {
     expect(useStore.getState().S.displayName).toBeNull()
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(useUI.getState().toastMsg).toBe('Enter a name')
+  })
+
+  it.each(['Save', 'Clear'])('reports no success when %s is refused', async name => {
+    seedProfile(s => { s.displayName = 'Sky' })
+    await open(displayNameSheet)
+    refuseProfileCommands()
+    fireEvent.click(screen().getByRole('button', { name }))
+
+    expect(useUI.getState().toastMsg).toBe('')
+  })
+
+  it('reports no success when a choice is refused', async () => {
+    await open(sexSheet)
+    refuseProfileCommands()
+    fireEvent.click(screen().getByRole('button', { name: 'Female' }))
+
+    expect(useUI.getState().toastMsg).toBe('')
   })
 
   it('clears the saved name, closes the sheet and toasts on Clear', async () => {

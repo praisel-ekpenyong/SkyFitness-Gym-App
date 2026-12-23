@@ -30,11 +30,11 @@ describe('admit fills nested defaults from the factory defaults Sky ships', () =
 
   it('never overwrites a stored value, however falsy', () => {
     const out = admit(stored({
-      reminder: { on: false, time: '', tz: null },
+      reminder: { on: false, time: '00:00', tz: null },
       sound: false,
       keepAwake: false,
     }))
-    expect(out.reminder).toEqual({ on: false, time: '', tz: null })
+    expect(out.reminder).toEqual({ on: false, time: '00:00', tz: null })
     expect(out.sound).toBe(false)
     expect(out.keepAwake).toBe(false)
   })

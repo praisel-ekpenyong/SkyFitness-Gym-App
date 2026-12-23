@@ -155,3 +155,19 @@ describe('the rules for fields that screens set', () => {
     expect(comeInField('lastExport', value)).toBe(null)
   })
 })
+
+describe('a stored reminder follows the rules the reminder command uses', () => {
+  const load = reminder => normalizeState({ schemaVersion: SCHEMA_VERSION, reminder }, Date.now()).reminder
+  const good = { on: true, time: '07:30', tz: 'Europe/London' }
+
+  it.each([
+    ['on', 'yes', false], ['on', 1, false], ['time', '25:00', '08:00'], ['time', '', '08:00'],
+    ['time', 730, '08:00'], ['tz', '', null], ['tz', 5, null],
+  ])('turns a bad %s of %j into its default', (key, value, fallback) => {
+    expect(load({ ...good, [key]: value })).toEqual({ ...good, [key]: fallback })
+  })
+
+  it.each([good, { on: false, time: '23:59', tz: null }, { on: true, time: '00:00', tz: 'UTC', extra: 1 }])('keeps %j', reminder => {
+    expect(load(reminder)).toEqual(reminder)
+  })
+})

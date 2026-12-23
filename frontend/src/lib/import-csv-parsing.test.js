@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { parseImport, importPreview, mergeImport, createAppleHealthBodyweightParser } from './import-csv.ts'
 import { catalogueOf, catalogueOfProfile } from './catalogue.ts'
+import { actProfile } from './profile-commands.ts'
+import { DEF } from './profile/index.ts'
 
 const builtIns = catalogueOf([])
 const parse = (lines, opts) => parseImport(lines.join('\n'), builtIns, opts)
@@ -917,5 +919,18 @@ describe('Apple Health tag spellings at the edges', () => {
     const real = '<Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-08-08 07:30:00 +0100" value="80"/>'
     const parsed = xmlWeights(`<HealthData><!-- > ${hidden} --><![CDATA[ > ${hidden} ]]>${real}</HealthData>`)
     expect(parsed.bodyweight.map(b => b.weight)).toEqual([80])
+  })
+})
+
+describe('cells that name a property every object has', () => {
+  it('files the exercise as an uncategorised one, in a row the import command accepts', () => {
+    const parsed = /** @type {import('./import-csv.ts').ParsedWorkoutsImport} */ (parse(['Date,Exercise,Category,Weight,Reps', '2026-08-08,Zorb A,constructor,40,8']))
+    expect(parsed.customEx.map(c => c.bodyPart)).toEqual(['upper legs'])
+    expect(actProfile(structuredClone(DEF), { type: 'importHistory', parsed }, 0)).toMatchObject({ ok: true, added: 1 })
+  })
+
+  it('reads an unknown distance unit as kilometres', () => {
+    const parsed = /** @type {import('./import-csv.ts').ParsedWorkoutsImport} */ (parse(['Date,Exercise,Distance,Distance Unit,Time', '2026-08-08,Treadmill,5,constructor,0:30:00']))
+    expect(parsed.workouts[0].entries[0].sets[0]).toMatchObject({ min: 30, speed: 10 })
   })
 })

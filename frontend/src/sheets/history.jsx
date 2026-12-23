@@ -86,9 +86,9 @@ export function WorkoutDetail({ w, close }) {
           confirmText: t('Delete'),
           danger: true,
           onConfirm: () => {
-            useStore.getState().actProfile({ type: 'deleteWorkout', id: w.id })
+            const { ok } = useStore.getState().actProfile({ type: 'deleteWorkout', id: w.id })
             close()
-            useUI.getState().toast(t('Workout deleted'))
+            if (ok) useUI.getState().toast(t('Workout deleted'))
           },
         })}
       >

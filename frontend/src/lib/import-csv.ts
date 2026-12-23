@@ -7,7 +7,7 @@ import { isoOf, parseDay } from './dates.ts'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.ts'
 import { entryUnit, normalizeWeight, profileUnit, round1 } from './units.ts'
 import { sortWorkouts } from './profile/index.ts'
-import { isCleanCustomExercise, isGoodWeighIn, isGoodWorkout, isGoodWorkoutEntry } from './profile/normalize.ts'
+import { isCleanCustomExercise, isGoodWeighIn, isExerciseId, isGoodWorkout, isGoodWorkoutEntry } from './profile/normalize.ts'
 import { cleanNote } from './target-config.ts'
 import { loggedMode } from './set-row.ts'
 import type { Profile, Workout, Entry, SetRow, CustomExercise, WeighIn, Unit } from './types.ts'
@@ -222,13 +222,13 @@ function matchExercise(name: string, catalogue: Catalogue): string | null {
   return ties === 1 ? best : null
 }
 
-const CATEGORY_BP: Record<string, string> = {
+const CATEGORY_BP = new Map(Object.entries({
   chest: 'chest', back: 'back', lats: 'back', shoulders: 'shoulders', delts: 'shoulders',
   legs: 'upper legs', quads: 'upper legs', hamstrings: 'upper legs', glutes: 'upper legs',
   calves: 'lower legs', abs: 'waist', core: 'waist', obliques: 'waist',
   arms: 'upper arms', biceps: 'upper arms', triceps: 'upper arms', forearms: 'lower arms',
   cardio: 'cardio', 'full body': 'upper legs', olympic: 'upper legs', neck: 'neck',
-}
+}))
 
 const num = (v: unknown): number => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
 const effortNum = (raw: unknown, kind: 'rir' | 'rpe'): number | null => {
@@ -278,8 +278,8 @@ function toSeconds(v: unknown): number {
 function toMinutes(v: unknown): number {
   return Math.round(toSeconds(v) / 60 * 10) / 10
 }
-const KM: Record<string, number> = { m: 0.001, km: 1, cm: 0.00001, in: 0.0000254, ft: 0.0003048, yd: 0.0009144, mi: 1.609344 }
-const toKm = (v: unknown, unit: string): number => num(v) * (KM[String(unit || 'km').toLowerCase().trim()] ?? 1)
+const KM = new Map(Object.entries({ m: 0.001, km: 1, cm: 0.00001, in: 0.0000254, ft: 0.0003048, yd: 0.0009144, mi: 1.609344 }))
+const toKm = (v: unknown, unit: string): number => num(v) * (KM.get(String(unit || 'km').toLowerCase().trim()) ?? 1)
 
 function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { unit?: Unit } = {}): ParsedWorkoutsImport | { error: 'empty' | 'unrecognised', kind?: undefined } {
   const rows = parseCSV(text)
@@ -338,7 +338,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
       id = customByName.get(normalizedExerciseName(name)) || matchExercise(name, catalogue)
       resolved.set(key, id)
     }
-    if (id && !isGoodWorkoutEntry({ id, sets: [] })) { skipped++; continue }
+    if (id && !isExerciseId(id)) { skipped++; continue }
     if (warmup) warmups++
     if (id) matched++
     else {
@@ -346,7 +346,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
       if (!c) {
         c = customExRecord({
           id: 'im' + uid(), name: name.toLowerCase(), tg: '', desc: '',
-          bodyPart: CATEGORY_BP[cell(r, 'category').toLowerCase()] || (mode === 'cardio' ? 'cardio' : 'upper legs'),
+          bodyPart: CATEGORY_BP.get(cell(r, 'category').toLowerCase()) || (mode === 'cardio' ? 'cardio' : 'upper legs'),
         })
         created.set(key, c)
         unmatched.add(name)
@@ -419,7 +419,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
 
   return {
     kind: 'workouts', source, workouts, customEx: [...created.values()],
-    matched: new Set([...resolved.values()].filter(id => id && isGoodWorkoutEntry({ id, sets: [] }))).size,
+    matched: new Set([...resolved.values()].filter(isExerciseId)).size,
     matchedSets: matched,
     created: created.size, unmatchedNames: [...unmatched].sort(),
     sets, skipped, warmups, fileUnit, mixedUnits, converted, rpeSets, rirSets,

@@ -1,5 +1,5 @@
 import { assertClock } from '../dates.ts'
-import { cleanProfileFields } from './fields.ts'
+import { cleanProfileFields, cleanReminder } from './fields.ts'
 import { DEF } from './def.ts'
 import { admit } from './admit.ts'
 import { isRecord, cloneProfile } from './plain.ts'
@@ -22,12 +22,14 @@ const isGoodCustomExercise = (row: unknown): row is CustomExercise => isRecord(r
 const isGoodFavorite = (id: unknown): id is string => typeof id === 'string'
 
 const isActiveWorkout = (a: unknown): a is ActiveWorkout => isRecord(a) && Array.isArray(a.entries)
-export const isGoodWorkoutEntry = (e: unknown): e is Entry => isRecord(e) && nonEmptyString(e.id) && Array.isArray(e.sets)
+export const isExerciseId = (id: unknown): id is string => nonEmptyString(id)
+export const isGoodWorkoutEntry = (e: unknown): e is Entry => isRecord(e) && isExerciseId(e.id) && Array.isArray(e.sets)
 export const isGoodWorkout = (w: unknown): w is Workout => isRecord(w) && Array.isArray(w.entries)
 const isGoodRoutineEx = (e: unknown): e is Target => isRecord(e) && nonEmptyString(e.id)
 const isGoodRoutine = (r: unknown): r is Routine => isRecord(r) && nonEmptyString(r.id) && Array.isArray(r.ex)
 
-const isWeekday = (day: string): boolean => /^[0-6]$/.test(day)
+export const isWeekEntry = (day: string, id: unknown, routineIds: ReadonlySet<string>): boolean =>
+  /^[0-6]$/.test(day) && typeof id === 'string' && routineIds.has(id)
 
 const isText = (value: unknown): boolean => typeof value === 'string'
 const isFlag = (value: unknown): boolean => typeof value === 'boolean'
@@ -76,8 +78,7 @@ function dropMalformedRows(S: Profile): void {
   })
   S.routines = S.routines.filter(isGoodRoutine).map(cleanRoutine)
   const routineIds = new Set(S.routines.map(routine => routine.id))
-  S.week = Object.fromEntries(Object.entries(S.week).filter(([day, id]) =>
-    isWeekday(day) && typeof id === 'string' && routineIds.has(id)))
+  S.week = Object.fromEntries(Object.entries(S.week).filter(([day, id]) => isWeekEntry(day, id, routineIds)))
   S.dayPlan = Object.fromEntries(Object.entries(S.dayPlan).filter(([, id]) =>
     id === 'rest' || (typeof id === 'string' && routineIds.has(id))))
   S.bodyweight = S.bodyweight.filter(isGoodWeighIn)
@@ -102,7 +103,7 @@ export function normalizeState(raw: unknown, now: number): Profile {
   assertClock(now)
   if (!isRecord(raw)) return freshProfile()
   const S = admitRows(raw)
-  S.reminder = isRecord(S.reminder) ? { ...S.reminder } : cloneProfile(DEF.reminder)
+  S.reminder = cleanReminder(S.reminder)
   Object.assign(S, cleanProfileFields(S, now))
   if (!isActiveWorkout(S.active)) S.active = null
   return S

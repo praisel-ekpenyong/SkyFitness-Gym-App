@@ -13,6 +13,7 @@ vi.mock('../platform/print-plan.ts', () => ({ printPlan }))
 const { planToolsSheet, planImportSheet, loadStarterPlan, loadHypertrophyPlan } = await import('./plan-tools.jsx')
 const { useStore } = await import('../store/useStore.js')
 const { seedProfile } = await import('../test/seed-profile.js')
+const { refuseProfileCommands } = await import('../test/refuse-commands.js')
 const { useUI } = await import('../store/useUI.js')
 const { DEF } = await import('../lib/profile/index.ts')
 const { buildPlanBundle } = await import('../lib/plan-share.ts')
@@ -67,6 +68,13 @@ afterEach(async () => {
 })
 
 describe('loading a starter plan', () => {
+  it.each([loadStarterPlan, loadHypertrophyPlan])('reports no success when %o is refused', load => {
+    refuseProfileCommands()
+    load()
+
+    expect(useUI.getState().toastMsg).toBe('')
+  })
+
   it('loadStarterPlan adds the three starter routines on Mon/Wed/Fri and toasts', () => {
     loadStarterPlan()
 
