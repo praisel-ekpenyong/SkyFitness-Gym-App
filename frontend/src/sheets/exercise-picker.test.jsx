@@ -562,6 +562,19 @@ describe('ExercisePicker rows', () => {
     expect(tileNamed(container, 'Mystery Gait Swing').textContent).toContain('Mystery part · Custom')
   })
 
+  it('lists a saved custom exercise that names no equipment, and picks it', async () => {
+    const onPick = vi.fn()
+    const noEquipment = { id: 'c-no-eq', name: 'Plain Chest Move', bodyPart: 'chest', tg: 'chest', custom: true }
+    seedProfile(s => { s.customEx = [noEquipment] })
+
+    await act(async () => { root.render(<ExercisePicker onPick={onPick} />) })
+    const row = within(container).getByRole('button', { name: 'Plain Chest Move' })
+
+    expect(within(row).getByText('Chest')).toBeTruthy()
+    fireEvent.click(row)
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'c-no-eq' }))
+  })
+
   it('Enter and Space on a row pick it, another key does not, and Enter on its star button does not pick it', async () => {
     const onPick = vi.fn()
     await act(async () => { root.render(<ExercisePicker onPick={onPick} close={vi.fn()} />) })
