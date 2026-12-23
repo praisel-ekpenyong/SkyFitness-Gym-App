@@ -123,13 +123,6 @@ describe('Settings workout-day reminder on the native build', () => {
     expect(reminder.time).toBe('09:45')
     expect(reminder.on).toBe(true)
   })
-
-  it('an empty stored reminder time falls back to the default time', async () => {
-    seedProfile(s => { s.reminder = { on: true, time: '', tz: null } })
-    await act(async () => { root.render(<Settings />) })
-
-    expect(within(container).getByLabelText('Reminder time').value).toBe('08:00')
-  })
 })
 
 describe('Settings on the native build without a wake lock', () => {

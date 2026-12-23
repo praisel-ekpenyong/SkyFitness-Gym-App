@@ -20,7 +20,6 @@ import { runEffects } from './effects.js'
 /** @typedef {import('../lib/routines.ts').RoutineCommand} RoutineCommand */
 /** @typedef {import('../lib/routines.ts').RoutineResult} RoutineResult */
 /** @typedef {import('../lib/profile-commands.ts').ProfileCommand} ProfileCommand */
-/** @typedef {import('../lib/profile-commands.ts').ProfileResult} ProfileResult */
 /** @typedef {import('immer').Draft<Profile>} ProfileDraft */
 
 /**
@@ -32,7 +31,7 @@ import { runEffects } from './effects.js'
  * @property {(S: Profile) => void} replaceState
  * @property {(command: ActiveCommand, send?: (command: ActiveCommand) => unknown) => ActResult} act
  * @property {(command: RoutineCommand) => RoutineResult} actRoutine
- * @property {(command: ProfileCommand) => ProfileResult} actProfile
+ * @property {<C extends ProfileCommand>(command: C) => import('../lib/profile-commands.ts').ProfileResult<C['type']>} actProfile
  * @property {() => Promise<void>} boot
  */
 

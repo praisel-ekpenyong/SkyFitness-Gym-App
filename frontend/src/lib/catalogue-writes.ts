@@ -36,7 +36,7 @@ function customExFromDraft(S: Profile, draft: CustomExDraft): CustomExercise | n
   return entry ? customExRecord({ ...entry, ...fields, bodyPart: draft.tg ? bp : entry.bodyPart }) : null
 }
 
-export function upsertCustomEx(S: Profile, draft: CustomExDraft, accepts: (record: CustomExercise) => boolean = () => true): string | null {
+export function upsertCustomEx(S: Profile, draft: CustomExDraft, accepts: (record: CustomExercise) => boolean): string | null {
   const record = customExFromDraft(S, draft)
   if (!record) return draft.id ?? null
   if (!accepts(record)) return null

@@ -6,7 +6,6 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import { WorkoutDetail, workoutDetailSheet, Calendar, calendarSheet, RecapSheet, recapSheet, WorkoutRow, workoutRowData } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
 import { seedProfile } from './test/seed-profile.js'
-import { refuseProfileCommands } from './test/refuse-commands.js'
 import { DEF } from './lib/profile/index.ts'
 import { useUI } from './store/useUI.js'
 

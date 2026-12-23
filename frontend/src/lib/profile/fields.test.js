@@ -147,7 +147,7 @@ describe('the rules for fields that screens set', () => {
     expect(comeInField('targetW', value)).toBe(null)
   })
 
-  it.each([null, 1234, 1791619200000, '2026-10-09', '2026-10-09T08:30:00.000Z', '2028-02-29T23:59+02:00'])('keeps lastExport %s', value => {
+  it.each([null, 1234, 1791619200000, '2026-10-09', '2026-10-09T08:30:00.000Z', '2028-02-29T23:59+02:00', '0999-03-01'])('keeps lastExport %s', value => {
     expect(comeInField('lastExport', value)).toBe(value)
   })
 

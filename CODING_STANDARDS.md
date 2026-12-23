@@ -648,7 +648,6 @@ names every one:
 - a `catch` that hides a refusal in `lib/`, and the wording of an error a lifter
   reads (A catch hides nothing from the lifter);
 - which of the two stores holds a piece of state (`docs/STATE_STANDARDS.md`);
-- where the change is written: a `lib/` function rather than inline in a view (`docs/STATE_STANDARDS.md`);
 - the `key` advice for resetting state (Derive state during render, `docs/STATE_STANDARDS.md`);
 - filters staying in sync with the entity, beyond the facet coverage test;
 - action consistency rules 1, 2, 3, 4, 7 and 8 (wording and order of actions);

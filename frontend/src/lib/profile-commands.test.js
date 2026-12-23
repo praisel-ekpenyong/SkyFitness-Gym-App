@@ -169,8 +169,8 @@ describe('actProfile custom exercises', () => {
   it('creates one and returns its id', () => {
     seed()
     const res = run({ type: 'saveCustomExercise', ...draft })
-    expect(res.ok).toBe(true)
-    expect(S().customEx).toMatchObject([{ id: res.id, name: 'sled drag' }])
+    expect(S().customEx).toMatchObject([{ name: 'sled drag' }])
+    expect(res).toEqual({ ok: true, id: S().customEx[0].id })
   })
 
   it('edits one', () => {

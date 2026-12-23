@@ -131,6 +131,23 @@ describe('deleteCustomEx cascading deletion', () => {
   })
 })
 
+describe('a refused custom exercise save', () => {
+  it('keeps the form open with the edit when the exercise was deleted meanwhile', async () => {
+    const existing = { id: 'c123', name: 'My Custom Curl', bodyPart: 'upper arms', tg: 'biceps', sm: [], eq: 'custom', custom: true }
+    seedProfile(s => { s.customEx = [existing] })
+    const close = vi.fn()
+    await act(async () => { root.render(<CustomExForm existing={existing} onDone={vi.fn()} prefill="" close={close} />) })
+    typeInto(within(container).getByRole('textbox', { name: 'Exercise name' }), 'Spider curl')
+    seedProfile(s => { s.customEx = [] })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Save' }))
+
+    expect(close).not.toHaveBeenCalled()
+    expect(within(container).getByDisplayValue('Spider curl')).toBeTruthy()
+    expect(useUI.getState().toastMsg).toBe('')
+  })
+})
+
 describe('CustomExForm canonical muscle selection and editing', () => {
   it('renders every pickable muscle with literal labels in a fixed order and gates secondaries until primary is chosen', async () => {
     await act(async () => {

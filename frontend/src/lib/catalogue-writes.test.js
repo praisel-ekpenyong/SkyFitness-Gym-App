@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toggleFavorite, deleteCustomEx, upsertCustomEx, isUsedByActiveWorkout } from './catalogue-writes.ts'
+import { isCleanCustomExercise } from './profile/normalize.ts'
 import { SCHEMA_VERSION } from './profile/index.ts'
 
 const custom = () => ({ id: 'ex-fly', name: 'Homemade fly', bodyPart: 'chest', custom: true })
@@ -147,7 +148,7 @@ describe("upsertCustomEx — the form's store write", () => {
       ]
     }
     const entry = S.customEx[0]
-    const res = upsertCustomEx(S, { id: 'ex-c', name: 'New name', tg: 'abs', sm: ['obliques'], desc: 'cues' })
+    const res = upsertCustomEx(S, { id: 'ex-c', name: 'New name', tg: 'abs', sm: ['obliques'], desc: 'cues' }, isCleanCustomExercise)
 
     expect(res).toBe('ex-c')
     expect(S.customEx[0]).toBe(entry)
@@ -165,7 +166,7 @@ describe("upsertCustomEx — the form's store write", () => {
   it('writes nothing for a stale id (entry already deleted elsewhere)', () => {
     const S = { schemaVersion: SCHEMA_VERSION, customEx: [{ id: 'ex-other', name: 'Stays', tg: 'abs', sm: [], bodyPart: 'waist', eq: 'custom', custom: true }] }
     const before = JSON.stringify(S)
-    const res = upsertCustomEx(S, { id: 'ex-gone', name: 'Whatever', tg: 'chest', sm: [], desc: '' })
+    const res = upsertCustomEx(S, { id: 'ex-gone', name: 'Whatever', tg: 'chest', sm: [], desc: '' }, isCleanCustomExercise)
 
     expect(JSON.stringify(S)).toBe(before)
     expect(res).toBe('ex-gone')
@@ -173,7 +174,7 @@ describe("upsertCustomEx — the form's store write", () => {
 
   it('appends the exact record shape on create and returns the fresh id', () => {
     const S = { schemaVersion: SCHEMA_VERSION, customEx: [{ id: 'ex-c', name: 'Existing custom', tg: 'chest', sm: [], bodyPart: 'chest', eq: 'custom', custom: true }] }
-    const res = upsertCustomEx(S, { id: null, name: 'Nordic curl', tg: 'hamstring', sm: ['gluteal'], desc: 'slow eccentric' })
+    const res = upsertCustomEx(S, { id: null, name: 'Nordic curl', tg: 'hamstring', sm: ['gluteal'], desc: 'slow eccentric' }, isCleanCustomExercise)
 
     expect(S.customEx).toHaveLength(2)
     const created = S.customEx[1]
@@ -190,15 +191,15 @@ describe("upsertCustomEx — the form's store write", () => {
 
   it('mints a fresh id per create, never reusing one', () => {
     const S = { schemaVersion: SCHEMA_VERSION, customEx: [] }
-    const a = upsertCustomEx(S, { id: null, name: 'One', tg: 'chest', sm: [], desc: '' })
-    const b = upsertCustomEx(S, { id: null, name: 'Two', tg: 'chest', sm: [], desc: '' })
+    const a = upsertCustomEx(S, { id: null, name: 'One', tg: 'chest', sm: [], desc: '' }, isCleanCustomExercise)
+    const b = upsertCustomEx(S, { id: null, name: 'Two', tg: 'chest', sm: [], desc: '' }, isCleanCustomExercise)
     expect(a).not.toBe(b)
     expect(S.customEx.map(x => x.id)).toEqual([a, b])
   })
 
   it('creates when there is no customEx list yet — a hand-made state cannot break the save', () => {
     const S = {}
-    const res = upsertCustomEx(S, { id: null, name: 'First ever', tg: 'cardio', sm: [], desc: '' })
+    const res = upsertCustomEx(S, { id: null, name: 'First ever', tg: 'cardio', sm: [], desc: '' }, isCleanCustomExercise)
 
     expect(Array.isArray(S.customEx)).toBe(true)
     expect(S.customEx[0].bodyPart).toBe('cardio')
@@ -220,14 +221,14 @@ describe('isUsedByActiveWorkout', () => {
 describe('catalogue writes through untidy drafts and states', () => {
   it('keeps the stored body part when an edit names no target muscle', () => {
     const S = { schemaVersion: SCHEMA_VERSION, customEx: [{ id: 'ex-c', name: 'Old', tg: 'pectorals', sm: [], bodyPart: 'chest', eq: 'custom', custom: true }] }
-    upsertCustomEx(S, { id: 'ex-c', name: 'New', tg: undefined, sm: [], desc: '' })
+    upsertCustomEx(S, { id: 'ex-c', name: 'New', tg: undefined, sm: [], desc: '' }, isCleanCustomExercise)
     expect(S.customEx[0].bodyPart).toBe('chest')
     expect(S.customEx[0]).not.toHaveProperty('tg')
   })
 
   it('creates a fresh exercise for an empty-string id rather than editing nothing', () => {
     const S = { schemaVersion: SCHEMA_VERSION, customEx: [] }
-    const res = upsertCustomEx(S, { id: '', name: 'First', tg: 'chest', sm: [], desc: '' })
+    const res = upsertCustomEx(S, { id: '', name: 'First', tg: 'chest', sm: [], desc: '' }, isCleanCustomExercise)
     expect(S.customEx).toHaveLength(1)
     expect(res).toBe(S.customEx[0].id)
     expect(res).not.toBe('')

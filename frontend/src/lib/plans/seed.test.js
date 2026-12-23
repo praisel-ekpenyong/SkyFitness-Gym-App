@@ -18,7 +18,7 @@ describe('dev seed plan', () => {
   })
 
   it('never touches a profile that already has routines', () => {
-    const S = { schemaVersion: SCHEMA_VERSION, ...empty(), routines: [{ id: 'r1', name: 'Mine', ex: [] }] }
+    const S = { ...empty(), routines: [{ id: 'r1', name: 'Mine', ex: [] }] }
     expect(seedPlanInto(S, 'hypertrophy-5day')).toBe(S)
   })
 

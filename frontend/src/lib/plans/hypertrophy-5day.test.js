@@ -98,7 +98,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('leaves Wednesday, Sunday and day overrides as they were', () => {
-    const S = { schemaVersion: SCHEMA_VERSION, ...fresh(), week: { 0: 'r-sun', 3: 'r-wed', 1: 'r-old' }, dayPlan: { '2026-11-18': 'rest' } }
+    const S = { ...fresh(), week: { 0: 'r-sun', 3: 'r-wed', 1: 'r-old' }, dayPlan: { '2026-11-18': 'rest' } }
     applyHypertrophyPlan(S)
     expect(S.week[0]).toBe('r-sun')
     expect(S.week[3]).toBe('r-wed')
@@ -155,7 +155,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('returns only the new routine ids when the Profile already has a routine', () => {
-    const S = { schemaVersion: SCHEMA_VERSION, ...fresh(), routines: [{ id: 'mine', name: 'Mine', ex: [] }] }
+    const S = { ...fresh(), routines: [{ id: 'mine', name: 'Mine', ex: [] }] }
     const { routineIds } = applyHypertrophyPlan(S)
     expect(S.routines).toHaveLength(6)
     expect(routineIds).toHaveLength(5)
@@ -173,7 +173,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('starts a 180 s rest after a set on a compound lift', () => {
-    const S = { ...fresh(), schemaVersion: SCHEMA_VERSION, unit: 'kg', workouts: [], bodyweight: [], dayPlan: {} }
+    const S = { ...fresh(), unit: 'kg', workouts: [], bodyweight: [], dayPlan: {} }
     const { routineIds } = applyHypertrophyPlan(S)
     act(S, { type: 'begin', routineId: routineIds[1] })
     const res = act(S, { type: 'toggle', entry: 0, set: 0 })

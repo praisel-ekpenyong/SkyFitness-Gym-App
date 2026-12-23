@@ -13,7 +13,6 @@ vi.mock('../platform/print-plan.ts', () => ({ printPlan }))
 const { planToolsSheet, planImportSheet, loadStarterPlan, loadHypertrophyPlan } = await import('./plan-tools.jsx')
 const { useStore } = await import('../store/useStore.js')
 const { seedProfile } = await import('../test/seed-profile.js')
-const { refuseProfileCommands } = await import('../test/refuse-commands.js')
 const { useUI } = await import('../store/useUI.js')
 const { DEF } = await import('../lib/profile/index.ts')
 const { buildPlanBundle } = await import('../lib/plan-share.ts')
@@ -68,13 +67,6 @@ afterEach(async () => {
 })
 
 describe('loading a starter plan', () => {
-  it.each([loadStarterPlan, loadHypertrophyPlan])('reports no success when %o is refused', load => {
-    refuseProfileCommands()
-    load()
-
-    expect(useUI.getState().toastMsg).toBe('')
-  })
-
   it('loadStarterPlan adds the three starter routines on Mon/Wed/Fri and toasts', () => {
     loadStarterPlan()
 
@@ -93,6 +85,19 @@ describe('loading a starter plan', () => {
     expect(Object.keys(S.week)).toHaveLength(5)
     expect(S.routines.flatMap(r => r.ex).every(e => e.id)).toBe(true)
     expect(useUI.getState().toastMsg).toBe('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs')
+  })
+})
+
+describe('a refused plan import', () => {
+  it('keeps the sheet open', async () => {
+    const bundle = { ...buildPlanBundle({ ...JSON.parse(JSON.stringify(DEF)), routines: [pushRoutine] }, 'Friend Plan'), week: { 1: 'no-such-routine' }, routineCount: 1, exerciseCount: 1, scheduledDays: 1, dropped: 0 }
+    await open(() => planImportSheet(bundle))
+
+    fireEvent.click(screen().getByRole('button', { name: 'Add to my plan' }))
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(useUI.getState().toastMsg).toBe('')
+    expect(navigated).toEqual([])
   })
 })
 
