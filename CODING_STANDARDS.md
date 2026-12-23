@@ -512,7 +512,6 @@ stepped back to the default is kept), the bodyweight switch (only a difference
 from the catalogue is stored), and the controls that follow no Setting.
 `frontend/src/views/RoutineEdit.test.jsx` covers the routine editor's
 Progression, Icon and superset link.
-[`docs/architecture.md`](./docs/architecture.md) states the same rule.
 
 ## Front-end state and store discipline
 
