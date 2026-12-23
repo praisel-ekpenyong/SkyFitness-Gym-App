@@ -49,3 +49,15 @@ Issues #608 to #611.
 - An Active workout with the id of a finished Workout gets a new one. Repeated Routine and custom exercise ids are still left alone.
 - A weight or rep count stored as text reads a comma followed by three digits, after a non-zero integer part, as a thousands separator, and otherwise as a decimal point. A set weight with one such comma is read as a decimal when the thousands reading would pass 2000, in either unit. Dot groups followed by a decimal comma, as in "1.000,5", are thousands too; a lone dot is always the decimal point. CSV import reads the same way, through `lib/read-number.ts`. Text with a unit is removed rather than guessed. A rating stored as text is read by `readEffort`, so "8/10" is 8.
 - Custom exercises whose ids differ only in type, such as `5` and `"5"`, end up with one repeated id. Like any repeated custom id, it is left alone.
+
+## Amendment 2026-12-23: a number is read whole or not at all
+
+Issue #641. CSV import and admission shared only the separator step. CSV then took whatever number a value started with, so `1 000` imported as 1 and `8-10` as 8.
+
+- `lib/read-number.ts` returns a number only when the entire value is one, and nothing otherwise. CSV import, Apple Health weigh-ins, set values and Target amounts all read through it. Effort ratings keep `readEffort`.
+- Space, apostrophe and repeated-dot grouping are not read. Adding one format at a time is what left the earlier gaps.
+- CSV import accepts a unit after a number when it matches the unit the column or file states, or when neither states one. A time may be written as a clock, or with `h`, `m` and `s`.
+- CSV import keeps a set that has anything usable left, leaves the unreadable value blank and shows how many there were.
+- A negative time stays negative, so a row pairing it with a distance is skipped.
+- Admission turns a text Target amount into a number, so a Plan file import does too. A negative or unreadable one is removed, in Routines and in finished Workouts and the Active workout.
+
