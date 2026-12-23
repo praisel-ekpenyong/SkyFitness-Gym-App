@@ -129,11 +129,8 @@
     "unicorn/no-array-sort": 2
   },
   "src/lib/import-csv.ts": {
-    "eslint/complexity": {
-      "parseWorkoutCSV": 68
-    },
     "typescript/no-unsafe-type-assertion": 1,
-    "unicorn/no-array-sort": 6
+    "unicorn/no-array-sort": 5
   },
   "src/lib/muscle-load.ts": {
     "typescript/no-unsafe-type-assertion": 2
