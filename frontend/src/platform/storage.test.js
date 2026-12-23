@@ -26,7 +26,7 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
     localStorage.clear()
     if (local) localStorage.setItem(LOCAL_KEY, JSON.stringify(local))
     use(sinks)
-    return load({ running: {}, overlay: x => x })
+    return load({ running: () => ({}), overlay: x => x })
   }
 
   it('reads localStorage and every sink, and adopts the newest timestamp', async () => {
@@ -56,13 +56,23 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
   it('keeps the running Profile when a candidate only ties it', async () => {
     use([sinkOf('idb', 0, async () => ({ _ts: 100, workouts: ['idb'] }))])
     localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 100, workouts: ['local'] }))
-    const out = await load({ running: { _ts: 100, workouts: ['running'] }, overlay: x => x })
+    const out = await load({ running: () => ({ _ts: 100, workouts: ['running'] }), overlay: x => x })
     expect(out.state).toBeNull()
+  })
+
+  it('keeps a change made to the running Profile while a sink is still answering', async () => {
+    let answer
+    use([sinkOf('idb', 0, () => new Promise(resolve => { answer = () => resolve({ _ts: 200, workouts: ['idb'] }) }))])
+    let running = { _ts: 100, workouts: ['before'] }
+    const loading = load({ running: () => running, overlay: x => x })
+    running = { _ts: 300, workouts: ['during'] }
+    answer()
+    expect((await loading).state).toBeNull()
   })
 
   it('adopts a candidate that outranks the running Profile on a tie', async () => {
     use([sinkOf('native', 1, async () => ({ _ts: 100, workouts: ['native'] }))])
-    const out = await load({ running: { _ts: 100, workouts: ['running'] }, overlay: x => x })
+    const out = await load({ running: () => ({ _ts: 100, workouts: ['running'] }), overlay: x => x })
     expect(out.state).toEqual({ _ts: 100, workouts: ['native'] })
   })
 
@@ -104,7 +114,7 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
 
   it('overlays the adopted copy', async () => {
     use([sinkOf('idb', 0, async () => ({ _ts: 2, workouts: ['idb'] }))])
-    const out = await load({ running: {}, overlay: x => ({ ...x, overlaid: true }) })
+    const out = await load({ running: () => ({}), overlay: x => ({ ...x, overlaid: true }) })
     expect(out.state).toEqual({ _ts: 2, workouts: ['idb'], overlaid: true })
   })
 
@@ -596,7 +606,7 @@ describe('boot with no running Profile', () => {
   it('adopts the stored copy when the running Profile is null', async () => {
     localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 5, workouts: ['local'] }))
     use([])
-    const out = await load({ running: null, overlay: x => x })
+    const out = await load({ running: () => null, overlay: x => x })
     expect(out.state).toEqual({ _ts: 5, workouts: ['local'] })
   })
 })
@@ -722,7 +732,7 @@ describe('the IndexedDB mirror', () => {
 
   const freshModule = async () => { vi.resetModules(); return import('./storage.ts') }
   const settle = () => new Promise(r => setTimeout(r, 20))
-  const noRunning = { running: {}, overlay: x => x }
+  const noRunning = { running: () => ({}), overlay: x => x }
 
   it('brings a saved Profile back after localStorage is wiped', async () => {
     fakeIndexedDB()
@@ -750,7 +760,7 @@ describe('the IndexedDB mirror', () => {
     const mod = await freshModule()
     const own = mod.createStorage()
     own.save({ _ts: 3, name: 'kept' })
-    expect((await own.load({ running: null, overlay: x => x })).missing).toHaveLength(1)
+    expect((await own.load({ running: () => null, overlay: x => x })).missing).toHaveLength(1)
     own.flush()
     await settle()
     localStorage.clear()
@@ -803,7 +813,7 @@ describe('the IndexedDB mirror', () => {
     own.save({ _ts: 1, name: 'local only' })
     expect(() => own.flush()).not.toThrow()
     await settle()
-    const out = await mod.createStorage().load({ running: {}, overlay: x => x })
+    const out = await mod.createStorage().load({ running: () => ({}), overlay: x => x })
     expect(out.state).toEqual({ _ts: 1, name: 'local only' })
     expect(out.missing).toHaveLength(1)
   })

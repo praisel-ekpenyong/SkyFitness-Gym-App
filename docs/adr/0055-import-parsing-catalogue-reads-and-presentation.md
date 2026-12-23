@@ -19,3 +19,11 @@ Lifters import history from other apps and from Apple Health, read the built-in 
 ## Consequences
 
 - Import parsing is the only place a column shift can happen silently, so its reader is kept whole rather than split by commas.
+
+## Amendment 2026-12-23: one date order per file
+
+Issue #686. Each numeric date was read by itself, so `06/15/2026` and `06/05/2026` in one file became 15 June and 6 May.
+
+- A date that exists in only one order settles the order for the whole CSV file, across its date, start and end columns. The rows that can be imported decide first. If they leave the order open, the other rows and the end dates settle it.
+- When no date settles it and the two readings give an imported row different days, or when imported rows contradict each other, `parseImport` returns a `dateOrder` question in place of rows, and the import sheet asks. Sky does not guess, because a wrong date looks as valid as a right one.
+- After the answer, a row whose day does not fit the order is left out, counted as skipped. A start date with a clock time gives the Workout its day. One that does not fit the order is ignored, and the date column stands.

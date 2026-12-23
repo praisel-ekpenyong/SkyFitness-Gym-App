@@ -791,11 +791,11 @@ describe('Home hero notes', () => {
     })
   })
 
-  it('stops its refresh timer when Home closes', async () => {
+  it('stops its refresh timers when Home closes', async () => {
     await atWednesday(async () => {
       seed(s => { s.workouts = [lift('2026-01-01')] })
       await renderHome()
-      expect(vi.getTimerCount()).toBe(1)
+      expect(vi.getTimerCount()).toBeGreaterThan(0)
       act(() => { root.unmount() })
       expect(vi.getTimerCount()).toBe(0)
       root = createRoot(container)

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStore } from './useStore.ts'
 import { syncReminder } from '../platform/mobile.ts'
-import { fakeStorage } from '../test/fake-storage.js'
+import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { freshProfile, toStoredProfile } from '../lib/profile/index.ts'
 import { localTZ } from '../lib/dates.ts'
 
@@ -137,5 +137,32 @@ describe('boot seeds the sinks that held no copy', () => {
     storage.flush()
 
     expect(writes).toEqual([])
+  })
+})
+
+describe('a save from another tab while this one boots', () => {
+  const second = { id: 'w2', date: '2026-11-02', start: 3, end: 4, name: 'Pull', entries: [{ id: 'e1', sets: [{ weight: 60, r: 5 }] }] }
+  const other = { ...withWorkout(300), workouts: [...withWorkout(300).workouts, second] }
+  const ids = profile => profile.workouts.map(workout => workout.id)
+
+  it.each([
+    ['the storage event arrives', true],
+    ['only localStorage has changed so far', false],
+  ])('survives when %s', async (_, announced) => {
+    const mine = JSON.stringify(toStoredProfile(withWorkout(100)))
+    const theirs = JSON.stringify(toStoredProfile(other))
+    localStorage.setItem(LOCAL_KEY, mine)
+    let answer
+    const { storage } = fakeStorage({ read: () => new Promise(resolve => { answer = () => resolve(JSON.parse(mine)) }) })
+    const store = createStore(storage)
+
+    const booting = store.getState().boot()
+    localStorage.setItem(LOCAL_KEY, theirs)
+    if (announced) window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: theirs }))
+    answer()
+    await booting
+
+    expect(ids(store.getState().S)).toEqual(['w1', 'w2'])
+    expect(ids(JSON.parse(localStorage.getItem(LOCAL_KEY)))).toEqual(['w1', 'w2'])
   })
 })

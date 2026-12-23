@@ -10,7 +10,7 @@ import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { importFile } from '../platform/import-file.ts'
 import { reportRefusal } from '../components/refusal.ts'
-import type { ParsedBodyweightImport, ParsedWorkoutsImport } from '../lib/import-csv.ts'
+import type { DateOrder, DateOrderQuestion, ImportReading, ParsedBodyweightImport, ParsedWorkoutsImport } from '../lib/import-csv.ts'
 import type { Unit } from '../lib/types.ts'
 
 type ParsedImport = ParsedWorkoutsImport | ParsedBodyweightImport
@@ -39,12 +39,12 @@ const effortNote = ({ rirSets, rpeSets }: ParsedWorkoutsImport, hidden: boolean)
 const leftOutNote = ({ kind, skipped }: ParsedImport): string => {
   if (kind === 'bodyweight') {
     return skipped === 1
-      ? t('1 row will be left out — no date or no usable weight.')
-      : t('{0} rows will be left out — no date or no usable weight.', fmtNum(skipped))
+      ? t('1 row will be left out — no usable date or weight.')
+      : t('{0} rows will be left out — no usable date or weight.', fmtNum(skipped))
   }
   return skipped === 1
-    ? t('1 row will be left out — no date, no exercise or no usable numbers.')
-    : t('{0} rows will be left out — no date, no exercise or no usable numbers.', fmtNum(skipped))
+    ? t('1 row will be left out — no usable date, exercise or numbers.')
+    : t('{0} rows will be left out — no usable date, exercise or numbers.', fmtNum(skipped))
 }
 
 interface LeftOutNotesProps { parsed: ParsedImport & { unreadable?: number } }
@@ -139,6 +139,34 @@ export function ImportSummary({ parsed, close }: ImportSummaryProps) {
   )
 }
 
+interface DateOrderSheetProps { question: DateOrderQuestion, answer: (order: DateOrder) => void, close: () => void }
+
+const dateOrderTitle = ({ example }: DateOrderQuestion): string => (example ? t('Which date is right?') : t('Day first or month first?'))
+
+function DateOrderSheet({ question, answer, close }: DateOrderSheetProps) {
+  const { mixed, example } = question
+  return (
+    <>
+      <h3>{dateOrderTitle(question)}</h3>
+      <div className="sheet-sub">
+        {example
+          ? t('This file writes dates like {0}, which can be read two ways.', example.text)
+          : t('This file writes some dates day first and some month first.')}
+      </div>
+      {mixed && <div className="warn-note">{t('The file mixes both orders. Rows that do not fit your answer will be left out.')}</div>}
+      <Button onClick={() => answer('day first')}>
+        {example ? t('{0} (day first)', fmtDate(example.dayFirst, true)) : t('Day first')}
+      </Button>
+      <div className="gap8" />
+      <Button onClick={() => answer('month first')}>
+        {example ? t('{0} (month first)', fmtDate(example.monthFirst, true)) : t('Month first')}
+      </Button>
+      <div className="gap8" />
+      <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
+    </>
+  )
+}
+
 interface ImportProgressProps { progress: ReturnType<typeof createProgress>, cancel: () => void }
 
 function ImportProgress({ progress, cancel }: ImportProgressProps) {
@@ -166,6 +194,23 @@ function createProgress(total: number) {
   }
 }
 
+function openReading(parsed: ImportReading, onDone?: () => void) {
+  const { toast, openSheet } = useUI.getState()
+  if (parsed.error === 'empty') { toast(t('That file is empty')); return }
+  if (parsed.error) { toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
+  if (parsed.kind === 'dateOrder') {
+    openSheet(close => (
+      <DateOrderSheet question={parsed} close={close} answer={order => { close(); openReading(parsed.readAs(order), onDone) }} />
+    ), { label: dateOrderTitle(parsed) })
+    return
+  }
+  if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
+    toast(t('Nothing to import from that file')); return
+  }
+  openSheet(close => <ImportSummary parsed={parsed} close={close} />, { label: t('Import preview') })
+  if (onDone) onDone()
+}
+
 export async function importFromApp(file: File, onDone?: () => void) {
   const controller = new AbortController()
   const progress = createProgress(file.size || 0)
@@ -189,12 +234,5 @@ export async function importFromApp(file: File, onDone?: () => void) {
     return
   }
   reading.close()
-  if (parsed.error === 'empty') { useUI.getState().toast(t('That file is empty')); return }
-  if (parsed.error) { useUI.getState().toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
-  if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
-    useUI.getState().toast(t('Nothing to import from that file')); return
-  }
-  const renderSummary = (close: () => void) => <ImportSummary parsed={parsed} close={close} />
-  useUI.getState().openSheet(renderSummary, { label: t('Import preview') })
-  if (onDone) onDone()
+  openReading(parsed, onDone)
 }

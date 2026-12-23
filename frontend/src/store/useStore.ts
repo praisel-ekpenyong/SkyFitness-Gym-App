@@ -108,9 +108,8 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
     },
     async boot() {
       if (get().newerProfile) { set({ ready: true }); return }
-      let S = get().S
       const { state: winner, missing } = await storage.load({
-        running: S,
+        running: () => get().S,
         overlay: x => {
           try { return normalizeAtEdge(x) } catch (e) {
             if (!(e instanceof NewerProfileError)) throw e
@@ -120,7 +119,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
         },
       })
       if (get().newerProfile) { set({ ready: true }); return }
-      if (winner) S = winner
+      let S = winner ?? get().S
       S = seedPlanInto(S, SEED_PLAN)
       if (MOBILE) syncReminder(S)
 
