@@ -78,6 +78,18 @@ describe('Modals focus', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it('gives focus back to a muscle on the body map, which is not an HTML element', async () => {
+    const muscle = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    muscle.setAttribute('tabindex', '0')
+    document.body.appendChild(muscle)
+    muscle.focus()
+    expect(document.activeElement).toBe(muscle)
+    await setSheets([sheet('a', { render: buttons('First') })])
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'First' }))
+    await setSheets([])
+    expect(document.activeElement).toBe(muscle)
+  })
+
   it('leaves focus on a control the sheet already focused itself', async () => {
     await setSheets([sheet('a', { render: () => h('div', null, h('button', null, 'First'), h('input', { 'aria-label': 'Weight', autoFocus: true })) })])
     expect(document.activeElement).toBe(screen.getByLabelText('Weight'))
