@@ -416,8 +416,9 @@ in the Profile's unit). Exception: deleting a workout, a Restore, and `admit`
 giving a custom exercise that clashes with a built-in id a new one. There only
 the exercise id changes, and only for a clash
 ([ADR 0027 amendment 2026-12-06](./docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).
-A second exception: admission repairs impossible set values and repeated ids
-([ADR 0046 amendment 2026-12-23](./docs/adr/0046-profile-admission-restore-and-normalisation.md)).
+A second exception: admission repairs impossible set values and repeated ids,
+turns numeric exercise ids into text and recovers a missing Entry id
+([ADR 0046 amendments 2026-12-23](./docs/adr/0046-profile-admission-restore-and-normalisation.md)).
 
 ### Active workout targets are frozen at inception
 
@@ -439,6 +440,7 @@ JSON backup restore or Plan file import — must pass through `admit` in
 - Refuses newer schema versions by throwing `NewerProfileError`.
 - Sorts workouts into canonical training-log order.
 - Gives a custom exercise that clashes with a built-in id a new id, and moves every reference with it.
+- Turns numeric exercise ids into text, and takes a missing Entry id from its `exercise` or Target.
 - Sanitizes the stored `unit` to `kg` or `lb` at the boundary, so no reader sees an invalid unit.
 - Throws on a non-record payload instead of returning it as a Profile.
 
@@ -450,7 +452,7 @@ boundary there, so there is nothing to default, upgrade or refuse.
 
 **Runs:** `admit-defaults.test.js`, `upgrades.test.js`, `workouts.test.js`,
 `restore-keys.test.js`, `profile-keys.test.js`, `custom-ids.test.js`,
-`repair.test.js` and `admit-properties.test.js` under `frontend/src/lib/profile/`. `profile-keys.test.js` walks `Object.keys(DEF)` and
+`repair.test.js`, `admit-ids.test.js` and `admit-properties.test.js` under `frontend/src/lib/profile/`. `profile-keys.test.js` walks `Object.keys(DEF)` and
 fails a Profile field that is in neither `PROFILE_CLEAN` nor a structural list,
 so a new field forces a decision about cleaning. Of the 26 `DEF` keys,
 `PROFILE_CLEAN` cleans 16 and 10 are structural (`normalizeState` resets them to

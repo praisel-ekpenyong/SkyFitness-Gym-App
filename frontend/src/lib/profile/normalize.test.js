@@ -84,12 +84,12 @@ describe('normalizeState drops malformed rows and junk collections', () => {
         null,
       ],
     }), NOW)
-    expect(S.customEx.map(e => e.id)).toEqual(['c1', 0, 5])
+    expect(S.customEx.map(e => e.id)).toEqual(['c1', '0', '5'])
   })
 
-  it('keeps only string favorites', () => {
+  it('keeps only favorites that are ids, numbers as text', () => {
     const S = normalizeState(base({ favorites: ['a', 5, null, '', 'b', {}] }), NOW)
-    expect(S.favorites).toEqual(['a', '', 'b'])
+    expect(S.favorites).toEqual(['a', '5', '', 'b'])
   })
 
   it('keeps only workouts and entries that can be read', () => {
@@ -102,7 +102,7 @@ describe('normalizeState drops malformed rows and junk collections', () => {
       ],
     }), NOW)
     expect(S.workouts).toHaveLength(1)
-    expect(S.workouts[0].entries.map(e => e.id)).toEqual(['e1'])
+    expect(S.workouts[0].entries.map(e => e.id)).toEqual(['e1', '5'])
   })
 
   it('keeps only routines and rows that can be scheduled, and schedule rows naming them', () => {
@@ -118,7 +118,7 @@ describe('normalizeState drops malformed rows and junk collections', () => {
       dayPlan: { d1: 'r1', d2: 'gone', d3: 'rest', d4: 5 },
     }), NOW)
     expect(S.routines).toHaveLength(1)
-    expect(S.routines[0].ex.map(e => e.id)).toEqual(['x1'])
+    expect(S.routines[0].ex.map(e => e.id)).toEqual(['x1', '7'])
     expect(S.week).toEqual({ 1: 'r1' })
     expect(S.dayPlan).toEqual({ d1: 'r1', d3: 'rest' })
   })
