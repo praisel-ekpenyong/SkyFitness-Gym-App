@@ -846,3 +846,98 @@ describe('Home header name and body weight', () => {
     expect(screen.queryByText(/Goal .* · /)).toBeNull()
   })
 })
+
+describe('Home hero badge and title', () => {
+  const withSummary = extra => lift(todayISO(), { start: WED.getTime() - 3600000, end: WED.getTime() - 600000, ...extra })
+
+  it('badges a scheduled day, without the other badges', async () => {
+    scheduleToday(routineWithEx(2))
+    await renderHome()
+    expect(screen.getByText('Scheduled today')).toBeTruthy()
+    for (const other of ['In progress', 'Completed today', 'Rest day', 'Rescheduled today']) expect(screen.queryByText(other)).toBeNull()
+  })
+
+  it('badges a trained day as completed and sums it up with its duration', async () => {
+    await atWednesday(async () => {
+      scheduleToday(routineWithEx(2))
+      patch(s => { s.workouts = [withSummary({ routineId: 'r1' })] })
+      await renderHome()
+      expect(screen.getByText('Completed today')).toBeTruthy()
+      expect(screen.queryByText('Scheduled today')).toBeNull()
+      expect(screen.getByText('50 min · 1 sets · 300 kg')).toBeTruthy()
+    })
+  })
+
+  it('titles an Active workout with its own name and badges it in progress', async () => {
+    scheduleToday(routineWithEx(2))
+    patch(s => { s.active = activeNow({ name: 'Arms' }) })
+    await renderHome()
+    expect(screen.getByText('In progress')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Arms' })).toBeTruthy()
+    expect(screen.queryByText('Scheduled today')).toBeNull()
+    expect(screen.queryByRole('heading', { name: "Today's exercises" })).toBeNull()
+  })
+
+  it('keeps the last time on screen while another workout is active on an untrained day', async () => {
+    await atWednesday(async () => {
+      scheduleToday(routineWithEx(2))
+      patch(s => {
+        s.workouts = [lift(dayBeforeToday(), { routineId: 'r1' })]
+        s.active = activeNow()
+      })
+      await renderHome()
+      expect(screen.getByText(/Last time/)).toBeTruthy()
+    })
+  })
+
+  it('shows no last time for a Routine never trained', async () => {
+    scheduleToday(routineWithEx(2))
+    await renderHome()
+    expect(screen.queryByText(/Last time/)).toBeNull()
+  })
+
+  it('sums up a Workout trained on a rest day under the rest badge', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(1)]; s.workouts = [withSummary()] })
+      await renderHome()
+      expect(screen.getAllByText('Rest day')).toHaveLength(2)
+      expect(screen.getByText('50 min · 1 sets · 300 kg')).toBeTruthy()
+      expect(screen.queryByText('Completed today')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Pick a workout for today' })).toBeTruthy()
+    })
+  })
+})
+
+describe('Home progress blocks and body weight states', () => {
+  const blocks = () => named('Weekly progress and calendar').getElementsByTagName('i')
+
+  it('draws one block per planned day, or per Workout when more were trained', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(1)]; s.week = { 1: 'r1', 3: 'r1' } })
+      await renderHome()
+      expect(blocks()).toHaveLength(2)
+      patch(s => { s.workouts = [lift(jun(29)), lift(jun(30)), lift(todayISO())] })
+      expect(blocks()).toHaveLength(3)
+      patch(s => { s.week = {} })
+      expect(blocks()).toHaveLength(0)
+    })
+  })
+
+  it('invites a first weigh-in, with an unset goal and no chart', async () => {
+    seed(() => {})
+    await renderHome()
+    expect(screen.getByText(/^No entries yet/)).toBeTruthy()
+    expect(named('Set goal weight').textContent).toBe('Goal')
+    expect(screen.queryByRole('img', { name: /Chart of/ })).toBeNull()
+  })
+
+  it('shows no change figure for one weigh-in or an unchanged weight', async () => {
+    seed(s => { s.unit = 'kg'; s.bodyweight = [{ date: '2026-06-20', weight: 80, t: 1 }] })
+    await renderHome()
+    expect(screen.queryByText(/^[+\u2212]?[\d.]+ kg$/)).toBeNull()
+    patch(s => { s.bodyweight = [{ date: '2026-06-19', weight: 80, t: 1 }, { date: '2026-06-20', weight: 80, t: 2 }] })
+    expect(screen.queryByText(/^[+\u2212]?[\d.]+ kg$/)).toBeNull()
+    patch(s => { s.bodyweight = [{ date: '2026-06-19', weight: 80, t: 1 }, { date: '2026-06-20', weight: 81, t: 2 }] })
+    expect(screen.getByText('+1 kg')).toBeTruthy()
+  })
+})
