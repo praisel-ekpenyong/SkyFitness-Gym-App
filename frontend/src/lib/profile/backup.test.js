@@ -55,7 +55,7 @@ describe('prepareBackup reports the rows admit dropped', () => {
       bodyweight: [null, { date: '2026-01-01', weight: 80 }],
     }
     const { profile, skipped, droppedByCollection } = prepareBackup(raw, NOW)
-    expect(profile.customEx).toEqual([{ id: 'cx-mine', name: 'Cable thing' }])
+    expect(profile.customEx).toEqual([{ id: 'cx-mine', name: 'Cable thing', bodyPart: '', eq: 'custom' }])
     expect(profile.bodyweight).toEqual([{ date: '2026-01-01', weight: 80 }])
     expect(skipped).toBe(2)
     expect(droppedByCollection).toEqual({ customEx: 1, bodyweight: 1 })
