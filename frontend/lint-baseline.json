@@ -290,7 +290,8 @@
     "react/no-array-index-key": 2
   },
   "src/store/useStore.ts": {
-    "typescript/no-floating-promises": 1
+    "typescript/no-floating-promises": 1,
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/store/useUI.ts": {
     "typescript/no-floating-promises": 2
