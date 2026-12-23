@@ -515,7 +515,7 @@ describe('createModalsHost', () => {
     const off = host.sheets.subscribe(s => seen.push(s.map(x => x.id)))
     await act(async () => { useUI.setState({ sheets: [sheet('a')] }) })
     expect(seen).toEqual([['a']])
-    await act(async () => { useUI.setState({ toasts: [] }) })
+    await act(async () => { useUI.setState({ toastMsg: 'Saved' }) })
     expect(seen).toEqual([['a']])
     off()
     await act(async () => { useUI.setState({ sheets: [] }) })
