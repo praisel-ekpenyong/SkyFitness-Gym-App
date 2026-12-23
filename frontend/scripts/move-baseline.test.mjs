@@ -30,7 +30,7 @@ describe('move-baseline', () => {
   it('moves the entry to the new path in every baseline, with its counts unchanged', () => {
     const entries = {
       'tsc-baseline.json': 3,
-      'lint-baseline.json': { 'eslint/complexity': 2 },
+      'lint-baseline.json': { 'eslint/complexity': { big: 20 }, 'unicorn/no-array-sort': 2 },
       'eslint-suppressions.json': { 'no-restricted-syntax': { count: 1 } },
       'eslint-selector-suppressions.json': { 'no-restricted-syntax': { 'Say it': 1 } },
       'session-names-baseline.json': 4,
