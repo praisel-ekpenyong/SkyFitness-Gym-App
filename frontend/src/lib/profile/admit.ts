@@ -4,6 +4,7 @@ import { DEF } from './def.ts'
 import { isRecord, cloneProfile } from './plain.ts'
 import { sortWorkouts } from './workouts.ts'
 import { renameClashingCustomIds } from './custom-ids.ts'
+import { recoverEntryIds, textExerciseIds } from './exercise-ids.ts'
 import { toInMemoryProfile } from './keys.ts'
 import { NewerProfileError, SCHEMA_VERSION, schemaVersionOf, upgrade } from './upgrades.ts'
 import type { Profile } from '../types.ts'
@@ -58,8 +59,8 @@ export function admit(raw: unknown): unknown {
   if (from > SCHEMA_VERSION) throw new NewerProfileError(raw.schemaVersion)
   const upgraded = upgrade(raw, from)
   const filled = fillDefaults(upgraded, DEF)
-  const renamed = renameClashingCustomIds(filled)
-  const inMemory = toInMemoryProfile(renamed) as Record<string, unknown>
+  const renamed = renameClashingCustomIds(recoverEntryIds(filled))
+  const inMemory = toInMemoryProfile(textExerciseIds(renamed)) as Record<string, unknown>
   const S: Record<string, unknown> = { ...inMemory, schemaVersion: SCHEMA_VERSION }
   S.unit = sanitizeUnit(S.unit)
   if (Array.isArray(S.workouts)) S.workouts = sortWorkouts(S.workouts)
