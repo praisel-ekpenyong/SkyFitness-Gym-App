@@ -74,6 +74,6 @@ export default async ({ page, go, step, check, state, expect }) => {
   await step('history-shows-it', async () => {
     await go('/history')
     await expect(page.getByText(`${before.local.workouts.length + 1} workouts`)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Push Day, Mon 9 Nov, 1 sets' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Push Day, Mon 9 Nov, 1 set' })).toBeVisible()
   })
 }
