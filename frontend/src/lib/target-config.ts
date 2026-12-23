@@ -1,5 +1,6 @@
 import { catalogueOfProfile } from './catalogue.ts'
 import { best } from './training-log.ts'
+import type { RoutinePolicy } from './progression.ts'
 import { policyFor, policyHasRepRange, defaultBottomReps } from './progression.ts'
 import { prefillOf, previousWorkoutOf, replacementOf, targetInStream } from './progression-stream.ts'
 import { isEntryIndex } from './session-progress.ts'
@@ -11,7 +12,7 @@ import {
   isBodyweight,
   isPerSide,
 } from './set-row.ts'
-import type { Profile, SetRow, Target, LoggingMode, Routine } from './types.ts'
+import type { Profile, SetRow, Target, LoggingMode } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 import type { Position, StreamWorkout } from './progression-stream.ts'
 
@@ -49,7 +50,7 @@ const positiveOrUndefined = (v: unknown): number | undefined => (Number(v) > 0 ?
 const bottomRepsWithin = (repsMin: unknown, reps: number): number => Math.min(reps, Math.max(1, Math.round(Number(repsMin)) || Math.max(1, defaultBottomReps(reps))))
 const topRepsAtLeast = (repsMax: unknown, reps: number): number | undefined => (Number(repsMax) > 0 ? Math.max(reps, Math.round(Number(repsMax))) : undefined)
 
-export function cleanTarget(cfg: Partial<Target> & { id: string }, mode: LoggingMode, catalogue: Catalogue, routine?: Routine | null): Target {
+export function cleanTarget(cfg: Partial<Target> & { id: string }, mode: LoggingMode, catalogue: Catalogue, routine?: RoutinePolicy | null): Target {
   const cardio = mode === 'cardio'
   const bodyweight = !cardio && isBodyweight(cfg, catalogue)
   const typed = countOr(cfg.reps, ROW_DEFAULTS.reps.reps)
