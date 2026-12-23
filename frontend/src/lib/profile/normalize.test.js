@@ -124,6 +124,20 @@ describe('normalizeState drops malformed rows and junk collections', () => {
   })
 })
 
+describe('normalizeState reads Target amounts as it reads set values', () => {
+  const row = { id: 'x1', sets: -3, reps: -5, weight: '62,5', inc: '2,5', rest: '1 000' }
+
+  it('turns text into numbers and removes negative or unreadable values, in Routines and finished Workouts', () => {
+    const S = normalizeState({
+      schemaVersion: SCHEMA_VERSION,
+      routines: [{ id: 'r1', name: 'A', ex: [{ ...row }] }],
+      workouts: [{ id: 'w1', date: '2026-01-05', entries: [{ id: 'x1', sets: [], target: { ...row, weight: -20 } }] }],
+    }, NOW)
+    expect(S.routines[0].ex[0]).toEqual({ id: 'x1', weight: 62.5, inc: 2.5, rowId: S.routines[0].ex[0].rowId })
+    expect(S.workouts[0].entries[0].target).toEqual({ id: 'x1', inc: 2.5 })
+  })
+})
+
 describe('normalizeState applies the field rules a plan file import uses', () => {
   it('removes a field of the wrong type, keeps a null one and every weekday row', () => {
     const S = normalizeState({
@@ -132,7 +146,7 @@ describe('normalizeState applies the field rules a plan file import uses', () =>
       customEx: [{ id: 'c1', name: 'Mine', bodyPart: 3, sm: ['abs', 1] }],
       week: { 0: 'r1', 6: 'r1', 7: 'r1' },
     }, NOW)
-    expect(S.routines[0]).toEqual({ id: 'r1', name: 'A', icon: null, ex: [{ id: 'x1', weight: '60', rowId: S.routines[0].ex[0].rowId }] })
+    expect(S.routines[0]).toEqual({ id: 'r1', name: 'A', icon: null, ex: [{ id: 'x1', weight: 60, rowId: S.routines[0].ex[0].rowId }] })
     expect(S.customEx).toEqual([{ id: 'c1', name: 'Mine', sm: ['abs'] }])
     expect(S.week).toEqual({ 0: 'r1', 6: 'r1' })
   })
