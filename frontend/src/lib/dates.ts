@@ -25,7 +25,7 @@ export function parseDay(d: string): Date {
   return d ? new Date(d + 'T12:00:00') : new Date(NaN)
 }
 
-export function fmtDate(iso: string, long: boolean): string {
+export function fmtDate(iso: string, long?: boolean): string {
   const d = parseDay(iso)
   return d.toLocaleDateString(dateLocale(), long ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' })
 }

@@ -8,14 +8,13 @@ import {
   STYLE_RANGES, TRAINING_STYLES, RANGED_MUSCLES, RANGE_MAX, trainingStyleOf, volumeRangeOf, validRangeEdit, hasRangeEdits,
   lowPinned, trainingStyleName,
 } from '../lib/volume-ranges.ts'
-import { confirmSheet } from './confirm.jsx'
+import { confirmSheet } from './confirm.tsx'
 import { reportRefusal } from '../components/refusal.ts'
+import type { TrainingStyle } from '../lib/types.ts'
 
-/**
- * @param {string} slug
- * @param {Function} close
- */
-export function RangeEditSheet({ slug, close }) {
+interface RangeEditSheetProps { slug: string, close: () => void }
+
+export function RangeEditSheet({ slug, close }: RangeEditSheetProps) {
   const st = useStore(s => s.S)
   const style = trainingStyleOf(st)
   const styleRange = STYLE_RANGES[style][slug]
@@ -24,7 +23,7 @@ export function RangeEditSheet({ slug, close }) {
   const pinned = lowPinned(slug)
   const [low, setLow] = useState(shown[0])
   const [high, setHigh] = useState(shown[1])
-  const capped = v => (v == null ? v : Math.min(RANGE_MAX, v))
+  const capped = (v: number) => (v == null ? v : Math.min(RANGE_MAX, v))
   const valid = validRangeEdit(slug, [low, high])
   const save = () => {
     if (!valid) return
@@ -54,7 +53,7 @@ function VolumeRangesSheet() {
   const st = useStore(s => s.S)
   const style = trainingStyleOf(st)
   const edits = hasRangeEdits(st)
-  const pickStyle = next => {
+  const pickStyle = (next: TrainingStyle) => {
     if (next === style) return
     if (!edits) { reportRefusal(useStore.getState().actProfile({ type: 'switchTrainingStyle', style: next })); return }
     confirmSheet({

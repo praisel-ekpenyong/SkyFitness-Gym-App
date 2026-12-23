@@ -34,7 +34,7 @@ interface CommandFields {
   deleteWorkout: { id: string }
   importHistory: { parsed: Parameters<typeof mergeImport>[1] }
   toggleFavorite: { id: string }
-  saveCustomExercise: { id: string | null, name: string, tg?: string, sm?: string[], desc?: string }
+  saveCustomExercise: { id: string | null, name: string, tg?: string, sm?: string[] | string, desc?: string }
   deleteCustomExercise: { id: string }
   setDayOverride: { iso: string, value: string }
   assignWeekday: { day: number, value: string }

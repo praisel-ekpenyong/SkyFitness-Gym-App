@@ -7,7 +7,7 @@ import Modals from '../components/Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 import { resetViewTestState } from '../test/view-harness.jsx'
 import { openSheets, pickExercise, sheetField, tapInSheet, topSheet } from '../test/sheet-host.jsx'
-import { replaceFlow } from './replace-flow.js'
+import { replaceFlow } from './replace-flow.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

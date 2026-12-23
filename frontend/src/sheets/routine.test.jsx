@@ -6,7 +6,7 @@ import Modals from '../components/Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 import { resetViewTestState } from '../test/view-harness.jsx'
 import { openSheets, tapInSheet } from '../test/sheet-host.jsx'
-import { glyphPicker } from './routine.jsx'
+import { glyphPicker } from './routine.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

@@ -97,7 +97,7 @@
       "count": 4
     }
   },
-  "src/sheets/profile.jsx": {
+  "src/sheets/profile.tsx": {
     "react-hooks/purity": {
       "count": 2
     }

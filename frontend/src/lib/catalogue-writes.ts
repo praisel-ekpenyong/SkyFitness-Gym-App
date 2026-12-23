@@ -26,7 +26,7 @@ export function deleteCustomEx(S: Profile, ex: CustomExercise): { ok: boolean, r
   return { ok: true, reason: null }
 }
 
-type CustomExDraft = { id?: string, name: string, tg?: string, sm?: string[], desc?: string }
+type CustomExDraft = { id?: string, name: string, tg?: string, sm?: string[] | string, desc?: string }
 
 function customExFromDraft(S: Profile, draft: CustomExDraft): CustomExercise | null {
   const bp = bodypartForMuscle(draft.tg)
