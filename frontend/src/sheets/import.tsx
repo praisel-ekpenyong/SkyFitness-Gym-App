@@ -1,11 +1,11 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { importPreview } from '../lib/import-csv.ts'
+import { importPreview, sameStartCount } from '../lib/import-csv.ts'
 import { effortOf } from '../lib/effort.ts'
 import { fmtNum } from '../lib/format.ts'
 import { fmtDate } from '../lib/dates.ts'
-import { Button } from '../components/ui.tsx'
+import { Button, Segmented } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { importFile } from '../platform/import-file.ts'
@@ -43,8 +43,8 @@ const leftOutNote = ({ kind, skipped }: ParsedImport): string => {
       : t('{0} rows will be left out — no usable date or weight.', fmtNum(skipped))
   }
   return skipped === 1
-    ? t('1 row will be left out — no usable date, exercise or numbers.')
-    : t('{0} rows will be left out — no usable date, exercise or numbers.', fmtNum(skipped))
+    ? t('1 row will be left out — no usable date, exercise or numbers, or a row type Sky does not know.')
+    : t('{0} rows will be left out — no usable date, exercise or numbers, or a row type Sky does not know.', fmtNum(skipped))
 }
 
 interface LeftOutNotesProps { parsed: ParsedImport & { unreadable?: number } }
@@ -64,10 +64,41 @@ const dateRange = ({ from, to }: ParsedImport): string => {
   return from === to ? fmtDate(from, true) : t('{0} – {1}', fmtDate(from, true), fmtDate(to, true))
 }
 
+function UnitChoice({ unit, choose }: { unit: Unit, choose: (unit: Unit) => void }) {
+  return (
+    <>
+      <div className="warn-note">{t('The file does not say which unit its weights are in. Choose the one you logged them in.')}</div>
+      <div className="sheet-toggle">
+        <span className="tt">{t('Weights in the file')}</span>
+        <Segmented className="seg-inline" label={t('Weights in the file')}
+          options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
+          value={unit} onChange={choose} />
+      </div>
+    </>
+  )
+}
+
+function SameStartNote({ count }: { count: number }) {
+  if (!count) return null
+  return (
+    <div className="warn-note">
+      {t(count === 1
+        ? '{0} workout starts at the same time as one you already have, but differs from it. Importing keeps both.'
+        : '{0} workouts start at the same time as ones you already have, but differ from them. Importing keeps both.', fmtNum(count))}
+    </div>
+  )
+}
+
 interface ImportSummaryProps { parsed: ParsedImport, close: () => void }
 
-export function ImportSummary({ parsed, close }: ImportSummaryProps) {
+export function ImportSummary({ parsed: asRead, close }: ImportSummaryProps) {
   const st = useStore(s => s.S)
+  const [parsed, setParsed] = useState(asRead)
+  const [fileUnit, setFileUnit] = useState(st.unit)
+  const chooseUnit = (unit: Unit) => {
+    setFileUnit(unit)
+    setParsed(unit === st.unit ? asRead : asRead.readIn?.(unit) ?? asRead)
+  }
   const { added: fresh, skipped: have } = importPreview(st, parsed)
   const isWeighIns = parsed.kind === 'bodyweight'
 
@@ -102,12 +133,9 @@ export function ImportSummary({ parsed, close }: ImportSummaryProps) {
       </div>
 
       {parsed.converted && <div className="warn-note">{conversionNote(parsed, st.unit)}</div>}
-      {!isWeighIns && !parsed.fileUnit && !parsed.mixedUnits && (
-        <div className="dim-note small dim">
-          {t('The file does not say which unit it uses — numbers are imported as they are.')}
-        </div>
-      )}
+      {asRead.readIn && <UnitChoice unit={fileUnit} choose={chooseUnit} />}
       <LeftOutNotes parsed={parsed} />
+      <SameStartNote count={sameStartCount(st, parsed)} />
       {have > 0 && (
         <output className="dim-note small dim">
           {isWeighIns
@@ -197,6 +225,7 @@ function createProgress(total: number) {
 function openReading(parsed: ImportReading, onDone?: () => void) {
   const { toast, openSheet } = useUI.getState()
   if (parsed.error === 'empty') { toast(t('That file is empty')); return }
+  if (parsed.error === 'unreadable') { toast(t('No weigh-in in that file could be read')); return }
   if (parsed.error) { toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
   if (parsed.kind === 'dateOrder') {
     openSheet(close => (
