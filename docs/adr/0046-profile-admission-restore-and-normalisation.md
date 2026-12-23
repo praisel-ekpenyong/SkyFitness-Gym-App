@@ -32,8 +32,10 @@ Issue #589. A Plan file was only partly checked, so a junk Week schedule or a na
 Issues #535 and #527. Property tests feed generated JSON to `normalizeState` and require a Profile that passes the invariant check (`lib/profile/invariants.ts`), or a refusal. `normalizeState` now repairs what used to get through, in finished Workouts and the Active workout (`lib/profile/repair.ts`):
 
 - An effort rating follows the import's rule (GLOSSARY, Effort rating), read by the same `readEffort`: RPE at or below 0, RIR below 0 and anything that is not a number leave the effort blank; above 10 caps at 10. A valid rating is not rounded or changed.
-- A set's weight or rep count that is negative, or not a number, is removed. The set and its other fields stay.
-- When two Workouts share an id, or two sets of an Entry, or two Entries' Target row ids within a Workout, the first keeps it and each later one gets a new id. No Workout is dropped.
-- A set that is not a record is dropped. A malformed Entry of the Active workout is dropped as one of a finished Workout already was, and the current exercise stays selected.
+- A set's weight or rep count that is negative, or not a number, is removed. The set and its other fields stay. A number stored as text, with a decimal point or comma, becomes that number.
+- When two Workouts share an id, or two sets of an Entry, or two Entries' Target row ids within a Workout, or two rows of a Routine, the first keeps it and each later one gets a new id. No row is dropped for it.
+- A set that is not a record is dropped, and a Restore counts it as skipped (`unreadableSets` in `rowCounts`). An Entry of the Active workout with no id or no list of sets is dropped, and the current exercise stays selected. A changed value is not counted, like a removed field above.
 
-The other choice was to refuse such a Profile. At launch that would lock a lifter out of a whole log over one bad set. This is an exception to "completed workouts are immutable" (`CODING_STANDARDS.md`): it touches only values no reader can use, and a Profile without them keeps its Workout objects.
+"Repeated id" here means the ids the invariant check covers, plus Routine rows, which the Active workout copies. Two Routines or two custom exercises that share an id are left alone.
+
+The other choice was to refuse such a Profile. At launch that would lock a lifter out of a whole log over one bad set. This is an exception to "completed workouts are immutable" (`CODING_STANDARDS.md`), and it is not free: a CSV import before 2026-12-17 (#523) could store a negative weight, which the log then showed as `-20×8`. That weight is now removed, for good once the Profile is saved. Best and Tonnage already ignored it. A Profile with none of these values keeps its Workout objects.

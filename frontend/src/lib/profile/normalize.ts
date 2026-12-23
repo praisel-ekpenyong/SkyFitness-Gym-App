@@ -3,7 +3,7 @@ import { cleanProfileFields } from './fields.ts'
 import { DEF } from './def.ts'
 import { admit } from './admit.ts'
 import { isRecord, cloneProfile } from './plain.ts'
-import { repairWorkouts } from './repair.ts'
+import { mapChanged, repairWorkouts, withUniqueIds } from './repair.ts'
 import type { Profile, Workout, ActiveWorkout, Entry, Routine, Target, CustomExercise, WeighIn } from '../types.ts'
 
 export function freshProfile(): Profile {
@@ -24,6 +24,7 @@ const isGoodFavorite = (id: unknown): id is string => typeof id === 'string'
 
 const isActiveWorkout = (a: unknown): a is ActiveWorkout => isRecord(a) && Array.isArray(a.entries)
 const isGoodWorkoutEntry = (e: unknown): e is Entry => isRecord(e) && nonEmptyString(e.id) && Array.isArray(e.sets)
+const isGoodActiveEntry = (e: unknown): e is Entry => isRecord(e) && hasId(e.id) && Array.isArray(e.sets)
 const isGoodWorkout = (w: unknown): w is Workout => isRecord(w) && Array.isArray(w.entries)
 const isGoodRoutineEx = (e: unknown): e is Target => isRecord(e) && nonEmptyString(e.id)
 const isGoodRoutine = (r: unknown): r is Routine => isRecord(r) && nonEmptyString(r.id) && Array.isArray(r.ex)
@@ -60,24 +61,27 @@ function cleanFields<T extends object>(row: T, rules: FieldRules<T>): T {
 }
 
 function cleanRoutine(routine: Routine): Routine {
-  const ex = routine.ex.filter(isGoodRoutineEx).map(e => cleanFields(e, TARGET_FIELDS))
-  const same = ex.length === routine.ex.length && ex.every((e, i) => e === routine.ex[i])
-  return cleanFields(same ? routine : { ...routine, ex }, ROUTINE_FIELDS)
+  const good = routine.ex.filter(isGoodRoutineEx)
+  const rows = good.length === routine.ex.length ? routine.ex : good
+  const ex = withUniqueIds(mapChanged(rows, e => cleanFields(e, TARGET_FIELDS)), e => e.rowId, (e, rowId) => ({ ...e, rowId }))
+  return cleanFields(ex === routine.ex ? routine : { ...routine, ex }, ROUTINE_FIELDS)
 }
 
-function keepGoodEntries<T extends Workout | ActiveWorkout>(workout: T): T {
+function keepGoodEntries(workout: Workout): Workout {
   const entries = workout.entries.filter(isGoodWorkoutEntry)
   return entries.length === workout.entries.length ? workout : { ...workout, entries }
 }
 
-function cleanActive(active: unknown): ActiveWorkout | null {
-  if (!isActiveWorkout(active)) return null
-  const kept = keepGoodEntries(active)
-  if (kept === active) return repairWorkouts([active])[0]
-  const cur = Number.isInteger(active.cur) ? active.cur : 0
-  const before = active.entries.slice(0, cur).filter(isGoodWorkoutEntry).length
-  return repairWorkouts([{ ...kept, cur: Math.max(0, Math.min(before, kept.entries.length - 1)) }])[0]
+function dropActiveEntries(active: ActiveWorkout): ActiveWorkout {
+  const entries = active.entries.filter(isGoodActiveEntry)
+  if (entries.length === active.entries.length) return active
+  const cur = Number.isInteger(active.cur) ? Math.max(0, active.cur) : 0
+  const before = active.entries.slice(0, cur).filter(isGoodActiveEntry).length
+  return { ...active, entries, cur: Math.max(0, Math.min(before, entries.length - 1)) }
 }
+
+const cleanActive = (active: unknown): ActiveWorkout | null =>
+  isActiveWorkout(active) ? repairWorkouts([dropActiveEntries(active)])[0] : null
 
 function dropMalformedRows(S: Profile): void {
   S.workouts = repairWorkouts(S.workouts.filter(isGoodWorkout).map(keepGoodEntries))

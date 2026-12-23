@@ -414,7 +414,7 @@ in the Profile's unit). Exception: deleting a workout, a Restore, and `admit`
 giving a custom exercise that clashes with a built-in id a new one. There only
 the exercise id changes, and only for a clash
 ([ADR 0027 amendment 2026-12-06](./docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).
-Admission also repairs impossible set values and repeated ids
+A second exception: admission repairs impossible set values and repeated ids
 ([ADR 0046 amendment 2026-12-23](./docs/adr/0046-profile-admission-restore-and-normalisation.md)).
 
 ### Active workout targets are frozen at inception

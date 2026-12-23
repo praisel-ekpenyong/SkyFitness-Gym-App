@@ -15,12 +15,16 @@ const setRow = loose({
   id, done: flag, warmup: flag, phase: orJunk(fc.constantFrom('', 'warmup')),
   w: amount, weight: amount, r: amount, reps: amount, sec: amount, seconds: amount, rir: amount, rpe: amount,
 })
-const target = loose({ id, rowId: id, n: junk, sets: amount, reps: amount, weight: amount })
-const entry = loose({ id, target: orJunk(target), sets: rowsOf(setRow), exercise: loose({ id, n: junk }) })
+const rowId = orJunk(fc.constantFrom('a', 'b'))
+const target = loose({ id, rowId, n: junk, sets: amount, reps: amount, weight: amount })
+const entry = fc.record(
+  { id, target: orJunk(target), sets: rowsOf(setRow), exercise: loose({ id, n: junk }) },
+  { requiredKeys: ['id', 'sets'] },
+)
 const workoutFields = {
   id, d: date, date, start: amount, end: amount, name: junk, prs: junk, entries: rowsOf(entry),
 }
-const workout = loose(workoutFields)
+const workout = fc.record(workoutFields, { requiredKeys: ['entries'] })
 
 const storedProfile = fc.record({
   schemaVersion: fc.oneof({ weight: 8, arbitrary: fc.nat({ max: SCHEMA_VERSION }) }, { weight: 1, arbitrary: junk }),

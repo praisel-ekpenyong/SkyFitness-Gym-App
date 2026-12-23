@@ -3,12 +3,12 @@ import { uid } from '../format.ts'
 import { isRecord } from './plain.ts'
 import type { ActiveWorkout, Entry, SetRow, Workout } from '../types.ts'
 
-function mapChanged<T>(rows: T[], fn: (row: T) => T): T[] {
+export function mapChanged<T>(rows: T[], fn: (row: T) => T): T[] {
   const out = rows.map(fn)
   return out.some((row, i) => row !== rows[i]) ? out : rows
 }
 
-function withUniqueIds<T>(rows: T[], idOf: (row: T) => unknown, withId: (row: T, id: string) => T): T[] {
+export function withUniqueIds<T>(rows: T[], idOf: (row: T) => unknown, withId: (row: T, id: string) => T): T[] {
   const seen = new Set<unknown>()
   return mapChanged(rows, row => {
     const id = idOf(row)
@@ -19,22 +19,35 @@ function withUniqueIds<T>(rows: T[], idOf: (row: T) => unknown, withId: (row: T,
   })
 }
 
-const isLoggedAmount = (value: unknown): boolean =>
-  (typeof value === 'number' || typeof value === 'string') && Number.isFinite(Number(value)) && Number(value) >= 0
+function numberIn(value: unknown): number | null {
+  if (typeof value !== 'number' && typeof value !== 'string') return null
+  const text = String(value).trim().replace(',', '.')
+  const n = Number(text)
+  return text && Number.isFinite(n) ? n : null
+}
+
+const notNegative = (n: number): number | null => (n < 0 ? null : n)
+
+const SET_VALUES: Array<[key: 'weight' | 'r' | 'rir' | 'rpe', read: (n: number) => number | null]> = [
+  ['weight', notNegative],
+  ['r', notNegative],
+  ['rir', n => readEffort(n, 'rir')],
+  ['rpe', n => readEffort(n, 'rpe')],
+]
 
 function repairSet(set: SetRow): SetRow {
-  const out = { ...set }
-  for (const key of ['weight', 'r'] as const) {
-    if (set[key] != null && !isLoggedAmount(set[key])) delete out[key]
+  let out = set
+  for (const [key, read] of SET_VALUES) {
+    const stored = set[key]
+    if (stored == null) continue
+    const n = numberIn(stored)
+    const value = n === null ? null : read(n)
+    if (value === stored) continue
+    if (out === set) out = { ...set }
+    if (value === null) delete out[key]
+    else out[key] = value
   }
-  for (const key of ['rir', 'rpe'] as const) {
-    if (set[key] == null) continue
-    const rating = readEffort(set[key], key)
-    if (rating === null) delete out[key]
-    else out[key] = rating
-  }
-  const same = (['weight', 'r', 'rir', 'rpe'] as const).every(key => out[key] === set[key])
-  return same ? set : out
+  return out
 }
 
 function repairEntry(entry: Entry): Entry {
