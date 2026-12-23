@@ -16,7 +16,7 @@ Sky uses two dedicated stores:
    `no-restricted-syntax` fails such an assignment anywhere in `src/` outside
    `lib/`, `store/` and tests, including computed access; fixture in
    `frontend/scripts/eslint-store-selectors.test.mjs`. **Why:**
-   `frontend/src/components/ErrorBoundary.tsx:20` discards a crashed workout
+   `frontend/src/components/ErrorBoundary.tsx:22` discards a crashed workout
    through `act`, not a direct write.
    Tests set up a Profile with `seedProfile` from `frontend/src/test/`.
    **Runs:** ESLint `no-restricted-syntax` fails app code that imports from
@@ -39,9 +39,9 @@ stays off for that reason.
 
 **Why:** NumberField in `components/ui.tsx` wrote a ref in render, and a render
 React discarded dropped the lifter's half-typed draft (#135, fixed).
-`sheets/session.tsx` read a ref in render (fixed). `components/TabBar.tsx` (line 28) and `sheets/history.tsx` (line 253) use a
+`sheets/session.tsx` read a ref in render (fixed). `components/TabBar.tsx` (line 28) and `sheets/history.tsx` (line 232) use a
 component defined in render, so it remounts every render and loses state.
-`views/Home.tsx` (line 37) bakes `Date.now()` into a memo keyed on `[S]`.
+`views/Settings.tsx` (line 82) calls `Date.now()` in render.
 **Runs:** ESLint, `eslint-plugin-react-hooks` 7.1.1, at error with no hits:
 `react-hooks/set-state-in-effect`, `react-hooks/no-deriving-state-in-effects`,
 `react-hooks/set-state-in-render`, `react-hooks/immutability`,
@@ -147,7 +147,7 @@ clickable, or add `role`, `tabIndex` and a key handler. Exception: a static
 display list (barbell plates, instruction steps) may key by index.
 
 **Why:** Editable set rows in `views/Workout.tsx` (line 192) key on `s.id`, and
-editable Routine rows in `views/RoutineEdit.tsx` (line 70) key on `rowId`, so a
+editable Routine rows in `views/RoutineEdit.tsx` (line 79) key on `rowId`, so a
 row keeps what the lifter typed when the list shifts. Clickable `div` rows ship
 without a keyboard path; the a11y hit list is the count.
 **Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->15 hits in 9 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
@@ -162,8 +162,8 @@ Use `toSorted()` and `toReversed()`, or copy first (`[...a].sort()`). Immer
 freezes state, so an in-place `sort` or `reverse` on it throws or corrupts a
 selector. Exception: an array built in the same function.
 
-**Why:** `lib/strength-exercises.ts` (line 56) and `lib/profile/workouts.ts`
-(line 24) sort in place.
+**Why:** `lib/strength-exercises.ts` (line 70) and `lib/profile/workouts.ts`
+(line 15) sort in place.
 **Runs:** oxlint `unicorn/no-array-sort` and `unicorn/no-array-reverse` at error.
 <!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->14 hits in 9 files<!-- /ratchet --> and
 <!-- ratchet: lint-baseline.json#unicorn/no-array-reverse -->5 hits in 4 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may

@@ -74,3 +74,7 @@ Each allowed global has one owner file, and the ratchet scripts, the i18n guard 
 - oxlint reports the name and the complexity only in the message text. The check throws when it cannot read them, so a reworded message fails instead of hiding hits.
 - Line numbers are not part of the key, because they change on harmless edits. A function with no name is recorded as `(unnamed)`, and functions that share a name in one file are numbered from the largest down. If one of those is fixed while another grows to no more than the fixed one's size, the check reports a stale entry and not the growth.
 - A rename changes the key by hand.
+
+## Amendment 2026-12-23: the JavaScript allowlist has no count
+
+`frontend/app-javascript-allowlist.json` names the app files that stay JavaScript (#653, [0035](0035-typescript-starts-as-checkjs-with-an-error-baseline.md)). It departs from the custom-check format above: each entry is `{ path: { reason } }`. A file is either JavaScript or it is not, so there is nothing to count. `frontend/scripts/check-app-javascript.mjs` fails a file that is not listed, an entry with no reason, and an entry that no file needs. Entries are added and removed by hand. Fixture: `frontend/scripts/check-app-javascript.test.mjs`.
