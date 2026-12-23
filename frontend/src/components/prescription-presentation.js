@@ -4,6 +4,7 @@ import { policyHasRepRange } from '../lib/progression.ts'
 /** @typedef {import('../lib/types.ts').PrescriptionKind} PrescriptionKind */
 /** @typedef {import('../lib/types.ts').Prescription} Prescription */
 /** @typedef {import('../lib/types.ts').PrescriptionRecord} PrescriptionRecord */
+/** @typedef {import('./Icon.jsx').IconName} IconName */
 
 /** @type {Record<ProgressionPolicy, string>} */
 export const POLICY_NAME = {
@@ -22,13 +23,13 @@ export const POLICY_DESC = {
   time: 'Hold every set for the full duration and the target goes up.'
 }
 
-/** @type {Partial<Record<PrescriptionKind, string>>} */
+/** @type {Partial<Record<PrescriptionKind, IconName>>} */
 const ARROW_ICON = { up: 'arrowUp', deload: 'info', down: 'arrowDown' }
 
 /**
  * @param {PrescriptionKind | Prescription | PrescriptionRecord | string} kindOrPrescription
  * @param {{ policy?: ProgressionPolicy, reps?: number, workoutView?: boolean }} [options]
- * @returns {string}
+ * @returns {IconName}
  */
 export function prescriptionIcon(kindOrPrescription, options = {}) {
   const prescription = typeof kindOrPrescription === 'object' && kindOrPrescription ? /** @type {Partial<Prescription>} */ (kindOrPrescription) : null
@@ -61,7 +62,7 @@ export function progressClass(kindOrPrescription) {
 
 /**
  * @param {Pick<import('../lib/progression.ts').ProgressionDescriptor, 'exName' | 'policy' | 'kind' | 'reps' | 'text'>} item
- * @returns {{ policyName: string, iconName: string, ariaLabel: string }}
+ * @returns {{ policyName: string, iconName: IconName, ariaLabel: string }}
  */
 export function progressionPresentation(item) {
   const policyName = POLICY_NAME[item.policy] || item.policy

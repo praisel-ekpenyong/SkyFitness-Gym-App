@@ -50,7 +50,7 @@ function PlanTools({ close }) {
     <>
       <h3>{t('Share your plan')}</h3>
       <div className="sheet-sub">{t('Send your routines to a friend, or put your week on paper.')}</div>
-      <Button variant="primary" icon="upload" onClick={exportFile} disabled={!hasRoutines}>{t('Export plan file')}</Button>
+      <Button variant="primary" icon="upload" onClick={() => { void exportFile() }} disabled={!hasRoutines}>{t('Export plan file')}</Button>
       <div className="sheet-note">{t('A small file a friend imports into their own Sky — routines only, none of your workouts or weigh-ins.')}</div>
       {!MOBILE && (
         <>

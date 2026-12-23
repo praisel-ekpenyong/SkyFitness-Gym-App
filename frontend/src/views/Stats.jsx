@@ -326,7 +326,7 @@ function StrengthLevelsCard({ unit, overview }) {
     {reading.reason === STRENGTH_REASON.sex && <>
       <div className="muted small">{t('Set your sex under Settings, Profile to see strength levels.')}</div>
       <div className="gap8" />
-      <Button size="sm" onClick={() => nav('/settings')}>{t('Open Settings')}</Button>
+      <Button size="sm" onClick={() => { void nav('/settings') }}>{t('Open Settings')}</Button>
     </>}
     {reading.reason === STRENGTH_REASON.weighIn && <>
       <div className="muted small">{t('Log a weigh-in to see strength levels.')}</div>
@@ -579,7 +579,7 @@ export default function Stats() {
     {overview.counts.total > 0 && <section>
       <div className="sec-row">
         <h2 className="sec">{t('Recent workouts')}</h2>
-        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All')} {fmtNum(overview.counts.total)}</Button>
+        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => { void nav('/history') }}>{t('All')} {fmtNum(overview.counts.total)}</Button>
       </div>
       <div className="list recent-list">{overview.workouts.recent.map(w => <WorkoutRow key={w.id} data={workoutRowData(S, w)} onClick={() => workoutDetailSheet(w)} />)}</div>
     </section>}

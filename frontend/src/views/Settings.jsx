@@ -76,12 +76,12 @@ export default function Settings() {
       {copyFailing && (
         <Row icon="alert" title={t('A saved copy is failing')}
           subtitle={t('Sky keeps more than one copy of your data on this device, and another is still saving. Export a backup to be safe.')}
-          accessory="chevron" onClick={doExport} />
+          accessory="chevron" onClick={() => { void doExport() }} />
       )}
       {hasData(S) && backupDue(S.lastExport, Date.now()) && (
         <Row icon="shield" title={t('Time for a backup?')}
           subtitle={t("It's been a while since your last export — take one so a lost phone can't take your log with it.")}
-          accessory="chevron" onClick={doExport} />
+          accessory="chevron" onClick={() => { void doExport() }} />
       )}
     </Section>
     <Section title={t('Profile')}>
@@ -167,7 +167,7 @@ export default function Settings() {
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current.click()} />
       <Row icon="upload" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
-      <Row icon="download" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
+      <Row icon="download" title={t('Export backup (JSON)')} accessory="chevron" onClick={() => { void doExport() }} />
       <Row icon="trash" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { resetProfile(); nav('/home'); toast(t('All data reset')) } })} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={doImport} />
@@ -234,7 +234,7 @@ function NotificationsCard({ reminder, actProfile, toast, previewReminder }) {
     <Section title={t('Notifications')}
       footer={reminder?.on ? t('Reminds you at this time on days that have a routine planned.') : null}>
       <Row icon="calendar" title={t('Workout day reminder')}>
-        <Switch checked={!!reminder?.on} label={t('Workout day reminder')} onChange={toggle} />
+        <Switch checked={!!reminder?.on} label={t('Workout day reminder')} onChange={() => { void toggle() }} />
       </Row>
       {reminder?.on && (
         <Row icon="clock" title={t('Reminder time')}>
