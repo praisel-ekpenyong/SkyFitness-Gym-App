@@ -3,6 +3,7 @@ import { cleanProfileFields } from './fields.ts'
 import { DEF } from './def.ts'
 import { admit } from './admit.ts'
 import { isRecord, cloneProfile } from './plain.ts'
+import { repairWorkouts } from './repair.ts'
 import type { Profile, Workout, ActiveWorkout, Entry, Routine, Target, CustomExercise, WeighIn } from '../types.ts'
 
 export function freshProfile(): Profile {
@@ -64,11 +65,22 @@ function cleanRoutine(routine: Routine): Routine {
   return cleanFields(same ? routine : { ...routine, ex }, ROUTINE_FIELDS)
 }
 
+function keepGoodEntries<T extends Workout | ActiveWorkout>(workout: T): T {
+  const entries = workout.entries.filter(isGoodWorkoutEntry)
+  return entries.length === workout.entries.length ? workout : { ...workout, entries }
+}
+
+function cleanActive(active: unknown): ActiveWorkout | null {
+  if (!isActiveWorkout(active)) return null
+  const kept = keepGoodEntries(active)
+  if (kept === active) return repairWorkouts([active])[0]
+  const cur = Number.isInteger(active.cur) ? active.cur : 0
+  const before = active.entries.slice(0, cur).filter(isGoodWorkoutEntry).length
+  return repairWorkouts([{ ...kept, cur: Math.max(0, Math.min(before, kept.entries.length - 1)) }])[0]
+}
+
 function dropMalformedRows(S: Profile): void {
-  S.workouts = S.workouts.filter(isGoodWorkout).map(workout => {
-    const entries = workout.entries.filter(isGoodWorkoutEntry)
-    return entries.length === workout.entries.length ? workout : { ...workout, entries }
-  })
+  S.workouts = repairWorkouts(S.workouts.filter(isGoodWorkout).map(keepGoodEntries))
   S.routines = S.routines.filter(isGoodRoutine).map(cleanRoutine)
   const routineIds = new Set(S.routines.map(routine => routine.id))
   S.week = Object.fromEntries(Object.entries(S.week).filter(([day, id]) =>
@@ -99,6 +111,6 @@ export function normalizeState(raw: unknown, now: number): Profile {
   const S = admitRows(raw)
   S.reminder = isRecord(S.reminder) ? { ...S.reminder } : cloneProfile(DEF.reminder)
   Object.assign(S, cleanProfileFields(S, now))
-  if (!isActiveWorkout(S.active)) S.active = null
+  S.active = cleanActive(S.active)
   return S
 }
