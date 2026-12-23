@@ -32,8 +32,12 @@ const renderSheet = async sheet => {
   await act(async () => { root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))) })
 }
 
-const preview = async (text, onDone) => {
+const choose = async (text, onDone) => {
   await act(async () => { await importFromApp(fileWithText(text), onDone) })
+}
+
+const preview = async (text, onDone) => {
+  await choose(text, onDone)
   await renderSheet(useUI.getState().sheets.at(-1))
 }
 
@@ -204,10 +208,10 @@ describe('import file preview flow', () => {
   })
 
   it.each([
-    ['one workout row', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5', '1 row will be left out — no date, no exercise or no usable numbers.'],
-    ['several workout rows', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5\n,Bench Press,80,5', '2 rows will be left out — no date, no exercise or no usable numbers.'],
-    ['one weigh-in row', 'Date,Weight\n2026-01-05,80\n2026-01-06,-80', '1 row will be left out — no date or no usable weight.'],
-    ['several weigh-in rows', 'Date,Weight\n2026-01-05,80\n2026-01-06,\nlater,81', '2 rows will be left out — no date or no usable weight.'],
+    ['one workout row', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5', '1 row will be left out — no usable date, exercise or numbers.'],
+    ['several workout rows', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5\n,Bench Press,80,5', '2 rows will be left out — no usable date, exercise or numbers.'],
+    ['one weigh-in row', 'Date,Weight\n2026-01-05,80\n2026-01-06,-80', '1 row will be left out — no usable date or weight.'],
+    ['several weigh-in rows', 'Date,Weight\n2026-01-05,80\n2026-01-06,\nlater,81', '2 rows will be left out — no usable date or weight.'],
   ])('says %s will be left out', async (_, text, note) => {
     await preview(text)
     expect(within(container).getByText(note)).toBeTruthy()
@@ -394,7 +398,7 @@ describe('a history file holding one bad row', () => {
   it('leaves it out of the preview, the result and the Training log alike', async () => {
     await preview('Date,Exercise Name,Weight,Reps\n2026-02-01,Bench Press,80,5\n2026-02-02,Bench Press,,')
 
-    expect(within(container).getByText('1 row will be left out — no date, no exercise or no usable numbers.')).toBeTruthy()
+    expect(within(container).getByText('1 row will be left out — no usable date, exercise or numbers.')).toBeTruthy()
 
     await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })
 
@@ -405,7 +409,7 @@ describe('a history file holding one bad row', () => {
   it('leaves out a weigh-in too large to store', async () => {
     await preview('Date,Weight\n2026-02-01,80\n2026-02-02,1e308')
 
-    expect(within(container).getByText('1 row will be left out — no date or no usable weight.')).toBeTruthy()
+    expect(within(container).getByText('1 row will be left out — no usable date or weight.')).toBeTruthy()
     await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })
 
     expect(useUI.getState().toastMsg).toBe('1 weigh-in imported')
@@ -441,6 +445,12 @@ describe('a history file whose dates can be read two ways', () => {
     expect(useStore.getState().S.workouts.map(workout => workout.date)).toEqual([date])
   })
 
+  it('says at once that there is nothing to import when no row could be imported', async () => {
+    await choose('Date,Exercise,Weight,Reps\n06/05/2026,,80,5')
+    expect(useUI.getState().toastMsg).toBe('Nothing to import from that file')
+    expect(useUI.getState().sheets).toEqual([])
+  })
+
   it('imports nothing when cancelled', async () => {
     const before = useStore.getState().S
     await preview(ambiguous)
@@ -452,6 +462,7 @@ describe('a history file whose dates can be read two ways', () => {
   it('warns that rows will be left out when the dates contradict each other', async () => {
     await preview('Date,Exercise,Weight,Reps\n06/15/2026,Bench Press,80,5\n15/07/2026,Bench Press,80,5')
     expect(within(container).getByText('The file mixes both orders. Rows that do not fit your answer will be left out.')).toBeTruthy()
+    expect(within(container).getByRole('heading', { name: 'Day first or month first?' })).toBeTruthy()
     await press('Month first')
     await renderSheet(useUI.getState().sheets.at(-1))
     expect(within(container).getByText(/^1 row will be left out/)).toBeTruthy()

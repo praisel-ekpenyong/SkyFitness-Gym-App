@@ -60,6 +60,16 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
     expect(out.state).toBeNull()
   })
 
+  it('keeps a change made to the running Profile while a sink is still answering', async () => {
+    let answer
+    use([sinkOf('idb', 0, () => new Promise(resolve => { answer = () => resolve({ _ts: 200, workouts: ['idb'] }) }))])
+    let running = { _ts: 100, workouts: ['before'] }
+    const loading = load({ running: () => running, overlay: x => x })
+    running = { _ts: 300, workouts: ['during'] }
+    answer()
+    expect((await loading).state).toBeNull()
+  })
+
   it('adopts a candidate that outranks the running Profile on a tie', async () => {
     use([sinkOf('native', 1, async () => ({ _ts: 100, workouts: ['native'] }))])
     const out = await load({ running: () => ({ _ts: 100, workouts: ['running'] }), overlay: x => x })

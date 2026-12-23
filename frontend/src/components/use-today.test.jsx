@@ -3,6 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Heatmap from './Heatmap.tsx'
 import Home from '../views/Home.tsx'
+import { Calendar } from '../sheets/history.tsx'
 import Plan from '../views/Plan.tsx'
 import Workout from '../views/Workout.tsx'
 import { DEF } from '../lib/profile/index.ts'
@@ -71,9 +72,17 @@ describe.each([['midnight passes on screen', waitAMinute], ['Sky is shown again 
 
   it('the heatmap marks the new day', () => {
     render(<HeatmapOfProfile />)
-    const current = day => screen.getByLabelText(day).getAttribute('aria-current')
-    expect([current('2026-07-01'), current('2026-07-02')]).toEqual(['date', null])
+    const marked = () => screen.getByRole('img', { current: 'date' }).getAttribute('aria-label')
+    expect(marked()).toBe('2026-07-01')
     act(pass)
-    expect([current('2026-07-01'), current('2026-07-02')]).toEqual([null, 'date'])
+    expect(marked()).toBe('2026-07-02')
+  })
+
+  it('an open calendar marks the new day', () => {
+    render(<Calendar close={() => {}} />)
+    const marked = () => screen.getByRole('button', { current: 'date' }).textContent
+    expect(marked()).toBe('1')
+    act(pass)
+    expect(marked()).toBe('2')
   })
 })

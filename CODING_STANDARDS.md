@@ -432,7 +432,9 @@ giving a custom exercise that clashes with a built-in id a new one. There only
 the exercise id changes, and only for a clash
 ([ADR 0027 amendment 2026-12-06](./docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).
 A second exception: admission repairs impossible set values and repeated ids,
-turns numeric exercise ids into text and recovers a missing Entry id
+turns numeric exercise ids into text, recovers a missing
+Entry id, gives a Workout stored without an id a new one, and removes an Entry
+name that is not text
 ([ADR 0046 amendments 2026-12-23](./docs/adr/0046-profile-admission-restore-and-normalisation.md)).
 
 ### Active workout targets are frozen at inception

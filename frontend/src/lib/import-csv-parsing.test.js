@@ -239,13 +239,15 @@ describe('dates and start times', () => {
     expect(dayOf('8 AUG 2026')[0]).toBe('2026-08-08')
   })
 
-  it('reads numeric dates, taking whichever part above 12 as the day', () => {
+  it('reads a numeric date by whichever part can only be the day', () => {
     expect(dayOf('13/08/2026')[0]).toBe('2026-08-13')
     expect(dayOf('08/13/2026')[0]).toBe('2026-08-13')
-    expect(dayOf('08/09/2026')[0]).toBe('2026-09-08')
+    expect(dayOf('12/12/2026')[0]).toBe('2026-12-12')
+  })
+
+  it('reads dotted dates and times once the lifter answers day first', () => {
     expect(dayOf('08.09.2026 17:45')).toEqual(['2026-09-08', 17, 45, 0])
     expect(dayOf('8/9/2026, 6:05:07')).toEqual(['2026-09-08', 6, 5, 7])
-    expect(dayOf('12/12/2026')[0]).toBe('2026-12-12')
   })
 
   describe('in one file', () => {
@@ -285,9 +287,27 @@ describe('dates and start times', () => {
       })
     })
 
-    it('take their order from a start or end time too', () => {
+    const spans = reading => reading.workouts.map(row => [row.date, new Date(row.start).getHours(), new Date(row.end).getHours()])
+
+    it('take their order from a start time, and keep each end time', () => {
       const parsed = parse(['Start Time,End Time,Exercise,Weight,Reps', '"06/05/2026, 09:00","06/05/2026, 10:00",Bench Press,80,5', '"06/15/2026, 09:00","06/15/2026, 10:00",Bench Press,80,5'])
-      expect(daysOf(parsed).days).toEqual(['2026-06-05', '2026-06-15'])
+      expect(spans(parsed)).toEqual([['2026-06-05', 9, 10], ['2026-06-15', 9, 10]])
+    })
+
+    it('stay in order beside a separate column of start times', () => {
+      const parsed = parse(['Date,Start Time,Exercise,Weight,Reps', '06/05/2026,09:00,Bench Press,80,5', '06/15/2026,09:00,Bench Press,80,5'])
+      expect(spans(parsed)).toEqual([['2026-06-05', 9, 9], ['2026-06-15', 9, 9]])
+    })
+
+    it('raise no question over an end date, which only gives a time', () => {
+      const parsed = parse(['Start Time,End Time,Exercise,Weight,Reps', '2026-06-15 09:00,06/05/2026 10:00,Bench Press,80,5', '2026-06-16 09:00,06/16/2026 10:00,Bench Press,80,5'])
+      expect(spans(parsed)).toEqual([['2026-06-15', 9, 10], ['2026-06-16', 9, 10]])
+    })
+
+    it('are settled only by rows that can be imported', () => {
+      const parsed = parse(['Date,Exercise,Weight,Reps', '06/15/2026,Bench Press,80,5', '15/06/2026,,,'])
+      expect(daysOf(parsed)).toEqual({ days: ['2026-06-15'], skipped: 1 })
+      expect(parse(['Date,Weight', '06/05/2026,x'])).toEqual({ error: 'unrecognised' })
     })
 
     it('keep the profile unit after the answer', () => {
@@ -813,10 +833,6 @@ describe('edges found by mutation testing', () => {
     expect(dayOf('8 Aug. 2026')).toBe('2026-08-08')
     expect(dayOf('Aug. 8, 2026')).toBe('2026-08-08')
     expect(dayOf('8/9/2026  6:05')).toBe('2026-09-08')
-  })
-
-  it('reads 05/12/2026 as 5 December', () => {
-    expect(dayOf('05/12/2026')).toBe('2026-12-05')
   })
 
   it('adds up hours, minutes and seconds in a clock time', () => {

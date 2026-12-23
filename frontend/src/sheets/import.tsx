@@ -39,12 +39,12 @@ const effortNote = ({ rirSets, rpeSets }: ParsedWorkoutsImport, hidden: boolean)
 const leftOutNote = ({ kind, skipped }: ParsedImport): string => {
   if (kind === 'bodyweight') {
     return skipped === 1
-      ? t('1 row will be left out — no date or no usable weight.')
-      : t('{0} rows will be left out — no date or no usable weight.', fmtNum(skipped))
+      ? t('1 row will be left out — no usable date or weight.')
+      : t('{0} rows will be left out — no usable date or weight.', fmtNum(skipped))
   }
   return skipped === 1
-    ? t('1 row will be left out — no date, no exercise or no usable numbers.')
-    : t('{0} rows will be left out — no date, no exercise or no usable numbers.', fmtNum(skipped))
+    ? t('1 row will be left out — no usable date, exercise or numbers.')
+    : t('{0} rows will be left out — no usable date, exercise or numbers.', fmtNum(skipped))
 }
 
 interface LeftOutNotesProps { parsed: ParsedImport & { unreadable?: number } }
@@ -144,7 +144,7 @@ interface DateOrderSheetProps { question: DateOrderQuestion, answer: (order: Dat
 function DateOrderSheet({ question: { mixed, example }, answer, close }: DateOrderSheetProps) {
   return (
     <>
-      <h3>{t('Which date is right?')}</h3>
+      <h3>{example ? t('Which date is right?') : t('Day first or month first?')}</h3>
       <div className="sheet-sub">
         {example
           ? t('This file writes dates like {0}, which can be read two ways.', example.text)
