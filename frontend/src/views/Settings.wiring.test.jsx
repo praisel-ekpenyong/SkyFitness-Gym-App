@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => mocks.wake }))
 vi.mock('../platform/json-file.ts', () => ({ saveJsonFile: mocks.saveJsonFile, readTextFile: mocks.readTextFile }))
 
-const { default: Settings } = await import('./Settings.jsx')
+const { default: Settings } = await import('./Settings.tsx')
 const { useStore } = await import('../store/useStore.ts')
 const { seedProfile } = await import('../test/seed-profile.js')
 const { useUI } = await import('../store/useUI.ts')
