@@ -278,6 +278,14 @@ function toMinutes(v: unknown): number {
 const KM = new Map(Object.entries({ m: 0.001, km: 1, cm: 0.00001, in: 0.0000254, ft: 0.0003048, yd: 0.0009144, mi: 1.609344 }))
 const toKm = (v: unknown, unit: string): number => num(v) * (KM.get(String(unit || 'km').toLowerCase().trim()) ?? 1)
 
+function remember<T>(cache: Map<string, T>, key: string, find: () => T): T {
+  const known = cache.get(key)
+  if (known !== undefined) return known
+  const found = find()
+  cache.set(key, found)
+  return found
+}
+
 function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { unit?: Unit } = {}): ParsedWorkoutsImport | { error: 'empty' | 'unrecognised', kind?: undefined } {
   const rows = parseCSV(text)
   if (rows.length < 2) return { error: 'empty' }
@@ -330,11 +338,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
     const warmup = /warm/i.test(cell(r, 'setType'))
 
     const key = keyOf(name)
-    let id = resolved.get(key)
-    if (id === undefined) {
-      id = customByName.get(normalizedExerciseName(name)) || matchExercise(name, catalogue)
-      resolved.set(key, id)
-    }
+    let id = remember(resolved, key, () => customByName.get(normalizedExerciseName(name)) || matchExercise(name, catalogue))
     if (id && !isExerciseId(id)) { skipped++; continue }
     if (warmup) warmups++
     if (id) matched++
