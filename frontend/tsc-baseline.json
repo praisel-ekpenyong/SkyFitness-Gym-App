@@ -134,7 +134,7 @@
   "src/platform/print-plan.test.js": 10,
   "src/platform/rest-notifications.test.js": 3,
   "src/platform/sound.test.js": 4,
-  "src/platform/storage.test.js": 19,
+  "src/platform/storage.test.js": 18,
   "src/platform/wakelock.test.js": 4,
   "src/sheets.calendar.test.jsx": 1,
   "src/sheets.history.test.jsx": 15,
