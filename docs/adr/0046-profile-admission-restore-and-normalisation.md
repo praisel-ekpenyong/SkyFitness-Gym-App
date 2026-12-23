@@ -61,6 +61,9 @@ Issue #641. CSV import and admission shared only the separator step. CSV then to
 - A negative time stays negative, so a row pairing it with a distance is skipped.
 - Admission turns a text Target amount into a number, so a Plan file import does too. A negative or unreadable one is removed, in Routines and in finished Workouts and the Active workout.
 
+## Amendment 2026-12-23: a set's times and speed are read like its reps
+
+Issue #679. A set's `sec`, `min` and `speed` follow the rule for its rep count: text that is a number becomes that number, and a negative or unreadable value is removed, without being counted as skipped. The set stays, even when only `done` is left.
 
 ## Amendment 2026-12-23: a custom exercise always has equipment and a body part
 
