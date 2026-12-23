@@ -65,7 +65,7 @@ Look again if a real bug reads a field that the set's mode does not have.
 
 ## Amendment 2026-12-23: `store/` and the UI are converted next
 
-`store/` is `.ts` (#646) and `components/` is `.ts` and `.tsx` (#647, #648). `sheets/`, `views/`, `App` and `main` follow in that order (#645). `components/` onwards had 715 recorded errors on `5a44f4e5`, where `lib/` had 3 when its rename began, so the rules above gain these:
+`store/` is `.ts` (#646), and `components/` (#647, #648) and `sheets/` (#649, #650) are `.ts` and `.tsx`. `views/`, `App` and `main` follow in that order (#645). `components/` onwards had 715 recorded errors on `5a44f4e5`, where `lib/` had 3 when its rename began, so the rules above gain these:
 
 - **Code changes come first, on their own.** When a type error needs a code change, it lands while the file is still `.js` or `.jsx`. The rename after it changes types only, and carries the `compare:stripped` output and the comparison of the two built apps. A change to what someone sees or saves has a test.
 - **A converted file has no entry in `tsc-baseline.json`.**
@@ -73,7 +73,7 @@ Look again if a real bug reads a field that the set's mode does not have.
 - **Shared components are strict.** `Icon`, `Button` and the rest accept only icon names, variants and sizes that exist. A Routine's saved icon stays plain text and goes through `glyphOf`, so old and unknown icons still fall back.
 - **Props are an `interface` beside the component**, such as `ButtonProps`. A shared component that passes the rest of its props to an element also accepts that element's attributes.
 - **Casts.** An existing JSDoc cast carries over as `as` and is recorded, or goes when the types no longer need it. A new one is narrowed instead.
-- **The `no-unsafe-*` rules** join a folder with its last ticket, in a pull request of their own, leaving out tests. They run on `store/`, whose one recorded hit is the starting value in `commit`, and on `components/`, whose two are the casts in `prescriptionIcon`.
+- **The `no-unsafe-*` rules** join a folder with its last ticket, in a pull request of their own, leaving out tests. They run on `store/`, whose one recorded hit is the starting value in `commit`, on `components/`, whose two are the casts in `prescriptionIcon`, and on `sheets/`, whose one is the finished Workout cast in `doFinishWorkout`.
 - **File endings.** A file with JSX becomes `.tsx`, any other file `.ts`.
 
 Tests, `src/test/`, `docs-paths.js`, `exercises-data.js`, `body-paths.js` and `scripts/` stay type-checked JavaScript.
