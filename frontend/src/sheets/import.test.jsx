@@ -213,6 +213,14 @@ describe('import file preview flow', () => {
     expect(within(container).getByText(note)).toBeTruthy()
   })
 
+  it.each([
+    ['one value', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,5x5,5', '1 value could not be read and was left blank.'],
+    ['several values', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,5x5,5\n2026-01-05,Bench Press,80,8-10', '2 values could not be read and were left blank.'],
+  ])('says %s could not be read', async (_, text, note) => {
+    await preview(text)
+    expect(within(container).getByText(note)).toBeTruthy()
+  })
+
   it.each(['Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5', 'Date,Weight\n2026-01-05,80'])('says nothing about rows left out when every row is used', async text => {
     await preview(text)
     expect(within(container).queryByText(/left out/)).toBeNull()
