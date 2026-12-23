@@ -58,8 +58,7 @@ describe('impossible logged amounts', () => {
 
 describe.each([['launch', boot], ['Restore', restore]])('logged times and speeds at %s', (_, admit) => {
   it.each([
-    [{ sec: 'abc' }, {}],
-    [{ min: 'abc', speed: 'x' }, {}],
+    [{ sec: 'abc', min: 'abc', speed: 'x' }, {}],
     [{ sec: -30, min: -1, speed: -8 }, {}],
     [{ sec: '45', min: '12,5', speed: '8.5' }, { sec: 45, min: 12.5, speed: 8.5 }],
     [{ sec: 0, min: 20, speed: 9.5 }, { sec: 0, min: 20, speed: 9.5 }],
