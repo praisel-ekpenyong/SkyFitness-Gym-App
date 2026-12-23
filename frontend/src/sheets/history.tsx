@@ -151,8 +151,7 @@ export function Calendar({ start, close }: MonthSheetProps) {
     const mondayIso = isoOf(monday)
     const wk = weekKey(mondayIso)
     const rec = marks.get(wk)
-    const word = rec?.state ?? ''
-    const icon = markIcon(word)
+    const icon = rec ? markIcon(rec.state) : null
     rows.push(
       ...padded.slice(r * 7, r * 7 + 7),
       rec
@@ -160,8 +159,8 @@ export function Calendar({ start, close }: MonthSheetProps) {
           <button
             key={'m' + r}
             type="button"
-            className={'cal-mark ' + word + (sel === wk ? ' on' : '')}
-            aria-label={markLabel(fmtDate(mondayIso), word)}
+            className={'cal-mark ' + rec.state + (sel === wk ? ' on' : '')}
+            aria-label={markLabel(fmtDate(mondayIso), rec.state)}
             aria-pressed={sel === wk}
             onClick={() => setSel(wk)}
           >

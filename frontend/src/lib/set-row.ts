@@ -53,7 +53,7 @@ function inferredMode(value: unknown): LoggingMode | null {
   return null
 }
 
-function isEntryLike(value: unknown): value is Entry {
+function isEntryLike(value: unknown): value is Partial<Entry> {
   return !!value && typeof value === 'object' && !Array.isArray(value) && ('target' in value || ('sets' in value && Array.isArray(value.sets)))
 }
 

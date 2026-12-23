@@ -52,19 +52,19 @@ function stampProfileRows(S: Record<string, unknown>): Record<string, unknown> {
   return S
 }
 
-export function admit(raw: Record<string, unknown>): Profile
-export function admit(raw: unknown): unknown {
+export function admit(raw: unknown): Profile {
   if (!isRecord(raw)) throw new Error('admit expects a Profile record')
   const from = schemaVersionOf(raw)
   if (from > SCHEMA_VERSION) throw new NewerProfileError(raw.schemaVersion)
   const upgraded = upgrade(raw, from)
   const filled = fillDefaults(upgraded, DEF)
   const renamed = renameClashingCustomIds(recoverEntryIds(filled))
-  const inMemory = toInMemoryProfile(textExerciseIds(renamed)) as Record<string, unknown>
+  const inMemory = toInMemoryProfile(textExerciseIds(renamed))
+  if (!isRecord(inMemory)) throw new Error('admit lost the Profile record')
   const S: Record<string, unknown> = { ...inMemory, schemaVersion: SCHEMA_VERSION }
   S.unit = sanitizeUnit(S.unit)
   if (Array.isArray(S.workouts)) S.workouts = sortWorkouts(S.workouts)
   if (isRecord(S.active)) S.active = structuredClone(S.active)
   if (Array.isArray(S.routines)) S.routines = structuredClone(S.routines)
-  return stampProfileRows(S)
+  return stampProfileRows(S) as Profile
 }

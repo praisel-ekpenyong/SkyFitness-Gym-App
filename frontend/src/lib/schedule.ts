@@ -113,7 +113,7 @@ export function rangeReading(S: Profile | null | undefined, from: string, to: st
   }
 }
 
-type WeekState = 'counted' | 'broke' | 'missed' | 'open'
+export type WeekState = 'counted' | 'broke' | 'missed' | 'open'
 interface WeekMark { key: string, monday: string, state: WeekState, run: number }
 interface StreakReading { current: number, best: number, thisWeekCounted: boolean, weeks: WeekMark[] }
 interface WeekReading { from: string, to: string, days: DayReading[], planned: number, trained: number, today: DayReading, streak: StreakReading }

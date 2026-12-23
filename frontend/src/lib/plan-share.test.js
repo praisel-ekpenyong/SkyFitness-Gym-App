@@ -626,3 +626,9 @@ describe('planPrintData on a sparse Profile', () => {
     expect(plan.week.map(d => d.routine)).toEqual(Array(7).fill(null))
   })
 })
+
+describe('plan files from a newer version of Sky', () => {
+  it.each([2, 99, 'next'])('refuses sky_plan %o', sky_plan => {
+    expect(() => parsePlan({ sky_plan, routines: [] }, builtIns)).toThrow('this plan is from a newer version of Sky')
+  })
+})

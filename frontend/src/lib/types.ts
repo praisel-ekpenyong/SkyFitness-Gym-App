@@ -150,7 +150,7 @@ export type Workout = {
   id: string
   date: string
   start: number
-  end: number
+  end: number | null
   routineId: string | null
   name: string
   bw: number | null
