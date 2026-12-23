@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { fmtSec, fmtSigned } from '../lib/format.ts'
 import { timerFraction } from '../lib/timer-scale.ts'
 import { t } from '../lib/i18n.ts'

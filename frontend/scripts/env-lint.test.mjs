@@ -27,7 +27,7 @@ describe('environment selectors', { timeout: 60000 }, () => {
   })
 
   it.each([
-    ['src/store/useStore.js', 'MODE', 'DEV'],
+    ['src/store/useStore.ts', 'MODE', 'DEV'],
     ['src/components/Modals.jsx', 'DEV', 'MODE'],
   ])('let %s read import.meta.env.%s and nothing else', async (path, flag, other) => {
     expect(await lint(`export const a = import.meta.env.${flag}\n`, path)).toEqual([])
@@ -49,7 +49,7 @@ describe('environment selectors', { timeout: 60000 }, () => {
   })
 
   it('fail vi.doMock of an own module, not just vi.mock', async () => {
-    const hits = await lint("vi.doMock('../store/useStore.js')\n", 'src/views/Fixture.test.jsx')
+    const hits = await lint("vi.doMock('../store/useStore.ts')\n", 'src/views/Fixture.test.jsx')
     expect(hits).toHaveLength(1)
     expect(hits[0].message).toMatch(/Do not vi.mock our own modules/)
     expect(await lint("vi.doMock('../platform/sound.js')\n", 'src/views/Fixture.test.jsx')).toEqual([])

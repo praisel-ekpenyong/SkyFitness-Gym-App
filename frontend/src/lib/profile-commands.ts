@@ -44,8 +44,8 @@ interface CommandFields {
   clearVolumeRanges: unknown
   switchTrainingStyle: { style: TrainingStyle }
 }
-type CommandType = keyof CommandFields
-type CommandOf<K extends CommandType> = { type: K } & CommandFields[K]
+export type CommandType = keyof CommandFields
+export type CommandOf<K extends CommandType> = { type: K } & CommandFields[K]
 export type ProfileCommand = { [K in CommandType]: CommandOf<K> }[CommandType]
 type Refused = { ok: false }
 interface ResultOverrides {

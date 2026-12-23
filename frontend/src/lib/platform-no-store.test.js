@@ -17,8 +17,8 @@ function storeImports(file, text) {
 describe('platform/ imports no store', () => {
   it('flags a planted store import', () => {
     const file = join(PLATFORM, 'planted.js')
-    expect(storeImports(file, "import { useUI } from '../store/useUI.js'")).toEqual(['../store/useUI.js'])
-    expect(storeImports(file, "const m = await import('../store/useStore.js')")).toEqual(['../store/useStore.js'])
+    expect(storeImports(file, "import { useUI } from '../store/useUI.ts'")).toEqual(['../store/useUI.ts'])
+    expect(storeImports(file, "const m = await import('../store/useStore.ts')")).toEqual(['../store/useStore.ts'])
     expect(storeImports(file, "import { t } from '../lib/i18n.ts'\nimport { x } from './mobile.js'")).toEqual([])
   })
 

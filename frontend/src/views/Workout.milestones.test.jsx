@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { resetViewTestState, renderWorkout, cleanupViewTest } from '../test/view-harness.jsx'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))

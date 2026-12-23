@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { createSheetHistory } from '../platform/sheet-history.ts'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 import { createHardwareBackAdapter } from '../platform/back.ts'

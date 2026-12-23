@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, appStorage } from './useStore.js'
+import { useStore, appStorage } from './useStore.ts'
 import { LOCAL_KEY } from '../test/fake-storage.js'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 import { DEF } from '../lib/profile/index.ts'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))

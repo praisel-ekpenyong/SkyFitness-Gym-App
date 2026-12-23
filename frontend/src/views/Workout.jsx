@@ -1,9 +1,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { nav } from '../platform/nav.ts'
-import { useStore } from '../store/useStore.js'
-import { useCatalogue } from '../store/useCatalogue.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useCatalogue } from '../store/useCatalogue.ts'
+import { useUI } from '../store/useUI.ts'
 import { routineReading } from '../lib/schedule.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
 import { setLabel } from '../lib/set-label.ts'

@@ -4,7 +4,7 @@ import App from './App.jsx'
 import { MOBILE, nativeSink } from './platform/mobile.ts'
 import { BASE_URL } from './lib/env.ts'
 import { persistOnFirstKeep } from './platform/storage.ts'
-import { useStore, hasKeptMore, appStorage } from './store/useStore.js'
+import { useStore, hasKeptMore, appStorage } from './store/useStore.ts'
 import '@fontsource-variable/archivo/wdth.css'
 import './index.css'
 

@@ -4,8 +4,8 @@ import { render, screen, within, fireEvent, cleanup } from '@testing-library/rea
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats.jsx'
 import Modals from '../components/Modals.jsx'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { isoOf } from '../lib/dates.ts'
 

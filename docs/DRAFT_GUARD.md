@@ -90,7 +90,7 @@ State persistence is guarded by `platform/storage.ts`
 - Mobile Capacitor builds additionally queue a debounced write to native storage
   (`platform/mobile.ts`).
 - `visibilitychange → hidden` immediately flushes all debounced writes so
-  backgrounding the app never drops data. The listener is in `useStore.js`.
+  backgrounding the app never drops data. The listener is in `useStore.ts`.
 
 ## Teeth
 

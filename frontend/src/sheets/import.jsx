@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { importPreview } from '../lib/import-csv.ts'
 import { effortOf } from '../lib/effort.ts'
 import { fmtNum } from '../lib/format.ts'

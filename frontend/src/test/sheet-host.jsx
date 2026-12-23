@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { fireEvent, screen, within } from '@testing-library/react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { typeInto } from './catalogue-queries.js'
 import { search } from './library-queries.js'
 

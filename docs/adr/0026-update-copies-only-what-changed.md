@@ -4,7 +4,7 @@ Status: Accepted, 2026-11-18. Implemented 2026-11-18 (`.scratch/architecture-rev
 
 ## Context
 
-`update(mut)` in `store/useStore.js` deep-copies the whole Profile before every change, and `save()` writes all of
+`update(mut)` in `store/useStore.ts` deep-copies the whole Profile before every change, and `save()` writes all of
 it to localStorage. The Training log reads (`best`, `records`, `e1rmSeries`) cache in WeakMaps keyed by the
 `workouts` array, so every change, even ticking one Set, gives them a new array and throws the caches away. Measured
 on desktop Node on 2026-11-18 with synthetic history (6 exercises × 4 sets per Workout): 400 Workouts are 700 KB and

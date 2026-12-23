@@ -36,8 +36,8 @@ Introduce `frontend/src/lib/routines.ts` as the deep domain module encapsulating
    - `entries`: Enriched exercise entries providing `isLinkedPrev`, `inSuperset`, `isFirstInSuperset`, and `hasNote` flags (2026-11-20: `steps`, `isLinkedNext` and `index` were dropped; nothing in the app read them).
 
 3. **Store Integration**:
-   - `useStore.js` exposes `actRoutine(command)` running `actRoutine(s, command)` inside `update(...)`.
-   - The bespoke `syncRoutineFromWorkout` action is removed from `useStore.js`.
+   - `useStore.ts` exposes `actRoutine(command)` running `actRoutine(s, command)` inside `update(...)`.
+   - The bespoke `syncRoutineFromWorkout` action is removed from `useStore.ts`.
 
 4. **Purity**:
    - `lib/routines.ts` remains pure domain logic with zero imports of React, Zustand, Capacitor, or browser globals, verified by `purity.test.js`.

@@ -18,7 +18,7 @@ rest dock; the dock has ±15 s keys, so a lifter adjusting every rest by hand pa
 2. **Freezing and the effect.** Target freezing copies `rest` into the Entry's `target`, so editing the Routine
    mid-workout does not change the Active workout. When a performed set starts a rest, `act` emits `rest:start` with
    `sec` if any Entry of the Step has its own Rest duration, and with no `sec` otherwise. The runner in
-   `store/effects.js` rests for `sec`, else for `S.restSec`. A Manual rest uses the Profile's.
+   `store/effects.ts` rests for `sec`, else for `S.restSec`. A Manual rest uses the Profile's.
 3. **Supersets: the longest Rest duration in the Step.** The rest after a Superset round, and after the Superset when
    another Step follows, is the longest Rest duration among the Superset's Entries, where an Entry on Default counts
    as the Profile's. To weigh a Default member against members with their own, `act` reads `S.restSec`; this is the

@@ -1,5 +1,5 @@
 import { Button } from '../components/ui.jsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 
 function ConfirmDialog({ title, message, confirmText, cancelText, danger, onConfirm, close }) {

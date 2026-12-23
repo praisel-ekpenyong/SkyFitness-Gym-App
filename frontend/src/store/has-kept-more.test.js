@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest'
-import { hasKeptMore } from './useStore.js'
+import { hasKeptMore } from './useStore.ts'
 
 describe('hasKeptMore', () => {
   it('returns true when next has more workouts than prev', () => {

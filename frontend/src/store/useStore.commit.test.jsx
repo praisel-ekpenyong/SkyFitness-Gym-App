@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 
-const { useStore, appStorage, hasData } = await import('./useStore.js')
+const { useStore, appStorage, hasData } = await import('./useStore.ts')
 const { DEF } = await import('../lib/profile/index.ts')
 
 const done = { id: 'w0', date: '2026-11-01', name: 'Push', entries: [{ id: 'a', sets: [{ weight: 50, r: 8, done: true }] }] }

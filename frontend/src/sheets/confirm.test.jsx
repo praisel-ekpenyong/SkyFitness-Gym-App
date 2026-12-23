@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { confirmSheet } from './confirm.jsx'
 
 let container

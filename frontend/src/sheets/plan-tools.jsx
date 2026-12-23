@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { buildPlanBundle, parsePlan } from '../lib/plan-share.ts'
 import { printPlan } from '../platform/print-plan.ts'
 import { MOBILE } from '../platform/mobile.ts'

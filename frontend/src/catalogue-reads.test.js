@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { sourceFiles } from './test/source-files.js'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
-const HOMES = new Set(['lib/catalogue.ts', 'store/useCatalogue.js'])
+const HOMES = new Set(['lib/catalogue.ts', 'store/useCatalogue.ts'])
 const PRIMITIVE = /\bcatalogueOf\b/
 
 describe('reading the Catalogue', () => {
