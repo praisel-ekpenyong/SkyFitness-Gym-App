@@ -147,8 +147,19 @@ describe('normalizeState applies the field rules a plan file import uses', () =>
       week: { 0: 'r1', 6: 'r1', 7: 'r1' },
     }, NOW)
     expect(S.routines[0]).toEqual({ id: 'r1', name: 'A', icon: null, ex: [{ id: 'x1', weight: 60, rowId: S.routines[0].ex[0].rowId }] })
-    expect(S.customEx).toEqual([{ id: 'c1', name: 'Mine', sm: ['abs'] }])
+    expect(S.customEx).toEqual([{ id: 'c1', name: 'Mine', bodyPart: '', sm: ['abs'], eq: 'custom' }])
     expect(S.week).toEqual({ 0: 'r1', 6: 'r1' })
+  })
+
+  it('gives a custom exercise with no equipment or body part the ones screens read', () => {
+    const S = normalizeState({
+      schemaVersion: SCHEMA_VERSION,
+      customEx: [{ id: 'c1', name: 'Bare' }, { id: 'c2', name: 'Nulls', bodyPart: null, eq: null }],
+    }, NOW)
+    expect(S.customEx).toEqual([
+      { id: 'c1', name: 'Bare', bodyPart: '', eq: 'custom' },
+      { id: 'c2', name: 'Nulls', bodyPart: '', eq: 'custom' },
+    ])
   })
 
   it('keeps every valid field value', () => {

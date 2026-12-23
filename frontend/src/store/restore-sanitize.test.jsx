@@ -209,7 +209,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
       dayPlan: { '2026-01-05': 'r-keep' },
       workouts: [goodWorkout('w-keep')],
       active: { id: 'never-restored', entries: [{ id: 'ex-push', sets: [] }] },
-      customEx: [{ id: 'cx-keep', name: 'Cable Thing', bodyPart: 'chest', custom: true }],
+      customEx: [{ id: 'cx-keep', name: 'Cable Thing', bodyPart: 'chest', custom: true, eq: 'custom' }],
       gifSize: 'mini', favorites: ['ex-push'],
       reminder: { on: true, time: '07:00', tz: 'Europe/Berlin' },
       effort: 'rpe', lastExport: 1234, displayName: 'Sky',
@@ -311,7 +311,7 @@ describe('one row predicate per collection at the admission edge', () => {
     const S = admit({
       customEx: [null, { id: '', name: 'x' }, { id: 'c1', name: '' }, { id: 'c2', name: 'Mine' }],
     })
-    expect(S.customEx).toEqual([{ id: 'c2', name: 'Mine' }])
+    expect(S.customEx).toEqual([{ id: 'c2', name: 'Mine', bodyPart: '', eq: 'custom' }])
   })
 
   it('keeps a Week schedule entry only when it names a Routine that survived', () => {
