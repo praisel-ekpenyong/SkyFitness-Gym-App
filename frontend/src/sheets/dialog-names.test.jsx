@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url'
 import { sourceFiles } from '../test/source-files.js'
 
 const ex = () => catalogueOf([]).get('0025')
-const workout = { id: 'w1', date: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, entries: [] }
+const workout = { id: 'w1', date: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, routineId: null, bw: null, entries: [] }
 
 const activeWorkout = () => seedProfile(s => {
   s.active = { id: 'a1', date: '2026-02-15', start: 1000, name: 'Push', cur: 0, entries: [{ id: '0025', target: { reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: true }] }] }
@@ -47,7 +47,7 @@ const OPENERS = {
   dayAssignSheet: { renders: 'DayAssign', open: () => dayAssignSheet(1) },
   glyphPicker: { open: () => glyphPicker(null, () => {}) },
   planToolsSheet: { renders: 'PlanTools', open: planToolsSheet },
-  planImportSheet: { renders: 'PlanImport', open: () => planImportSheet({ name: 'PPL', routineCount: 3, exerciseCount: 12, scheduledDays: 0, dropped: 0, routines: [] }) },
+  planImportSheet: { renders: 'PlanImport', open: () => planImportSheet({ name: 'PPL', routineCount: 3, exerciseCount: 12, scheduledDays: 0, dropped: 0, unit: null, routines: [], week: {}, customEx: [] }) },
   workoutCompleteSheet: { renders: 'WorkoutComplete', open: workoutCompleteSheet },
   finishSummary: { renders: 'FinishSummary', open: () => { activeWorkout(); finishWorkout() } },
   exerciseNoteSheet: { renders: 'ExerciseNoteSheet', open: () => { activeWorkout(); exerciseNoteSheet(0) } },
@@ -69,7 +69,7 @@ const OPENERS = {
   importSummary: {
     renders: 'ImportSummary',
     open: () => useUI.getState().openSheet(close => <ImportSummary close={close}
-      parsed={{ kind: 'bodyweight', source: 'Test', from: '2026-02-01', to: '2026-02-02', bodyweight: [{ date: '2026-02-01', weight: 80 }], workouts: [] }} />),
+      parsed={{ kind: 'bodyweight', source: 'Test', from: '2026-02-01', to: '2026-02-02', bodyweight: [{ date: '2026-02-01', weight: 80 }], skipped: 0, fileUnit: '', mixedUnits: false, converted: false }} />),
   },
   reorderExercisesSheet: { renders: 'ReorderExercisesSheet', open: () => { activeWorkout(); sheetOf(ReorderExercisesSheet)() } },
   editWorkoutSheet: {

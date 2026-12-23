@@ -263,12 +263,12 @@ describe('weigh-in', () => {
 
 describe('Record badges', () => {
   const recordWorkout = (w47 = 60) => ({
-    id: 'w-rec', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000,
-    entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }, { id: '0047', sets: [{ weight: w47, r: 8, done: true }] }],
+    id: 'w-rec', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000, routineId: null, bw: null,
+    entries: [{ id: '0025', target: null, sets: [{ weight: 100, r: 5, done: true }] }, { id: '0047', target: null, sets: [{ weight: w47, r: 8, done: true }] }],
   })
   const earlier = {
-    id: 'w-old', name: 'Push Day', date: '2026-02-01', start: 500, end: 900,
-    entries: [{ id: '0025', sets: [{ weight: 90, r: 5, done: true }] }, { id: '0047', sets: [{ weight: 60, r: 8, done: true }] }],
+    id: 'w-old', name: 'Push Day', date: '2026-02-01', start: 500, end: 900, routineId: null, bw: null,
+    entries: [{ id: '0025', target: null, sets: [{ weight: 90, r: 5, done: true }] }, { id: '0047', target: null, sets: [{ weight: 60, r: 8, done: true }] }],
   }
   const logged = w => seedProfile(s => { s.workouts = [earlier, w] })
 
@@ -302,9 +302,10 @@ describe('Record badges', () => {
 
 describe('Workout detail sheet after a unit switch (ADR 0031)', () => {
   it('shows a kg Workout in pounds: Session body weight and every set', async () => {
+    /** @type {import('./lib/types.ts').Workout} */
     const w = {
-      id: 'w-kg', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000, unit: 'kg', bw: 80,
-      entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
+      id: 'w-kg', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000, unit: 'kg', routineId: null, bw: 80,
+      entries: [{ id: '0025', target: null, sets: [{ weight: 100, r: 5, done: true }] }],
     }
     seedProfile(s => { s.unit = 'lb'; s.workouts = [w] })
     await act(async () => { workoutDetailSheet(w) })
@@ -317,9 +318,10 @@ describe('Workout detail sheet after a unit switch (ADR 0031)', () => {
 
 describe('WorkoutRow', () => {
   it('counts Work sets only, never a performed warm-up', async () => {
+    /** @type {import('./lib/types.ts').Workout} */
     const w = {
-      id: 'w-warm', name: 'Push Day', date: '2026-03-01', start: 0, end: 60 * 60000,
-      entries: [{ id: '0025', sets: [{ weight: 20, r: 10, done: true, phase: 'warmup' }, { weight: 40, r: 5, done: true, phase: 'warmup' }, { weight: 95, r: 8, done: true }, { weight: 95, r: 8, done: true }] }],
+      id: 'w-warm', name: 'Push Day', date: '2026-03-01', start: 0, end: 60 * 60000, routineId: null, bw: null,
+      entries: [{ id: '0025', target: null, sets: [{ weight: 20, r: 10, done: true, phase: 'warmup' }, { weight: 40, r: 5, done: true, phase: 'warmup' }, { weight: 95, r: 8, done: true }, { weight: 95, r: 8, done: true }] }],
     }
     seedProfile(s => { s.workouts = [w] })
     await act(async () => { root.render(<WorkoutRow data={workoutRowData(useStore.getState().S, w)} onClick={vi.fn()} />) })
@@ -330,6 +332,7 @@ describe('WorkoutRow', () => {
 
 describe('WorkoutDetail', () => {
   it('reads a Set stamped in another unit from its Entry in the Profile unit', async () => {
+    /** @type {import('./lib/types.ts').Workout} */
     const workout = {
       id: 'w-lb-row',
       name: 'Push Day',
@@ -337,8 +340,11 @@ describe('WorkoutDetail', () => {
       unit: 'kg',
       start: 1000,
       end: 4000,
+      routineId: null,
+      bw: null,
       entries: [{
         id: '0025',
+        target: null,
         unit: 'kg',
         sets: [{ weight: 100, r: 5, done: true, unit: 'lb' }],
       }],
@@ -357,20 +363,25 @@ describe('WorkoutDetail', () => {
   })
 
   it('renders exercise notes beneath completed sets when present', async () => {
+    /** @type {import('./lib/types.ts').Workout} */
     const workout = {
       id: 'w-1',
       name: 'Push Day',
       date: '2026-03-01',
       start: 1000,
       end: 4000,
+      routineId: null,
+      bw: null,
       entries: [
         {
           id: '0025',
+          target: null,
           sets: [{ weight: 80, r: 8, done: true }],
           notes: 'Right shoulder felt tight on set 2',
         },
         {
           id: '0047',
+          target: null,
           sets: [{ weight: 0, r: 15, done: true }],
         },
       ],
@@ -392,15 +403,19 @@ describe('WorkoutDetail', () => {
   })
 
   it('lists performed warm-up sets above performed work sets, and an exercise with none logged as no sets', async () => {
+    /** @type {import('./lib/types.ts').Workout} */
     const workout = {
       id: 'w-warm',
       name: 'Push Day',
       date: '2026-03-01',
       start: 1000,
       end: 4000,
+      routineId: null,
+      bw: null,
       entries: [
         {
           id: '0025',
+          target: null,
           sets: [
             { weight: 20, r: 10, done: true, phase: 'warmup' },
             { weight: 40, r: 5, done: true, phase: 'warmup' },
@@ -412,14 +427,17 @@ describe('WorkoutDetail', () => {
         },
         {
           id: '0047',
+          target: null,
           sets: [{ weight: 60, r: 10, done: true }],
         },
         {
           id: '0026',
+          target: null,
           sets: [{ weight: 20, r: 10, done: true, phase: 'warmup' }],
         },
         {
           id: '0027',
+          target: null,
           sets: [{ weight: 20, r: 10, done: false, phase: 'warmup' }, { weight: 80, r: 5, done: false }],
         },
       ],
@@ -445,15 +463,19 @@ describe('WorkoutDetail', () => {
   })
 
   it('renders compact BodyMap and SessionMuscleDistribution after the exercises list with tap selection', async () => {
+    /** @type {import('./lib/types.ts').Workout} */
     const workout = {
       id: 'w-2',
       name: 'Push Day',
       date: '2026-03-01',
       start: 1000,
       end: 4000,
+      routineId: null,
+      bw: null,
       entries: [
         {
           id: '0025',
+          target: null,
           sets: [
             { weight: 100, r: 5, done: true },
             { weight: 100, r: 5, done: true },

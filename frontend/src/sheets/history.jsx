@@ -41,7 +41,7 @@ export function WorkoutDetail({ w, close }) {
     <>
       <h3>{w.name}</h3>
       <div className="sheet-sub">
-        {[fmtDate(w.date, true), ...durPart(sum.durationMs), fmtVol(sum.tonnage, st.unit), ...(bwThen ? [fmtVol(bwThen, st.unit)] : [])].join(' · ')}
+        {[fmtDate(w.date, true), ...durPart(sum.durationMs ?? 0), fmtVol(sum.tonnage, st.unit), ...(bwThen ? [fmtVol(bwThen, st.unit)] : [])].join(' · ')}
       </div>
       {w.entries.map((e, i) => {
         const ex = catalogue.get(e.id)
@@ -152,6 +152,7 @@ export function Calendar({ start, close }) {
     const wk = weekKey(mondayIso)
     const rec = marks.get(wk)
     const word = rec?.state ?? ''
+    const icon = markIcon(word)
     rows.push(
       ...padded.slice(r * 7, r * 7 + 7),
       rec
@@ -164,7 +165,7 @@ export function Calendar({ start, close }) {
             aria-pressed={sel === wk}
             onClick={() => setSel(wk)}
           >
-            {markIcon(word) && <Icon name={markIcon(word)} />}
+            {icon && <Icon name={icon} />}
           </button>
         )
         : <span key={'m' + r} className="cal-mark-gap" />
@@ -323,7 +324,7 @@ export function WorkoutRow({ data, onClick }) {
       <div className="grow">
         <div className="tt">{w.name}</div>
         <div className="ss">
-          {[fmtDate(w.date, true), ...durPart(sum.durationMs), setCount(sum.workSets), fmtVol(sum.tonnage, unit)].join(' · ')}
+          {[fmtDate(w.date, true), ...durPart(sum.durationMs ?? 0), setCount(sum.workSets), fmtVol(sum.tonnage, unit)].join(' · ')}
         </div>
       </div>
       {recordCount > 0 && <span className="pr"><Icon name="trophy" />{t(recordCount === 1 ? '{0} record' : '{0} records', fmtNum(recordCount))}</span>}
