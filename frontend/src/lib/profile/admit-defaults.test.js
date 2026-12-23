@@ -32,11 +32,11 @@ describe('admit fills nested defaults from the factory defaults Sky ships', () =
     const out = admit(stored({
       reminder: { on: false, time: '', tz: null },
       sound: false,
-      targetW: 0,
+      keepAwake: false,
     }))
     expect(out.reminder).toEqual({ on: false, time: '', tz: null })
     expect(out.sound).toBe(false)
-    expect(out.targetW).toBe(0)
+    expect(out.keepAwake).toBe(false)
   })
 
   it('fills a version-0 Profile the same way and stamps the current version', () => {
