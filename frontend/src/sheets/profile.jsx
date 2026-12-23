@@ -5,7 +5,7 @@ import { sanitizeDisplayName } from '../lib/profile/display-name.ts'
 import { cleanBirthYear } from '../lib/birth-year.ts'
 import { Button } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 function DisplayNameSheet({ close }) {
   const st = useStore(s => s.S)

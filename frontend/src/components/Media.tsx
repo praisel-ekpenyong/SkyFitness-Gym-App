@@ -1,14 +1,18 @@
 import { useState } from 'react'
+import type { MouseEvent } from 'react'
 import { mediaSrc } from '../lib/exercise-media.ts'
 import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
+import type { CustomExercise } from '../lib/types.ts'
 import Icon from './Icon.tsx'
-import { reportRefusal } from './refusal.js'
+import { reportRefusal } from './refusal.ts'
 
-const sources = (ex, playing) =>
+type Exercise = Pick<CustomExercise, 'id' | 'name' | 'img' | 'gif'> | null | undefined
+
+const sources = (ex: Exercise, playing: boolean) =>
   [...new Set([mediaSrc(ex, { playing }), mediaSrc(ex, { playing, fallback: true })])].filter(Boolean)
 
-function useArtSource(ex, playing) {
+function useArtSource(ex: Exercise, playing: boolean): [string | undefined, () => void] {
   const [tries, setTries] = useState({ gif: 0, img: 0 })
   const [lastId, setLastId] = useState(ex?.id)
   if (ex?.id !== lastId) {
@@ -21,7 +25,9 @@ function useArtSource(ex, playing) {
   return [urls[tries[format]], onError]
 }
 
-export default function Media({ ex, id, compact, minimizable }) {
+interface MediaProps { ex: Exercise, id?: string, compact?: boolean, minimizable?: boolean }
+
+export default function Media({ ex, id, compact, minimizable }: MediaProps) {
   const [playing, setPlaying] = useState(true)
   const [lastId, setLastId] = useState(ex?.id)
   if (ex?.id !== lastId) {
@@ -34,7 +40,7 @@ export default function Media({ ex, id, compact, minimizable }) {
   const actProfile = useStore(s => s.actProfile)
   if (!ex?.gif) return null
   const mini = minimizable && gifSize === 'mini'
-  const toggleSize = e => { e.stopPropagation(); reportRefusal(actProfile({ type: 'setField', field: 'gifSize', value: mini ? 'full' : 'mini' })) }
+  const toggleSize = (e: MouseEvent) => { e.stopPropagation(); reportRefusal(actProfile({ type: 'setField', field: 'gifSize', value: mini ? 'full' : 'mini' })) }
 
 
   const size = mini ? 84 : compact ? 120 : 320
@@ -63,7 +69,7 @@ export default function Media({ ex, id, compact, minimizable }) {
   )
 }
 
-export function Thumb({ ex }) {
+export function Thumb({ ex }: { ex: Exercise }) {
   const [currentSrc, handleError] = useArtSource(ex, false)
   if (!currentSrc) return <div className="thumb thumb-x"><Icon name="dumbbell" /></div>
 

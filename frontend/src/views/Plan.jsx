@@ -7,12 +7,12 @@ import { loadOfRoutine } from '../lib/muscle-load.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { dayAssignSheet } from '../sheets/schedule.jsx'
 import { planToolsSheet } from '../sheets/plan-tools.jsx'
-import BodyMap from '../components/BodyMap.jsx'
+import BodyMap from '../components/BodyMap.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
-import StarterCard from '../components/StarterCard.jsx'
+import StarterCard from '../components/StarterCard.tsx'
 import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.ts'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 export default function Plan() {
   const nav = useNavigate()

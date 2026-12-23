@@ -4,15 +4,19 @@ import { routineReading } from '../lib/schedule.ts'
 import { todayISO } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
-import Mark from './Mark.jsx'
+import type { IconName } from './Icon.tsx'
+import Mark from './Mark.tsx'
 
-export default function TabBar({ onStart }) {
+interface TabBarProps { onStart: (routineId: string) => void }
+interface TabProps { k: string, icon: IconName, to: string, label: string, className?: string }
+
+export default function TabBar({ onStart }: TabBarProps) {
   const nav = useNavigate()
   const loc = useLocation()
   const S = useStore(s => s.S)
   const cur = loc.pathname.split('/')[1] || 'home'
-  const via = k => (cur === 'history' && k === 'stats') || (cur === 'settings' && k === 'home')
-  const on = k => cur === k || via(k)
+  const via = (k: string) => (cur === 'history' && k === 'stats') || (cur === 'settings' && k === 'home')
+  const on = (k: string) => cur === k || via(k)
 
   const startWorkout = () => {
     if (!S.active) {
@@ -21,7 +25,7 @@ export default function TabBar({ onStart }) {
     }
     nav('/workout')
   }
-  const Tab = ({ k, icon, to, label, className = '' }) => (
+  const Tab = ({ k, icon, to, label, className = '' }: TabProps) => (
     <button type="button" className={(on(k) ? 'on ' : '') + (k === 'home' && via(k) ? 'via ' : '') + className} aria-current={on(k) ? 'page' : undefined} onClick={() => nav(to)}>
       <Icon name={icon} /><span>{label}</span>
     </button>

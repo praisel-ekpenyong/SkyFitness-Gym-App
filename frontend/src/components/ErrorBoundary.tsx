@@ -1,17 +1,21 @@
 import { Component } from 'react'
+import type { ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 
-export default class ErrorBoundary extends Component {
-  constructor(props) {
+interface ErrorBoundaryProps { children?: ReactNode }
+interface ErrorBoundaryState { failed: boolean, confirming: boolean }
+
+export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
     super(props)
     this.state = { failed: false, confirming: false }
     this.discard = this.discard.bind(this)
   }
   static getDerivedStateFromError() { return { failed: true } }
-  componentDidCatch(err) { console.error('Sky render error:', err) }
+  componentDidCatch(err: unknown) { console.error('Sky render error:', err) }
 
   discard() {
     if (!this.state.confirming) { this.setState({ confirming: true }); return }

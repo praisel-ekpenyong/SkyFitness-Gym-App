@@ -6,13 +6,13 @@ import { queryCatalogue } from '../lib/catalogue-query.ts'
 import { best as bestOf } from '../lib/training-log.ts'
 import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { Thumb } from '../components/Media.jsx'
+import { Thumb } from '../components/Media.tsx'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.jsx'
 import { addToRoutineSheet } from '../sheets/add-to-routine.jsx'
 import { customExSheet } from '../sheets/custom-exercise.jsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField } from '../components/ui.tsx'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 export default function Library() {
   const S = useStore(s => s.S)

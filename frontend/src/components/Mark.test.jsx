@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import Mark from './Mark.jsx'
+import Mark from './Mark.tsx'
 
 let container
 let root

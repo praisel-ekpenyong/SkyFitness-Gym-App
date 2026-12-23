@@ -3,11 +3,14 @@ import { MUSCLES, INERT, muscleName } from '../lib/muscles.ts'
 import { levelsOf } from '../lib/muscle-load.ts'
 import { t } from '../lib/i18n.ts'
 
+type Side = 'front' | 'back'
+interface BodyView { vb: string, p: Record<string, string[]> }
+type BodyPaths = Record<string, Record<Side, BodyView>>
 
-let CACHE = null
-let PENDING = null
+let CACHE: BodyPaths | null = null
+let PENDING: Promise<BodyPaths> | null = null
 
-const loadBodyPaths = () => import('../lib/body-paths.js').then(m => (CACHE = m.default))
+const loadBodyPaths = (): Promise<BodyPaths> => import('../lib/body-paths.js').then(m => (CACHE = m.default))
 
 function useBodyPaths() {
   const [paths, setPaths] = useState(CACHE)
@@ -21,7 +24,19 @@ function useBodyPaths() {
   return paths
 }
 
-function View({ view, viewKey, levels, onMuscle, selected, primaryOf, getA11yLabel }) {
+interface MuscleSelection {
+  onMuscle?: (slug: string) => void
+  selected?: string | null
+  getA11yLabel?: (slug: string, level: number) => string
+}
+interface ViewProps extends MuscleSelection {
+  view: BodyView
+  viewKey: Side
+  levels: Record<string, number>
+  primaryOf: (slug: string) => Side
+}
+
+function View({ view, viewKey, levels, onMuscle, selected, primaryOf, getA11yLabel }: ViewProps) {
   return (
     <svg className="bm-v" viewBox={view.vb} role={onMuscle ? 'group' : 'img'} aria-label={onMuscle ? t('Body map') : t('Trained muscles map')}>
       {INERT.map(slug => (view.p[slug] || []).map((d, i) =>
@@ -53,11 +68,18 @@ function View({ view, viewKey, levels, onMuscle, selected, primaryOf, getA11yLab
   )
 }
 
-export default function BodyMap({ load = {}, thresholds, body = 'male', onMuscle, selected, className = '', getA11yLabel }) {
+interface BodyMapProps extends MuscleSelection {
+  load?: Record<string, number>
+  thresholds?: Parameters<typeof levelsOf>[1]
+  body?: string
+  className?: string
+}
+
+export default function BodyMap({ load = {}, thresholds, body = 'male', onMuscle, selected, className = '', getA11yLabel }: BodyMapProps) {
   const paths = useBodyPaths()
   const levels = levelsOf(load, thresholds)
   const g = paths && (paths[body] || paths.male)
-  const primaryOf = slug => (g?.front.p[slug] ? 'front' : 'back')
+  const primaryOf = (slug: string): Side => (g?.front.p[slug] ? 'front' : 'back')
   const trainedCount = !onMuscle ? Object.keys(load || {}).filter(k => (load[k] || 0) > 0).length : 0
   const staticAriaLabel = !onMuscle
     ? (trainedCount > 0 ? t('Trained muscles map ({0} muscles trained)', trainedCount) : t('Trained muscles map'))

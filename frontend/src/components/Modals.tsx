@@ -1,28 +1,26 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from 'react'
 import { useUI } from '../store/useUI.ts'
+import type { OpenSheet } from '../store/useUI.ts'
 import { createSheetHistory } from '../platform/sheet-history.ts'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 import { createHardwareBackAdapter } from '../platform/back.ts'
 import { setNavGate } from '../platform/nav.ts'
 
-/**
- * @param {(sheets: Array<{ id: string, locked?: boolean }>) => void} handler
- * @returns {() => void}
- */
-const subscribeSheets = handler => useUI.subscribe((state, prev) => {
+const subscribeSheets = (handler: (sheets: OpenSheet[]) => void): (() => void) => useUI.subscribe((state, prev) => {
   if (state.sheets !== prev.sheets) handler(state.sheets)
 })
 
 const FOCUSABLE_SELECTOR = 'button:not([disabled]):not([hidden]), [href]:not([hidden]), input:not([disabled]):not([type="hidden"]):not([hidden]), select:not([disabled]):not([hidden]), textarea:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])'
 
-const canFocus = el => !!el && 'focus' in el && typeof el.focus === 'function'
+const canFocus = (el: Element | null): el is Element & HTMLOrSVGElement => !!el && 'focus' in el && typeof el.focus === 'function'
 
 export function createModalsHost() {
   return {
     sheets: {
       subscribe: subscribeSheets,
       getSheets: () => useUI.getState().sheets,
-      closeSheet: (/** @type {string} */ id) => useUI.getState().closeSheet(id),
+      closeSheet: (id: string) => useUI.getState().closeSheet(id),
     },
     history: createBrowserHistoryAdapter(),
     back: createHardwareBackAdapter({ toast: msg => useUI.getState().toast(msg) }),
@@ -30,12 +28,14 @@ export function createModalsHost() {
   }
 }
 
-function Sheet({ sheet, covered }) {
+interface SheetProps { sheet: OpenSheet, covered: boolean }
+
+function Sheet({ sheet, covered }: SheetProps) {
   const closeSheet = useUI(s => s.closeSheet)
-  const ref = useRef(null)
-  const centerRef = useRef(null)
-  const drag = useRef({ startY: null, delta: 0 })
-  const previousFocus = useRef(null)
+  const ref = useRef<HTMLDivElement>(null)
+  const centerRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ startY: number | null, delta: number }>({ startY: null, delta: 0 })
+  const previousFocus = useRef<Element | null>(null)
   const titleId = useId()
 
   useLayoutEffect(() => {
@@ -58,7 +58,7 @@ function Sheet({ sheet, covered }) {
     previousFocus.current = typeof document !== 'undefined' ? document.activeElement : null
     const container = ref.current || centerRef.current
     if (container && typeof container.querySelectorAll === 'function') {
-      const focusable = container.querySelectorAll(FOCUSABLE_SELECTOR)
+      const focusable = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
       if (focusable.length > 0 && typeof focusable[0]?.focus === 'function') {
         if (typeof document !== 'undefined' && !container.contains(document.activeElement)) {
           focusable[0].focus()
@@ -75,11 +75,11 @@ function Sheet({ sheet, covered }) {
     }
   }, [])
 
-  const onKeyDown = e => {
+  const onKeyDown = (e: ReactKeyboardEvent) => {
     if (e.key !== 'Tab') return
     const container = ref.current || centerRef.current
     if (!container || typeof container.querySelectorAll !== 'function') return
-    const focusable = Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR))
+    const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
     if (!focusable.length) return
     const first = focusable[0]
     const last = focusable[focusable.length - 1]
@@ -96,7 +96,7 @@ function Sheet({ sheet, covered }) {
     }
   }
 
-  const onTouchStart = e => {
+  const onTouchStart = (e: ReactTouchEvent) => {
     const el = ref.current
     if (!el) return
     if (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]')) {
@@ -105,7 +105,7 @@ function Sheet({ sheet, covered }) {
     }
     drag.current = { startY: el.scrollTop <= 0 ? e.touches[0].clientY : null, delta: 0 }
   }
-  const onTouchMove = e => {
+  const onTouchMove = (e: TouchEvent) => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
     d.delta = e.touches[0].clientY - d.startY
@@ -123,7 +123,7 @@ function Sheet({ sheet, covered }) {
     else el.style.transform = ''
     d.startY = null
   }
-  const onMouseDown = e => {
+  const onMouseDown = (e: ReactMouseEvent) => {
     if (e.button !== 0) return
     if (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]')) {
       drag.current = { startY: null, delta: 0 }
@@ -133,7 +133,7 @@ function Sheet({ sheet, covered }) {
     if (!el) return
     drag.current = { startY: el.scrollTop <= 0 ? e.clientY : null, delta: 0 }
   }
-  const onMouseMove = e => {
+  const onMouseMove = (e: ReactMouseEvent) => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
     d.delta = e.clientY - d.startY
@@ -189,22 +189,23 @@ function Sheet({ sheet, covered }) {
   )
 }
 
-/** @param {{ host?: ReturnType<typeof createModalsHost> }} props */
-export default function Modals({ host } = {}) {
+interface ModalsProps { host?: ReturnType<typeof createModalsHost> }
+
+export default function Modals({ host }: ModalsProps = {}) {
   const sheets = useUI(s => s.sheets)
-  const modalRoot = useRef(null)
+  const modalRoot = useRef<HTMLDivElement>(null)
   const open = sheets.length > 0
 
   useLayoutEffect(() => {
     if (!open || !modalRoot.current) return
-    const made = new Set()
-    const kept = new Map()
-    const parents = []
-    for (let node = modalRoot.current; node.parentElement && node !== document.body; node = node.parentElement) {
+    const made = new Set<Element>()
+    const kept = new Map<Element | null, Element>()
+    const parents: Element[] = []
+    for (let node: HTMLElement = modalRoot.current; node.parentElement && node !== document.body; node = node.parentElement) {
       kept.set(node.parentElement, node)
       parents.push(node.parentElement)
     }
-    const shut = sibling => {
+    const shut = (sibling: Element) => {
       if (kept.get(sibling.parentElement) === sibling || made.has(sibling)) return
       if (sibling.hasAttribute('inert') || sibling.hasAttribute('data-over-modals')) return
       sibling.setAttribute('inert', '')
@@ -228,16 +229,14 @@ export default function Modals({ host } = {}) {
 
   useEffect(() => {
     if (!sheets.length) return
-    const onKey = e => { if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) useUI.getState().closeSheet(top.id) } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) useUI.getState().closeSheet(top.id) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sheets.length])
   useEffect(() => {
     if (!open) return
-    /** @type {EventTarget | null} */
-    let holdStartedOn = null
-    /** @param {KeyboardEvent} e */
-    const blockCarriedEnter = e => {
+    let holdStartedOn: EventTarget | null = null
+    const blockCarriedEnter = (e: KeyboardEvent) => {
       if (e.key !== 'Enter') return
       if (!e.repeat) holdStartedOn = e.target
       else if (e.target !== holdStartedOn) { e.preventDefault(); e.stopPropagation() }

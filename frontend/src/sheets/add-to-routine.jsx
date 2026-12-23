@@ -6,7 +6,7 @@ import { nav } from '../platform/nav.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
 import { exConfigSheet } from './exercise-config.jsx'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 function AddToRoutine({ ex, close }) {
   const st = useStore(s => s.S)

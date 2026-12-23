@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { fireEvent, screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Modals, { createModalsHost } from './Modals.jsx'
+import Modals, { createModalsHost } from './Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

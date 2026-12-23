@@ -6,7 +6,7 @@ import {
   prescriptionStyle,
   progressClass,
   progressionPresentation
-} from './prescription-presentation.js'
+} from './prescription-presentation.ts'
 
 describe('prescriptionIcon', () => {
   it('maps all prescription kinds to their expected icon names', () => {
