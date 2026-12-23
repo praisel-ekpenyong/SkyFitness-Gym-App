@@ -51,8 +51,8 @@ export default function Settings() {
   const doExport = async () => {
     const name = 'sky-backup-' + todayISO() + '.json'
     const saved = await saveJsonFile(name, backupJson(S))
-    if (saved === 'failed') reportShareFailure()
-    if (saved === 'failed' || saved === 'cancelled') return
+    if (saved === 'failed') { reportShareFailure(); return }
+    if (saved === 'cancelled') return
     toast(t('Backup exported'))
     stampExported()
   }
