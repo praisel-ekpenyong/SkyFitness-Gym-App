@@ -10,6 +10,7 @@ import { normalizeState, freshProfile, isNewerProfile, NewerProfileError, toStor
 import { isRecord } from '../lib/profile/plain.ts'
 import { act } from '../lib/active-workout.ts'
 import { actRoutine } from '../lib/routines.ts'
+import { actProfile } from '../lib/profile-commands.ts'
 import { setReminder } from '../lib/reminder-days.ts'
 import { runEffects } from './effects.js'
 
@@ -18,6 +19,8 @@ import { runEffects } from './effects.js'
 /** @typedef {import('../lib/active-act.ts').ActResult} ActResult */
 /** @typedef {import('../lib/routines.ts').RoutineCommand} RoutineCommand */
 /** @typedef {import('../lib/routines.ts').RoutineResult} RoutineResult */
+/** @typedef {import('../lib/profile-commands.ts').ProfileCommand} ProfileCommand */
+/** @typedef {import('../lib/profile-commands.ts').ProfileResult} ProfileResult */
 /** @typedef {import('immer').Draft<Profile>} ProfileDraft */
 
 /**
@@ -30,6 +33,7 @@ import { runEffects } from './effects.js'
  * @property {(S: Profile) => void} replaceState
  * @property {(command: ActiveCommand, send?: (command: ActiveCommand) => unknown) => ActResult} act
  * @property {(command: RoutineCommand) => RoutineResult} actRoutine
+ * @property {(command: ProfileCommand) => ProfileResult} actProfile
  * @property {() => Promise<void>} boot
  */
 
@@ -90,6 +94,21 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
     storage.flush()
   })
 
+  /**
+   * @template {{ ok: boolean }} R
+   * @param {(draft: ProfileDraft) => R} run
+   * @returns {R}
+   */
+  const commit = run => {
+    let res = /** @type {R} */ ({ ok: false })
+    const next = produce(get().S, draft => {
+      res = run(draft)
+      if (res.ok) draft._ts = Date.now()
+    })
+    if (res.ok) persist(next)
+    return res
+  }
+
   return {
     S: initial.S,
     ready: false,
@@ -108,16 +127,15 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
      * @param {(command: ActiveCommand) => unknown} [send]
      */
     act(command, send) {
-      /** @type {ActResult} */
-      let res = { ok: false, effects: [] }
-      get().update(s => { res = act(s, command) })
+      const res = commit(s => act(s, command))
       runEffects(res.effects, () => get().S, send)
       return res
     },
     actRoutine(command) {
-      let res = { ok: false }
-      get().update(s => { res = actRoutine(s, command) })
-      return res
+      return commit(s => actRoutine(s, command))
+    },
+    actProfile(command) {
+      return commit(s => actProfile(s, command, Date.now()))
     },
     async boot() {
       if (get().newerProfile) { set({ ready: true }); return }

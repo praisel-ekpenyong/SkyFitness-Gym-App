@@ -7,7 +7,7 @@ import { policyFor, nextPrescription } from '../progression.ts'
 import { isBodyweight } from '../set-row.ts'
 import { act } from '../active-workout.ts'
 
-const fresh = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
+const fresh = () => ({ schemaVersion: SCHEMA_VERSION, routines: [], week: {}, customEx: [], restSec: 90 })
 
 describe('5-day hypertrophy bundle', () => {
   const applied = () => {
@@ -98,7 +98,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('leaves Wednesday, Sunday and day overrides as they were', () => {
-    const S = { ...fresh(), week: { 0: 'r-sun', 3: 'r-wed', 1: 'r-old' }, dayPlan: { '2026-11-18': 'rest' } }
+    const S = { schemaVersion: SCHEMA_VERSION, ...fresh(), week: { 0: 'r-sun', 3: 'r-wed', 1: 'r-old' }, dayPlan: { '2026-11-18': 'rest' } }
     applyHypertrophyPlan(S)
     expect(S.week[0]).toBe('r-sun')
     expect(S.week[3]).toBe('r-wed')
@@ -155,7 +155,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('returns only the new routine ids when the Profile already has a routine', () => {
-    const S = { ...fresh(), routines: [{ id: 'mine', name: 'Mine', ex: [] }] }
+    const S = { schemaVersion: SCHEMA_VERSION, ...fresh(), routines: [{ id: 'mine', name: 'Mine', ex: [] }] }
     const { routineIds } = applyHypertrophyPlan(S)
     expect(S.routines).toHaveLength(6)
     expect(routineIds).toHaveLength(5)
@@ -164,7 +164,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('loads into a bare Profile with no routines, week or custom exercises yet', () => {
-    const S = {}
+    const S = { schemaVersion: SCHEMA_VERSION }
     const { routineIds } = applyHypertrophyPlan(S)
     expect(S.routines.map(r => r.name)).toEqual(['Upper', 'Lower', 'Push', 'Pull', 'Legs'])
     expect(S.customEx).toHaveLength(5)

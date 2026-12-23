@@ -7,7 +7,6 @@ import { ACCENT_KEYS } from '../lib/format.ts'
 import { todayISO, localTZ } from '../lib/dates.ts'
 import { effortOf } from '../lib/effort.ts'
 import { setReminder } from '../lib/reminder-days.ts'
-import { switchUnit } from '../lib/units.ts'
 import { REST_CHOICES } from '../lib/target-config.ts'
 import { wakeLockSupported } from '../platform/wakelock.ts'
 import { t } from '../lib/i18n.ts'
@@ -25,7 +24,9 @@ import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.jsx
 
 export default function Settings() {
   const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
+  const actProfile = useStore(s => s.actProfile)
+  /** @param {import('../lib/profile-commands.ts').FieldChange} change */
+  const setField = change => actProfile({ type: 'setField', ...change })
   const copyFailing = useStore(s => s.storageHealth === 'degraded')
   const toast = useUI(s => s.toast)
   const fileRef = useRef(null)
@@ -33,7 +34,7 @@ export default function Settings() {
   const wakeOK = wakeLockSupported()
   const IS_ANDROID = /android/i.test(navigator.userAgent)
 
-  const stampExported = () => update(s => { s.lastExport = Date.now() })
+  const stampExported = () => setField({ field: 'lastExport', value: Date.now() })
   const previewReminder = () => {
     const candidate = { ...S }
     setReminder(candidate, { on: true }, localTZ())
@@ -43,7 +44,7 @@ export default function Settings() {
   const setUnit = v => {
     if (v === S.unit) return
     if (S.active) { toast(t('Finish or discard the workout in progress to switch units.')); return }
-    update(s => { switchUnit(s, v) })
+    actProfile({ type: 'switchUnit', unit: v })
   }
   const doExport = async () => {
     const name = 'sky-backup-' + todayISO() + '.json'
@@ -103,27 +104,27 @@ export default function Settings() {
 
     <Section title={t('During a workout')}>
       <SelectRow icon="timer" title={t('Rest duration')}
-        value={S.restSec} onChange={v => update(s => { s.restSec = v })}
+        value={S.restSec} onChange={v => setField({ field: 'restSec', value: v })}
         options={REST_CHOICES.map(v => ({ value: v, label: v + 's' }))} />
       {(wakeOK || !MOBILE) && (
         <Row icon="sun" title={t('Keep screen awake')}
           subtitle={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : t('Not supported in this browser.')}>
           <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK} label={t('Keep screen awake')}
-            onChange={v => update(s => { s.keepAwake = v })} />
+            onChange={v => setField({ field: 'keepAwake', value: v })} />
         </Row>
       )}
       <Row icon="bell" title={t('Sounds')}>
-        <Switch checked={!!S.sound} label={t('Sounds')} onChange={v => update(s => { s.sound = v })} />
+        <Switch checked={!!S.sound} label={t('Sounds')} onChange={v => setField({ field: 'sound', value: v })} />
       </Row>
       <Row icon="target" title={t('Effort per set')}>
         <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
         <Segmented className="seg-inline" label={t('Effort per set')}
           options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
-          value={effortOf(S)} onChange={v => update(s => { s.effort = v })} />
+          value={effortOf(S)} onChange={v => setField({ field: 'effort', value: v })} />
       </Row>
     </Section>
 
-    {MOBILE && <NotificationsCard reminder={S.reminder} update={update} toast={toast} previewReminder={previewReminder} />}
+    {MOBILE && <NotificationsCard reminder={S.reminder} actProfile={actProfile} toast={toast} previewReminder={previewReminder} />}
 
     <Section title={t('Appearance')}>
       <Row icon="moon" title={t('Theme')}>
@@ -131,7 +132,7 @@ export default function Settings() {
           className="seg-inline" label={t('Theme')}
           options={[{ value: 'dark', icon: 'moon', label: t('Dark') }, { value: 'light', icon: 'sun', label: t('Light') }]}
           value={S.theme === 'light' ? 'light' : 'dark'}
-          onChange={v => update(s => { s.theme = v })}
+          onChange={v => setField({ field: 'theme', value: v })}
         />
       </Row>
       <Row icon="figureStrength" title={t('Body diagram')}>
@@ -139,7 +140,7 @@ export default function Settings() {
           className="seg-inline" label={t('Body diagram')}
           options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
           value={S.body === 'female' ? 'female' : 'male'}
-          onChange={v => update(s => { s.body = v })}
+          onChange={v => setField({ field: 'body', value: v })}
         />
       </Row>
       <div className="lrow accent-row">
@@ -149,7 +150,7 @@ export default function Settings() {
             const on = (S.accent || 'lime') === k
             return (
               <button key={k} className={'swatch' + (on ? ' on' : '')} data-accent={k}
-                onClick={() => update(s => { s.accent = k })}
+                onClick={() => setField({ field: 'accent', value: k })}
                 role="radio" aria-checked={on}
                 aria-label={t('Accent {0}', k)} />
             )
@@ -215,12 +216,11 @@ function effortHelpSheet() {
 
 /** @typedef {import('../lib/types.ts').Profile} Profile */
 /** @typedef {import('../lib/types.ts').Reminder} Reminder */
-/** @typedef {import('immer').Draft<Profile>} ProfileDraft */
-/** @typedef {{ reminder: Reminder | null, update: (mut: (draft: ProfileDraft) => void) => void, toast: (msg: string) => void, previewReminder: () => Promise<boolean> }} NotificationsCardProps */
+/** @typedef {{ reminder: Reminder | null, actProfile: (command: import('../lib/profile-commands.ts').ProfileCommand) => unknown, toast: (msg: string) => void, previewReminder: () => Promise<boolean> }} NotificationsCardProps */
 
 /** @param {NotificationsCardProps} props */
-function NotificationsCard({ reminder, update, toast, previewReminder }) {
-  const saveReminder = patch => update(s => { setReminder(s, patch, localTZ()) })
+function NotificationsCard({ reminder, actProfile, toast, previewReminder }) {
+  const saveReminder = patch => actProfile({ type: 'setReminder', patch, tz: localTZ() })
   const toggle = async () => {
     const on = !reminder?.on
     if (on) {

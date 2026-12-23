@@ -234,7 +234,7 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
     const json = JSON.stringify(bundle)
     const parsed = parsePlan(json, builtIns)
     expect(parsed.customEx[0].tg).toBe('lats')
-    const target = { routines: [], customEx: [], week: {} }
+    const target = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
     mergePlan(target, parsed)
     expect(target.customEx[0].tg).toBe('lats')
     expect(target.customEx[0].sm).toEqual(['upper-back'])
