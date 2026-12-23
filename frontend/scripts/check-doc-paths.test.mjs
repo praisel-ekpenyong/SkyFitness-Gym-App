@@ -53,4 +53,16 @@ describe('doc path check', () => {
     const r = check(line, ['frontend/scripts/a.mjs', 'frontend/src/b.js'])
     expect(r.status, r.stderr).toBe(0)
   })
+
+  it('fails when a doc names a source file by an old name, short path or bare', () => {
+    const r = check('`Modals.jsx` and `lib/units.js`', ['frontend/src/components/Modals.tsx', 'frontend/src/lib/units.ts'])
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('Modals.jsx')
+    expect(r.stderr).toContain('lib/units.js')
+  })
+
+  it('passes a short path and a bare name that exist, and the downloaded media folder', () => {
+    const r = check('`Modals.tsx:12` `lib/units.ts` `frontend/public/media/`', ['frontend/src/components/Modals.tsx', 'frontend/src/lib/units.ts'])
+    expect(r.status, r.stderr).toBe(0)
+  })
 })
