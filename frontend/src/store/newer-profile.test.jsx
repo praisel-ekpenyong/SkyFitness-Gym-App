@@ -71,7 +71,7 @@ describe('boot', () => {
 
 describe('another tab', () => {
   it('does not admit a newer Profile, and this tab stops writing over it', () => {
-    useStore.getState().update(s => { s.displayName = 'Mine' })
+    useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Mine' })
     const before = useStore.getState().S
     const theirs = JSON.stringify(newerProfile(before._ts + 1))
     localStorage.setItem(LOCAL_KEY, theirs)
@@ -80,7 +80,7 @@ describe('another tab', () => {
 
     expect(useStore.getState().newerProfile).toBe(true)
     expect(useStore.getState().S).toBe(before)
-    useStore.getState().update(s => { s.displayName = 'Later' })
+    useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Later' })
     expect(localStorage.getItem(LOCAL_KEY)).toBe(theirs)
   })
 
@@ -110,7 +110,7 @@ describe('another tab', () => {
 describe('Restore', () => {
   it('refuses a newer backup with a clear message and changes nothing', async () => {
     const { restoreFromBackup } = await import('./restore.js')
-    useStore.getState().update(s => { s.displayName = 'Mine' })
+    useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Mine' })
     const before = useStore.getState().S
     const onDisk = localStorage.getItem(LOCAL_KEY)
 
@@ -170,7 +170,7 @@ describe('store creation', () => {
     expect(fresh.getState().S.workouts).toEqual([])
     await fresh.getState().boot()
     expect(fresh.getState().ready).toBe(true)
-    fresh.getState().update(s => { s.unit = 'lb' })
+    fresh.getState().actProfile({ type: 'switchUnit', unit: 'lb' })
     expect(localStorage.getItem(LOCAL_KEY)).toBe(onDisk)
   })
 })

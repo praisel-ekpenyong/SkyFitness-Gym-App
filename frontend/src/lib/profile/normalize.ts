@@ -1,8 +1,9 @@
 import { assertClock } from '../dates.ts'
-import { cleanProfileFields } from './fields.ts'
+import { cleanProfileFields, cleanReminder } from './fields.ts'
 import { DEF } from './def.ts'
+import { isDayOverride, isWeekEntry } from '../schedule.ts'
 import { admit } from './admit.ts'
-import { isRecord, cloneProfile } from './plain.ts'
+import { isRecord, isFlag, cloneProfile } from './plain.ts'
 import { mapChanged, repairWorkouts, withUniqueIds } from './repair.ts'
 import type { Profile, Workout, ActiveWorkout, Entry, Routine, Target, CustomExercise, WeighIn } from '../types.ts'
 
@@ -14,7 +15,7 @@ const nonEmptyString = (value: unknown): boolean => typeof value === 'string' &&
 
 const hasId = (value: unknown): boolean => nonEmptyString(value) || (typeof value === 'number' && Number.isFinite(value))
 
-const isGoodWeighIn = (row: unknown): row is WeighIn =>
+export const isGoodWeighIn = (row: unknown): row is WeighIn =>
   isRecord(row) && typeof row.date === 'string' && typeof row.weight === 'number' &&
   Number.isFinite(row.weight) && row.weight > 0
 
@@ -23,16 +24,14 @@ const isGoodCustomExercise = (row: unknown): row is CustomExercise => isRecord(r
 const isGoodFavorite = (id: unknown): id is string => typeof id === 'string'
 
 const isActiveWorkout = (a: unknown): a is ActiveWorkout => isRecord(a) && Array.isArray(a.entries)
-const isGoodWorkoutEntry = (e: unknown): e is Entry => isRecord(e) && nonEmptyString(e.id) && Array.isArray(e.sets)
+export const isExerciseId = (id: unknown): id is string => nonEmptyString(id)
+export const isGoodWorkoutEntry = (e: unknown): e is Entry => isRecord(e) && isExerciseId(e.id) && Array.isArray(e.sets)
 const isGoodActiveEntry = (e: unknown): e is Entry => isRecord(e) && hasId(e.id) && Array.isArray(e.sets)
-const isGoodWorkout = (w: unknown): w is Workout => isRecord(w) && Array.isArray(w.entries)
+export const isGoodWorkout = (w: unknown): w is Workout => isRecord(w) && Array.isArray(w.entries)
 const isGoodRoutineEx = (e: unknown): e is Target => isRecord(e) && nonEmptyString(e.id)
 const isGoodRoutine = (r: unknown): r is Routine => isRecord(r) && nonEmptyString(r.id) && Array.isArray(r.ex)
 
-const isWeekday = (day: string): boolean => /^[0-6]$/.test(day)
-
 const isText = (value: unknown): boolean => typeof value === 'string'
-const isFlag = (value: unknown): boolean => typeof value === 'boolean'
 const isAmount = (value: unknown): boolean => (typeof value === 'number' || typeof value === 'string') && Number.isFinite(Number(value))
 
 type FieldRules<T> = Partial<Record<keyof T, (value: unknown) => boolean>>
@@ -67,6 +66,11 @@ function cleanRoutine(routine: Routine): Routine {
   return cleanFields(ex === routine.ex ? routine : { ...routine, ex }, ROUTINE_FIELDS)
 }
 
+export const isCleanRoutine = (row: unknown): boolean => isGoodRoutine(row) && cleanRoutine(row) === row
+
+export const isCleanCustomExercise = (row: unknown): boolean =>
+  isGoodCustomExercise(row) && cleanFields(row, CUSTOM_EXERCISE_FIELDS) === row
+
 function keepGoodEntries(workout: Workout): Workout {
   const entries = workout.entries.filter(isGoodWorkoutEntry)
   return entries.length === workout.entries.length ? workout : { ...workout, entries }
@@ -87,10 +91,8 @@ function dropMalformedRows(S: Profile): void {
   S.workouts = repairWorkouts(S.workouts.filter(isGoodWorkout).map(keepGoodEntries))
   S.routines = S.routines.filter(isGoodRoutine).map(cleanRoutine)
   const routineIds = new Set(S.routines.map(routine => routine.id))
-  S.week = Object.fromEntries(Object.entries(S.week).filter(([day, id]) =>
-    isWeekday(day) && typeof id === 'string' && routineIds.has(id)))
-  S.dayPlan = Object.fromEntries(Object.entries(S.dayPlan).filter(([, id]) =>
-    id === 'rest' || (typeof id === 'string' && routineIds.has(id))))
+  S.week = Object.fromEntries(Object.entries(S.week).filter(([day, id]) => isWeekEntry(day, id, routineIds)))
+  S.dayPlan = Object.fromEntries(Object.entries(S.dayPlan).filter(([, id]) => isDayOverride(id, routineIds)))
   S.bodyweight = S.bodyweight.filter(isGoodWeighIn)
   S.customEx = S.customEx.filter(isGoodCustomExercise).map(row => cleanFields(row, CUSTOM_EXERCISE_FIELDS))
   S.favorites = S.favorites.filter(isGoodFavorite)
@@ -113,7 +115,7 @@ export function normalizeState(raw: unknown, now: number): Profile {
   assertClock(now)
   if (!isRecord(raw)) return freshProfile()
   const S = admitRows(raw)
-  S.reminder = isRecord(S.reminder) ? { ...S.reminder } : cloneProfile(DEF.reminder)
+  S.reminder = cleanReminder(S.reminder)
   Object.assign(S, cleanProfileFields(S, now))
   S.active = cleanActive(S.active)
   return S

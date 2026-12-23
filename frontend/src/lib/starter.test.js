@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { applyStarterPlan } from './starter.ts'
 import { catalogueOf } from './catalogue.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 const builtIns = catalogueOf([])
 
 describe('applyStarterPlan — the write seam', () => {
   it('pushes three routines and assigns Mon/Wed/Fri through the schedule seam', () => {
-    const S = { routines: [], week: {} }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: [], week: {} }
     const [push, pull, legs] = applyStarterPlan(S)
 
     expect(S.routines.length).toBe(3)
@@ -15,7 +16,7 @@ describe('applyStarterPlan — the write seam', () => {
   })
 
   it('guarantees referential integrity and valid defaults against the shipped exercise catalogue', () => {
-    const S = { routines: [], week: {} }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: [], week: {} }
     applyStarterPlan(S)
     expect(S.routines.map(r => [r.name, r.icon])).toEqual([['Push Day', 'barbell'], ['Pull Day', 'pullup'], ['Leg Day', 'legs']])
     S.routines.forEach(routine => {
@@ -32,14 +33,14 @@ describe('applyStarterPlan — the write seam', () => {
   })
 
   it('gives every application fresh Routine ids', () => {
-    const S = { routines: [], week: {} }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: [], week: {} }
     const first = applyStarterPlan(S)
     const second = applyStarterPlan(S)
     expect(new Set([...first, ...second]).size).toBe(6)
   })
 
   it('builds every row the way a hand-built Routine row is built', () => {
-    const S = { routines: [], week: {} }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: [], week: {} }
     applyStarterPlan(S)
     S.routines.flatMap(r => r.ex).forEach(e => {
       expect(e).toEqual({ id: e.id, sets: e.sets, reps: e.reps, weight: 0, mode: 'reps', rowId: expect.any(String) })
@@ -49,19 +50,19 @@ describe('applyStarterPlan — the write seam', () => {
   })
 
   it('boots cleanly on a missing routines list, the way a draft store can arrive', () => {
-    const S = { week: {} }
+    const S = { schemaVersion: SCHEMA_VERSION, week: {} }
     expect(applyStarterPlan(S)).toHaveLength(3)
     expect(S.routines).toHaveLength(3)
   })
 
   it('returns empty ids and assigns no weekdays when the Routine list is not a list, as a corrupted stored Profile can arrive', () => {
-    const S = { routines: 'nope', week: {} }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: 'nope', week: {} }
     expect(applyStarterPlan(S)).toEqual(['', '', ''])
     expect(S.week).toEqual({})
   })
 
   it('leaves overrides and other weekdays alone', () => {
-    const S = { routines: [], week: { 0: 'r-something' }, dayPlan: { '2026-01-12': 'rest' } }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: [], week: { 0: 'r-something' }, dayPlan: { '2026-01-12': 'rest' } }
     applyStarterPlan(S)
     expect(S.week[0]).toBe('r-something')
     expect(S.week[2]).toBeUndefined()

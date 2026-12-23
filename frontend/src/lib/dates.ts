@@ -8,7 +8,7 @@ export const todayISO = (): string => {
 }
 
 export const isoOf = (d: Date): string =>
-  d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  String(d.getFullYear()).padStart(4, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 
 export const DAY_MS = 86400000
 

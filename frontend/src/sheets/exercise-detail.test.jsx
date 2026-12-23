@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { ExerciseDetail, exerciseDetailSheet } from './exercise-detail.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { isoOf } from '../lib/dates.ts'
 import { useUI } from '../store/useUI.js'
@@ -67,7 +68,7 @@ describe('ExerciseDetail sheet favorite starring', () => {
   })
 
   it('initializes filled star if exercise is already favorited', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.favorites = ['0001', '0002']
     })
 
@@ -88,7 +89,7 @@ describe('ExerciseDetail strength line', () => {
   const cable = { id: '0001', name: '3/4 sit-up', bodyPart: 'waist', tg: 'abs', eq: 'body weight', img: '', gif: '' }
 
   it('shows the strength level under Best for a graded lift', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.sex = 'male'
       s.bodyweight = [{ date: isoAgo(5), weight: 80 }]
       s.workouts = [{ id: 'w1', date: isoAgo(10), start: Date.now() - 10 * DAY, entries: [{ id: '0025', sets: [{ done: true, weight: 80, r: 1 }] }], bw: 80 }]
@@ -102,7 +103,7 @@ describe('ExerciseDetail strength line', () => {
   })
 
   it('shows no strength line for an ungraded exercise', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.sex = 'male'
       s.bodyweight = [{ date: isoAgo(5), weight: 80 }]
     })
@@ -231,7 +232,7 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
 describe('ExerciseDetail estimated 1RM from the log', () => {
   const bench = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
 
-  const logBench = workouts => useStore.getState().update(s => { s.workouts = workouts })
+  const logBench = workouts => seedProfile(s => { s.workouts = workouts })
 
   it('starts from the best estimated set, shows where it came from, and estimates it', async () => {
     logBench([

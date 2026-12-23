@@ -8,6 +8,7 @@ import { pickExercise, sheetField, tapInSheet, topSheet } from '../test/sheet-ho
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.jsx'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { setNav } from '../platform/nav.ts'
@@ -310,7 +311,7 @@ describe('SessionMuscleDistribution Component', () => {
   })
 
   it('shades the BodyMap and lists the rows from one distribution for a bodypart-only custom', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [{ id: 'c-back', name: 'Old Pull', bodyPart: 'back', eq: 'custom', custom: true }]
     })
     const workout = {
@@ -779,7 +780,7 @@ describe('workoutCompleteSheet', () => {
   })
 
   it('finishes the workout into a locked full summary sheet when the lifter chooses to finish', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.active = {
         id: 'active', name: 'Push Day', start: Date.now(), cur: 0,
         entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 100, bodyweight: false }, sets: [{ weight: 100, r: 8, done: true }] }],

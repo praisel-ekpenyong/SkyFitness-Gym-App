@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { WorkoutDetail, workoutDetailSheet, Calendar, calendarSheet, RecapSheet, recapSheet, WorkoutRow, workoutRowData } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
+import { seedProfile } from './test/seed-profile.js'
 import { DEF } from './lib/profile/index.ts'
 import { useUI } from './store/useUI.js'
 
@@ -43,7 +44,7 @@ describe('WorkoutDetail', () => {
       id: 'w-open', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000,
       entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
     }
-    useStore.getState().update(s => { s.workouts = [w] })
+    seedProfile(s => { s.workouts = [w] })
     workoutDetailSheet(w)
     const sheet = useUI.getState().sheets.at(-1)
     expect(sheet).toBeTruthy()
@@ -56,7 +57,7 @@ describe('WorkoutDetail', () => {
       id: 'w-sub', name: 'Push Day', date: '2026-03-01', start: 0, end: 90 * 60000, bw: 80,
       entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
     }
-    useStore.getState().update(s => { s.workouts = [w] })
+    seedProfile(s => { s.workouts = [w] })
     await render(<WorkoutDetail w={w} close={vi.fn()} />)
     expect(container.textContent).toContain(`Sun 1 Mar · 1h 30m · 500\u00a0kg · 80\u00a0kg`)
   })
@@ -77,7 +78,7 @@ describe('WorkoutDetail', () => {
         { id: 'gone-exercise', sets: [{ weight: 10, r: 10, done: true }] },
       ],
     }
-    useStore.getState().update(s => { s.workouts = [earlier, w] })
+    seedProfile(s => { s.workouts = [earlier, w] })
     await render(<WorkoutDetail w={w} close={vi.fn()} />)
 
     const bench = entryBlockOf('barbell bench press')
@@ -97,7 +98,7 @@ describe('WorkoutDetail', () => {
       id: 'w-del', name: 'Push Day', date: '2026-03-01', start: 1000, end: 91000,
       entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
     }
-    useStore.getState().update(s => { s.workouts = [w] })
+    seedProfile(s => { s.workouts = [w] })
     const close = vi.fn()
     await render(<WorkoutDetail w={w} close={close} />)
     expect(screen().getByText(/Sun 1 Mar/).textContent).toBe(`Sun 1 Mar · 1 min · 500\u00a0kg`)
@@ -117,6 +118,19 @@ describe('WorkoutDetail', () => {
     expect(close).toHaveBeenCalledTimes(1)
     expect(useUI.getState().toastMsg).toBe('Workout deleted')
   })
+
+  it('reports no success for a Workout that is already gone', async () => {
+    const w = { id: 'w-gone', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000, routineId: null, bw: null, entries: [] }
+    seedProfile(s => { s.workouts = [w] })
+    workoutDetailSheet(w)
+    await render(useUI.getState().sheets.at(-1).render(vi.fn()))
+    fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
+    await render(useUI.getState().sheets.at(-1).render(vi.fn()))
+    seedProfile(s => { s.workouts = [] })
+    fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
+
+    expect(useUI.getState().toastMsg).toBe('')
+  })
 })
 
 const dayWorkout = (id, name, date) => ({
@@ -132,7 +146,7 @@ describe('Calendar day taps', () => {
   afterEach(() => { vi.useRealTimers() })
 
   const renderCalendar = async (workouts, close) => {
-    useStore.getState().update(s => { s.workouts = workouts })
+    seedProfile(s => { s.workouts = workouts })
     await render(<Calendar start="2026-06-01" close={close} />)
   }
 
@@ -195,7 +209,7 @@ describe('Calendar grid, summary and streak', () => {
   afterEach(() => { vi.useRealTimers() })
 
   const renderCalendar = async (workouts, start = '2026-06-01') => {
-    useStore.getState().update(s => { s.workouts = workouts })
+    seedProfile(s => { s.workouts = workouts })
     await render(<Calendar start={start} close={vi.fn()} />)
   }
   const grid = () => screen().getByText('Mo').parentElement
@@ -293,13 +307,13 @@ describe('RecapSheet records', () => {
   })
   const loadOnly = [timed('w-jan', '2026-01-15', 100, 5), timed('w-feb', '2026-02-15', 110, 5, 2000)]
   const renderRecap = async workouts => {
-    useStore.getState().update(s => { s.workouts = workouts })
+    seedProfile(s => { s.workouts = workouts })
     await render(<RecapSheet start="2026-02-01" close={vi.fn()} />)
   }
   const recordHeadings = () => screen().queryAllByRole('heading', { level: 4 }).map(h => h.textContent)
 
   it('opens its sheet on the viewed month', async () => {
-    useStore.getState().update(s => { s.workouts = loadOnly })
+    seedProfile(s => { s.workouts = loadOnly })
     recapSheet('2026-02-01')
     const sheet = useUI.getState().sheets.at(-1)
     expect(sheet).toBeTruthy()
@@ -341,7 +355,7 @@ describe('RecapSheet records', () => {
   })
 
   it('steps to the next month', async () => {
-    useStore.getState().update(s => { s.workouts = loadOnly })
+    seedProfile(s => { s.workouts = loadOnly })
     await render(<RecapSheet start="2026-01-01" close={vi.fn()} />)
     fireEvent.click(screen().getByRole('button', { name: 'Next month' }))
     expect(screen().getByRole('heading', { level: 3 }).textContent).toContain('February 2026')
@@ -351,7 +365,7 @@ describe('RecapSheet records', () => {
     const originalTz = process.env.TZ
     process.env.TZ = 'America/New_York'
     try {
-      useStore.getState().update(s => { s.workouts = loadOnly })
+      seedProfile(s => { s.workouts = loadOnly })
       await render(<RecapSheet start="2026-02-01" close={vi.fn()} />)
       expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('February 2026')
     } finally {
@@ -361,7 +375,7 @@ describe('RecapSheet records', () => {
   })
 
   it('opens the calendar sheet on the month named', async () => {
-    useStore.getState().update(s => { s.workouts = loadOnly })
+    seedProfile(s => { s.workouts = loadOnly })
     calendarSheet('2026-06-01')
     const sheet = useUI.getState().sheets.at(-1)
     expect(sheet).toBeTruthy()
@@ -377,7 +391,7 @@ describe('WorkoutRow', () => {
     entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }, { weight: 100, r: 5, done: true }] }],
   })
   const loadRow = async (w, onClick) => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.workouts = [w]
       s.routines = [{ id: 'r-flame', name: 'Hot', icon: 'flame', ex: [] }]
     })
@@ -421,7 +435,7 @@ describe('WorkoutRow', () => {
   it('does nothing on Enter when it has no tap handler', async () => {
     const errors = vi.spyOn(console, 'error')
     const w = rowWorkout('r-flame')
-    useStore.getState().update(s => { s.workouts = [w] })
+    seedProfile(s => { s.workouts = [w] })
     await render(<WorkoutRow data={workoutRowData(useStore.getState().S, w)} />)
     const row = screen().getByRole('button', { name: /Push Day/ })
     await keyDown(row, 'Enter')

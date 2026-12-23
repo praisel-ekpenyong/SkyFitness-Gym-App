@@ -29,3 +29,7 @@ several times slower.
 - `save()` still serialises the whole Profile. Splitting storage by key is a separate decision, not taken here.
 
 2026-11 amendment: when a set tap's save passes 30 ms on the owner's phone, `workouts` moves under its own storage key, so a tap serialises one key instead of the whole Profile.
+
+## Amendment 2026-12-23 (writes go through commands).
+
+`update(mut)` is no longer on the store's interface. Every write to the Profile goes through `act`, `actRoutine` or `actProfile`, each inside `produce`, so the copy-only-what-changed rule and the test-time freeze above apply to commands. See [ADR 0057](./0057-screens-change-the-profile-through-commands.md).

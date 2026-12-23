@@ -12,6 +12,7 @@ vi.mock('../platform/print-plan.ts', () => ({ printPlan }))
 
 const { planToolsSheet, planImportSheet, loadStarterPlan, loadHypertrophyPlan } = await import('./plan-tools.jsx')
 const { useStore } = await import('../store/useStore.js')
+const { seedProfile } = await import('../test/seed-profile.js')
 const { useUI } = await import('../store/useUI.js')
 const { DEF } = await import('../lib/profile/index.ts')
 const { buildPlanBundle } = await import('../lib/plan-share.ts')
@@ -30,7 +31,7 @@ const open = async opener => {
   await act(async () => { opener() })
 }
 
-const seedRoutines = routines => useStore.getState().update(s => { s.routines = routines })
+const seedRoutines = routines => seedProfile(s => { s.routines = routines })
 
 const chooseFile = async files => {
   const input = container.querySelector('input[type="file"]')
@@ -84,6 +85,19 @@ describe('loading a starter plan', () => {
     expect(Object.keys(S.week)).toHaveLength(5)
     expect(S.routines.flatMap(r => r.ex).every(e => e.id)).toBe(true)
     expect(useUI.getState().toastMsg).toBe('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs')
+  })
+})
+
+describe('a refused plan import', () => {
+  it('keeps the sheet open', async () => {
+    const bundle = { ...buildPlanBundle({ ...JSON.parse(JSON.stringify(DEF)), routines: [pushRoutine] }, 'Friend Plan'), week: { 1: 'no-such-routine' }, routineCount: 1, exerciseCount: 1, scheduledDays: 1, dropped: 0 }
+    await open(() => planImportSheet(bundle))
+
+    fireEvent.click(screen().getByRole('button', { name: 'Add to my plan' }))
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(useUI.getState().toastMsg).toBe('')
+    expect(navigated).toEqual([])
   })
 })
 
@@ -237,7 +251,7 @@ describe('PlanImport sheet', () => {
   })
 
   it('adds the routines without touching the week when the schedule switch stays off', async () => {
-    useStore.getState().update(s => { s.week = { 1: 'existing-routine' } })
+    seedProfile(s => { s.week = { 1: 'existing-routine' } })
     await open(() => planImportSheet(bundle({ scheduledDays: 2 })))
     fireEvent.click(screen().getByRole('button', { name: 'Add to my plan' }))
 
@@ -250,7 +264,7 @@ describe('PlanImport sheet', () => {
   })
 
   it('replaces the week with the file schedule when the switch is on', async () => {
-    useStore.getState().update(s => { s.week = { 1: 'existing-routine', 5: 'existing-routine' } })
+    seedProfile(s => { s.week = { 1: 'existing-routine', 5: 'existing-routine' } })
     await open(() => planImportSheet(bundle({ scheduledDays: 2 })))
 
     const scheduleSwitch = screen().getByRole('switch', { name: 'Use this weekly schedule' })

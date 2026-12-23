@@ -14,6 +14,7 @@ vi.mock('../platform/json-file.ts', () => ({ saveJsonFile: mocks.saveJsonFile, r
 
 const { default: Settings } = await import('./Settings.jsx')
 const { useStore } = await import('../store/useStore.js')
+const { seedProfile } = await import('../test/seed-profile.js')
 const { useUI } = await import('../store/useUI.js')
 const { DEF } = await import('../lib/profile/index.ts')
 const { setNav } = await import('../platform/nav.ts')
@@ -27,7 +28,7 @@ const renderSettings = async () => { await act(async () => { root.render(<Settin
 const rowByTitle = title => within(container).getByText(title, { exact: true }).closest('button')
 const groupOf = name => within(container).getByRole('radiogroup', { name })
 const radioOf = (group, name) => within(group).getByRole('radio', { name })
-const setS = mut => useStore.getState().update(mut)
+const setS = mut => seedProfile(mut)
 
 async function renderSheet(sheet) {
   const c = document.createElement('div')

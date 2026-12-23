@@ -30,10 +30,10 @@ export default function Media({ ex, id, compact, minimizable }) {
   const [currentSrc, handleError] = useArtSource(ex, playing)
 
   const gifSize = useStore(s => s.S.gifSize)
-  const update = useStore(s => s.update)
+  const actProfile = useStore(s => s.actProfile)
   if (!ex?.gif) return null
   const mini = minimizable && gifSize === 'mini'
-  const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
+  const toggleSize = e => { e.stopPropagation(); actProfile({ type: 'setField', field: 'gifSize', value: mini ? 'full' : 'mini' }) }
 
 
   const size = mini ? 84 : compact ? 120 : 320

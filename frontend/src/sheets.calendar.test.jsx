@@ -5,6 +5,7 @@ import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { Calendar } from './sheets/history.jsx'
 import { useStore } from './store/useStore.js'
+import { seedProfile } from './test/seed-profile.js'
 import { DEF } from './lib/profile/index.ts'
 import { useUI } from './store/useUI.js'
 import { MONTHS_LONG } from './lib/dates.ts'
@@ -37,7 +38,7 @@ afterEach(async () => {
 })
 
 const render = async (start, workouts = HISTORY, extra = {}) => {
-  useStore.getState().update(s => { s.workouts = workouts; Object.assign(s, extra) })
+  seedProfile(s => { s.workouts = workouts; Object.assign(s, extra) })
   await act(async () => { root.render(<Calendar start={start} close={() => {}} />) })
 }
 const marks = () => within(container).getAllByRole('button', { name: /^Week of / })

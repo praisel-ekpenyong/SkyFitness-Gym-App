@@ -14,6 +14,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
 
   beforeEach(() => {
     S = {
+      schemaVersion: SCHEMA_VERSION,
       routines: [
         {
           id: 'r-push',
@@ -265,7 +266,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
     })
 
     it('refuses a Profile with no Routine list', () => {
-      expect(actRoutine({}, { type: 'import', routine: { name: 'X', ex: [] } })).toStrictEqual({ ok: false })
+      expect(actRoutine({ schemaVersion: SCHEMA_VERSION }, { type: 'import', routine: { name: 'X', ex: [] } })).toStrictEqual({ ok: false })
     })
 
     it('defaults the name and glyph and reads a missing exercise list as empty', () => {
@@ -555,8 +556,8 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
       expect(actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w-free' }).ok).toBe(false)
       expect(actRoutine(S, { type: 'syncFromWorkout' }).ok).toBe(false)
       expect(actRoutine(null, { type: 'syncFromWorkout', workoutId: 'w1' }).ok).toBe(false)
-      expect(actRoutine({}, { type: 'syncFromWorkout', workoutId: 'w1' }).ok).toBe(false)
-      expect(actRoutine({ routines: null, workouts: [] }, { type: 'syncFromWorkout', workoutId: 'w1' }).ok).toBe(false)
+      expect(actRoutine({ schemaVersion: SCHEMA_VERSION }, { type: 'syncFromWorkout', workoutId: 'w1' }).ok).toBe(false)
+      expect(actRoutine({ schemaVersion: SCHEMA_VERSION, routines: null, workouts: [] }, { type: 'syncFromWorkout', workoutId: 'w1' }).ok).toBe(false)
       expect(S.routines[0].ex).toHaveLength(3)
     })
 
@@ -773,8 +774,8 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
 
     it('gracefully returns { ok: false } for null state or missing routines', () => {
       expect(actRoutine(null, { type: 'delete', routineId: 'r-push' }).ok).toBe(false)
-      expect(actRoutine({}, { type: 'delete', routineId: 'r-push' }).ok).toBe(false)
-      expect(actRoutine({ routines: null }, { type: 'delete', routineId: 'r-push' }).ok).toBe(false)
+      expect(actRoutine({ schemaVersion: SCHEMA_VERSION }, { type: 'delete', routineId: 'r-push' }).ok).toBe(false)
+      expect(actRoutine({ schemaVersion: SCHEMA_VERSION, routines: null }, { type: 'delete', routineId: 'r-push' }).ok).toBe(false)
     })
   })
 
@@ -846,13 +847,14 @@ describe('editing a Routine during an Active workout', () => {
 describe('actRoutine: what a command may touch', () => {
   const row = (id, group) => ({ id, sets: 3, reps: 8, weight: 20, mode: 'reps', ...(group ? { group } : {}) })
   const profile = () => ({
+    schemaVersion: SCHEMA_VERSION,
     routines: [
       { id: 'r-a', name: 'A', icon: 'x', ex: [row('0025'), row('0026'), row('0027')] },
       { id: 'r-bare', name: 'Bare' },
     ],
   })
 
-  it.each([null, {}])('refuses every Routine command on a Profile that is %j', S => {
+  it.each([null, { schemaVersion: SCHEMA_VERSION }])('refuses every Routine command on a Profile that is %j', S => {
     for (const command of [
       { type: 'create' },
       { type: 'import', routine: { name: 'X' } },
@@ -870,11 +872,11 @@ describe('actRoutine: what a command may touch', () => {
 
   it('purges from a Profile that has no Routine list without throwing', () => {
     expect(actRoutine(null, { type: 'purgeExercise', exId: '0025' })).toStrictEqual({ ok: true })
-    expect(actRoutine({}, { type: 'purgeExercise', exId: '0025' })).toStrictEqual({ ok: true })
+    expect(actRoutine({ schemaVersion: SCHEMA_VERSION }, { type: 'purgeExercise', exId: '0025' })).toStrictEqual({ ok: true })
   })
 
   it('refuses a command that names no Routine, even when a stored Routine has no id', () => {
-    const S = { routines: [{ name: 'No id', ex: [row('0025')] }] }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: [{ name: 'No id', ex: [row('0025')] }] }
     expect(actRoutine(S, { type: 'rename', name: 'Renamed' })).toStrictEqual({ ok: false })
     expect(S.routines[0].name).toBe('No id')
   })
