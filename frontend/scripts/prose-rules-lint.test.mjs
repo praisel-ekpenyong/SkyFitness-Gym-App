@@ -35,7 +35,7 @@ describe('rules that used to be prose', { timeout: 30000 }, () => {
   it.each([
     ['finishing a workout appending to the Training log', 's.workouts.push(w)\n', 'src/lib/active-finish.ts'],
     ['lib/ reading the Training log', 'const days = s.workouts.map(w => w.date)\n', LIB],
-    ['the finish summary locking its sheet', "openSheet(render, { kind: 'full', locked: true })\n", 'src/sheets/session.jsx'],
+    ['the finish summary locking its sheet', "openSheet(render, { kind: 'full', locked: true })\n", 'src/sheets/session.tsx'],
     ['a sheet that says it is not locked', 'openSheet(render, { locked: false })\n', VIEW],
     ['a sheet with no locked option', "openSheet(render, { label: t('Edit set') })\n", VIEW],
     ['a view reading the Training log', 'const n = s.workouts.length\n', VIEW],

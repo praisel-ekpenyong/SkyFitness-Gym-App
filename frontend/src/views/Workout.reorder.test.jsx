@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
-import { ReorderExercisesSheet } from '../sheets/edit-workout.jsx'
+import { ReorderExercisesSheet } from '../sheets/edit-workout.tsx'
 import { buttonNamed } from '../test/sheet-host.jsx'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 

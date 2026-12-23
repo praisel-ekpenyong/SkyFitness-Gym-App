@@ -34,7 +34,7 @@ copies in `lib/import-csv.ts` and `lib/bodyweight.ts` are fixed);
 `(getDay() + 6) % 7`, selector
 `BinaryExpression[operator='%'][right.value=7][left.type='BinaryExpression'][left.operator='+'][left.right.value=6][left.left.callee.property.name='getDay']`
 (no hits outside `lib/dates.ts`). The `% 7` selector does not hit `padded.length % 7`
-(`sheets/history.jsx`). Every hit is baselined in
+(`sheets/history.tsx`). Every hit is baselined in
 `frontend/eslint-suppressions.json`; `frontend/scripts/owner-selectors.test.mjs`
 pins each selector and its owner. A division by 30 outside `lib/onerm.ts` fails as an
 Epley copy (`EPLEY_SYNTAX`, pinned in `frontend/scripts/prose-rules-lint.test.mjs`).

@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { FinishSummary, finishWorkout } from './session.jsx'
+import { FinishSummary, finishWorkout } from './session.tsx'
 import { useStore } from '../store/useStore.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'

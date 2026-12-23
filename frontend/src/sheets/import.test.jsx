@@ -9,7 +9,7 @@ import { mergeImport, parseImport } from '../lib/import-csv.ts'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.ts'
-import { importFromApp } from './import.jsx'
+import { importFromApp } from './import.tsx'
 
 let container
 let root

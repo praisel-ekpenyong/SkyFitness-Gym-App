@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
@@ -24,14 +25,11 @@ import { t } from '../lib/i18n.ts'
 import { confirmSheet } from './confirm.tsx'
 import { dayOverrideSheet } from './schedule.tsx'
 import { reportRefusal } from '../components/refusal.ts'
+import type { Profile, SetRow, Workout } from '../lib/types.ts'
 
-/** @typedef {import('../lib/types.ts').Workout} Workout */
+interface WorkoutDetailProps { w: Workout, close: () => void }
 
-/**
- * @param {Workout} w
- * @param {Function} close
- */
-export function WorkoutDetail({ w, close }) {
+export function WorkoutDetail({ w, close }: WorkoutDetailProps) {
   const st = useStore(s => s.S)
   const catalogue = useCatalogue()
   const recordIds = loadRecords(st, w).map(r => r.id)
@@ -48,7 +46,7 @@ export function WorkoutDetail({ w, close }) {
         const doneSets = (e.sets || []).filter(s => s.done)
         const warmups = doneSets.filter(isWarmupRow)
         const workSets = doneSets.filter(isWorkSet)
-        const formatSets = sets => sets.map(s => setLabel(e.id, readSet(s, e, w, st.unit), catalogue, e.target)).join('  ·  ')
+        const formatSets = (sets: SetRow[]) => sets.map(s => setLabel(e.id, readSet(s, e, w, st.unit), catalogue, e.target)).join('  ·  ')
         return (
           <div key={i} className="row ex-entry">
             {ex && <Thumb ex={ex} />}
@@ -98,13 +96,15 @@ export function WorkoutDetail({ w, close }) {
     </>
   )
 }
-export const workoutDetailSheet = w => useUI.getState().openSheet(close => <WorkoutDetail w={w} close={close} />)
+export const workoutDetailSheet = (w: Workout) => useUI.getState().openSheet(close => <WorkoutDetail w={w} close={close} />)
 
-export function Calendar({ start, close }) {
+interface MonthSheetProps { start?: string, close: () => void }
+
+export function Calendar({ start, close }: MonthSheetProps) {
   const st = useStore(s => s.S)
   const [cur, setCur] = useState(() => { const d = start ? parseDay(start) : new Date(); d.setDate(1); return d })
-  const [sel, setSel] = useState(null)
-  const goMonth = d => { setCur(d); setSel(null) }
+  const [sel, setSel] = useState<string | null>(null)
+  const goMonth = (d: Date) => { setCur(d); setSel(null) }
   const streak = streakReading(st, Date.now())
   const y = cur.getFullYear(), mo = cur.getMonth()
   const reading = rangeReading(st, isoOf(new Date(y, mo, 1)), isoOf(new Date(y, mo + 1, 0)))
@@ -203,11 +203,14 @@ export function Calendar({ start, close }) {
     </>
   )
 }
-export const calendarSheet = start => useUI.getState().openSheet(close => <Calendar start={start} close={close} />)
+export const calendarSheet = (start?: string) => useUI.getState().openSheet(close => <Calendar start={start} close={close} />)
 
 const DELTA_COLORS = { ahead: 'var(--acc-text)', behind: 'var(--red-text)', level: 'var(--label-2)' }
 
-export function RecapSheet({ start, close }) {
+type DeltaKey = Parameters<typeof recapDelta>[1]
+interface MetricRowProps { label: ReactNode, value: ReactNode, deltaKey: DeltaKey }
+
+export function RecapSheet({ start, close }: MonthSheetProps) {
   const st = useStore(s => s.S)
   const catalogue = useCatalogue()
   const [cur, setCur] = useState(() => {
@@ -221,12 +224,12 @@ export function RecapSheet({ start, close }) {
   const rec = monthRecap(st, ym)
   const viewedEmpty = rec.workouts === 0
 
-  const deltaBadge = (key) => {
+  const deltaBadge = (key: DeltaKey) => {
     const delta = recapDelta(rec, key, st.unit, isCurrent)
     return delta ? <span className="delta-pill" style={{ color: DELTA_COLORS[delta.tone] }}>{delta.label}</span> : null
   }
 
-  const MetricRow = ({ label, value, deltaKey }) => (
+  const MetricRow = ({ label, value, deltaKey }: MetricRowProps) => (
     <div className="lrow">
       <div className="lrow-m"><div className="lrow-t">{label}</div></div>
       <div className="recap-v">
@@ -292,14 +295,9 @@ export function RecapSheet({ start, close }) {
     </>
   )
 }
-/** @param {string} start */
-export const recapSheet = (start) => useUI.getState().openSheet(close => <RecapSheet start={start} close={close} />)
+export const recapSheet = (start: string) => useUI.getState().openSheet(close => <RecapSheet start={start} close={close} />)
 
-/**
- * @param {import('../lib/types.ts').Profile} S
- * @param {Workout} w
- */
-export function workoutRowData(S, w) {
+export function workoutRowData(S: Profile, w: Workout) {
   return {
     w,
     glyph: glyphOf((S.routines.find(r => r.id === w.routineId) || {}).icon, ICON_NAMES),
@@ -309,7 +307,9 @@ export function workoutRowData(S, w) {
   }
 }
 
-export function WorkoutRow({ data, onClick }) {
+interface WorkoutRowProps { data: ReturnType<typeof workoutRowData>, onClick?: () => void }
+
+export function WorkoutRow({ data, onClick }: WorkoutRowProps) {
   const { w, glyph, recordCount, sum, unit } = data
   return (
     <div

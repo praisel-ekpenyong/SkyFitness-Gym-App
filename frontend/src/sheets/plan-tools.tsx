@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { buildPlanBundle, parsePlan } from '../lib/plan-share.ts'
@@ -27,9 +28,9 @@ export function loadHypertrophyPlan() {
 
 export const planToolsSheet = () => useUI.getState().openSheet(close => <PlanTools close={close} />)
 
-function PlanTools({ close }) {
+function PlanTools({ close }: { close: () => void }) {
   const st = useStore(s => s.S)
-  const fileRef = useRef(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const hasRoutines = (st.routines || []).some(r => r.ex && r.ex.length)
 
   const exportFile = async () => {
@@ -40,10 +41,10 @@ function PlanTools({ close }) {
     close()
     if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved — send it to a friend'))
   }
-  const pickFile = ev => {
+  const pickFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return
     readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOfProfile(useStore.getState().S)); close(); planImportSheet(bundle) })
-      .catch(e => { useUI.getState().toast(t('Import failed: {0}', e instanceof Error ? e.message : String(e))) })
+      .catch((e: unknown) => { useUI.getState().toast(t('Import failed: {0}', e instanceof Error ? e.message : String(e))) })
   }
 
   return (
@@ -67,8 +68,12 @@ function PlanTools({ close }) {
   )
 }
 
-export const planImportSheet = bundle => useUI.getState().openSheet(close => <PlanImport bundle={bundle} close={close} />)
-function PlanImport({ bundle, close }) {
+type PlanBundle = ReturnType<typeof parsePlan>
+interface PlanImportProps { bundle: PlanBundle, close: () => void }
+
+export const planImportSheet = (bundle: PlanBundle) => useUI.getState().openSheet(close => <PlanImport bundle={bundle} close={close} />)
+
+function PlanImport({ bundle, close }: PlanImportProps) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
     const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'importPlan', bundle, schedule }))

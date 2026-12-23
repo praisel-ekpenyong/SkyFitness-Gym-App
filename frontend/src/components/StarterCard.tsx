@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.ts'
-import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.jsx'
+import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.tsx'
 import { Button } from './ui.tsx'
 
 interface StarterCardProps { onBuild: () => void }
