@@ -2,7 +2,7 @@ import { EXDB } from './exercises.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { uid } from './format.ts'
 import { customExRecord } from './custom-ex-record.ts'
-import { EFFORT } from './effort-scales.ts'
+import { readEffort } from './effort-scales.ts'
 import { isoOf, parseDay } from './dates.ts'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.ts'
 import { entryUnit, normalizeWeight, profileUnit, round1 } from './units.ts'
@@ -230,12 +230,9 @@ const CATEGORY_BP: Record<string, string> = {
 }
 
 const num = (v: unknown): number => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
-const effortNum = (raw: unknown, kind: 'rir' | 'rpe'): number | null => {
-  const s = String(raw ?? '').trim()
-  if (!s) return null
-  const n = parseFloat(s.replace(',', '.'))
-  if (!isFinite(n) || n < 0 || (n === 0 && !EFFORT[kind].zeroIsRating)) return null
-  return Math.min(EFFORT[kind].max, Math.round(n * 100) / 100)
+const effortNum = (raw: string, kind: 'rir' | 'rpe'): number | null => {
+  const n = readEffort(raw, kind)
+  return n === null ? null : Math.round(n * 100) / 100
 }
 const dayKey = (y: number | string, m: number | string, d: number | string): string | null => {
   const date = new Date(+y, +m - 1, +d)
