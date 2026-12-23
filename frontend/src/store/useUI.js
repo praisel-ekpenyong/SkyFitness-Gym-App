@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { uid } from '../lib/format.ts'
 import { playTimerComplete, playTimerWarning, vibrate } from '../platform/sound.ts'
 import { maybeRestNotification, requestRestNotificationPermission } from '../platform/rest-notifications.ts'
+import { cancelRestAlert, scheduleRestAlert } from '../platform/rest-alert.ts'
 import { t } from '../lib/i18n.ts'
 
 /** @typedef {{ left: number, total: number, endsAt: number, label?: string }} Countdown */
@@ -34,6 +35,14 @@ let workInt = null
 let workTick = null
 let workDone = null
 
+const clearRestTimer = () => {
+  if (timerInt) clearInterval(timerInt); timerInt = null
+  if (timerTick) document.removeEventListener('visibilitychange', timerTick); timerTick = null
+}
+
+/** @param {number} left */
+const endingOnScreen = left => left <= 1 && !document.hidden
+
 export const useUI = create((set, get) => ({
   sheets: [],
   toastMsg: '',
@@ -65,8 +74,17 @@ export const useUI = create((set, get) => ({
     const endsAt = Date.now() + sec * 1000
     set({ timer: { left: sec, total: sec, endsAt } })
     requestRestNotificationPermission()
-    timerTick = countdownTick(() => get().timer, timer => set({ timer }), soundOn, snd => {
-      playTimerComplete(snd); maybeRestNotification(); get().toast(t('Rest over — next set!')); get().stopRest()
+    scheduleRestAlert(endsAt)
+    /** @param {Countdown} timer */
+    const write = timer => {
+      set({ timer })
+      if (endingOnScreen(timer.left)) cancelRestAlert()
+    }
+    timerTick = countdownTick(() => get().timer, write, soundOn, snd => {
+      playTimerComplete(snd); maybeRestNotification(); get().toast(t('Rest over — next set!'))
+      if (!document.hidden) cancelRestAlert()
+      clearRestTimer()
+      set({ timer: null })
     })
     timerInt = setInterval(timerTick, 1000)
     document.addEventListener('visibilitychange', timerTick)
@@ -76,11 +94,14 @@ export const useUI = create((set, get) => ({
     if (!tm) return
     const left = tm.left + sec
     if (left <= 0) { get().stopRest(); return }
-    set({ timer: { ...tm, left, total: tm.total + sec, endsAt: tm.endsAt + sec * 1000 } })
+    const next = { ...tm, left, total: tm.total + sec, endsAt: tm.endsAt + sec * 1000 }
+    set({ timer: next })
+    if (endingOnScreen(next.left)) cancelRestAlert()
+    else scheduleRestAlert(next.endsAt)
   },
   stopRest() {
-    if (timerInt) clearInterval(timerInt); timerInt = null
-    if (timerTick) document.removeEventListener('visibilitychange', timerTick); timerTick = null
+    clearRestTimer()
+    cancelRestAlert()
     set({ timer: null })
   },
 
