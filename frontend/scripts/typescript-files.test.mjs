@@ -46,24 +46,30 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
       'src/store/a.ts': 'export const e = (x: unknown) => x as { a: number }\n',
       'src/components/a.tsx': 'export const f = (x: unknown) => x as { a: number }\n',
       'src/sheets/a.tsx': 'export const g = (x: unknown) => x as { a: number }\n',
+      'src/views/a.tsx': 'export const h = (x: unknown) => x as { a: number }\n',
+      'src/App.tsx': 'export const i = (x: unknown) => x as { a: number }\n',
+      'src/main.tsx': 'export const j = (x: unknown) => x as { a: number }\n',
       'src/lib/a.test.ts': "import { it } from 'vitest'\nit('asserts nothing', () => {})\n",
     })
     const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => /^src/.test(l)).map(l => l.split(' has ')[0])
     expect(hits.toSorted()).toEqual([
+      'src/App.tsx: typescript/no-unsafe-type-assertion',
       'src/components/a.tsx: typescript/no-unsafe-type-assertion',
       'src/lib/a.test.ts: jest/expect-expect',
       'src/lib/a.ts: eslint/no-restricted-properties',
       'src/lib/a.ts: typescript/no-unsafe-type-assertion',
+      'src/main.tsx: typescript/no-unsafe-type-assertion',
       'src/platform/a.ts: eslint/no-restricted-globals',
       'src/platform/a.ts: typescript/no-unsafe-type-assertion',
       'src/sheets/a.tsx: typescript/no-unsafe-type-assertion',
       'src/store/a.ts: typescript/no-unsafe-type-assertion',
+      'src/views/a.tsx: typescript/no-unsafe-type-assertion',
     ])
   })
 
-  it.each(['lib', 'platform', 'store', 'components', 'sheets'])('oxlint: a new any that %s/ lets through fails the ratchet', layer => {
+  it.each(['lib/a.ts', 'platform/a.ts', 'store/a.ts', 'components/a.ts', 'sheets/a.ts', 'views/a.ts', 'App.tsx', 'main.tsx'])('oxlint: a new any that %s lets through fails the ratchet', file => {
     project({
-      [`src/${layer}/a.ts`]: [
+      [`src/${file}`]: [
         "const raw = () => JSON.parse('{}')",
         'const take = (n: number) => n',
         'export const passed = () => take(raw())',
@@ -76,11 +82,11 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
     })
     const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => /^src/.test(l)).map(l => l.split(' has ')[0])
     expect(hits.toSorted()).toEqual([
-      `src/${layer}/a.ts: typescript/no-unsafe-argument`,
-      `src/${layer}/a.ts: typescript/no-unsafe-assignment`,
-      `src/${layer}/a.ts: typescript/no-unsafe-call`,
-      `src/${layer}/a.ts: typescript/no-unsafe-member-access`,
-      `src/${layer}/a.ts: typescript/no-unsafe-return`,
+      `src/${file}: typescript/no-unsafe-argument`,
+      `src/${file}: typescript/no-unsafe-assignment`,
+      `src/${file}: typescript/no-unsafe-call`,
+      `src/${file}: typescript/no-unsafe-member-access`,
+      `src/${file}: typescript/no-unsafe-return`,
     ])
   })
 
