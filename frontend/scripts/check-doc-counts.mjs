@@ -18,22 +18,23 @@ function option(name) {
   return i === -1 ? undefined : process.argv[i + 1]
 }
 
-function entriesOf(data) {
-  const entries = []
-  for (const [path, rules] of Object.entries(data)) {
-    if (!rules || typeof rules !== 'object' || Array.isArray(rules)) continue
-    for (const [key, value] of Object.entries(rules)) {
-      if (typeof value === 'number') entries.push({ path, key, count: value })
-      else if (value && typeof value.count === 'number') entries.push({ path, key, count: value.count })
-      else if (value && typeof value === 'object') {
-        for (const [sub, v] of Object.entries(value)) {
-          const count = typeof v === 'number' ? v : v?.count
-          if (typeof count === 'number') entries.push({ path, key: `${key}\0${sub}`, count })
-        }
-      }
-    }
-  }
-  return entries
+/** @param {any} value */
+const countOf = value => (typeof value === 'number' ? value : value?.count)
+/** @param {unknown} value */
+const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value)
+
+/**
+ * @param {Record<string, Record<string, any>>} data
+ * @param {boolean} sized
+ */
+function entriesOf(data, sized) {
+  return Object.entries(data).filter(([, rules]) => isRecord(rules)).flatMap(([path, rules]) =>
+    Object.entries(rules).flatMap(([key, value]) => {
+      if (typeof countOf(value) === 'number') return [{ path, key, count: countOf(value) }]
+      if (!isRecord(value)) return []
+      if (sized) return [{ path, key, count: Object.keys(value).length }]
+      return Object.entries(value).map(([sub, v]) => ({ path, key: `${key}\0${sub}`, count: countOf(v) })).filter(e => typeof e.count === 'number')
+    }))
 }
 
 function expectedOf(source, key, data) {
@@ -50,7 +51,7 @@ function expectedOf(source, key, data) {
     if (!entries.length) return null
     return { hits: entries.reduce((n, list) => n + list.length, 0), files: entries.length, scalar: false }
   }
-  const all = entriesOf(data)
+  const all = entriesOf(data, source === 'lint-baseline.json')
   let matched
   if (key.endsWith('/*')) {
     const prefix = key.slice(0, -1)
