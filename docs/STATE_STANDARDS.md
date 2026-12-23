@@ -47,7 +47,7 @@ component defined in render, so it remounts every render and loses state.
 `react-hooks/set-state-in-render`, `react-hooks/immutability`,
 `react-hooks/preserve-manual-memoization`, `react-hooks/globals`. At error with
 `frontend/eslint-suppressions.json`: `static-components` (<!-- ratchet: eslint-suppressions.json#react-hooks/static-components -->9 hits in 2 files<!-- /ratchet -->) and
-`purity` (<!-- ratchet: eslint-suppressions.json#react-hooks/purity -->5 hits in 4 files<!-- /ratchet -->); `refs` and `memo-dependencies` have no hits left (#122).
+`purity` (<!-- ratchet: eslint-suppressions.json#react-hooks/purity -->4 hits in 3 files<!-- /ratchet -->); `refs` and `memo-dependencies` have no hits left (#122).
 **Runs:** `babel-plugin-react-compiler` through `@rolldown/plugin-babel` and
 `reactCompilerPreset` in `frontend/vite.config.js`, so `vite build` and Vitest
 both compile components (`src/lib/` and test files are excluded). It does not

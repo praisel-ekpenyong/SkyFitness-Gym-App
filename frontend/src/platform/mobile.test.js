@@ -231,7 +231,7 @@ describe('nativeSink.read', () => {
   it('reports itself by id when the native file holds no copy', async () => {
     fs.readError = new Error('file not found')
     const storage = createStorage({ sinks: [nativeSink] })
-    const out = await storage.load({ running: {}, overlay: x => x })
+    const out = await storage.load({ running: () => ({}), overlay: x => x })
     expect(out.missing.map(s => s.id)).toEqual(['native'])
   })
 
@@ -248,7 +248,7 @@ describe('nativeSink.read', () => {
     fs.readData = JSON.stringify(fileCopy)
     localStorage.setItem(LOCAL_KEY, JSON.stringify({ _ts: 500, workouts: ['local'] }))
     const storage = createStorage({ sinks: [nativeSink] })
-    const out = await storage.load({ running: { _ts: 500, workouts: ['running'] }, overlay: x => x })
+    const out = await storage.load({ running: () => ({ _ts: 500, workouts: ['running'] }), overlay: x => x })
     expect(out.state).toEqual(fileCopy)
   })
 })
