@@ -44,6 +44,12 @@ describe('saveJsonFile', () => {
     expect(cap.shared).toEqual([{ title: 'a.json', url: 'file:///cache/a.json' }])
   })
 
+  it('tells a share the lifter cancelled apart from a failure', async () => {
+    const { saveJsonFile } = await load(true)
+    cap.shareError = new Error('Share canceled')
+    expect(await saveJsonFile('a.json', '{}')).toBe('cancelled')
+  })
+
   it('reports failed when the share sheet rejects', async () => {
     const { saveJsonFile } = await load(true)
     cap.shareError = new Error('cancelled')

@@ -1,8 +1,12 @@
 import { MOBILE, shareExport } from './mobile.ts'
 
-export async function saveJsonFile(name: string, json: string): Promise<'shared' | 'downloaded' | 'failed'> {
+const SHARE_CANCELLED = 'Share canceled'
+
+export async function saveJsonFile(name: string, json: string): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
   if (MOBILE) {
-    try { await shareExport(json, name); return 'shared' } catch (e) { return 'failed' }
+    try { await shareExport(json, name); return 'shared' } catch (e) {
+      return e instanceof Error && e.message === SHARE_CANCELLED ? 'cancelled' : 'failed'
+    }
   }
   const blob = new Blob([json], { type: 'application/json' })
   const a = document.createElement('a')

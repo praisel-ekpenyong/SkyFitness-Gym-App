@@ -22,7 +22,7 @@ import { displayNameSheet, sexSheet, birthYearSheet } from '../sheets/profile.ts
 import Icon from '../components/Icon.tsx'
 import Mark from '../components/Mark.tsx'
 import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.tsx'
-import { reportImportFailure, reportRefusal } from '../components/refusal.ts'
+import { reportImportFailure, reportRefusal, reportShareFailure } from '../components/refusal.ts'
 import type { FieldChange, ProfileCommand } from '../lib/profile-commands.ts'
 import type { Reminder, Unit } from '../lib/types.ts'
 
@@ -50,7 +50,9 @@ export default function Settings() {
   }
   const doExport = async () => {
     const name = 'sky-backup-' + todayISO() + '.json'
-    if (await saveJsonFile(name, backupJson(S)) === 'failed') return
+    const saved = await saveJsonFile(name, backupJson(S))
+    if (saved === 'failed') reportShareFailure()
+    if (saved === 'failed' || saved === 'cancelled') return
     toast(t('Backup exported'))
     stampExported()
   }

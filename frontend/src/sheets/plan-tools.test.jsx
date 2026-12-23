@@ -151,6 +151,27 @@ describe('PlanTools sheet', () => {
     expect(useUI.getState().toastMsg).toBe('')
   })
 
+  it('stays open and says so when sharing the plan fails', async () => {
+    saveJsonFile.mockResolvedValue('failed')
+    seedRoutines([pushRoutine])
+    await open(planToolsSheet)
+
+    await act(async () => { fireEvent.click(screen().getByRole('button', { name: 'Export plan file' })) })
+
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(useUI.getState().toastMsg).toBe('Couldn’t share the file. Try again.')
+  })
+
+  it('says nothing when the lifter cancels sharing the plan', async () => {
+    saveJsonFile.mockResolvedValue('cancelled')
+    seedRoutines([pushRoutine])
+    await open(planToolsSheet)
+
+    await act(async () => { fireEvent.click(screen().getByRole('button', { name: 'Export plan file' })) })
+
+    expect(useUI.getState().toastMsg).toBe('')
+  })
+
   it('closes and sends the current plan to print from the Print button', async () => {
     seedRoutines([pushRoutine])
     await open(planToolsSheet)
