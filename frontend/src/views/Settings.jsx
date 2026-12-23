@@ -54,7 +54,7 @@ export default function Settings() {
     stampExported()
   }
   const doImport = ev => {
-    const f = ev.target.files[0]; if (!f) return
+    const f = ev.target.files?.[0]; if (!f) return
     readTextFile(f).then(text => {
       const prepared = prepareBackup(JSON.parse(text), Date.now())
       const message = prepared.skipped > 0
@@ -165,14 +165,14 @@ export default function Settings() {
       <Row icon="calendar" title={t('Load 5-day hypertrophy plan')} subtitle={t('Upper / Lower / Push / Pull / Legs, five days a week')} accessory="chevron" onClick={loadHypertrophyPlan} />
       <Row icon="shuffle" title={t('Import from another app')}
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
-        accessory="chevron" onClick={() => importRef.current.click()} />
-      <Row icon="upload" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
+        accessory="chevron" onClick={() => importRef.current?.click()} />
+      <Row icon="upload" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current?.click()} />
       <Row icon="download" title={t('Export backup (JSON)')} accessory="chevron" onClick={() => { void doExport() }} />
       <Row icon="trash" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { resetProfile(); nav('/home'); toast(t('All data reset')) } })} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={doImport} />
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" hidden
-      onChange={ev => { const f = ev.target.files[0]; if (f) void importFromApp(f); ev.target.value = '' }} />
+      onChange={ev => { const f = ev.target.files?.[0]; if (f) void importFromApp(f); ev.target.value = '' }} />
 
     {!MOBILE && <Section title={t('Tip')}>
       <Row icon="lightbulb"

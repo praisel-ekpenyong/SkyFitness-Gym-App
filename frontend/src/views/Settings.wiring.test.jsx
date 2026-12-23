@@ -72,6 +72,12 @@ describe('Settings backup banner', () => {
     expect(within(container).getByText('Time for a backup?')).toBeTruthy()
   })
 
+  it('offers a backup when the old export date was saved as text', async () => {
+    setS(s => { s.bodyweight = [{ date: '2026-11-01', weight: 80 }]; s.lastExport = '2020-10-09' })
+    await renderSettings()
+    expect(within(container).getByText('Time for a backup?')).toBeTruthy()
+  })
+
   it('stays quiet when the last export was recent', async () => {
     setS(s => { s.bodyweight = [{ date: '2026-11-01', weight: 80 }]; s.lastExport = Date.now() })
     await renderSettings()

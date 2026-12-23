@@ -75,7 +75,7 @@ export default function RoutineEdit() {
     </div>
 
     {view.entries.length ? <div className="list">{view.entries.map((item, i) => {
-      const ex = catalogue.getOrUnknown(item.id)
+      const ex = catalogue.getOrUnknown(item.id ?? '')
       return <div key={item.rowId}>
         {item.isFirstInSuperset && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
         <div className={'item rt-ex' + (item.inSuperset ? ' in-ss' : '')}>
