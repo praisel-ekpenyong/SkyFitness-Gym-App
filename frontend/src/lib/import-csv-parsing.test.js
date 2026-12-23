@@ -304,7 +304,21 @@ describe('dates and start times', () => {
       expect(spans(parsed)).toEqual([['2026-06-15', 9, 10], ['2026-06-16', 9, 10]])
     })
 
-    it('are settled only by rows that can be imported', () => {
+    it.each([
+      ['a lift with no numbers', '2026-06-05', 'Date,Exercise,Weight,Reps', '06/05/2026,Bench Press,80,5', '06/15/2026,Bench Press,,'],
+      ['a weigh-in with no weight', '2026-06-05', 'Date,Weight', '06/05/2026,80', '06/15/2026,'],
+      ['an end after midnight', '2026-06-12', 'Start Time,End Time,Exercise,Weight,Reps', '06/12/2026 23:30,06/13/2026 00:30,Bench Press,80,5'],
+    ])('are settled by %s when the imported rows leave the order open', (_, day, ...lines) => {
+      expect(daysOf(parse(lines)).days).toEqual([day])
+    })
+
+    it('raise no question when a start date does not change the day', () => {
+      expect(daysOf(parse(['Date,Start Time,Exercise,Weight,Reps', '2026-06-15,06/05/2026,Bench Press,80,5'])).days).toEqual(['2026-06-15'])
+      const contradictory = parse(['Date,Start Time,Exercise,Weight,Reps', '2026-06-15,15/06/2026 09:00,Bench Press,80,5', '2026-06-16,06/16/2026 09:00,Bench Press,80,5'])
+      expect(daysOf(contradictory).days).toEqual(['2026-06-15', '2026-06-16'])
+    })
+
+    it('are settled by imported rows before any other', () => {
       const parsed = parse(['Date,Exercise,Weight,Reps', '06/15/2026,Bench Press,80,5', '15/06/2026,,,'])
       expect(daysOf(parsed)).toEqual({ days: ['2026-06-15'], skipped: 1 })
       expect(parse(['Date,Weight', '06/05/2026,x'])).toEqual({ error: 'unrecognised' })

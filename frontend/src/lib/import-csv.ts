@@ -288,28 +288,29 @@ const MON: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, ju
 
 const NUMERIC_DATE = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/
 
-function dateOrderOf(values: string[]): DateOrder | Pick<DateOrderQuestion, 'mixed' | 'example'> {
+interface DayReadings { text: string, dayFirst: string | null, monthFirst: string | null }
+
+const bothWays = (text: string, read: (order: DateOrder) => When | null = order => parseWhen(text, order)): DayReadings =>
+  ({ text, dayFirst: read('day first')?.d ?? null, monthFirst: read('month first')?.d ?? null })
+
+function ordersIn(readings: DayReadings[]) {
   const settled = new Set<DateOrder>()
   let example: DateExample | null = null
-  for (const value of values) {
-    const m = value.trim().match(NUMERIC_DATE)
-    if (!m) continue
-    const [, a, b, y] = m
-    const dayFirst = dayKey(y, b, a)
-    const monthFirst = dayKey(y, a, b)
-    if (dayFirst && monthFirst) {
-      if (dayFirst !== monthFirst) example ??= { text: m[0].split(/[, ]/)[0], dayFirst, monthFirst }
-    } else if (dayFirst) settled.add('day first')
-    else if (monthFirst) settled.add('month first')
+  for (const { text, dayFirst, monthFirst } of readings) {
+    if (dayFirst === monthFirst) continue
+    if (!monthFirst) settled.add('day first')
+    else if (!dayFirst) settled.add('month first')
+    else example ??= { text: text.split(/[, ]/)[0], dayFirst, monthFirst }
   }
-  const mixed = settled.size > 1
-  if (mixed || (example && !settled.size)) return { mixed, example }
-  return settled.has('month first') ? 'month first' : 'day first'
+  return { settled, example }
 }
 
-function readInOneOrder<T>(dates: string[], readAs: (order: DateOrder) => T) {
-  const order = dateOrderOf(dates)
-  return typeof order === 'string' ? readAs(order) : { kind: 'dateOrder' as const, ...order, readAs }
+function readInOneOrder<T>(imported: DayReadings[], everyDate: string[], readAs: (order: DateOrder) => T) {
+  const { settled, example } = ordersIn(imported)
+  const mixed = settled.size > 1
+  const orders = [...(settled.size ? settled : ordersIn(everyDate.map(date => bothWays(date))).settled)]
+  if (mixed || (example && orders.length !== 1)) return { kind: 'dateOrder' as const, mixed, example, readAs }
+  return readAs(orders.length === 1 ? orders[0] : 'day first')
 }
 
 export function parseWhen(s: string, order: DateOrder): { d: string, t: number | null } | null {
@@ -598,6 +599,7 @@ function workoutsImport(readings: RowReading[], lines: number, source: string | 
   }
 }
 
+const dayTextOf = (cell: Cell, dateCol: string): string => (parseWhen(cell('startTime'), 'day first')?.t != null ? cell('startTime') : cell(dateCol))
 const isUsableLift = (cell: Cell): boolean => !!cell('exercise') && hasUsableNumbers(measuresOf(cell))
 const isUsableWeighIn = (cell: Cell): boolean => weightOf(cell, readDecimal).w > 0
 
@@ -609,7 +611,9 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
   if (!dateCol || map.exercise === undefined) return { error: 'unrecognised' }
 
   const cellsByRow = lines.map(cells => cellsOf(cells, map))
-  return readInOneOrder(cellsByRow.filter(isUsableLift).flatMap(cell => [cell('date'), cell('startTime')]), order => {
+  const imported = cellsByRow.filter(isUsableLift).map(cell => bothWays(dayTextOf(cell, dateCol), order => whenOf(cell, dateCol, order)))
+  const everyDate = cellsByRow.flatMap(cell => [cell('date'), cell('startTime'), cell('endTime')])
+  return readInOneOrder(imported, everyDate, order => {
     const readings = cellsByRow.map(cell => readRow(cell, dateCol, order)).filter(reading => reading !== null)
     return workoutsImport(readings, lines.length, detectSource(header), catalogue, unit)
   })
@@ -754,7 +758,8 @@ function parseBodyweight(text: string, { unit = 'kg' }: { unit?: Unit } = {}): P
   const dateCol = map.date !== undefined ? 'date' : 'startTime'
   if ((map.weightKg ?? map.weightLb ?? map.weight) === undefined || map[dateCol] === undefined) return { error: 'unrecognised' }
   const cellsByRow = lines.map(cells => cellsOf(cells, map))
-  return readInOneOrder(cellsByRow.filter(isUsableWeighIn).map(cell => cell(dateCol)), order => weighInsImport(cellsByRow, dateCol, order, unit))
+  const imported = cellsByRow.filter(isUsableWeighIn).map(cell => bothWays(cell(dateCol)))
+  return readInOneOrder(imported, cellsByRow.map(cell => cell(dateCol)), order => weighInsImport(cellsByRow, dateCol, order, unit))
 }
 
 export function parseImport(text: string, catalogue: Catalogue, opts?: { unit?: Unit }): ImportReading {
