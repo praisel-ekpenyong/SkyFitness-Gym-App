@@ -11,6 +11,7 @@ import { exercisePicker } from '../sheets/exercise-picker.jsx'
 import { exConfigSheet } from '../sheets/exercise-config.jsx'
 import { replaceFlow } from '../sheets/replace-flow.js'
 import { confirmSheet } from '../sheets/confirm.jsx'
+import { nav as gatedNav } from '../platform/nav.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.ts'
 import { Button, SelectRow } from '../components/ui.jsx'
@@ -27,7 +28,7 @@ export default function RoutineEdit() {
   const S = useStore(s => s.S)
   const actRoutine = useStore(s => s.actRoutine)
   const r = S.routines.find(x => x.id === id)
-  useEffect(() => { if (!r) nav('/plan') }, [!!r])
+  useEffect(() => { if (!r) gatedNav('/plan', { replace: true }) }, [!!r])
   if (!r) return null
 
   const move = (i, dir) => actRoutine({ type: 'moveExercise', routineId: id, index: i, dir })
@@ -105,10 +106,7 @@ export default function RoutineEdit() {
     <Button variant="primary" onClick={() => exercisePicker(ex => exConfigSheet(ex, { onSave: cfg => actRoutine({ type: 'addExercise', routineId: id, exId: ex.id, target: cfg }), routine: r }))} icon="plus">{t('Add exercise')}</Button>
     <Button variant="ghost" className="rt-delete" onClick={() => confirmSheet({
       title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
-      onConfirm: () => {
-        actRoutine({ type: 'delete', routineId: id })
-        nav('/plan')
-      }
+      onConfirm: () => actRoutine({ type: 'delete', routineId: id })
     })}>{t('Delete')}</Button>
   </div>
 }
