@@ -5,23 +5,23 @@ import { fmtNum, setCount } from '../lib/format.ts'
 import { muscleName } from '../lib/muscles.ts'
 import { effectiveSetsText } from '../lib/stats.ts'
 import { t } from '../lib/i18n.ts'
-import BodyMap from './BodyMap.jsx'
+import type { ActiveWorkout, Workout } from '../lib/types.ts'
+import BodyMap from './BodyMap.tsx'
 import { Button } from './ui.tsx'
 
-/** @param {{
-  workout: import('../lib/types.ts').Workout | import('../lib/types.ts').ActiveWorkout | null | undefined,
-  body?: string,
-  compact?: boolean,
-}} props */
-export default function SessionMuscleDistribution({ workout, body, compact = false }) {
+interface SessionMuscleDistributionProps {
+  workout: Workout | ActiveWorkout | null | undefined
+  body?: string
+  compact?: boolean
+}
+
+export default function SessionMuscleDistribution({ workout, body, compact = false }: SessionMuscleDistributionProps) {
   const [expanded, setExpanded] = useState(false)
-  const [selectedMuscle, setSelectedMuscle] = useState(null)
+  const [selectedMuscle, setSelectedMuscle] = useState<string | null>(null)
   const distribution = sessionMuscleDistribution(workout, useCatalogue())
   const load = Object.fromEntries(distribution.map(m => [m.slug, m.effectiveSets]))
-  /** @param {string} slug */
-  const toggle = slug => setSelectedMuscle(s => s === slug ? null : slug)
-  /** @param {string} slug */
-  const a11yLabel = slug => {
+  const toggle = (slug: string) => setSelectedMuscle(s => s === slug ? null : slug)
+  const a11yLabel = (slug: string) => {
     return t('{0}, {1}', muscleName(slug), effectiveSetsText(load[slug], false))
   }
 

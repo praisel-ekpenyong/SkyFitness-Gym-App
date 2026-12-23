@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { fireEvent, screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import LineChart from './LineChart.jsx'
+import LineChart from './LineChart.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

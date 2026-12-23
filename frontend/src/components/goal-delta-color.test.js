@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { goalDeltaColor } from './goal-delta-color.js'
+import { goalDeltaColor } from './goal-delta-color.ts'
 
 describe('goalDeltaColor', () => {
   it('maps toward and away to the accent and red text tokens', () => {

@@ -12,11 +12,11 @@ An open sheet owns a browser history entry, so a Back press must close the sheet
 - A locked sheet keeps its own history entry while it stays open. Its Back press is absorbed without a rewind, and the entry is rewound when the sheet is eventually closed. If the browser has already walked off a locked sheet's entry, the Module re-pushes the browser's entry so the sheet stays on its page.
 - `platform/sheet-history.ts` is the one interpreter. A hardware press is the same Back as a browser pop: it steps one browser entry through the interpreter, which closes the sheet and drains tombstones.
 - Commit state before closing a sheet, because closing re-enters the sheets subscription synchronously.
-- `components/Modals.jsx` attaches once per component. The Module owns both subscriptions and the Back handle, and the disposer is idempotent on unmount.
+- `components/Modals.tsx` attaches once per component. The Module owns both subscriptions and the Back handle, and the disposer is idempotent on unmount.
 - `platform/nav.ts` is the gate every `nav` call runs through. It holds route changes while a sheet-close rewind is pending.
 - Capacitor's BridgeActivity does not handle Back at all. Without a JS listener the activity simply finishes, so `platform/back.ts` registers one.
 - Bottom sheets attach a non-passive `touchmove` listener so `preventDefault` works. Centred dialogs have no ref and do not attach it.
-- `components/ErrorBoundary.jsx` keeps its confirm local: no shared `confirmSheet`, no timeout, and the first tap relabels while the second discards. The shared sheet host may be part of the crashed tree.
+- `components/ErrorBoundary.tsx` keeps its confirm local: no shared `confirmSheet`, no timeout, and the first tap relabels while the second discards. The shared sheet host may be part of the crashed tree.
 
 ## Consequences
 

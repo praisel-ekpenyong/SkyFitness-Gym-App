@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import Modals from './Modals.jsx'
+import Modals from './Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 

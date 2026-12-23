@@ -14,7 +14,7 @@ Some dependency bumps are not safe to take automatically, CI must run on every p
   - A major Capacitor upgrade means migrating both native projects, so it is a deliberate piece of work.
 - **CI** (`.github/workflows/test.yml`) runs on every pull request with no path filter. Branch protection on `main` requires the check, so a docs-only PR must run it too or it would wait forever.
 - **Pre-commit hook** (`.githooks/pre-commit`): the full suite runs in CI. On commit the hook runs the lint and type ratchets, the file-only checks from `npm run lint` and `npm test`, the tests the staged files reach by import, and every test that reads files from disk, which no import graph reaches. Parallel worktrees each running the full suite starve the slow App tests into timeouts. Commits happen in a worktree, so the hook never checks another session's uncommitted edits. A test can read disk through a shared helper in `src/test/`.
-- **React Compiler**: a dynamic `import()` cannot be compiled, so it stays out of the compiled hook and shell. `App.jsx` keeps its lazy load out of `Shell`, and `components/BodyMap.jsx` keeps its out of the hook. `scripts/compiler-coverage.test.mjs` uses the same Babel preset as the Vite build, so a preset change cannot keep it green.
+- **React Compiler**: a dynamic `import()` cannot be compiled, so it stays out of the compiled hook and shell. `App.jsx` keeps its lazy load out of `Shell`, and `components/BodyMap.tsx` keeps its out of the hook. `scripts/compiler-coverage.test.mjs` uses the same Babel preset as the Vite build, so a preset change cannot keep it green.
 
 ## Consequences
 

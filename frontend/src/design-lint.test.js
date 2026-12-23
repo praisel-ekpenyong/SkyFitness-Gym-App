@@ -126,10 +126,10 @@ const RECORD = {
 }
 
 const WORK_JS = [
-  { file: 'components/LineChart.jsx', has: "color = 'var(--data)'", why: 'D2 chart ink: the line’s default colour' },
+  { file: 'components/LineChart.tsx', has: "color = 'var(--data)'", why: 'D2 chart ink: the line’s default colour' },
   { file: 'sheets/history.jsx', has: "background: 'var(--data)'", why: 'D2 trained calendar days: the calendar legend' },
   { file: 'sheets/history.jsx', has: "ahead: 'var(--acc-text)'", why: 'D2 good or bad: a month ahead of the last' },
-  { file: 'components/goal-delta-color.js', has: "return 'var(--acc-text)'", why: 'D2 the weight delta keeps its good/bad colouring' },
+  { file: 'components/goal-delta-color.ts', has: "return 'var(--acc-text)'", why: 'D2 the weight delta keeps its good/bad colouring' },
 ]
 
 const RECORD_JS = []

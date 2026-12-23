@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import Barbell, { loadsOnBar } from './Barbell.jsx'
+import Barbell, { loadsOnBar } from './Barbell.tsx'
 
 let container
 let root

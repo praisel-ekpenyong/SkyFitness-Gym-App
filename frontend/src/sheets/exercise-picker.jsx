@@ -3,13 +3,13 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { Thumb } from '../components/Media.jsx'
+import { Thumb } from '../components/Media.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField } from '../components/ui.tsx'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
 import { queryCatalogue } from '../lib/catalogue-query.ts'
 import { customExSheet } from './custom-exercise.jsx'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 export function ExercisePicker({ onPick }) {
   const st = useStore(s => s.S)

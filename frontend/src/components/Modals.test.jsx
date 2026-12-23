@@ -2,7 +2,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Modals from './Modals.jsx'
+import Modals from './Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 
 

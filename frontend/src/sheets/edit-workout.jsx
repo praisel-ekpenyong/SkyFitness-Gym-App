@@ -3,7 +3,7 @@ import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
 import { activeWorkoutView } from '../lib/active-workout.ts'
 import { t } from '../lib/i18n.ts'
-import { Thumb } from '../components/Media.jsx'
+import { Thumb } from '../components/Media.tsx'
 import Icon from '../components/Icon.tsx'
 
 /** @typedef {import('../lib/types.ts').Entry} Entry */

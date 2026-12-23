@@ -2,7 +2,9 @@ import { t } from '../lib/i18n.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.jsx'
 import { Button } from './ui.tsx'
 
-export default function StarterCard({ onBuild }) {
+interface StarterCardProps { onBuild: () => void }
+
+export default function StarterCard({ onBuild }: StarterCardProps) {
   return <section className="home-hero welcome">
     <div className="welcome-t d">{t('Start with a plan')}</div>
     <div className="muted welcome-b">{t('Build your own week, or load a plan you can edit later: three-day Push / Pull / Legs, or five-day hypertrophy.')}</div>

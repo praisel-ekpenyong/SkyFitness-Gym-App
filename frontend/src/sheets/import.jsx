@@ -9,7 +9,7 @@ import { Button } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { importFile } from '../platform/import-file.ts'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 /**
  * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport | import('../lib/import-csv.ts').ParsedBodyweightImport} parsed

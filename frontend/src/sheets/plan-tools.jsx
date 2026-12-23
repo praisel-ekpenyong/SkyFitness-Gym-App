@@ -11,7 +11,7 @@ import { nav } from '../platform/nav.ts'
 import { Button, Switch } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 export function loadStarterPlan() {
   const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan: 'starter' }))

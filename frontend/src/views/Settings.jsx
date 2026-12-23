@@ -19,9 +19,9 @@ import { confirmSheet } from '../sheets/confirm.jsx'
 import { importFromApp } from '../sheets/import.jsx'
 import { displayNameSheet, sexSheet, birthYearSheet } from '../sheets/profile.jsx'
 import Icon from '../components/Icon.tsx'
-import Mark from '../components/Mark.jsx'
+import Mark from '../components/Mark.tsx'
 import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.tsx'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 export default function Settings() {
   const S = useStore(s => s.S)
