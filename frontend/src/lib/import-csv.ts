@@ -1,7 +1,7 @@
 import { EXDB } from './exercises.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { uid } from './format.ts'
-import { amountText, decimalText, SET_WEIGHT_CEILING } from './read-number.ts'
+import { readAmount, readDecimal, SET_WEIGHT_CEILING } from './read-number.ts'
 import { customExRecord } from './custom-ex-record.ts'
 import { readEffort } from './effort-scales.ts'
 import { isoOf, parseDay } from './dates.ts'
@@ -25,6 +25,7 @@ export interface ParsedWorkoutsImport {
   unmatchedNames: string[]
   sets: number
   skipped: number
+  unreadable: number
   warmups: number
   fileUnit: Unit | ''
   mixedUnits: boolean
@@ -110,13 +111,37 @@ function mapHeader(header: string[]): Record<string, number> {
 type Cell = (field: string) => string
 const cellsOf = (row: string[], map: Record<string, number>): Cell => field => (map[field] === undefined ? '' : String(row[map[field]] ?? '').trim())
 
-function weightOf(cell: Cell, read: (v: string) => number = setWeight): { w: number, unit: Unit | '' } {
+const SUFFIXED = /^(.*[\d.])\s*([a-z]+)$/i
+const withSuffix = (text: string): [string, string] => {
+  const m = SUFFIXED.exec(text)
+  return m ? [m[1], m[2].toLowerCase()] : [text, '']
+}
+
+function valueOf(text: string, units: string[], read: (digits: string) => number | null = readAmount): number | null {
+  if (!text) return 0
+  const [digits, suffix] = withSuffix(text)
+  return suffix && !units.includes(suffix) ? null : read(digits)
+}
+
+const WEIGHT_UNITS = new Map<string, Unit>([['kg', 'kg'], ['kgs', 'kg'], ['lb', 'lb'], ['lbs', 'lb']])
+
+function statedWeight(cell: Cell): { text: string, stated: Unit | '' } {
   const inKg = cell('weightKg')
-  if (inKg) return { w: read(inKg), unit: 'kg' }
+  if (inKg) return { text: inKg, stated: 'kg' }
   const inLb = cell('weightLb')
-  if (inLb) return { w: read(inLb), unit: 'lb' }
+  if (inLb) return { text: inLb, stated: 'lb' }
   const named = cell('weightUnit').toLowerCase()
-  return { w: read(cell('weight')), unit: named.startsWith('lb') ? 'lb' : named.startsWith('kg') ? 'kg' : '' }
+  return { text: cell('weight'), stated: named.startsWith('lb') ? 'lb' : named.startsWith('kg') ? 'kg' : '' }
+}
+
+function weightOf(cell: Cell, read: (digits: string) => number | null): { w: number, unit: Unit | '', unread: number } {
+  const { text, stated } = statedWeight(cell)
+  if (!text) return { w: 0, unit: stated, unread: 0 }
+  const [digits, suffix] = withSuffix(text)
+  const own = WEIGHT_UNITS.get(suffix) ?? ''
+  const clash = suffix !== '' && (!own || (stated !== '' && own !== stated))
+  const w = clash ? null : read(digits)
+  return { w: w ?? 0, unit: stated || (w === null ? '' : own), unread: w === null ? 1 : 0 }
 }
 
 export function detectSource(header: string[]): string | null {
@@ -238,10 +263,7 @@ const CATEGORY_BP = new Map(Object.entries({
   cardio: 'cardio', 'full body': 'upper legs', olympic: 'upper legs', neck: 'neck',
 }))
 
-const parsed = (text: string): number => { const n = parseFloat(text); return isFinite(n) ? n : 0 }
-const num = (v: string): number => parsed(decimalText(v))
-const amount = (v: string): number => parsed(amountText(v))
-const setWeight = (v: string): number => parsed(amountText(v, SET_WEIGHT_CEILING))
+const setWeight = (digits: string): number | null => readAmount(digits, SET_WEIGHT_CEILING)
 const effortNum = (raw: string, kind: 'rir' | 'rpe'): number | null => {
   const n = readEffort(raw, kind)
   return n === null ? null : Math.round(n * 100) / 100
@@ -272,25 +294,41 @@ export function parseWhen(s: string): { d: string, t: number | null } | null {
 }
 const hm = (h: string | undefined, mi: string | undefined, sec: string | undefined): number | null => (h === undefined ? null : (parseInt(h, 10) || 0) * 3600000 + (parseInt(mi ?? '', 10) || 0) * 60000 + (parseInt(sec ?? '', 10) || 0) * 1000)
 
-function toSeconds(v: unknown): number {
-  const s = String(v ?? '').trim()
-  if (!s) return 0
-  if (s.includes(':')) {
-    const p = s.split(':').map(x => parseInt(x, 10) || 0)
-    return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + (p[1] || 0)
+const CLOCK = /^(\d+):(\d{1,2})(?::(\d{1,2}(?:\.\d+)?))?$/
+const SPAN = /^(?:(\d+(?:[.,]\d+)?)\s*h(?:rs?|ours?)?)?\s*(?:(\d+(?:[.,]\d+)?)\s*m(?:ins?|inutes?)?)?\s*(?:(\d+(?:[.,]\d+)?)\s*s(?:ecs?|econds?)?)?$/i
+
+function unsignedSeconds(s: string): number | null {
+  const clock = CLOCK.exec(s)
+  if (clock) {
+    const [, a, b, c] = clock
+    return c === undefined ? +a * 60 + +b : +a * 3600 + +b * 60 + +c
   }
-  const m = s.match(/(\d+)\s*h/i), mm = s.match(/(\d+)\s*m/i)
-  if (m || mm) return (m ? +m[1] * 3600 : 0) + (mm ? +mm[1] * 60 : 0)
-  return amount(s) * 60
+  const span = SPAN.exec(s)
+  const [, h, m, sec] = span ?? []
+  if (h || m || sec) return (readDecimal(h ?? '0') ?? 0) * 3600 + (readDecimal(m ?? '0') ?? 0) * 60 + (readDecimal(sec ?? '0') ?? 0)
+  const minutes = readAmount(s)
+  return minutes === null ? null : minutes * 60
 }
-function toMinutes(v: unknown): number {
-  return Math.round(toSeconds(v) / 60 * 10) / 10
+
+function toSeconds(text: string): number | null {
+  if (!text) return 0
+  const seconds = unsignedSeconds(text.replace(/^[+-]\s*/, ''))
+  return seconds !== null && text.startsWith('-') ? -seconds : seconds
 }
+const toMinutes = (seconds: number): number => Math.round(seconds / 60 * 10) / 10
+
 const KM = new Map(Object.entries({ m: 0.001, km: 1, cm: 0.00001, in: 0.0000254, ft: 0.0003048, yd: 0.0009144, mi: 1.609344 }))
 const SMALL_UNITS = new Set(['m', 'cm', 'in', 'ft', 'yd'])
-const toKm = (v: string, unit: string): number => {
-  const from = String(unit || 'km').toLowerCase().trim()
-  return (SMALL_UNITS.has(from) ? amount(v) : num(v)) * (KM.get(from) ?? 1)
+
+function kmOf(cell: Cell): number | null {
+  const inKm = cell('distanceKm')
+  if (inKm) return valueOf(inKm, ['km'], readDecimal)
+  const stated = cell('distanceUnit').toLowerCase()
+  const text = cell('distance')
+  const [, suffix] = withSuffix(text)
+  const from = stated || (KM.has(suffix) ? suffix : 'km')
+  const value = valueOf(text, [from], SMALL_UNITS.has(from) ? readAmount : readDecimal)
+  return value === null ? null : value * (KM.get(from) ?? 1)
 }
 
 function remember<T>(cache: Map<string, T>, key: string, find: () => T): T {
@@ -314,7 +352,7 @@ interface ImportedRow {
   mode: ReturnType<typeof loggedMode>
   set: ReadSet
 }
-interface RowReading { unit: Unit | '', row: ImportedRow | null }
+interface RowReading { unit: Unit | '', unreadable: number, row: ImportedRow | null }
 interface PlacedRow { id: string, row: ImportedRow }
 interface WorkoutGroup {
   d: string
@@ -335,15 +373,21 @@ function whenOf(cell: Cell, dateCol: string): When | null {
 }
 
 function measuresOf(cell: Cell) {
-  const { w, unit } = weightOf(cell)
-  const secs = amount(cell('seconds'))
-  const reps = amount(cell('reps'))
+  const { w, unit, unread } = weightOf(cell, setWeight)
+  const secsRead = valueOf(cell('seconds'), ['s', 'sec', 'secs', 'seconds'])
+  const repsRead = valueOf(cell('reps'), ['rep', 'reps'])
+  const timeRead = toSeconds(cell('time'))
+  const kmRead = kmOf(cell)
+  const secs = secsRead ?? 0
+  const reps = repsRead ?? 0
+  const time = timeRead ?? 0
   return {
     w, unit,
     reps: reps < 0 ? reps : Math.round(reps),
-    mins: secs > 0 ? Math.round(secs / 60 * 10) / 10 : toMinutes(cell('time')),
-    durationSec: secs > 0 ? secs : toSeconds(cell('time')),
-    km: cell('distanceKm') ? num(cell('distanceKm')) : toKm(cell('distance'), cell('distanceUnit')),
+    mins: toMinutes(secs > 0 ? secs : time),
+    durationSec: secs > 0 ? secs : time,
+    km: kmRead ?? 0,
+    unreadable: unread + [secsRead, repsRead, timeRead, kmRead].filter(value => value === null).length,
   }
 }
 
@@ -375,10 +419,11 @@ function readRow(cell: Cell, dateCol: string): RowReading | null {
   const when = whenOf(cell, dateCol)
   if (!name || !when) return null
   const measures = measuresOf(cell)
-  if (!hasUsableNumbers(measures)) return { unit: measures.unit, row: null }
+  const { unit, unreadable } = measures
+  if (!hasUsableNumbers(measures)) return { unit, unreadable, row: null }
   const { mode, set } = setFrom(measures, cell)
   return {
-    unit: measures.unit,
+    unit, unreadable,
     row: {
       name, when, mode, set,
       end: parseWhen(cell('endTime'))?.t ?? null,
@@ -514,6 +559,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
     kind: 'workouts', source: detectSource(header), workouts, ...exercises,
     created: exercises.customEx.length,
     sets: sets.length, skipped: lines.length - sets.length,
+    unreadable: readings.reduce((sum, reading) => sum + reading.unreadable, 0),
     warmups: sets.filter(set => set.phase === 'warmup').length,
     fileUnit, mixedUnits, converted: mixedUnits || (!!fileUnit && fileUnit !== unit),
     rpeSets: sets.filter(set => set.rpe != null).length,
@@ -576,7 +622,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' }: { unit?: Unit
     const date = attrs.startDate || attrs.creationDate
     if (!date) return null
     const when = parseWhen(date)
-    const w = parseFloat(attrs.value)
+    const w = (readDecimal(attrs.value) ?? 0)
     if (!when || !(w > 0)) return null
     return {
       d: when.d,
@@ -645,7 +691,7 @@ function parseBodyweight(text: string, { unit = 'kg' }: { unit?: Unit } = {}): P
   let skipped = 0
   for (let i = 1; i < rows.length; i++) {
     const when = parseWhen(String(rows[i][dCol] ?? ''))
-    const { w, unit: rowUnit } = weightOf(cellsOf(rows[i], map), num)
+    const { w, unit: rowUnit } = weightOf(cellsOf(rows[i], map), readDecimal)
     if (!when || !(w > 0)) { skipped++; continue }
     const t = when.t != null
       ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
