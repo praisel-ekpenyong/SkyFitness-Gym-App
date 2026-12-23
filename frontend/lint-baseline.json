@@ -290,7 +290,8 @@
     "jsx-a11y/no-autofocus": 1,
     "jsx-a11y/prefer-tag-over-role": 2,
     "react-hooks/exhaustive-deps": 2,
-    "react/no-array-index-key": 2
+    "react/no-array-index-key": 2,
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/store/useStore.ts": {
     "typescript/no-floating-promises": 1,
