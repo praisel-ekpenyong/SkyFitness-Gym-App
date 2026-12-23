@@ -71,3 +71,10 @@ Issue #664. A restored custom exercise with no `eq` or `bodyPart` crashed the sc
 
 - Admission fills a missing or `null` `eq` with `custom`, and a missing or `null` `bodyPart` with an empty string. This is the one place a kept `null` is replaced.
 - The body part is left empty, not guessed, so no muscle is credited that the lifter never chose.
+
+## Amendment 2026-12-23: every Workout has an id, and an Entry's name is text
+
+Issue #686. Deleting a Workout stored without an id deleted every Workout without one, and a name that was not text crashed Stats.
+
+- A finished or Active Workout with a missing or `null` id gets a new one. Missing ids on sets and Target rows are still left alone.
+- A name that is not text is removed from an Entry and from its `muscleSnapshot`, `exercise` and `target`. `null` stays.
