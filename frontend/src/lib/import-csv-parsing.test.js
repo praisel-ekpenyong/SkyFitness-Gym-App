@@ -937,6 +937,44 @@ describe('cells that name a property every object has', () => {
   })
 })
 
+describe('reading a value whole or not at all', () => {
+  const read = (header, row) => parse([`Date,Exercise,${header}`, `2026-08-08,Bench Press,${row}`])
+  const setOf = (header, row) => first(read(header, row)).entries[0].sets[0]
+
+  it.each(['1 000', "1'000", '1.234.567', '1,000,5', '0.500,5', '8-10', '5x5', '~60', '60+5'])('leaves the weight %s blank, keeps the reps and counts it', text => {
+    const parsed = read('Weight,Reps', `"${text}",5`)
+    expect(first(parsed).entries[0].sets[0]).toMatchObject({ weight: 0, r: 5 })
+    expect(parsed).toMatchObject({ unreadable: 1 })
+  })
+
+  it('reads a unit that matches the column, or names one the file does not state', () => {
+    expect(setOf('Weight (kg),Reps', '60kg,5').weight).toBe(60)
+    expect(setOf('Weight (lbs),Reps', '135 lbs,5').weight).toBe(61.2)
+    expect(setOf('Weight,Reps', '135lb,5').weight).toBe(61.2)
+  })
+
+  it('leaves a weight blank when its unit disagrees with the column', () => {
+    const parsed = read('Weight (kg),Reps', '135lb,5')
+    expect(first(parsed).entries[0].sets[0]).toMatchObject({ weight: 0, r: 5 })
+    expect(parsed).toMatchObject({ unreadable: 1 })
+  })
+
+  it('counts an unreadable rep count and keeps the weight', () => {
+    const parsed = read('Weight,Reps', '80,8-10')
+    expect(first(parsed).entries[0].sets[0]).toMatchObject({ weight: 80, r: 0 })
+    expect(parsed).toMatchObject({ unreadable: 1 })
+  })
+
+  it.each(['-30', '-30 min', '-0:30', '-1:30', '-1h 5m'])('skips a row whose distance comes with the negative time %s', time => {
+    const parsed = read('Distance (km),Time', `5,${time}`)
+    expect(parsed).toMatchObject({ sets: 0, skipped: 1 })
+  })
+
+  it('reads seconds, minutes and hours written as such', () => {
+    expect(['45s', '2m', '1h 30m', '1.5h', '1:30'].map(time => setOf('Time', time).sec)).toEqual([45, 120, 5400, 5400, 90])
+  })
+})
+
 describe('reading a comma in an amount', () => {
   const setOf = (header, row) => first(parse([`Date,Exercise,${header}`, `2026-08-08,Bench Press,${row}`])).entries[0].sets[0]
   const weightAs = text => setOf('Weight,Reps', `"${text}",5`).weight
@@ -958,15 +996,15 @@ describe('reading a comma in an amount', () => {
   })
 
   it('reads a number with both separators by whichever comes last', () => {
-    expect(['1.000,5', '12.500,25', '1.000.000,5', '1.000', '0.500,5'].map(weightAs))
-      .toEqual([1000.5, 12500.25, 1000000.5, 1, 0.5])
+    expect(['1.000,5', '12.500,25', '1.000.000,5', '1.000'].map(weightAs))
+      .toEqual([1000.5, 12500.25, 1000000.5, 1])
     expect(setOf('Distance (km),Time', '"1.000,5",60:00').speed).toBe(1000.5)
     expect(setOf('Distance,Time', '"1,000.5",60:00').speed).toBe(1000.5)
   })
 
   it('reads any other comma as a decimal point', () => {
-    expect(['62,5', '62,25', '0,125', '00,500', '1,0000', '1,000,5'].map(weightAs))
-      .toEqual([62.5, 62.25, 0.125, 0.5, 1, 1])
+    expect(['62,5', '62,25', '0,125', '00,500', '1,0000'].map(weightAs))
+      .toEqual([62.5, 62.25, 0.125, 0.5, 1])
   })
 
   it('reads thousands in a small distance unit and three decimals in a large one', () => {

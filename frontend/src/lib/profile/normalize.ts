@@ -5,7 +5,7 @@ import { isDayOverride, isWeekEntry } from '../schedule.ts'
 import { uid } from '../format.ts'
 import { admit } from './admit.ts'
 import { isRecord, isFlag, cloneProfile } from './plain.ts'
-import { mapChanged, repairWorkouts, withUniqueIds } from './repair.ts'
+import { mapChanged, repairTarget, repairWorkouts, withUniqueIds } from './repair.ts'
 import type { Profile, Workout, ActiveWorkout, Entry, Routine, Target, CustomExercise, WeighIn } from '../types.ts'
 
 export function freshProfile(): Profile {
@@ -60,7 +60,7 @@ function cleanFields<T extends object>(row: T, rules: FieldRules<T>): T {
 function cleanRoutine(routine: Routine): Routine {
   const good = routine.ex.filter(isGoodRoutineEx)
   const rows = good.length === routine.ex.length ? routine.ex : good
-  const ex = withUniqueIds(mapChanged(rows, e => cleanFields(e, TARGET_FIELDS)), e => e.rowId, (e, rowId) => ({ ...e, rowId }))
+  const ex = withUniqueIds(mapChanged(rows, e => cleanFields(repairTarget(e), TARGET_FIELDS)), e => e.rowId, (e, rowId) => ({ ...e, rowId }))
   return cleanFields(ex === routine.ex ? routine : { ...routine, ex }, ROUTINE_FIELDS)
 }
 
