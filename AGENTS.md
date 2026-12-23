@@ -9,7 +9,7 @@ A single-user, no-login, backend-free gym and body-weight tracker: a static Reac
 
 | Rule | Enforced by |
 | --- | --- |
-| Every stored field has a load rule | `tsc`: `lib/profile/repair.ts`, `normalize.ts` |
+| New set, Target, Routine or custom exercise fields need a load rule | `tsc`: `lib/profile/repair.ts`, `normalize.ts` |
 | Read number text whole, not by its start | ESLint |
 | Tell the lifter a command was refused | ESLint |
 | Docs name files that exist | `check-doc-paths.mjs` |
