@@ -183,8 +183,12 @@ const bounceGuardEligible = (history, bottom) => {
   return load(before) === w && before.hit && history.slice(start).filter(entry => entry.hit).length < 2
 }
 
-/** @param {any} scenario @param {any} engine */
-const runScenario = (scenario, engine) => {
+/** @param {any} scenario @param {any} result @param {string} kind */
+const outcomeOf = ({ policy, target }, result, kind) =>
+  `${policy} ${target.weight ? 'loaded' : 'bodyweight'} ${result.hit ? 'Hit' : 'Miss'} ${kind}`
+
+/** @param {any} scenario @param {any} engine @param {Set<string>} [reached] */
+const runScenario = (scenario, engine, reached) => {
   const S = profileFor(scenario.target)
   const violations = []
   const history = []
@@ -203,6 +207,7 @@ const runScenario = (scenario, engine) => {
       ? bounceGuardEligible(history, scenario.target.repsMin ?? Math.max(1, scenario.target.reps - 2))
       : false
     const during = shown(engine.read(S.active, S).items[0].prescription)
+    reached?.add(outcomeOf(scenario, result, during.kind))
     const { workout } = engine.act(S, { type: 'finish' }).result
     const summary = shown(engine.read(workout, S).progressionItems()[0])
     engine.act(S, { type: 'begin', routineId: 'r1' })
@@ -291,9 +296,9 @@ const scenarioArbitrary = fc.oneof(
   bodyweightScenario('double'),
 )
 
-/** @param {any} engine */
-const progressionProperty = engine => fc.property(scenarioArbitrary, scenario => {
-  runScenario(scenario, engine)
+/** @param {any} engine @param {any} [arbitrary] @param {Set<string>} [reached] */
+const progressionProperty = (engine, arbitrary = scenarioArbitrary, reached) => fc.property(arbitrary, scenario => {
+  runScenario(scenario, engine, reached)
 })
 
 const realEngine = {
@@ -330,9 +335,30 @@ const planAsPrescribedEngine = {
   },
 }
 
+const EXPECTED_OUTCOMES = [
+  ...['linear', 'greyskull', 'double'].flatMap(policy => [
+    `${policy} loaded Hit up`,
+    `${policy} bodyweight Hit up`,
+    `${policy} bodyweight Hit hold`,
+    `${policy} bodyweight Miss hold`,
+  ]),
+  'linear loaded Miss hold',
+  'linear loaded Miss deload',
+  'greyskull loaded Miss deload',
+  'double loaded Hit hold',
+  'double loaded Miss hold',
+  'double loaded Miss deload',
+  'double loaded Miss down',
+  'time bodyweight Hit up',
+  'time bodyweight Miss hold',
+  'time bodyweight Miss deload',
+]
+
 describe('progression after a Hit', () => {
   it('never lowers the working value and keeps every Prescription view in agreement', async () => {
-    expect(await failureOf(progressionProperty(realEngine))).toBeNull()
+    const reached = new Set()
+    expect(await failureOf(progressionProperty(realEngine, scenarioArbitrary, reached))).toBeNull()
+    expect([...reached]).toEqual(expect.arrayContaining(EXPECTED_OUTCOMES))
   })
 
   it('catches a progression that lowers the next working value', async () => {
@@ -341,8 +367,11 @@ describe('progression after a Hit', () => {
     expect(report).toContain('Hit lowered or held')
   })
 
-  it('catches a #522-style reading that judges a finished session against its plan', async () => {
-    const report = await failureInCI(progressionProperty(planAsPrescribedEngine))
+  it.each([
+    ['add-time', timeScenario],
+    ['bodyweight', bodyweightScenario('linear')],
+  ])('catches a #522-style reading that judges a finished %s session against its plan', async (_, arbitrary) => {
+    const report = await failureInCI(progressionProperty(planAsPrescribedEngine, arbitrary))
     expect(report).toContain('Property failed after')
     expect(report).toContain('Hit reads as a fall-short hold')
   })
