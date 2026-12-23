@@ -77,6 +77,98 @@ describe('check-lint-baseline', () => {
     })
   })
 
+  describe('complexity, recorded per function', () => {
+    const COMPLEXITY = 'eslint/complexity'
+    const body = complexity => `(x) {\n${Array.from({ length: complexity - 1 }, (_, i) => `  if (x === ${i}) return ${i * 2}\n`).join('')}  return -1\n}`
+    const named = (name, complexity) => `export function ${name}${body(complexity)}\n`
+    const unnamed = complexity => `[1].map(function ${body(complexity)})\n`
+
+    function complex(source, sizes) {
+      project({ 'hit.js': { [RULE]: 2 }, ...(sizes && { 'big.js': { [COMPLEXITY]: sizes } }) })
+      const rc = JSON.parse(readFileSync(join(root, '.oxlintrc.json'), 'utf8'))
+      rc.rules[COMPLEXITY] = ['error', { max: 15, variant: 'modified' }]
+      writeFileSync(join(root, '.oxlintrc.json'), JSON.stringify(rc))
+      writeFileSync(join(root, 'big.js'), source)
+    }
+    const recorded = () => baseline()['big.js']?.[COMPLEXITY]
+
+    it('passes when every function is recorded at its size', () => {
+      complex(named('big', 20) + named('bigger', 30), { big: 20, bigger: 30 })
+      expect(check()).toEqual({ code: 0, out: '' })
+    })
+
+    it('fails a function that grows, with the number of hits unchanged, and --write does not raise it', () => {
+      complex(named('big', 21), { big: 20 })
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('big.js:1')
+      expect(r.out).toContain('`big` grew from 20 to 21')
+      expect(check('--write').code).toBe(1)
+      expect(recorded()).toEqual({ big: 20 })
+    })
+
+    it('fails a function that shrinks but stays over the limit, and --write lowers it', () => {
+      complex(named('big', 18), { big: 20 })
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('`big` is stale, the baseline records 20 but it is 18')
+      expect(check('--write').code).toBe(0)
+      expect(recorded()).toEqual({ big: 18 })
+    })
+
+    it('fails a function back within the limit, and --write drops it', () => {
+      complex(named('big', 15), { big: 20 })
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('`big` is stale')
+      expect(check('--write').code).toBe(0)
+      expect(baseline()).toEqual({ 'hit.js': { [RULE]: 2 } })
+    })
+
+    it('fails a new function that takes the place of a fixed one, with and without --write', () => {
+      complex(named('fixed', 5) + named('fresh', 16), { fixed: 20 })
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('`fresh` is 16')
+      expect(r.out).toContain('`fixed` is stale')
+      expect(check('--write').code).toBe(1)
+      expect(recorded()).toBeUndefined()
+    })
+
+    it('fails a function in a file with no entry, and --write does not add it', () => {
+      complex(named('big', 16))
+      expect(check().code).toBe(1)
+      expect(check('--write').code).toBe(1)
+      expect(recorded()).toBeUndefined()
+    })
+
+    it('does not read an old count as a size', () => {
+      complex(named('big', 16), 1)
+      expect(check().code).toBe(1)
+      expect(check('--write').code).toBe(1)
+      expect(recorded()).toBeUndefined()
+    })
+
+    it('keeps unnamed functions apart, largest first, wherever they sit in the file', () => {
+      const sizes = { '(unnamed)': 25, '(unnamed) 2': 18 }
+      complex(unnamed(18) + unnamed(25), sizes)
+      expect(check()).toEqual({ code: 0, out: '' })
+      writeFileSync(join(root, 'big.js'), `\n\n${unnamed(25)}${unnamed(18)}`)
+      expect(check()).toEqual({ code: 0, out: '' })
+      writeFileSync(join(root, 'big.js'), unnamed(25) + unnamed(19))
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('`(unnamed) 2` grew from 18 to 19')
+    })
+
+    it('keeps functions that share a name apart', () => {
+      complex(`export const a = { run${body(18)} }\nexport const b = { run${body(25)} }\n`, { run: 25, 'run 2': 18 })
+      expect(check()).toEqual({ code: 0, out: '' })
+      writeFileSync(join(root, 'lint-baseline.json'), JSON.stringify({ 'hit.js': { [RULE]: 2 }, 'big.js': { [COMPLEXITY]: { run: 25 } } }))
+      expect(check().out).toContain('`run 2` is 18')
+    })
+  })
+
   describe('disable comments', () => {
     const passing = { 'hit.js': { [RULE]: 2 } }
     const comment = kind => `// ${kind}-disable-next-line ${RULE}\n`
