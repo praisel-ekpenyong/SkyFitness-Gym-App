@@ -109,13 +109,13 @@ function mapHeader(header: string[]): Record<string, number> {
 type Cell = (field: string) => string
 const cellsOf = (row: string[], map: Record<string, number>): Cell => field => (map[field] === undefined ? '' : String(row[map[field]] ?? '').trim())
 
-function weightOf(cell: Cell): { w: number, unit: Unit | '' } {
+function weightOf(cell: Cell, read: (v: string) => number = amount): { w: number, unit: Unit | '' } {
   const inKg = cell('weightKg')
-  if (inKg) return { w: num(inKg), unit: 'kg' }
+  if (inKg) return { w: read(inKg), unit: 'kg' }
   const inLb = cell('weightLb')
-  if (inLb) return { w: num(inLb), unit: 'lb' }
+  if (inLb) return { w: read(inLb), unit: 'lb' }
   const named = cell('weightUnit').toLowerCase()
-  return { w: num(cell('weight')), unit: named.startsWith('lb') ? 'lb' : named.startsWith('kg') ? 'kg' : '' }
+  return { w: read(cell('weight')), unit: named.startsWith('lb') ? 'lb' : named.startsWith('kg') ? 'kg' : '' }
 }
 
 export function detectSource(header: string[]): string | null {
@@ -238,6 +238,8 @@ const CATEGORY_BP = new Map(Object.entries({
 }))
 
 const num = (v: unknown): number => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
+const THOUSANDS = /^[+-]?\d*[1-9]\d*(,\d{3})+(?![\d,])/
+const amount = (v: string): number => num(v.replace(THOUSANDS, digits => digits.replaceAll(',', '')))
 const effortNum = (raw: string, kind: 'rir' | 'rpe'): number | null => {
   const n = readEffort(raw, kind)
   return n === null ? null : Math.round(n * 100) / 100
@@ -277,13 +279,17 @@ function toSeconds(v: unknown): number {
   }
   const m = s.match(/(\d+)\s*h/i), mm = s.match(/(\d+)\s*m/i)
   if (m || mm) return (m ? +m[1] * 3600 : 0) + (mm ? +mm[1] * 60 : 0)
-  return num(s) * 60
+  return amount(s) * 60
 }
 function toMinutes(v: unknown): number {
   return Math.round(toSeconds(v) / 60 * 10) / 10
 }
 const KM = new Map(Object.entries({ m: 0.001, km: 1, cm: 0.00001, in: 0.0000254, ft: 0.0003048, yd: 0.0009144, mi: 1.609344 }))
-const toKm = (v: unknown, unit: string): number => num(v) * (KM.get(String(unit || 'km').toLowerCase().trim()) ?? 1)
+const SMALL_UNITS = new Set(['m', 'cm', 'in', 'ft', 'yd'])
+const toKm = (v: string, unit: string): number => {
+  const from = String(unit || 'km').toLowerCase().trim()
+  return (SMALL_UNITS.has(from) ? amount(v) : num(v)) * (KM.get(from) ?? 1)
+}
 
 function remember<T>(cache: Map<string, T>, key: string, find: () => T): T {
   const known = cache.get(key)
@@ -328,10 +334,10 @@ function whenOf(cell: Cell, dateCol: string): When | null {
 
 function measuresOf(cell: Cell) {
   const { w, unit } = weightOf(cell)
-  const secs = num(cell('seconds'))
+  const secs = amount(cell('seconds'))
   return {
     w, unit,
-    reps: Math.round(num(cell('reps'))),
+    reps: Math.round(amount(cell('reps'))),
     mins: secs > 0 ? Math.round(secs / 60 * 10) / 10 : toMinutes(cell('time')),
     durationSec: secs > 0 ? secs : toSeconds(cell('time')),
     km: cell('distanceKm') ? num(cell('distanceKm')) : toKm(cell('distance'), cell('distanceUnit')),
@@ -624,7 +630,7 @@ function parseBodyweight(text: string, { unit = 'kg' }: { unit?: Unit } = {}): P
   let skipped = 0
   for (let i = 1; i < rows.length; i++) {
     const when = parseWhen(String(rows[i][dCol] ?? ''))
-    const { w, unit: rowUnit } = weightOf(cellsOf(rows[i], map))
+    const { w, unit: rowUnit } = weightOf(cellsOf(rows[i], map), num)
     if (!when || !(w > 0)) { skipped++; continue }
     const t = when.t != null
       ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
