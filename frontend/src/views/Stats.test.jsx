@@ -127,6 +127,8 @@ describe('Stats exercise progress', () => {
 
     await click(radio('Est. 1RM'))
     expect(screen.getByText('Estimated 1RM per workout')).toBeTruthy()
+    expect(screen.getByText('Best estimate')).toBeTruthy()
+    expect(screen.queryByText('Best')).toBeNull()
     expect(screen.getByText(/Best estimate from .* kg × 8 on .* — an estimate, not a tested max\./)).toBeTruthy()
     await click(radio('Top set'))
     expect(screen.getByText('Best set weight per workout')).toBeTruthy()
@@ -579,7 +581,7 @@ describe('Stats exercise picker and modes', () => {
     await click(exerciseCard().getByRole('button', { name: /^Exercise/ }))
     const sheet = within(openDialog('Exercise progress'))
     await click(sheet.getByRole('button', { name: /^Run/ }))
-    expect(exerciseCard().getByText('Top speed per workout')).toBeTruthy()
+    expect(exerciseCard().getByText('Top speed')).toBeTruthy()
     expect(exerciseCard().queryByText('Best set weight per workout')).toBeNull()
     expect(exerciseCard().getByText('20 min @ 9 km/h')).toBeTruthy()
   })
@@ -587,8 +589,9 @@ describe('Stats exercise picker and modes', () => {
   it('reads a timed exercise as its longest hold, in seconds, with no metric choice', async () => {
     await mount({ customEx: [HOLD], workouts: [workout('h', 3, [entry('hold', [{ done: true, sec: 60 }])])] })
 
-    expect(exerciseCard().getByText('Longest hold per workout')).toBeTruthy()
-    expect(exerciseCard().getByText('Best').nextElementSibling.textContent).toBe('60 s')
+    expect(exerciseCard().getByText('Longest hold').nextElementSibling.textContent).toBe('60 s')
+    expect(exerciseCard().getByText('per workout')).toBeTruthy()
+    expect(exerciseCard().queryByText('Best')).toBeNull()
     expect(exerciseCard().queryByRole('radiogroup', { name: 'Exercise metric' })).toBeNull()
     expect(exerciseCard().queryByText(/^Strength/)).toBeNull()
   })
@@ -596,10 +599,39 @@ describe('Stats exercise picker and modes', () => {
   it('shows a speed unit for cardio and hides the headline for a zero best', async () => {
     await mount({ customEx: [RUN], workouts: [workout('r', 5, [entry('run', [{ done: true, min: 20, speed: 9 }])])] })
 
-    expect(exerciseCard().getByText('Best').nextElementSibling.textContent).toBe('9 km/h')
+    expect(exerciseCard().getByText('Top speed').nextElementSibling.textContent).toBe('9 km/h')
+    expect(exerciseCard().getByText('per workout')).toBeTruthy()
+    expect(exerciseCard().queryByText('Best')).toBeNull()
     cleanup()
     await mount({ workouts: [workout('z', 3, [entry(BENCH, [set({ weight: 0 })])])] })
     expect(exerciseCard().queryByText('Best')).toBeNull()
+  })
+
+  it('calls no hold Best when the exercise was lifted for reps before', async () => {
+    await mount({ customEx: [HOLD], workouts: [
+      workout('r', 5, [entry('hold', [set({ weight: 90 })])]),
+      workout('h', 3, [entry('hold', [{ done: true, sec: 60 }])]),
+    ] })
+
+    expect(exerciseCard().getByText('Longest hold').nextElementSibling.textContent).toBe('60 s')
+    expect(exerciseCard().queryByText('Best')).toBeNull()
+  })
+
+  it('calls no weighted hold\'s seconds Best', async () => {
+    await mount({ customEx: [HOLD], workouts: [workout('h', 3, [entry('hold', [{ done: true, sec: 60, weight: 10, unit: 'kg' }])])] })
+
+    expect(exerciseCard().getByText('Longest hold').nextElementSibling.textContent).toBe('60 s')
+    expect(exerciseCard().queryByText('Best')).toBeNull()
+  })
+
+  it('headlines the Training log\'s Best over a reps chart, even from a heavier hold', async () => {
+    await mount({ customEx: [HOLD], workouts: [
+      workout('h', 5, [entry('hold', [{ done: true, sec: 30, weight: 100, unit: 'kg' }])]),
+      workout('r', 3, [entry('hold', [set({ weight: 90 })])]),
+    ] })
+
+    expect(exerciseCard().getByText('Best').nextElementSibling.textContent).toBe('100 kg')
+    expect(exerciseCard().getByText('Best set weight per workout')).toBeTruthy()
   })
 
   it('dates each logged session', async () => {
