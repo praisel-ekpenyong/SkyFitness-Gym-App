@@ -87,7 +87,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--d
   const marked = points.some(p => p.m != null)
 
   const onMove = e => {
-    const c = e.touches ? e.touches[0] : e
+    const c = 'touches' in e ? e.touches[0] : e
     if (!c || c.clientX === undefined || !wrapRef.current) return
     const r = wrapRef.current.getBoundingClientRect()
     setHover(nearestPoint(hoverPts, c.clientX - r.left))

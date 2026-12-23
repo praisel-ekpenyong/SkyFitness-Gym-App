@@ -15,6 +15,8 @@ const subscribeSheets = handler => useUI.subscribe((state, prev) => {
 
 const FOCUSABLE_SELECTOR = 'button:not([disabled]):not([hidden]), [href]:not([hidden]), input:not([disabled]):not([type="hidden"]):not([hidden]), select:not([disabled]):not([hidden]), textarea:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])'
 
+const canFocus = el => !!el && 'focus' in el && typeof el.focus === 'function'
+
 export function createModalsHost() {
   return {
     sheets: {
@@ -66,8 +68,9 @@ function Sheet({ sheet, covered }) {
       }
     }
     return () => {
-      if (previousFocus.current && typeof previousFocus.current.focus === 'function') {
-        try { previousFocus.current.focus() } catch (_) {}
+      const previous = previousFocus.current
+      if (canFocus(previous)) {
+        try { previous.focus() } catch (_) {}
       }
     }
   }, [])
@@ -95,7 +98,8 @@ function Sheet({ sheet, covered }) {
 
   const onTouchStart = e => {
     const el = ref.current
-    if (e.target.closest && e.target.closest('input[type=range], [data-nodrag]')) {
+    if (!el) return
+    if (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]')) {
       drag.current = { startY: null, delta: 0 }
       return
     }
@@ -103,7 +107,7 @@ function Sheet({ sheet, covered }) {
   }
   const onTouchMove = e => {
     const el = ref.current, d = drag.current
-    if (d.startY === null) return
+    if (!el || d.startY === null) return
     d.delta = e.touches[0].clientY - d.startY
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
@@ -113,7 +117,7 @@ function Sheet({ sheet, covered }) {
   }
   const onTouchEnd = () => {
     const el = ref.current, d = drag.current
-    if (d.startY === null) return
+    if (!el || d.startY === null) return
     el.style.transition = 'transform .2s'
     if (d.delta > 90 && !sheet.locked) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
     else el.style.transform = ''
@@ -121,16 +125,17 @@ function Sheet({ sheet, covered }) {
   }
   const onMouseDown = e => {
     if (e.button !== 0) return
-    if (e.target.closest && e.target.closest('input[type=range], [data-nodrag]')) {
+    if (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]')) {
       drag.current = { startY: null, delta: 0 }
       return
     }
     const el = ref.current
+    if (!el) return
     drag.current = { startY: el.scrollTop <= 0 ? e.clientY : null, delta: 0 }
   }
   const onMouseMove = e => {
     const el = ref.current, d = drag.current
-    if (d.startY === null) return
+    if (!el || d.startY === null) return
     d.delta = e.clientY - d.startY
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
@@ -207,7 +212,7 @@ export default function Modals({ host } = {}) {
     }
     for (const parent of parents) for (const sibling of parent.children) shut(sibling)
     const watch = typeof MutationObserver === 'function' && new MutationObserver(records => {
-      for (const r of records) for (const n of r.addedNodes) if (n.nodeType === 1 && n.parentElement === r.target) shut(n)
+      for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && n.parentElement === r.target) shut(n)
     })
     if (watch) for (const parent of parents) watch.observe(parent, { childList: true })
     return () => {
