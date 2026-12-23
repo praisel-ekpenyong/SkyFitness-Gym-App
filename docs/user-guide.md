@@ -163,6 +163,8 @@ changes are coloured by whether they move towards it.
 - **Export backup** saves your whole profile to one file. Settings reminds you if you have not
   exported in the last 14 days.
 - **Import backup** replaces everything with the file's contents.
+- **If Sky can't read your log** when it opens, it says so and changes nothing. Reload to try again,
+  or start with an empty log and import a backup.
 - **Import from another app** reads FitNotes, Strong and Hevy CSV files, or body weight from
   Apple Health's `export.xml`, with a progress bar while a large file is read. Export from the other
   app in English. When the file does not say whether its weights are in kg or lb, or which way round

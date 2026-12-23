@@ -26,7 +26,9 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
     localStorage.clear()
     if (local) localStorage.setItem(LOCAL_KEY, JSON.stringify(local))
     use(sinks)
-    return load({ running: () => ({}), overlay: x => x })
+    const loading = load({ running: () => ({}), overlay: x => x })
+    await vi.runAllTimersAsync()
+    return loading
   }
 
   it('reads localStorage and every sink, and adopts the newest timestamp', async () => {
@@ -76,12 +78,28 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
     expect(out.state).toEqual({ _ts: 100, workouts: ['native'] })
   })
 
-  it('treats a throwing read as no copy and carries on with the copies that did read', async () => {
+  it('carries on with the copies that did read when one cannot be read, and says so', async () => {
     const out = await boot(null, [
       sinkOf('broken', 1, async () => { throw new Error('unreadable') }),
       sinkOf('idb', 0, async () => ({ _ts: 50, workouts: ['idb'] })),
     ])
     expect(out.state).toEqual({ _ts: 50, workouts: ['idb'] })
+    expect(out.unreadable).toBe(true)
+  })
+
+  it('tries a failed read again, and adopts the copy once it can be read', async () => {
+    const failures = [new Error('first'), new Error('second')]
+    const out = await boot(null, [sinkOf('idb', 0, async () => {
+      const failure = failures.shift()
+      if (failure) throw failure
+      return { _ts: 50, workouts: ['idb'] }
+    })])
+    expect(out).toMatchObject({ state: { _ts: 50, workouts: ['idb'] }, unreadable: false, missing: [] })
+  })
+
+  it('does not call an empty sink unreadable', async () => {
+    const out = await boot(null, [sinkOf('idb', 0, async () => null)])
+    expect(out.unreadable).toBe(false)
   })
 
   it('reports every sink that held no copy, and none that did', async () => {
@@ -687,7 +705,7 @@ describe('the IndexedDB mirror', () => {
   beforeEach(() => { vi.useRealTimers() })
   afterEach(() => { vi.unstubAllGlobals() })
 
-  function fakeIndexedDB({ openFailures = 0, failRead = false, failWrite = false, failCommit = false, failTransaction = false } = {}) {
+  function fakeIndexedDB({ openFailures = 0, failRead = false, failWrite = false, failCommit = false, failTransaction = false, noStore = false } = {}) {
     const records = new Map()
     const stores = new Set()
     let failuresLeft = openFailures
@@ -722,7 +740,7 @@ describe('the IndexedDB mirror', () => {
         setTimeout(() => {
           if (failuresLeft > 0) { failuresLeft--; req.error = new Error('open failed'); req.onerror(); return }
           req.result = db
-          if (stores.size === 0) req.onupgradeneeded()
+          if (stores.size === 0 && !noStore) req.onupgradeneeded()
           req.onsuccess()
         })
         return req
@@ -767,20 +785,28 @@ describe('the IndexedDB mirror', () => {
     expect((await mod.createStorage().load(noRunning)).state).toEqual({ _ts: 3, name: 'kept' })
   })
 
-  it('treats a failed read as no copy', async () => {
+  it('reports a failed read as unreadable, not as an empty mirror', async () => {
     fakeIndexedDB({ failRead: true })
     const mod = await freshModule()
     const out = await mod.createStorage().load(noRunning)
     expect(out.state).toBeNull()
-    expect(out.missing).toHaveLength(1)
+    expect(out.unreadable).toBe(true)
   })
 
-  it('treats a transaction the browser refuses as no copy', async () => {
+  it('reports a transaction the browser refuses as unreadable', async () => {
     fakeIndexedDB({ failTransaction: true })
     const mod = await freshModule()
     const out = await mod.createStorage().load(noRunning)
     expect(out.state).toBeNull()
+    expect(out.unreadable).toBe(true)
+  })
+
+  it('counts a database that never got its store as holding no copy', async () => {
+    fakeIndexedDB({ noStore: true })
+    const mod = await freshModule()
+    const out = await mod.createStorage().load(noRunning)
     expect(out.missing).toHaveLength(1)
+    expect(out.unreadable).toBe(false)
   })
 
   it('keeps localStorage and throws nothing when the mirror write fails', async () => {

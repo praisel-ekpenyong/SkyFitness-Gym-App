@@ -7,6 +7,7 @@ import { catalogueOfProfile } from './lib/catalogue.ts'
 import { t } from './lib/i18n.ts'
 import { setNav } from './platform/nav.ts'
 import { useWakeLock } from './platform/wakelock.ts'
+import { confirmSheet } from './sheets/confirm.tsx'
 import { startFlow } from './sheets/session.tsx'
 import Icon from './components/Icon.tsx'
 import { Button } from './components/ui.tsx'
@@ -44,6 +45,30 @@ const warmExerciseArt = () => import('./platform/media-warm.ts')
   })
   .catch(() => {})
 
+const confirmStartEmpty = () => confirmSheet({
+  title: t('Start with an empty log?'),
+  message: t('Sky will save over the data it can’t read. If you have a backup file, you can import it in Settings next.'),
+  confirmText: t('Start empty'),
+  danger: true,
+  onConfirm: () => useStore.getState().startEmpty(),
+})
+
+function UnreadableLog() {
+  return <>
+    <div id="app"><div className="narrow">
+      <div role="alert" className="empty error-empty">
+        <div className="ico"><Icon name="alert" /></div>
+        <div className="error-t d">{t('Sky can’t read your log')}</div>
+        {t('Your data may still be on this device, so Sky has not changed it. Reload to try again.')}
+      </div>
+      <Button variant="primary" icon="reset" onClick={() => location.reload()}>{t('Reload Sky')}</Button>
+      <div className="gap8" />
+      <Button variant="ghost" onClick={confirmStartEmpty}>{t('Start with an empty log')}</Button>
+    </div></div>
+    <Modals />
+  </>
+}
+
 function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
@@ -51,6 +76,7 @@ function Shell() {
   const ready = useStore(s => s.ready)
   const atRisk = useStore(s => s.storageHealth === 'at-risk')
   const newerProfile = useStore(s => s.newerProfile)
+  const unreadableLog = useStore(s => s.unreadableLog)
   useEffect(() => { setNav(navigate) }, [navigate])
   useEffect(() => { applyPrefs(S.theme, S.accent) }, [S.theme, S.accent])
   useEffect(() => { document.documentElement.lang = 'en' }, [])
@@ -85,6 +111,8 @@ function Shell() {
       <Button variant="primary" icon="reset" onClick={() => location.reload()}>{t('Reload Sky')}</Button>
     </div></div>
   )
+
+  if (unreadableLog) return <UnreadableLog />
 
   return (
     <>

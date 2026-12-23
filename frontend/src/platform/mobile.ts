@@ -8,12 +8,22 @@ export const MOBILE = ENV_MOBILE
 
 const FILE = 'sky-state.json'
 
+const NO_FILE = 'OS-PLUG-FILE-0008'
+
+const isNoFile = (e: unknown): boolean => {
+  const { code, message } = (e ?? {}) as { code?: unknown, message?: unknown }
+  return code === NO_FILE || /does not exist/i.test(String(message))
+}
+
 async function nativeRead(): Promise<unknown> {
+  const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     const r = await Filesystem.readFile({ path: FILE, directory: Directory.Data, encoding: Encoding.UTF8 })
     return JSON.parse(r.data as string)
-  } catch (e) { return null }
+  } catch (e) {
+    if (isNoFile(e)) return null
+    throw e
+  }
 }
 
 async function nativeSave(state: Profile): Promise<void> {

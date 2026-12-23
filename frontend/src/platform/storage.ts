@@ -15,13 +15,15 @@ interface Copy { snapshot: unknown, ts: number, rank: number }
 
 interface LoadArgs<T> { running: () => unknown, overlay: (stored: unknown) => T }
 
+interface Loaded<T> { state: T | null, missing: Sink[], unreadable: boolean }
+
 interface CopyState { durable: boolean, failing: boolean, started: number, settled: number }
 
 export type StorageHealth = 'ok' | 'degraded' | 'at-risk'
 
 interface AppStorage {
   save: (snapshot: Profile) => boolean
-  load: <T>(args: LoadArgs<T>) => Promise<{ state: T | null, missing: Sink[] }>
+  load: <T>(args: LoadArgs<T>) => Promise<Loaded<T>>
   flush: () => void
   registerSink: (sink: Sink) => void
   onHealthChange: (handler: (health: StorageHealth) => void) => void
@@ -31,12 +33,21 @@ type StorageFailure = { name?: string, code?: number, message?: unknown } | null
 
 const LOCAL_KEY = 'gym_state_v1'
 
-export function loadLocal(): unknown {
-  try {
-    const raw = localStorage.getItem(LOCAL_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch (e) { return null }
+interface Reading { snapshot: unknown, unreadable: boolean }
+
+const NO_COPY: Reading = { snapshot: null, unreadable: false }
+
+function localText(): string | null {
+  try { return localStorage.getItem(LOCAL_KEY) } catch (e) { return null }
 }
+
+function readLocal(): Reading {
+  const raw = localText()
+  if (!raw) return NO_COPY
+  try { return { snapshot: JSON.parse(raw), unreadable: false } } catch (e) { return { snapshot: null, unreadable: true } }
+}
+
+export const loadLocal = (): unknown => readLocal().snapshot
 
 const DB = 'sky-state'
 const STORE = 'state'
@@ -58,15 +69,19 @@ function openDB() {
 }
 
 async function idbLoad(): Promise<unknown> {
+  const db = await openDB()
+  if (!db) return null
   try {
-    const db = await openDB()
-    if (!db) return null
-    return await new Promise((resolve) => {
+    return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE).objectStore(STORE).get(KEY)
       tx.onsuccess = () => resolve(tx.result || null)
-      tx.onerror = () => resolve(null)
+      tx.onerror = () => reject(tx.error)
     })
-  } catch (e) { return null }
+  } catch (e) {
+    dbp = null
+    if (e instanceof Error && e.name === 'NotFoundError') return null
+    throw e
+  }
 }
 
 async function idbSave(snapshot: Profile): Promise<void> {
@@ -122,8 +137,14 @@ function healthOf(copies: CopyState[]): StorageHealth {
   return decisive.every(c => c.failing) ? 'at-risk' : 'degraded'
 }
 
-async function readSink(sink: Sink): Promise<unknown> {
-  try { return await sink.read() } catch (e) { return null }
+const READ_AGAIN_MS = [150, 450]
+
+async function readSink(sink: Sink, waits = READ_AGAIN_MS): Promise<Reading> {
+  try { return { snapshot: await sink.read(), unreadable: false } } catch (e) {
+    if (!waits.length) return { snapshot: null, unreadable: true }
+    await new Promise(resolve => setTimeout(resolve, waits[0]))
+    return readSink(sink, waits.slice(1))
+  }
 }
 
 export function createStorage({ sinks: initialSinks = [idbSink], localWrite = defaultLocalWrite }: {
@@ -196,14 +217,15 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       return true
     },
 
-    async load<T>({ running, overlay }: LoadArgs<T>): Promise<{ state: T | null, missing: Sink[] }> {
-      const stored = await Promise.all(sinks.map(readSink))
+    async load<T>({ running, overlay }: LoadArgs<T>): Promise<Loaded<T>> {
+      const stored = await Promise.all(sinks.map(sink => readSink(sink)))
 
       const copies: Copy[] = []
-      const local = copyOf(loadLocal(), DEFAULT_RANK)
+      const localReading = readLocal()
+      const local = copyOf(localReading.snapshot, DEFAULT_RANK)
       if (local) copies.push(local)
       const missing: Sink[] = []
-      stored.forEach((snapshot, i) => {
+      stored.forEach(({ snapshot }, i) => {
         const sink = sinks[i]
         if (snapshot == null) { missing.push(sink); return }
         copies.push(copyOf(snapshot, sink.rank ?? DEFAULT_RANK))
@@ -216,7 +238,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       }
 
       const state = winner && winner !== runningCopy ? overlay(winner.snapshot) : null
-      return { state, missing }
+      return { state, missing, unreadable: [localReading, ...stored].some(copy => copy.unreadable) }
     },
   }
 }

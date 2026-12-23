@@ -24,7 +24,8 @@ beforeEach(() => localStorage.clear())
 afterEach(() => vi.useRealTimers())
 
 describe('storage', () => {
-  it('load adopts the newest copy by _ts then rank, keeps running on a tie, lists sinks with no copy', () => forAll(3000, async () => {
+  it('load adopts the newest copy by _ts then rank, keeps running on a tie, lists sinks with no copy, and says when one could not be read', () => forAll(3000, async () => {
+    vi.useFakeTimers()
     localStorage.clear()
     const copy = tag => ({ tag, ...(rnd() < 0.85 ? { _ts: pick([0, 1, 2, 3, '4', 'junk']) } : {}) })
     const ts = c => Number(c._ts) || 0
@@ -34,12 +35,15 @@ describe('storage', () => {
     const specs = many(int(4), i => ({ id: `s${i}`, rank: int(3), kind: pick(['ok', 'ok', 'ok', 'null', 'throws']), copy: copy(`s${i}`) }))
     const sinks = specs.map(s => ({ id: s.id, rank: s.rank, write: () => {}, read: async () => { if (s.kind === 'throws') throw new Error('x'); return s.kind === 'ok' ? s.copy : null } }))
     const running = copy('running')
-    const out = await createStorage({ sinks }).load({ running: () => running, overlay: x => x })
+    const loading = createStorage({ sinks }).load({ running: () => running, overlay: x => x })
+    await vi.runAllTimersAsync()
+    const out = await loading
     const candidates = [...(local ? [{ c: local, rank: 0 }] : []), ...specs.filter(s => s.kind === 'ok').map(s => ({ c: s.copy, rank: s.rank }))]
     const better = candidates.filter(k => ts(k.c) > ts(running) || (ts(k.c) === ts(running) && k.rank > 0))
     const best = better.toSorted((a, b) => ts(b.c) - ts(a.c) || b.rank - a.rank)[0]
     expect(out.state).toEqual(best ? best.c : null)
     expect(out.missing.map(s => s.id)).toEqual(specs.filter(s => s.kind !== 'ok').map(s => s.id))
+    expect(out.unreadable).toBe(raw === '{broken' || specs.some(s => s.kind === 'throws'))
   }))
 
   it('any run of saves and flushes leaves the last snapshot in localStorage and in every sink, denied or not', () => forAll(1500, async () => {

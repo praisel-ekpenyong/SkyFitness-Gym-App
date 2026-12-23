@@ -27,3 +27,7 @@ A failed mirror write now surfaces through the blocked-storage notice. This repl
 ## Amendment 2026-12-23 (one state per copy).
 
 Each copy's failure is now tracked on its own, and the banner shows only when the data is at risk. The rules are in the 2026-12-23 amendment to [ADR 0043](./0043-storage-ranking-seeding-and-persistence.md).
+
+## Amendment 2026-12-23 (a failed read is not an empty copy).
+
+A sink whose read throws no longer counts as "no copy". Boot tries again, and never saves over it unless another copy holds a Profile. The rules are in the last 2026-12-23 amendment to [ADR 0043](./0043-storage-ranking-seeding-and-persistence.md).
