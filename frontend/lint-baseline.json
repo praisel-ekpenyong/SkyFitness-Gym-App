@@ -322,11 +322,7 @@
     "jsx-a11y/prefer-tag-over-role": 1
   },
   "src/views/Stats.jsx": {
-    "eslint/complexity": {
-      "Stats": 57,
-      "MuscleBalance": 26
-    },
-    "jsx-a11y/prefer-tag-over-role": 4,
+    "jsx-a11y/prefer-tag-over-role": 2,
     "react/no-array-index-key": 2,
     "typescript/no-misused-promises": 2
   },
