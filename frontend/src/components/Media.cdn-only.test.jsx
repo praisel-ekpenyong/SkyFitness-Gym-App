@@ -10,7 +10,7 @@ await vi.hoisted(async () => {
   process.env.VITE_GIF_BASE = CDN_GIF_BASE
 })
 
-import Media, { Thumb } from './Media.jsx'
+import Media, { Thumb } from './Media.tsx'
 import { CDN_IMG_BASE, CDN_GIF_BASE } from '../lib/media-cdn.ts'
 
 const cdnImgSrc = ex => CDN_IMG_BASE + ex.img

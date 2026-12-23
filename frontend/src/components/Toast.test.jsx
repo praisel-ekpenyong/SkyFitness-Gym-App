@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import Toast from './Toast.jsx'
+import Toast from './Toast.tsx'
 import { useUI } from '../store/useUI.ts'
 
 let container

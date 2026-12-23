@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import OfflineBadge from './OfflineBadge.jsx'
+import OfflineBadge from './OfflineBadge.tsx'
 
 let container
 let root

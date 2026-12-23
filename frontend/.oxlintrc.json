@@ -154,7 +154,7 @@
           { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
           { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
           { "name": "Notification", "message": "Notification belongs to platform/rest-notifications.ts." },
-          { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
+          { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." },
           { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
         ]
       }
@@ -237,7 +237,7 @@
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
           { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
-              { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
+              { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." },
               { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
@@ -263,7 +263,7 @@
               { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
               { "name": "localStorage", "message": "localStorage belongs to platform/storage.ts." },
               { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
-              { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
+              { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." },
               { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
@@ -290,7 +290,7 @@
               { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
               { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
           { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
-              { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
+              { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." },
               { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
@@ -317,7 +317,7 @@
               { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
               { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
           { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
-              { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." }
+              { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." }
             ]
           }
         ],
@@ -344,7 +344,7 @@
               { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
               { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
           { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
-              { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
+              { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." },
               { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
@@ -379,7 +379,7 @@
               { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
               { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
           { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
-              { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
+              { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." },
               { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
@@ -404,7 +404,7 @@
       }
     },
     {
-      "files": ["src/components/ErrorBoundary.jsx", "src/components/Modals.jsx"],
+      "files": ["src/components/ErrorBoundary.tsx", "src/components/Modals.tsx"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",
@@ -440,7 +440,7 @@
               { "name": "indexedDB", "message": "indexedDB belongs to platform/storage.ts." },
               { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
           { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
-              { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
+              { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." },
               { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }
@@ -490,7 +490,7 @@
               { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
           { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
               { "name": "Notification", "message": "Notification belongs to platform/rest-notifications.ts." },
-              { "name": "console", "message": "console belongs to components/ErrorBoundary.jsx and components/Modals.jsx." },
+              { "name": "console", "message": "console belongs to components/ErrorBoundary.tsx and components/Modals.tsx." },
               { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
             ]
           }

@@ -3,14 +3,17 @@ import { fmtVol } from '../lib/format.ts'
 import { DAYS_MONDAY_FIRST_SHORT, MONTHS } from '../lib/dates.ts'
 import { dailyActivity, heatGrid, heatLevel, heatThresholds } from '../lib/heatmap.ts'
 import { t } from '../lib/i18n.ts'
+import type { Profile } from '../lib/types.ts'
 
-export default function Heatmap({ S, onDay }) {
-  const wrapRef = useRef(null)
+interface HeatmapProps { S: Profile, onDay: (iso: string) => void }
+
+export default function Heatmap({ S, onDay }: HeatmapProps) {
+  const wrapRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = wrapRef.current
     if (!el) return
     const clip = () => {
-      for (const s of el.querySelectorAll('.hm-months span')) {
+      for (const s of el.querySelectorAll<HTMLElement>('.hm-months span')) {
         s.style.visibility = s.textContent && s.offsetLeft < el.scrollLeft ? 'hidden' : ''
       }
     }

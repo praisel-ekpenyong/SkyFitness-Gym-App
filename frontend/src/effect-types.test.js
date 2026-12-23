@@ -151,7 +151,7 @@ const TIMER_CONTROLS = new Set(['startRest', 'stopRest', 'startWork', 'stopWork'
 const TIMER_ALLOW = {
   'store/useUI.ts': TIMER_CONTROLS,
   'store/effects.ts': TIMER_CONTROLS,
-  'components/RestTimer.jsx': new Set(['stopRest', 'stopWork', 'finishWorkEarly', 'addRest']),
+  'components/RestTimer.tsx': new Set(['stopRest', 'stopWork', 'finishWorkEarly', 'addRest']),
   'views/Workout.jsx': new Set(['startRest']),
 }
 

@@ -96,7 +96,7 @@ Formatting logic must never be duplicated across components:
 - **Units and plate grids**: Format via `frontend/src/lib/units.ts` and
   `frontend/src/lib/plates.ts`.
 - **Toasts**: Dispatched exclusively through `useUI().toast()` and rendered by
-  `components/Toast.jsx`.
+  `components/Toast.tsx`.
 
 Exception: the owner files themselves.
 **Runs:** ESLint `no-restricted-syntax` on `BinaryExpression[operator='%'][right.value=60]`,

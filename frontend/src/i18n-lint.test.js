@@ -30,14 +30,14 @@ const ALLOW = [
   { file: 'views/Stats.jsx', text: "' · ' + fmtVol(ex.current", reason: 'separator, number and unit, no words' },
   { file: 'views/Workout.jsx', text: "' · ' + t('rescheduled')", reason: 'separator before a whole t() string' },
   { file: 'sheets/exercise-detail.jsx', text: "` · ${t('last {0}", reason: 'separator before a whole t() string' },
-  { file: 'components/LineChart.jsx', text: "' · ' + hover.note", reason: 'separator before the point note' },
+  { file: 'components/LineChart.tsx', text: "' · ' + hover.note", reason: 'separator before the point note' },
   { file: 'sheets/plan-tools.jsx', text: "' · ' + exCount(bundle.exerciseCount)", reason: 'separator before a whole t() string' },
   { file: 'sheets/plan-tools.jsx', text: "' · ' + t(bundle.scheduledDays", reason: 'separator before a whole t() string' },
   { file: 'sheets/history.jsx', text: '${fmtDur(month.durationMs)}', reason: 'separator join of whole t() strings, durations and volumes' },
 ]
 
 const EXEMPT = [
-  { file: 'components/ErrorBoundary.jsx', text: 'Tap again to discard', reason: 'inline two-step local confirm in components/ErrorBoundary.jsx (first tap relabels, second discards); the sheet host may be part of the crashed tree' },
+  { file: 'components/ErrorBoundary.tsx', text: 'Tap again to discard', reason: 'inline two-step local confirm in components/ErrorBoundary.tsx (first tap relabels, second discards); the sheet host may be part of the crashed tree' },
   { file: 'sheets/edit-workout.jsx', text: 'onClick={run(onRemove)}', reason: 'onRemove is passed from views/Workout.jsx, where the superset chooser hands the picked Entry to confirmRemoveExercise, which opens the danger confirmSheet in that same file' },
 ]
 

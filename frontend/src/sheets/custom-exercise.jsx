@@ -8,7 +8,7 @@ import { t } from '../lib/i18n.ts'
 import { Button } from '../components/ui.tsx'
 import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.ts'
 import { confirmSheet } from './confirm.jsx'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 /** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
 

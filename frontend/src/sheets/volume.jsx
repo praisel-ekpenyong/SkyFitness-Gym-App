@@ -9,7 +9,7 @@ import {
   lowPinned, trainingStyleName,
 } from '../lib/volume-ranges.ts'
 import { confirmSheet } from './confirm.jsx'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 /**
  * @param {string} slug

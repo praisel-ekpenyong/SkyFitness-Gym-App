@@ -10,7 +10,7 @@ import { nav } from '../platform/nav.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField } from '../components/ui.tsx'
 import { confirmSheet } from './confirm.jsx'
-import { reportRefusal } from '../components/refusal.js'
+import { reportRefusal } from '../components/refusal.ts'
 
 const W_LO = 1
 const W_STEP = 0.1

@@ -28,7 +28,7 @@ describe('environment selectors', { timeout: 60000 }, () => {
 
   it.each([
     ['src/store/useStore.ts', 'MODE', 'DEV'],
-    ['src/components/Modals.jsx', 'DEV', 'MODE'],
+    ['src/components/Modals.tsx', 'DEV', 'MODE'],
   ])('let %s read import.meta.env.%s and nothing else', async (path, flag, other) => {
     expect(await lint(`export const a = import.meta.env.${flag}\n`, path)).toEqual([])
     for (const read of [other, 'VITE_X']) {

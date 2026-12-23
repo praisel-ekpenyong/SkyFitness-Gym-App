@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import RestTimer from './RestTimer.jsx'
+import RestTimer from './RestTimer.tsx'
 import { useUI } from '../store/useUI.ts'
 
 let container
