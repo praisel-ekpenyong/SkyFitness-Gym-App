@@ -463,6 +463,7 @@ describe('a history file whose dates can be read two ways', () => {
     await preview('Date,Exercise,Weight,Reps\n06/15/2026,Bench Press,80,5\n15/07/2026,Bench Press,80,5')
     expect(within(container).getByText('The file mixes both orders. Rows that do not fit your answer will be left out.')).toBeTruthy()
     expect(within(container).getByRole('heading', { name: 'Day first or month first?' })).toBeTruthy()
+    expect(useUI.getState().sheets.at(-1).label).toBe('Day first or month first?')
     await press('Month first')
     await renderSheet(useUI.getState().sheets.at(-1))
     expect(within(container).getByText(/^1 row will be left out/)).toBeTruthy()

@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Heatmap from './Heatmap.tsx'
 import Home from '../views/Home.tsx'
-import { Calendar } from '../sheets/history.tsx'
+import { Calendar, RecapSheet } from '../sheets/history.tsx'
 import Plan from '../views/Plan.tsx'
 import Workout from '../views/Workout.tsx'
 import { DEF } from '../lib/profile/index.ts'
@@ -85,4 +85,13 @@ describe.each([['midnight passes on screen', waitAMinute], ['Sky is shown again 
     act(pass)
     expect(marked()).toBe('2')
   })
+})
+
+it('an open recap stops calling a month "So far" once it is over', () => {
+  vi.setSystemTime(new Date(2026, 5, 30, 23, 59, 30))
+  render(<RecapSheet close={() => {}} />)
+  expect(screen.getByText('So far')).toBeTruthy()
+  act(waitAMinute)
+  expect(screen.getByRole('heading', { name: 'June 2026' })).toBeTruthy()
+  expect(screen.queryByText('So far')).toBeNull()
 })

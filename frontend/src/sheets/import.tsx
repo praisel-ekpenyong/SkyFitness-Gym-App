@@ -141,10 +141,13 @@ export function ImportSummary({ parsed, close }: ImportSummaryProps) {
 
 interface DateOrderSheetProps { question: DateOrderQuestion, answer: (order: DateOrder) => void, close: () => void }
 
-function DateOrderSheet({ question: { mixed, example }, answer, close }: DateOrderSheetProps) {
+const dateOrderTitle = ({ example }: DateOrderQuestion): string => (example ? t('Which date is right?') : t('Day first or month first?'))
+
+function DateOrderSheet({ question, answer, close }: DateOrderSheetProps) {
+  const { mixed, example } = question
   return (
     <>
-      <h3>{example ? t('Which date is right?') : t('Day first or month first?')}</h3>
+      <h3>{dateOrderTitle(question)}</h3>
       <div className="sheet-sub">
         {example
           ? t('This file writes dates like {0}, which can be read two ways.', example.text)
@@ -198,7 +201,7 @@ function openReading(parsed: ImportReading, onDone?: () => void) {
   if (parsed.kind === 'dateOrder') {
     openSheet(close => (
       <DateOrderSheet question={parsed} close={close} answer={order => { close(); openReading(parsed.readAs(order), onDone) }} />
-    ), { label: t('Which date is right?') })
+    ), { label: dateOrderTitle(parsed) })
     return
   }
   if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
