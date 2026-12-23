@@ -164,6 +164,7 @@ export type ActiveWorkout = {
   date: string
   start: number
   routineId: string | null
+  routineProg?: ProgressionPolicy | null
   name: string
   bw: number | null
   unit?: Unit
