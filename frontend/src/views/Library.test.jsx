@@ -446,4 +446,14 @@ describe('Library tile subtitles and empty state', () => {
     expect(tileNamed(container, 'Fallbackbp lift').textContent).toContain('Mystery part · Custom')
     expect(tileNamed(container, 'Primarypick lift').textContent).toContain('Quads · Custom')
   })
+
+  it('lists a saved custom exercise that names no equipment', async () => {
+    seedProfile(s => { s.customEx = [{ id: 'c-no-eq', name: 'Plain Press', bodyPart: 'chest', tg: 'chest', custom: true }] })
+    await render()
+
+    search(container, 'Plain Press')
+    const text = tileNamed(container, 'Plain Press').textContent
+    expect(text).toContain('Chest')
+    expect(text).not.toContain('·')
+  })
 })
