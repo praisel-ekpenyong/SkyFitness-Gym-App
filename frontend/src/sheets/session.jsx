@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { latestWeighIn } from '../lib/bodyweight.ts'
-import { activeWorkoutView, pinHolds, pinOf } from '../lib/active-workout.ts'
+import { activeWorkoutView, pinHolds, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
 import { toTitleCase } from '../lib/routine-sync.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
@@ -257,7 +257,8 @@ function doFinishWorkout() {
   if (!ok) return
   const finishResult = /** @type {ReturnType<typeof import('../lib/active-finish.ts').completeActiveWorkout>} */ (result)
   if (!finishResult) return
-  const { workout: w, prs, e1prs, routineSync } = finishResult
+  const { workout, prs, e1prs, routineSync, routineProg } = finishResult
+  const w = { ...workout, routineProg }
   useUI.getState().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })
 }
 
@@ -292,7 +293,7 @@ export function replaceActiveExerciseFlow(idx, send, startPin) {
       commit: (newEx, cfg) => {
         if (!send({ type: 'replaceExercise', entry: idx, exId: newEx.id, target: cfg, pin })?.ok) toastWorkoutChanged()
       },
-      routine: s?.routines?.find(r => r.id === s?.active?.routineId),
+      routine: s?.active ? routineAtStart(s.active, s.routines) : null,
       actionLabel: t('Replace'),
     })
   }
