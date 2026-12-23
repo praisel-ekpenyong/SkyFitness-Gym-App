@@ -5,20 +5,22 @@ Part of the coding standards: the opening of [`CODING_STANDARDS.md`](../CODING_S
 
 Sky uses two dedicated stores:
 1. **Persistent state (`frontend/src/store/useStore.js`)**: Single source of
-   truth for persistent profile `S`. Every mutation must go through `update(mut)`
-   (or `act(command)` for active workouts, `actRoutine(command)` for routine
-   edits), which runs an Immer draft (`produce`), stamps `_ts`, and persists the
-   result ([ADR 0026](./adr/0026-update-copies-only-what-changed.md)).
+   truth for persistent profile `S`. Every change is a command: `act(command)`
+   for the Active workout, `actRoutine(command)` for Routines and
+   `actProfile(command)` for everything else. The store runs it on an Immer draft
+   (`produce`), and unless the command is refused stamps `_ts` and persists the
+   result ([ADR 0026](./adr/0026-update-copies-only-what-changed.md),
+   [ADR 0057](./adr/0057-screens-change-the-profile-through-commands.md)).
    Only `lib/` and `store/` assign `.active` or `.routines`; a view or sheet
-   calls a named store entry point instead. **Runs:** ESLint
+   sends a command instead. **Runs:** ESLint
    `no-restricted-syntax` fails such an assignment anywhere in `src/` outside
    `lib/`, `store/` and tests, including computed access; fixture in
    `frontend/scripts/eslint-store-selectors.test.mjs`. **Why:**
    `frontend/src/components/ErrorBoundary.jsx:20` discards a crashed workout
    through `act`, not a direct write.
-   Substantive change lives in a `lib/` function; a view or sheet may set only
-   a single setting inline (e.g. `s.restSec = v`). **Judgement call, no tooth:**
-   where the change is written (listed below).
+   Tests set up a Profile with `seedProfile` from `frontend/src/test/`.
+   **Runs:** ESLint `no-restricted-syntax` fails app code that imports from
+   `src/test/`; same fixture file.
 2. **Ephemeral UI state (`frontend/src/store/useUI.js`)**: Ephemeral sheets stack,
    toast queue, and countdown timers. `useUI` never imports `useStore`.
 
@@ -91,7 +93,7 @@ finding is a judgement call, no tooth.
 2. **Set no state in an effect.** Covered by `react-hooks/set-state-in-effect`
    above, not by a count.
 3. **Subscribe to a slice, never the whole store.** `useStore(s => s.S.unit)`, and
-   `useStore(s => s.update)` for an action. Exception: none. A selector returns no
+   `useStore(s => s.actProfile)` for an action. Exception: none. A selector returns no
    fresh `[]` or `{}` (zustand 5 compares by reference, so a new array each call
    loops the render): hoist `const EMPTY = []` or use `useShallow`.
 

@@ -5,6 +5,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { setNav } from '../platform/nav.ts'
@@ -23,7 +24,7 @@ const open = async opener => {
   await act(async () => { opener() })
 }
 
-const seed = entries => useStore.getState().update(s => {
+const seed = entries => seedProfile(s => {
   s.unit = 'kg'
   s.bodyweight = entries
 })
@@ -149,7 +150,7 @@ describe('weigh-in sheet', () => {
 
 describe('goal weight sheet', () => {
   it('refuses to save a cleared field and stays open', async () => {
-    useStore.getState().update(s => { s.unit = 'kg'; s.targetW = 75 })
+    seedProfile(s => { s.unit = 'kg'; s.targetW = 75 })
     await open(goalSheet)
 
     fireEvent.change(field('Goal weight (kg)'), { target: { value: '' } })
@@ -161,7 +162,7 @@ describe('goal weight sheet', () => {
   })
 
   it('starts from the saved goal and toasts how far it is from the latest weigh-in', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.unit = 'kg'
       s.targetW = 75
       s.bodyweight = [{ date: '2026-01-01', weight: 80, t: 1 }]

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import Library from './Library.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { fireEvent, within } from '@testing-library/react'
@@ -115,7 +116,7 @@ describe('Library view smoke tests', () => {
   })
 
   it('dynamically shows Favorites chip when favorites exist and filters list', async () => {
-    useStore.getState().update(s => { s.favorites = ['0001', '0002'] })
+    seedProfile(s => { s.favorites = ['0001', '0002'] })
     await render()
 
     expect(chipNamesIn(container)[0]).toBe('Favorites (2)')
@@ -126,12 +127,12 @@ describe('Library view smoke tests', () => {
     search(container, 'sit-up')
     expect(tilesIn(container)).toHaveLength(1)
 
-    await act(async () => { useStore.getState().update(s => { s.favorites = [] }) })
+    await act(async () => { for (const id of ['0001', '0002']) useStore.getState().actProfile({ type: 'toggleFavorite', id }) })
     expect(chipNamesIn(container).some(name => name.startsWith('Favorites'))).toBe(false)
   })
 
   it('gracefully falls back to All when the last favorite is unstarred while on the Favorites filter', async () => {
-    useStore.getState().update(s => { s.favorites = ['0001'] })
+    seedProfile(s => { s.favorites = ['0001'] })
     await render()
 
     fireEvent.click(chipIn(container, 'Favorites (1)'))
@@ -190,7 +191,7 @@ describe('Library pagination', () => {
   })
 
   it('shows no Show more when the results exactly fill the page', async () => {
-    useStore.getState().update(s => { s.favorites = EXDB.slice(0, 40).map(e => e.id) })
+    seedProfile(s => { s.favorites = EXDB.slice(0, 40).map(e => e.id) })
     await render()
 
     fireEvent.click(chipIn(container, 'Favorites (40)'))
@@ -250,7 +251,7 @@ describe('Library filter chips', () => {
   })
 
   it('the Favorites chip clears the equipment choice and returns to the first page', async () => {
-    useStore.getState().update(s => { s.favorites = EXDB.slice(0, 45).map(e => e.id) })
+    seedProfile(s => { s.favorites = EXDB.slice(0, 45).map(e => e.id) })
     await render()
     expect(chipIn(container, 'Favorites (45)').getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(chipIn(container, 'Body weight'))
@@ -400,14 +401,14 @@ describe('Library exercise tiles and sheets', () => {
 
 describe('Library tile subtitles and empty state', () => {
   it('puts a favourited exercise first in the unfiltered list', async () => {
-    useStore.getState().update(s => { s.favorites = ['0025'] })
+    seedProfile(s => { s.favorites = ['0025'] })
     await render()
 
     expect(tilesIn(container)[0].getAttribute('aria-label')).toBe('barbell bench press')
   })
 
   it('shows the logged best weight on a tile and no zero best on unlogged tiles', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.workouts = [{ id: 'w1', date: '2026-02-15', entries: [{ id: '0025', sets: [{ done: true, weight: 100, r: 1 }] }] }]
     })
     await render()
@@ -432,7 +433,7 @@ describe('Library tile subtitles and empty state', () => {
   })
 
   it('falls back to the raw target and body part when an exercise has no known primary muscle', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [
         { id: 'c-tgfb', name: 'Fallbacktg lift', tg: 'mysterymuscle', bodyPart: '', eq: 'custom', custom: true },
         { id: 'c-bpfb', name: 'Fallbackbp lift', tg: '', bodyPart: 'mystery part', eq: 'custom', custom: true },

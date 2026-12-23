@@ -4,6 +4,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { replaceActiveExerciseFlow } from '../sheets/session.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 import { openSheets, pickExercise, sheetField, tapInSheet, topSheet, typeInSheet } from '../test/sheet-host.jsx'
@@ -150,7 +151,7 @@ describe('Workout unperformed entry replacement', () => {
       }
     ])
     act(() => {
-      useStore.getState().update(s => {
+      seedProfile(s => {
         s.routines = [{ id: routineId, name: 'Leg Day', prog: 'double', ex: [{ id: '1001', sets: 3 }] }]
         s.workouts = [
           {
@@ -183,7 +184,7 @@ describe('Workout unperformed entry replacement', () => {
       { id: '1003', target: { sets: 3, reps: 10, weight: 60 }, sets: [{ weight: 60, r: 10, done: false }] },
     ])
     act(() => {
-      useStore.getState().update(s => {
+      seedProfile(s => {
         s.routines = [{
           id: routineId,
           name: 'Upper',

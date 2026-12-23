@@ -5,6 +5,7 @@ import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TabBar from './TabBar.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 
 const route = vi.hoisted(() => ({ pathname: '/home' }))
@@ -36,7 +37,7 @@ const render = async (onStart = vi.fn()) => { await act(async () => { root.rende
 const tap = async name => { await act(async () => { tab(name).dispatchEvent(new MouseEvent('click', { bubbles: true })) }) }
 const scheduleToday = ex => {
   const routine = { id: 'r-today', name: 'Push', ex }
-  useStore.getState().update(s => {
+  seedProfile(s => {
     s.routines = [routine]
     s.week = { [new Date().getDay()]: routine.id }
     s.dayPlan = {}
@@ -54,7 +55,7 @@ describe('tab bar Start', () => {
   })
 
   it('turns to Resume, marked as running, while a workout is on', async () => {
-    useStore.getState().update(s => { s.active = { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
+    seedProfile(s => { s.active = { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
     await render()
     expect(within(tabs()).queryByRole('button', { name: 'Start' })).toBeNull()
     expect(tab('Resume').classList.contains('rec'), 'the running dot has no accessible name').toBe(true)
@@ -110,7 +111,7 @@ describe('tab bar Start', () => {
     expect(navigate).toHaveBeenCalledWith('/workout')
 
     navigate.mockClear()
-    useStore.getState().update(s => { s.week = {}; s.routines = [] })
+    seedProfile(s => { s.week = {}; s.routines = [] })
     onStart = await render()
     await tap('Start')
     expect(onStart).not.toHaveBeenCalled()
@@ -119,7 +120,7 @@ describe('tab bar Start', () => {
 
   it('resumes through the workout screen from Resume while a workout runs', async () => {
     scheduleToday([{ id: '0025', sets: 1, reps: 5 }])
-    useStore.getState().update(s => { s.active = { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
+    seedProfile(s => { s.active = { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
     const onStart = await render()
     await tap('Resume')
     expect(onStart).not.toHaveBeenCalled()

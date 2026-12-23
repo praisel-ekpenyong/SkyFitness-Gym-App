@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, createStore, appStorage } from './useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, freshProfile, normalizeState, prepareBackup, toStoredProfile } from '../lib/profile/index.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
@@ -156,7 +157,7 @@ describe('stale Day override falls back without badge', () => {
   it('a Day override pointing at a deleted Routine shows the week schedule with no Rescheduled badge', async () => {
     const today = todayISO()
     const wd = new Date(today + 'T12:00:00').getDay()
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [{ id: 'r-week', name: 'Push', icon: 'pushup', ex: [{ id: 'ex-push' }] }]
       s.week = { [wd]: 'r-week' }
       s.dayPlan = { [today]: 'r-deleted' }
@@ -179,7 +180,7 @@ describe('stale Day override falls back without badge', () => {
 describe('Reset replaces the Profile through the Restore path', () => {
   it('clears planted data, never aliases DEF into the atom, and keeps DEF pristine', async () => {
     const { resetProfile } = await import('./restore.js')
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.workouts = [{ id: 'w-x', date: todayISO() }]
       s.favorites = ['ex-push']
     })
@@ -190,7 +191,7 @@ describe('Reset replaces the Profile through the Restore path', () => {
     expect(S.favorites).toEqual([])
     expect(S).not.toBe(DEF)
     const defBefore = JSON.stringify(DEF)
-    useStore.getState().update(s => { s.unit = 'lb' })
+    useStore.getState().actProfile({ type: 'switchUnit', unit: 'lb' })
     expect(JSON.stringify(DEF)).toBe(defBefore)
   })
 })

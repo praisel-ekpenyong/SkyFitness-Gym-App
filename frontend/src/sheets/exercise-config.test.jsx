@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { ExConfig, exConfigSheet } from './exercise-config.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { buttonNamed, leafTexts, pick } from '../test/sheet-host.jsx'
@@ -461,7 +462,7 @@ describe('ExConfig Rest duration', () => {
   }
 
   it('reads Default, naming the Profile\'s Rest duration, when the exercise has none of its own', async () => {
-    useStore.getState().update(s => { s.restSec = 120 })
+    seedProfile(s => { s.restSec = 120 })
     await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60 })
     expect(within(restRow()).getByText('Default (120s)')).toBeTruthy()
   })
@@ -525,7 +526,7 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
 
   let mounts = 0
   async function openEntry(ex, stored) {
-    useStore.getState().update(s => { s.routines = [{ ...s.routines.find(r => r.id === 'r-rt'), id: 'r-rt', name: 'Push', icon: '💪', ex: [{ id: ex.id, ...stored }] }] })
+    seedProfile(s => { s.routines = [{ ...s.routines.find(r => r.id === 'r-rt'), id: 'r-rt', name: 'Push', icon: '💪', ex: [{ id: ex.id, ...stored }] }] })
     const onSave = cfg => useStore.getState().actRoutine({ type: 'replaceExercise', routineId: 'r-rt', index: 0, exId: ex.id, target: cfg })
     await act(async () => { root.render(<ExConfig key={mounts++} ex={ex} existing={entry()} routine={routine()} onSave={onSave} close={vi.fn()} />) })
   }
@@ -595,7 +596,7 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
       expect(stepperValue('Step (kg)')).toBe('2.5')
       await save()
       expect(entry()).not.toHaveProperty('inc')
-      useStore.getState().update(s => { s.unit = 'lb' })
+      seedProfile(s => { s.unit = 'lb' })
       await openEntry(bench, entry())
       expect(stepperValue('Step (lb)')).toBe('5')
     })
@@ -606,7 +607,7 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
       await stepDown('Step (kg)')
       await save()
       expect(entry().inc).toBe(2.5)
-      useStore.getState().update(s => { s.unit = 'lb' })
+      seedProfile(s => { s.unit = 'lb' })
       await openEntry(bench, entry())
       expect(stepperValue('Step (lb)')).toBe('2.5')
     })
@@ -614,7 +615,7 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
 
   describe('Progression step: moves by the unit\'s smallest plate step', () => {
     it.each([['kg', 1.25], ['lb', 2.5]])('steps by the %s plate step, %s', async (unit, step) => {
-      useStore.getState().update(s => { s.unit = unit })
+      seedProfile(s => { s.unit = unit })
       await openEntry(bench, { sets: 3, reps: 8, weight: 60, inc: 10 })
       await stepUp(`Step (${unit})`)
       expect(stepperValue(`Step (${unit})`)).toBe(String(10 + step))
@@ -625,7 +626,7 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
     })
 
     it('leaves a stored lb step that is off the plate grid as it is', async () => {
-      useStore.getState().update(s => { s.unit = 'lb' })
+      seedProfile(s => { s.unit = 'lb' })
       await openEntry(bench, { sets: 3, reps: 8, weight: 135, inc: 6.25 })
       expect(stepperValue('Step (lb)')).toBe('6.25')
       await save()
@@ -658,25 +659,25 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
 
   describe('Rest: follows the Setting until a duration is picked', () => {
     it('stores a picked duration that equals the Setting, so a later Setting change does not move it', async () => {
-      useStore.getState().update(s => { s.restSec = 90 })
+      seedProfile(s => { s.restSec = 90 })
       await openEntry(bench, { sets: 3, reps: 8, weight: 60 })
       await pick(container, 'Rest duration', '90s')
       await save()
       expect(entry().rest).toBe(90)
 
-      useStore.getState().update(s => { s.restSec = 120 })
+      useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 120 })
       await openEntry(bench, entry())
       expect(leafTexts(buttonNamed(container, 'Rest duration'))).toContain('90s')
     })
 
     it('stores nothing for Default, so the entry follows a later Setting change', async () => {
-      useStore.getState().update(s => { s.restSec = 90 })
+      seedProfile(s => { s.restSec = 90 })
       await openEntry(bench, { sets: 3, reps: 8, weight: 60, rest: 120 })
       await pick(container, 'Rest duration', 'Default (90s)')
       await save()
       expect(entry()).not.toHaveProperty('rest')
 
-      useStore.getState().update(s => { s.restSec = 120 })
+      useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 120 })
       await openEntry(bench, entry())
       expect(leafTexts(buttonNamed(container, 'Rest duration'))).toContain('Default (120s)')
     })

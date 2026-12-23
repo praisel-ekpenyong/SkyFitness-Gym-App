@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.jsx'
 import { useStore } from './store/useStore.js'
+import { seedProfile } from './test/seed-profile.js'
 import { nav } from './platform/nav.ts'
 import { useWakeLock } from './platform/wakelock.ts'
 
@@ -70,22 +71,22 @@ describe('boot lands straight in an empty Sky log', () => {
     await boot()
     expect(document.documentElement.dataset.theme).toBe('dark')
 
-    await act(async () => { useStore.getState().update(s => { s.theme = 'light' }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'light' }) })
     expect(document.documentElement.dataset.theme).toBe('light')
 
-    await act(async () => { useStore.getState().update(s => { s.theme = 'dark' }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'dark' }) })
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
   it('paints a known accent and falls back to lime for an unknown one', async () => {
     await boot()
-    await act(async () => { useStore.getState().update(s => { s.accent = 'sky' }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'accent', value: 'sky' }) })
     expect(document.documentElement.dataset.accent).toBe('sky')
 
-    await act(async () => { useStore.getState().update(s => { s.accent = 'bogus' }) })
+    await act(async () => { seedProfile(s => { s.accent = 'bogus' }) })
     expect(document.documentElement.dataset.accent).toBe('lime')
 
-    await act(async () => { useStore.getState().update(s => { s.accent = 'lime' }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'accent', value: 'lime' }) })
     expect(document.documentElement.dataset.accent).toBe('lime')
   })
 
@@ -95,13 +96,13 @@ describe('boot lands straight in an empty Sky log', () => {
     document.head.appendChild(metaTheme)
 
     await boot()
-    await act(async () => { useStore.getState().update(s => { s.theme = 'dark' }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'dark' }) })
     expect(metaTheme.content).toBe('#0a0a09')
 
-    await act(async () => { useStore.getState().update(s => { s.theme = 'light' }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'light' }) })
     expect(metaTheme.content).toBe('#f3f3f0')
 
-    await act(async () => { useStore.getState().update(s => { s.theme = 'dark' }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'dark' }) })
     expect(metaTheme.content).toBe('#0a0a09')
   })
 
@@ -132,7 +133,7 @@ describe('boot lands straight in an empty Sky log', () => {
 
   it('marks the body while a workout is active, and focused on the workout screen', async () => {
     await boot()
-    await act(async () => { useStore.getState().update(s => { s.active = { id: 'a1', name: 'Push', date: '2026-08-11', start: Date.now(), cur: 0, entries: [] } }) })
+    await act(async () => { useStore.getState().act({ type: 'begin', routineId: null, bw: null }) })
     expect(bodyClass(), 'the running workout is shown only by this body class').toContain('active-session')
     expect(bodyClass(), 'away from the workout screen there is no focused-session class').not.toContain('focus-session')
 
@@ -140,7 +141,7 @@ describe('boot lands straight in an empty Sky log', () => {
     await act(async () => { await new Promise(r => setTimeout(r, 50)) })
     expect(bodyClass(), 'on the workout screen the focused-session class hides the chrome').toContain('focus-session')
 
-    await act(async () => { useStore.getState().update(s => { s.active = null }) })
+    await act(async () => { useStore.getState().act({ type: 'discard' }) })
     expect(bodyClass(), 'ending the workout removes the active-session class').not.toContain('active-session')
     expect(bodyClass(), 'ending the workout removes the focused-session class').not.toContain('focus-session')
   })
@@ -165,22 +166,22 @@ describe('boot lands straight in an empty Sky log', () => {
     await boot()
     const lastAsk = () => useWakeLock.mock.calls.at(-1)?.[0]
 
-    await act(async () => { useStore.getState().update(s => { s.keepAwake = true }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'keepAwake', value: true }) })
     expect(lastAsk(), 'no workout, no wake lock').toBe(false)
 
-    await act(async () => { useStore.getState().update(s => { s.active = { id: 'a1', name: 'Push', date: '2026-08-11', start: Date.now(), cur: 0, entries: [] } }) })
+    await act(async () => { useStore.getState().act({ type: 'begin', routineId: null, bw: null }) })
     expect(lastAsk(), 'a running workout asks to keep the screen awake').toBe(true)
 
-    await act(async () => { useStore.getState().update(s => { s.keepAwake = false }) })
+    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'keepAwake', value: false }) })
     expect(lastAsk(), 'keeping awake switched off overrides the running workout').toBe(false)
 
-    await act(async () => { useStore.getState().update(s => { s.active = null }) })
+    await act(async () => { useStore.getState().act({ type: 'discard' }) })
     expect(lastAsk(), 'no workout again, no wake lock').toBe(false)
   })
 
   it('clears the session body classes when the app unmounts mid-workout', async () => {
     await boot()
-    await act(async () => { useStore.getState().update(s => { s.active = { id: 'a1', name: 'Push', date: '2026-08-11', start: Date.now(), cur: 0, entries: [] } }) })
+    await act(async () => { useStore.getState().act({ type: 'begin', routineId: null, bw: null }) })
     fireEvent.click(screen().getByRole('button', { name: 'Resume' }))
     await act(async () => { await new Promise(r => setTimeout(r, 50)) })
     expect(bodyClass(), 'on the workout screen the focused-session class hides the chrome').toContain('focus-session')

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { catalogueOf } from '../lib/catalogue.ts'
@@ -33,7 +34,7 @@ import { sourceFiles } from '../test/source-files.js'
 const ex = () => catalogueOf([]).get('0025')
 const workout = { id: 'w1', date: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, entries: [] }
 
-const activeWorkout = () => useStore.getState().update(s => {
+const activeWorkout = () => seedProfile(s => {
   s.active = { id: 'a1', date: '2026-02-15', start: 1000, name: 'Push', cur: 0, entries: [{ id: '0025', target: { reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: true }] }] }
 })
 const sheetOf = Component => () => useUI.getState().openSheet(close => <Component close={close} />)
