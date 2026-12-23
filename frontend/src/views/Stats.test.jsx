@@ -862,6 +862,16 @@ describe('Stats choices that outlast a view or window switch', () => {
     expect(muscleCard().getByRole('button', { name: 'Show top 5' })).toBeTruthy()
   })
 
+  it('keeps the same map shapes from Fatigue to Strength, so their colours fade across', async () => {
+    await mount({ workouts: benchHistory() })
+
+    await click(muscleCard().getByRole('radio', { name: 'Fatigue' }))
+    const chest = muscle('Chest')
+    await click(muscleCard().getByRole('radio', { name: 'Strength' }))
+
+    expect(muscle('Chest')).toBe(chest)
+  })
+
   it('shows Top set for an exercise without an estimate and returns to Est. 1RM on one with it', async () => {
     await mount({ customEx: [RUN], workouts: [
       workout('b', 3, [entry(BENCH, [set()])]),
