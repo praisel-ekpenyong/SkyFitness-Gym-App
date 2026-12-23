@@ -72,7 +72,7 @@ describe('importing a plan file with bad items', () => {
       expect(target, key).not.toHaveProperty(key)
     }
     expect(target).toMatchObject({ sets: 3, weight: 0, reps: 8 })
-    expect(S.customEx).toEqual([{ id: S.customEx[0].id, name: 'Odd', sm: ['abs'], eq: 'custom', custom: true }])
+    expect(S.customEx).toEqual([{ id: S.customEx[0].id, name: 'Odd', bodyPart: '', sm: ['abs'], eq: 'custom', custom: true }])
     expect(bundle.dropped).toBe(0)
   })
 
