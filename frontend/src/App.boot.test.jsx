@@ -40,7 +40,7 @@ afterEach(async () => {
   document.body.setAttribute('class', '')
   metaTheme?.remove()
   metaTheme = null
-  useStore.setState({ ready: true, newerProfile: false, storageBlocked: false })
+  useStore.setState({ ready: true, newerProfile: false, storageHealth: 'ok' })
   vi.restoreAllMocks()
 })
 

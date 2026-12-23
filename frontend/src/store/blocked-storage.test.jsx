@@ -28,18 +28,18 @@ function blockWrites(name) {
 }
 
 describe('blocked storage stays usable in memory', () => {
-  it('a write failure that is no storage denial surfaces, with the blocked flag set and the change kept', () => {
+  it('a write failure that is no storage denial surfaces, with the change kept', () => {
     denial = new Error('disk boom')
     expect(() => store.getState().update(s => { s.displayName = 'Pb' })).toThrow('disk boom')
     expect(store.getState().S.displayName).toBe('Pb')
-    expect(store.getState().storageBlocked).toBe(true)
+    expect(store.getState().storageHealth).toBe('degraded')
   })
 
-  it('a SecurityError denial keeps update() working in memory with a visible blocked flag', () => {
+  it('a SecurityError denial keeps update() working in memory with its health visible', () => {
     blockWrites('SecurityError')
     expect(() => store.getState().update(s => { s.displayName = 'Pb' })).not.toThrow()
     expect(store.getState().S.displayName).toBe('Pb')
-    expect(store.getState().storageBlocked).toBe(true)
+    expect(store.getState().storageHealth).toBe('degraded')
   })
 
   it('a quota denial keeps log actions working in memory across successive updates', () => {
@@ -48,66 +48,66 @@ describe('blocked storage stays usable in memory', () => {
     expect(() => store.getState().update(s => { s.routines = [{ id: 'r1' }] })).not.toThrow()
     expect(store.getState().S.displayName).toBe('A')
     expect(store.getState().S.routines).toHaveLength(1)
-    expect(store.getState().storageBlocked).toBe(true)
+    expect(store.getState().storageHealth).toBe('degraded')
   })
 
   it('a real log action (begin/discard Active workout) works in memory while blocked', () => {
     blockWrites('SecurityError')
     expect(store.getState().act({ type: 'begin', routineId: null, bw: null }).ok).toBe(true)
     expect(store.getState().S.active?.id).toBeTruthy()
-    expect(store.getState().storageBlocked).toBe(true)
+    expect(store.getState().storageHealth).toBe('degraded')
     expect(store.getState().act({ type: 'discard' }).ok).toBe(true)
     expect(store.getState().S.active).toBeNull()
-    expect(store.getState().storageBlocked).toBe(true)
+    expect(store.getState().storageHealth).toBe('degraded')
   })
 
-  it('a rejecting mirror sink raises the blocked flag while the local save still lands', async () => {
-    const sinkStorage = createStorage({
-      sinks: [{ id: 'idb', rank: 0, read: async () => null, write: async () => { throw new Error('idb gone') } }],
-      localWrite: (key, value) => localStorage.setItem(key, value),
-    })
-    const sinkStore = createStore(sinkStorage)
-    sinkStore.setState({ S: freshProfile() })
-    sinkStore.getState().update(s => { s.displayName = 'Kept locally' })
-    sinkStorage.flush()
-    await new Promise(r => setTimeout(r, 10))
-    expect(sinkStore.getState().storageBlocked).toBe(true)
+  const mirrored = write => {
+    const storage = createStorage({ sinks: [{ id: 'idb', rank: 0, read: async () => null, write }] })
+    const own = createStore(storage)
+    own.setState({ S: freshProfile() })
+    const save = async name => {
+      own.getState().update(s => { s.displayName = name })
+      storage.flush()
+      await new Promise(r => setTimeout(r, 0))
+    }
+    return { own, save }
+  }
+
+  it('a mirror that rejects every write stays failing across saves while the local save lands', async () => {
+    const { own, save } = mirrored(async () => { throw new Error('idb gone') })
+    const seen = []
+    own.subscribe(s => seen.push(s.storageHealth))
+    await save('One')
+    await save('Two')
+    await save('Kept locally')
+    expect(seen.slice(seen.indexOf('degraded')).every(h => h === 'degraded')).toBe(true)
+    expect(own.getState().storageHealth).toBe('degraded')
     expect(localStorage.getItem('gym_state_v1')).toContain('Kept locally')
   })
 
-  it('a throwing mirror sink raises the blocked flag without breaking the update', () => {
-    const sinkStorage = createStorage({
-      sinks: [{ id: 'idb', rank: 0, read: async () => null, write: () => { throw new Error('idb gone') } }],
-      localWrite: (key, value) => localStorage.setItem(key, value),
-    })
-    const sinkStore = createStore(sinkStorage)
-    sinkStore.setState({ S: freshProfile() })
-    expect(() => sinkStore.getState().update(s => { s.displayName = 'Sync kept' })).not.toThrow()
-    sinkStorage.flush()
-    expect(sinkStore.getState().storageBlocked).toBe(true)
-    expect(sinkStore.getState().S.displayName).toBe('Sync kept')
+  it('a throwing mirror does not break the update', async () => {
+    const { own, save } = mirrored(() => { throw new Error('idb gone') })
+    await save('Sync kept')
+    expect(own.getState().storageHealth).toBe('degraded')
+    expect(own.getState().S.displayName).toBe('Sync kept')
   })
 
-  it('a successful mirror write leaves the blocked flag clear', async () => {
-    const sinkStorage = createStorage({
-      sinks: [{ id: 'idb', rank: 0, read: async () => null, write: async () => {} }],
-      localWrite: (key, value) => localStorage.setItem(key, value),
-    })
-    const sinkStore = createStore(sinkStorage)
-    sinkStore.setState({ S: freshProfile() })
-    sinkStore.getState().update(s => { s.displayName = 'Mirrored' })
-    sinkStorage.flush()
-    await new Promise(r => setTimeout(r, 10))
-    expect(sinkStore.getState().storageBlocked).toBe(false)
+  it('a failing mirror clears once that mirror saves again', async () => {
+    let down = true
+    const { own, save } = mirrored(async () => { if (down) throw new Error('idb gone') })
+    await save('Down')
+    down = false
+    await save('Up')
+    expect(own.getState().storageHealth).toBe('ok')
   })
 
-  it('a successful write after a denial clears the blocked flag', () => {
+  it('a successful local write after a denial clears the local failure', () => {
     blockWrites('SecurityError')
     store.getState().update(s => { s.displayName = 'Blocked' })
-    expect(store.getState().storageBlocked).toBe(true)
+    expect(store.getState().storageHealth).toBe('degraded')
     denial = null
     store.getState().update(s => { s.displayName = 'Back' })
     expect(store.getState().S.displayName).toBe('Back')
-    expect(store.getState().storageBlocked).toBe(false)
+    expect(store.getState().storageHealth).toBe('ok')
   })
 })

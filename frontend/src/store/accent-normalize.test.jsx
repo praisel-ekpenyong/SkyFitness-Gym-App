@@ -15,7 +15,7 @@ const KEPT = ['lime', 'sky', 'violet', 'pink', 'teal']
 beforeEach(() => {
   localStorage.clear()
   useStore.getState().replaceState(cloneDef())
-  useStore.setState({ storageBlocked: false, ready: false })
+  useStore.setState({ storageHealth: 'ok', ready: false })
   useUI.setState({ toastMsg: '' })
   appStorage.flush()
 })

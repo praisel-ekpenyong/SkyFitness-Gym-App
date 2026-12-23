@@ -13,12 +13,16 @@ interface Copy { snapshot: unknown, ts: number, rank: number }
 
 interface LoadArgs<T> { running: unknown, overlay: (stored: unknown) => T }
 
+interface CopyState { durable: boolean, failing: boolean, started: number, settled: number }
+
+export type StorageHealth = 'ok' | 'degraded' | 'at-risk'
+
 interface AppStorage {
   save: (snapshot: Profile) => boolean
   load: <T>(args: LoadArgs<T>) => Promise<{ state: T | null, missing: Sink[] }>
   flush: () => void
   registerSink: (sink: Sink) => void
-  onSinkFailure: (handler: (sink: Sink, error: unknown) => void) => void
+  onHealthChange: (handler: (health: StorageHealth) => void) => void
 }
 
 type StorageFailure = { name?: string, code?: number, message?: unknown } | null | undefined
@@ -107,6 +111,15 @@ function isNewer(candidate: Copy, current: Copy) {
   return candidate.ts > current.ts || (candidate.ts === current.ts && candidate.rank > current.rank)
 }
 
+const newCopyState = (rank: number): CopyState => ({ durable: rank > DEFAULT_RANK, failing: false, started: 0, settled: 0 })
+
+function healthOf(copies: CopyState[]): StorageHealth {
+  if (!copies.some(c => c.failing)) return 'ok'
+  const durable = copies.filter(c => c.durable)
+  const decisive = durable.length ? durable : copies
+  return decisive.every(c => c.failing) ? 'at-risk' : 'degraded'
+}
+
 async function readSink(sink: Sink): Promise<unknown> {
   try { return await sink.read() } catch (e) { return null }
 }
@@ -118,34 +131,45 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
   const sinks = [...initialSinks]
   let tm: ReturnType<typeof setTimeout> | null = null
   let pending: Profile | null = null
-  let sinkFailureHandler: ((sink: Sink, error: unknown) => void) | null = null
+  const local = newCopyState(DEFAULT_RANK)
+  const mirrors = sinks.map(sink => newCopyState(sink.rank))
+  let health: StorageHealth = 'ok'
+  let healthHandler: ((health: StorageHealth) => void) | null = null
 
-  function notifySinkFailure(sink: Sink, error: unknown) {
-    if (!sinkFailureHandler) return
-    try { sinkFailureHandler(sink, error) } catch (e) { }
+  function settle(copy: CopyState, write: number, failing: boolean) {
+    if (write < copy.settled) return
+    copy.settled = write
+    copy.failing = failing
+    const next = healthOf([local, ...mirrors])
+    if (next === health) return
+    health = next
+    try { healthHandler?.(health) } catch (e) { }
   }
 
-  function writeToSink(sink: Sink, snapshot: Profile) {
+  function writeToSink(sink: Sink, copy: CopyState, snapshot: Profile) {
+    const write = ++copy.started
     try {
       const r = sink.write(snapshot) as Promise<unknown> | undefined
-      if (r && typeof r.then === 'function') void r.catch((e: unknown) => notifySinkFailure(sink, e))
-    } catch (e) { notifySinkFailure(sink, e) }
+      if (r && typeof r.then === 'function') void r.then(() => settle(copy, write, false), () => settle(copy, write, true))
+      else settle(copy, write, false)
+    } catch (e) { settle(copy, write, true) }
   }
 
   function drain() {
     tm = null
     const snapshot = pending as Profile
     pending = null
-    for (const sink of sinks) writeToSink(sink, snapshot)
+    sinks.forEach((sink, i) => writeToSink(sink, mirrors[i], snapshot))
   }
 
   return {
     registerSink(sink: Sink) {
       sinks.push(sink)
+      mirrors.push(newCopyState(sink.rank))
     },
 
-    onSinkFailure(handler: (sink: Sink, error: unknown) => void) {
-      sinkFailureHandler = handler
+    onHealthChange(handler: (health: StorageHealth) => void) {
+      healthHandler = handler
     },
 
     flush(): void {
@@ -155,17 +179,19 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
     },
 
     save(snapshot: Profile) {
-      let blocked = false
-      try {
-        localWrite(LOCAL_KEY, JSON.stringify(snapshot))
-      } catch (e) {
-        if (!isStorageDenied(e as StorageFailure)) throw e
-        blocked = true
-      }
       clearTimeout(tm as number | undefined)
       pending = { ...snapshot }
       tm = setTimeout(drain, DRAIN_MS)
-      return !blocked
+      const write = ++local.started
+      try {
+        localWrite(LOCAL_KEY, JSON.stringify(snapshot))
+      } catch (e) {
+        settle(local, write, true)
+        if (!isStorageDenied(e as StorageFailure)) throw e
+        return false
+      }
+      settle(local, write, false)
+      return true
     },
 
     async load<T>({ running, overlay }: LoadArgs<T>): Promise<{ state: T | null, missing: Sink[] }> {

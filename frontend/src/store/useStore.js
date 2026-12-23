@@ -24,7 +24,7 @@ import { runEffects } from './effects.js'
  * @typedef {Object} StoreState
  * @property {Profile} S
  * @property {boolean} ready
- * @property {boolean} storageBlocked
+ * @property {import('../platform/storage.ts').StorageHealth} storageHealth
  * @property {boolean} newerProfile
  * @property {(mut: (draft: ProfileDraft) => void) => void} update
  * @property {(S: Profile) => void} replaceState
@@ -59,21 +59,18 @@ export const appStorage = createStorage()
 
 /** @param {ReturnType<typeof import('../platform/storage.ts').createStorage>} [storage] */
 export const createStore = (storage = appStorage) => create(/** @type {import('zustand').StateCreator<StoreState>} */ ((set, get) => {
-  storage.onSinkFailure?.(() => { if (!get().newerProfile && !get().storageBlocked) set({ storageBlocked: true }) })
+  storage.onHealthChange(storageHealth => set({ storageHealth }))
 
   const initial = loadState()
 
   /** @param {Profile} S */
   const persist = S => {
     if (get().newerProfile) return
-    let blocked = false
     try {
-      blocked = storage.save(toStoredProfile(S)) === false
-    } catch (e) {
-      set({ S, storageBlocked: true })
-      throw e
+      storage.save(toStoredProfile(S))
+    } finally {
+      set({ S })
     }
-    set({ S, storageBlocked: blocked })
   }
 
   onStorageSync(/** @param {unknown} incoming */ incoming => {
@@ -96,7 +93,7 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
   return {
     S: initial.S,
     ready: false,
-    storageBlocked: false,
+    storageHealth: 'ok',
     newerProfile: initial.newerProfile,
 
     update(mut) {
