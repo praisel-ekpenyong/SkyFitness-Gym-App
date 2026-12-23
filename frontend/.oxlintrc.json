@@ -454,7 +454,7 @@
       }
     },
     {
-      "files": ["src/lib/**", "src/platform/**", "src/store/**", "src/components/**", "src/sheets/**"],
+      "files": ["src/lib/**", "src/platform/**", "src/store/**", "src/components/**", "src/sheets/**", "src/views/**", "src/App.tsx", "src/main.tsx"],
       "rules": {
         "typescript/no-unsafe-type-assertion": "error",
         "typescript/no-unsafe-argument": "error",
