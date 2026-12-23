@@ -1,11 +1,13 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { routineReading, setDayOverride, assignWeekday } from '../lib/schedule.ts'
+import { routineReading } from '../lib/schedule.ts'
 import { exCount } from '../lib/format.ts'
 import { fmtDate, DAYN } from '../lib/dates.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { t } from '../lib/i18n.ts'
+
+const sayRoutineGone = () => useUI.getState().toast(t('That routine no longer exists'))
 
 function DayOverride({ iso, close }) {
   const st = useStore(s => s.S)
@@ -14,8 +16,9 @@ function DayOverride({ iso, close }) {
   const changed = override?.applied ?? false
   const effId = routine?.id ?? null
   const set = v => {
-    useStore.getState().update(s => setDayOverride(s, iso, v))
+    const { ok } = useStore.getState().actProfile({ type: 'setDayOverride', iso, value: v })
     close()
+    if (!ok) { sayRoutineGone(); return }
     useUI.getState().toast(v === '' ? t('Back to weekly plan') : v === 'rest' ? t('{0} set to rest', fmtDate(iso)) : t('{0} planned for {1}', (st.routines.find(r => r.id === v) || {}).name, fmtDate(iso)))
   }
   return (
@@ -53,7 +56,11 @@ export const dayOverrideSheet = iso => useUI.getState().openSheet(close => <DayO
 
 function DayAssign({ day, close }) {
   const st = useStore(s => s.S)
-  const set = v => { useStore.getState().update(s => assignWeekday(s, day, v)); close() }
+  const set = v => {
+    const { ok } = useStore.getState().actProfile({ type: 'assignWeekday', day, value: v })
+    close()
+    if (!ok) sayRoutineGone()
+  }
   return (
     <>
       <h3>{t(DAYN[day])}</h3>

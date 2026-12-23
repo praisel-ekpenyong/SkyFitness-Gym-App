@@ -7,7 +7,7 @@ import { policyFor, nextPrescription } from '../progression.ts'
 import { isBodyweight } from '../set-row.ts'
 import { act } from '../active-workout.ts'
 
-const fresh = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
+const fresh = () => ({ schemaVersion: SCHEMA_VERSION, routines: [], week: {}, customEx: [], restSec: 90 })
 
 describe('5-day hypertrophy bundle', () => {
   const applied = () => {
@@ -164,7 +164,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('loads into a bare Profile with no routines, week or custom exercises yet', () => {
-    const S = {}
+    const S = { schemaVersion: SCHEMA_VERSION }
     const { routineIds } = applyHypertrophyPlan(S)
     expect(S.routines.map(r => r.name)).toEqual(['Upper', 'Lower', 'Push', 'Pull', 'Legs'])
     expect(S.customEx).toHaveLength(5)
@@ -173,7 +173,7 @@ describe('applyHypertrophyPlan', () => {
   })
 
   it('starts a 180 s rest after a set on a compound lift', () => {
-    const S = { ...fresh(), schemaVersion: SCHEMA_VERSION, unit: 'kg', workouts: [], bodyweight: [], dayPlan: {} }
+    const S = { ...fresh(), unit: 'kg', workouts: [], bodyweight: [], dayPlan: {} }
     const { routineIds } = applyHypertrophyPlan(S)
     act(S, { type: 'begin', routineId: routineIds[1] })
     const res = act(S, { type: 'toggle', entry: 0, set: 0 })

@@ -5,6 +5,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
@@ -19,7 +20,7 @@ const screen = () => within(container)
 const ex = () => catalogueOf([]).get('0025')
 const rowOf = text => within(screen().getByRole('dialog')).getByRole('button', { name: new RegExp('^' + text) })
 
-const seed = () => useStore.getState().update(s => {
+const seed = () => seedProfile(s => {
   s.routines = [
     { id: 'r-pull', name: 'Pull Day', icon: 'pullup', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }, { id: '0001', sets: 3, reps: 8 }] },
     { id: 'r-push', name: 'Push Day', icon: 'barbell', prog: 'double', ex: [{ id: '0001', sets: 3, reps: 8 }] },

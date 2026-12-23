@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Plan from './Plan.jsx'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { DAYN } from '../lib/dates.ts'
@@ -41,7 +42,7 @@ afterEach(async () => {
 describe('Plan week schedule', () => {
   const today = new Date().getDay()
   const other = (today + 2) % 7
-  const seed = () => useStore.getState().update(s => {
+  const seed = () => seedProfile(s => {
     s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }]
     s.week = { [today]: 'push', [other]: 'push' }
   })
@@ -75,7 +76,7 @@ describe('Plan with no Routines', () => {
   const buttonNamed = name => [...container.querySelectorAll('button')].find(b => b.textContent === name)
 
   it('shows the starter card in place of the Week schedule', async () => {
-    useStore.getState().update(s => { s.routines = []; s.week = {} })
+    seedProfile(s => { s.routines = []; s.week = {} })
     await act(async () => { root.render(<Plan />) })
 
     expect(container.querySelectorAll('.wk-row')).toHaveLength(0)
@@ -85,7 +86,7 @@ describe('Plan with no Routines', () => {
   })
 
   it('"Build my own plan" starts a new Routine', async () => {
-    useStore.getState().update(s => { s.routines = []; s.week = {} })
+    seedProfile(s => { s.routines = []; s.week = {} })
     await act(async () => { root.render(<Plan />) })
     await act(async () => { buttonNamed('Build my own plan').click() })
 
@@ -93,7 +94,7 @@ describe('Plan with no Routines', () => {
   })
 
   it('keeps the Week schedule once a Routine exists', async () => {
-    useStore.getState().update(s => { s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [] }] })
+    seedProfile(s => { s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [] }] })
     await act(async () => { root.render(<Plan />) })
 
     expect(container.querySelectorAll('.wk-row')).toHaveLength(7)
@@ -103,7 +104,7 @@ describe('Plan with no Routines', () => {
 
 describe('Plan Routine cards with long names', () => {
   const cardFor = async name => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [{ id: 'r', name, icon: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }]
       s.week = {}
     })
@@ -127,7 +128,7 @@ describe('Plan week rows and routine cards', () => {
 
   it('names the routine assigned to a day and counts its exercises, not the first routine', async () => {
     const other = (new Date().getDay() + 2) % 7
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [
         { id: 'first', name: 'First Day', icon: 'barbell', ex: [entry] },
         { id: 'second', name: 'Second Day', icon: 'barbell', ex: [entry, entry] },
@@ -142,7 +143,7 @@ describe('Plan week rows and routine cards', () => {
 
   it('opens the day sheet when a week row is tapped', async () => {
     const other = (new Date().getDay() + 2) % 7
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [entry] }]
       s.week = { [other]: 'push' }
     })
@@ -155,7 +156,7 @@ describe('Plan week rows and routine cards', () => {
   })
 
   it('New creates a routine and opens it', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [entry] }]
       s.week = {}
     })
@@ -169,7 +170,7 @@ describe('Plan week rows and routine cards', () => {
   })
 
   it('tapping a routine card opens that routine', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [{ id: 'push', name: 'Push Day', icon: 'barbell', ex: [entry] }]
       s.week = {}
     })

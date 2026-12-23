@@ -1,6 +1,6 @@
 # Screens change the Profile only through commands
 
-Status: Accepted, 2026-12-23. Not implemented yet; #560 tracks the work. Extends [ADR 0026](./0026-update-copies-only-what-changed.md), [ADR 0027](./0027-admit-is-the-single-way-a-profile-comes-in.md), [ADR 0030](./0030-routine-domain-behind-act-routine.md) and [ADR 0045](./0045-active-workout-pins-and-command-contract.md).
+Status: Accepted and implemented, 2026-12-23 (#560). Extends [ADR 0026](./0026-update-copies-only-what-changed.md), [ADR 0027](./0027-admit-is-the-single-way-a-profile-comes-in.md), [ADR 0030](./0030-routine-domain-behind-act-routine.md) and [ADR 0045](./0045-active-workout-pins-and-command-contract.md).
 
 ## Context
 

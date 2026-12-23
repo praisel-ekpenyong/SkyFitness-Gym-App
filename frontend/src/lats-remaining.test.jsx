@@ -10,6 +10,7 @@ import { ExerciseDetail } from './sheets/exercise-detail.jsx'
 import { ExercisePicker } from './sheets/exercise-picker.jsx'
 import { CustomExForm } from './sheets/custom-exercise.jsx'
 import { useStore } from './store/useStore.js'
+import { seedProfile } from './test/seed-profile.js'
 import { DEF } from './lib/profile/index.ts'
 import { primaryMuscleOf, secondaryMusclesOf, matchesMuscleFilter } from './lib/muscles.ts'
 import { loadOfWorkouts, levelsOf, rankOf } from './lib/muscle-load.ts'
@@ -72,7 +73,7 @@ function expectIsolatedLatsLevels() {
 
 describe('Ticket 03 — Library and Picker filters plus Exercise Detail presentation', () => {
   it('Library renders filter chips with literal labels in a fixed order; Favorites/All preserved', async () => {
-    useStore.getState().update(s => { s.favorites = ['0001'] })
+    seedProfile(s => { s.favorites = ['0001'] })
     await act(async () => { root.render(<Library />) })
     const chips = chipNamesIn(container)
     expect(chips.slice(0, 2)).toEqual(['Favorites (1)', 'All'])
@@ -100,7 +101,7 @@ describe('Ticket 03 — Library and Picker filters plus Exercise Detail presenta
     expect(within(tileNamed(container, 'alternate lateral pulldown')).getByText(/Secondary: Upper back/)).toBeTruthy()
 
     const custom = { id: 'c-test-latsec', name: 'Custom Row to Lats', bodyPart: 'back', tg: 'upper-back', sm: ['lats'], eq: 'custom', custom: true }
-    await act(async () => { useStore.getState().update(s => { s.customEx.push(custom) }) })
+    await act(async () => { seedProfile(s => { s.customEx.push(custom) }) })
     fireEvent.click(chipIn(container, 'Lats'))
     expect(within(tileNamed(container, 'Custom Row to Lats')).getByText(/Secondary: Lats/)).toBeTruthy()
   })
@@ -208,7 +209,7 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
 
   it('legacy custom with only bp:back resolves via 3-way fallback and appears under both filters', async () => {
     const legacy = { id: 'c-legacy-back', name: 'Old Back Lift', bodyPart: 'back', eq: 'custom', custom: true }
-    useStore.getState().update(s => { s.customEx = [legacy] })
+    seedProfile(s => { s.customEx = [legacy] })
     expect(primaryMuscleOf(liveEx('c-legacy-back'))).toBe('lats')
     expect(secondaryMusclesOf(liveEx('c-legacy-back'))).toEqual(['upper-back', 'lower-back'])
     expect(matchesMuscleFilter(liveEx('c-legacy-back'), 'lats')).toBe(true)
@@ -224,7 +225,7 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
   it('full profile export preserves tg/sm with lats; plan import accepts lats slug and derives bp', async () => {
     const custom = { id: 'c-lats-1', name: 'Lat Machine Custom', bodyPart: 'back', tg: 'lats', sm: ['upper-back'], eq: 'custom', custom: true }
     const routine = { id: 'r1', name: 'Back Day', icon: '💪', ex: [{ id: 'c-lats-1', sets: 3, reps: 10 }] }
-    useStore.getState().update(s => { s.customEx = [custom]; s.routines = [routine] })
+    seedProfile(s => { s.customEx = [custom]; s.routines = [routine] })
     const exported = JSON.parse(JSON.stringify(useStore.getState().S))
     expect(exported.customEx.find(c => c.id === 'c-lats-1').tg).toBe('lats')
     expect(exported.customEx.find(c => c.id === 'c-lats-1').sm).toEqual(['upper-back'])
@@ -234,13 +235,13 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
     const json = JSON.stringify(bundle)
     const parsed = parsePlan(json, builtIns)
     expect(parsed.customEx[0].tg).toBe('lats')
-    const target = { routines: [], customEx: [], week: {} }
+    const target = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
     mergePlan(target, parsed)
     expect(target.customEx[0].tg).toBe('lats')
     expect(target.customEx[0].sm).toEqual(['upper-back'])
     const newId = target.customEx[0].id
     expect(newId).not.toBe('c-lats-1')
-    useStore.getState().update(s => { s.customEx = target.customEx })
+    seedProfile(s => { s.customEx = target.customEx })
     expect(primaryMuscleOf(liveEx(newId))).toBe('lats')
     expect(matchesMuscleFilter(liveEx(newId), 'lats')).toBe(true)
     expect(matchesMuscleFilter(liveEx(newId), 'upper-back')).toBe(true)
@@ -280,7 +281,7 @@ describe('Ticket 05 — Stats Muscle Balance integration', () => {
       id: 'w-hist', date: '2026-01-01', start: Date.UTC(2026, 0, 1, 10), unit: 'kg',
       entries: [{ id: 'c-legacy-hist', sets: [{ done: true, weight: 50, r: 10 }, { done: true, weight: 50, r: 10 }] }],
     }
-    useStore.getState().update(s => { s.customEx = [{ id: 'c-legacy-hist', name: 'Old Back Lift Hist', bodyPart: 'back', eq: 'custom', custom: true }] })
+    seedProfile(s => { s.customEx = [{ id: 'c-legacy-hist', name: 'Old Back Lift Hist', bodyPart: 'back', eq: 'custom', custom: true }] })
     const load = loadOfWorkouts([histW], catalogueOf(useStore.getState().S.customEx), null)
     expect(load.lats).toBeCloseTo(2, 5)
     expect(load['upper-back']).toBeCloseTo(0.8, 5)

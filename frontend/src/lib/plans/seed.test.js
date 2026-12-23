@@ -1,7 +1,8 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { seedPlanInto } from './seed.ts'
+import { SCHEMA_VERSION } from '../profile/index.ts'
 
-const empty = () => ({ routines: [], week: {}, customEx: [], restSec: 90 })
+const empty = () => ({ schemaVersion: SCHEMA_VERSION, routines: [], week: {}, customEx: [], restSec: 90 })
 
 afterEach(() => {
   vi.unstubAllEnvs()

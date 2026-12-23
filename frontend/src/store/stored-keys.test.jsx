@@ -12,11 +12,15 @@ describe('the store writes the stored key names', () => {
   it('saves short keys through the storage, from an in-memory Profile', () => {
     const { storage, writes } = fakeStorage()
     const store = createStore(storage)
-    store.getState().update(s => {
-      s.workouts = [done]
-      s.bodyweight = [{ date: '2026-11-01', weight: 80 }]
-      s.customEx = [{ id: 'c1', name: 'Fly', bodyPart: 'chest' }]
+    store.setState({
+      S: {
+        ...store.getState().S,
+        workouts: [done],
+        bodyweight: [{ date: '2026-11-01', weight: 80 }],
+        customEx: [{ id: 'c1', name: 'Fly', bodyPart: 'chest' }],
+      },
     })
+    store.getState().actProfile({ type: 'setField', field: 'sound', value: false })
     storage.flush()
 
     const onDisk = writes.at(-1)
@@ -31,7 +35,8 @@ describe('the store writes the stored key names', () => {
   it('reads them back as in-memory names on the next boot', async () => {
     const { storage, writes } = fakeStorage()
     const first = createStore(storage)
-    first.getState().update(s => { s.workouts = [done] })
+    first.setState({ S: { ...first.getState().S, workouts: [done] } })
+    first.getState().actProfile({ type: 'setField', field: 'sound', value: false })
     storage.flush()
     const second = createStore(fakeStorage({ read: async () => writes.at(-1) }).storage)
     await second.getState().boot()

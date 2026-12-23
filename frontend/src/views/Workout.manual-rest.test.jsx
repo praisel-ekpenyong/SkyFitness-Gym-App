@@ -62,7 +62,7 @@ describe('manual rest control', () => {
   it('updates the label and the countdown length when the Rest duration changes', () => {
     view = renderWorkoutApp([entry('1001')])
 
-    act(() => { useStore.getState().update(S => { S.restSec = 120 }) })
+    act(() => { useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 120 }) })
 
     expect(restControl().getAttribute('aria-label')).toBe('Rest 2:00')
     expect(restControl().textContent.trim()).toBe('2:00')
@@ -84,7 +84,7 @@ describe('manual rest control', () => {
 
   it('warns at the end of a manual rest only when sound is on', () => {
     view = renderWorkoutApp([entry('1001')])
-    act(() => { useStore.getState().update(S => { S.restSec = 5; S.sound = true }) })
+    act(() => { useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 5 }); useStore.getState().actProfile({ type: 'setField', field: 'sound', value: true }) })
     playTimerWarning.mockClear()
     click(restControl())
     act(() => vi.advanceTimersByTime(2000))
@@ -93,7 +93,7 @@ describe('manual rest control', () => {
 
   it('stays silent at the end of a manual rest when sound is off', () => {
     view = renderWorkoutApp([entry('1001')])
-    act(() => { useStore.getState().update(S => { S.restSec = 5; S.sound = false }) })
+    act(() => { useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 5 }); useStore.getState().actProfile({ type: 'setField', field: 'sound', value: false }) })
     playTimerWarning.mockClear()
     click(restControl())
     act(() => vi.advanceTimersByTime(2000))

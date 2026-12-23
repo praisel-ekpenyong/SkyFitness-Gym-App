@@ -3,10 +3,43 @@ import { cleanBirthYear } from '../birth-year.ts'
 import { sanitizeUnit } from '../units.ts'
 import { ACCENT_KEYS } from '../format.ts'
 import { trainingStyleOf, cleanVolumeRanges } from '../volume-ranges.ts'
+import { isDayKey } from '../schedule.ts'
 import { DEF } from './def.ts'
+import { isRecord, isFlag } from './plain.ts'
 import { sanitizeDisplayName } from './display-name.ts'
 
-import type { Profile } from '../types.ts'
+import type { Profile, Reminder } from '../types.ts'
+
+const ISO_DATE = /^(\d{4}-\d{2}-\d{2})(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)?)?$/
+
+function isDateText(text: string): boolean {
+  return isDayKey(ISO_DATE.exec(text)?.[1])
+}
+
+function isTimestamp(value: unknown): value is number | string {
+  if (typeof value === 'string') return isDateText(value)
+  return typeof value === 'number' && value > 0 && Number.isFinite(new Date(value).getTime())
+}
+
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+
+const positiveOr = <F>(value: unknown, fallback: F): number | F => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback)
+
+const REMINDER_VALID = new Map<string, (value: unknown) => boolean>(Object.entries({
+  on: isFlag,
+  time: value => typeof value === 'string' && CLOCK_TIME.test(value),
+  tz: value => typeof value === 'string' && value !== '',
+} satisfies Record<keyof Reminder, (value: unknown) => boolean>))
+
+export function isReminderPatch(patch: Partial<Reminder>, tz: string): boolean {
+  return Object.entries({ ...patch, tz }).every(([key, value]) => REMINDER_VALID.get(key)?.(value) === true)
+}
+
+export function cleanReminder(value: unknown): Reminder {
+  const stored = isRecord(value) ? value : {}
+  const good = Object.entries(stored).filter(([key, v]) => REMINDER_VALID.get(key)?.(v) !== false)
+  return { ...DEF.reminder, ...Object.fromEntries(good) }
+}
 
 export const PROFILE_CLEAN: {
   unit: (value: unknown) => Profile['unit']
@@ -18,9 +51,16 @@ export const PROFILE_CLEAN: {
   birthYear: (value: unknown, now: number) => Profile['birthYear']
   trainingStyle: (value: unknown) => Profile['trainingStyle']
   volumeRanges: (value: unknown) => Profile['volumeRanges']
+  effort: (value: unknown) => Profile['effort']
+  gifSize: (value: unknown) => Profile['gifSize']
+  body: (value: unknown) => Profile['body']
+  sound: (value: unknown) => Profile['sound']
+  keepAwake: (value: unknown) => Profile['keepAwake']
+  targetW: (value: unknown) => Profile['targetW']
+  lastExport: (value: unknown) => Profile['lastExport']
 } = {
   unit: value => sanitizeUnit(value),
-  restSec: value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEF.restSec),
+  restSec: value => positiveOr(value, DEF.restSec),
   theme: value => (value === 'light' ? 'light' : DEF.theme),
   accent: value => (typeof value === 'string' && ACCENT_KEYS.includes(value) ? value : DEF.accent),
   displayName: value => (typeof value === 'string' ? sanitizeDisplayName(value) : null),
@@ -28,6 +68,13 @@ export const PROFILE_CLEAN: {
   birthYear: (value, now) => cleanBirthYear(value, now),
   trainingStyle: value => trainingStyleOf({ trainingStyle: value }),
   volumeRanges: value => cleanVolumeRanges(value),
+  effort: value => (value === 'none' || value === 'rir' || value === 'rpe' ? value : DEF.effort),
+  gifSize: value => (value === 'mini' ? 'mini' : DEF.gifSize),
+  body: value => (value === 'female' ? 'female' : DEF.body),
+  sound: value => (isFlag(value) ? value : DEF.sound),
+  keepAwake: value => (isFlag(value) ? value : DEF.keepAwake),
+  targetW: value => positiveOr(value, DEF.targetW),
+  lastExport: value => (isTimestamp(value) ? value : DEF.lastExport),
 }
 
 export function cleanProfileFields(raw: Profile | Record<string, unknown> | null | undefined, now: number): Record<string, unknown> {

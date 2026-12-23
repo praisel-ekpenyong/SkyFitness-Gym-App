@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import Stats from './Stats.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { todayISO, isoOf } from '../lib/dates.ts'
 
@@ -48,7 +49,7 @@ function kpi(label) {
 
 describe('Stats counts row streak', () => {
   it('shows the current and best week streak from the overview', async () => {
-    useStore.getState().update(s => { s.workouts = [trainedWeeksAgo(1), trainedWeeksAgo(0)] })
+    seedProfile(s => { s.workouts = [trainedWeeksAgo(1), trainedWeeksAgo(0)] })
 
     await act(async () => { root.render(<Stats />) })
 
@@ -57,7 +58,7 @@ describe('Stats counts row streak', () => {
   })
 
   it('keeps best above current once a missed week breaks the run', async () => {
-    useStore.getState().update(s => { s.workouts = [trainedWeeksAgo(3), trainedWeeksAgo(2), trainedWeeksAgo(0)] })
+    seedProfile(s => { s.workouts = [trainedWeeksAgo(3), trainedWeeksAgo(2), trainedWeeksAgo(0)] })
 
     await act(async () => { root.render(<Stats />) })
 
