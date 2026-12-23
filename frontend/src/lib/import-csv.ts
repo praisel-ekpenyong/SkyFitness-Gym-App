@@ -1,6 +1,7 @@
 import { EXDB } from './exercises.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { uid } from './format.ts'
+import { amountText, decimalText, SET_WEIGHT_CEILING } from './read-number.ts'
 import { customExRecord } from './custom-ex-record.ts'
 import { readEffort } from './effort-scales.ts'
 import { isoOf, parseDay } from './dates.ts'
@@ -109,7 +110,7 @@ function mapHeader(header: string[]): Record<string, number> {
 type Cell = (field: string) => string
 const cellsOf = (row: string[], map: Record<string, number>): Cell => field => (map[field] === undefined ? '' : String(row[map[field]] ?? '').trim())
 
-function weightOf(cell: Cell, read: (v: string) => number = amount): { w: number, unit: Unit | '' } {
+function weightOf(cell: Cell, read: (v: string) => number = setWeight): { w: number, unit: Unit | '' } {
   const inKg = cell('weightKg')
   if (inKg) return { w: read(inKg), unit: 'kg' }
   const inLb = cell('weightLb')
@@ -237,14 +238,10 @@ const CATEGORY_BP = new Map(Object.entries({
   cardio: 'cardio', 'full body': 'upper legs', olympic: 'upper legs', neck: 'neck',
 }))
 
-const DOT_GROUPED = /^[+-]?\d*[1-9]\d*(\.\d{3})+(?=,\d)/
-const COMMA_GROUPED = /^[+-]?\d*[1-9]\d*(,\d{3})+(?=\.\d)/
-const ungrouped = (text: string): string => text
-  .replace(DOT_GROUPED, digits => digits.replaceAll('.', ''))
-  .replace(COMMA_GROUPED, digits => digits.replaceAll(',', ''))
-const num = (v: unknown): number => { const n = parseFloat(ungrouped(String(v ?? '')).replace(',', '.')); return isFinite(n) ? n : 0 }
-const THOUSANDS = /^[+-]?\d*[1-9]\d*(,\d{3})+(?![\d,])/
-const amount = (v: string): number => num(v.replace(THOUSANDS, digits => digits.replaceAll(',', '')))
+const parsed = (text: string): number => { const n = parseFloat(text); return isFinite(n) ? n : 0 }
+const num = (v: string): number => parsed(decimalText(v))
+const amount = (v: string): number => parsed(amountText(v))
+const setWeight = (v: string): number => parsed(amountText(v, SET_WEIGHT_CEILING))
 const effortNum = (raw: string, kind: 'rir' | 'rpe'): number | null => {
   const n = readEffort(raw, kind)
   return n === null ? null : Math.round(n * 100) / 100
