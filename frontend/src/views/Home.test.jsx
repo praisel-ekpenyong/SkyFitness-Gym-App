@@ -877,15 +877,18 @@ describe('Home hero badge and title', () => {
     expect(screen.queryByRole('heading', { name: "Today's exercises" })).toBeNull()
   })
 
-  it('keeps the last time on screen while another workout is active on an untrained day', async () => {
+  it.each([
+    ['the scheduled Routine', 'r1'],
+    ['another Routine', 'other'],
+  ])('shows no last time while a workout from %s is active on an untrained day', async (_, routineId) => {
     await atWednesday(async () => {
       scheduleToday(routineWithEx(2))
       patch(s => {
         s.workouts = [lift(dayBeforeToday(), { routineId: 'r1' })]
-        s.active = activeNow()
+        s.active = activeNow({ routineId })
       })
       await renderHome()
-      expect(screen.getByText(/Last time/)).toBeTruthy()
+      expect(screen.queryByText(/Last time/)).toBeNull()
     })
   })
 
