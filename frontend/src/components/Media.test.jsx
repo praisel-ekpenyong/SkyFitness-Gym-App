@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import Media, { Thumb } from './Media.jsx'
 import { CDN_IMG_BASE, CDN_GIF_BASE } from '../lib/media-cdn.ts'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 
 const cdnImgSrc = ex => CDN_IMG_BASE + ex.img
 const cdnGifSrc = ex => CDN_GIF_BASE + ex.gif
@@ -206,7 +207,7 @@ describe('Media component', () => {
   })
 
   it('Expand/Minimize key press is not swallowed by the play wrapper', async () => {
-    useStore.getState().update(s => { s.gifSize = 'full' })
+    seedProfile(s => { s.gifSize = 'full' })
     const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
     await act(async () => { root.render(<Media ex={ex} minimizable />) })
     const toggle = within(container).getByRole('button', { name: 'Minimize' })
@@ -251,7 +252,7 @@ describe('Media keyboard and size wiring', () => {
   })
 
   it('stores the size from Minimize and Expand without pausing the art', async () => {
-    useStore.getState().update(s => { s.gifSize = 'full' })
+    seedProfile(s => { s.gifSize = 'full' })
     await act(async () => { root.render(<Media ex={ex} minimizable />) })
 
     await act(async () => { within(container).getByRole('button', { name: 'Minimize' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })

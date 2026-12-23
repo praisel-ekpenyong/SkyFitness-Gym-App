@@ -30,22 +30,22 @@ function blockWrites(name) {
 describe('blocked storage stays usable in memory', () => {
   it('a write failure that is no storage denial surfaces, with the change kept', () => {
     denial = new Error('disk boom')
-    expect(() => store.getState().update(s => { s.displayName = 'Pb' })).toThrow('disk boom')
+    expect(() => store.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Pb' })).toThrow('disk boom')
     expect(store.getState().S.displayName).toBe('Pb')
     expect(store.getState().storageHealth).toBe('degraded')
   })
 
-  it('a SecurityError denial keeps update() working in memory with its health visible', () => {
+  it('a SecurityError denial keeps a command working in memory with its health visible', () => {
     blockWrites('SecurityError')
-    expect(() => store.getState().update(s => { s.displayName = 'Pb' })).not.toThrow()
+    expect(() => store.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Pb' })).not.toThrow()
     expect(store.getState().S.displayName).toBe('Pb')
     expect(store.getState().storageHealth).toBe('degraded')
   })
 
-  it('a quota denial keeps log actions working in memory across successive updates', () => {
+  it('a quota denial keeps log actions working in memory across successive commands', () => {
     blockWrites('QuotaExceededError')
-    expect(() => store.getState().update(s => { s.displayName = 'A' })).not.toThrow()
-    expect(() => store.getState().update(s => { s.routines = [{ id: 'r1' }] })).not.toThrow()
+    expect(() => store.getState().actProfile({ type: 'setField', field: 'displayName', value: 'A' })).not.toThrow()
+    expect(() => store.getState().actRoutine({ type: 'create' })).not.toThrow()
     expect(store.getState().S.displayName).toBe('A')
     expect(store.getState().S.routines).toHaveLength(1)
     expect(store.getState().storageHealth).toBe('degraded')
@@ -66,7 +66,7 @@ describe('blocked storage stays usable in memory', () => {
     const own = createStore(storage)
     own.setState({ S: freshProfile() })
     const save = async name => {
-      own.getState().update(s => { s.displayName = name })
+      own.getState().actProfile({ type: 'setField', field: 'displayName', value: name })
       storage.flush()
       await new Promise(r => setTimeout(r, 0))
     }
@@ -85,7 +85,7 @@ describe('blocked storage stays usable in memory', () => {
     expect(localStorage.getItem('gym_state_v1')).toContain('Kept locally')
   })
 
-  it('a throwing mirror does not break the update', async () => {
+  it('a throwing mirror does not break the command', async () => {
     const { own, save } = mirrored(() => { throw new Error('idb gone') })
     await save('Sync kept')
     expect(own.getState().storageHealth).toBe('degraded')
@@ -103,10 +103,10 @@ describe('blocked storage stays usable in memory', () => {
 
   it('a successful local write after a denial clears the local failure', () => {
     blockWrites('SecurityError')
-    store.getState().update(s => { s.displayName = 'Blocked' })
+    store.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Blocked' })
     expect(store.getState().storageHealth).toBe('degraded')
     denial = null
-    store.getState().update(s => { s.displayName = 'Back' })
+    store.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Back' })
     expect(store.getState().S.displayName).toBe('Back')
     expect(store.getState().storageHealth).toBe('ok')
   })

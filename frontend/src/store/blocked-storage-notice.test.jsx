@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from './useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { freshProfile } from '../lib/profile/index.ts'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
@@ -32,7 +33,7 @@ describe('blocked storage shows a visible notice', () => {
   })
 
   it('the app shell exposes the blocked state as an alert while training stays usable', async () => {
-    useStore.getState().update(s => { s.displayName = 'Pb' })
+    seedProfile(s => { s.displayName = 'Pb' })
     const { default: App } = await import('../App.jsx')
     container = document.createElement('div')
     document.body.appendChild(container)

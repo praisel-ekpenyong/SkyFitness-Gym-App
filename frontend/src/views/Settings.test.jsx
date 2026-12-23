@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 
@@ -35,7 +36,7 @@ afterEach(async () => {
 
 describe('Settings workout-day reminder', () => {
   it('is not offered on the web build, which cannot schedule a notification for later', async () => {
-    useStore.getState().update(s => { s.reminder = { ...s.reminder, on: true } })
+    seedProfile(s => { s.reminder = { ...s.reminder, on: true } })
     await act(async () => { root.render(<Settings />) })
 
     const titles = [...container.querySelectorAll('.lrow-t')].map(el => el.textContent)
@@ -59,7 +60,7 @@ describe('Settings weight unit (ADR 0031)', () => {
   const pick = unit => [...container.querySelectorAll('[role="radiogroup"][aria-label="Weight unit"] button')].find(b => b.textContent === unit)
 
   it('converts Routines and the Goal weight, and says so', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.targetW = 75
       s.routines = [{ id: 'r', name: 'Push', ex: [{ id: 'bench', sets: 3, reps: 5, weight: 60 }] }]
     })
@@ -75,7 +76,7 @@ describe('Settings weight unit (ADR 0031)', () => {
   })
 
   it('refuses to switch during a workout and says why', async () => {
-    useStore.getState().update(s => { s.active = { id: 'a', date: '2026-11-18', unit: 'kg', cur: 0, entries: [] } })
+    seedProfile(s => { s.active = { id: 'a', date: '2026-11-18', unit: 'kg', cur: 0, entries: [] } })
     useUI.setState({ toastMsg: '' })
     await act(async () => { root.render(<Settings />) })
     await act(async () => { pick('lb').click() })

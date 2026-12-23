@@ -56,7 +56,7 @@ describe('FinishSummary Progression Summary', () => {
     useStore.setState(state => ({ S: { ...state.S, routines: [{ id: 'r1', name: 'Push', icon: 'x', prog: 'linear', ex: [{ id: '0025', sets: 1, reps: 5, weight: 60 }] }] } }))
     useStore.getState().act({ type: 'begin', routineId: 'r1' })
     useStore.getState().act({ type: 'toggle', entry: 0, set: 0 }, () => {})
-    useStore.getState().update(S => { S.routines[0].prog = 'off' })
+    useStore.getState().actRoutine({ type: 'setProgression', routineId: 'r1', prog: 'off' })
 
     await act(async () => { finishWorkout() })
     await act(async () => { root.render(useUI.getState().sheets.at(-1).render(vi.fn())) })

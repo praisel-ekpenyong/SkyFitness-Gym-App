@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { deleteCustomEx, CustomExForm } from './custom-exercise.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { fireEvent, within } from '@testing-library/react'
@@ -41,7 +42,7 @@ describe('deleteCustomEx cascading deletion', () => {
       custom: true
     }
 
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [customEx]
       s.favorites = ['0001', 'c123', '0002']
       s.exWeights = { c123: 25, '0001': 50 }
@@ -87,7 +88,7 @@ describe('deleteCustomEx cascading deletion', () => {
 
   it('refuses at once, with no confirmation, while the exercise is in the active workout', async () => {
     const customEx = { id: 'c123', name: 'My Custom Curl', bodyPart: 'arms', tg: '', eq: 'custom', custom: true }
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [customEx]
       s.active = { id: 'a1', entries: [{ id: 'c123', sets: [{ weight: 10, r: 8, done: false }] }] }
     })
@@ -103,7 +104,7 @@ describe('deleteCustomEx cascading deletion', () => {
 
   it('refuses at confirmation time when a workout using the exercise started meanwhile', async () => {
     const customEx = { id: 'c123', name: 'My Custom Curl', bodyPart: 'arms', tg: '', eq: 'custom', custom: true }
-    useStore.getState().update(s => { s.customEx = [customEx] })
+    seedProfile(s => { s.customEx = [customEx] })
 
     const afterDelete = vi.fn()
     deleteCustomEx(customEx, afterDelete)
@@ -116,7 +117,7 @@ describe('deleteCustomEx cascading deletion', () => {
       confirmRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
     })
 
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.active = { id: 'a1', entries: [{ id: 'c123', sets: [{ weight: 10, r: 8, done: false }] }] }
     })
     fireEvent.click(within(confirmContainer).getByRole('button', { name: 'Delete' }))
@@ -127,6 +128,23 @@ describe('deleteCustomEx cascading deletion', () => {
 
     await act(async () => { confirmRoot.unmount() })
     confirmContainer.remove()
+  })
+})
+
+describe('a refused custom exercise save', () => {
+  it('keeps the form open with the edit when the exercise was deleted meanwhile', async () => {
+    const existing = { id: 'c123', name: 'My Custom Curl', bodyPart: 'upper arms', tg: 'biceps', sm: [], eq: 'custom', custom: true }
+    seedProfile(s => { s.customEx = [existing] })
+    const close = vi.fn()
+    await act(async () => { root.render(<CustomExForm existing={existing} onDone={vi.fn()} prefill="" close={close} />) })
+    typeInto(within(container).getByRole('textbox', { name: 'Exercise name' }), 'Spider curl')
+    seedProfile(s => { s.customEx = [] })
+
+    fireEvent.click(within(container).getByRole('button', { name: 'Save' }))
+
+    expect(close).not.toHaveBeenCalled()
+    expect(within(container).getByDisplayValue('Spider curl')).toBeTruthy()
+    expect(useUI.getState().toastMsg).toBe('')
   })
 })
 
@@ -274,7 +292,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
       custom: true,
     }
 
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [existing]
     })
 
@@ -314,7 +332,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
   it('keeps a legacy plain Shoulders custom exercise as stored when only its name changes', async () => {
     const legacy = { id: 'c-legacy-sh', name: 'Old press', bodyPart: 'shoulders', tg: 'Shoulders', sm: ['triceps', 'deltoids'], desc: '', eq: 'custom', custom: true }
-    useStore.getState().update(s => { s.customEx = [{ ...legacy, sm: [...legacy.sm] }] })
+    seedProfile(s => { s.customEx = [{ ...legacy, sm: [...legacy.sm] }] })
 
     await act(async () => {
       root.render(<CustomExForm existing={legacy} onDone={vi.fn()} close={vi.fn()} />)
@@ -331,7 +349,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
   it('saves the picked heads once the lifter changes a legacy Shoulders exercise\'s muscles', async () => {
     const legacy = { id: 'c-legacy-sh2', name: 'Old raise', bodyPart: 'shoulders', tg: 'shoulders', sm: [], desc: '', eq: 'custom', custom: true }
-    useStore.getState().update(s => { s.customEx = [{ ...legacy, sm: [] }] })
+    seedProfile(s => { s.customEx = [{ ...legacy, sm: [] }] })
 
     await act(async () => {
       root.render(<CustomExForm existing={legacy} onDone={vi.fn()} close={vi.fn()} />)
@@ -347,7 +365,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
   it('keeps a bodypart-only legacy custom exercise reading from its bodypart when saved untouched', async () => {
     const legacy = { id: 'c-legacy-bp', name: 'Old leg machine', bodyPart: 'upper legs', desc: '', eq: 'custom', custom: true }
-    useStore.getState().update(s => { s.customEx = [{ ...legacy }] })
+    seedProfile(s => { s.customEx = [{ ...legacy }] })
 
     await act(async () => {
       root.render(<CustomExForm existing={legacy} onDone={vi.fn()} close={vi.fn()} />)
@@ -369,7 +387,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
       custom: true,
     }
 
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [legacyEx]
     })
 
@@ -401,7 +419,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
       custom: true,
     }
 
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [legacyLegEx]
     })
 
@@ -435,7 +453,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
   })
 
   it('validates input and prevents saving when name or primary muscle is missing, or name is duplicate', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [{ id: 'c-existing', name: 'Existing Move', bodyPart: 'chest', tg: 'chest', sm: [], custom: true }]
     })
 
@@ -473,7 +491,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
   })
 
   it('treats a duplicate name in another case as the same name', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [{ id: 'c-existing', name: 'Existing Move', bodyPart: 'chest', tg: 'chest', sm: [], custom: true }]
     })
     const close = vi.fn()
@@ -534,7 +552,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
       eq: 'custom',
       custom: true,
     }
-    useStore.getState().update(s => { s.customEx = [existing] })
+    seedProfile(s => { s.customEx = [existing] })
     await act(async () => {
       root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={vi.fn()} />)
     })
@@ -558,7 +576,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
       eq: 'custom',
       custom: true,
     }
-    useStore.getState().update(s => { s.customEx = [{ ...existing }] })
+    seedProfile(s => { s.customEx = [{ ...existing }] })
     await act(async () => {
       root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={vi.fn()} />)
     })
@@ -581,7 +599,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
       eq: 'custom',
       custom: true,
     }
-    useStore.getState().update(s => { s.customEx = [existing] })
+    seedProfile(s => { s.customEx = [existing] })
     await act(async () => {
       root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={vi.fn()} />)
     })
@@ -596,7 +614,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
   it('saves an existing exercise that carries no description', async () => {
     const existing = { id: 'c-nodesc', name: 'No Desc Move', bodyPart: 'chest', tg: 'chest', sm: [], eq: 'custom', custom: true }
-    useStore.getState().update(s => { s.customEx = [{ ...existing }] })
+    seedProfile(s => { s.customEx = [{ ...existing }] })
     await act(async () => {
       root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={vi.fn()} />)
     })
@@ -629,7 +647,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
   it('Delete in the form closes it and deletes the exercise once confirmed', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
     const existing = { id: 'c-del', name: 'Doomed Move', bodyPart: 'chest', tg: 'chest', sm: [], desc: '', eq: 'custom', custom: true }
-    useStore.getState().update(s => { s.customEx = [{ ...existing }] })
+    seedProfile(s => { s.customEx = [{ ...existing }] })
     const close = vi.fn()
     await act(async () => {
       root.render(<CustomExForm existing={existing} onDone={vi.fn()} close={close} />)

@@ -5,7 +5,7 @@ import type { Profile, Routine, Workout } from './types.ts'
 
 export const REST = 'rest'
 
-const isDayKey = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && isoOf(parseDay(v)) === v
+export const isDayKey = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && isoOf(parseDay(v)) === v
 
 function requireDayKey(iso: unknown): asserts iso is string {
   if (!isDayKey(iso)) throw new TypeError(`iso must be a local YYYY-MM-DD day key, got ${String(iso)}`)
@@ -175,10 +175,19 @@ export function weekReading(S: Profile | null | undefined, now: number): WeekRea
   return { ...range, today, streak: streakReading(S, now) }
 }
 
-const isWeekday = (day: unknown): day is number => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6
+export const isWeekday = (day: unknown): day is number => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6
 
-const isSchedulable = (s: Profile | null | undefined, v: unknown): v is string =>
-  v === REST || (s?.routines || []).some(r => r && r.id === v)
+export const routineIdsOf = (s: Profile | null | undefined): ReadonlySet<string> =>
+  new Set((s?.routines || []).flatMap(r => (r ? [r.id] : [])))
+
+export const isDayOverride = (id: unknown, routineIds: ReadonlySet<string>): id is string =>
+  id === REST || (typeof id === 'string' && routineIds.has(id))
+
+export const isWeekEntry = (day: string, id: unknown, routineIds: ReadonlySet<string>): boolean =>
+  String(Number(day)) === day && isWeekday(Number(day)) && typeof id === 'string' && routineIds.has(id)
+
+export const isSchedulable = (s: Profile | null | undefined, v: unknown): v is string =>
+  isDayOverride(v, routineIdsOf(s))
 
 export function setDayOverride(s: Profile, iso: string, v: string | null | undefined) {
   if (!v) { clearDayOverride(s, iso); return }
@@ -196,7 +205,7 @@ export function assignWeekday(s: Profile, day: number, v: string | null | undefi
   s.week ??= {}
   if (!v) { delete s.week[day]; return }
   if (v === REST) throw new Error(`Cannot assign rest to weekday ${day}: clear it with a falsy value`)
-  if (!isSchedulable(s, v)) throw new Error(`Unknown routine for weekday ${day}: ${v}`)
+  if (!isWeekEntry(String(day), v, routineIdsOf(s))) throw new Error(`Unknown routine for weekday ${day}: ${v}`)
   s.week[day] = v
 }
 
