@@ -106,15 +106,16 @@ function mapHeader(header: string[]): Record<string, number> {
   return map
 }
 
-const cellOf = (row: string[], map: Record<string, number>, field: string): string => (map[field] === undefined ? '' : String(row[map[field]] ?? '').trim())
+type Cell = (field: string) => string
+const cellsOf = (row: string[], map: Record<string, number>): Cell => field => (map[field] === undefined ? '' : String(row[map[field]] ?? '').trim())
 
-function weightOf(row: string[], map: Record<string, number>): { w: number, unit: Unit | '' } {
-  const inKg = cellOf(row, map, 'weightKg')
+function weightOf(cell: Cell): { w: number, unit: Unit | '' } {
+  const inKg = cell('weightKg')
   if (inKg) return { w: num(inKg), unit: 'kg' }
-  const inLb = cellOf(row, map, 'weightLb')
+  const inLb = cell('weightLb')
   if (inLb) return { w: num(inLb), unit: 'lb' }
-  const named = cellOf(row, map, 'weightUnit').toLowerCase()
-  return { w: num(cellOf(row, map, 'weight')), unit: named.startsWith('lb') ? 'lb' : named.startsWith('kg') ? 'kg' : '' }
+  const named = cell('weightUnit').toLowerCase()
+  return { w: num(cell('weight')), unit: named.startsWith('lb') ? 'lb' : named.startsWith('kg') ? 'kg' : '' }
 }
 
 export function detectSource(header: string[]): string | null {
@@ -292,7 +293,6 @@ function remember<T>(cache: Map<string, T>, key: string, find: () => T): T {
   return found
 }
 
-type ColumnMap = Record<string, number>
 type When = NonNullable<ReturnType<typeof parseWhen>>
 type ReadSet = SetRow & { u?: Unit | '' }
 
@@ -317,18 +317,17 @@ interface WorkoutGroup {
   exNotes: Map<string, string>
 }
 
-function whenOf(cells: string[], map: ColumnMap, dateCol: string): When | null {
-  const when = parseWhen(cellOf(cells, map, dateCol))
-  if (map.date === undefined) return when
-  const startValue = cellOf(cells, map, 'startTime')
+function whenOf(cell: Cell, dateCol: string): When | null {
+  const when = parseWhen(cell(dateCol))
+  if (dateCol !== 'date') return when
+  const startValue = cell('startTime')
   const explicitStart = parseWhen(startValue)
   if (explicitStart?.t != null) return explicitStart
-  return startValue ? parseWhen(`${cellOf(cells, map, 'date')} ${startValue}`) || when : when
+  return startValue ? parseWhen(`${cell('date')} ${startValue}`) || when : when
 }
 
-function measuresOf(cells: string[], map: ColumnMap) {
-  const cell = (field: string) => cellOf(cells, map, field)
-  const { w, unit } = weightOf(cells, map)
+function measuresOf(cell: Cell) {
+  const { w, unit } = weightOf(cell)
   const secs = num(cell('seconds'))
   return {
     w, unit,
@@ -343,38 +342,36 @@ type Measures = ReturnType<typeof measuresOf>
 
 const hasUsableNumbers = ({ w, reps, mins, km }: Measures): boolean => !(w < 0 || reps < 0 || Math.max(w, reps, mins, km) <= 0)
 
-function setFrom({ w, unit, reps, mins, durationSec, km }: Measures, warmup: boolean): { mode: ImportedRow['mode'], set: ReadSet } {
+function effortOfRow(cell: Cell): Pick<SetRow, 'rir' | 'rpe'> {
+  const rir = effortNum(cell('rir'), 'rir')
+  if (rir != null) return { rir }
+  const rpe = effortNum(cell('rpe'), 'rpe')
+  return rpe != null ? { rpe } : {}
+}
+
+function setFrom({ w, unit, reps, mins, durationSec, km }: Measures, cell: Cell): { mode: ImportedRow['mode'], set: ReadSet } {
   const speed = km > 0 && mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0
   const mode = loggedMode({
     ...(km > 0 ? { min: mins || 0, speed } : {}),
     ...(reps ? { r: reps } : durationSec > 0 ? { sec: durationSec } : {}),
   })
-  const phase: Pick<SetRow, 'phase'> = warmup ? { phase: 'warmup' } : {}
+  const phase: Pick<SetRow, 'phase'> = /warm/i.test(cell('setType')) ? { phase: 'warmup' } : {}
   if (mode === 'cardio') return { mode, set: { min: mins || 0, speed, done: true, ...phase } }
   if (mode === 'time') return { mode, set: { sec: durationSec, weight: w, done: true, u: unit, ...phase } }
-  return { mode, set: { weight: w, r: reps || 0, done: true, u: unit, ...phase } }
+  return { mode, set: { weight: w, r: reps || 0, done: true, u: unit, ...phase, ...effortOfRow(cell) } }
 }
 
-function effortOfRow(cells: string[], map: ColumnMap): Pick<SetRow, 'rir' | 'rpe'> {
-  const rir = effortNum(cellOf(cells, map, 'rir'), 'rir')
-  if (rir != null) return { rir }
-  const rpe = effortNum(cellOf(cells, map, 'rpe'), 'rpe')
-  return rpe != null ? { rpe } : {}
-}
-
-function readRow(cells: string[], map: ColumnMap, dateCol: string): RowReading | null {
-  const cell = (field: string) => cellOf(cells, map, field)
+function readRow(cell: Cell, dateCol: string): RowReading | null {
   const name = cell('exercise')
-  const when = whenOf(cells, map, dateCol)
+  const when = whenOf(cell, dateCol)
   if (!name || !when) return null
-  const measures = measuresOf(cells, map)
+  const measures = measuresOf(cell)
   if (!hasUsableNumbers(measures)) return { unit: measures.unit, row: null }
-  const { mode, set } = setFrom(measures, /warm/i.test(cell('setType')))
+  const { mode, set } = setFrom(measures, cell)
   return {
     unit: measures.unit,
     row: {
-      name, when, mode,
-      set: mode === 'reps' ? { ...set, ...effortOfRow(cells, map) } : set,
+      name, when, mode, set,
       end: parseWhen(cell('endTime'))?.t ?? null,
       workoutName: cell('workoutName'),
       note: cleanNote(cell('note')),
@@ -484,7 +481,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
   const dateCol = map.date !== undefined ? 'date' : map.startTime !== undefined ? 'startTime' : null
   if (!dateCol || map.exercise === undefined) return { error: 'unrecognised' }
 
-  const readings = lines.map(cells => readRow(cells, map, dateCol)).filter(reading => reading !== null)
+  const readings = lines.map(cells => readRow(cellsOf(cells, map), dateCol)).filter(reading => reading !== null)
   const { placed, ...exercises } = placeRows(readings.map(reading => reading.row).filter(row => row !== null), catalogue)
   const { fileUnit, mixedUnits } = unitsOf(readings)
   const workouts = groupRows(placed)
@@ -627,7 +624,7 @@ function parseBodyweight(text: string, { unit = 'kg' }: { unit?: Unit } = {}): P
   let skipped = 0
   for (let i = 1; i < rows.length; i++) {
     const when = parseWhen(String(rows[i][dCol] ?? ''))
-    const { w, unit: rowUnit } = weightOf(rows[i], map)
+    const { w, unit: rowUnit } = weightOf(cellsOf(rows[i], map))
     if (!when || !(w > 0)) { skipped++; continue }
     const t = when.t != null
       ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
