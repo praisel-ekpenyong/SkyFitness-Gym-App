@@ -4,16 +4,33 @@ import { playTimerComplete, playTimerWarning, vibrate } from '../platform/sound.
 import { maybeRestNotification, requestRestNotificationPermission } from '../platform/rest-notifications.ts'
 import { cancelRestAlert, scheduleRestAlert } from '../platform/rest-alert.ts'
 import { t } from '../lib/i18n.ts'
+import type { ReactNode } from 'react'
 
-/** @typedef {{ left: number, total: number, endsAt: number, label?: string }} Countdown */
+interface Countdown { left: number, total: number, endsAt: number, label?: string }
+type SheetKind = 'sheet' | 'center' | 'full'
+type SheetRender = (close: () => void) => ReactNode
+interface SheetOptions { kind?: SheetKind, locked?: boolean, label?: string }
+export interface OpenSheet { id: string, render: SheetRender, kind: SheetKind, locked: boolean, label?: string }
+interface SheetHandle { id: string, close: () => void, lock: (locked: boolean) => void }
 
-/**
- * @param {() => Countdown | null} read
- * @param {(next: Countdown) => void} write
- * @param {() => boolean} soundOn
- * @param {(snd: boolean, current: Countdown) => void} complete
- */
-const countdownTick = (read, write, soundOn, complete) => () => {
+interface UIState {
+  sheets: OpenSheet[]
+  toastMsg: string
+  timer: Countdown | null
+  work: Countdown | null
+  openSheet: (render: SheetRender, options?: SheetOptions) => SheetHandle
+  closeSheet: (id: string) => void
+  closeAll: () => void
+  toast: (msg: string) => void
+  startRest: (sec: number, soundOn: () => boolean) => void
+  addRest: (sec: number) => void
+  stopRest: () => void
+  startWork: (sec: number, label: string, onDone: (elapsed: number) => void, soundOn: () => boolean) => void
+  finishWorkEarly: () => void
+  stopWork: () => void
+}
+
+const countdownTick = (read: () => Countdown | null, write: (next: Countdown) => void, soundOn: () => boolean, complete: (snd: boolean, current: Countdown) => void) => () => {
   const current = read()
   if (!current) return
   const left = Math.max(0, Math.round((current.endsAt - Date.now()) / 1000))
@@ -24,26 +41,25 @@ const countdownTick = (read, write, soundOn, complete) => () => {
   write({ ...current, left })
 }
 
-const mustRead = soundOn => {
+const mustRead = (soundOn: unknown) => {
   if (typeof soundOn !== 'function') throw new TypeError('A timer needs a soundOn getter for the live sound setting')
 }
 
-let toastTm
-let timerInt = null
-let timerTick = null
-let workInt = null
-let workTick = null
-let workDone = null
+let toastTm: ReturnType<typeof setTimeout> | undefined
+let timerInt: ReturnType<typeof setInterval> | null = null
+let timerTick: (() => void) | null = null
+let workInt: ReturnType<typeof setInterval> | null = null
+let workTick: (() => void) | null = null
+let workDone: ((elapsed: number) => void) | null = null
 
 const clearRestTimer = () => {
   if (timerInt) clearInterval(timerInt); timerInt = null
   if (timerTick) document.removeEventListener('visibilitychange', timerTick); timerTick = null
 }
 
-/** @param {number} left */
-const endingOnScreen = left => left <= 1 && !document.hidden
+const endingOnScreen = (left: number) => left <= 1 && !document.hidden
 
-export const useUI = create((set, get) => ({
+export const useUI = create<UIState>((set, get) => ({
   sheets: [],
   toastMsg: '',
   timer: null,
@@ -64,10 +80,6 @@ export const useUI = create((set, get) => ({
     toastTm = setTimeout(() => set({ toastMsg: '' }), 2200)
   },
 
-  /**
-   * @param {number} sec
-   * @param {() => boolean} soundOn
-   */
   startRest(sec, soundOn) {
     mustRead(soundOn)
     get().stopRest()
@@ -75,8 +87,7 @@ export const useUI = create((set, get) => ({
     set({ timer: { left: sec, total: sec, endsAt } })
     requestRestNotificationPermission()
     scheduleRestAlert(endsAt)
-    /** @param {Countdown} timer */
-    const write = timer => {
+    const write = (timer: Countdown) => {
       set({ timer })
       if (endingOnScreen(timer.left)) cancelRestAlert()
     }
@@ -105,7 +116,6 @@ export const useUI = create((set, get) => ({
     set({ timer: null })
   },
 
-  /** @param {() => boolean} soundOn */
   startWork(sec, label, onDone, soundOn) {
     mustRead(soundOn)
     get().stopWork()

@@ -1,4 +1,3 @@
-
 import { create } from 'zustand'
 import { produce, setAutoFreeze } from 'immer'
 import { localTZ } from '../lib/dates.ts'
@@ -12,61 +11,48 @@ import { act } from '../lib/active-workout.ts'
 import { actRoutine } from '../lib/routines.ts'
 import { actProfile } from '../lib/profile-commands.ts'
 import { setReminder } from '../lib/reminder-days.ts'
-import { runEffects } from './effects.js'
+import { runEffects } from './effects.ts'
+import type { Draft } from 'immer'
+import type { ActiveCommand } from '../lib/active-workout.ts'
+import type { ActResult } from '../lib/active-act.ts'
+import type { RoutineCommand, RoutineResult } from '../lib/routines.ts'
+import type { CommandOf, CommandType, ProfileResult } from '../lib/profile-commands.ts'
+import type { Profile } from '../lib/types.ts'
+import type { StorageHealth } from '../platform/storage.ts'
 
-/** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */
-/** @typedef {import('../lib/types.ts').Profile} Profile */
-/** @typedef {import('../lib/active-act.ts').ActResult} ActResult */
-/** @typedef {import('../lib/routines.ts').RoutineCommand} RoutineCommand */
-/** @typedef {import('../lib/routines.ts').RoutineResult} RoutineResult */
-/** @typedef {import('../lib/profile-commands.ts').ProfileCommand} ProfileCommand */
-/** @typedef {import('immer').Draft<Profile>} ProfileDraft */
-
-/**
- * @typedef {Object} StoreState
- * @property {Profile} S
- * @property {boolean} ready
- * @property {import('../platform/storage.ts').StorageHealth} storageHealth
- * @property {boolean} newerProfile
- * @property {(S: Profile) => void} replaceState
- * @property {(command: ActiveCommand, send?: (command: ActiveCommand) => unknown) => ActResult} act
- * @property {(command: RoutineCommand) => RoutineResult} actRoutine
- * @property {<C extends ProfileCommand>(command: C) => import('../lib/profile-commands.ts').ProfileResult<C['type']>} actProfile
- * @property {() => Promise<void>} boot
- */
+interface StoreState {
+  S: Profile
+  ready: boolean
+  storageHealth: StorageHealth
+  newerProfile: boolean
+  replaceState: (S: Profile) => void
+  act: (command: ActiveCommand, send?: (command: ActiveCommand) => unknown) => ActResult
+  actRoutine: (command: RoutineCommand) => RoutineResult
+  actProfile: <K extends CommandType>(command: CommandOf<K>) => ProfileResult<K>
+  boot: () => Promise<void>
+}
 
 setAutoFreeze(import.meta.env.MODE === 'test')
 
-/** @param {unknown} raw */
-const normalizeAtEdge = raw => normalizeState(raw, Date.now())
+const normalizeAtEdge = (raw: unknown) => normalizeState(raw, Date.now())
 
-/**
- * @param {Profile} S
- * @returns {Profile}
- */
-const stamp = S => ({ ...S, _ts: Date.now() })
+const stamp = (S: Profile): Profile => ({ ...S, _ts: Date.now() })
 
 function loadState(raw = loadLocal()) {
   if (isNewerProfile(raw)) return { S: freshProfile(), newerProfile: true }
   return { S: normalizeAtEdge(raw), newerProfile: false }
 }
 
-/**
- * @param {Profile} st
- * @returns {boolean}
- */
-const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
+const hasData = (st: Profile): boolean => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
 
 export const appStorage = createStorage()
 
-/** @param {ReturnType<typeof import('../platform/storage.ts').createStorage>} [storage] */
-export const createStore = (storage = appStorage) => create(/** @type {import('zustand').StateCreator<StoreState>} */ ((set, get) => {
+export const createStore = (storage: ReturnType<typeof createStorage> = appStorage) => create<StoreState>((set, get) => {
   storage.onHealthChange(storageHealth => set({ storageHealth }))
 
   const initial = loadState()
 
-  /** @param {Profile} S */
-  const persist = S => {
+  const persist = (S: Profile) => {
     if (get().newerProfile) return
     try {
       storage.save(toStoredProfile(S))
@@ -75,7 +61,7 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
     }
   }
 
-  onStorageSync(/** @param {unknown} incoming */ incoming => {
+  onStorageSync((incoming: unknown) => {
     if (isNewerProfile(incoming)) { set({ newerProfile: true }); return }
     const current = get().S
     const incomingTs = Number(isRecord(incoming) ? incoming._ts : undefined) || 0
@@ -92,13 +78,8 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
     storage.flush()
   })
 
-  /**
-   * @template {{ ok: boolean }} R
-   * @param {(draft: ProfileDraft) => R} run
-   * @returns {R}
-   */
-  const commit = run => {
-    let res = /** @type {R} */ ({ ok: false })
+  const commit = <R extends { ok: boolean }>(run: (draft: Draft<Profile>) => R): R => {
+    let res = { ok: false } as R
     const next = produce(get().S, draft => {
       res = run(draft)
       if (res.ok) draft._ts = Date.now()
@@ -114,10 +95,6 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
     newerProfile: initial.newerProfile,
 
     replaceState(S) { persist(stamp(normalizeAtEdge(S))) },
-    /**
-     * @param {ActiveCommand} command
-     * @param {(command: ActiveCommand) => unknown} [send]
-     */
     act(command, send) {
       const res = commit(s => act(s, command))
       runEffects(res.effects, () => get().S, send)
@@ -157,28 +134,19 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
       set({ ready: true })
     }
   }
-}))
+})
 
 export const useStore = createStore()
 
-/** @typedef {{ S?: Profile | { workouts?: unknown[], bodyweight?: unknown[] }, workouts?: unknown[], bodyweight?: unknown[] } | null | undefined} KeptMoreInput */
+interface KeptMoreLists { workouts?: unknown[], bodyweight?: unknown[] }
+type KeptMoreInput = (KeptMoreLists & { S?: Profile | KeptMoreLists }) | null | undefined
 
-/**
- * @param {KeptMoreInput} obj
- * @param {'workouts' | 'bodyweight'} key
- * @returns {number}
- */
-const countArray = (obj, key) => {
+const countArray = (obj: KeptMoreInput, key: 'workouts' | 'bodyweight'): number => {
   const S = obj?.S ?? obj
   return Array.isArray(S?.[key]) ? S[key].length : 0
 }
 
-/**
- * @param {KeptMoreInput} prev
- * @param {KeptMoreInput} next
- * @returns {boolean}
- */
-export function hasKeptMore(prev, next) {
+export function hasKeptMore(prev: KeptMoreInput, next: KeptMoreInput): boolean {
   return countArray(next, 'workouts') > countArray(prev, 'workouts') ||
          countArray(next, 'bodyweight') > countArray(prev, 'bodyweight')
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { mediaSrc } from '../lib/exercise-media.ts'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import Icon from './Icon.jsx'
 import { reportRefusal } from './refusal.js'

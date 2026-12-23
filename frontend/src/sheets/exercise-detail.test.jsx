@@ -3,11 +3,11 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { ExerciseDetail, exerciseDetailSheet } from './exercise-detail.jsx'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { isoOf } from '../lib/dates.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { fireEvent, within } from '@testing-library/react'
 
 let container

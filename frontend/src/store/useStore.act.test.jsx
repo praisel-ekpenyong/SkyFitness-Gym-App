@@ -9,9 +9,9 @@ vi.mock('../platform/sound.ts', async orig => ({
   playTimerComplete: vi.fn(),
 }))
 
-const { useStore } = await import('./useStore.js')
+const { useStore } = await import('./useStore.ts')
 const { DEF } = await import('../lib/profile/index.ts')
-const { useUI } = await import('./useUI.js')
+const { useUI } = await import('./useUI.ts')
 const { playSetComplete, playWorkoutComplete, playTimerWarning, playTimerComplete } = await import('../platform/sound.ts')
 
 const work = (done = false) => ({ weight: 50, r: 8, done })

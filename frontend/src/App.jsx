@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { useStore } from './store/useStore.js'
+import { useStore } from './store/useStore.ts'
 import { ACCENT_KEYS } from './lib/format.ts'
 import { todayISO } from './lib/dates.ts'
 import { catalogueOfProfile } from './lib/catalogue.ts'

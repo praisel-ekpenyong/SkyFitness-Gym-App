@@ -2,8 +2,8 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
-import { useCatalogue } from './useCatalogue.js'
+import { useStore } from './useStore.ts'
+import { useCatalogue } from './useCatalogue.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { DEF } from '../lib/profile/index.ts'
 

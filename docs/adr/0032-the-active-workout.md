@@ -46,7 +46,7 @@ A sheet decides whether to warn "your logged sets will be lost" from `hasPerform
 
 The module stays pure over the Profile. Timers, sound, notices and the finish sheet come back as effects: `rest:start`, `rest:stop`, `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and `open-finish`.
 
-- `runEffects` in `store/effects.js` applies them to `useUI`, sound and toasts. It is the only store code that touches `useUI`. It reads `S.restSec` and `S.sound` itself; the timers read `sound` on every tick.
+- `runEffects` in `store/effects.ts` applies them to `useUI`, sound and toasts. It is the only store code that touches `useUI`. It reads `S.restSec` and `S.sound` itself; the timers read `sound` on every tick.
 - A `rest:start` carries `sec` when an Entry of the Step has its own Rest duration (ADR 0029). Then the rest is the longest Rest duration in the Step, where an Entry on Default counts as `S.restSec`. That is the only place `act` reads `S.restSec`. Without `sec`, the runner rests for `S.restSec`. A Manual rest does not go through `act`: the Workout view starts it for `S.restSec`.
 - The store exposes one `act(command, send)` in place of one method per command. It runs the command inside `update`, hands the effects to the runner, and returns the result.
 - `open-finish` is left to the caller, because the store cannot import the sheets without an import cycle. `views/Workout.jsx` sends through its own `send`, which opens the workout complete sheet.

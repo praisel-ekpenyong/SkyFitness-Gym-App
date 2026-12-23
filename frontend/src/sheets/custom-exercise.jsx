@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { sentenceCase } from '../lib/format.ts'
 import * as catalogueWrites from '../lib/catalogue-writes.ts'

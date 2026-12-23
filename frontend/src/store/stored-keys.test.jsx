@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { createStore } from './useStore.js'
+import { createStore } from './useStore.ts'
 import { fakeStorage } from '../test/fake-storage.js'
 
 const done = {

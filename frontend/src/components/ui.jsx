@@ -3,7 +3,7 @@ import { Fragment, useRef, useState, useEffect, useCallback, forwardRef } from '
 import Icon from './Icon.jsx'
 import { t } from '../lib/i18n.ts'
 import { sliderPercent, sliderSteppedValue, sliderValueAtX } from '../lib/slider.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 
 export const dotted = items => items.filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && ' · '}{x}</Fragment>)

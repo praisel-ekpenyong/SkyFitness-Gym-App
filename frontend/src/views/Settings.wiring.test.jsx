@@ -13,9 +13,9 @@ vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => mocks.wake 
 vi.mock('../platform/json-file.ts', () => ({ saveJsonFile: mocks.saveJsonFile, readTextFile: mocks.readTextFile }))
 
 const { default: Settings } = await import('./Settings.jsx')
-const { useStore } = await import('../store/useStore.js')
+const { useStore } = await import('../store/useStore.ts')
 const { seedProfile } = await import('../test/seed-profile.js')
-const { useUI } = await import('../store/useUI.js')
+const { useUI } = await import('../store/useUI.ts')
 const { DEF } = await import('../lib/profile/index.ts')
 const { setNav } = await import('../platform/nav.ts')
 

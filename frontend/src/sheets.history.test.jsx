@@ -4,10 +4,10 @@ import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { WorkoutDetail, workoutDetailSheet, Calendar, calendarSheet, RecapSheet, recapSheet, WorkoutRow, workoutRowData } from './sheets/history.jsx'
-import { useStore } from './store/useStore.js'
+import { useStore } from './store/useStore.ts'
 import { seedProfile } from './test/seed-profile.js'
 import { DEF } from './lib/profile/index.ts'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 
 let container
 let root

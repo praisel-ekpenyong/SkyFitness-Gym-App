@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { sessionMuscleDistribution } from '../lib/muscle-load.ts'
-import { useCatalogue } from '../store/useCatalogue.js'
+import { useCatalogue } from '../store/useCatalogue.ts'
 import { fmtNum, setCount } from '../lib/format.ts'
 import { muscleName } from '../lib/muscles.ts'
 import { effectiveSetsText } from '../lib/stats.ts'

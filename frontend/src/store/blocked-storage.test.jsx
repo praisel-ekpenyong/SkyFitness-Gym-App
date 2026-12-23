@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createStore } from './useStore.js'
+import { createStore } from './useStore.ts'
 import { createStorage } from '../platform/storage.ts'
 import { freshProfile } from '../lib/profile/index.ts'
 
