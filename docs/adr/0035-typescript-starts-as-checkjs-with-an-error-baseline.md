@@ -52,3 +52,13 @@ Every check that matched only `.js` and `.jsx` now covers `.ts` and `.tsx`. The 
 ## Amendment 2026-12-22: `platform/` is converted the same way
 
 `platform/` is `.ts`, converted as `lib/` was (#590). `no-unsafe-type-assertion` and the five other `no-unsafe-*` rules run on it too, leaving out tests, with their existing hits in `frontend/lint-baseline.json`. `store/` follows once #560 is built.
+
+## Amendment 2026-12-23: `SetRow` stays one type
+
+`SetRow` is not split into a union of reps, timed and cardio shapes (#539).
+
+- **No key to split on.** Stored sets carry no `mode`: a new row is `{ weight, r }`, `{ sec, weight }` or `{ min, speed }` plus `done`. The mode is worked out on read (`lib/set-row.ts`): the set's own `mode` or `unit` if present, then the Target, then the set's fields. Writing `mode` onto every set would rewrite logged history to gain type checking, and a typed view built on read would be a second set of types beside the stored one.
+- **The shapes overlap.** A timed set carries a weight (a weighted hold).
+- **No known bug would have been caught.** #526 was a correct figure under the wrong name, #522 read the next Prescription as the asked one, and in #452 the CSV import chose the wrong mode and then built a valid cardio row.
+
+Look again if a real bug reads a field that the set's mode does not have.
