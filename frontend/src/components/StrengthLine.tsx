@@ -1,7 +1,7 @@
 import { t } from '../lib/i18n.ts'
 import { fmtVol } from '../lib/format.ts'
 import { STRENGTH_REASON } from '../lib/strength-level.ts'
-import type { LiftReading } from '../lib/strength-level.ts'
+import type { LiftReading, StrengthReason } from '../lib/strength-level.ts'
 
 type StrengthReading = Omit<LiftReading, 'key' | 'name'>
 
@@ -17,7 +17,7 @@ export function strengthWordsOf(lift: StrengthReading, unit: string) {
   }
 }
 
-interface ExerciseStrengthLineProps { reading: StrengthReading & { reason: null | 'sex' | 'weighIn' }, unit: string }
+interface ExerciseStrengthLineProps { reading: StrengthReading & { reason: StrengthReason }, unit: string }
 
 export function ExerciseStrengthLine({ reading, unit }: ExerciseStrengthLineProps) {
   const { reason, trainedLately } = reading

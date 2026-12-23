@@ -5,7 +5,13 @@ import type { TrainingStyle, Profile } from './types.ts'
 
 export const DEFAULT_STYLE: TrainingStyle = 'standard'
 
-export const STYLE_RANGES: Record<TrainingStyle, Record<string, [number, number]>> = {
+export const RANGED_MUSCLES = [
+  'chest', 'lats', 'upper-back', 'front-delts', 'side-delts', 'rear-delts', 'biceps', 'triceps',
+  'quadriceps', 'hamstring', 'gluteal', 'calves', 'abs',
+] as const
+export type RangedMuscle = typeof RANGED_MUSCLES[number]
+
+export const STYLE_RANGES: Record<TrainingStyle, Record<RangedMuscle, [number, number]>> = {
   low: {
     chest: [4, 10], lats: [4, 10], 'upper-back': [3, 8],
     'front-delts': [0, 6], 'side-delts': [4, 10], 'rear-delts': [3, 8],
@@ -29,7 +35,7 @@ export const STYLE_RANGES: Record<TrainingStyle, Record<string, [number, number]
   },
 }
 
-export const RANGED_MUSCLES = Object.keys(STYLE_RANGES[DEFAULT_STYLE])
+const isRanged = (slug: string): slug is RangedMuscle => RANGED_MUSCLES.some(muscle => muscle === slug)
 
 export const lowPinned = (slug: string): boolean => slug === 'front-delts'
 
@@ -49,7 +55,7 @@ export const RANGE_MAX = 40
 const isWhole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= RANGE_MAX
 
 export function validRangeEdit(slug: string, value: unknown): [number, number] | null {
-  if (!RANGED_MUSCLES.includes(slug) || !Array.isArray(value) || value.length !== 2) return null
+  if (!isRanged(slug) || !Array.isArray(value) || value.length !== 2) return null
   const [low, high] = value
   if (!isWhole(low) || !isWhole(high) || low > high) return null
   return [lowPinned(slug) ? 0 : low, high]
@@ -60,12 +66,13 @@ export function isExactRangeEdit(slug: string, range: [number, number]): boolean
   return !!edit && edit[0] === range[0]
 }
 
-export function volumeRangeOf(S: Profile | null | undefined, slug: string): { range: [number, number] | null; edited: boolean } {
-  const style = STYLE_RANGES[trainingStyleOf(S)][slug]
-  if (!style) return { range: null, edited: false }
+export function rangedMuscleOf(S: Profile | null | undefined, slug: RangedMuscle): { range: [number, number]; edited: boolean } {
   const edit = validRangeEdit(slug, S?.volumeRanges?.[slug])
-  return edit ? { range: edit, edited: true } : { range: [...style], edited: false }
+  return edit ? { range: edit, edited: true } : { range: [...STYLE_RANGES[trainingStyleOf(S)][slug]], edited: false }
 }
+
+export const volumeRangeOf = (S: Profile | null | undefined, slug: string): { range: [number, number] | null; edited: boolean } =>
+  isRanged(slug) ? rangedMuscleOf(S, slug) : { range: null, edited: false }
 
 export function cleanVolumeRanges(value: unknown): Record<string, [number, number]> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
@@ -80,7 +87,7 @@ export function cleanVolumeRanges(value: unknown): Record<string, [number, numbe
 
 export function setVolumeRange(S: Profile, slug: string, range: [number, number]) {
   const edit = validRangeEdit(slug, range)
-  if (!edit) return
+  if (!edit || !isRanged(slug)) return
   const style = STYLE_RANGES[trainingStyleOf(S)][slug]
   const next = { ...(S.volumeRanges || {}) }
   if (edit[0] === style[0] && edit[1] === style[1]) delete next[slug]
@@ -99,7 +106,7 @@ export function switchTrainingStyle(S: Profile, style: TrainingStyle) {
 }
 
 export function hasRangeEdits(S: Profile | null | undefined): boolean {
-  return RANGED_MUSCLES.some(slug => volumeRangeOf(S, slug).edited)
+  return RANGED_MUSCLES.some(slug => rangedMuscleOf(S, slug).edited)
 }
 
 export function verdictOf(sets: number, range: [number, number] | null, slug: string): 'below' | 'in' | 'above' | null {

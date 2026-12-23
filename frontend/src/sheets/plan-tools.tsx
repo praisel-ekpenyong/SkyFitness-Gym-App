@@ -12,7 +12,7 @@ import { nav } from '../platform/nav.ts'
 import { Button, Switch } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
-import { reportRefusal } from '../components/refusal.ts'
+import { reportImportFailure, reportRefusal } from '../components/refusal.ts'
 
 export function loadStarterPlan() {
   const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan: 'starter' }))
@@ -28,7 +28,9 @@ export function loadHypertrophyPlan() {
 
 export const planToolsSheet = () => useUI.getState().openSheet(close => <PlanTools close={close} />)
 
-function PlanTools({ close }: { close: () => void }) {
+interface PlanToolsProps { close: () => void }
+
+function PlanTools({ close }: PlanToolsProps) {
   const st = useStore(s => s.S)
   const fileRef = useRef<HTMLInputElement>(null)
   const hasRoutines = (st.routines || []).some(r => r.ex && r.ex.length)
@@ -44,7 +46,7 @@ function PlanTools({ close }: { close: () => void }) {
   const pickFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return
     readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOfProfile(useStore.getState().S)); close(); planImportSheet(bundle) })
-      .catch((e: unknown) => { useUI.getState().toast(t('Import failed: {0}', e instanceof Error ? e.message : String(e))) })
+      .catch(reportImportFailure)
   }
 
   return (

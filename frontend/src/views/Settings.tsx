@@ -22,7 +22,7 @@ import { displayNameSheet, sexSheet, birthYearSheet } from '../sheets/profile.ts
 import Icon from '../components/Icon.tsx'
 import Mark from '../components/Mark.tsx'
 import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.tsx'
-import { reportRefusal } from '../components/refusal.ts'
+import { reportImportFailure, reportRefusal } from '../components/refusal.ts'
 import type { FieldChange, ProfileCommand } from '../lib/profile-commands.ts'
 import type { Reminder, Unit } from '../lib/types.ts'
 
@@ -62,7 +62,7 @@ export default function Settings() {
         ? t('This replaces all current data with the backup file. {0} damaged records will be skipped.', prepared.skipped)
         : t('This replaces all current data with the backup file.')
       confirmSheet({ title: t('Import backup?'), message, confirmText: t('Import'), danger: true, onConfirm: () => { const skipped = commitBackup(prepared); toast(skipped > 0 ? t('Backup imported ({0} skipped)', skipped) : t('Backup imported')) } })
-    }).catch((e: unknown) => { toast(t('Import failed: {0}', e instanceof Error ? e.message : String(e))) })
+    }).catch(reportImportFailure)
   }
 
   return <div className="narrow settings">

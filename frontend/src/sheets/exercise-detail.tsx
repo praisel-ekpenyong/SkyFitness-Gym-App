@@ -21,7 +21,9 @@ import { customExSheet, deleteCustomEx } from './custom-exercise.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 import type { CustomExercise } from '../lib/types.ts'
 
-function OneRM({ ex }: { ex: CustomExercise }) {
+interface OneRMProps { ex: CustomExercise }
+
+function OneRM({ ex }: OneRMProps) {
   const st = useStore(s => s.S)
   const best = best1RM(st, ex.id)
   const [w, setW] = useState(best ? best.weight : bestOf(st, ex.id) || 20)
