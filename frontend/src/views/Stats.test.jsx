@@ -860,6 +860,7 @@ describe('Stats choices that outlast a view or window switch', () => {
     await click(muscleCard().getByRole('radio', { name: 'Volume' }))
     await click(muscleCard().getByRole('radio', { name: 'Balance' }))
     expect(muscleCard().getByRole('button', { name: 'Show top 5' })).toBeTruthy()
+    expect(muscleCard().getAllByText(/^[\d.]+ sets$/).length).toBeGreaterThan(5)
   })
 
   it('keeps the same map shapes from Fatigue to Strength, so their colours fade across', async () => {
@@ -896,6 +897,7 @@ describe('Stats choices that outlast a view or window switch', () => {
 
     await click(exerciseCard().getByRole('button', { name: /^Exercise/ }))
     await click(within(openDialog('Exercise progress')).getByRole('button', { name: /^Run/ }))
+    expect(exerciseCard().getByText('Top speed')).toBeTruthy()
     await act(async () => { useStore.getState().replaceState(profile({ customEx: [RUN], workouts: [bench] })) })
 
     expect(exerciseCard().getByText('Best set weight per workout')).toBeTruthy()

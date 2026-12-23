@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
+import { useCatalogue } from '../store/useCatalogue.js'
 import { selectStatsOverview, selectExerciseStats } from '../lib/stats-selectors.ts'
 import { barWidth, fmtNum, fmtSigned, fmtVol } from '../lib/format.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'
-import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { t } from '../lib/i18n.ts'
 import { effectiveSetsText, exerciseHeadline, exerciseMetrics, fatigueLabel, streakUnit, topSetPoints, untrainedText } from '../lib/stats.ts'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
@@ -233,7 +233,7 @@ function StrengthExerciseRow({ row, muscle, unit }) {
 function StrengthDetails({ overview, unit, sel, setSel }) {
   const { values, detrained, weeks } = overview.strength
   const muscleExercises = useMemo(() => sel ? overview.exercisesFor(sel) : [], [overview, sel])
-  const strengthHint = slug => weeks[slug] == null ? t('not trained') : t('Weeks since training: {0}', weeks[slug])
+  const strengthHint = slug => weeks[slug] == null ? untrainedText(false) : t('Weeks since training: {0}', weeks[slug])
   return <>
     <StrengthLegend />
     <div className="muted small note">{t('Strength shows retained muscle strength. Train again to reset it.')}</div>
@@ -464,8 +464,9 @@ function ExerciseChart({ exercise, metric, unit, scale, scaleName }) {
   </>
 }
 
-/** @param {{ S: Profile, exId: string, recent: ExerciseStats['recent'] }} props */
-function ExerciseHistory({ S, exId, recent }) {
+/** @param {{ exId: string, recent: ExerciseStats['recent'] }} props */
+function ExerciseHistory({ exId, recent }) {
+  const catalogue = useCatalogue()
   return <div className="ex-sessions">
     {recent.map((p, i) => (
       <div key={i} className="exercise-session-item">
@@ -473,7 +474,7 @@ function ExerciseHistory({ S, exId, recent }) {
         <div className="exercise-session-sets">
           {p.sets.map((s, si) => (
             <span key={si} className={si === p.record ? 'set-pill record' : 'set-pill'}>
-              {setLabel(exId, s, catalogueOfProfile(S), p.targets[si])}
+              {setLabel(exId, s, catalogue, p.targets[si])}
             </span>
           ))}
         </div>
@@ -490,7 +491,7 @@ function ExerciseReading({ S, exercise, chosen, onChoose, scale, scaleName }) {
     {exercise.strength && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
     {options.length > 1 && <Segmented className="seg-range" label={t('Exercise metric')} value={metric} onChange={onChoose} options={options} />}
     <ExerciseChart exercise={exercise} metric={metric} unit={S.unit} scale={scale} scaleName={scaleName} />
-    <ExerciseHistory S={S} exId={exercise.id} recent={exercise.recent} />
+    <ExerciseHistory exId={exercise.id} recent={exercise.recent} />
   </>
 }
 
