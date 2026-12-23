@@ -1,6 +1,8 @@
-let _nav: (to: string) => unknown = () => {}
-export const setNav = (fn: (to: string) => unknown): void => { _nav = fn }
-export const nav = (to: string): void => { _gate(() => { void _nav(to) }) }
+type Navigate = (to: string, options?: { replace?: boolean }) => unknown
+
+let _nav: Navigate = () => {}
+export const setNav = (fn: Navigate): void => { _nav = fn }
+export const nav = (...args: Parameters<Navigate>): void => { _gate(() => { void _nav(...args) }) }
 
 const passThrough: (run: () => void) => void = run => run()
 let _gate = passThrough

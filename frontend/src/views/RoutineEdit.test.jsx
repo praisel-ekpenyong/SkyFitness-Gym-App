@@ -8,6 +8,7 @@ import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import Modals from '../components/Modals.jsx'
+import { setNav } from '../platform/nav.ts'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { buttonNamed, leafTexts, openSheets, pick, pickExercise, sheetField, tapInSheet, topSheet, typeInSheet } from '../test/sheet-host.jsx'
 
@@ -68,6 +69,7 @@ beforeEach(() => {
   document.body.appendChild(container)
   root = createRoot(container)
   mocks.nav.mockReset()
+  setNav(mocks.nav)
 })
 
 afterEach(async () => {
@@ -300,9 +302,9 @@ describe('RoutineEdit delete key', () => {
     expect(within(topSheet()).getByRole('heading', { name: 'Delete routine?' })).toBeTruthy()
     expect(routine()).toBeDefined()
 
-    tapInSheet('Delete')
+    await act(async () => { tapInSheet('Delete') })
     expect(useStore.getState().S.routines.find(x => x.id === 'r-test-1')).toBeUndefined()
-    expect(mocks.nav).toHaveBeenCalledWith('/plan')
+    expect(mocks.nav).toHaveBeenCalledWith('/plan', { replace: true })
   })
 })
 
