@@ -104,7 +104,8 @@ their roles.
 ### Adding an effect
 
 1. Add its type to `EFFECT_TYPES` in `lib/effect-types.ts` and to the guard
-   test's own list in `frontend/src/effect-types.test.js`, then push it
+   test's own list in `frontend/src/effect-types.test.js`. Add its payload to
+   `EffectFields` in `lib/active-act.ts`, `{}` when it carries none. Then push it
    from the command in `active-act.ts` (or from the helper that command calls,
    still returned through `act`).
 2. Perform it in `runEffects`, or in the view when the store is not allowed
@@ -132,8 +133,9 @@ is the view. No allowlist: the set is closed at `rest:start`, `rest:stop`,
 `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and
 `open-finish`. A fixture with a made-up producer type must fail, so the parse
 cannot rot into always-green. The same file holds the closed set of command
-types: the keys of `COMMANDS` in `active-act.ts` against its own `COMMAND_TYPES`. In JavaScript this pair stands in for
-`typescript/switch-exhaustiveness-check`, which needs `tsconfig`.
+types: the keys of `COMMANDS` in `active-act.ts` against its own `COMMAND_TYPES`. This pair covers what
+`typescript/switch-exhaustiveness-check` cannot: the runner is an `if` chain and
+`COMMANDS` is an object, and that rule checks only `switch` statements.
 
 **Runs:** in dev and test, `act` itself throws on an effect whose type is not in
 `EFFECT_TYPES` (`lib/profile/invariants.ts`), and `EffectType` makes one a type

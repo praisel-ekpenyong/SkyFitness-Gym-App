@@ -155,10 +155,16 @@ describe('backupDue', () => {
   })
 
   it('reads an export date saved as text', () => {
-    const now = Date.UTC(2026, 9, 25)
+    const now = new Date(2026, 9, 25, 12).getTime()
     expect(backupDue('2026-10-09', now)).toBe(true)
     expect(backupDue('2026-10-09T08:30:00.000Z', now)).toBe(true)
     expect(backupDue('2026-10-20', now)).toBe(false)
+  })
+
+  it('counts a day with no time from noon on that day where the lifter is', () => {
+    const noon = new Date(2026, 9, 23, 12).getTime()
+    expect(backupDue('2026-10-09', noon)).toBe(false)
+    expect(backupDue('2026-10-09', noon + 1)).toBe(true)
   })
 
   it('survives a lastExport stamp from the future without throwing or flipping out', () => {

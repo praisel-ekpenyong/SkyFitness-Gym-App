@@ -3,11 +3,12 @@ import type { MouseEvent } from 'react'
 import { mediaSrc } from '../lib/exercise-media.ts'
 import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
+import type { ExerciseArt } from '../lib/exercise-media.ts'
 import type { CustomExercise } from '../lib/types.ts'
 import Icon from './Icon.tsx'
 import { reportRefusal } from './refusal.ts'
 
-type Exercise = Pick<CustomExercise, 'id' | 'name' | 'img' | 'gif'> | null | undefined
+type Exercise = (ExerciseArt & Pick<CustomExercise, 'id' | 'name'>) | null | undefined
 
 const sources = (ex: Exercise, playing: boolean) =>
   [...new Set([mediaSrc(ex, { playing }), mediaSrc(ex, { playing, fallback: true })])].filter(Boolean)
@@ -69,7 +70,9 @@ export default function Media({ ex, id, compact, minimizable }: MediaProps) {
   )
 }
 
-export function Thumb({ ex }: { ex: Exercise }) {
+interface ThumbProps { ex: Exercise }
+
+export function Thumb({ ex }: ThumbProps) {
   const [currentSrc, handleError] = useArtSource(ex, false)
   if (!currentSrc) return <div className="thumb thumb-x"><Icon name="dumbbell" /></div>
 
