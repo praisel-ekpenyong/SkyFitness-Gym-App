@@ -373,7 +373,6 @@ export default function Stats() {
   const curTimed = exercise?.mode === 'time'
   const exUnit = exercise?.unit || S.unit
   const exList = exercise?.recent || []
-  const exBest = exercise?.best || 0
   const e1Pts = exercise?.e1rmPoints || []
   const e1Best = exercise?.e1rmBest
   const showE1 = e1Pts.length > 0
@@ -388,8 +387,11 @@ export default function Stats() {
   if (showE1) exOpts.push({ value: 'e1rm', label: t('Est. 1RM') })
   if (showEff) exOpts.push({ value: 'effort', label: t('Effort') })
 
-  const headline = onEff ? null : onE1 ? e1Best?.est : exBest
-  const headlineUnit = onE1 ? S.unit : exUnit
+  const headline = onEff ? null : onE1
+    ? { label: t('Best estimate'), value: e1Best?.est, unit: S.unit, caption: t('Estimated 1RM per workout') }
+    : curCardio ? { label: t('Top speed'), value: exercise?.peak, unit: exUnit, caption: t('per workout') }
+      : curTimed ? { label: t('Longest hold'), value: exercise?.peak, unit: exUnit, caption: t('per workout') }
+        : { label: t('Best'), value: exercise?.best, unit: exUnit, caption: t('Best set weight per workout') }
 
   return <div className="page">
     <div className="hdr">
@@ -447,11 +449,11 @@ export default function Stats() {
             <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId}
               options={exHist.map(ex => ({ value: ex.id, label: <><span className="capitalize">{ex.name}</span>{ex.current ? ' · ' + fmtVol(ex.current, ex.unit) : ''}</> }))} />
           </div>
-          {headline > 0 && <div className="ex-headline">
-            <span className="muted small">{t('Best')}</span>
-            <span className="fig ex-headline-v">{fmtNum(headline)}<span className="u"> {headlineUnit}</span></span>
-            <span className="dim small">{onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : t('Best set weight per workout')}</span>
-          </div>}
+          {headline?.value ? <div className="ex-headline">
+            <span className="muted small">{headline.label}</span>
+            <span className="fig ex-headline-v">{fmtNum(headline.value)}<span className="u"> {headline.unit}</span></span>
+            <span className="dim small">{headline.caption}</span>
+          </div> : null}
           {exercise.strength && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
           {exOpts.length > 1 && <Segmented className="seg-range" label={t('Exercise metric')} value={onEff ? 'effort' : onE1 ? 'e1rm' : 'top'} onChange={setExMetric} options={exOpts} />}
           <div className="chart">

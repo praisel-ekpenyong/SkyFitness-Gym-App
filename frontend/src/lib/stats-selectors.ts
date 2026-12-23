@@ -4,7 +4,7 @@ import { MUSCLES } from './muscles.ts'
 import { loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscle-load.ts'
 import { currentBodyweightKg, weighIns } from './bodyweight.ts'
 import { readSet, round1, profileUnit } from './units.ts'
-import { best1RM, e1rmSeries, loadRecords, metric } from './training-log.ts'
+import { best, best1RM, e1rmSeries, loadRecords, metric } from './training-log.ts'
 import {
   displayScale, scaleName, toScale, avgRir,
   effortSummary, effortWeeks, effortHistogram, isHardSet, rirOf, hasEffort, effortOf, HARD_RIR,
@@ -343,7 +343,7 @@ export function selectExerciseStats(S: Profile | null | undefined, exId: string,
       record: recordIndexOf(S, workout, exId, logged.map(({ row }) => row), mode),
     }
   })
-  const best = points.reduce((m, p) => Math.max(m, p.y), 0)
+  const peak = points.reduce((m, p) => Math.max(m, p.y), 0)
 
   const rirs = points.map(p => avgRir(p.sets))
   const ratedCount = rirs.filter(v => v != null).length
@@ -370,7 +370,8 @@ export function selectExerciseStats(S: Profile | null | undefined, exId: string,
     unit,
     points: dots,
     recent: points.slice(-5).reverse(),
-    best,
+    best: best(S, exId),
+    peak,
     e1rmPoints,
     e1rmBest,
     strength: strengthLevelOf(S, exId, now),
