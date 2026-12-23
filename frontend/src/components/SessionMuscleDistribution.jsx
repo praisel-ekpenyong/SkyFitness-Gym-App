@@ -3,6 +3,7 @@ import { sessionMuscleDistribution } from '../lib/muscle-load.ts'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { fmtNum, setCount } from '../lib/format.ts'
 import { muscleName } from '../lib/muscles.ts'
+import { effectiveSetsText } from '../lib/stats.ts'
 import { t } from '../lib/i18n.ts'
 import BodyMap from './BodyMap.jsx'
 import { Button } from './ui.jsx'
@@ -21,11 +22,7 @@ export default function SessionMuscleDistribution({ workout, body, compact = fal
   const toggle = slug => setSelectedMuscle(s => s === slug ? null : slug)
   /** @param {string} slug */
   const a11yLabel = slug => {
-    const val = load[slug]
-    const name = muscleName(slug)
-    if (!val) return t('{0}, {1}', name, t('not trained'))
-    const setsText = t('{0} effective sets', Number.isInteger(val) ? `${val}.0` : fmtNum(val))
-    return t('{0}, {1}', name, setsText)
+    return t('{0}, {1}', muscleName(slug), effectiveSetsText(load[slug], false))
   }
 
   const maxEffective = Math.max(...distribution.map(m => m.effectiveSets), 0)

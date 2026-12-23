@@ -1,5 +1,6 @@
 import { readEffort } from '../effort-scales.ts'
 import { uid } from '../format.ts'
+import { amountText, SET_WEIGHT_CEILING } from '../read-number.ts'
 import { isRecord } from './plain.ts'
 import type { ActiveWorkout, Entry, SetRow, Workout } from '../types.ts'
 
@@ -19,24 +20,16 @@ export function withUniqueIds<T>(rows: T[], idOf: (row: T) => unknown, withId: (
   })
 }
 
-function numberIn(value: unknown): number | null {
+function amountIn(value: unknown, ceiling?: number): number | null {
   if (typeof value !== 'number' && typeof value !== 'string') return null
-  const text = String(value).trim().replace(',', '.')
-  const n = Number(text)
-  return text && Number.isFinite(n) ? n : null
-}
-
-const THOUSANDS = /^\+?\d*[1-9]\d*(,\d{3})+(\.\d+)?$/
-
-function amountIn(value: unknown): number | null {
-  const text = typeof value === 'string' ? value.trim() : value
-  const n = numberIn(typeof text === 'string' && THOUSANDS.test(text) ? text.replaceAll(',', '') : text)
-  return n === null || n < 0 ? null : n
+  const text = String(value).trim()
+  const n = Number(typeof value === 'string' ? amountText(text, ceiling) : text)
+  return text && Number.isFinite(n) && n >= 0 ? n : null
 }
 
 const SET_VALUES: Array<[key: 'weight' | 'r' | 'rir' | 'rpe', read: (stored: unknown) => number | null]> = [
-  ['weight', amountIn],
-  ['r', amountIn],
+  ['weight', stored => amountIn(stored, SET_WEIGHT_CEILING)],
+  ['r', stored => amountIn(stored)],
   ['rir', stored => readEffort(stored, 'rir')],
   ['rpe', stored => readEffort(stored, 'rpe')],
 ]

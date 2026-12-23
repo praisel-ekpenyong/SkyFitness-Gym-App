@@ -167,6 +167,8 @@ describe('rows with numbers no set can have', () => {
     ['negative weight and reps', '-60,-5,,'],
     ['only a negative distance', '0,0,-5,'],
     ['only a negative time', '0,0,,-30'],
+    ['a distance with a negative time', ',,5,-30'],
+    ['negative reps that round to zero', '60,-0.5,,'],
   ])('skips and counts a row with %s', (_, cells) => {
     const parsed = parse(['Date,Exercise,Weight,Reps,Distance,Time', '2026-08-08,Bench Press,80,5,,', `2026-08-08,Zorb Press,${cells}`])
     expect(parsed).toMatchObject({ sets: 1, skipped: 1, created: 0 })
@@ -940,11 +942,19 @@ describe('reading a comma in an amount', () => {
   const weightAs = text => setOf('Weight,Reps', `"${text}",5`).weight
 
   it('reads a comma before three digits as a thousands separator', () => {
-    expect(['1,000', '1,000.5', '1,000,000', '+1,000', '12,500', '1,000 kg'].map(weightAs))
-      .toEqual([1000, 1000.5, 1000000, 1000, 12500, 1000])
+    expect(['1,000', '1,000.5', '1,000,000', '+1,000', '1,500', '1,000 kg'].map(weightAs))
+      .toEqual([1000, 1000.5, 1000000, 1000, 1500, 1000])
     expect(setOf('Weight,Reps', '80,"1,000"').r).toBe(1000)
     expect(setOf('Weight (kg),Reps', '"1,000",5').weight).toBe(1000)
     expect(setOf('Exercise Notes,Seconds', ',"1,800"').sec).toBe(1800)
+  })
+
+  it('reads a lone comma as a decimal point when the thousands would pass 2000 in a set weight', () => {
+    expect(['2,000', '2,001', '62,500', '62,500 kg', '12,500.5'].map(weightAs))
+      .toEqual([2000, 2.001, 62.5, 62.5, 12500.5])
+    expect(setOf('Weight (lbs),Reps', '"62,500",5').weight).toBe(28.3)
+    expect(setOf('Weight,Reps', '80,"2,500"').r).toBe(2500)
+    expect(setOf('Exercise Notes,Seconds', ',"3,600"').sec).toBe(3600)
   })
 
   it('reads a number with both separators by whichever comes last', () => {
