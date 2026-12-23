@@ -19,6 +19,7 @@ import { customExSheet } from './custom-exercise.jsx'
 /** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('../lib/types.ts').Target} Target */
 /** @typedef {import('../lib/types.ts').Routine} Routine */
+/** @typedef {import('../lib/progression.ts').RoutinePolicy} RoutinePolicy */
 
 function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
   const catalogue = useCatalogue()
@@ -155,7 +156,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
  * @property {Target} [existing]
  * @property {Function} [onSave]
  * @property {Function} [onDelete]
- * @property {Routine} [routine]
+ * @property {RoutinePolicy | null} [routine]
  * @property {Partial<Target>} [initial]
  * @property {Function} [onReplace]
  * @property {string} [actionLabel]

@@ -48,7 +48,14 @@ export function defaultIncrement(exId: string, unit: Unit | string, catalogue: C
 }
 
 export const MAX_BW_SETS = 6
-export function policyFor(cfg: Partial<Target> | null | undefined, routine: Routine | null | undefined, mode: LoggingMode): ProgressionPolicy {
+export type RoutinePolicy = Pick<Routine, 'prog'>
+
+export function routineAtStart(workout: { routineId?: string | null, routineProg?: ProgressionPolicy | null }, routines: readonly Routine[] | null | undefined): RoutinePolicy | null {
+  if (workout.routineProg !== undefined) return workout.routineProg ? { prog: workout.routineProg } : {}
+  return (routines || []).find(r => r.id === workout.routineId) || null
+}
+
+export function policyFor(cfg: Partial<Target> | null | undefined, routine: RoutinePolicy | null | undefined, mode: LoggingMode): ProgressionPolicy {
   const pick = (cfg && cfg.prog) || (routine && routine.prog) || 'linear'
   return policyAllowed(mode, pick) ? pick : 'off'
 }
@@ -299,7 +306,7 @@ function greyskullPrescription({ policy, inc, unit, readings, last, w }: { polic
     : ['Missed reps — reset to {0} {1} and work back up.', stalled.at, unit] })
 }
 
-export function judgeNextPrescription(S: Partial<Profile>, cfg: Target, routine?: Routine | null | undefined, at?: Position): Judgement {
+export function judgeNextPrescription(S: Partial<Profile>, cfg: Target, routine?: RoutinePolicy | null | undefined, at?: Position): Judgement {
   const catalogue = catalogueOfProfile(S)
   const mode = plannedMode(cfg, catalogue)
   const policy = policyFor(cfg, routine, mode)
@@ -324,7 +331,7 @@ export function judgeNextPrescription(S: Partial<Profile>, cfg: Target, routine?
   return spec.judge({ policy, inc, unit, cfg, readings, last, deloadAt, w })
 }
 
-export function nextPrescription(S: Partial<Profile>, cfg: Target, routine?: Routine | null | undefined, at?: Position): Prescription {
+export function nextPrescription(S: Partial<Profile>, cfg: Target, routine?: RoutinePolicy | null | undefined, at?: Position): Prescription {
   return judgeNextPrescription(S, cfg, routine, at).prescription
 }
 

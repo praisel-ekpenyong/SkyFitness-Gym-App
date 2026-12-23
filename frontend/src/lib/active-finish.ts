@@ -48,7 +48,7 @@ function buildCompletedWorkout(active: ActiveWorkout, { end, unit, profile, snap
   }
 }
 
-export function completeActiveWorkout(S: Profile): { workout: Workout, prs: string[], e1prs: Array<{ id: string, est: number, weight: number, r: number, prev: number }>, routineSync: RoutineSync | null } | null {
+export function completeActiveWorkout(S: Profile): { workout: Workout, prs: string[], e1prs: Array<{ id: string, est: number, weight: number, r: number, prev: number }>, routineSync: RoutineSync | null, routineProg: ActiveWorkout['routineProg'] } | null {
   const A = S.active
   if (!A) return null
   let routineSync = null
@@ -86,5 +86,5 @@ export function completeActiveWorkout(S: Profile): { workout: Workout, prs: stri
 
   S.workouts = sortWorkouts([...(S.workouts || []), w])
   S.active = null
-  return { workout: cloneProfile(w), prs, e1prs, routineSync }
+  return { workout: cloneProfile(w), prs, e1prs, routineSync, routineProg: A.routineProg }
 }

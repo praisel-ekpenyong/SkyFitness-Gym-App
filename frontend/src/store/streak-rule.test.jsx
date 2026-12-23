@@ -18,7 +18,7 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
   useStore.getState().replaceState(cloneDef())
-  useStore.setState({ storageBlocked: false })
+  useStore.setState({ storageHealth: 'ok' })
   appStorage.flush()
 })
 
