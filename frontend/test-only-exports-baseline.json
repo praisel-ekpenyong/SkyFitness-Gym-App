@@ -36,11 +36,6 @@
     "src/lib/format.ts": [
       "MINUS"
     ],
-    "src/lib/import-csv.ts": [
-      "detectSource",
-      "parseCSV",
-      "parseWhen"
-    ],
     "src/lib/muscles.ts": [
       "SHOULDERS"
     ],

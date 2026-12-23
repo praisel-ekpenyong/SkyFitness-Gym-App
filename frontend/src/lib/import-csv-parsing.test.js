@@ -321,7 +321,7 @@ describe('dates and start times', () => {
     it('are settled by imported rows before any other', () => {
       const parsed = parse(['Date,Exercise,Weight,Reps', '06/15/2026,Bench Press,80,5', '15/06/2026,,,'])
       expect(daysOf(parsed)).toEqual({ days: ['2026-06-15'], skipped: 1 })
-      expect(parse(['Date,Weight', '06/05/2026,x'])).toEqual({ error: 'unrecognised' })
+      expect(parse(['Date,Weight', '06/05/2026,x'])).toEqual({ error: 'unreadable' })
     })
 
     it('keep the profile unit after the answer', () => {
@@ -609,7 +609,7 @@ describe('Apple Health body weight', () => {
   it('ignores a reading of 0, even after a good one that day', () => {
     const zero = record({ ...body, startDate: '2026-08-08 20:00:00 +0100', value: '0' })
     expect(weights(xml(record(body), zero))).toMatchObject({ bodyweight: [{ date: '2026-08-08', weight: 80.5 }] })
-    expect(weights(xml(zero))).toEqual({ error: 'unrecognised' })
+    expect(weights(xml(zero))).toEqual({ error: 'unreadable' })
   })
 
   it('falls back to the creation date', () => {
@@ -700,8 +700,8 @@ describe('Apple Health body weight', () => {
     expect(() => weights('<HealthData><1/></HealthData> HKQuantityTypeIdentifierBodyMass')).toThrow('Malformed Apple Health XML')
   })
 
-  it('says unrecognised when the file holds no body-mass record', () => {
-    expect(weights(xml(record({ ...body, value: 'abc' })))).toEqual({ error: 'unrecognised' })
+  it('says unreadable when no body-mass record can be read', () => {
+    expect(weights(xml(record({ ...body, value: 'abc' })))).toEqual({ error: 'unreadable' })
   })
 
   it('does not close an element that is only a prefix of another, and ignores self-closing ones', () => {
@@ -757,14 +757,14 @@ describe('body weight in a CSV', () => {
   it('imports no weigh-in that is not above 0, and keeps the good one from the same day', () => {
     const parsed = parse(['Date,Weight', '2026-08-08,80', '2026-08-08,-80', '2026-08-09,-80', '2026-08-10,0.04'])
     expect(parsed).toMatchObject({ skipped: 3, bodyweight: [{ date: '2026-08-08', weight: 80 }], from: '2026-08-08', to: '2026-08-08' })
-    expect(parseImport('Date,Weight\n2026-08-08,-80', builtIns)).toEqual({ error: 'unrecognised' })
+    expect(parseImport('Date,Weight\n2026-08-08,-80', builtIns)).toEqual({ error: 'unreadable' })
   })
 
   it('says unrecognised or empty when the columns or rows are missing', () => {
     expect(parseImport('Date,Weight', builtIns)).toEqual({ error: 'empty' })
     expect(parseImport('Date,Reps\n2026-08-08,5', builtIns)).toEqual({ error: 'unrecognised' })
     expect(parseImport('Weight,Reps\n80,5', builtIns)).toEqual({ error: 'unrecognised' })
-    expect(parseImport('Date,Weight\nlater,80', builtIns)).toEqual({ error: 'unrecognised' })
+    expect(parseImport('Date,Weight\nlater,80', builtIns)).toEqual({ error: 'unreadable' })
   })
 
   it('treats leading markup as body weight, not as a workout CSV', () => {
@@ -949,7 +949,7 @@ describe('the Apple Health parser, chunk by chunk', () => {
 
   it('skips a body-mass value that is not a plain number', () => {
     const rec = value => `<Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-08-08 07:00:00 +0100" value="${value}"/>`
-    for (const bad of ['80kg', 'x80', '8 0']) expect(written([`<H>${rec(bad)}</H>`]).finish()).toEqual({ error: 'unrecognised' })
+    for (const bad of ['80kg', 'x80', '8 0']) expect(written([`<H>${rec(bad)}</H>`]).finish()).toEqual({ error: 'unreadable' })
   })
 })
 

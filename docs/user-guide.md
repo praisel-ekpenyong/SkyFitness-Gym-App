@@ -164,7 +164,9 @@ changes are coloured by whether they move towards it.
   exported in the last 14 days.
 - **Import backup** replaces everything with the file's contents.
 - **Import from another app** reads FitNotes, Strong and Hevy CSV files, or body weight from
-  Apple Health's `export.xml`, with a progress bar while a large file is read. Imports add to
+  Apple Health's `export.xml`, with a progress bar while a large file is read. Export from the other
+  app in English. When the file does not say whether its weights are in kg or lb, or which way round
+  its dates are, Sky asks. Rest timers in a Strong file are left out. Imports add to
   your profile and never overwrite a workout. Separate sessions on the same day stay separate
   when the file marks them, and a workout you already have is skipped. A weigh-in you already
   have for a day is kept.
