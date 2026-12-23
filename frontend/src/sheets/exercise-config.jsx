@@ -66,6 +66,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
   const mode = cardio ? 'cardio' : plannedMode({ ...c, id: ex.id }, catalogue)
   const bodyweight = !cardio && isBodyweight({ ...c, id: ex.id }, catalogue)
   const perSide = isPerSide(c)
+  const climbsReps = mode === 'reps' && bodyweight && !(c.weight > 0)
   const setMode = m => setC(x => ({ ...defaultConfig(ex.id, catalogue, m), ...x, mode: m }))
   const save = () => {
     close()
@@ -76,7 +77,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     <Media ex={ex} />
     <div className="row detail-tags">
       {cardio && <span className="tag">{t('Cardio')}</span>}
-      {!cardio && <span className="tag">{t(primaryMuscleName(ex))}</span>}<span className="tag">{t(ex.eq)}</span>
+      {!cardio && <span className="tag">{t(primaryMuscleName(ex))}</span>}{ex.eq && <span className="tag">{t(ex.eq)}</span>}
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
     {!cardio && <div>
@@ -121,11 +122,11 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
         {t('For dips or pull-ups with a belt. Progression then follows the weight.')}
       </div>
     </>}
-    {mode === 'reps' && bodyweight && !(c.weight > 0) && <div className="row cfgrow cfg-note-sm">
+    {climbsReps && <div className="row cfgrow cfg-note-sm">
       <Stepper label={t('Top of the range')} value={c.repsMax || 0} step={1} decimal={false}
         onChange={v => setC(x => ({ ...x, repsMax: v }))} />
     </div>}
-    {mode === 'reps' && bodyweight && !(c.weight > 0) && <div className="small dim cfg-note">
+    {climbsReps && <div className="small dim cfg-note">
       {c.repsMax > 0
         ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', c.repsMax, MAX_BW_SETS)
         : t('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')}
