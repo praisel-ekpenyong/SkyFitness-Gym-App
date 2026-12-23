@@ -49,3 +49,7 @@ Introduce `frontend/src/lib/routines.ts` as the deep domain module encapsulating
 - **Pure Node domain testability**: All routine invariants are verified test-first in fast Node unit tests (`lib/routines.test.js`) without DOM mounting.
 - **Component simplification**: `RoutineEdit.jsx`, `Plan.jsx`, `catalogue.jsx`, and `session.jsx` dispatch high-level intent through `actRoutine` and render from `routineView`, eliminating scattered domain rules.
 - **Supersedes ticket 12**: Formally reverses ticket 12's wontfix evaluation.
+
+## Amendment 2026-12-23 (no `update`).
+
+`actRoutine(command)` no longer runs inside `update(...)`, which has left the store's interface. It runs through the store's own commit step, shared with `act` and `actProfile`. See [ADR 0057](./0057-screens-change-the-profile-through-commands.md).

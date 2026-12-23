@@ -8,7 +8,6 @@ import { setLabel } from '../lib/set-label.ts'
 import { readSet } from '../lib/units.ts'
 import { sessionBodyweight } from '../lib/bodyweight.ts'
 import { isWarmupRow, isWorkSet } from '../lib/set-row.ts'
-import { deleteWorkout } from '../lib/profile/workouts.ts'
 import { loadRecords } from '../lib/training-log.ts'
 import { workoutSummary, summarizeWorkouts } from '../lib/workout-summary.ts'
 import { rangeReading, streakReading } from '../lib/schedule.ts'
@@ -87,9 +86,9 @@ export function WorkoutDetail({ w, close }) {
           confirmText: t('Delete'),
           danger: true,
           onConfirm: () => {
-            useStore.getState().update(s => { deleteWorkout(s, w.id) })
+            const { ok } = useStore.getState().actProfile({ type: 'deleteWorkout', id: w.id })
             close()
-            useUI.getState().toast(t('Workout deleted'))
+            if (ok) useUI.getState().toast(t('Workout deleted'))
           },
         })}
       >

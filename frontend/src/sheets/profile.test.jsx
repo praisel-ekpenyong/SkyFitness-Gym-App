@@ -5,6 +5,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { birthYearSheet, displayNameSheet, sexSheet } from './profile.jsx'
@@ -47,7 +48,7 @@ afterEach(async () => {
 
 describe('DisplayNameSheet', () => {
   it('shows the saved name in the greeting, counts its characters, and offers Save and Clear', async () => {
-    useStore.getState().update(s => { s.displayName = 'Sky' })
+    seedProfile(s => { s.displayName = 'Sky' })
     await open(displayNameSheet)
 
     expect(screen().getByRole('heading', { name: 'Your name' })).toBeTruthy()
@@ -123,7 +124,7 @@ describe('DisplayNameSheet', () => {
   })
 
   it('clears the saved name, closes the sheet and toasts on Clear', async () => {
-    useStore.getState().update(s => { s.displayName = 'Sky' })
+    seedProfile(s => { s.displayName = 'Sky' })
     await open(displayNameSheet)
     fireEvent.click(screen().getByRole('button', { name: 'Clear' }))
 
@@ -158,7 +159,7 @@ describe('SexSheet', () => {
   })
 
   it('offers Clear once a sex is set, and clearing unsets it with its own toast', async () => {
-    useStore.getState().update(s => { s.sex = 'male' })
+    seedProfile(s => { s.sex = 'male' })
     await open(sexSheet)
 
     fireEvent.click(screen().getByRole('button', { name: 'Clear' }))
@@ -171,7 +172,7 @@ describe('SexSheet', () => {
 
 describe('BirthYearSheet', () => {
   it('starts from the saved year, enables Save and offers Clear', async () => {
-    useStore.getState().update(s => { s.birthYear = 1990 })
+    seedProfile(s => { s.birthYear = 1990 })
     await open(birthYearSheet)
 
     expect(screen().getByRole('heading', { name: 'Birth year' })).toBeTruthy()
@@ -246,7 +247,7 @@ describe('BirthYearSheet', () => {
   })
 
   it('clears the saved year, closes and toasts on Clear', async () => {
-    useStore.getState().update(s => { s.birthYear = 1990 })
+    seedProfile(s => { s.birthYear = 1990 })
     await open(birthYearSheet)
     fireEvent.click(screen().getByRole('button', { name: 'Clear' }))
 

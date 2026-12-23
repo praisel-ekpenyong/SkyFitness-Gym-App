@@ -19,9 +19,6 @@
     "src/lib/plates.ts": [
       "BAR_WEIGHT"
     ],
-    "src/lib/profile/fields.ts": [
-      "PROFILE_CLEAN"
-    ],
     "src/lib/profile/index.ts": [
       "RESTORE_TOP_KEYS"
     ],

@@ -67,7 +67,7 @@ const DAY_KEY_SYNTAX = [{
 const STORE_SYNTAX = [
   {
     selector: 'CallExpression[callee.name=/^use(Store|UI)$/][arguments.length=0]',
-    message: 'Subscribe to a slice: useStore(s => s.S.unit), useStore(s => s.update).',
+    message: 'Subscribe to a slice: useStore(s => s.S.unit), useStore(s => s.actProfile).',
   },
   {
     selector: 'CallExpression[callee.name=/^use(Store|UI)$/] > ArrowFunctionExpression > :matches(ObjectExpression, ArrayExpression, LogicalExpression[right.type=/^(Array|Object)Expression$/])',
@@ -144,6 +144,11 @@ const noActiveInternalImports = {
   message: 'Import act and activeWorkoutView from lib/active-workout.ts, not lib/active-* internals.',
 }
 
+const NO_TEST_HELPERS = [{
+  selector: ':matches(ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration)[source.value=/^\\.(.*\\x2F)?test\\x2F/]',
+  message: 'src/test/ is for tests only. App code changes the Profile through act, actRoutine or actProfile.',
+}]
+
 const UI_TEST_QUERY_MESSAGE = 'Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.'
 const UI_TEST_CLASS_MESSAGE = 'Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.'
 const DOM_QUERY = 'CallExpression[callee.property.name=/^(querySelector(All)?|closest|matches)$/]'
@@ -178,6 +183,7 @@ const restrictedSyntax = [
   { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.ts', ...TESTS] },
   { selectors: COPY_SYNTAX, files: [SRC], exempt: TESTS },
   { selectors: GIT_CWD_SYNTAX, files: TESTS },
+  { selectors: NO_TEST_HELPERS, files: [SRC], exempt: TESTS },
   { selectors: LB_SYNTAX, exempt: ['src/lib/units.ts', 'src/lib/units.test.js'] },
   { selectors: WEEKDAY_SYNTAX, exempt: ['src/lib/dates.ts', 'src/lib/dates.test.js'] },
   { selectors: CLOCK_SYNTAX, files: ['src/lib/**/*.{js,ts}'], exempt: ['src/lib/format.ts', 'src/lib/dates.ts', ...TESTS] },

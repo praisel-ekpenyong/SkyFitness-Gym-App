@@ -5,6 +5,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { dayAssignSheet, dayOverrideSheet } from './schedule.jsx'
@@ -17,7 +18,7 @@ const ISO = '2026-02-16'
 const rowOf = text => within(screen().getByRole('dialog')).getByRole('button', { name: new RegExp('^' + text) })
 const iconsIn = text => rowOf(text).querySelectorAll('svg').length
 
-const seed = mutate => useStore.getState().update(s => {
+const seed = mutate => seedProfile(s => {
   s.routines = [
     { id: 'r-push', name: 'Push Day', icon: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] },
     { id: 'r-pull', name: 'Pull Day', icon: 'pullup', ex: [{ id: '0001', sets: 3, reps: 8 }, { id: '0002', sets: 3, reps: 8 }] },
@@ -170,5 +171,28 @@ describe('DayAssign sheet', () => {
 
     expect(useStore.getState().S.week).toEqual({})
     expect(useUI.getState().sheets).toHaveLength(0)
+  })
+})
+
+describe('a Routine deleted while a schedule sheet is open', () => {
+  const tapAfterDeleting = async row => {
+    let kept
+    await act(async () => {
+      useStore.getState().actRoutine({ type: 'delete', routineId: 'r-pull' })
+      kept = useStore.getState().S
+      fireEvent.click(row)
+    })
+    return kept
+  }
+
+  it.each([['day override', openOverride], ['weekday', openAssign]])('closes the %s sheet, says so and changes nothing', async (_, open) => {
+    seed()
+    await open()
+
+    const kept = await tapAfterDeleting(rowOf('Pull Day'))
+
+    expect(useStore.getState().S).toBe(kept)
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useUI.getState().toastMsg).toBe('That routine no longer exists')
   })
 })

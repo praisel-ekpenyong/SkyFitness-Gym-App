@@ -26,20 +26,28 @@ export function deleteCustomEx(S: Profile, ex: CustomExercise): { ok: boolean, r
   return { ok: true, reason: null }
 }
 
-export function upsertCustomEx(S: Profile, draft: { id?: string, name: string, tg?: string, sm?: string[], desc?: string }): string {
+type CustomExDraft = { id?: string, name: string, tg?: string, sm?: string[], desc?: string }
+
+function customExFromDraft(S: Profile, draft: CustomExDraft): CustomExercise | null {
   const bp = bodypartForMuscle(draft.tg)
-  if (draft.id) {
-    const entry = (S.customEx || []).find(x => x.id === draft.id)
-    if (entry) {
-      const rec = customExRecord({ ...entry, name: draft.name, bodyPart: draft.tg ? bp : entry.bodyPart, tg: draft.tg, sm: draft.sm, desc: draft.desc })
-      delete entry.tg
-      delete entry.sm
-      delete entry.desc
-      Object.assign(entry, rec)
-    }
-    return draft.id
+  const fields = { name: draft.name, tg: draft.tg, sm: draft.sm, desc: draft.desc }
+  if (!draft.id) return customExRecord({ ...fields, id: 'c' + uid(), bodyPart: bp })
+  const entry = (S.customEx || []).find(x => x.id === draft.id)
+  return entry ? customExRecord({ ...entry, ...fields, bodyPart: draft.tg ? bp : entry.bodyPart }) : null
+}
+
+export function upsertCustomEx(S: Profile, draft: CustomExDraft, accepts: (record: CustomExercise) => boolean): string | null {
+  const record = customExFromDraft(S, draft)
+  if (!record) return draft.id ?? null
+  if (!accepts(record)) return null
+  const entry = (S.customEx || []).find(x => x.id === record.id)
+  if (!entry) {
+    S.customEx = [...(S.customEx || []), record]
+    return record.id
   }
-  const id = 'c' + uid()
-  S.customEx = [...(S.customEx || []), customExRecord({ id, name: draft.name, bodyPart: bp, tg: draft.tg, sm: draft.sm, desc: draft.desc })]
-  return id
+  delete entry.tg
+  delete entry.sm
+  delete entry.desc
+  Object.assign(entry, record)
+  return record.id
 }

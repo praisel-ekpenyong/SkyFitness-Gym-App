@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { fmtNum, sentenceCase } from '../lib/format.ts'
-import * as catalogueWrites from '../lib/catalogue-writes.ts'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
@@ -76,7 +75,7 @@ export function ExercisePicker({ onPick }) {
             aria-label={row.favorite ? t('Remove from favorites') : t('Add to favorites')}
             onClick={ev => {
               ev.stopPropagation()
-              useStore.getState().update(s => { catalogueWrites.toggleFavorite(s, e.id) })
+              useStore.getState().actProfile({ type: 'toggleFavorite', id: e.id })
             }}
           >
             <Icon name={row.favorite ? 'starFill' : 'star'} />

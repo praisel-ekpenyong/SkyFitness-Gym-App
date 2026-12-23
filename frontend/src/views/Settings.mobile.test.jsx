@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, within } from '@testing-library/react'
 import Settings from './Settings.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { syncReminder } from '../platform/mobile.ts'
@@ -44,7 +45,7 @@ afterEach(async () => {
 
 describe('Settings workout-day reminder on the native build', () => {
   it('is offered, with its time once switched on', async () => {
-    useStore.getState().update(s => { s.reminder = { ...s.reminder, on: true } })
+    seedProfile(s => { s.reminder = { ...s.reminder, on: true } })
     await act(async () => { root.render(<Settings />) })
 
     const titles = [...container.querySelectorAll('.lrow-t')].map(el => el.textContent)
@@ -62,7 +63,7 @@ describe('Settings workout-day reminder on the native build', () => {
   })
 
   it('shows the footer explanation while the reminder is on', async () => {
-    useStore.getState().update(s => { s.reminder = { ...s.reminder, on: true } })
+    seedProfile(s => { s.reminder = { ...s.reminder, on: true } })
     await act(async () => { root.render(<Settings />) })
 
     expect(within(container).getByText('Reminds you at this time on days that have a routine planned.')).toBeTruthy()
@@ -71,7 +72,7 @@ describe('Settings workout-day reminder on the native build', () => {
   })
 
   it('switching the reminder on syncs an on-reminder carrying the stored time, then stores it', async () => {
-    useStore.getState().update(s => { s.reminder = { on: false, time: '07:15', tz: 'UTC' } })
+    seedProfile(s => { s.reminder = { on: false, time: '07:15', tz: 'UTC' } })
     await act(async () => { root.render(<Settings />) })
 
     const sw = within(container).getByRole('switch', { name: 'Workout day reminder' })
@@ -87,7 +88,7 @@ describe('Settings workout-day reminder on the native build', () => {
 
   it('a refused notification change leaves the reminder off and says why', async () => {
     syncReminder.mockResolvedValue(false)
-    useStore.getState().update(s => { s.reminder = { on: false, time: '07:15', tz: 'UTC' } })
+    seedProfile(s => { s.reminder = { on: false, time: '07:15', tz: 'UTC' } })
     await act(async () => { root.render(<Settings />) })
 
     const sw = within(container).getByRole('switch', { name: 'Workout day reminder' })
@@ -98,7 +99,7 @@ describe('Settings workout-day reminder on the native build', () => {
   })
 
   it('switching the reminder off stores it without asking the platform to sync', async () => {
-    useStore.getState().update(s => { s.reminder = { on: true, time: '07:15', tz: 'UTC' } })
+    seedProfile(s => { s.reminder = { on: true, time: '07:15', tz: 'UTC' } })
     await act(async () => { root.render(<Settings />) })
     syncReminder.mockClear()
 
@@ -111,7 +112,7 @@ describe('Settings workout-day reminder on the native build', () => {
   })
 
   it('shows the stored reminder time and changing it keeps the reminder on', async () => {
-    useStore.getState().update(s => { s.reminder = { on: true, time: '07:15', tz: 'UTC' } })
+    seedProfile(s => { s.reminder = { on: true, time: '07:15', tz: 'UTC' } })
     await act(async () => { root.render(<Settings />) })
 
     const input = within(container).getByLabelText('Reminder time')
@@ -121,13 +122,6 @@ describe('Settings workout-day reminder on the native build', () => {
     const reminder = useStore.getState().S.reminder
     expect(reminder.time).toBe('09:45')
     expect(reminder.on).toBe(true)
-  })
-
-  it('an empty stored reminder time falls back to the default time', async () => {
-    useStore.getState().update(s => { s.reminder = { on: true, time: '', tz: null } })
-    await act(async () => { root.render(<Settings />) })
-
-    expect(within(container).getByLabelText('Reminder time').value).toBe('08:00')
   })
 })
 

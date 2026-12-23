@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { ExercisePicker, exercisePicker } from './exercise-picker.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import { fireEvent, within } from '@testing-library/react'
@@ -64,7 +65,7 @@ const renderOpenSheet = async () => {
 
 describe('ExercisePicker favorites integration', () => {
   it('places Favorites chip first (ahead of Chosen and All) when favorites exist', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.favorites = ['0001', '0002']
       s.routines = [
         { id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }
@@ -86,7 +87,7 @@ describe('ExercisePicker favorites integration', () => {
   })
 
   it('hides Favorites chip when favorites is empty', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.favorites = []
       s.routines = [
         { id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }
@@ -105,7 +106,7 @@ describe('ExercisePicker favorites integration', () => {
   })
 
   it('renders in-row star buttons on picker rows and toggles favorite without picking exercise', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.favorites = ['0001']
     })
 
@@ -144,7 +145,7 @@ describe('ExercisePicker favorites integration', () => {
   })
 
   it('renders an empty state message when favorites filter is active with no matching items', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.favorites = ['0001']
     })
 
@@ -171,7 +172,7 @@ describe('ExercisePicker favorites integration', () => {
 
 describe('ExercisePicker own-first order', () => {
   it('sorts a favorite and a used exercise above "3/4 Sit-Up" when there is no search', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.favorites = ['0025']
       s.workouts = [{ id: 'w1', date: '2026-03-01', start: 1, end: 2, entries: [{ id: '0047', sets: [{ weight: 0, r: 10, done: true }] }] }]
     })
@@ -187,7 +188,7 @@ describe('ExercisePicker own-first order', () => {
 
 describe('ExercisePicker canonical muscle filtering and search', () => {
   it('renders Favorites, Chosen and All, then muscle filter chips with literal labels in a fixed order', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.favorites = ['0001']
       s.routines = [{ id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0025', sets: 3, reps: 10 }] }]
     })
@@ -314,7 +315,7 @@ describe('ExercisePicker scope chips', () => {
     expect(within(container).queryByText(/No match/)).toBeNull()
 
     await act(async () => {
-      useStore.getState().update(s => {
+      seedProfile(s => {
         s.favorites = ['0001']
         s.routines = [{ id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }]
       })
@@ -328,7 +329,7 @@ describe('ExercisePicker scope chips', () => {
 
   it('Favorites chip scopes to favorites and resets equipment and the shown count', async () => {
     const customs = numberedCustoms('favmove', 60, ['dumbbell', 'barbell'])
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = customs
       s.favorites = customs.map(c => c.id)
     })
@@ -354,7 +355,7 @@ describe('ExercisePicker scope chips', () => {
 
   it('Chosen chip scopes to chosen exercises, hides Create your own, and resets equipment and the shown count', async () => {
     const customs = numberedCustoms('chosenmove', 60, ['dumbbell', 'barbell'])
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = customs
       s.favorites = ['0001']
       s.routines = [{
@@ -423,7 +424,7 @@ describe('ExercisePicker muscle, All and equipment chips', () => {
   })
 
   it('hides the equipment row when the matching exercises offer only one equipment', async () => {
-    useStore.getState().update(s => { s.favorites = ['0001'] })
+    seedProfile(s => { s.favorites = ['0001'] })
 
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
@@ -544,7 +545,7 @@ describe('ExercisePicker create your own exercise', () => {
 
 describe('ExercisePicker rows', () => {
   it('labels a row by its primary muscle name, falling back to tg then bodyPart', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = [
         { id: 'c-fb1', name: 'Weird Ankle Move', bodyPart: 'mystery part', tg: 'ankles', eq: 'custom', custom: true, sm: [] },
         { id: 'c-fb2', name: 'Mystery Gait Swing', bodyPart: 'mystery part', eq: 'custom', custom: true, sm: [] },
@@ -608,7 +609,7 @@ describe('ExercisePicker rows', () => {
 
 describe('ExercisePicker empty states and paging boundary', () => {
   it('removing the last favorite in the sheet shows the favorites empty state and keeps the pressed chip', async () => {
-    useStore.getState().update(s => { s.favorites = ['0001'] })
+    seedProfile(s => { s.favorites = ['0001'] })
 
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
@@ -635,7 +636,7 @@ describe('ExercisePicker empty states and paging boundary', () => {
 
     typeInto(searchInput, '')
     await act(async () => {
-      useStore.getState().update(s => {
+      seedProfile(s => {
         s.favorites = ['0001']
         s.routines = [{ id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }]
       })
@@ -655,7 +656,7 @@ describe('ExercisePicker empty states and paging boundary', () => {
 
   it('shows no Show more when exactly fifty exercises match', async () => {
     const customs = numberedCustoms('exactmove', 50, ['custom'])
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.customEx = customs
       s.favorites = customs.map(c => c.id)
     })

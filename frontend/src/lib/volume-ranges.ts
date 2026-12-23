@@ -55,6 +55,11 @@ export function validRangeEdit(slug: string, value: unknown): [number, number] |
   return [lowPinned(slug) ? 0 : low, high]
 }
 
+export function isExactRangeEdit(slug: string, range: [number, number]): boolean {
+  const edit = validRangeEdit(slug, range)
+  return !!edit && edit[0] === range[0]
+}
+
 export function volumeRangeOf(S: Profile | null | undefined, slug: string): { range: [number, number] | null; edited: boolean } {
   const style = STYLE_RANGES[trainingStyleOf(S)][slug]
   if (!style) return { range: null, edited: false }

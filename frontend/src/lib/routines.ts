@@ -6,6 +6,8 @@ import { DEFAULT_GLYPH } from './glyphs.ts'
 import { t } from './i18n.ts'
 import { syncRoutineFromWorkout } from './routine-sync.ts'
 import { catalogueOfProfile } from './catalogue.ts'
+import { assertProfileInvariants } from './profile/invariants.ts'
+import { DEV } from './env.ts'
 import type { Profile, Routine, Target, ProgressionPolicy } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 
@@ -215,6 +217,12 @@ const COMMANDS: Record<string, (S: Profile, command: RoutineCommand) => RoutineR
 }
 
 export function actRoutine(S: Profile, command: RoutineCommand): RoutineResult {
+  const res = dispatch(S, command)
+  if (DEV && S) assertProfileInvariants(S)
+  return res
+}
+
+function dispatch(S: Profile, command: RoutineCommand): RoutineResult {
   const run = COMMANDS[command?.type]
   if (!run) throw new Error(`Unknown Routine command: ${command?.type}`)
   const res = run(S, command)

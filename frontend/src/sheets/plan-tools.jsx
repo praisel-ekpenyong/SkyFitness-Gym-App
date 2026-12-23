@@ -1,9 +1,7 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { applyStarterPlan } from '../lib/starter.ts'
-import { applyHypertrophyPlan } from '../lib/plans/hypertrophy-5day.ts'
-import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.ts'
+import { buildPlanBundle, parsePlan } from '../lib/plan-share.ts'
 import { printPlan } from '../platform/print-plan.ts'
 import { MOBILE } from '../platform/mobile.ts'
 import { saveJsonFile, readTextFile } from '../platform/json-file.ts'
@@ -15,12 +13,14 @@ import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 
 export function loadStarterPlan() {
-  useStore.getState().update(st => { applyStarterPlan(st) })
+  const { ok } = useStore.getState().actProfile({ type: 'loadPlan', plan: 'starter' })
+  if (!ok) return
   useUI.getState().toast(t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'))
 }
 
 export function loadHypertrophyPlan() {
-  useStore.getState().update(st => { applyHypertrophyPlan(st) })
+  const { ok } = useStore.getState().actProfile({ type: 'loadPlan', plan: 'hypertrophy' })
+  if (!ok) return
   useUI.getState().toast(t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'))
 }
 
@@ -70,7 +70,8 @@ export const planImportSheet = bundle => useUI.getState().openSheet(close => <Pl
 function PlanImport({ bundle, close }) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
-    useStore.getState().update(s => mergePlan(s, bundle, { schedule }))
+    const { ok } = useStore.getState().actProfile({ type: 'importPlan', bundle, schedule })
+    if (!ok) return
     close()
     useUI.getState().toast(t('Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')

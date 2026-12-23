@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { mergeImport, importPreview } from '../lib/import-csv.ts'
+import { importPreview } from '../lib/import-csv.ts'
 import { effortOf } from '../lib/effort.ts'
 import { fmtNum } from '../lib/format.ts'
 import { fmtDate } from '../lib/dates.ts'
@@ -43,9 +43,9 @@ export function ImportSummary({ parsed, close }) {
   const isWeighIns = parsed.kind === 'bodyweight'
 
   const doImport = () => {
-    let res
-    useStore.getState().update(s => { res = mergeImport(s, parsed) })
+    const res = useStore.getState().actProfile({ type: 'importHistory', parsed })
     close()
+    if (!res.ok) return
     useUI.getState().toast(isWeighIns
       ? t('{0} weigh-ins imported', fmtNum(res.added))
       : t('{0} workouts imported', fmtNum(res.added)))

@@ -6,7 +6,7 @@ import { Button, Segmented, Stepper, Section, Row } from '../components/ui.jsx'
 import { muscleName } from '../lib/muscles.ts'
 import {
   STYLE_RANGES, TRAINING_STYLES, RANGED_MUSCLES, RANGE_MAX, trainingStyleOf, volumeRangeOf, validRangeEdit, hasRangeEdits,
-  lowPinned, setVolumeRange, clearVolumeRanges, switchTrainingStyle, trainingStyleName,
+  lowPinned, trainingStyleName,
 } from '../lib/volume-ranges.ts'
 import { confirmSheet } from './confirm.jsx'
 
@@ -26,11 +26,11 @@ export function RangeEditSheet({ slug, close }) {
   const valid = validRangeEdit(slug, [low, high])
   const save = () => {
     if (!valid) return
-    useStore.getState().update(s => setVolumeRange(s, slug, valid))
+    useStore.getState().actProfile({ type: 'setVolumeRange', slug, range: valid })
     close()
   }
   const useStyle = () => {
-    useStore.getState().update(s => setVolumeRange(s, slug, styleRange))
+    useStore.getState().actProfile({ type: 'setVolumeRange', slug, range: styleRange })
     close()
   }
   return <>
@@ -54,12 +54,12 @@ function VolumeRangesSheet() {
   const edits = hasRangeEdits(st)
   const pickStyle = next => {
     if (next === style) return
-    if (!edits) { useStore.getState().update(s => switchTrainingStyle(s, next)); return }
+    if (!edits) { useStore.getState().actProfile({ type: 'switchTrainingStyle', style: next }); return }
     confirmSheet({
       title: t('Switch to {0}?', trainingStyleName(next)),
       message: t('Switching style clears your edited volume ranges.'),
       confirmText: t('Switch style'),
-      onConfirm: () => useStore.getState().update(s => switchTrainingStyle(s, next)),
+      onConfirm: () => useStore.getState().actProfile({ type: 'switchTrainingStyle', style: next }),
     })
   }
   return <>
@@ -76,7 +76,7 @@ function VolumeRangesSheet() {
         </Row>
       })}
     </Section>
-    {edits && <><div className="gap8" /><Button variant="ghost" onClick={() => useStore.getState().update(clearVolumeRanges)}>{t('Back to the style’s ranges')}</Button></>}
+    {edits && <><div className="gap8" /><Button variant="ghost" onClick={() => useStore.getState().actProfile({ type: 'clearVolumeRanges' })}>{t('Back to the style’s ranges')}</Button></>}
   </>
 }
 export const volumeRangesSheet = () => useUI.getState().openSheet(() => <VolumeRangesSheet />)
