@@ -64,3 +64,10 @@ Issue #641. CSV import and admission shared only the separator step. CSV then to
 ## Amendment 2026-12-23: a set's times and speed are read like its reps
 
 Issue #679. A set's `sec`, `min` and `speed` follow the rule for its rep count: text that is a number becomes that number, and a negative or unreadable value is removed, without being counted as skipped. The set stays, even when only `done` is left.
+
+## Amendment 2026-12-23: a custom exercise always has equipment and a body part
+
+Issue #664. A restored custom exercise with no `eq` or `bodyPart` crashed the screens that list it.
+
+- Admission fills a missing or `null` `eq` with `custom`, and a missing or `null` `bodyPart` with an empty string. This is the one place a kept `null` is replaced.
+- The body part is left empty, not guessed, so no muscle is credited that the lifter never chose.

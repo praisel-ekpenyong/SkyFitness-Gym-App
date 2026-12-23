@@ -69,6 +69,11 @@ export const isCleanRoutine = (row: unknown): boolean => isGoodRoutine(row) && c
 export const isCleanCustomExercise = (row: unknown): boolean =>
   isGoodCustomExercise(row) && cleanFields(row, CUSTOM_EXERCISE_FIELDS) === row
 
+function fillCustomExercise(row: CustomExercise): CustomExercise {
+  if (row.bodyPart != null && row.eq != null) return row
+  return { ...row, bodyPart: row.bodyPart ?? '', eq: row.eq ?? 'custom' }
+}
+
 function keepGoodEntries(workout: Workout): Workout {
   const entries = workout.entries.filter(isGoodWorkoutEntry)
   return entries.length === workout.entries.length ? workout : { ...workout, entries }
@@ -95,7 +100,7 @@ function dropMalformedRows(S: Profile): void {
   S.week = Object.fromEntries(Object.entries(S.week).filter(([day, id]) => isWeekEntry(day, id, routineIds)))
   S.dayPlan = Object.fromEntries(Object.entries(S.dayPlan).filter(([, id]) => isDayOverride(id, routineIds)))
   S.bodyweight = S.bodyweight.filter(isGoodWeighIn)
-  S.customEx = S.customEx.filter(isGoodCustomExercise).map(row => cleanFields(row, CUSTOM_EXERCISE_FIELDS))
+  S.customEx = S.customEx.filter(isGoodCustomExercise).map(row => fillCustomExercise(cleanFields(row, CUSTOM_EXERCISE_FIELDS)))
   S.favorites = S.favorites.filter(isGoodFavorite)
 }
 
