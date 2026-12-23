@@ -3,14 +3,15 @@
     "eslint/no-restricted-globals": 1
   },
   "scripts/check-lint-baseline.mjs": {
-    "eslint/no-restricted-globals": 3,
-    "unicorn/no-array-sort": 2
+    "eslint/no-restricted-globals": 1
   },
   "scripts/fatigue-monotonic-probe.mjs": {
     "eslint/no-restricted-globals": 2
   },
   "scripts/review/audit.mjs": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "(unnamed)": 36
+    },
     "eslint/no-restricted-globals": 8,
     "eslint/no-restricted-properties": 1
   },
@@ -50,19 +51,25 @@
     "unicorn/no-array-reverse": 1
   },
   "src/components/BodyMap.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "(unnamed)": 16
+    },
     "react/no-array-index-key": 2
   },
   "src/components/Heatmap.jsx": {
     "jsx-a11y/no-static-element-interactions": 1
   },
   "src/components/LineChart.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "LineChart": 23
+    },
     "jsx-a11y/no-static-element-interactions": 1,
     "react/no-array-index-key": 2
   },
   "src/components/Media.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "Media": 19
+    },
     "jsx-a11y/prefer-tag-over-role": 1
   },
   "src/components/Modals.jsx": {
@@ -93,13 +100,17 @@
     "eslint/no-restricted-properties": 1
   },
   "src/lib/active-toggle.ts": {
-    "eslint/complexity": 1
+    "eslint/complexity": {
+      "toggleActiveSet": 32
+    }
   },
   "src/lib/bodyweight.ts": {
     "typescript/no-unsafe-argument": 1
   },
   "src/lib/catalogue-query.ts": {
-    "eslint/complexity": 1
+    "eslint/complexity": {
+      "queryCatalogue": 20
+    }
   },
   "src/lib/dates.ts": {
     "typescript/no-unsafe-type-assertion": 2
@@ -109,13 +120,18 @@
     "unicorn/no-array-sort": 1
   },
   "src/lib/exercise-search.ts": {
-    "eslint/complexity": 2
+    "eslint/complexity": {
+      "tokenMatchesExercise": 20,
+      "secondaryMatchForQuery": 19
+    }
   },
   "src/lib/exercises.ts": {
     "unicorn/no-array-sort": 2
   },
   "src/lib/import-csv.ts": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "parseWorkoutCSV": 68
+    },
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-sort": 6
   },
@@ -127,7 +143,9 @@
     "typescript/no-unsafe-type-assertion": 11
   },
   "src/lib/onerm.ts": {
-    "eslint/complexity": 1
+    "eslint/complexity": {
+      "estimate1RM": 16
+    }
   },
   "src/lib/plan-share.ts": {
     "typescript/no-unsafe-assignment": 1
@@ -174,7 +192,11 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/stats-selectors.ts": {
-    "eslint/complexity": 3,
+    "eslint/complexity": {
+      "selectStatsOverview": 26,
+      "muscleLookupOf": 21,
+      "plannedLoadOf": 16
+    },
     "typescript/no-unsafe-return": 1,
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-reverse": 2,
@@ -192,11 +214,15 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/lib/training-log.ts": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "records": 17
+    },
     "typescript/no-unsafe-argument": 3
   },
   "src/lib/units.ts": {
-    "eslint/complexity": 1
+    "eslint/complexity": {
+      "switchUnit": 17
+    }
   },
   "src/lib/volume-ranges.ts": {
     "typescript/no-unsafe-assignment": 1,
@@ -228,24 +254,34 @@
     "unicorn/no-array-reverse": 1
   },
   "src/sheets/exercise-config.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "ExConfig": 38
+    },
     "unicorn/no-array-sort": 1
   },
   "src/sheets/exercise-detail.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "ExerciseDetail": 18
+    },
     "react/no-array-index-key": 2
   },
   "src/sheets/exercise-picker.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "ExercisePicker": 26
+    },
     "jsx-a11y/prefer-tag-over-role": 2
   },
   "src/sheets/history.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "Calendar": 23
+    },
     "jsx-a11y/prefer-tag-over-role": 1,
     "react/no-array-index-key": 2
   },
   "src/sheets/import.jsx": {
-    "eslint/complexity": 1
+    "eslint/complexity": {
+      "ImportSummary": 21
+    }
   },
   "src/sheets/profile.jsx": {
     "jsx-a11y/no-autofocus": 2
@@ -267,7 +303,9 @@
     "unicorn/no-array-reverse": 1
   },
   "src/views/Home.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "Home": 63
+    },
     "jsx-a11y/prefer-tag-over-role": 1,
     "react/no-array-index-key": 1,
     "typescript/no-misused-promises": 1
@@ -285,17 +323,26 @@
     "typescript/no-misused-promises": 1
   },
   "src/views/Settings.jsx": {
-    "eslint/complexity": 1,
+    "eslint/complexity": {
+      "Settings": 20
+    },
     "jsx-a11y/prefer-tag-over-role": 1
   },
   "src/views/Stats.jsx": {
-    "eslint/complexity": 2,
+    "eslint/complexity": {
+      "Stats": 57,
+      "MuscleBalance": 26
+    },
     "jsx-a11y/prefer-tag-over-role": 4,
     "react/no-array-index-key": 2,
     "typescript/no-misused-promises": 2
   },
   "src/views/Workout.jsx": {
-    "eslint/complexity": 3,
+    "eslint/complexity": {
+      "ExerciseBlock": 34,
+      "(unnamed)": 28,
+      "ActiveWorkout": 17
+    },
     "jsx-a11y/prefer-tag-over-role": 4
   },
   "vite.config.js": {
