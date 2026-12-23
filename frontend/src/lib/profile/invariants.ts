@@ -38,7 +38,7 @@ const PROFILE_RULES: Record<string, (profile: Profile) => string | undefined> = 
     const at = workoutsOf(profile).findIndex((workout, i) => workout !== sorted[i])
     return at === -1 ? undefined : `position ${at}`
   },
-  'workout-ids-unique': profile => repeated(workoutsOf(profile).map(workout => workout.id)),
+  'workout-ids-unique': profile => repeated(allWorkoutsOf(profile).map(workout => workout.id)),
   'entry-row-ids-unique': profile => firstRepeated(allWorkoutsOf(profile).map(workout => listOf(workout.entries).map(entry => entry.target?.rowId))),
   'set-ids-unique': profile => firstRepeated(entriesOf(profile).map(entry => listOf(entry.sets).map(set => set.id))),
   'set-values-not-negative': profile => firstBadSet(profile, set => negative(set.weight) || negative(set.r)),
