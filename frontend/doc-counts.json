@@ -1,6 +1,6 @@
 {
   "CODING_STANDARDS.md": {
-    "lint-baseline.json#eslint/complexity": 2,
+    "lint-baseline.json#eslint/complexity": 1,
     "lint-baseline.json#typescript/no-floating-promises": 2,
     "lint-baseline.json#typescript/no-misused-promises": 2,
     "eslint-suppressions.json#react-hooks/static-components": 1,

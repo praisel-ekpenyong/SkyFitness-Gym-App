@@ -64,3 +64,13 @@ The checker now scans exports from both `src/lib/` and `src/platform/`. The init
 ## Amendment 2026-12-08 (global bans and guards).
 
 Each allowed global has one owner file, and the ratchet scripts, the i18n guard and the mutation config are described in [ADR 0051](./0051-lint-ratchets-and-static-guards.md).
+
+## Amendment 2026-12-23: complexity is ratcheted per function
+
+`frontend/lint-baseline.json` counted `eslint/complexity` hits per file, like every other rule. A function over the limit is one hit whatever its size, so it could grow without failing: `parseWorkoutCSV` went from 66 to 75 in eight days, although the standard says such a function may not grow. A count also let a file fix one over-limit function and add another.
+
+`eslint/complexity` now records each function's complexity by name, `{ "path": { "eslint/complexity": { "parseWorkoutCSV": 68 } } }`. `frontend/scripts/check-lint-baseline.mjs` fails a function that grows, one that is not recorded, and a recorded value above the real one. `npm run lint:baseline` lowers values and drops entries, and never raises or adds one. Every other rule keeps its count per file.
+
+- oxlint reports the name and the complexity only in the message text. The check throws when it cannot read them, so a reworded message fails instead of hiding hits.
+- Line numbers are not part of the key, because they change on harmless edits. A function with no name is recorded as `(unnamed)`, and functions that share a name in one file are numbered from the largest down. If one of those is fixed while another grows to no more than the fixed one's size, the check reports a stale entry and not the growth.
+- A rename changes the key by hand.

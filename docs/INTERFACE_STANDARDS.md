@@ -80,7 +80,7 @@ with a reason: `main.jsx` (`navigator.serviceWorker` registration alone). Tests 
 `localStorage` are an overrides entry for `**/*.test.js` and `**/*.test.jsx`;
 `ignorePatterns` still skips tests. Non-owner hits in `scripts/` and
 `vite.config.js` sit in `frontend/lint-baseline.json` and may only fall:
-<!-- ratchet: lint-baseline.json#eslint/no-restricted-globals -->54 hits in 13 files<!-- /ratchet --> for `eslint/no-restricted-globals` and
+<!-- ratchet: lint-baseline.json#eslint/no-restricted-globals -->52 hits in 13 files<!-- /ratchet --> for `eslint/no-restricted-globals` and
 <!-- ratchet: lint-baseline.json#eslint/no-restricted-properties -->6 hits in 4 files<!-- /ratchet --> for `eslint/no-restricted-properties`
 (`console`, `localStorage` in the review scripts, and
 `navigator.serviceWorker` in `scripts/review/offline.mjs` and
