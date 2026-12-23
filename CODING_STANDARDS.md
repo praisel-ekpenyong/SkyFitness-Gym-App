@@ -414,6 +414,8 @@ in the Profile's unit). Exception: deleting a workout, a Restore, and `admit`
 giving a custom exercise that clashes with a built-in id a new one. There only
 the exercise id changes, and only for a clash
 ([ADR 0027 amendment 2026-12-06](./docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).
+A second exception: admission repairs impossible set values and repeated ids
+([ADR 0046 amendment 2026-12-23](./docs/adr/0046-profile-admission-restore-and-normalisation.md)).
 
 ### Active workout targets are frozen at inception
 
@@ -445,8 +447,8 @@ Profile the store already admitted and orders them with `sortWorkouts`
 boundary there, so there is nothing to default, upgrade or refuse.
 
 **Runs:** `admit-defaults.test.js`, `upgrades.test.js`, `workouts.test.js`,
-`restore-keys.test.js`, `profile-keys.test.js` and `custom-ids.test.js` under
-`frontend/src/lib/profile/`. `profile-keys.test.js` walks `Object.keys(DEF)` and
+`restore-keys.test.js`, `profile-keys.test.js`, `custom-ids.test.js`,
+`repair.test.js` and `admit-properties.test.js` under `frontend/src/lib/profile/`. `profile-keys.test.js` walks `Object.keys(DEF)` and
 fails a Profile field that is in neither `PROFILE_CLEAN` nor a structural list,
 so a new field forces a decision about cleaning. Of the 26 `DEF` keys,
 `PROFILE_CLEAN` cleans 16 and 10 are structural (`normalizeState` resets them to

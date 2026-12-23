@@ -124,24 +124,24 @@ describe('normalizeState (admit)', () => {
     expect(raw.routines[0].ex[0]).toEqual({ id: '0025', sets: 3 })
   })
 
-  it('leaves a null Active entry alone while stamping the rows after it', () => {
+  it('drops a null Active entry and stamps the rows after it', () => {
     const out = admit({
       active: { id: 'a1', entries: [null, { id: 'e', sets: [{ weight: 40 }] }] },
     })
-    expect(out.active.entries[0]).toBeNull()
-    expect(out.active.entries[1].sets[0].id).toEqual(expect.any(String))
+    expect(out.active.entries).toHaveLength(1)
+    expect(out.active.entries[0].sets[0].id).toEqual(expect.any(String))
   })
 
-  it('stamps empty and numeric ids, and leaves a null set row alone', () => {
+  it('stamps empty and numeric ids, and drops a null set row', () => {
     const out = admit({
       active: { id: 'a1', entries: [{ id: 'e', sets: [null, { id: '', weight: 40 }, { id: 5, weight: 50 }] }] },
       routines: [{ id: 'r1', ex: [{ id: '0025', rowId: '' }, { id: '0026', rowId: 7 }] }],
     })
     const sets = out.active.entries[0].sets
-    expect(sets[0]).toBeNull()
+    expect(sets).toHaveLength(2)
+    expect(sets[0].id).toEqual(expect.any(String))
+    expect(sets[0].id).not.toBe('')
     expect(sets[1].id).toEqual(expect.any(String))
-    expect(sets[1].id).not.toBe('')
-    expect(sets[2].id).toEqual(expect.any(String))
     expect(out.routines[0].ex[0].rowId).toEqual(expect.any(String))
     expect(out.routines[0].ex[0].rowId).not.toBe('')
     expect(out.routines[0].ex[1].rowId).toEqual(expect.any(String))
