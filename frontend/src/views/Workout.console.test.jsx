@@ -5,7 +5,6 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { cleanupViewTest, entry, renderWorkout, resetViewTestState } from '../test/view-harness.jsx'
 import { useStore } from '../store/useStore.js'
 
-
 const BENCH = '0025'
 const CURL = '0294'
 const sets = (n, w = 60) => Array.from({ length: n }, () => ({ weight: w, r: 8, done: false }))

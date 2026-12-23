@@ -15,12 +15,10 @@ const DAY = 86400000
 const HOUR = 3600000
 const BASE_NOW = Date.UTC(2026, 0, 22, 12)
 
-const mocks = vi.hoisted(() => ({
-  S: {
-    unit: 'kg', body: 'male', effort: 'rir', targetW: null,
-    bodyweight: [], routines: [], workouts: [],
-  },
-}))
+const fixture = {
+  unit: 'kg', body: 'male', effort: 'rir', targetW: null,
+  bodyweight: [], routines: [], workouts: [],
+}
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 
@@ -61,10 +59,10 @@ function lifecycleWorkouts(now = BASE_NOW) {
 }
 
 function resetFixture(workouts = lifecycleWorkouts()) {
-  mocks.S.customEx = []
-  mocks.S.unit = 'kg'
-  mocks.S.bodyweight = []
-  mocks.S.workouts = workouts
+  fixture.customEx = []
+  fixture.unit = 'kg'
+  fixture.bodyweight = []
+  fixture.workouts = workouts
 }
 
 function installDom() {
@@ -82,7 +80,7 @@ function installDom() {
 }
 
 async function mountStats() {
-  useStore.setState({ S: normalizeState({ ...JSON.parse(JSON.stringify(DEF)), ...mocks.S }, Date.now()) })
+  useStore.setState({ S: normalizeState({ ...JSON.parse(JSON.stringify(DEF)), ...fixture }, Date.now()) })
   installDom()
   await act(async () => { root.render(React.createElement(Stats)) })
   await act(async () => { await vi.dynamicImportSettled() })
@@ -208,11 +206,13 @@ describe('Stats muscle recovery view runtime', () => {
 
     const chestBeforeTick = muscle('Chest')
     expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, Fatigued')
+    expect(within(muscleCard()).getByRole('status').textContent).toContain('Fatigued')
 
     await tick(60000)
 
     expect(muscle('Chest')).toBe(chestBeforeTick)
     expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, Recovering')
+    expect(within(muscleCard()).getByRole('status').textContent).toContain('Recovering')
   })
 
   it('tapping This month opens the real monthly recap sheet with its rendered content', async () => {
@@ -244,7 +244,7 @@ it('shows a Profile custom exercise and its available progress controls before g
   resetFixture([0, 1, 2].map(day => workout(`custom-${day}`, BASE_NOW - day * DAY, [
     entry('custom-press', [set(true, { rir: 2 })]),
   ])))
-  mocks.S.customEx = [{ id: 'custom-press', name: 'Custom press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', sm: [] }]
+  fixture.customEx = [{ id: 'custom-press', name: 'Custom press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', sm: [] }]
   await mountStats()
   expect(container.textContent).toContain('Custom press')
   expect(buttonWithText(container, 'Est. 1RM')).toBeTruthy()
@@ -263,7 +263,7 @@ it('keeps the Hard-set control usable when the selected window has only easy rat
 it('refreshes the body-weight chart on the shared minute clock without a Workout card', async () => {
   resetFixture([])
   const edge = BASE_NOW - 90 * DAY + 30000
-  mocks.S.bodyweight = [{ date: iso(edge), t: edge, weight: 80 }, { date: iso(BASE_NOW), t: BASE_NOW, weight: 79 }]
+  fixture.bodyweight = [{ date: iso(edge), t: edge, weight: 80 }, { date: iso(BASE_NOW), t: BASE_NOW, weight: 79 }]
   await mountStats()
   const weightCard = [...container.querySelectorAll('.card')].find(card => card.querySelector('h2')?.textContent === 'Body weight')
   expect(weightCard).toBeTruthy()
