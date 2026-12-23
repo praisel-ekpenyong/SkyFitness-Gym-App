@@ -74,7 +74,7 @@ function Elapsed({ start }: ElapsedProps) {
   return <span>{t}</span>
 }
 
-const barWeight = (eq: string | undefined, s: SetRow) => (loadsOnBar(eq) ? s.weight ?? 0 : 0)
+const barWeight = (eq: string | undefined, s: SetRow) => (loadsOnBar(eq) && s.weight != null && s.weight > 0 ? s.weight : null)
 
 interface ExerciseBlockProps {
   entryIdx: number
@@ -199,7 +199,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
             {cell(s, i, col1, 'w', phaseNum, warm)}
             {col2 && cell(s, i, col2, 'r', phaseNum, warm)}
             {col3 && cell(s, i, col3, 'eff', phaseNum, warm)}
-            {open && !cardio && onBar > 0 && <Barbell weight={onBar} unit={unit} />}
+            {open && !cardio && onBar !== null && <Barbell weight={onBar} unit={unit} />}
             {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
               onClick={() => tapped({ type: 'startHold', entry: entryIdx, set: i })}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
             {warm && <button className="iconbtn bare set-x" aria-label={t('Remove set')}

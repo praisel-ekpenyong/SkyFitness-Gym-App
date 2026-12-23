@@ -216,9 +216,9 @@ new members added in the future without an explicit decision. Without a `default
 adding a member to a union forces every switch site to handle it. Exception: none.
 
 **Runs:** oxlint `typescript/switch-exhaustiveness-check` at error (type-aware,
-0 hits, no baseline entry). While the code is JavaScript few switches have a
-union type for it to check; the stand-in for the effect and command sets is the
-closed-set guard test above.
+0 hits, no baseline entry). It checks only `switch` statements. The effect runner is
+an `if` chain and the commands are an object, so the closed-set guard test above
+covers those two sets.
 
 ### Functions stay simple
 
@@ -315,7 +315,7 @@ test uses.
 does not see an `any` written in JSDoc.
 **Runs:** `frontend/scripts/check-app-javascript.mjs`, in `npm run typecheck`, so in
 the pre-commit hook and CI. It fails a `.js`, `.jsx`, `.mjs` or `.cjs` file that is
-not allowed, and an allowlist entry that no file needs (fixture:
+not allowed, an allowlist entry with no reason, and one that no file needs (fixture:
 `check-app-javascript.test.mjs`).
 
 ### The checker comes first

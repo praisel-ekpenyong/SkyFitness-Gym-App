@@ -4,7 +4,7 @@ Status: Accepted, 2026-11-27.
 
 ## Context
 
-Back from a sheet closes the top sheet and leaves browser history aligned. That one rule was split across three places: the pure reducer in `lib/sheet-history.ts`, the `history` and `popstate` effects in `Modals.jsx`, and `decideBack` in `platform/back.ts`. Three tickets (#209, #241, #242) rebuilt that seam. The purity rule forbids `lib/` from importing `store/` or `platform/`, or touching `window`, `history` and `popstate`; an interpreter in `store/` that imported `platform/back.ts` would close the `useUI` → `back` → `useUI` cycle already recorded in [0032](0032-the-active-workout.md).
+Back from a sheet closes the top sheet and leaves browser history aligned. That one rule was split across three places: the pure reducer in `lib/sheet-history.ts`, the `history` and `popstate` effects in `Modals.tsx`, and `decideBack` in `platform/back.ts`. Three tickets (#209, #241, #242) rebuilt that seam. The purity rule forbids `lib/` from importing `store/` or `platform/`, or touching `window`, `history` and `popstate`; an interpreter in `store/` that imported `platform/back.ts` would close the `useUI` → `back` → `useUI` cycle already recorded in [0032](0032-the-active-workout.md).
 
 ## Decision
 

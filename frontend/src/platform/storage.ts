@@ -1,5 +1,6 @@
 
-import { DAY_MS } from '../lib/dates.ts'
+import { DAY_MS, parseDay } from '../lib/dates.ts'
+import { isDayKey } from '../lib/schedule.ts'
 import type { Profile } from '../lib/types.ts'
 
 interface Sink {
@@ -248,7 +249,9 @@ export function persistOnFirstKeep<T>(
 const BACKUP_NAG_MS = 14 * DAY_MS
 
 export function backupDue(lastExport: number | string | null, now: number): boolean {
-  return !lastExport || now - new Date(lastExport).getTime() > BACKUP_NAG_MS
+  if (!lastExport) return true
+  const exported = isDayKey(lastExport) ? parseDay(lastExport) : new Date(lastExport)
+  return now - exported.getTime() > BACKUP_NAG_MS
 }
 
 export function onStorageSync(callback: (incoming: object) => void) {
