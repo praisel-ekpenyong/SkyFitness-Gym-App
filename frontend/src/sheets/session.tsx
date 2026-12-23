@@ -22,7 +22,7 @@ import { confirmSheet } from './confirm.tsx'
 import { weighInSheet } from './bodyweight.tsx'
 import { replaceFlow } from './replace-flow.ts'
 import type { CustomExercise, Workout } from '../lib/types.ts'
-import type { completeActiveWorkout, RoutineSync } from '../lib/active-finish.ts'
+import type { RoutineSync } from '../lib/active-finish.ts'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 
 type Pin = ReturnType<typeof pinOf>
@@ -247,9 +247,8 @@ export function finishWorkout() {
 function doFinishWorkout() {
   const { ok, result } = useStore.getState().act({ type: 'finish' })
   if (!ok) return toastWorkoutChanged()
-  const finishResult = result as ReturnType<typeof completeActiveWorkout>
-  if (!finishResult) return
-  const { workout, prs, e1prs, routineSync, routineProg } = finishResult
+  if (!result || !('workout' in result)) return
+  const { workout, prs, e1prs, routineSync, routineProg } = result
   const w = { ...workout, routineProg }
   useUI.getState().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })
 }
