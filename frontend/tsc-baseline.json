@@ -151,7 +151,6 @@
   "src/sw.test.js": 10,
   "src/views/Home.jsx": 1,
   "src/views/Home.test.jsx": 25,
-  "src/views/Library.jsx": 1,
   "src/views/Library.test.jsx": 10,
   "src/views/RoutineEdit.jsx": 4,
   "src/views/RoutineEdit.test.jsx": 11,
