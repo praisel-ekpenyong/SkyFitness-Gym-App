@@ -18,6 +18,7 @@ import { strengthLevelOf } from '../lib/strength-level.ts'
 import { ExerciseStrengthLine } from '../components/StrengthLine.jsx'
 import { addToRoutineSheet } from './add-to-routine.jsx'
 import { customExSheet, deleteCustomEx } from './custom-exercise.jsx'
+import { reportRefusal } from '../components/refusal.js'
 
 /** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
 
@@ -73,7 +74,7 @@ export function ExerciseDetail({ ex, close }) {
         className={'iconbtn bare' + (isFav ? ' on-ss' : '')}
         aria-label={isFav ? t('Remove from favorites') : t('Add to favorites')}
         onClick={() => {
-          useStore.getState().actProfile({ type: 'toggleFavorite', id: ex.id })
+          reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: ex.id }))
         }}
       >
         <Icon name={isFav ? 'starFill' : 'star'} />

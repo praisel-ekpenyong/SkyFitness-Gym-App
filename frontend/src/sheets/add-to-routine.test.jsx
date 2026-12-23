@@ -61,6 +61,18 @@ afterEach(async () => {
 })
 
 describe('AddToRoutine sheet', () => {
+  it('says nothing was saved, and claims no success, when the routine was deleted while configuring', async () => {
+    seed()
+    await open()
+    fireEvent.click(rowOf('Push Day'))
+    await act(async () => { seedProfile(s => { s.routines = [] }) })
+
+    await act(async () => { confirmConfig() })
+
+    expect(useUI.getState().toastMsg).toBe('That didn’t save. Try again.')
+    expect(navigated).toEqual([])
+  })
+
   it('names the exercise and tags only the routine that already contains it', async () => {
     seed()
     await open()

@@ -144,7 +144,7 @@ describe('a refused custom exercise save', () => {
 
     expect(close).not.toHaveBeenCalled()
     expect(within(container).getByDisplayValue('Spider curl')).toBeTruthy()
-    expect(useUI.getState().toastMsg).toBe('')
+    expect(useUI.getState().toastMsg).toBe('That didn’t save. Try again.')
   })
 })
 
