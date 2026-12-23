@@ -82,6 +82,20 @@ describe('importing effort from another app', () => {
     expect(setLabel('0025', s, builtIns)).toBe('60×10 (RIR 2)')
   })
 
+  it.each(['-1', 'x'])('keeps a valid RPE when the RIR beside it is %s', rir => {
+    const p = rows('Date,Exercise,Weight,Reps,RIR,RPE',
+      `2026-01-12,Bench Press,60,10,${rir},8`)
+    expect(setsOf(p)).toEqual([{ weight: 60, r: 10, done: true, rpe: 8 }])
+    expect(p).toMatchObject({ rpeSets: 1, rirSets: 0 })
+  })
+
+  it('keeps the set without a rating when neither its RIR nor its RPE is valid', () => {
+    const p = rows('Date,Exercise,Weight,Reps,RIR,RPE',
+      '2026-01-12,Bench Press,60,10,-1,0')
+    expect(setsOf(p)).toEqual([{ weight: 60, r: 10, done: true }])
+    expect(p).toMatchObject({ rpeSets: 0, rirSets: 0 })
+  })
+
   it('puts no effort on a cardio row', () => {
     const p = rows('Date,Exercise,Distance,Distance Unit,Time,RPE',
       '2026-01-12,Running,5,km,00:30:00,7')
