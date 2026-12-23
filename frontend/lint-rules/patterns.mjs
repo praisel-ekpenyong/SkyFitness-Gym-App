@@ -1,14 +1,15 @@
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import tsParser from '@typescript-eslint/parser'
 import { matchesGlob, relative, sep } from 'node:path'
-import sky from './eslint-rules/no-comments.mjs'
 
+/** @typedef {{ selector: string, message: string }} Pattern */
+/** @typedef {{ selectors: Pattern[], files?: string[], exempt?: string[] }} Group */
+/** @typedef {{ message: string, node: unknown }} Report */
+/** @typedef {{ cwd: string, filename: string, report: (r: Report) => void }} Context */
 
 const importMetaEnv = {
   selector: "MemberExpression[object.type='MetaProperty'][property.name='env']",
   message: 'Read import.meta.env only in lib/env.ts (validateEnv); use env.* instead.',
 }
+/** @param {string} flag */
 const importMetaEnvExcept = flag => ({
   selector: `${importMetaEnv.selector}:not(MemberExpression[property.name='${flag}'][computed=false] > MemberExpression.object)`,
   message: `Only import.meta.env.${flag} is allowed here. Read any other setting in lib/env.ts (validateEnv).`,
@@ -179,10 +180,10 @@ const noCssQueryInUiTests = [
 ]
 
 const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**']
-const SOURCE = '**/*.{js,jsx,mjs,ts,tsx}'
 const SRC = 'src/**/*.{js,jsx,mjs,ts,tsx}'
 
-const restrictedSyntax = [
+/** @type {Group[]} */
+export const PATTERNS = [
   { selectors: [noCommonJsShim] },
   { selectors: UTC_SYNTAX, exempt: ['src/lib/plans/scenarios.js'] },
   { selectors: STORE_SYNTAX },
@@ -209,77 +210,29 @@ const restrictedSyntax = [
   { selectors: noCssQueryInUiTests, files: ['src/**/*.test.{jsx,tsx}'] },
 ]
 
-function selectorsWhere(matches) {
-  return restrictedSyntax
+/** @param {string} rel */
+export function patternsFor(rel) {
+  /** @param {string} glob */
+  const matches = glob => matchesGlob(rel, glob)
+  return PATTERNS
     .filter(({ files, exempt = [] }) => (!files || files.some(matches)) && !exempt.some(matches))
-    .flatMap(r => r.selectors)
-}
-function restrictedSyntaxBlocks() {
-  const all = restrictedSyntax.flatMap(r => r.selectors)
-  const keyOf = list => list.map(s => all.indexOf(s)).join()
-  const listOf = rel => selectorsWhere(p => matchesGlob(rel, p))
-  const patterns = [...new Set(restrictedSyntax.flatMap(({ files = [], exempt = [] }) => [...files, ...exempt]))]
-  const globs = patterns.filter(p => /[*?[{]/.test(p))
-  const lists = patterns.filter(p => !globs.includes(p)).map(listOf)
-  for (let bits = 0; bits < 2 ** globs.length; bits++) {
-    lists.push(selectorsWhere(p => globs.includes(p) && (bits >> globs.indexOf(p)) & 1))
-  }
-  const blocks = new Map(lists.map(list => [keyOf(list), list]))
-  const fileKeys = new Map()
-  const fileKey = filePath => {
-    if (!fileKeys.has(filePath)) {
-      const rel = relative(import.meta.dirname, filePath).split(sep).join('/')
-      const key = matchesGlob(rel, SOURCE) ? keyOf(listOf(rel)) : null
-      if (key !== null && !blocks.has(key)) throw new Error(`eslint.config.js: no no-restricted-syntax block for ${rel}`)
-      fileKeys.set(filePath, key)
-    }
-    return fileKeys.get(filePath)
-  }
-  return [...blocks].map(([key, list]) => ({
-    files: [filePath => fileKey(filePath) === key],
-    rules: { 'no-restricted-syntax': ['error', ...list] },
-  }))
+    .flatMap(g => g.selectors)
 }
 
-export default [
-  { ignores: ['dist/', 'android/', 'ios/', 'public/', 'coverage/', 'scripts/fixtures/eslint-selectors/**', 'scripts/fixtures/ts-comments/**'] },
-  { linterOptions: { noInlineConfig: true } },
-  {
-    files: [SOURCE],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      parserOptions: { ecmaFeatures: { jsx: true } },
-      globals: { ...globals.browser, ...globals.node, __APP_VERSION__: 'readonly' },
-    },
-    plugins: { 'react-hooks': reactHooks },
-    rules: {
-      'react-hooks/set-state-in-effect': 'error',
-      'react-hooks/no-deriving-state-in-effects': 'error',
-      'react-hooks/set-state-in-render': 'error',
-      'react-hooks/immutability': 'error',
-      'react-hooks/preserve-manual-memoization': 'error',
-      'react-hooks/globals': 'error',
-      'react-hooks/static-components': 'error',
-      'react-hooks/purity': 'error',
-      'react-hooks/refs': 'error',
-      'react-hooks/memo-dependencies': 'error',
-    },
+export default {
+  meta: { type: 'problem', schema: [] },
+  /** @param {Context} context */
+  create(context) {
+    const rel = relative(context.cwd, context.filename).split(sep).join('/')
+    /** @type {Record<string, (node: unknown) => void>} */
+    const visitors = {}
+    for (const { selector, message } of patternsFor(rel)) {
+      const earlier = visitors[selector]
+      visitors[selector] = node => {
+        earlier?.(node)
+        context.report({ node, message })
+      }
+    }
+    return visitors
   },
-  { files: ['**/*.{ts,tsx}'], languageOptions: { parser: tsParser } },
-  {
-    files: TESTS,
-    rules: {
-      'no-restricted-globals': ['error', ...['__dirname', '__filename', 'require'].map(name => ({
-        name,
-        message: `${name} is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url.`,
-      }))],
-    },
-  },
-  {
-    files: [SOURCE],
-    plugins: { sky },
-    rules: { 'sky/no-comments': 'error' },
-  },
-  ...restrictedSyntaxBlocks(),
-]
+}

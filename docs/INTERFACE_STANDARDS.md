@@ -94,8 +94,8 @@ Sky is pure ECMAScript (`"type": "module"`). Use `import.meta.url`,
 Exception: none.
 
 **Runs:** oxlint `eslint/no-restricted-globals` bans `__dirname`, `__filename`
-and `require`; oxlint skips tests, so ESLint `no-restricted-globals` bans them in
-test files. ESLint `no-restricted-syntax` on
+and `require`, and `frontend/.oxlintrc.patterns.json` bans them in test files.
+`sky/patterns` on
 `VariableDeclarator[id.name=/^(__dirname|__filename|require)$/]` bans shims. No
 baseline entries.
 

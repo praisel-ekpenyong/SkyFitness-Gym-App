@@ -9,10 +9,10 @@ Most comments in the codebase were one of four things: a restatement of the code
 ## Decision
 
 - Comments are not allowed in source. The one exemption is a JSDoc block that holds only type tags: `@type`, `@typedef`, `@param`, `@returns`, `@template`, `@property`, `@satisfies`, `@import`, `@callback`, `@overload`, `@this`, `@enum`. A parameter name may follow its type. Any prose makes the block a comment.
-- Tool directives are exempt: `eslint`, `prettier-ignore`, `@ts-*`, `@vitest-*`, `global`, `istanbul`, `c8`, `jsdoc`, and a shebang.
-- The rule is `sky/no-comments` in `frontend/eslint-rules/no-comments.mjs`, enabled for every source file. Its test is `frontend/src/eslint-no-comments.test.js`.
+- Tool directives are exempt: `prettier-ignore`, `@ts-*`, `@vitest-*`, `global`, `istanbul`, `c8`, `jsdoc`, and a shebang.
+- The rule is `sky/no-comments` in `frontend/lint-rules/no-comments.mjs`, enabled for every source file. Its test is `frontend/scripts/lint-patterns.test.mjs`.
 - A comment that holds a decision moves into an ADR, and the code states the rule without it. An excuse for a workaround is deleted, and the workaround gets its own issue.
-- Ratchet: the rule runs through the ESLint suppressions baseline (`frontend/eslint-suppressions.json`). A file may keep an existing violation only as a recorded count, and a count may only fall. A new comment fails the lint.
+- Ratchet: the rule runs through the oxlint baseline (`frontend/lint-baseline.json`). A file may keep an existing violation only as a recorded count, and a count may only fall. A new comment fails the lint.
 - This change removed the comments that existed at the time. The decision records they held moved into ADRs 0042 to 0055. The excuses were filed as issues.
 
 ## Considered options

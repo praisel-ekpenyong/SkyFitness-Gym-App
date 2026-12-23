@@ -169,6 +169,52 @@ describe('check-lint-baseline', () => {
     })
   })
 
+  describe('sky/patterns, recorded per message', () => {
+    const PATTERNS = 'sky/patterns'
+    const KG = "No `|| 'kg'` fallback: read the Profile unit with profileUnit; other units go through lib/units.ts (sanitizeUnit, entryUnit)."
+    const MODULO = 'Format durations and times through lib/format.ts or lib/dates.ts, not `% 60`.'
+    const kg = "export const u = x => x || 'kg'\n"
+    const modulo = 'export const m = s => s % 60\n'
+
+    function withPatterns(source, recorded) {
+      project({ 'hit.js': { [RULE]: 2 }, ...(recorded && { 'src/a.test.js': { [PATTERNS]: recorded } }) })
+      for (const name of ['.oxlintrc.patterns.json', 'lint-rules']) cpSync(join(here, '..', name), join(root, name), { recursive: true })
+      mkdirSync(join(root, 'src'))
+      writeFileSync(join(root, 'src', 'a.test.js'), source)
+    }
+
+    it('passes when each message is recorded at its count', () => {
+      withPatterns(kg + modulo + modulo.replace('m =', 'n ='), { [KG]: 1, [MODULO]: 2 })
+      expect(check()).toEqual({ code: 0, out: '' })
+    })
+
+    it('fails a file that swaps one pattern for another, with and without --write', () => {
+      withPatterns(modulo, { [KG]: 1 })
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain(`${PATTERNS} "${MODULO}" has 1 hits, the baseline allows 0`)
+      expect(r.out).toContain(`${PATTERNS} "${KG}" is stale`)
+      expect(check('--write').code).toBe(1)
+      expect(baseline()).toEqual({ 'hit.js': { [RULE]: 2 } })
+    })
+
+    it('fails a pattern in a file with no entry', () => {
+      withPatterns(kg)
+      expect(check().code).toBe(1)
+    })
+
+    it.each([
+      ['a disable comment', `// ${'eslint'}-disable-next-line sky/patterns\n`],
+      ['an inline rule setting', `/* ${'eslint'} sky/patterns: 'off' */\n`],
+    ])('fails %s in a test file', (_name, comment) => {
+      withPatterns(`${comment}export const x = 1\n`)
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('src/a.test.js:1')
+      expect(r.out).toContain('disable comment')
+    })
+  })
+
   describe('disable comments', () => {
     const passing = { 'hit.js': { [RULE]: 2 } }
     const comment = kind => `// ${kind}-disable-next-line ${RULE}\n`
@@ -184,7 +230,7 @@ describe('check-lint-baseline', () => {
 
     it('fails a block disable comment for the whole file', () => {
       project(passing)
-      writeFileSync(join(root, 'quiet.js'), '/* oxlint-disable */\nexport const x = 1\n')
+      writeFileSync(join(root, 'quiet.js'), `/* ${'oxlint'}-disable */\nexport const x = 1\n`)
       expect(check().code).toBe(1)
     })
 

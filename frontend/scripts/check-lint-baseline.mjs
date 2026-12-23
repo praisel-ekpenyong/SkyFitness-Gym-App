@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path'
@@ -12,13 +12,42 @@ function option(name) {
   return i === -1 ? undefined : process.argv[i + 1]
 }
 
+const PATTERNS_CONFIG = '.oxlintrc.patterns.json'
+
+/** @param {string} code */
 const ruleName = code => code.replace(/^([^(]+)\((.+)\)$/, '$1/$2')
 
-function run(root, config, args) {
-  const r = spawnSync(process.execPath, [oxlintBin, ...args, '--format', 'json', '-c', join(root, config), '.'], { cwd: root, encoding: 'utf8' })
+/**
+ * @param {string} root
+ * @param {string} config
+ * @param {string[]} args
+ * @returns {Promise<string>}
+ */
+function oxlint(root, config, args) {
+  return new Promise((done, fail) => {
+    execFile(process.execPath, [oxlintBin, ...args, '--format', 'json', '-c', join(root, config), '.'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+      if (error && typeof error.code !== 'number') fail(error)
+      else if (!stdout.trim()) fail(new Error(`oxlint reported nothing (exit ${error?.code ?? 0}):\n${stderr}`))
+      else done(stdout)
+    })
+  })
+}
+
+/** @typedef {{ code?: string, filename: string, message: string, labels?: { span?: { line?: number } }[] }} Diagnostic */
+
+/**
+ * @param {string} root
+ * @param {string} config
+ * @param {string[]} args
+ * @returns {Promise<Hit[]>}
+ */
+async function run(root, config, args) {
+  if (!existsSync(join(root, config))) return []
+  const output = await oxlint(root, config, args)
+  /** @type {{ diagnostics: Diagnostic[] }} */
   let report
-  try { report = JSON.parse(r.stdout) } catch {
-    throw new Error(`oxlint did not report JSON (exit ${r.status}):\n${r.stderr || r.stdout}`)
+  try { report = JSON.parse(output) } catch {
+    throw new Error(`oxlint did not report JSON:\n${output}`)
   }
   return report.diagnostics.map(d => {
     if (!d.code) throw new Error(`oxlint error without a rule, cannot be baselined: ${d.filename}: ${d.message}`)
@@ -33,16 +62,20 @@ function run(root, config, args) {
 
 /**
  * @param {string} root
- * @returns {Hit[]}
+ * @returns {Promise<Hit[]>}
  */
-function lint(root) {
-  const tests = existsSync(join(root, '.oxlintrc.tests.json')) ? run(root, '.oxlintrc.tests.json', []) : []
-  return [...run(root, '.oxlintrc.json', ['--type-aware']), ...tests]
+async function lint(root) {
+  if (!existsSync(join(root, '.oxlintrc.json'))) throw new Error(`${root} has no .oxlintrc.json`)
+  return (await Promise.all([
+    run(root, '.oxlintrc.json', ['--type-aware']),
+    run(root, '.oxlintrc.tests.json', []),
+    run(root, PATTERNS_CONFIG, []),
+  ])).flat()
 }
 
 const SOURCE = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/
 const SKIP = new Set(['node_modules', '.git'])
-const DISABLE = /(?:\/\/|\/\*)\s*(?:eslint|oxlint)-(?:disable|enable)/
+const DISABLE = /(?:\/\/\s*|\/\*\s*)(?:(?:eslint|oxlint)-(?:disable|enable)|eslint\s+[\w@/-]+\s*:)/
 
 /**
  * @param {string} root
@@ -61,7 +94,8 @@ function sourceFiles(root, ignored, dir = root) {
 
 /** @param {string} root */
 function disableComments(root) {
-  const rc = JSON.parse(readFileSync(join(root, '.oxlintrc.json'), 'utf8').replace(/^\s*\/\/.*$/gm, ''))
+  const config = existsSync(join(root, PATTERNS_CONFIG)) ? PATTERNS_CONFIG : '.oxlintrc.json'
+  const rc = JSON.parse(readFileSync(join(root, config), 'utf8').replace(/^\s*\/\/.*$/gm, ''))
   const patterns = rc.ignorePatterns ?? []
   /** @param {string} rel */
   const ignored = rel => patterns.some((/** @type {string} */ p) => matchesGlob(rel, p))
@@ -70,6 +104,7 @@ function disableComments(root) {
 }
 
 const COMPLEXITY = 'eslint/complexity'
+const PATTERNS = 'sky/patterns'
 
 /** @typedef {{ path: string, rule: string, line: number | undefined, message: string }} Hit */
 /** @typedef {{ path: string, rule: string, name: string | undefined, value: number }} Entry */
@@ -108,7 +143,7 @@ function measure(hits) {
     for (let n = 2; found.has(keyOf({ ...hit, name: unique })); n++) unique = `${name} ${n}`
     add(hit, unique, value)
   }
-  for (const hit of hits) if (hit.rule !== COMPLEXITY) add(hit, undefined, 1)
+  for (const hit of hits) if (hit.rule !== COMPLEXITY) add(hit, hit.rule === PATTERNS ? hit.message : undefined, 1)
   return found
 }
 
@@ -164,7 +199,7 @@ const root = resolve(option('--root') ?? frontend)
 const baselineFile = join(root, 'lint-baseline.json')
 /** @type {Baseline} */
 let recorded = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')) : {}
-const actual = measure(lint(root))
+const actual = measure(await lint(root))
 if (process.argv.includes('--write')) {
   recorded = lowerBaseline(actual, recorded)
   writeFileSync(baselineFile, JSON.stringify(recorded, null, 2) + '\n')
@@ -176,13 +211,14 @@ const LOWER = 'Run npm run lint:baseline to lower it.'
 /** @param {(typeof problems)[number]} p */
 function linesFor(p) {
   if (p.kind === 'disable') return [`${p.path}:${p.line}: a disable comment is not allowed (ADR 0034). Fix the hit, or let the baseline hold it.`]
+  const counted = p.name === undefined ? p.rule : p.rule === PATTERNS ? `${p.rule} "${p.name}"` : undefined
   if (p.kind === 'stale') {
-    if (p.name === undefined) return [`${p.path}: ${p.rule} is stale, the baseline records ${p.allowed} hits but there are ${p.value}. ${LOWER}`]
+    if (counted) return [`${p.path}: ${counted} is stale, the baseline records ${p.allowed} hits but there are ${p.value}. ${LOWER}`]
     const now = p.value ? `it is ${p.value}` : 'it is within the limit, renamed or gone'
     return [`${p.path}: ${p.rule} \`${p.name}\` is stale, the baseline records ${p.allowed} but ${now}. ${LOWER}`]
   }
-  if (p.name === undefined) {
-    return [`${p.path}: ${p.rule} has ${p.value} hits, the baseline allows ${p.allowed}. Fix the new hits:`, ...p.hits.map(h => `  ${h.path}:${h.line} ${h.message}`)]
+  if (counted) {
+    return [`${p.path}: ${counted} has ${p.value} hits, the baseline allows ${p.allowed}. Fix the new hits:`, ...p.hits.map(h => `  ${h.path}:${h.line} ${h.message}`)]
   }
   const what = p.allowed ? `grew from ${p.allowed} to ${p.value}` : `is ${p.value}, over the limit, and not in the baseline`
   return [`${p.path}:${p.hits[0].line}: ${p.rule} \`${p.name}\` ${what}. Split it.`]

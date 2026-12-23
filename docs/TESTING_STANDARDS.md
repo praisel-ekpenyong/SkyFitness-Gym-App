@@ -159,7 +159,7 @@ Red flags:
   hook (`.githooks/pre-commit`) runs Vitest from `frontend/` with
   `GIT_DIR` set, so git takes the working directory as the top and
   `git ls-files` prints paths from the root. The test passes alone and fails
-  on commit. **Runs:** ESLint `GIT_CWD_SYNTAX` in `frontend/eslint.config.js`.
+  on commit. **Runs:** oxlint `sky/patterns` (`GIT_CWD_SYNTAX` in `frontend/lint-rules/patterns.mjs`).
 
 ## Mocking at a boundary
 
@@ -211,22 +211,22 @@ test. Several of them are mechanical.
 
 **Runs:** the seams this doc names are where the existing suite already
 asserts. `lib/active-workout.test.js` imports `act` and `activeWorkoutView` from
-`active-workout.ts`, not the files under `lib/active-*`. ESLint
-`no-restricted-syntax` (`noActiveInternalImports` in `frontend/eslint.config.js`,
-fixture in `frontend/scripts/eslint-test-rules.test.mjs`) fails any test import
+`active-workout.ts`, not the files under `lib/active-*`. oxlint
+`sky/patterns` (`noActiveInternalImports` in `frontend/lint-rules/patterns.mjs`,
+fixture in `frontend/scripts/lint-patterns.test.mjs`) fails any test import
 from `lib/active-*` (`active-act.ts`, `active-finish.ts`, `active-session.ts`,
 `active-sets.ts`, `active-toggle.ts`) (0 hits).
 
-**Runs:** ESLint `no-restricted-syntax` (`noTestSnapshots` in
-`frontend/eslint.config.js`, fixture in
-`frontend/scripts/eslint-test-rules.test.mjs`) fails Vitest snapshot matchers
+**Runs:** oxlint `sky/patterns` (`noTestSnapshots` in
+`frontend/lint-rules/patterns.mjs`, fixture in
+`frontend/scripts/lint-patterns.test.mjs`) fails Vitest snapshot matchers
 (`toMatchSnapshot`, `toMatchInlineSnapshot`, `toMatchFileSnapshot`,
 `toThrowErrorMatchingSnapshot`, `toThrowErrorMatchingInlineSnapshot`) in tests
 (0 hits).
 
-**Runs:** ESLint `no-restricted-syntax` in test files (`noOwnModuleMock` in
-`frontend/eslint.config.js`, pinned with `vi.mock('./x.js')` and
-`vi.doMock('./x.js')` in `frontend/scripts/env-lint.test.mjs`) fails `vi.mock`
+**Runs:** oxlint `sky/patterns` in test files (`noOwnModuleMock` in
+`frontend/lint-rules/patterns.mjs`, pinned with `vi.mock('./x.js')` and
+`vi.doMock('./x.js')` in `frontend/scripts/lint-patterns.test.mjs`) fails `vi.mock`
 and `vi.doMock` of a relative path unless the path is inside `platform/`:
 `CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/][arguments.0.value=/^\.(?!.*platform\x2F)/]`
 (`\x2F` is a slash: an esquery regex cannot contain one). The lookahead lets
@@ -235,23 +235,19 @@ prose. Mocking
 `platform/sound.ts`, `localStorage`, and Capacitor stays legal: those are the
 boundary. The rule is wider than `lib/` and `store/`: it covers every module of our own, components and sheets included. No test mocks one, so there is no baseline to hide behind: a new test that does fails.
 
-**Runs:** ESLint `no-restricted-syntax` on `src/**/*.test.jsx` (`noCssQueryInUiTests` in
-`frontend/eslint.config.js`, fixture in `frontend/scripts/eslint-test-rules.test.mjs`)
+**Runs:** oxlint `sky/patterns` on `src/**/*.test.jsx` (`noCssQueryInUiTests` in
+`frontend/lint-rules/patterns.mjs`, fixture in `frontend/scripts/lint-patterns.test.mjs`)
 fails `querySelector`, `querySelectorAll`, `closest` and `matches` with a class, id or
-class-attribute anywhere in the selector, in a plain or template string (<!-- ratchet: eslint-selector-suppressions.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first. -->159 hits in 24 files<!-- /ratchet -->), and `toHaveClass`, `classList`, `className`
-and `getAttribute('class')` (<!-- ratchet: eslint-selector-suppressions.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message. -->32 hits in 14 files<!-- /ratchet -->). A tag or a role attribute selector passes, and so does a
+class-attribute anywhere in the selector, in a plain or template string (<!-- ratchet: lint-baseline.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first. -->159 hits in 24 files<!-- /ratchet -->), and `toHaveClass`, `classList`, `className`
+and `getAttribute('class')` (<!-- ratchet: lint-baseline.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message. -->32 hits in 14 files<!-- /ratchet -->). A tag or a role attribute selector passes, and so does a
 selector built outside the call, which a reviewer has to catch. Those hits are baselined in
-`frontend/eslint-selector-suppressions.json` and only shrink; a new test that queries by
+`frontend/lint-baseline.json` and only shrink; a new test that queries by
 class fails. The fix is the one the section above gives: query by role, label or text,
 adding an `aria-label` or role to the component first.
 
-**Runs:** ESLint's suppressions count hits per rule, so a file with one
-suppressed hit could swap that selector for a bare `useStore()` and still be
-green. `frontend/scripts/check-eslint-selectors.mjs` (in `npm run lint`) re-lints
-the suppressed files with an empty suppressions file and ratchets every
-`no-restricted-syntax` hit by its selector message in
-`frontend/eslint-selector-suppressions.json`; a swap now fails as a new selector
-and a stale entry. Fixture: `frontend/scripts/check-eslint-selectors.test.mjs`.
+**Runs:** `sky/patterns` hits are recorded by message, not only by rule, so a file
+cannot swap one recorded pattern for a bare `useStore()` and stay green: the swap
+fails as a new hit and a stale entry. Fixture: `frontend/scripts/check-lint-baseline.test.mjs`.
 
 **Runs, with the rule in `CODING_STANDARDS.md`:** a round-trip test per saving
 control ("Default decides") in `sheets/exercise-config.test.jsx` and

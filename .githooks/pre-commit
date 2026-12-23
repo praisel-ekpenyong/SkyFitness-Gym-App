@@ -8,7 +8,6 @@ fi
 
 cd frontend || exit 1
 node scripts/check-lint-baseline.mjs \
-  && node scripts/check-eslint-selectors.mjs \
   && node scripts/check-test-only-exports.mjs \
   && node scripts/check-session-names.mjs \
   && npm run lint:unused \

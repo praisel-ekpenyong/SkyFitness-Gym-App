@@ -1,9 +1,10 @@
-const DIRECTIVE = /^(eslint|prettier-ignore|@ts-|@vitest-|globals?\s|istanbul\s|c8\s|jsdoc\s|#!)/
+const DIRECTIVE = /^(prettier-ignore|@ts-|@vitest-|globals?\s|istanbul\s|c8\s|jsdoc\s|#!)/
 const TAGGED = /^@(typedef|type|param|returns?|property|satisfies|import|callback|template)\b\s*/
 const BARE = /^@(overload|this|enum)\s*$/
 const NAME = /^(\[[\w$.]+(=.*)?\]|[\w$.]+)$/
 const NAMES = /^[\w$,\s]*$/
 
+/** @param {string} s */
 function depthOf(s) {
   let d = 0
   for (const ch of s) {
@@ -13,6 +14,7 @@ function depthOf(s) {
   return d
 }
 
+/** @param {string} s */
 function typeEnd(s) {
   let d = 0
   for (let i = 0; i < s.length; i++) {
@@ -25,6 +27,7 @@ function typeEnd(s) {
   return -1
 }
 
+/** @param {string} line */
 function splitTags(line) {
   const out = []
   let depth = 0
@@ -42,6 +45,7 @@ function splitTags(line) {
   return out.filter(Boolean)
 }
 
+/** @param {string} tagLine */
 function tagVerdict(tagLine) {
   const m = TAGGED.exec(tagLine)
   if (!m) return 'prose'
@@ -55,6 +59,7 @@ function tagVerdict(tagLine) {
   return rest === '' || NAME.test(rest) ? 'ok' : 'prose'
 }
 
+/** @param {string} value */
 function isTypeOnlyJsDoc(value) {
   const lines = value.split('\n')
     .map(l => l.replace(/^\s*\*?\s?/, '').trimEnd())
@@ -77,7 +82,10 @@ function isTypeOnlyJsDoc(value) {
   return open === 0
 }
 
-const noComments = {
+/** @typedef {{ type: string, value: string, loc: unknown }} Comment */
+/** @typedef {{ sourceCode: { getAllComments: () => Comment[] }, report: (r: { loc: unknown, messageId: string }) => void }} Context */
+
+export default {
   meta: {
     type: 'suggestion',
     schema: [],
@@ -85,6 +93,7 @@ const noComments = {
       banned: 'Comments are not allowed. Delete it, or move a decision into docs/adr/. Type JSDoc and tool directives are exempt.',
     },
   },
+  /** @param {Context} context */
   create(context) {
     return {
       Program() {
@@ -98,5 +107,3 @@ const noComments = {
     }
   },
 }
-
-export default { rules: { 'no-comments': noComments } }

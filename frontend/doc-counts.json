@@ -3,8 +3,8 @@
     "lint-baseline.json#eslint/complexity": 1,
     "lint-baseline.json#typescript/no-floating-promises": 2,
     "lint-baseline.json#typescript/no-misused-promises": 2,
-    "eslint-suppressions.json#react-hooks/static-components": 1,
-    "eslint-suppressions.json#react-hooks/purity": 1,
+    "lint-baseline.json#react/static-components": 1,
+    "lint-baseline.json#react/purity": 1,
     "test-only-exports-baseline.json#*": 1,
     "lint-baseline.json#typescript/no-unsafe-type-assertion": 2,
     "lint-baseline.json#typescript/no-unsafe-argument": 1,
@@ -13,12 +13,12 @@
     "lint-baseline.json#typescript/no-unsafe-return": 1
   },
   "docs/TESTING_STANDARDS.md": {
-    "eslint-selector-suppressions.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,
-    "eslint-selector-suppressions.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+    "lint-baseline.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,
+    "lint-baseline.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
   },
   "docs/STATE_STANDARDS.md": {
-    "eslint-suppressions.json#react-hooks/static-components": 1,
-    "eslint-suppressions.json#react-hooks/purity": 1,
+    "lint-baseline.json#react/static-components": 1,
+    "lint-baseline.json#react/purity": 1,
     "react-doctor-floor.json#score": 1,
     "frontend-state-allowlist.json#src/sheets/custom-exercise.tsx": 1,
     "frontend-state-allowlist.json#src/views/Stats.tsx": 1,
@@ -29,7 +29,7 @@
     "lint-baseline.json#unicorn/no-array-reverse": 1
   },
   "docs/DISPLAY_STANDARDS.md": {
-    "eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
+    "lint-baseline.json#Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
   },
   "docs/INTERFACE_STANDARDS.md": {
     "test-only-exports-baseline.json#*": 1,
