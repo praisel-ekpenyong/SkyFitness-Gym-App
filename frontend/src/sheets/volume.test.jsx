@@ -5,6 +5,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { RangeEditSheet, volumeRangesSheet } from './volume.jsx'
@@ -26,7 +27,7 @@ const openList = async () => {
   await act(async () => { volumeRangesSheet() })
 }
 
-const seedEdit = () => useStore.getState().update(s => { s.volumeRanges = { chest: [12, 22] } })
+const seedEdit = () => seedProfile(s => { s.volumeRanges = { chest: [12, 22] } })
 
 beforeAll(async () => {
   await import('../lib/body-paths.js')

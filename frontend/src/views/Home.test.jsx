@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import Home from './Home.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import Modals from '../components/Modals.jsx'
@@ -62,7 +63,7 @@ describe('Home hero routine exercise count binding (05)', () => {
     const today = todayISO()
     const wd = weekdayFromISO(today)
     const routine = routineWithEx(4)
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routine]
       s.week = { [wd]: routine.id }
       s.dayPlan = {}
@@ -83,7 +84,7 @@ describe('Home hero routine exercise count binding (05)', () => {
     const today = todayISO()
     const wd = weekdayFromISO(today)
     const routine = routineWithEx(1)
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routine]
       s.week = { [wd]: routine.id }
       s.dayPlan = {}
@@ -103,7 +104,7 @@ describe('Home hero routine exercise count binding (05)', () => {
     const today = todayISO()
     const wd = weekdayFromISO(today)
     const routine = routineWithEx(0)
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routine]
       s.week = { [wd]: routine.id }
       s.dayPlan = {}
@@ -120,7 +121,7 @@ describe('Home hero routine exercise count binding (05)', () => {
   })
 
   it('opens a brand-new profile on the welcome instead of a rest day', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = []
       s.week = {}
       s.dayPlan = {}
@@ -137,7 +138,7 @@ describe('Home hero routine exercise count binding (05)', () => {
   })
 
   it('shows rest-day copy when no routine is scheduled', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routineWithEx(2)]
       s.week = {}
       s.dayPlan = {}
@@ -158,7 +159,7 @@ describe('Home hero routine exercise count binding (05)', () => {
     const today = todayISO()
     const wd = weekdayFromISO(today)
     const routine = routineWithEx(2)
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routine]
       s.week = { [wd]: routine.id }
       s.workouts = []
@@ -177,7 +178,7 @@ describe('Home hero routine exercise count binding (05)', () => {
     const today = todayISO()
     const wd = weekdayFromISO(today)
     const routine = routineWithEx(3)
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routine]
       s.week = { [wd]: routine.id }
       s.dayPlan = { [today]: 'rest' }
@@ -195,7 +196,7 @@ describe('Home hero routine exercise count binding (05)', () => {
 
 describe('Home recovery map', () => {
   function setRecoveryProfile(start) {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = []
       s.week = {}
       s.dayPlan = {}
@@ -217,7 +218,7 @@ describe('Home recovery map', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(new Date(2026, 6, 1, 12))
-      useStore.getState().update(s => {
+      seedProfile(s => {
         s.routines = []
         s.week = {}
         s.dayPlan = {}
@@ -297,7 +298,7 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
     const today = todayISO()
     const wd = weekdayFromISO(today)
     const routine = routineWithEx(3)
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routine]
       s.week = { [wd]: routine.id, [(wd + 2) % 7]: routine.id }
       s.dayPlan = {}
@@ -328,7 +329,7 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
     const workouts = [0, 1, 2, 3].map(n => ({
       id: `w-${n}`, date: weeksAgo(n), name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }],
     }))
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routine]
       s.week = { [wd]: routine.id }
       s.dayPlan = {}
@@ -348,7 +349,7 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(new Date(2026, 5, 28, 20))
-      useStore.getState().update(s => {
+      seedProfile(s => {
         s.workouts = [{ id: 'w1', date: '2026-06-15', name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] }]
       })
       await act(async () => { root.render(<Home />) })
@@ -363,7 +364,7 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
   })
 
   it('renders factual text when no routine is scheduled for the week', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = []
       s.week = {}
       s.dayPlan = {}
@@ -381,7 +382,7 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
   })
 
   it('writes the weight delta as a signed figure with the U+2212 minus', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = []
       s.week = {}
       s.workouts = []
@@ -397,7 +398,7 @@ describe('Home declarative weekly progress card (non-gamified)', () => {
 
 describe('Home header', () => {
   it('says the name once and keeps only the settings key', async () => {
-    useStore.getState().update(s => { s.displayName = 'Sam'; s.routines = []; s.workouts = []; s.active = null })
+    seedProfile(s => { s.displayName = 'Sam'; s.routines = []; s.workouts = []; s.active = null })
 
     await act(async () => { root.render(<Home />) })
 
@@ -410,7 +411,7 @@ describe('Home header', () => {
   })
 
   it('offers no name chip before a name is set either', async () => {
-    useStore.getState().update(s => { s.displayName = ''; s.routines = []; s.workouts = []; s.active = null })
+    seedProfile(s => { s.displayName = ''; s.routines = []; s.workouts = []; s.active = null })
 
     await act(async () => { root.render(<Home />) })
 
@@ -423,7 +424,7 @@ describe('Home hero long Routine names', () => {
   async function heroFor(name) {
     const wd = weekdayFromISO(todayISO())
     const routine = { ...routineWithEx(3), name }
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines = [routine]
       s.week = { [wd]: routine.id }
       s.dayPlan = {}
@@ -466,7 +467,7 @@ async function renderHome() {
 }
 
 function seed(fn) {
-  useStore.getState().update(s => {
+  seedProfile(s => {
     s.routines = []
     s.week = {}
     s.dayPlan = {}
@@ -477,7 +478,7 @@ function seed(fn) {
   })
 }
 
-const patch = fn => act(() => { useStore.getState().update(fn) })
+const patch = fn => act(() => { seedProfile(fn) })
 
 function scheduleToday(routine, fn = () => {}) {
   seed(s => {
@@ -822,11 +823,11 @@ describe('Home header name and body weight', () => {
     await renderHome()
     expect(screen.getByRole('button', { name: 'Goal weight: 75 kg' })).toBeTruthy()
     expect(screen.getByText(/Goal 75 kg · 5 kg to lose/)).toBeTruthy()
-    patch(s => { s.targetW = 85 })
+    act(() => { useStore.getState().actProfile({ type: 'setField', field: 'targetW', value: 85 }) })
     expect(screen.getByText(/Goal 85 kg · 5 kg to gain/)).toBeTruthy()
-    patch(s => { s.targetW = 80.04 })
+    act(() => { useStore.getState().actProfile({ type: 'setField', field: 'targetW', value: 80.04 }) })
     expect(screen.getByText(/reached!/)).toBeTruthy()
-    patch(s => { s.targetW = 80.06 })
+    act(() => { useStore.getState().actProfile({ type: 'setField', field: 'targetW', value: 80.06 }) })
     expect(screen.getByText(/to gain/)).toBeTruthy()
   })
 

@@ -6,7 +6,7 @@ const { DEF } = await import('../lib/profile/index.ts')
 
 const done = { id: 'w0', date: '2026-11-01', name: 'Push', entries: [{ id: 'a', sets: [{ weight: 50, r: 8, done: true }] }] }
 
-describe('update copies only what changed', () => {
+describe('a command copies only what changed', () => {
   it('ticking a Set keeps S.workouts the same array', () => {
     useStore.setState({
       S: {
@@ -26,7 +26,7 @@ describe('update copies only what changed', () => {
   it('stamps _ts on the new Profile and leaves the old one alone', () => {
     useStore.setState({ S: { ...DEF, _ts: 1 } })
     const before = useStore.getState().S
-    useStore.getState().update(s => { s.restSec = 120 })
+    useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 120 })
     expect(before._ts).toBe(1)
     expect(before.restSec).toBe(90)
     expect(useStore.getState().S._ts).toBeGreaterThan(1)
@@ -34,7 +34,7 @@ describe('update copies only what changed', () => {
 
   it('the state it commits is frozen in tests', () => {
     useStore.setState({ S: { ...DEF } })
-    useStore.getState().update(s => { s.restSec = 120 })
+    useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 120 })
     expect(Object.isFrozen(useStore.getState().S)).toBe(true)
   })
 })
@@ -64,7 +64,7 @@ describe('save', () => {
   })
 })
 
-describe('act results outlive the update', () => {
+describe('act results outlive the command', () => {
   it('finishing a Routine session with changes hands back a routineSync the finish sheet can read', () => {
     useStore.setState({
       S: {
@@ -84,7 +84,7 @@ describe('act results outlive the update', () => {
     expect(useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: sync.workoutId }).ok).toBe(true)
   })
 
-  it('finishing inside a store update hands back a Workout whose edits never reach the Training log', () => {
+  it('finishing hands back a Workout whose edits never reach the Training log', () => {
     useStore.setState({
       S: {
         ...DEF,

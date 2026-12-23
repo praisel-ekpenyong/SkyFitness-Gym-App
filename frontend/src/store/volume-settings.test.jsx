@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, appStorage } from './useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.ts'
 import { useUI } from './useUI.js'
 import { selectStatsOverview } from '../lib/stats-selectors.ts'
-import { switchTrainingStyle, setVolumeRange } from '../lib/volume-ranges.ts'
-import { buildPlanBundle, parsePlan, mergePlan } from '../lib/plan-share.ts'
+import { buildPlanBundle, parsePlan } from '../lib/plan-share.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 
 const builtIns = catalogueOf([])
@@ -36,11 +36,9 @@ afterEach(() => {
 describe('volume settings travel with the Profile', () => {
   it('a backup carries the training style and range edits through Restore', async () => {
     const { restoreFromBackup, resetProfile } = await import('./restore.js')
-    useStore.getState().update(s => {
-      s.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025' }] }]
-      switchTrainingStyle(s, 'high')
-      setVolumeRange(s, 'chest', [6, 12])
-    })
+    seedProfile(s => { s.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025' }] }] })
+    useStore.getState().actProfile({ type: 'switchTrainingStyle', style: 'high' })
+    useStore.getState().actProfile({ type: 'setVolumeRange', slug: 'chest', range: [6, 12] })
     const before = ranges()
     const backup = exportJSON()
     resetProfile()
@@ -58,7 +56,8 @@ describe('volume settings travel with the Profile', () => {
 
   it('Reset returns Standard with no edits', async () => {
     const { resetProfile } = await import('./restore.js')
-    useStore.getState().update(s => { switchTrainingStyle(s, 'low'); setVolumeRange(s, 'biceps', [1, 5]) })
+    useStore.getState().actProfile({ type: 'switchTrainingStyle', style: 'low' })
+    useStore.getState().actProfile({ type: 'setVolumeRange', slug: 'biceps', range: [1, 5] })
     resetProfile()
     const S = useStore.getState().S
     expect(S.trainingStyle).toBe('standard')
@@ -67,16 +66,14 @@ describe('volume settings travel with the Profile', () => {
   })
 
   it('the plan file never carries them, and importing a plan leaves the lifter\'s own alone', () => {
-    useStore.getState().update(s => {
-      s.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025' }] }]
-      switchTrainingStyle(s, 'high')
-      setVolumeRange(s, 'chest', [6, 12])
-    })
+    seedProfile(s => { s.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025' }] }] })
+    useStore.getState().actProfile({ type: 'switchTrainingStyle', style: 'high' })
+    useStore.getState().actProfile({ type: 'setVolumeRange', slug: 'chest', range: [6, 12] })
     const bundle = buildPlanBundle(useStore.getState().S, 'Mine')
     expect(JSON.stringify(bundle)).not.toMatch(/trainingStyle|volumeRanges/)
 
     const foreign = { ...bundle, trainingStyle: 'low', volumeRanges: { chest: [1, 2] } }
-    useStore.getState().update(s => { mergePlan(s, parsePlan(JSON.stringify(foreign), builtIns)) })
+    useStore.getState().actProfile({ type: 'importPlan', bundle: parsePlan(JSON.stringify(foreign), builtIns), schedule: false })
     expect(useStore.getState().S.trainingStyle).toBe('high')
     expect(ranges().chest).toEqual({ range: [6, 12], edited: true })
   })

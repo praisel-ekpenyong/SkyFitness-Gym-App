@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 import Modals from '../components/Modals.jsx'
@@ -212,7 +213,7 @@ describe('RoutineEdit exercise replacement', () => {
   })
 
   it('clears notes on replacement so outgoing notes do not pollute the new exercise', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       s.routines.find(x => x.id === 'r-test-1').ex[0].notes = 'Outgoing machine setup cue'
     })
     await renderEditor()
@@ -262,7 +263,7 @@ describe('RoutineEdit exercise replacement', () => {
 
 describe('RoutineEdit exercise notes display and replacement', () => {
   it('renders a subtitle note preview only when an exercise has notes', async () => {
-    useStore.getState().update(s => {
+    seedProfile(s => {
       const r = s.routines.find(x => x.id === 'r-test-1')
       r.ex[0].notes = 'Seat 5, incline pin 2'
     })
@@ -458,7 +459,7 @@ describe('RoutineEdit header, cover and rename', () => {
     expect(mocks.nav.mock.calls.filter(call => call[0] === '/plan')).toHaveLength(1)
 
     await act(async () => {
-      useStore.getState().update(s => { s.routines = [{ id: 'r-test-1', name: 'Push Day', icon: 'barbell', ex: [] }] })
+      seedProfile(s => { s.routines = [{ id: 'r-test-1', name: 'Push Day', icon: 'barbell', ex: [] }] })
     })
 
     expect(screen.getByRole('textbox', { name: 'Routine name' }).value).toBe('Push Day')
@@ -486,7 +487,7 @@ describe('RoutineEdit header, cover and rename', () => {
     expect(screen.getByRole('heading', { name: 'What this session hits' })).toBeTruthy()
 
     await act(async () => {
-      useStore.getState().update(s => { s.routines.find(x => x.id === 'r-test-1').ex = [] })
+      while (routine().ex.length) useStore.getState().actRoutine({ type: 'removeExercise', routineId: 'r-test-1', index: 0 })
     })
 
     expect(screen.queryByRole('heading', { name: 'What this session hits' })).toBeNull()

@@ -4,6 +4,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { replaceActiveExerciseFlow, exerciseNoteSheet } from '../sheets/session.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 import { openSheets, pickExercise, tapInSheet, typeInSheet } from '../test/sheet-host.jsx'
@@ -15,7 +16,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let view
 const ids = () => useStore.getState().S.active.entries.map(e => e.id)
 const moveLayout = () => act(() => {
-  useStore.getState().update(s => {
+  seedProfile(s => {
     s.active.entries.reverse()
     s.active.layout = (s.active.layout || 0) + 1
   })

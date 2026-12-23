@@ -5,6 +5,7 @@ import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.js'
 
@@ -32,7 +33,7 @@ afterEach(async () => {
 })
 
 async function showCrash() {
-  useStore.getState().update(s => { s.active = { id: 'active', name: 'Push', start: 1, cur: 0, entries: [] } })
+  seedProfile(s => { s.active = { id: 'active', name: 'Push', start: 1, cur: 0, entries: [] } })
   await act(async () => { root.render(<ErrorBoundary><Bomb /></ErrorBoundary>) })
 }
 
@@ -83,7 +84,7 @@ describe('ErrorBoundary inline two-step discard', () => {
   it('reloads when the discard command refuses because the workout is already gone', async () => {
     await showCrash()
     await tap()
-    useStore.getState().update(s => { s.active = null })
+    useStore.getState().act({ type: 'discard' })
     await tap()
     expect(location.reload).toHaveBeenCalledOnce()
   })

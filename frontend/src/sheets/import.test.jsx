@@ -7,6 +7,7 @@ import { DEF } from '../lib/profile/index.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { mergeImport, parseImport } from '../lib/import-csv.ts'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { importFromApp } from './import.jsx'
 
@@ -231,7 +232,7 @@ describe('import file preview flow', () => {
   })
 
   it('tells a lifter with Effort on that imported sets bring RPE', async () => {
-    useStore.getState().update(s => { s.effort = 'rir' })
+    seedProfile(s => { s.effort = 'rir' })
     await preview('Date,Exercise,Weight,Reps,RPE\n2026-01-05,Bench Press,80,5,8\n2026-01-05,Squat,100,5,7')
     expect(within(container).getByText('2 sets bring an RPE with them.')).toBeTruthy()
     expect(within(container).queryByText(/switch on Effort/)).toBeNull()

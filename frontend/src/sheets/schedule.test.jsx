@@ -5,6 +5,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
+import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { dayAssignSheet, dayOverrideSheet } from './schedule.jsx'
@@ -17,7 +18,7 @@ const ISO = '2026-02-16'
 const rowOf = text => within(screen().getByRole('dialog')).getByRole('button', { name: new RegExp('^' + text) })
 const iconsIn = text => rowOf(text).querySelectorAll('svg').length
 
-const seed = mutate => useStore.getState().update(s => {
+const seed = mutate => seedProfile(s => {
   s.routines = [
     { id: 'r-push', name: 'Push Day', icon: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] },
     { id: 'r-pull', name: 'Pull Day', icon: 'pullup', ex: [{ id: '0001', sets: 3, reps: 8 }, { id: '0002', sets: 3, reps: 8 }] },

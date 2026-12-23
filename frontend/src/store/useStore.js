@@ -29,7 +29,6 @@ import { runEffects } from './effects.js'
  * @property {boolean} ready
  * @property {import('../platform/storage.ts').StorageHealth} storageHealth
  * @property {boolean} newerProfile
- * @property {(mut: (draft: ProfileDraft) => void) => void} update
  * @property {(S: Profile) => void} replaceState
  * @property {(command: ActiveCommand, send?: (command: ActiveCommand) => unknown) => ActResult} act
  * @property {(command: RoutineCommand) => RoutineResult} actRoutine
@@ -115,12 +114,6 @@ export const createStore = (storage = appStorage) => create(/** @type {import('z
     storageHealth: 'ok',
     newerProfile: initial.newerProfile,
 
-    update(mut) {
-      persist(produce(get().S, draft => {
-        mut(draft)
-        draft._ts = Date.now()
-      }))
-    },
     replaceState(S) { persist(stamp(normalizeAtEdge(S))) },
     /**
      * @param {ActiveCommand} command
