@@ -52,7 +52,7 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
     if (!res.ok) return
     close()
     useUI.getState().toast(existing ? t('Saved') : t('“{0}” created', trimmedName))
-    if (onDone) onDone(catalogueOfProfile(useStore.getState().S).get(res.id))
+    if (onDone) onDone(catalogueOfProfile(useStore.getState().S).getOrUnknown(res.id))
   }
 
   return <>

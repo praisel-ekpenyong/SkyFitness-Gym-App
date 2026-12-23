@@ -67,7 +67,7 @@ export function ExercisePicker({ onPick }) {
           <div className="grow">
             <div className="tt capitalize">{e.name}</div>
             <div className="ss">
-              {sentenceCase(t(primaryLabel))} · {sentenceCase(t(e.eq))}
+              {sentenceCase(t(primaryLabel))}{e.eq && <> · {sentenceCase(t(e.eq))}</>}
               {secondaryMuscle && <span className="tag inline-tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}
             </div>
           </div>
@@ -95,4 +95,4 @@ export function ExercisePicker({ onPick }) {
  * @param {(ex: import('../lib/types.ts').CustomExercise) => void} onPick
  * @returns {{ id: string, close: () => void }}
  */
-export const exercisePicker = onPick => useUI.getState().openSheet(close => <ExercisePicker onPick={onPick} close={close} />)
+export const exercisePicker = onPick => useUI.getState().openSheet(() => <ExercisePicker onPick={onPick} />)
