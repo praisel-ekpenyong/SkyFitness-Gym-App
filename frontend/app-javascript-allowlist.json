@@ -1,0 +1,11 @@
+{
+  "src/docs-paths.js": {
+    "reason": "Only docs.test.js uses it, and tests stay type-checked JavaScript."
+  },
+  "src/lib/body-paths.js": {
+    "reason": "Pure data: the muscle map's SVG paths."
+  },
+  "src/lib/exercises-data.js": {
+    "reason": "Pure data: the built-in exercises."
+  }
+}

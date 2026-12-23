@@ -15,7 +15,7 @@
     "lint:selectors:baseline": "node scripts/check-eslint-selectors.mjs --write && node scripts/check-doc-counts.mjs --write",
     "lint:exports:baseline": "node scripts/check-test-only-exports.mjs --write && node scripts/check-doc-counts.mjs --write",
     "lint:session-names:baseline": "node scripts/check-session-names.mjs --write",
-    "typecheck": "node scripts/check-ts-comments.mjs && node scripts/check-tsc-baseline.mjs",
+    "typecheck": "node scripts/check-app-javascript.mjs && node scripts/check-ts-comments.mjs && node scripts/check-tsc-baseline.mjs",
     "typecheck:baseline": "node scripts/check-tsc-baseline.mjs --write",
     "baseline:move": "node scripts/move-baseline.mjs",
     "compare:stripped": "node scripts/compare-stripped.mjs",
