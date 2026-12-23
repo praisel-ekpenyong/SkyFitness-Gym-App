@@ -30,7 +30,7 @@ copies in `lib/import-csv.ts` and `lib/bodyweight.ts` are fixed);
 `LogicalExpression[right.value='kg']` (0 hits; the `lib/` copies now call `profileUnit`, exempt in `lib/units.ts`); the inline
 `Math.round(x * 10) / 10`, selector
 `BinaryExpression[operator='/'][right.value=10][left.callee.object.name='Math'][left.callee.property.name='round'][left.arguments.0.operator='*'][left.arguments.0.right.value=10]`
-(<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10. -->10 hits in 8 files<!-- /ratchet --> outside `lib/units.ts`);
+(<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10. -->9 hits in 8 files<!-- /ratchet --> outside `lib/units.ts`);
 `(getDay() + 6) % 7`, selector
 `BinaryExpression[operator='%'][right.value=7][left.type='BinaryExpression'][left.operator='+'][left.right.value=6][left.left.callee.property.name='getDay']`
 (no hits outside `lib/dates.ts`). The `% 7` selector does not hit `padded.length % 7`
