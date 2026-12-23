@@ -140,6 +140,64 @@ describe('boot seeds the sinks that held no copy', () => {
   })
 })
 
+describe('boot when the only saved copy cannot be read', () => {
+  const unreadable = () => fakeStorage({ read: async () => { throw new Error('unreadable') } })
+  const rename = store => store.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Sam' })
+
+  it('writes nothing over it, at boot or afterwards', async () => {
+    const { storage, writes } = unreadable()
+    const store = createStore(storage)
+
+    await store.getState().boot()
+    rename(store)
+    storage.flush()
+
+    expect(store.getState()).toMatchObject({ ready: true, unreadableLog: true })
+    expect(writes).toEqual([])
+    expect(localStorage.getItem(LOCAL_KEY)).toBeNull()
+  })
+
+  it('leaves saved text it cannot parse where it is', async () => {
+    localStorage.setItem(LOCAL_KEY, '{"workouts":[{"id":"w1"')
+    const { storage, writes } = fakeStorage()
+    const store = createStore(storage)
+    await store.getState().boot()
+    expect(store.getState().unreadableLog).toBe(true)
+    expect(writes).toEqual([])
+    expect(localStorage.getItem(LOCAL_KEY)).toBe('{"workouts":[{"id":"w1"')
+  })
+
+  it('saves again once the lifter starts with an empty log', async () => {
+    const { storage, writes } = unreadable()
+    const store = createStore(storage)
+    await store.getState().boot()
+
+    store.getState().startEmpty()
+    rename(store)
+    storage.flush()
+
+    expect(store.getState().unreadableLog).toBe(false)
+    expect(writes).toHaveLength(1)
+    expect(writes[0].displayName).toBe('Sam')
+  })
+
+  it('opens as usual when another copy holds the log', async () => {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(toStoredProfile(withWorkout(1_000))))
+    const { storage } = unreadable()
+    const store = createStore(storage)
+    await store.getState().boot()
+    expect(store.getState().unreadableLog).toBe(false)
+    expect(store.getState().S.workouts.map(w => w.id)).toEqual(['w1'])
+  })
+
+  it('opens as usual on a new device, where there is no copy to read', async () => {
+    const { storage } = fakeStorage()
+    const store = createStore(storage)
+    await store.getState().boot()
+    expect(store.getState()).toMatchObject({ ready: true, unreadableLog: false })
+  })
+})
+
 describe('a save from another tab while this one boots', () => {
   const second = { id: 'w2', date: '2026-11-02', start: 3, end: 4, name: 'Pull', entries: [{ id: 'e1', sets: [{ weight: 60, r: 5 }] }] }
   const other = { ...withWorkout(300), workouts: [...withWorkout(300).workouts, second] }

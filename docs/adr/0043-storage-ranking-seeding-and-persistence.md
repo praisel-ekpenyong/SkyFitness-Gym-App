@@ -1,6 +1,6 @@
 # Storage ranking, seeding and persistence
 
-Status: Accepted, 2026-12-08; amended 2026-12-22 and 2026-12-23 below. Extends [ADR 0004](./0004-dual-write-storage.md).
+Status: Accepted, 2026-12-08; amended 2026-12-22 and 2026-12-23 below (the last amendment replaces what a failed read means). Extends [ADR 0004](./0004-dual-write-storage.md).
 
 ## Context
 
@@ -46,3 +46,12 @@ This replaces the 2026-12-22 amendment's rules on when the blocked-storage notic
 Issue #686. Boot compared the stored copies with the Profile it held before the sinks answered. A save from another tab during that wait was overwritten by the older Profile with a fresh stamp.
 
 - `load` reads localStorage and the running Profile after every sink has answered, so anything another tab saved in the meantime takes part in the pick.
+
+## Amendment 2026-12-23 (a failed read is not an empty copy)
+
+This replaces "A read that throws counts as 'no copy'" in the Decision, and the last line of the 2026-12-22 amendment. When localStorage was gone and the one mirror holding the log failed a single read, boot took the device for a new one and saved an empty Profile over the log.
+
+- A sink's `read` returns null only when it holds no copy: a missing file, or a database with no store. Any other failure rejects, a file that does not parse included.
+- `load` tries a failed read again after 150 ms and after a further 450 ms, then reports it as `unreadable`. Text in localStorage that does not parse is unreadable too. Storage the browser refuses to open still counts as no copy, because the blocked-storage notice already covers it.
+- When a copy is unreadable and nothing else holds a Profile, boot sets `unreadableLog` and the store saves nothing. The app shows "Sky can't read your log", with a reload and, behind a second yes, a start with an empty log.
+- When another copy does hold a Profile, boot goes on with it and seeds the unreadable sink as before.

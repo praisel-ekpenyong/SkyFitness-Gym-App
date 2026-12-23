@@ -131,6 +131,21 @@ describe('boot lands straight in an empty Sky log', () => {
     expect(location.reload).toHaveBeenCalledTimes(1)
   })
 
+  it('says when the log cannot be read, and starts empty only after a second yes', async () => {
+    await boot()
+    await act(async () => { useStore.setState({ unreadableLog: true }) })
+    expect(screen().getByRole('alert').textContent).toContain('Sky can’t read your log')
+    expect(screen().queryByRole('navigation', { name: 'Main' })).toBeNull()
+
+    fireEvent.click(screen().getByRole('button', { name: 'Start with an empty log' }))
+    const ask = await screen().findByRole('alertdialog', { name: 'Start with an empty log?' })
+    expect(useStore.getState().unreadableLog).toBe(true)
+
+    await act(async () => { fireEvent.click(within(ask).getByRole('button', { name: 'Start empty' })) })
+    expect(useStore.getState().unreadableLog).toBe(false)
+    expect(screen().getByRole('navigation', { name: 'Main' })).toBeTruthy()
+  })
+
   it('marks the body while a workout is active, and focused on the workout screen', async () => {
     await boot()
     await act(async () => { useStore.getState().act({ type: 'begin', routineId: null, bw: null }) })

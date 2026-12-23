@@ -1,5 +1,6 @@
 import { t } from '../lib/i18n.ts'
 import { MOBILE as ENV_MOBILE } from '../lib/env.ts'
+import { profileText } from '../lib/profile/text.ts'
 import { reminderDays } from '../lib/reminder-days.ts'
 import type { Profile } from '../lib/types.ts'
 
@@ -7,17 +8,27 @@ export const MOBILE = ENV_MOBILE
 
 const FILE = 'sky-state.json'
 
+const NO_FILE = 'OS-PLUG-FILE-0008'
+
+const isNoFile = (e: unknown): boolean => {
+  const { code, message } = (e ?? {}) as { code?: unknown, message?: unknown }
+  return code === NO_FILE || /does not exist/i.test(String(message))
+}
+
 async function nativeRead(): Promise<unknown> {
+  const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     const r = await Filesystem.readFile({ path: FILE, directory: Directory.Data, encoding: Encoding.UTF8 })
     return JSON.parse(r.data as string)
-  } catch (e) { return null }
+  } catch (e) {
+    if (isNoFile(e)) return null
+    throw e
+  }
 }
 
 async function nativeSave(state: Profile): Promise<void> {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-  await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data: JSON.stringify(state), encoding: Encoding.UTF8 })
+  await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data: profileText(state), encoding: Encoding.UTF8 })
 }
 
 function reminderNotifications(S: Profile) {

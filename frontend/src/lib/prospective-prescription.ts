@@ -1,5 +1,5 @@
 import { evaluateSetMilestone, judgeNextPrescription, routineAtStart, workoutProgressionItems } from './progression.ts'
-import { prescribedOf, readWorkout } from './progression-stream.ts'
+import { logWith, prescribedOf, readWorkout } from './progression-stream.ts'
 import { defaultConfig } from './target-config.ts'
 import { sanitizeUnit } from './units.ts'
 import { catalogueOfProfile } from './catalogue.ts'
@@ -70,7 +70,7 @@ function standInWorkout(active: ReadableWorkout, S: Partial<Profile>): Workout {
 
 function judgingContext(S: Partial<Profile>, workout: Workout, logged: boolean, routineProg: ActiveWorkout['routineProg']): { finished: Partial<Profile>, unit: Unit, routine: RoutinePolicy | null } {
   const unit = sanitizeUnit(workout.unit || S.unit)
-  const finished = logged ? { ...S, unit } : { ...S, unit, workouts: [...(S.workouts || []), workout] }
+  const finished = logged ? { ...S, unit } : { ...S, unit, workouts: logWith(S.workouts || [], workout) }
   const routineId = workout.routineId ?? S.active?.routineId ?? null
   const routine = routineAtStart({ routineId, ...(routineProg === undefined ? {} : { routineProg }) }, S.routines)
   return { finished, unit, routine }

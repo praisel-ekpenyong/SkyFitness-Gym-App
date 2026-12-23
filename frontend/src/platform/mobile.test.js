@@ -220,6 +220,8 @@ describe('shareExport', () => {
   })
 })
 
+const noFile = () => Object.assign(new Error("'readFile' failed because file does not exist."), { code: 'OS-PLUG-FILE-0008' })
+
 describe('nativeSink.read', () => {
   it('reads the saved native file back as the boot copy', async () => {
     const saved = profile({ on: false })
@@ -229,18 +231,26 @@ describe('nativeSink.read', () => {
   })
 
   it('reports itself by id when the native file holds no copy', async () => {
-    fs.readError = new Error('file not found')
+    fs.readError = noFile()
     const storage = createStorage({ sinks: [nativeSink] })
     const out = await storage.load({ running: () => ({}), overlay: x => x })
     expect(out.missing.map(s => s.id)).toEqual(['native'])
   })
 
-  it('reports no copy when the file is missing or unreadable', async () => {
-    fs.readError = new Error('file not found')
+  it.each([
+    ['its code', () => Object.assign(new Error('read failed'), { code: 'OS-PLUG-FILE-0008' })],
+    ['its words', () => new Error("'readFile' failed because file at 'sky-state.json' does not exist.")],
+  ])('reports no copy when the phone says there is no file, by %s', async (_, failure) => {
+    fs.readError = failure()
     expect(await nativeSink.read()).toBeNull()
+  })
+
+  it('rejects when the file is there and cannot be read, so nothing is saved over it', async () => {
+    fs.readError = Object.assign(new Error('input/output error'), { code: 'OS-PLUG-FILE-0013' })
+    await expect(nativeSink.read()).rejects.toThrow('input/output error')
     fs.readError = null
-    fs.readData = 'not json'
-    expect(await nativeSink.read()).toBeNull()
+    fs.readData = '{"workouts":[{"id":"w1"'
+    await expect(nativeSink.read()).rejects.toThrow()
   })
 
   it('wins a timestamp tie against the running Profile, as the durable mobile copy does', async () => {

@@ -160,19 +160,19 @@ describe('double progression runs', () => {
     const deload = nextPrescription(S, DOUBLE)
     expect(deload).toMatchObject({ kind: 'deload', weight: 35, reps: 10 })
 
-    S.workouts.push(session({ date: '2026-01-06', rows: rowsOf(35, 10), prescribed: deload }))
+    S.workouts = [...S.workouts, session({ date: '2026-01-06', rows: rowsOf(35, 10), prescribed: deload })]
     const next = nextPrescription(S, DOUBLE)
     expect(next.kind).toBe('hold')
     expect(next.weight).toBe(35)
     expect(next.reps).toBe(11)
 
-    S.workouts.push(session({ date: '2026-01-07', rows: rowsOf(35, 11), prescribed: next }))
+    S.workouts = [...S.workouts, session({ date: '2026-01-07', rows: rowsOf(35, 11), prescribed: next })]
     const next2 = nextPrescription(S, DOUBLE)
     expect(next2.kind).toBe('hold')
     expect(next2.weight).toBe(35)
     expect(next2.reps).toBe(12)
 
-    S.workouts.push(session({ date: '2026-01-08', rows: rowsOf(35, 12), prescribed: next2 }))
+    S.workouts = [...S.workouts, session({ date: '2026-01-08', rows: rowsOf(35, 12), prescribed: next2 })]
     const next3 = nextPrescription(S, DOUBLE)
     expect(next3.kind).toBe('up')
     expect(next3.weight).toBe(37.5)
@@ -189,7 +189,7 @@ describe('double progression runs', () => {
     expect(p.kind).toBe('hold')
     expect(p.reps).toBe(14)
 
-    S.workouts.push(session({ date: '2026-01-05', target, rows: rowsOf(40, 14) }))
+    S.workouts = [...S.workouts, session({ date: '2026-01-05', target, rows: rowsOf(40, 14) })]
     const top = nextPrescription(S, wide)
     expect(top.kind).toBe('up')
     expect(top.weight).toBe(42.5)
@@ -220,7 +220,7 @@ describe('double progression runs', () => {
     const deload = nextPrescription(S, DOUBLE)
     expect(deload).toMatchObject({ kind: 'deload', weight: 35, reps: 10 })
 
-    S.workouts.push(session({
+    S.workouts = [...S.workouts, session({
       date: '2026-01-06',
       rows: [
         { weight: 20, r: 5, done: true, phase: 'warmup' },
@@ -229,7 +229,7 @@ describe('double progression runs', () => {
         { weight: 35, r: 10, done: false },
       ],
       prescribed: deload,
-    }))
+    })]
 
     const p = nextPrescription(S, DOUBLE)
     expect(p.kind).toBe('hold')
@@ -248,7 +248,7 @@ describe('linear deload runs', () => {
     const deload = nextPrescription(S, LINEAR)
     expect(deload).toMatchObject({ kind: 'deload', weight: 55 })
 
-    S.workouts.push(miss(55, '2026-01-04', deload))
+    S.workouts = [...S.workouts, miss(55, '2026-01-04', deload)]
     const p = nextPrescription(S, LINEAR)
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(55)
@@ -257,13 +257,13 @@ describe('linear deload runs', () => {
   it('still deloads after three further Misses at the reduced load', () => {
     const S = state(repeat(3, i => miss(60, day(i), { kind: 'hold', weight: 60 })))
     const deload = nextPrescription(S, LINEAR)
-    S.workouts.push(miss(55, '2026-01-04', deload))
+    S.workouts = [...S.workouts, miss(55, '2026-01-04', deload)]
 
-    S.workouts.push(miss(55, '2026-01-05', { kind: 'hold', weight: 55 }))
-    S.workouts.push(miss(55, '2026-01-06', { kind: 'hold', weight: 55 }))
+    S.workouts = [...S.workouts, miss(55, '2026-01-05', { kind: 'hold', weight: 55 })]
+    S.workouts = [...S.workouts, miss(55, '2026-01-06', { kind: 'hold', weight: 55 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('hold')
 
-    S.workouts.push(miss(55, '2026-01-07', { kind: 'hold', weight: 55 }))
+    S.workouts = [...S.workouts, miss(55, '2026-01-07', { kind: 'hold', weight: 55 })]
     const p = nextPrescription(S, LINEAR)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(50)
@@ -297,11 +297,11 @@ describe('linear deload runs', () => {
   it('treats a hand-set weight as a new Run baseline, not a Stall', () => {
     const S = state(repeat(3, i => miss(60, day(i), { kind: 'hold', weight: 60 })))
     const deload = nextPrescription(S, LINEAR)
-    S.workouts.push(miss(55, '2026-01-04', deload))
-    S.workouts.push(miss(55, '2026-01-05', { kind: 'hold', weight: 55 }))
-    S.workouts.push(miss(55, '2026-01-06', { kind: 'hold', weight: 55 }))
-    S.workouts.push(miss(50, '2026-01-07', { kind: 'hold', weight: 50 }))
-    S.workouts.push(miss(50, '2026-01-08', { kind: 'hold', weight: 50 }))
+    S.workouts = [...S.workouts, miss(55, '2026-01-04', deload)]
+    S.workouts = [...S.workouts, miss(55, '2026-01-05', { kind: 'hold', weight: 55 })]
+    S.workouts = [...S.workouts, miss(55, '2026-01-06', { kind: 'hold', weight: 55 })]
+    S.workouts = [...S.workouts, miss(50, '2026-01-07', { kind: 'hold', weight: 50 })]
+    S.workouts = [...S.workouts, miss(50, '2026-01-08', { kind: 'hold', weight: 50 })]
 
     const p = nextPrescription(S, LINEAR)
     expect(p.kind).toBe('hold')
@@ -311,14 +311,14 @@ describe('linear deload runs', () => {
   it('gives a hand-set heavier weight a fresh Miss allowance too', () => {
     const S = state(repeat(3, i => miss(60, day(i), { kind: 'hold', weight: 60 })))
     nextPrescription(S, LINEAR)
-    S.workouts.push(miss(65, '2026-01-04', { kind: 'hold', weight: 65 }))
-    S.workouts.push(miss(65, '2026-01-05', { kind: 'hold', weight: 65 }))
+    S.workouts = [...S.workouts, miss(65, '2026-01-04', { kind: 'hold', weight: 65 })]
+    S.workouts = [...S.workouts, miss(65, '2026-01-05', { kind: 'hold', weight: 65 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('hold')
 
-    S.workouts.push(miss(65, '2026-01-06', { kind: 'hold', weight: 65 }))
+    S.workouts = [...S.workouts, miss(65, '2026-01-06', { kind: 'hold', weight: 65 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('hold')
 
-    S.workouts.push(miss(65, '2026-01-07', { kind: 'hold', weight: 65 }))
+    S.workouts = [...S.workouts, miss(65, '2026-01-07', { kind: 'hold', weight: 65 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('deload')
   })
 
@@ -326,13 +326,13 @@ describe('linear deload runs', () => {
     const S = state([session({ date: day(0), target, rows: rowsOf(60, 5) })])
     const up = nextPrescription(S, LINEAR)
     expect(up).toMatchObject({ kind: 'up', weight: 62.5 })
-    S.workouts.push(miss(62.5, '2026-01-02', up))
+    S.workouts = [...S.workouts, miss(62.5, '2026-01-02', up)]
 
-    S.workouts.push(miss(62.5, '2026-01-03', { kind: 'up', weight: 62.5 }))
-    S.workouts.push(miss(62.5, '2026-01-04', { kind: 'up', weight: 62.5 }))
+    S.workouts = [...S.workouts, miss(62.5, '2026-01-03', { kind: 'up', weight: 62.5 })]
+    S.workouts = [...S.workouts, miss(62.5, '2026-01-04', { kind: 'up', weight: 62.5 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('hold')
 
-    S.workouts.push(miss(62.5, '2026-01-05', { kind: 'up', weight: 62.5 }))
+    S.workouts = [...S.workouts, miss(62.5, '2026-01-05', { kind: 'up', weight: 62.5 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('deload')
   })
 })
@@ -463,7 +463,7 @@ describe('add-time runs', () => {
     const deload = nextPrescription(S, TIME)
     expect(deload).toMatchObject({ kind: 'deload', sec: 25 })
 
-    S.workouts.push(timeSession(25, { date: '2026-01-05', prescribed: deload }))
+    S.workouts = [...S.workouts, timeSession(25, { date: '2026-01-05', prescribed: deload })]
     const next = nextPrescription(S, TIME)
     expect(next.kind).toBe('up')
     expect(next.sec).toBe(30)

@@ -6,6 +6,7 @@ import { backupJson, DEF, prepareBackup } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
 import { ACCENT_KEYS } from '../lib/format.ts'
 import { todayISO, localTZ } from '../lib/dates.ts'
+import { restoreMessage } from '../lib/backup-message.ts'
 import { effortOf } from '../lib/effort.ts'
 import { setReminder } from '../lib/reminder-days.ts'
 import { REST_CHOICES } from '../lib/target-config.ts'
@@ -60,9 +61,7 @@ export default function Settings() {
     const f = ev.target.files?.[0]; if (!f) return
     readTextFile(f).then(text => {
       const prepared = prepareBackup(JSON.parse(text), Date.now())
-      const message = prepared.skipped > 0
-        ? t('This replaces all current data with the backup file. {0} damaged records will be skipped.', prepared.skipped)
-        : t('This replaces all current data with the backup file.')
+      const message = restoreMessage(useStore.getState().S, prepared)
       confirmSheet({ title: t('Import backup?'), message, confirmText: t('Import'), danger: true, onConfirm: () => { const skipped = commitBackup(prepared); toast(skipped > 0 ? t('Backup imported ({0} skipped)', skipped) : t('Backup imported')) } })
     }).catch(reportImportFailure)
   }

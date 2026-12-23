@@ -25,6 +25,8 @@ interface StoreState {
   ready: boolean
   storageHealth: StorageHealth
   newerProfile: boolean
+  unreadableLog: boolean
+  startEmpty: () => void
   replaceState: (S: Profile) => void
   act: (command: ActiveCommand, send?: (command: ActiveCommand) => unknown) => ActResult
   actRoutine: (command: RoutineCommand) => RoutineResult
@@ -53,7 +55,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
   const initial = loadState()
 
   const persist = (S: Profile) => {
-    if (get().newerProfile) return
+    if (get().newerProfile || get().unreadableLog) return
     try {
       storage.save(toStoredProfile(S))
     } finally {
@@ -93,6 +95,9 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
     ready: false,
     storageHealth: 'ok',
     newerProfile: initial.newerProfile,
+    unreadableLog: false,
+
+    startEmpty() { set({ unreadableLog: false }) },
 
     replaceState(S) { persist(stamp(normalizeAtEdge(S))) },
     act(command, send) {
@@ -108,7 +113,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
     },
     async boot() {
       if (get().newerProfile) { set({ ready: true }); return }
-      const { state: winner, missing } = await storage.load({
+      const { state: winner, missing, unreadable } = await storage.load({
         running: () => get().S,
         overlay: x => {
           try { return normalizeAtEdge(x) } catch (e) {
@@ -120,6 +125,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
       })
       if (get().newerProfile) { set({ ready: true }); return }
       let S = winner ?? get().S
+      if (unreadable && !S._ts && !hasData(S)) { set({ unreadableLog: true, ready: true }); return }
       S = seedPlanInto(S, SEED_PLAN)
       if (MOBILE) syncReminder(S)
 
