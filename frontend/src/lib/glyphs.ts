@@ -31,7 +31,7 @@ const LEGACY: Record<string, LegacyGlyph> = {
   '🐺': 'figureRun', '🦈': 'swim', '🤖': 'machine',
 }
 
-export function glyphOf<Name extends string = never>(v: string, iconNames: readonly Name[] = []): Name | LegacyGlyph {
+export function glyphOf<Name extends string = never>(v: string | undefined, iconNames: readonly Name[] = []): Name | LegacyGlyph {
   if (!v) return DEFAULT_GLYPH
   const icon = iconNames.find(name => name === v)
   if (icon) return icon

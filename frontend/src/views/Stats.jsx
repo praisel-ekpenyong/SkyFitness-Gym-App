@@ -11,7 +11,7 @@ import { effectiveSetsText, exerciseHeadline, exerciseMetrics, fatigueLabel, str
 import { goalDeltaColor } from '../components/goal-delta-color.ts'
 import { deltaTowardGoal } from '../lib/bodyweight.ts'
 import { weighInSheet, goalSheet } from '../sheets/bodyweight.tsx'
-import { calendarSheet, recapSheet, workoutDetailSheet, WorkoutRow, workoutRowData } from '../sheets/history.jsx'
+import { calendarSheet, recapSheet, workoutDetailSheet, WorkoutRow, workoutRowData } from '../sheets/history.tsx'
 import { volumeRangesSheet } from '../sheets/volume.tsx'
 import LineChart from '../components/LineChart.tsx'
 import { ExerciseStrengthLine, strengthWordsOf } from '../components/StrengthLine.tsx'

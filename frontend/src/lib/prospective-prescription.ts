@@ -40,6 +40,8 @@ function freezePrescriptionRecord(prescription: Prescription | PrescriptionRecor
   return record
 }
 
+type ReadableWorkout = Omit<ActiveWorkout, 'cur'> & { cur?: number }
+
 const EMPTY_ACTIVE: ActiveWorkout = {
   id: 'prospective-prescription', date: '', start: 0, routineId: null, name: '', bw: null,
   unit: 'kg', cur: 0, entries: []
@@ -54,7 +56,7 @@ function freezeEntryPrescriptionRecord(entry: Entry): Entry {
   return copy
 }
 
-function standInWorkout(active: ActiveWorkout, S: Partial<Profile>): Workout {
+function standInWorkout(active: ReadableWorkout, S: Partial<Profile>): Workout {
   return {
     id: active.id,
     date: active.date,
@@ -96,9 +98,9 @@ function readingFor(entry: Entry, finished: Partial<Profile>, workout: Workout, 
   }
 }
 
-export function readProspectivePrescription(active: ActiveWorkout | null | undefined, profile: Profile | null | undefined): ProspectivePrescription {
+export function readProspectivePrescription(active: ReadableWorkout | null | undefined, profile: Profile | null | undefined): ProspectivePrescription {
   const S: Partial<Profile> = profile && typeof profile === 'object' ? profile : {}
-  const A: ActiveWorkout = active && typeof active === 'object' ? active : EMPTY_ACTIVE
+  const A: ReadableWorkout = active && typeof active === 'object' ? active : EMPTY_ACTIVE
   const logged = active ? (S.workouts || []).find(w => w.id === A.id) : null
   const workout = logged || standInWorkout(A, S)
   const { finished, unit, routine } = judgingContext(S, workout, !!logged, A.routineProg)

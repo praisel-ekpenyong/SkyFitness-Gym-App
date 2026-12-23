@@ -5,7 +5,7 @@ import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
-import { exConfigSheet } from './exercise-config.jsx'
+import { exConfigSheet } from './exercise-config.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 import type { CustomExercise, Target } from '../lib/types.ts'
 

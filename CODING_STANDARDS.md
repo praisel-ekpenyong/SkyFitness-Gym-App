@@ -510,8 +510,8 @@ Read [`docs/STATE_STANDARDS.md`](./docs/STATE_STANDARDS.md) when a change touche
 Filters must stay in sync with the shape of the data they filter. When a new
 field is added to an entity that affects what something is (status, category,
 bodypart, equipment, shoulder heads), every filter in `lib/catalogue-query.ts`,
-badge in `sheets/exercise-detail.jsx`, `sheets/exercise-picker.tsx` and
-`sheets/exercise-config.jsx`, and aggregate in `lib/stats-selectors.ts` must be
+badge in `sheets/exercise-detail.tsx`, `sheets/exercise-picker.tsx` and
+`sheets/exercise-config.tsx`, and aggregate in `lib/stats-selectors.ts` must be
 updated to take the new field into account. Drift between filters and entity
 definitions produces silently wrong results.
 

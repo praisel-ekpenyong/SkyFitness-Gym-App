@@ -13,7 +13,7 @@ const effortTail = (s: SetRow | null | undefined) => {
   return v != null ? ` (${EFFORT[k].hd} ${fmtNum(v)})` : ''
 }
 
-export function setLabel(id: string, s: SetRow, catalogue: Catalogue, cfg?: Partial<Target> & { id?: string; perSide?: boolean }): string {
+export function setLabel(id: string, s: SetRow, catalogue: Catalogue, cfg?: (Partial<Target> & { id?: string; perSide?: boolean }) | null): string {
   const c = cfg || { id }
   const mode = loggedMode(s, { target: c })
   const w = Number(s.weight)

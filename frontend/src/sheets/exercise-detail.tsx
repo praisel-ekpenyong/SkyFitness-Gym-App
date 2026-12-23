@@ -19,10 +19,9 @@ import { ExerciseStrengthLine } from '../components/StrengthLine.tsx'
 import { addToRoutineSheet } from './add-to-routine.tsx'
 import { customExSheet, deleteCustomEx } from './custom-exercise.tsx'
 import { reportRefusal } from '../components/refusal.ts'
+import type { CustomExercise } from '../lib/types.ts'
 
-/** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
-
-function OneRM({ ex }) {
+function OneRM({ ex }: { ex: CustomExercise }) {
   const st = useStore(s => s.S)
   const best = best1RM(st, ex.id)
   const [w, setW] = useState(best ? best.weight : bestOf(st, ex.id) || 20)
@@ -49,12 +48,9 @@ function OneRM({ ex }) {
   </>
 }
 
-/**
- * @param {CustomExercise} ex
- * @param {Function} close
- */
-export function ExerciseDetail({ ex, close }) {
-  /** @type {string[]} */
+interface ExerciseDetailProps { ex: CustomExercise, close: () => void }
+
+export function ExerciseDetail({ ex, close }: ExerciseDetailProps) {
   const steps = ex.st || []
   const st = useStore(s => s.S)
   const last = lastExerciseWorkout(st, ex.id)
@@ -103,4 +99,4 @@ export function ExerciseDetail({ ex, close }) {
     {steps.length > 0 && <><h4 className="sec">{t('How to')}</h4><ol className="steps-list">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol></>}
   </>
 }
-export const exerciseDetailSheet = ex => useUI.getState().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
+export const exerciseDetailSheet = (ex: CustomExercise) => useUI.getState().openSheet(close => <ExerciseDetail ex={ex} close={close} />)

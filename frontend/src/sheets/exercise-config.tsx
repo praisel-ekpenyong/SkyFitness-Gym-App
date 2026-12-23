@@ -15,19 +15,38 @@ import { policyFor, policyHasRepRange, defaultIncrement, defaultBottomReps, POLI
 import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.ts'
 import { confirmSheet } from './confirm.tsx'
 import { customExSheet } from './custom-exercise.tsx'
+import type { CustomExercise, LoggingMode, Target, Unit } from '../lib/types.ts'
+import type { RoutinePolicy } from '../lib/progression.ts'
 
-/** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
-/** @typedef {import('../lib/types.ts').Target} Target */
-/** @typedef {import('../lib/types.ts').Routine} Routine */
-/** @typedef {import('../lib/progression.ts').RoutinePolicy} RoutinePolicy */
+type Config = Partial<Target>
+interface ConfigFieldProps {
+  c: Config
+  setC: (next: (config: Config) => Config) => void
+}
+interface ProgressionFieldsProps extends ConfigFieldProps {
+  ex: CustomExercise
+  mode: LoggingMode
+  routine?: RoutinePolicy | null
+  unit: Unit
+}
+interface RestRowProps extends ConfigFieldProps { profileRest: number }
+interface ExConfigOptions {
+  existing?: Partial<Target> | null
+  onSave: (target: Target) => void
+  onDelete?: () => void
+  routine?: RoutinePolicy | null
+  initial?: Partial<Target> | null
+  onReplace?: () => void
+  actionLabel?: string
+}
+interface ExConfigProps extends ExConfigOptions {
+  ex: CustomExercise
+  close: () => void
+}
 
-/**
- * @param {number | undefined} n
- * @returns {n is number}
- */
-const isAboveZero = n => n !== undefined && n > 0
+const isAboveZero = (n: number | undefined): n is number => n !== undefined && n > 0
 
-function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
+function ProgressionFields({ ex, mode, c, setC, routine, unit }: ProgressionFieldsProps) {
   const catalogue = useCatalogue()
   const options = POLICIES_FOR[mode]
   if (options.length < 2) return null
@@ -51,18 +70,18 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
   </>
 }
 
-function RestRow({ c, setC, profileRest }) {
+function RestRow({ c, setC, profileRest }: RestRowProps) {
   const own = ownRest(c)
   const choices = own == null || REST_CHOICES.includes(own) ? REST_CHOICES : [...REST_CHOICES, own].sort((a, b) => a - b)
   return <SelectRow icon="timer" title={t('Rest duration')} value={own ?? ''} onChange={v => setC(x => ({ ...x, rest: v || undefined }))}
     options={[{ value: '', label: t('Default ({0})', t('{0}s', profileRest)) }, ...choices.map(v => ({ value: v, label: t('{0}s', v) }))]} />
 }
 
-export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial, onReplace, actionLabel }) {
+export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initial, onReplace, actionLabel }: ExConfigProps) {
   const st = useStore(s => s.S)
   const catalogue = useCatalogue()
   const cardio = catalogue.isCardio(ex.id)
-  const [c, setC] = useState(() => {
+  const [c, setC] = useState<Config>(() => {
     const base = existing || (initial ? { ...defaultConfig(ex.id, catalogue), ...initial } : defaultConfig(ex.id, catalogue))
     return {
       ...base,
@@ -73,7 +92,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
   const bodyweight = !cardio && isBodyweight({ ...c, id: ex.id }, catalogue)
   const perSide = isPerSide(c)
   const climbsReps = mode === 'reps' && bodyweight && !isAboveZero(c.weight)
-  const setMode = m => setC(x => ({ ...defaultConfig(ex.id, catalogue, m), ...x, mode: m }))
+  const setMode = (m: LoggingMode) => setC(x => ({ ...defaultConfig(ex.id, catalogue, m), ...x, mode: m }))
   const save = () => {
     close()
     onSave(cleanTarget({ ...c, id: ex.id }, mode, catalogue, routine))
@@ -158,18 +177,4 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     })}>{t('Remove from routine')}</Button></>}
   </>
 }
-/**
- * @typedef {Object} ExConfigOptions
- * @property {Target} [existing]
- * @property {Function} onSave
- * @property {Function} [onDelete]
- * @property {RoutinePolicy | null} [routine]
- * @property {Partial<Target>} [initial]
- * @property {Function} [onReplace]
- * @property {string} [actionLabel]
- */
-/**
- * @param {CustomExercise} ex
- * @param {ExConfigOptions} options
- */
-export const exConfigSheet = (ex, { existing, onSave, onDelete, routine, initial, onReplace, actionLabel }) => useUI.getState().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} onReplace={onReplace} actionLabel={actionLabel} close={close} />)
+export const exConfigSheet = (ex: CustomExercise, { existing, onSave, onDelete, routine, initial, onReplace, actionLabel }: ExConfigOptions) => useUI.getState().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} onReplace={onReplace} actionLabel={actionLabel} close={close} />)
