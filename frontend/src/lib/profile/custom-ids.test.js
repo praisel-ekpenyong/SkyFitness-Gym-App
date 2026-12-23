@@ -69,7 +69,7 @@ describe('admit gives a custom exercise that clashes with a built-in a new id', 
 
   it('leaves a Profile with no clash unchanged', () => {
     const clean = admit({ ...clashing(), customEx: [{ id: 'cmine', name: 'My row', bodyPart: 'back' }] })
-    expect(clean.customEx).toEqual([{ id: 'cmine', name: 'My row', bodyPart: 'back' }])
+    expect(clean.customEx).toEqual([{ id: 'cmine', name: 'My row', bodyPart: 'back', eq: 'custom' }])
     expect(clean.favorites).toEqual([BUILT_IN, OTHER])
     expect(clean.workouts).toEqual(clashing().workouts)
     expect(clean.routines).toEqual(clashing().routines)

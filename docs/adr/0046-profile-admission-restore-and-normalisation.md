@@ -61,3 +61,10 @@ Issue #641. CSV import and admission shared only the separator step. CSV then to
 - A negative time stays negative, so a row pairing it with a distance is skipped.
 - Admission turns a text Target amount into a number, so a Plan file import does too. A negative or unreadable one is removed, in Routines and in finished Workouts and the Active workout.
 
+
+## Amendment 2026-12-23: a custom exercise always has equipment and a body part
+
+Issue #664. A restored custom exercise with no `eq` or `bodyPart` crashed the screens that list it.
+
+- Admission fills a missing or `null` `eq` with `custom`, and a missing or `null` `bodyPart` with an empty string. This is the one place a kept `null` is replaced.
+- The body part is left empty, not guessed, so no muscle is credited that the lifter never chose.
