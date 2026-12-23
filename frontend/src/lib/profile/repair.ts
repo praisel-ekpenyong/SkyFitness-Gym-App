@@ -25,9 +25,12 @@ function amountIn(value: unknown, ceiling?: number): number | null {
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null
 }
 
-const SET_VALUES: Array<[key: 'weight' | 'r' | 'rir' | 'rpe', read: (stored: unknown) => number | null]> = [
+const SET_VALUES: Array<[key: 'weight' | 'r' | 'sec' | 'min' | 'speed' | 'rir' | 'rpe', read: (stored: unknown) => number | null]> = [
   ['weight', stored => amountIn(stored, SET_WEIGHT_CEILING)],
   ['r', stored => amountIn(stored)],
+  ['sec', stored => amountIn(stored)],
+  ['min', stored => amountIn(stored)],
+  ['speed', stored => amountIn(stored)],
   ['rir', stored => readEffort(stored, 'rir')],
   ['rpe', stored => readEffort(stored, 'rpe')],
 ]
