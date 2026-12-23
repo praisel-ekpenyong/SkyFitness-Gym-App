@@ -36,6 +36,13 @@ const HISTORICAL = new Set([
   'docs/adr/0019-read-time-unit-normalization-across-history.md: lib/stats-selectors.js::selectExerciseStats',
   'docs/adr/0029-rest-duration-per-exercise.md: lib/workout-model.js',
   'docs/adr/0030-routine-domain-behind-act-routine.md: sheets/catalogue.jsx',
+  'docs/adr/0034-oxlint-and-eslint-with-per-tool-ratchets.md: frontend/eslint.config.js',
+  'docs/adr/0034-oxlint-and-eslint-with-per-tool-ratchets.md: frontend/eslint-suppressions.json',
+  'docs/adr/0034-oxlint-and-eslint-with-per-tool-ratchets.md: frontend/eslint-selector-suppressions.json',
+  'docs/adr/0034-oxlint-and-eslint-with-per-tool-ratchets.md: frontend/scripts/eslint-inline-config.test.mjs',
+  'docs/adr/0034-oxlint-and-eslint-with-per-tool-ratchets.md: frontend/scripts/check-eslint-selectors.mjs',
+  'docs/adr/0034-oxlint-and-eslint-with-per-tool-ratchets.md: frontend/scripts/check-eslint-selectors.test.mjs',
+  'docs/adr/0034-oxlint-and-eslint-with-per-tool-ratchets.md: frontend/scripts/env-lint.test.mjs',
 ])
 
 describe('docs paths', () => {

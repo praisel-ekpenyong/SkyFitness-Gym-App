@@ -3,7 +3,6 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, matchesGlob } from 'node:path'
-import { ESLint } from 'eslint'
 import { afterEach, describe, expect, it } from 'vitest'
 
 const frontend = join(import.meta.dirname, '..')
@@ -30,15 +29,6 @@ function run(file, ...args) {
 }
 
 describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000 }, () => {
-  it('ESLint: comments, shared selectors, React rules and UI test queries', async () => {
-    const eslint = new ESLint({ cwd: frontend })
-    const rules = async (code, path) => (await eslint.lintText(code, { filePath: join(frontend, path) }))[0].messages.map(m => m.ruleId ?? m.message)
-    expect(await rules('// prose\nexport const a: number = 1\n', 'src/lib/sample.ts')).toEqual(['sky/no-comments'])
-    expect(await rules('export const k = (x: number) => x * 2.2046\n', 'src/platform/sample.ts')).toEqual(['no-restricted-syntax'])
-    expect(await rules("import { useState } from 'react'\nexport function C({ a }: { a: number }) {\n  const [s, set] = useState<number>(0)\n  set(a)\n  return <p>{s}</p>\n}\n", 'src/views/Sample.tsx')).toEqual(['react-hooks/set-state-in-render'])
-    expect(await rules("export const q = (c: Element) => c.querySelector('.row')\n", 'src/views/Sample.test.tsx')).toEqual(['no-restricted-syntax'])
-  })
-
   it('oxlint: the lib/ clock, the platform/ owners and unsafe casts', () => {
     project({
       'src/lib/a.ts': 'export const now = () => Date.now()\nexport const b = (x: unknown) => x as { a: number }\n',
@@ -97,13 +87,13 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
       'src/enum.ts': 'export enum E { A }\n',
       'src/unmarked.ts': "import { A } from './types.ts'\nexport const a: A = { a: 1 }\n",
     })
-    const errors = run(bin('typescript-7', 'tsc'), '-p', '.', '--pretty', 'false').split('\n').filter(Boolean).map(l => l.replace(/\(.*error (TS\d+).*/, ' $1'))
+    const errors = run(bin('typescript', 'tsc'), '-p', '.', '--pretty', 'false').split('\n').filter(Boolean).map(l => l.replace(/\(.*error (TS\d+).*/, ' $1'))
     expect(errors.toSorted()).toEqual(['src/enum.ts TS1294', 'src/unmarked.ts TS1484'])
   })
 
   it('tsc: an icon name, button variant or button size that does not exist, even one worked out in code', () => {
     const fixture = join(import.meta.dirname, 'fixtures', 'strict-names')
-    const r = spawnSync(process.execPath, [bin('typescript-7', 'tsc'), '-p', '.', '--pretty', 'false'], { cwd: fixture, encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [bin('typescript', 'tsc'), '-p', '.', '--pretty', 'false'], { cwd: fixture, encoding: 'utf8' })
     const flagged = [...r.stdout.matchAll(/^((?:right|wrong)\.tsx)\((\d+),/gm)].map(([, file, line]) => `${file}:${line}`)
     const wrong = readFileSync(join(fixture, 'wrong.tsx'), 'utf8').split('\n').flatMap((line, i) => line.startsWith('export') ? [`wrong.tsx:${i + 1}`] : [])
     expect(wrong.length).toBeGreaterThan(0)

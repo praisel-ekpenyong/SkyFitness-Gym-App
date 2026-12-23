@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react"],
+  "jsPlugins": ["./lint-rules/index.mjs"],
+  "categories": { "correctness": "off" },
+  "env": { "browser": true, "node": true, "es2024": true },
+  "ignorePatterns": [
+    "dist/**",
+    "android/**",
+    "ios/**",
+    "public/**",
+    "coverage/**",
+    "scripts/fixtures/ts-comments/**"
+  ],
+  "rules": {
+    "sky/patterns": "error",
+    "sky/no-comments": "error",
+    "react/set-state-in-effect": "error",
+    "react/no-deriving-state-in-effects": "error",
+    "react/set-state-in-render": "error",
+    "react/immutability": "error",
+    "react/preserve-manual-memoization": "error",
+    "react/globals": "error",
+    "react/static-components": "error",
+    "react/purity": "error",
+    "react/refs": "error",
+    "react/memo-dependencies": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.*", "**/*.spec.*", "src/test/**"],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
+          { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
+          { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." }
+        ]
+      }
+    }
+  ]
+}

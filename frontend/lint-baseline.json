@@ -16,7 +16,10 @@
     "eslint/no-restricted-properties": 1
   },
   "scripts/review/lib.mjs": {
-    "eslint/no-restricted-globals": 2
+    "eslint/no-restricted-globals": 2,
+    "sky/patterns": {
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
+    }
   },
   "scripts/review/offline.mjs": {
     "eslint/no-restricted-globals": 11,
@@ -41,9 +44,21 @@
   "scripts/test-deploy-preview.mjs": {
     "eslint/no-restricted-globals": 12
   },
+  "src/App.boot.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+    }
+  },
   "src/App.tsx": {
     "react-hooks/exhaustive-deps": 2,
     "typescript/no-misused-promises": 1
+  },
+  "src/components/Barbell.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 2
+    }
   },
   "src/components/Barbell.tsx": {
     "jsx-a11y/prefer-tag-over-role": 1,
@@ -66,11 +81,27 @@
     "jsx-a11y/no-static-element-interactions": 1,
     "react/no-array-index-key": 2
   },
+  "src/components/Media.cdn-only.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 3
+    }
+  },
+  "src/components/Media.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 18,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+    }
+  },
   "src/components/Media.tsx": {
     "eslint/complexity": {
       "Media": 19
     },
     "jsx-a11y/prefer-tag-over-role": 1
+  },
+  "src/components/Modals.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 2
+    }
   },
   "src/components/Modals.tsx": {
     "jsx-a11y/no-static-element-interactions": 3,
@@ -82,16 +113,31 @@
   "src/components/RestTimer.tsx": {
     "react-hooks/exhaustive-deps": 2
   },
+  "src/components/TabBar.test.jsx": {
+    "sky/patterns": {
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+    }
+  },
   "src/components/TabBar.tsx": {
+    "react/static-components": 5,
     "typescript/no-floating-promises": 1,
     "typescript/no-misused-promises": 1
+  },
+  "src/components/accessibility.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+    }
   },
   "src/components/prescription-presentation.ts": {
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/ui.tsx": {
     "jsx-a11y/prefer-tag-over-role": 3,
-    "react/no-array-index-key": 1
+    "react/no-array-index-key": 1,
+    "sky/patterns": {
+      "parseFloat and parseInt take whatever a value starts with (\"8-10\" is 8). Read typed or stored text with readDecimal or readAmount from lib/read-number.ts, and a rating with readEffort.": 1
+    }
   },
   "src/lib/active-finish.ts": {
     "eslint/no-restricted-properties": 1
@@ -115,7 +161,15 @@
   "src/lib/dates.ts": {
     "typescript/no-unsafe-type-assertion": 2
   },
+  "src/lib/effort-scales.ts": {
+    "sky/patterns": {
+      "parseFloat and parseInt take whatever a value starts with (\"8-10\" is 8). Read typed or stored text with readDecimal or readAmount from lib/read-number.ts, and a rating with readEffort.": 1
+    }
+  },
   "src/lib/effort.ts": {
+    "sky/patterns": {
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
+    },
     "typescript/no-unsafe-assignment": 1,
     "unicorn/no-array-sort": 1
   },
@@ -128,7 +182,15 @@
   "src/lib/exercises.ts": {
     "unicorn/no-array-sort": 2
   },
+  "src/lib/format.ts": {
+    "sky/patterns": {
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
+    }
+  },
   "src/lib/import-csv.ts": {
+    "sky/patterns": {
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 2
+    },
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-sort": 5
   },
@@ -142,6 +204,9 @@
   "src/lib/onerm.ts": {
     "eslint/complexity": {
       "estimate1RM": 16
+    },
+    "sky/patterns": {
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
     }
   },
   "src/lib/plan-share.ts": {
@@ -167,6 +232,9 @@
     "unicorn/no-array-sort": 1
   },
   "src/lib/progression.ts": {
+    "sky/patterns": {
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
+    },
     "typescript/no-unsafe-type-assertion": 3
   },
   "src/lib/recovery.ts": {
@@ -195,10 +263,18 @@
     "unicorn/no-array-reverse": 2,
     "unicorn/no-array-sort": 1
   },
+  "src/lib/strength-exercises.test.js": {
+    "sky/patterns": {
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
+    }
+  },
   "src/lib/strength-exercises.ts": {
     "unicorn/no-array-sort": 1
   },
   "src/lib/strength-level.ts": {
+    "sky/patterns": {
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
+    },
     "unicorn/no-array-sort": 1
   },
   "src/lib/target-config.ts": {
@@ -241,6 +317,11 @@
   "src/platform/wakelock.ts": {
     "typescript/no-floating-promises": 2
   },
+  "src/sheets.calendar.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 3
+    }
+  },
   "src/sheets/bodyweight.tsx": {
     "unicorn/no-array-reverse": 1
   },
@@ -254,7 +335,8 @@
     "eslint/complexity": {
       "ExerciseDetail": 18
     },
-    "react/no-array-index-key": 2
+    "react/no-array-index-key": 2,
+    "react/purity": 1
   },
   "src/sheets/exercise-picker.tsx": {
     "eslint/complexity": {
@@ -267,16 +349,45 @@
       "Calendar": 20
     },
     "jsx-a11y/prefer-tag-over-role": 1,
-    "react/no-array-index-key": 2
+    "react/no-array-index-key": 2,
+    "react/static-components": 4
   },
   "src/sheets/profile.tsx": {
-    "jsx-a11y/no-autofocus": 2
+    "jsx-a11y/no-autofocus": 2,
+    "react/purity": 2
+  },
+  "src/sheets/session.progression-summary.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 26,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 7
+    }
+  },
+  "src/sheets/session.routine-sync.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 5
+    }
+  },
+  "src/sheets/session.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 18,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 5
+    }
   },
   "src/sheets/session.tsx": {
     "jsx-a11y/no-autofocus": 1,
     "jsx-a11y/prefer-tag-over-role": 2,
     "react-hooks/exhaustive-deps": 2,
     "react/no-array-index-key": 2
+  },
+  "src/store/newer-profile.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1
+    }
+  },
+  "src/store/restore-sanitize.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1
+    }
   },
   "src/store/useStore.ts": {
     "typescript/no-floating-promises": 1,
@@ -289,6 +400,12 @@
     "typescript/no-misused-promises": 1,
     "unicorn/no-array-reverse": 1
   },
+  "src/views/Home.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 17,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 2
+    }
+  },
   "src/views/Home.tsx": {
     "jsx-a11y/prefer-tag-over-role": 1,
     "react/no-array-index-key": 1,
@@ -297,24 +414,98 @@
   "src/views/Library.tsx": {
     "jsx-a11y/prefer-tag-over-role": 2
   },
+  "src/views/Plan.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 10,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 2
+    }
+  },
   "src/views/Plan.tsx": {
     "typescript/no-floating-promises": 1,
     "typescript/no-misused-promises": 1
+  },
+  "src/views/RoutineEdit.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 5,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 3
+    }
   },
   "src/views/RoutineEdit.tsx": {
     "react-hooks/exhaustive-deps": 2,
     "typescript/no-misused-promises": 1
   },
+  "src/views/Settings.mobile.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1
+    }
+  },
+  "src/views/Settings.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 6
+    }
+  },
   "src/views/Settings.tsx": {
     "eslint/complexity": {
       "Settings": 20
     },
-    "jsx-a11y/prefer-tag-over-role": 1
+    "jsx-a11y/prefer-tag-over-role": 1,
+    "react/purity": 1
+  },
+  "src/views/Stats.recovery-bands.test.jsx": {
+    "sky/patterns": {
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+    }
+  },
+  "src/views/Stats.recovery.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 19
+    }
+  },
+  "src/views/Stats.streak.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 6
+    }
   },
   "src/views/Stats.tsx": {
     "jsx-a11y/prefer-tag-over-role": 2,
     "react/no-array-index-key": 2,
     "typescript/no-misused-promises": 2
+  },
+  "src/views/Workout.console.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 6,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 2
+    }
+  },
+  "src/views/Workout.elapsed.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1
+    }
+  },
+  "src/views/Workout.inter-exercise-rest.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 5
+    }
+  },
+  "src/views/Workout.manual-rest.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 2
+    }
+  },
+  "src/views/Workout.milestones.test.jsx": {
+    "sky/patterns": {
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 2
+    }
+  },
+  "src/views/Workout.replace.test.jsx": {
+    "sky/patterns": {
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1
+    }
+  },
+  "src/views/Workout.test.jsx": {
+    "sky/patterns": {
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 2
+    }
   },
   "src/views/Workout.tsx": {
     "eslint/complexity": {

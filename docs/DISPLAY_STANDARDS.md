@@ -23,21 +23,21 @@ inline. A second copy drifts. Exception: none; a copy is deleted, not allowliste
 review on 2026-11-25 found `latestWorkSetAt` re-implementing `workoutTimestamp`,
 four copies of `round1` and the length of a day spelled seven ways; all three
 now import the owner.
-**Runs:** ESLint `no-restricted-syntax` selectors in `frontend/eslint.config.js`,
+**Runs:** oxlint `sky/patterns` selectors in `frontend/lint-rules/patterns.mjs`,
 each failing outside its owner with a message naming the owner:
 `Identifier[name='LB_TO_KG']` and the literals `2.2046` and `0.4535` (0 hits; the
 copies in `lib/import-csv.ts` and `lib/bodyweight.ts` are fixed);
 `LogicalExpression[right.value='kg']` (0 hits; the `lib/` copies now call `profileUnit`, exempt in `lib/units.ts`); the inline
 `Math.round(x * 10) / 10`, selector
 `BinaryExpression[operator='/'][right.value=10][left.callee.object.name='Math'][left.callee.property.name='round'][left.arguments.0.operator='*'][left.arguments.0.right.value=10]`
-(<!-- ratchet: eslint-selector-suppressions.json#Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10. -->9 hits in 8 files<!-- /ratchet --> outside `lib/units.ts`);
+(<!-- ratchet: lint-baseline.json#Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10. -->9 hits in 8 files<!-- /ratchet --> outside `lib/units.ts`);
 `(getDay() + 6) % 7`, selector
 `BinaryExpression[operator='%'][right.value=7][left.type='BinaryExpression'][left.operator='+'][left.right.value=6][left.left.callee.property.name='getDay']`
 (no hits outside `lib/dates.ts`). The `% 7` selector does not hit `padded.length % 7`
 (`sheets/history.tsx`). Every hit is baselined in
-`frontend/eslint-suppressions.json`; `frontend/scripts/owner-selectors.test.mjs`
+`frontend/lint-baseline.json`; `frontend/scripts/lint-patterns.test.mjs`
 pins each selector and its owner. A division by 30 outside `lib/onerm.ts` fails as an
-Epley copy (`EPLEY_SYNTAX`, pinned in `frontend/scripts/prose-rules-lint.test.mjs`).
+Epley copy (`EPLEY_SYNTAX`, pinned in the same test).
 Timestamp copies are a judgement call, no tooth; a duplicate-code tool would be noise.
 
 ### Local dates, never UTC
@@ -52,7 +52,7 @@ evening gets tomorrow's key. `lib/progression.ts` (line 762) does exactly that.
 A day-only string parses as UTC midnight, so an unstamped Workout sorts hours
 off a stamped one: `lib/dates.ts` (line 89), `lib/training-log.ts` (line 182),
 `lib/import-csv.ts` (lines 400 and 412).
-**Runs:** ESLint `no-restricted-syntax` in `frontend/eslint.config.js` on
+**Runs:** oxlint `sky/patterns` (`frontend/lint-rules/patterns.mjs`) on
 `CallExpression[callee.property.name='slice'][callee.object.callee.property.name='toISOString']`
 and on
 `NewExpression[callee.name='Date'][arguments.length=1] > :matches(MemberExpression[property.name='d'], Identifier[name='d'])`.
@@ -60,7 +60,7 @@ Both messages name `todayISO`, `isoOf` and `parseDay`. `lib/plans/scenarios.test
 formats UTC dates directly without `toISOString()`. A hand-padded day or month key fails too:
 `CallExpression[callee.property.name='padStart'][arguments.0.value=2][arguments.1.value='0']`
 in `src/`, exempt in `lib/dates.ts`, `lib/format.ts` (clock text) and tests, 0
-suppressions. `frontend/scripts/local-dates-lint.test.mjs` pins the selectors and
+suppressions. `frontend/scripts/lint-patterns.test.mjs` pins the selectors and
 the exemptions.
 
 ### The clock is an argument in `lib/`
@@ -80,11 +80,10 @@ filter (`lib/effort.ts`). Those five are fixed: the caller passes `now`. Two
 remain in `lib/active-finish.ts` and `lib/active-session.ts`, baselined.
 **Runs:** oxlint `eslint/no-restricted-properties` (`Date.now`), in an
 `overrides` block for `src/lib/**` with the two owner files and tests excluded,
-and ESLint `no-restricted-syntax`
+and `sky/patterns`
 (`NewExpression[callee.name='Date'][arguments.length=0]`) scoped the same way.
 The two remaining `Date.now()` reads are in `frontend/lint-baseline.json`
-(oxlint, one each); `frontend/eslint-suppressions.json` holds none, because no
-`new Date()` read sits outside the owners.
+(one each). It holds no `new Date()` read, because none sits outside the owners.
 
 ### Single-owner formatting
 
@@ -99,8 +98,8 @@ Formatting logic must never be duplicated across components:
   `components/Toast.tsx`.
 
 Exception: the owner files themselves.
-**Runs:** ESLint `no-restricted-syntax` on `BinaryExpression[operator='%'][right.value=60]`,
-failing outside `lib/format.ts` and `lib/dates.ts`, 0 suppressions. The rest is a
+**Runs:** oxlint `sky/patterns` on `BinaryExpression[operator='%'][right.value=60]`,
+failing outside `lib/format.ts` and `lib/dates.ts`, 0 hits. The rest is a
 judgement call, no tooth.
 
 ### Localization readiness

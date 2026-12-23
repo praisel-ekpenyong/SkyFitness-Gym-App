@@ -4,8 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BY_PATH = [
-  'tsc-baseline.json', 'lint-baseline.json', 'eslint-suppressions.json', 'eslint-selector-suppressions.json',
-  'session-names-baseline.json', 'frontend-state-allowlist.json', 'app-javascript-allowlist.json',
+  'tsc-baseline.json', 'lint-baseline.json', 'session-names-baseline.json', 'frontend-state-allowlist.json', 'app-javascript-allowlist.json',
 ]
 const BY_SECTION = 'test-only-exports-baseline.json'
 
