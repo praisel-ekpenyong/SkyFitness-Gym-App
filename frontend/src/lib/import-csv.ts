@@ -237,7 +237,12 @@ const CATEGORY_BP = new Map(Object.entries({
   cardio: 'cardio', 'full body': 'upper legs', olympic: 'upper legs', neck: 'neck',
 }))
 
-const num = (v: unknown): number => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
+const DOT_GROUPED = /^[+-]?\d*[1-9]\d*(\.\d{3})+(?=,\d)/
+const COMMA_GROUPED = /^[+-]?\d*[1-9]\d*(,\d{3})+(?=\.\d)/
+const ungrouped = (text: string): string => text
+  .replace(DOT_GROUPED, digits => digits.replaceAll('.', ''))
+  .replace(COMMA_GROUPED, digits => digits.replaceAll(',', ''))
+const num = (v: unknown): number => { const n = parseFloat(ungrouped(String(v ?? '')).replace(',', '.')); return isFinite(n) ? n : 0 }
 const THOUSANDS = /^[+-]?\d*[1-9]\d*(,\d{3})+(?![\d,])/
 const amount = (v: string): number => num(v.replace(THOUSANDS, digits => digits.replaceAll(',', '')))
 const effortNum = (raw: string, kind: 'rir' | 'rpe'): number | null => {
