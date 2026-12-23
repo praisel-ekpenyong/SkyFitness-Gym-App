@@ -12,6 +12,7 @@ import { addToRoutineSheet } from '../sheets/add-to-routine.jsx'
 import { customExSheet } from '../sheets/custom-exercise.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, SearchField } from '../components/ui.jsx'
+import { reportRefusal } from '../components/refusal.js'
 
 export default function Library() {
   const S = useStore(s => s.S)
@@ -73,7 +74,7 @@ export default function Library() {
             aria-label={row.favorite ? t('Remove from favorites') : t('Add to favorites')}
             onClick={ev => {
               ev.stopPropagation()
-              actProfile({ type: 'toggleFavorite', id: e.id })
+              reportRefusal(actProfile({ type: 'toggleFavorite', id: e.id }))
             }}
           >
             <Icon name={row.favorite ? 'starFill' : 'star'} />

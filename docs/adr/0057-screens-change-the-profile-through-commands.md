@@ -28,3 +28,12 @@ The Active workout changes through `act` and Routines through `actRoutine`. Ever
 - The seven new field rules also apply at boot, on another tab's write and on Restore. Valid stored values do not change.
 - A test that seeds a Profile breaking an invariant fails on its next command, whichever command function runs it.
 - The TypeScript conversion of `store/` waits until `update` is gone.
+
+## Amendment 2026-12-23: a refusal is said on screen
+
+Issue #642. Several screens ignored `ok: false`, so a sheet closed or a button did nothing.
+
+- A screen that sends a command shows a short message when it is refused, and claims no success. `components/refusal.js` holds the general one; a screen with a better reason says that instead.
+- A sheet stays open where there is something left to correct.
+- Nothing continues as if the write had happened: the weigh-in check-in does not start the workout on a weight that was not saved.
+- A tap that is meant to do nothing, such as Move up on the first exercise of a Routine, sends no command.

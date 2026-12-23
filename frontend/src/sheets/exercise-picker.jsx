@@ -9,6 +9,7 @@ import { Button, SearchField } from '../components/ui.jsx'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
 import { queryCatalogue } from '../lib/catalogue-query.ts'
 import { customExSheet } from './custom-exercise.jsx'
+import { reportRefusal } from '../components/refusal.js'
 
 export function ExercisePicker({ onPick }) {
   const st = useStore(s => s.S)
@@ -75,7 +76,7 @@ export function ExercisePicker({ onPick }) {
             aria-label={row.favorite ? t('Remove from favorites') : t('Add to favorites')}
             onClick={ev => {
               ev.stopPropagation()
-              useStore.getState().actProfile({ type: 'toggleFavorite', id: e.id })
+              reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: e.id }))
             }}
           >
             <Icon name={row.favorite ? 'starFill' : 'star'} />
