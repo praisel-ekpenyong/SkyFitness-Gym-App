@@ -37,7 +37,7 @@ or hook (`App.jsx` and `components/BodyMap.jsx` hold theirs in a module-level
 function): the compiler refuses a function that holds one. `react-hooks/todo`
 stays off for that reason.
 
-**Why:** NumberField in `components/ui.jsx` wrote a ref in render, and a render
+**Why:** NumberField in `components/ui.tsx` wrote a ref in render, and a render
 React discarded dropped the lifter's half-typed draft (#135, fixed).
 `sheets/session.jsx` read a ref in render (fixed). `components/TabBar.jsx` (line 33) and `sheets/history.jsx` (line 286) use a
 component defined in render, so it remounts every render and loses state.
@@ -53,7 +53,7 @@ component defined in render, so it remounts every render and loses state.
 both compile components (`src/lib/` and test files are excluded). It does not
 wait for the state ratchets below; the two are independent. `@babel/core` stays
 on 7.x: 8.1.3 silently drops memoization for every function with destructured
-default props (18 functions, most of them in `components/ui.jsx`), while
+default props (18 functions, most of them in `components/ui.tsx`), while
 7.29.13 compiles them. `scripts/compiler-coverage.test.mjs` transforms such a
 component with the same plugin and fails if the compiler output loses its
 `react/compiler-runtime` memoization. oxlint's own
@@ -71,7 +71,7 @@ Exception: none.
 
 **Why:** in the probe on `ea9b171` the score was 54, and three of its "errors"
 (`App.jsx:55`, `components/Modals.jsx:177`, `sheets/volume.jsx:39`) were false
-positives; only the ref in `components/ui.jsx:15` was real.
+positives; only the ref in `components/ui.tsx` was real.
 **Runs:** the `React Doctor` step in `.github/workflows/test.yml` calls
 `frontend/scripts/check-react-doctor-floor.mjs` against
 `frontend/react-doctor-floor.json` (`{ "score": <!-- ratchet: react-doctor-floor.json#score -->63<!-- /ratchet --> }`), with

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
-import { Button, Segmented, Stepper, Section, Row } from '../components/ui.jsx'
+import { Button, Segmented, Stepper, Section, Row } from '../components/ui.tsx'
 import { muscleName } from '../lib/muscles.ts'
 import {
   STYLE_RANGES, TRAINING_STYLES, RANGED_MUSCLES, RANGE_MAX, trainingStyleOf, volumeRangeOf, validRangeEdit, hasRangeEdits,
