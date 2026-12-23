@@ -25,7 +25,7 @@ function runReactDoctor(root) {
   const dir = mkdtempSync(join(tmpdir(), 'react-doctor-'))
   const outFile = join(dir, 'report.json')
   try {
-    const r = spawnSync('npx', ['--yes', REACT_DOCTOR_PKG, '--json', '--json-out', outFile, '--blocking', 'none', '.'], {
+    const r = spawnSync('npx', ['--yes', REACT_DOCTOR_PKG, '--no-cache', '--json', '--json-out', outFile, '--blocking', 'none', '.'], {
       cwd: root,
       encoding: 'utf8',
     })
