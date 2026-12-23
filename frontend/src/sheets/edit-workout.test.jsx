@@ -7,7 +7,7 @@ import { DEF } from '../lib/profile/index.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { EditWorkoutSheet, ReorderExercisesSheet } from './edit-workout.jsx'
+import { EditWorkoutSheet, ReorderExercisesSheet } from './edit-workout.tsx'
 
 let container
 let root

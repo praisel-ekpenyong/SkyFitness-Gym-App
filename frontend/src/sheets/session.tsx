@@ -21,30 +21,27 @@ import SessionMuscleDistribution from '../components/SessionMuscleDistribution.t
 import { confirmSheet } from './confirm.tsx'
 import { weighInSheet } from './bodyweight.tsx'
 import { replaceFlow } from './replace-flow.ts'
+import type { CustomExercise, Workout } from '../lib/types.ts'
+import type { completeActiveWorkout, RoutineSync } from '../lib/active-finish.ts'
+import type { ActiveCommand } from '../lib/active-workout.ts'
 
-/** @typedef {import('../lib/types.ts').Routine} Routine */
-/** @typedef {import('../lib/types.ts').Entry} Entry */
-/** @typedef {import('../lib/types.ts').Workout} Workout */
-/** @typedef {import('../lib/active-finish.ts').RoutineSync} RoutineSync */
-/** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */
+type Pin = ReturnType<typeof pinOf>
+
 
 export const toastWorkoutChanged = () => useUI.getState().toast(t('The workout changed. Try again.'))
 
-export function startFlow(routineId) {
+export function startFlow(routineId?: string | null) {
   const weighed = latestWeighIn(useStore.getState().S)
   if (weighed && weighed.date === todayISO()) return beginWorkout(routineId, weighed.weight)
   weighInSheet({ required: true, onDone: bw => beginWorkout(routineId, bw) })
 }
-/**
- * @param {string} routineId
- * @param {number | null} [bw]
- */
-export function beginWorkout(routineId, bw) {
+export function beginWorkout(routineId?: string | null, bw?: number | null) {
   if (!useStore.getState().act({ type: 'begin', routineId, bw }).ok) toastWorkoutChanged()
   nav('/workout')
 }
-/** @param {{ entryIdx: number, pin: ReturnType<typeof pinOf>, close: () => void }} props */
-export function ExerciseNoteSheet({ entryIdx, pin, close }) {
+interface ExerciseNoteSheetProps { entryIdx: number, pin: Pin, close: () => void }
+
+export function ExerciseNoteSheet({ entryIdx, pin, close }: ExerciseNoteSheetProps) {
   const st = useStore(s => s.S)
   const A = st.active
   const entry = A?.entries?.[entryIdx]
@@ -54,8 +51,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
 
   if (!entry || !ex) return null
 
-  /** @param {string} text */
-  const send = text => {
+  const send = (text: string) => {
     if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin }).ok) toastWorkoutChanged()
     close()
   }
@@ -80,12 +76,12 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
     </> : null}
   </>
 }
-export const exerciseNoteSheet = entryIdx => {
+export const exerciseNoteSheet = (entryIdx: number) => {
   const pin = pinOf(useStore.getState().S.active, entryIdx)
   useUI.getState().openSheet(close => <ExerciseNoteSheet entryIdx={entryIdx} pin={pin} close={close} />)
 }
 
-function WorkoutComplete({ close }) {
+function WorkoutComplete({ close }: { close: () => void }) {
   return <div className="confirm">
     <h3>{t("That's the whole workout!")}</h3>
     <div className="confirm-msg">{t('Every exercise done — great work. Finish up, or keep going and add another exercise.')}</div>
@@ -97,10 +93,9 @@ function WorkoutComplete({ close }) {
 export const workoutCompleteSheet = () => useUI.getState().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
 
 
-/** @returns {[(el: HTMLElement | null) => void, boolean]} */
-function useFigureFit() {
+function useFigureFit(): [(el: HTMLElement | null) => void, boolean] {
   const [tight, setTight] = useState(false)
-  const measureFigure = useCallback(el => {
+  const measureFigure = useCallback((el: HTMLElement | null) => {
     if (tight || !el) return
     if ([...el.querySelectorAll('.tile .v')].some(v => v.scrollWidth > v.clientWidth)) setTight(true)
   }, [tight])
@@ -113,8 +108,7 @@ function useFigureFit() {
   return [measureFigure, tight]
 }
 
-/** @type {Record<string, (names: string[], change: { from?: number, to?: number }) => string>} */
-const SYNC_LABEL = {
+const SYNC_LABEL: Record<string, (names: string[], change: { from?: number, to?: number }) => string> = {
   replaced: ([from, to]) => t('⇄ Replaced {0} → {1}', from, to),
   added: ([name]) => t('+ {0}', name),
   removed: ([name]) => t('\u2212 {0}', name),
@@ -126,16 +120,15 @@ const SYNC_LABEL = {
   noteRemoved: ([name]) => t('{0}: note removed', name),
 }
 
-/**
- * @param {{
- *   w: Workout,
- *   prs: string[],
- *   e1prs?: Array<{ id: string, est: number }>,
- *   routineSync?: RoutineSync | null,
- *   close: () => void
- * }} props
- */
-export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }) {
+interface FinishSummaryProps {
+  w: Workout
+  prs: string[]
+  e1prs?: Array<{ id: string, est: number }>
+  routineSync?: RoutineSync | null
+  close: () => void
+}
+
+export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }: FinishSummaryProps) {
   const st = useStore(s => s.S)
   const [syncChecked, setSyncChecked] = useState(false)
   const progressionItems = readProspectivePrescription(w, st).progressionItems()
@@ -143,13 +136,8 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const sum = workoutSummary(st, w)
   const warmUps = sum.warmups
   const [measureFigure, tight] = useFigureFit()
-  /** @type {Routine | undefined} */
-  const syncRoutine = st.routines?.find((/** @type {Routine} */ r) => r.id === routineSync?.routineId)
-  /**
-   * @param {string} id
-   * @returns {string}
-   */
-  const syncName = id => toTitleCase(catalogue.name(w.entries.find((/** @type {Entry} */ e) => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
+  const syncRoutine = st.routines?.find(r => r.id === routineSync?.routineId)
+  const syncName = (id: string): string => toTitleCase(catalogue.name(w.entries.find(e => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
 
   const onDismiss = () => {
     if (syncChecked && routineSync?.workoutId) {
@@ -257,19 +245,14 @@ export function finishWorkout() {
 function doFinishWorkout() {
   const { ok, result } = useStore.getState().act({ type: 'finish' })
   if (!ok) return toastWorkoutChanged()
-  const finishResult = /** @type {ReturnType<typeof import('../lib/active-finish.ts').completeActiveWorkout>} */ (result)
+  const finishResult = result as ReturnType<typeof completeActiveWorkout>
   if (!finishResult) return
   const { workout, prs, e1prs, routineSync, routineProg } = finishResult
   const w = { ...workout, routineProg }
   useUI.getState().openSheet(close => <FinishSummary w={w} prs={prs} e1prs={e1prs} routineSync={routineSync} close={close} />, { kind: 'full', locked: true })
 }
 
-/**
- * @param {number} idx
- * @param {(command: ActiveCommand) => { ok: boolean } | undefined} send
- * @param {ReturnType<typeof pinOf>} [startPin]
- */
-export function replaceActiveExerciseFlow(idx, send, startPin) {
+export function replaceActiveExerciseFlow(idx: number, send: (command: ActiveCommand) => { ok: boolean } | undefined, startPin?: Pin) {
   if (typeof send !== 'function') throw new TypeError('Replacing an exercise needs the view\'s sender')
   const curS = useStore.getState().S
   if (!pinHolds(curS, startPin)) return toastWorkoutChanged()
@@ -279,7 +262,7 @@ export function replaceActiveExerciseFlow(idx, send, startPin) {
   if (!entry) return
   const pin = startPin ?? pinOf(A, idx)
 
-  const seed = newEx => {
+  const seed = (newEx: CustomExercise) => {
     const s = useStore.getState().S
     const act = s?.active
     const plannedCount = workSets(entry).length || (entry.sets || []).length

@@ -253,13 +253,13 @@
   "src/sheets/bodyweight.tsx": {
     "unicorn/no-array-reverse": 1
   },
-  "src/sheets/exercise-config.jsx": {
+  "src/sheets/exercise-config.tsx": {
     "eslint/complexity": {
       "ExConfig": 37
     },
     "unicorn/no-array-sort": 1
   },
-  "src/sheets/exercise-detail.jsx": {
+  "src/sheets/exercise-detail.tsx": {
     "eslint/complexity": {
       "ExerciseDetail": 18
     },
@@ -271,14 +271,14 @@
     },
     "jsx-a11y/prefer-tag-over-role": 2
   },
-  "src/sheets/history.jsx": {
+  "src/sheets/history.tsx": {
     "eslint/complexity": {
       "Calendar": 23
     },
     "jsx-a11y/prefer-tag-over-role": 1,
     "react/no-array-index-key": 2
   },
-  "src/sheets/import.jsx": {
+  "src/sheets/import.tsx": {
     "eslint/complexity": {
       "ImportSummary": 17
     }
@@ -286,7 +286,7 @@
   "src/sheets/profile.tsx": {
     "jsx-a11y/no-autofocus": 2
   },
-  "src/sheets/session.jsx": {
+  "src/sheets/session.tsx": {
     "jsx-a11y/no-autofocus": 1,
     "jsx-a11y/prefer-tag-over-role": 2,
     "react-hooks/exhaustive-deps": 2,

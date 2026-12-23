@@ -84,12 +84,12 @@
       "count": 3
     }
   },
-  "src/sheets/exercise-detail.jsx": {
+  "src/sheets/exercise-detail.tsx": {
     "react-hooks/purity": {
       "count": 1
     }
   },
-  "src/sheets/history.jsx": {
+  "src/sheets/history.tsx": {
     "react-hooks/purity": {
       "count": 1
     },

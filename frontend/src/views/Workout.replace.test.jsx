@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { replaceActiveExerciseFlow } from '../sheets/session.jsx'
+import { replaceActiveExerciseFlow } from '../sheets/session.tsx'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.ts'

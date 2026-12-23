@@ -10,25 +10,20 @@ import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { importFile } from '../platform/import-file.ts'
 import { reportRefusal } from '../components/refusal.ts'
+import type { ParsedBodyweightImport, ParsedWorkoutsImport } from '../lib/import-csv.ts'
+import type { Unit } from '../lib/types.ts'
 
-/**
- * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport | import('../lib/import-csv.ts').ParsedBodyweightImport} parsed
- * @param {import('../lib/types.ts').Unit} unit
- * @returns {string}
- */
-const conversionNote = (parsed, unit) => {
+type ParsedImport = ParsedWorkoutsImport | ParsedBodyweightImport
+interface ReadProgress { loaded: number, total: number }
+
+const conversionNote = (parsed: ParsedImport, unit: Unit): string => {
   if (!parsed.mixedUnits) return t('The file is in {0} and your profile is in {1} — weights will be converted.', parsed.fileUnit, unit)
   return parsed.kind === 'bodyweight'
     ? t('The file mixes kg and lb — each weigh-in is converted to {0}.', unit)
     : t('The file mixes kg and lb — each set is converted to {0}.', unit)
 }
 
-/**
- * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport} parsed
- * @param {boolean} hidden
- * @returns {string}
- */
-const effortNote = ({ rirSets, rpeSets }, hidden) => {
+const effortNote = ({ rirSets, rpeSets }: ParsedWorkoutsImport, hidden: boolean): string => {
   const count = rirSets || rpeSets
   const scale = rirSets ? 'RIR' : 'RPE'
   if (count === 1) {
@@ -41,11 +36,7 @@ const effortNote = ({ rirSets, rpeSets }, hidden) => {
     : '{0} sets bring an {1} with them.', count, scale)
 }
 
-/**
- * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport | import('../lib/import-csv.ts').ParsedBodyweightImport} parsed
- * @returns {string}
- */
-const leftOutNote = ({ kind, skipped }) => {
+const leftOutNote = ({ kind, skipped }: ParsedImport): string => {
   if (kind === 'bodyweight') {
     return skipped === 1
       ? t('1 row will be left out — no date or no usable weight.')
@@ -56,8 +47,9 @@ const leftOutNote = ({ kind, skipped }) => {
     : t('{0} rows will be left out — no date, no exercise or no usable numbers.', fmtNum(skipped))
 }
 
-/** @param {{ parsed: Parameters<typeof leftOutNote>[0] & { kind: string, skipped: number, unreadable?: number } }} props */
-function LeftOutNotes({ parsed }) {
+interface LeftOutNotesProps { parsed: ParsedImport & { unreadable?: number } }
+
+function LeftOutNotes({ parsed }: LeftOutNotesProps) {
   const { skipped, unreadable = 0 } = parsed
   return <>
     {skipped > 0 && <div className="warn-note">{leftOutNote(parsed)}</div>}
@@ -67,16 +59,14 @@ function LeftOutNotes({ parsed }) {
   </>
 }
 
-/**
- * @param {{ from: string | null, to: string | null }} parsed
- * @returns {string}
- */
-const dateRange = ({ from, to }) => {
+const dateRange = ({ from, to }: ParsedImport): string => {
   if (!from || !to) return ''
   return from === to ? fmtDate(from, true) : t('{0} – {1}', fmtDate(from, true), fmtDate(to, true))
 }
 
-export function ImportSummary({ parsed, close }) {
+interface ImportSummaryProps { parsed: ParsedImport, close: () => void }
+
+export function ImportSummary({ parsed, close }: ImportSummaryProps) {
   const st = useStore(s => s.S)
   const { added: fresh, skipped: have } = importPreview(st, parsed)
   const isWeighIns = parsed.kind === 'bodyweight'
@@ -149,8 +139,9 @@ export function ImportSummary({ parsed, close }) {
   )
 }
 
-/** @param {{ progress: ReturnType<typeof createProgress>, cancel: () => void }} props */
-function ImportProgress({ progress, cancel }) {
+interface ImportProgressProps { progress: ReturnType<typeof createProgress>, cancel: () => void }
+
+function ImportProgress({ progress, cancel }: ImportProgressProps) {
   const { loaded, total } = useSyncExternalStore(progress.subscribe, progress.getSnapshot)
   return (
     <>
@@ -165,25 +156,17 @@ function ImportProgress({ progress, cancel }) {
   )
 }
 
-/** @param {number} total */
-function createProgress(total) {
-  let snapshot = { loaded: 0, total }
-  /** @type {Set<() => void>} */
-  const listeners = new Set()
+function createProgress(total: number) {
+  let snapshot: ReadProgress = { loaded: 0, total }
+  const listeners = new Set<() => void>()
   return {
     getSnapshot: () => snapshot,
-    /** @param {() => void} listener */
-    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
-    /** @param {{ loaded: number, total: number }} value */
-    update(value) { snapshot = value; listeners.forEach(listener => listener()) },
+    subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener) },
+    update(value: ReadProgress) { snapshot = value; listeners.forEach(listener => listener()) },
   }
 }
 
-/**
- * @param {File} file
- * @param {() => void} [onDone]
- */
-export async function importFromApp(file, onDone) {
+export async function importFromApp(file: File, onDone?: () => void) {
   const controller = new AbortController()
   const progress = createProgress(file.size || 0)
   const reading = useUI.getState().openSheet(() => (
@@ -211,8 +194,7 @@ export async function importFromApp(file, onDone) {
   if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
     useUI.getState().toast(t('Nothing to import from that file')); return
   }
-  /** @param {() => void} close */
-  const renderSummary = close => <ImportSummary parsed={parsed} close={close} />
+  const renderSummary = (close: () => void) => <ImportSummary parsed={parsed} close={close} />
   useUI.getState().openSheet(renderSummary, { label: t('Import preview') })
   if (onDone) onDone()
 }

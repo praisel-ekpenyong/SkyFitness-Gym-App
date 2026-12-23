@@ -39,7 +39,7 @@ stays off for that reason.
 
 **Why:** NumberField in `components/ui.tsx` wrote a ref in render, and a render
 React discarded dropped the lifter's half-typed draft (#135, fixed).
-`sheets/session.jsx` read a ref in render (fixed). `components/TabBar.tsx` (line 28) and `sheets/history.jsx` (line 286) use a
+`sheets/session.tsx` read a ref in render (fixed). `components/TabBar.tsx` (line 28) and `sheets/history.tsx` (line 253) use a
 component defined in render, so it remounts every render and loses state.
 `views/Home.jsx` (line 37) bakes `Date.now()` into a memo keyed on `[S]`.
 **Runs:** ESLint, `eslint-plugin-react-hooks` 7.1.1, at error with no hits:

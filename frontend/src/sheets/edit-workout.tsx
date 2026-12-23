@@ -5,16 +5,13 @@ import { activeWorkoutView } from '../lib/active-workout.ts'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.tsx'
 import Icon from '../components/Icon.tsx'
+import type { Entry } from '../lib/types.ts'
+import type { ActiveCommand } from '../lib/active-workout.ts'
 
-/** @typedef {import('../lib/types.ts').Entry} Entry */
-/** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */
+const NO_ENTRIES: Entry[] = []
 
-/** @type {Entry[]} */
-const NO_ENTRIES = []
-
-/** @param {Entry[]} entries */
-function entryKeys(entries) {
-  const seen = new Map()
+function entryKeys(entries: Entry[]) {
+  const seen = new Map<string, number>()
   return entries.map(entry => {
     const n = seen.get(entry.id) ?? 0
     seen.set(entry.id, n + 1)
@@ -22,9 +19,9 @@ function entryKeys(entries) {
   })
 }
 
-/** @param {{ close: () => void, send: (command: ActiveCommand) => unknown }} props */
-export function ReorderExercisesSheet({ close, send }) {
-  /** @type {Entry[]} */
+interface ReorderExercisesSheetProps { close: () => void, send: (command: ActiveCommand) => unknown }
+
+export function ReorderExercisesSheet({ close, send }: ReorderExercisesSheetProps) {
   const entries = useStore(s => s.S.active?.entries ?? NO_ENTRIES)
   const catalogue = useCatalogue()
   const view = activeWorkoutView({ entries })
@@ -33,15 +30,10 @@ export function ReorderExercisesSheet({ close, send }) {
   const inSuperset = new Set(supersets.flat())
   const keys = entryKeys(entries)
 
-  /**
-   * @param {number} idx
-   * @param {-1 | 1} dir
-   */
-  const move = (idx, dir) => {
+  const move = (idx: number, dir: -1 | 1) => {
     send({ type: 'moveExercise', entry: idx, dir })
   }
-  /** @param {number} idx */
-  const select = idx => {
+  const select = (idx: number) => {
     send({ type: 'goTo', entry: idx })
     close()
   }
@@ -81,11 +73,20 @@ export function ReorderExercisesSheet({ close, send }) {
   </div>
 }
 
-/** @param {{ close: () => void, name: string, count: number, onReorder: () => void, onReplace: () => void, onPairPrev?: (() => void) | null, onPairNext?: (() => void) | null, onRemove: () => void }} props */
-export function EditWorkoutSheet({ close, name, count, onReorder, onReplace, onPairPrev, onPairNext, onRemove }) {
+interface EditWorkoutSheetProps {
+  close: () => void
+  name: string
+  count: number
+  onReorder: () => void
+  onReplace: () => void
+  onPairPrev?: (() => void) | null
+  onPairNext?: (() => void) | null
+  onRemove: () => void
+}
+
+export function EditWorkoutSheet({ close, name, count, onReorder, onReplace, onPairPrev, onPairNext, onRemove }: EditWorkoutSheetProps) {
   const holding = useUI(s => !!s.work)
-  /** @param {() => void} fn */
-  const run = fn => () => { close(); fn() }
+  const run = (fn: () => void) => () => { close(); fn() }
   return <div>
     <div className="row between">
       <h3 className="flush">{t('Edit workout')}</h3>
