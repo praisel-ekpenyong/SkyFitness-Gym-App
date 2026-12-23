@@ -60,8 +60,8 @@ describe('exerciseHeadline', () => {
 
 describe('topSetPoints', () => {
   it('notes the effort of each rated point only', () => {
-    const { points } = lift({ points: [{ y: 80, effort: 2 }, { y: 75, effort: null }] })
+    const { points } = lift({ points: [{ y: 80, effort: 2 }, { y: 75, effort: null }, { y: 70, effort: 0 }] })
 
-    expect(topSetPoints(points, 'RIR').map(p => p.note)).toEqual(['RIR 2', undefined])
+    expect(topSetPoints(points, 'RIR').map(p => p.note)).toEqual(['RIR 2', undefined, 'RIR 0'])
   })
 })
