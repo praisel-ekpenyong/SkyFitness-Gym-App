@@ -39,3 +39,13 @@ Issues #535 and #527. Property tests feed generated JSON to `normalizeState` and
 "Repeated id" here means the ids the invariant check covers, plus Routine rows, which the Active workout copies. Two Routines or two custom exercises that share an id are left alone.
 
 The other choice was to refuse such a Profile. At launch that would lock a lifter out of a whole log over one bad set. This is an exception to "completed workouts are immutable" (`CODING_STANDARDS.md`), and it is not free: a CSV import before 2026-12-17 (#523) could store a negative weight, which the log then showed as `-20×8`. That weight is now removed, for good once the Profile is saved. Best and Tonnage already ignored it. A Profile with none of these values keeps its Workout objects.
+
+## Amendment 2026-12-23: one exercise id rule, recovered ids and text values
+
+Issues #608 to #611.
+
+- An exercise id is a non-empty string. Admission turns a finite numeric id into the same text wherever it is referred to: custom exercises, Entries, Targets, Routine rows, favorites and a Workout's records.
+- An Entry with no usable id takes it from its `exercise`, otherwise from its Target. With neither, it is dropped as before. Exercise names are never matched to recover one.
+- An Active workout with the id of a finished Workout gets a new one. Repeated Routine and custom exercise ids are still left alone.
+- A weight or rep count stored as text reads a comma followed by three digits, after a non-zero integer part, as a thousands separator, and otherwise as a decimal point. Text with a unit is removed rather than guessed. A rating stored as text is read by `readEffort`, so "8/10" is 8.
+- Custom exercises whose ids differ only in type, such as `5` and `"5"`, end up with one repeated id. Like any repeated custom id, it is left alone.

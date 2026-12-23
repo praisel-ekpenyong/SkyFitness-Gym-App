@@ -368,9 +368,7 @@ describe('import file preview flow', () => {
 
 describe('a history file holding one bad row', () => {
   it('leaves it out of the preview, the result and the Training log alike', async () => {
-    const customEx = JSON.parse('[{"id":7,"name":"sled drag","bodyPart":"upper legs","eq":"custom"}]')
-    useStore.getState().replaceState({ ...DEF, workouts: [], bodyweight: [], customEx })
-    await preview('Date,Exercise Name,Weight,Reps\n2026-02-01,Bench Press,80,5\n2026-02-02,sled drag,50,5')
+    await preview('Date,Exercise Name,Weight,Reps\n2026-02-01,Bench Press,80,5\n2026-02-02,Bench Press,,')
 
     expect(within(container).getByText('1 row will be left out — no date, no exercise or no usable numbers.')).toBeTruthy()
 
