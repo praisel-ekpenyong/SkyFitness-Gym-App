@@ -1,25 +1,33 @@
 
 import { Fragment, useRef, useState, useEffect, useCallback, forwardRef } from 'react'
-import Icon from './Icon.jsx'
+import type { CSSProperties, ComponentProps, ComponentPropsWithoutRef, KeyboardEvent, ReactNode } from 'react'
+import Icon from './Icon.tsx'
+import type { IconName } from './Icon.tsx'
 import { t } from '../lib/i18n.ts'
 import { sliderPercent, sliderSteppedValue, sliderValueAtX } from '../lib/slider.ts'
 import { useUI } from '../store/useUI.ts'
 
 
-export const dotted = items => items.filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && ' · '}{x}</Fragment>)
+export const dotted = (items: readonly ReactNode[]) => items.filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && ' · '}{x}</Fragment>)
 
 
-/**
- * @typedef {Omit<import('react').ComponentProps<'input'>, 'value' | 'onChange'> & { value: number | '' | undefined, decimal?: boolean }} NumberFieldBase
- * @typedef {{ nullable?: false, onChange: (n: number) => void }} RequiredNumber
- * @typedef {{ nullable: true, onChange: (n: number | null) => void }} NullableNumber
- */
+interface NumberFieldBase extends Omit<ComponentProps<'input'>, 'value' | 'onChange'> {
+  value: number | '' | undefined
+  decimal?: boolean
+}
+interface RequiredNumberFieldProps extends NumberFieldBase {
+  nullable?: false
+  onChange: (n: number) => void
+}
+interface NullableNumberFieldProps extends NumberFieldBase {
+  nullable: true
+  onChange: (n: number | null) => void
+}
 
-/** @param {NumberFieldBase & (RequiredNumber | NullableNumber)} props */
-export function NumberField({ value, onChange, onBlur, decimal = true, nullable, className = '', ...rest }) {
-  const [draft, setDraft] = useState(null)
+export function NumberField({ value, onChange, onBlur, decimal = true, nullable, className = '', ...rest }: RequiredNumberFieldProps | NullableNumberFieldProps) {
+  const [draft, setDraft] = useState<{ text: string, n: number | null } | null>(null)
   if (draft !== null && draft.n !== (value === '' ? null : value ?? null)) setDraft(null)
-  const commit = raw => {
+  const commit = (raw: string) => {
     let s = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '')
     const i = s.indexOf('.')
     if (i !== -1) s = decimal ? s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '') : s.slice(0, i)
@@ -42,15 +50,20 @@ export function NumberField({ value, onChange, onBlur, decimal = true, nullable,
   )
 }
 
-export const TextField = forwardRef(function TextField({ className = '', ...rest }, ref) {
+export const TextField = forwardRef<HTMLInputElement, ComponentPropsWithoutRef<'input'>>(function TextField({ className = '', ...rest }, ref) {
   return <input ref={ref} className={'field ' + className} {...rest} />
 })
 
-export function TextArea({ className = '', ...rest }) {
+export function TextArea({ className = '', ...rest }: ComponentProps<'textarea'>) {
   return <textarea className={'field area ' + className} {...rest} />
 }
 
-export function SearchField({ value, onChange, onClear, className = '', style, 'aria-label': ariaLabel, ...rest }) {
+interface SearchFieldProps extends ComponentProps<'input'> {
+  value: string
+  onClear?: () => void
+}
+
+export function SearchField({ value, onChange, onClear, className = '', style, 'aria-label': ariaLabel, ...rest }: SearchFieldProps) {
   const label = ariaLabel || rest.placeholder || t('Search')
   return (
     <div className={'search searchf ' + className} style={style}>
@@ -65,7 +78,13 @@ export function SearchField({ value, onChange, onClear, className = '', style, '
   )
 }
 
-export function Switch({ checked, onChange, disabled, label, 'aria-label': ariaLabel, ...rest }) {
+interface SwitchProps extends Omit<ComponentProps<'button'>, 'onChange'> {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  label?: string
+}
+
+export function Switch({ checked, onChange, disabled, label, 'aria-label': ariaLabel, ...rest }: SwitchProps) {
   const name = ariaLabel || label
   if (!name) throw new Error('Switch requires `label` or `aria-label` so it never renders as a bare switch.')
   return (
@@ -87,17 +106,34 @@ export function Switch({ checked, onChange, disabled, label, 'aria-label': ariaL
 }
 
 
-export function Segmented({ options, value, onChange, className = '', label, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }) {
+interface SegmentedOption<Value> {
+  value: Value
+  label?: ReactNode
+  sub?: ReactNode
+  icon?: IconName
+  ariaLabel?: string
+}
+interface SegmentedProps<Value> {
+  options: readonly SegmentedOption<Value>[]
+  value: Value
+  onChange: (value: Value) => void
+  className?: string
+  label?: string
+  'aria-label'?: string
+  'aria-labelledby'?: string
+}
+
+export function Segmented<Value extends string | number>({ options, value, onChange, className = '', label, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }: SegmentedProps<Value>) {
   const i = Math.max(0, options.findIndex(o => o.value === value))
   const name = ariaLabel || label
-  const place = { '--n': options.length, '--i': i }
-  const move = (currentTarget, dir) => {
+  const place: CSSProperties & Record<`--${string}`, number> = { '--n': options.length, '--i': i }
+  const move = (currentTarget: HTMLElement, dir: number) => {
     const next = (i + dir + options.length) % options.length
     onChange(options[next].value)
-    const radios = currentTarget.parentElement?.querySelectorAll('[role="radio"]')
+    const radios = currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]')
     radios?.[next]?.focus()
   }
-  const onKey = e => {
+  const onKey = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp') return
     e.preventDefault()
     move(e.currentTarget, (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1)
@@ -127,8 +163,19 @@ export function Segmented({ options, value, onChange, className = '', label, 'ar
   )
 }
 
-export function Stepper({ value, step = 1, onChange, decimal = true, className = '', label, unit, 'aria-label': ariaLabel }) {
-  const set = v => onChange(Math.max(0, Math.round((v || 0) * 100) / 100))
+interface StepperProps {
+  value: number | undefined
+  step?: number
+  onChange: (value: number) => void
+  decimal?: boolean
+  className?: string
+  label?: string
+  unit?: string
+  'aria-label'?: string
+}
+
+export function Stepper({ value, step = 1, onChange, decimal = true, className = '', label, unit, 'aria-label': ariaLabel }: StepperProps) {
+  const set = (v: number) => onChange(Math.max(0, Math.round((v || 0) * 100) / 100))
   const name = ariaLabel || label
   const decLabel = name ? t('Decrease {0}', name) : t('Decrease')
   const incLabel = name ? t('Increase {0}', name) : t('Increase')
@@ -147,12 +194,20 @@ export function Stepper({ value, step = 1, onChange, decimal = true, className =
 }
 
 
-export function Slider({ value, min = 0, max = 100, step = 1, onChange, className = '', ...rest }) {
-  const ref = useRef(null)
+interface SliderProps extends Omit<ComponentProps<'div'>, 'onChange'> {
+  value: number
+  min?: number
+  max?: number
+  step?: number
+  onChange: (value: number) => void
+}
+
+export function Slider({ value, min = 0, max = 100, step = 1, onChange, className = '', ...rest }: SliderProps) {
+  const ref = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState(false)
   const pct = sliderPercent(value, min, max)
 
-  const posToValue = useCallback(clientX => {
+  const posToValue = useCallback((clientX: number) => {
     const el = ref.current
     if (!el) return value
     const r = el.getBoundingClientRect()
@@ -161,7 +216,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
 
   useEffect(() => {
     if (!drag) return
-    const move = e => {
+    const move = (e: PointerEvent) => {
       e.preventDefault()
       onChange(posToValue(e.clientX))
     }
@@ -176,7 +231,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
     }
   }, [drag, onChange, posToValue])
 
-  const key = e => {
+  const key = (e: KeyboardEvent<HTMLElement>) => {
     const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? step
       : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -step : 0
     if (!d) return
@@ -203,7 +258,13 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
   )
 }
 
-export function Check({ checked, onChange, className = '', size, children, 'aria-label': ariaLabel, ...rest }) {
+interface CheckProps extends Omit<ComponentProps<'button'>, 'onChange'> {
+  checked: boolean | undefined
+  onChange: (checked: boolean) => void
+  size?: number | string
+}
+
+export function Check({ checked, onChange, className = '', size, children, 'aria-label': ariaLabel, ...rest }: CheckProps) {
   return (
     <button
       type="button"
@@ -222,7 +283,14 @@ export function Check({ checked, onChange, className = '', size, children, 'aria
 }
 
 
-export function Section({ title, footer, children, className = '' }) {
+interface SectionProps {
+  title?: ReactNode
+  footer?: ReactNode
+  children?: ReactNode
+  className?: string
+}
+
+export function Section({ title, footer, children, className = '' }: SectionProps) {
   return (
     <section className={'sect ' + className}>
       {title && <h2 className="sect-t">{title}</h2>}
@@ -232,7 +300,19 @@ export function Section({ title, footer, children, className = '' }) {
   )
 }
 
-export function Row({ icon, title, subtitle, value, accessory = 'none', onClick, danger, children, className = '' }) {
+interface RowProps {
+  icon?: IconName
+  title: ReactNode
+  subtitle?: ReactNode
+  value?: ReactNode
+  accessory?: 'none' | 'chevron' | 'check'
+  onClick?: () => void
+  danger?: boolean
+  children?: ReactNode
+  className?: string
+}
+
+export function Row({ icon, title, subtitle, value, accessory = 'none', onClick, danger, children, className = '' }: RowProps) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag type={onClick ? 'button' : undefined} className={'lrow' + (onClick ? ' tap' : '') + (danger ? ' danger' : '') + ' ' + className} onClick={onClick}>
@@ -250,7 +330,21 @@ export function Row({ icon, title, subtitle, value, accessory = 'none', onClick,
 }
 
 
-export function SelectRow({ icon, title, value, options, onChange, sheetTitle }) {
+interface SelectOption<Value> {
+  value: Value
+  label: ReactNode
+  subtitle?: ReactNode
+}
+interface SelectRowProps<Value> {
+  icon?: IconName
+  title: ReactNode
+  value: Value
+  options: readonly SelectOption<Value>[]
+  onChange: (value: Value) => void
+  sheetTitle?: ReactNode
+}
+
+export function SelectRow<Value extends string | number>({ icon, title, value, options, onChange, sheetTitle }: SelectRowProps<Value>) {
   const cur = options.find(o => o.value === value)
   const open = () => {
     const { openSheet } = useUI.getState()
@@ -277,15 +371,17 @@ export function SelectRow({ icon, title, value, options, onChange, sheetTitle })
 }
 
 
-/**
- * @param {string} [variant]
- * @param {string} [size]
- * @param {string} [icon]
- * @param {string} [trailingIcon]
- * @param {*} [children]
- * @param {string} [className]
- */
-export function Button({ variant = 'plain', size, icon, trailingIcon, children, className = '', ...rest }) {
+type ButtonVariant = 'plain' | 'tinted' | 'primary' | 'ghost' | 'danger'
+type ButtonSize = 'sm' | 'xs'
+
+interface ButtonProps extends ComponentProps<'button'> {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  icon?: IconName
+  trailingIcon?: IconName
+}
+
+export function Button({ variant = 'plain', size, icon, trailingIcon, children, className = '', ...rest }: ButtonProps) {
   return (
     <button type="button" className={`btn ${variant}${size ? ' ' + size : ''} ${className}`} {...rest}>
       {icon && <Icon name={icon} />}

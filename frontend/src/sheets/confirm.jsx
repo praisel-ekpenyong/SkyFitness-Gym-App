@@ -1,4 +1,4 @@
-import { Button } from '../components/ui.jsx'
+import { Button } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 

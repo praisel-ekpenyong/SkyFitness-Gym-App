@@ -1,3 +1,5 @@
+import type { SVGProps } from 'react'
+
 const GLYPHS = {
   house: <><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></>,
   calendar: <><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /></>,
@@ -94,18 +96,18 @@ const P = {
   done: GLYPHS.check,
 }
 
-/** @typedef {keyof typeof P} IconName */
+export type IconName = keyof typeof P
 
-/**
- * @param {string} name
- * @returns {name is IconName}
- */
-const isIconName = name => name in P
+const isIconName = (name: string): name is IconName => name in P
 
 export const ICON_NAMES = Object.keys(P).filter(isIconName)
 
-/** @param {{ name: IconName, size?: number | string, className?: string, style?: import('react').CSSProperties } & import('react').SVGProps<SVGSVGElement>} props */
-export default function Icon({ name, size, className = '', style, ...rest }) {
+interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
+  name: IconName
+  size?: number | string
+}
+
+export default function Icon({ name, size, className = '', style, ...rest }: IconProps) {
   const d = P[name]
   if (!d) return null
   const s = size ? { width: size, height: size } : null

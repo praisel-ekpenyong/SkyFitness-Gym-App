@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.ts'
 import { routineReading } from '../lib/schedule.ts'
 import { todayISO } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
-import Icon from './Icon.jsx'
+import Icon from './Icon.tsx'
 import Mark from './Mark.jsx'
 
 export default function TabBar({ onStart }) {
