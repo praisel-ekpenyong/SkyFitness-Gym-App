@@ -18,9 +18,9 @@ createRoot(document.getElementById('root')).render(
 )
 
 const warmScreens = () => [
-  import('./views/Workout.jsx'), import('./views/Plan.jsx'), import('./views/RoutineEdit.jsx'),
-  import('./views/Stats.jsx'), import('./views/History.jsx'), import('./views/Library.jsx'),
-  import('./views/Settings.jsx'), import('./lib/body-paths.js'),
+  import('./views/Workout.jsx'), import('./views/Plan.tsx'), import('./views/RoutineEdit.tsx'),
+  import('./views/Stats.jsx'), import('./views/History.tsx'), import('./views/Library.tsx'),
+  import('./views/Settings.tsx'), import('./lib/body-paths.js'),
 ].forEach(p => p.catch(() => {}))
 if (window.requestIdleCallback) window.requestIdleCallback(warmScreens, { timeout: 3000 })
 else setTimeout(warmScreens, 1500)

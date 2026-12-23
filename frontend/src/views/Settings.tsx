@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import type { ChangeEvent } from 'react'
 import { nav } from '../platform/nav.ts'
 import { useStore, hasData } from '../store/useStore.ts'
 import { backupJson, DEF, prepareBackup } from '../lib/profile/index.ts'
@@ -22,16 +23,17 @@ import Icon from '../components/Icon.tsx'
 import Mark from '../components/Mark.tsx'
 import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.tsx'
 import { reportRefusal } from '../components/refusal.ts'
+import type { FieldChange, ProfileCommand } from '../lib/profile-commands.ts'
+import type { Reminder, Unit } from '../lib/types.ts'
 
 export default function Settings() {
   const S = useStore(s => s.S)
   const actProfile = useStore(s => s.actProfile)
-  /** @param {import('../lib/profile-commands.ts').FieldChange} change */
-  const setField = change => reportRefusal(actProfile({ type: 'setField', ...change }))
+  const setField = (change: FieldChange) => reportRefusal(actProfile({ type: 'setField', ...change }))
   const copyFailing = useStore(s => s.storageHealth === 'degraded')
   const toast = useUI(s => s.toast)
-  const fileRef = useRef(null)
-  const importRef = useRef(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const importRef = useRef<HTMLInputElement>(null)
   const wakeOK = wakeLockSupported()
   const IS_ANDROID = /android/i.test(navigator.userAgent)
 
@@ -41,8 +43,7 @@ export default function Settings() {
     setReminder(candidate, { on: true }, localTZ())
     return syncReminder(candidate, true)
   }
-  /** @param {import('../lib/types.ts').Unit} v */
-  const setUnit = v => {
+  const setUnit = (v: Unit) => {
     if (v === S.unit) return
     if (S.active) { toast(t('Finish or discard the workout in progress to switch units.')); return }
     reportRefusal(actProfile({ type: 'switchUnit', unit: v }))
@@ -53,7 +54,7 @@ export default function Settings() {
     toast(t('Backup exported'))
     stampExported()
   }
-  const doImport = ev => {
+  const doImport = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]; if (!f) return
     readTextFile(f).then(text => {
       const prepared = prepareBackup(JSON.parse(text), Date.now())
@@ -215,13 +216,15 @@ function effortHelpSheet() {
   </>)
 }
 
-/** @typedef {import('../lib/types.ts').Profile} Profile */
-/** @typedef {import('../lib/types.ts').Reminder} Reminder */
-/** @typedef {{ reminder: Reminder | null, actProfile: (command: import('../lib/profile-commands.ts').ProfileCommand) => { ok: boolean }, toast: (msg: string) => void, previewReminder: () => Promise<boolean> }} NotificationsCardProps */
+interface NotificationsCardProps {
+  reminder: Reminder | null
+  actProfile: (command: ProfileCommand) => { ok: boolean }
+  toast: (msg: string) => void
+  previewReminder: () => Promise<boolean>
+}
 
-/** @param {NotificationsCardProps} props */
-function NotificationsCard({ reminder, actProfile, toast, previewReminder }) {
-  const saveReminder = patch => reportRefusal(actProfile({ type: 'setReminder', patch, tz: localTZ() }))
+function NotificationsCard({ reminder, actProfile, toast, previewReminder }: NotificationsCardProps) {
+  const saveReminder = (patch: Partial<Reminder>) => reportRefusal(actProfile({ type: 'setReminder', patch, tz: localTZ() }))
   const toggle = async () => {
     const on = !reminder?.on
     if (on) {

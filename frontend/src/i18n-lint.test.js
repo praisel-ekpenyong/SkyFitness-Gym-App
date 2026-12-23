@@ -23,8 +23,8 @@ const lineOf = (code, pos) => code.slice(0, pos).split('\n').length
 const hitAt = (file, code, node) => ({ file, line: lineOf(code, node.start), text: code.slice(node.start, node.end).replace(/\s+/g, ' ') })
 
 const ALLOW = [
-  { file: 'views/Home.jsx', text: "' ' + dotCls", reason: 'CSS class list in a plain variable (dot), not text' },
-  { file: 'views/Settings.jsx', text: "v + 's'", reason: 'number plus unit suffix for a duration option, not prose' },
+  { file: 'views/Home.tsx', text: "' ' + dotCls", reason: 'CSS class list in a plain variable (dot), not text' },
+  { file: 'views/Settings.tsx', text: "v + 's'", reason: 'number plus unit suffix for a duration option, not prose' },
   { file: 'views/Stats.jsx', text: "'≤ ' + fmtNum(b.value)", reason: 'numeric histogram bin label' },
   { file: 'views/Stats.jsx', text: "fmtNum(b.n) + ' · ' + b.percent", reason: 'numeric count and percent joined with a separator' },
   { file: 'views/Stats.jsx', text: "' · ' + fmtVol(ex.current", reason: 'separator, number and unit, no words' },
