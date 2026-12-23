@@ -83,7 +83,7 @@ function HeroCard({ S, today, catalogue }) {
   const doneToday = today.status === 'trained'
   const { status, name, meta, load, muscles } = heroReading(S.active, routine, doneToday, catalogue)
   const fit = fitName(name, NAME_LAYOUTS.hero)
-  const lastSame = routine && !doneToday ? lastWorkoutInRoutine(S, routine.id) : null
+  const lastSame = routine && !doneToday && !S.active ? lastWorkoutInRoutine(S, routine.id) : null
 
   return <section className={`home-hero hero-${status}`}>
     <div className="home-hero-head">
