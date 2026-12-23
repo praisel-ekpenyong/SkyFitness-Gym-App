@@ -53,4 +53,14 @@ describe('Stats recovery map bands', () => {
 
     expect(mapClass(chest), 'the visible Strength level is conveyed by BodyMap color classes').toContain('l3')
   })
+
+  it('shows a muscle trained just now in the top Strength band', async () => {
+    installWorkout(0)
+    render(<MemoryRouter><Stats /></MemoryRouter>)
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Strength' }))
+    const chest = await screen.findByRole('button', { name: 'Chest, 100%' })
+
+    expect(mapClass(chest), 'the visible Strength level is conveyed by BodyMap color classes').toContain('l4')
+  })
 })

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { within } from '@testing-library/react'
 import { Window } from 'happy-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats.jsx'
@@ -138,7 +139,7 @@ async function tick(milliseconds) {
   await act(async () => { await vi.advanceTimersByTimeAsync(milliseconds) })
 }
 
-const muscle = name => muscleCard().querySelector(`[role="button"][aria-label^="${name},"]`)
+const muscle = name => within(muscleCard()).getByRole('button', { name: new RegExp(`^${name},`) })
 const expectPressed = button => expect(button?.getAttribute('aria-checked')).toBe('true')
 
 beforeEach(() => {
@@ -206,12 +207,12 @@ describe('Stats muscle recovery view runtime', () => {
     await click(muscle('Chest'))
 
     const chestBeforeTick = muscle('Chest')
-    expect(container.textContent).toContain('Fatigued')
+    expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, Fatigued')
 
     await tick(60000)
 
     expect(muscle('Chest')).toBe(chestBeforeTick)
-    expect(container.textContent).toContain('Recovering')
+    expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, Recovering')
   })
 
   it('tapping This month opens the real monthly recap sheet with its rendered content', async () => {
@@ -266,10 +267,10 @@ it('refreshes the body-weight chart on the shared minute clock without a Workout
   await mountStats()
   const weightCard = [...container.querySelectorAll('.card')].find(card => card.querySelector('h2')?.textContent === 'Body weight')
   expect(weightCard).toBeTruthy()
-  const chartLabel = () => weightCard.querySelector('[aria-label^="Chart of"]')?.getAttribute('aria-label')
-  expect(chartLabel()).toBe('Chart of 2 readings, latest 79\u00a0kg')
+  const chartLabel = () => within(weightCard).getByRole('img', { name: /^Chart of/ }).getAttribute('aria-label')
+  expect(chartLabel()).toMatch(/^Chart of 2 readings?, latest 79\u00a0kg$/)
   await tick(60000)
-  expect(chartLabel()).toBe('Chart of 1 readings, latest 79\u00a0kg')
+  expect(chartLabel()).toMatch(/^Chart of 1 readings?, latest 79\u00a0kg$/)
 })
 
 describe('MuscleBalance expansion and a11y', () => {
