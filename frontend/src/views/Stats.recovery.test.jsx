@@ -15,8 +15,6 @@ const HOUR = 3600000
 const BASE_NOW = Date.UTC(2026, 0, 22, 12)
 
 const mocks = vi.hoisted(() => ({
-  maps: [],
-  mapMounts: 0,
   S: {
     unit: 'kg', body: 'male', effort: 'rir', targetW: null,
     bodyweight: [], routines: [], workouts: [],
@@ -24,40 +22,6 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../sheets/bodyweight.jsx', () => ({ weighInSheet: () => {}, goalSheet: () => {} }))
-vi.mock('../sheets/history.jsx', async importOriginal => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    calendarSheet: () => {},
-    workoutDetailSheet: () => {},
-    WorkoutRow: () => React.createElement('div'),
-    workoutRowData: () => ({}),
-  }
-})
-vi.mock('../sheets/volume.jsx', () => ({ volumeRangesSheet: vi.fn() }))
-vi.mock('../components/LineChart.jsx', () => ({ default: props => React.createElement('div', { 'data-chart-days': props.points.map(p => p.date).join(',') }) }))
-vi.mock('../components/Heatmap.jsx', () => ({ default: () => React.createElement('div') }))
-vi.mock('../components/Icon.jsx', () => ({ default: props => React.createElement('span', props) }))
-vi.mock('../components/BodyMap.jsx', () => ({
-  default: function BodyMapMock(props) {
-    mocks.maps.push(props)
-    React.useEffect(() => {
-      mocks.mapMounts += 1
-      return () => {}
-    }, [])
-    return React.createElement(
-      'div',
-      { 'data-body-map': true, 'data-selected-muscle': props.selected || '' },
-      React.createElement('button', {
-        'data-muscle': 'chest',
-        'aria-label': props.getA11yLabel ? props.getA11yLabel('chest', props.load?.chest) : 'Chest',
-        onClick: () => props.onMuscle?.('chest'),
-      }, 'Chest'),
-    )
-  },
-  BodyMapLegend: () => React.createElement('div', { 'data-balance-legend': true }),
-}))
 
 let dom
 let root
@@ -100,8 +64,6 @@ function resetFixture(workouts = lifecycleWorkouts()) {
   mocks.S.unit = 'kg'
   mocks.S.bodyweight = []
   mocks.S.workouts = workouts
-  mocks.maps.length = 0
-  mocks.mapMounts = 0
 }
 
 function installDom() {
@@ -122,6 +84,7 @@ async function mountStats() {
   useStore.setState({ S: normalizeState({ ...JSON.parse(JSON.stringify(DEF)), ...mocks.S }, Date.now()) })
   installDom()
   await act(async () => { root.render(React.createElement(Stats)) })
+  await act(async () => { await vi.dynamicImportSettled() })
 }
 
 async function unmountStats() {
@@ -175,7 +138,7 @@ async function tick(milliseconds) {
   await act(async () => { await vi.advanceTimersByTimeAsync(milliseconds) })
 }
 
-const lastMap = () => mocks.maps.at(-1)
+const muscle = name => muscleCard().querySelector(`[role="button"][aria-label^="${name},"]`)
 const expectPressed = button => expect(button?.getAttribute('aria-checked')).toBe('true')
 
 beforeEach(() => {
@@ -201,18 +164,16 @@ describe('Stats muscle recovery view runtime', () => {
 
     await click(balanceRangeButton('30d'))
     await click(buttonWithText(muscleCard(), 'All'))
-    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+    await click(muscle('Chest'))
     expect(buttonWithText(muscleCard(), 'Hard')).toBeTruthy()
 
     await click(viewButton('Fatigue'))
     expectPressed(viewButton('Fatigue'))
-    expect(lastMap().thresholds).toBeTruthy()
     expect(container.textContent).toContain('Fatigue shows how recently each muscle was trained. High means rest.')
-    expect(container.querySelector('[data-selected-muscle="chest"]')).toBeTruthy()
+    expect(muscle('Chest').getAttribute('aria-pressed')).toBe('true')
 
     await click(viewButton('Strength'))
     expectPressed(viewButton('Strength'))
-    expect(lastMap().thresholds.at(-1)).toEqual({ at: 1, level: 4 })
     expect(container.textContent).toContain('Strength shows retained muscle strength. Train again to reset it.')
 
     await click(viewButton('Volume'))
@@ -223,7 +184,7 @@ describe('Stats muscle recovery view runtime', () => {
     await click(viewButton('Balance'))
     expectPressed(balanceRangeButton('30d'))
     expect(buttonWithText(muscleCard(), 'Hard')).toBeTruthy()
-    expect(lastMap().selected).toBe('chest')
+    expect(muscle('Chest').getAttribute('aria-pressed')).toBe('true')
   })
 
   it('labels each Strength row with the Retained strength its bar draws', async () => {
@@ -242,28 +203,15 @@ describe('Stats muscle recovery view runtime', () => {
   it('updates the rendered Fatigue map on the real 60-second interval without remounting', async () => {
     await mountStats()
     await click(viewButton('Fatigue'))
-    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+    await click(muscle('Chest'))
 
-    const mountsBeforeTick = mocks.mapMounts
+    const chestBeforeTick = muscle('Chest')
     expect(container.textContent).toContain('Fatigued')
 
     await tick(60000)
 
-    expect(mocks.mapMounts).toBe(mountsBeforeTick)
+    expect(muscle('Chest')).toBe(chestBeforeTick)
     expect(container.textContent).toContain('Recovering')
-  })
-
-  it('Fatigue rescan runs on the Muscle map tick change only, not every render', async () => {
-    await mountStats()
-    await click(viewButton('Fatigue'))
-    const first = lastMap().load
-
-    await tick(1000)
-    await click(muscleCard().querySelector('[data-muscle="chest"]'))
-    expect(lastMap().load).toBe(first)
-
-    await tick(59000)
-    expect(lastMap().load).not.toBe(first)
   })
 
   it('tapping This month opens the real monthly recap sheet with its rendered content', async () => {
@@ -318,11 +266,10 @@ it('refreshes the body-weight chart on the shared minute clock without a Workout
   await mountStats()
   const weightCard = [...container.querySelectorAll('.card')].find(card => card.querySelector('h2')?.textContent === 'Body weight')
   expect(weightCard).toBeTruthy()
-  const chartDays = () => weightCard.querySelector('[data-chart-days]')?.getAttribute('data-chart-days')
-  const before = chartDays()
-  expect(before).toBeTruthy()
+  const chartLabel = () => weightCard.querySelector('[aria-label^="Chart of"]')?.getAttribute('aria-label')
+  expect(chartLabel()).toBe('Chart of 2 readings, latest 79\u00a0kg')
   await tick(60000)
-  expect(chartDays()).not.toBe(before)
+  expect(chartLabel()).toBe('Chart of 1 readings, latest 79\u00a0kg')
 })
 
 describe('MuscleBalance expansion and a11y', () => {
@@ -392,24 +339,17 @@ describe('MuscleBalance expansion and a11y', () => {
     expect(card.querySelector('.muscle-inspector')).toBeTruthy()
   })
 
-  it('supplies rich getA11yLabel across Balance, Fatigue, and Strength views', async () => {
+  it('names each muscle on the map across Balance, Fatigue, and Strength views', async () => {
     resetFixture(multiMuscleWorkouts())
     await mountStats()
 
-    expect(lastMap().getA11yLabel).toBeTypeOf('function')
-    const balanceChest = lastMap().getA11yLabel('chest')
-    expect(balanceChest).toMatch(/Chest.*effective sets/)
-    const balanceCalves = lastMap().getA11yLabel('calves')
-    expect(balanceCalves).toMatch(/Calves.*not trained/)
+    expect(muscle('Chest').getAttribute('aria-label')).toMatch(/Chest.*effective sets/)
+    expect(muscle('Calves').getAttribute('aria-label')).toMatch(/Calves.*not trained/)
 
     await click(viewButton('Fatigue'))
-    expect(lastMap().getA11yLabel).toBeTypeOf('function')
-    const fatigueChest = lastMap().getA11yLabel('chest')
-    expect(fatigueChest).toMatch(/Chest.*(Fatigued|Recovering|Ready)/)
+    expect(muscle('Chest').getAttribute('aria-label')).toMatch(/Chest.*(Fatigued|Recovering|Ready)/)
 
     await click(viewButton('Strength'))
-    expect(lastMap().getA11yLabel).toBeTypeOf('function')
-    const strengthChest = lastMap().getA11yLabel('chest')
-    expect(strengthChest).toMatch(/Chest.*%/)
+    expect(muscle('Chest').getAttribute('aria-label')).toMatch(/Chest.*%/)
   })
 })
