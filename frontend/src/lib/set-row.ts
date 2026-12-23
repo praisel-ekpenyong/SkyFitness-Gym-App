@@ -2,7 +2,7 @@ import { WEIGHT_NUDGE } from './units.ts'
 import { EFFORT } from './effort-scales.ts'
 import { t } from './i18n.ts'
 
-import type { LoggingMode, SetPhase, SetRow, Target, Entry, CustomExercise } from './types.ts'
+import type { LoggingMode, SetPhase, SetRow, SetField, Target, Entry, CustomExercise } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 
 const MODES: readonly LoggingMode[] = Object.freeze(['reps', 'time', 'cardio'])
@@ -194,7 +194,7 @@ export function removeRowAt(rows: SetRow[], i: number): SetRow[] {
   return next
 }
 
-interface RowColumn { f: string, step: number, dec: boolean, hd: string, unit: string, min?: number, max?: number, eff?: string, opt?: boolean }
+interface RowColumn { f: SetField, step: number, dec: boolean, hd: string, unit: string, min?: number, max?: number, eff?: 'rir' | 'rpe', opt?: boolean }
 
 export function columnsFor(entry: Entry, catalogue: Catalogue, { unit, effort }: { unit: string; effort: 'none' | 'rir' | 'rpe' }): { col1: RowColumn; col2: RowColumn | null; col3: RowColumn | null } {
   const mode = plannedMode(entry, catalogue)
@@ -222,6 +222,6 @@ export function columnsFor(entry: Entry, catalogue: Catalogue, { unit, effort }:
   return {
     col1: loadless ? repCol : loadCol,
     col2: loadless ? null : repCol,
-    col3: scale ? { ...scale, eff: effort, dec: true, opt: true, hd: t(scale.hd), unit: t(scale.hd) } : null,
+    col3: scale ? { ...scale, eff: scale.f, dec: true, opt: true, hd: t(scale.hd), unit: t(scale.hd) } : null,
   }
 }

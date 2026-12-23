@@ -29,10 +29,21 @@ function exerciseName(entry: Entry | null | undefined, catalogue: Catalogue) {
   return entry && typeof entry === 'object' && 'name' in entry && entry.name ? entry.name : null
 }
 
+interface StrengthExerciseRow {
+  id: string
+  name: string
+  weight: number
+  primary: string | null
+  est: number
+  estDate: string
+  decay: number
+  current: number
+}
+
 export function strengthExerciseRowsForMuscle(S: Profile | null | undefined, now: number, slug: string) {
   const workouts = S?.workouts || []
   const catalogue = catalogueOfProfile(S)
-  const seen = new Map()
+  const seen = new Map<string, StrengthExerciseRow>()
   for (const workout of workouts) {
     for (const entry of workout.entries || []) {
       if (seen.has(entry.id)) continue

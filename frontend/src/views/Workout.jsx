@@ -65,6 +65,12 @@ function Elapsed({ start }) {
 }
 
 /**
+ * @param {string | undefined} eq
+ * @param {import('../lib/types.ts').SetRow} s
+ */
+const barWeight = (eq, s) => (loadsOnBar(eq) ? s.weight ?? 0 : 0)
+
+/**
  * @param {object} props
  * @param {number} props.entryIdx
  * @param {ReturnType<typeof activeEntriesView>[number]} props.entryView
@@ -82,7 +88,8 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
   const prescription = entry?.plan ?? null
-  const why = prescription && 'why' in prescription ? prescription.why : null
+  /** @type {Partial<import('../lib/types.ts').Prescription>} */
+  const { why } = prescription ?? {}
   const cfg = { ...(entry.target || {}), id: entry.id }
   const { col1, col2, col3 } = columns
 
@@ -114,8 +121,9 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
     setField(i, col.f, Math.max(0, Math.round(((s[col.f] || 0) + dir * col.step) * 100) / 100))
   }
   const settleEffort = (s, i, col) => {
+    if (!col.eff) return
     const v = floorEffort(col.eff, s[col.f])
-    if (v !== s[col.f]) setField(i, col.f, v)
+    if (v != null && v !== s[col.f]) setField(i, col.f, v)
   }
   const cell = (s, i, col, cls, phaseNum, warm) => {
     const phasePrefix = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0}', phaseNum)
@@ -174,6 +182,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
         const setMilestone = milestone(i)
         const open = i === openRow
+        const onBar = barWeight(ex.eq, s)
         const rowName = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0} of {1}', phaseNum, workTotal)
         return <div key={s.id}>
           {isFirstWarmup && <div className="setph">{t('Warm-up')}</div>}
@@ -185,7 +194,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
             {cell(s, i, col1, 'w', phaseNum, warm)}
             {col2 && cell(s, i, col2, 'r', phaseNum, warm)}
             {col3 && cell(s, i, col3, 'eff', phaseNum, warm)}
-            {open && !cardio && loadsOnBar(ex.eq) && s.weight > 0 && <Barbell weight={s.weight} unit={unit} />}
+            {open && !cardio && onBar > 0 && <Barbell weight={onBar} unit={unit} />}
             {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
               onClick={() => tapped({ type: 'startHold', entry: entryIdx, set: i })}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
             {warm && <button className="iconbtn bare set-x" aria-label={t('Remove set')}

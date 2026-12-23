@@ -379,9 +379,9 @@ type guard instead.
 `no-unsafe-call`
 (no recorded hits),
 `no-unsafe-member-access`
-(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-member-access -->5 hits in 2 files<!-- /ratchet -->) and
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-member-access -->1 hits in 1 files<!-- /ratchet -->) and
 `no-unsafe-return`
-(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-return -->9 hits in 7 files<!-- /ratchet -->) run on
+(<!-- ratchet: lint-baseline.json#typescript/no-unsafe-return -->7 hits in 5 files<!-- /ratchet -->) run on
 `lib/`, `platform/`, `store/`, `components/` and `sheets/` at error too, leaving out tests. The recorded hits can only shrink; a new
 `any` is typed or narrowed where it enters.
 
