@@ -272,53 +272,137 @@ describe('sink write failures', () => {
     expect(loadLocal()).toEqual({ name: 3 })
   })
 
-  it('reports a rejected sink write through onSinkFailure with the sink and the error', async () => {
-    const onSinkFailure = vi.fn()
-    use([sinkOf('idb', 0, async () => null, async () => { throw new Error('boom') })])
-    storage.onSinkFailure(onSinkFailure)
-    save({ name: 1 })
-    flush()
-    await new Promise(r => setTimeout(r, 10))
-    expect(onSinkFailure).toHaveBeenCalledTimes(1)
-    expect(onSinkFailure.mock.calls[0][0]).toMatchObject({ id: 'idb' })
-    expect(onSinkFailure.mock.calls[0][1]).toMatchObject({ message: 'boom' })
-    expect(loadLocal()).toEqual({ name: 1 })
-  })
-
-  it('reports a synchronously throwing sink and still writes the next sink', () => {
-    const onSinkFailure = vi.fn()
+  it('a throwing health handler does not break the drain', () => {
     let written = null
     use([
       sinkOf('idb', 0, async () => null, () => { throw new Error('boom') }),
       sinkOf('native', 1, async () => null, snapshot => { written = snapshot }),
     ])
-    storage.onSinkFailure(onSinkFailure)
-    save({ name: 4 })
-    flush()
-    expect(onSinkFailure).toHaveBeenCalledTimes(1)
-    expect(onSinkFailure.mock.calls[0][1]).toMatchObject({ message: 'boom' })
-    expect(written).toMatchObject({ name: 4 })
-  })
-
-  it('reports nothing for a successful sink write', () => {
-    const onSinkFailure = vi.fn()
-    use([sinkOf('idb', 0, async () => null, () => {})])
-    storage.onSinkFailure(onSinkFailure)
-    save({ name: 5 })
-    flush()
-    expect(onSinkFailure).not.toHaveBeenCalled()
-  })
-
-  it('a throwing failure handler does not break the drain', () => {
-    let written = null
-    use([
-      sinkOf('idb', 0, async () => null, () => { throw new Error('boom') }),
-      sinkOf('native', 1, async () => null, snapshot => { written = snapshot }),
-    ])
-    storage.onSinkFailure(() => { throw new Error('handler boom') })
+    storage.onHealthChange(() => { throw new Error('handler boom') })
     expect(() => { save({ name: 6 }); flush() }).not.toThrow()
     expect(written).toMatchObject({ name: 6 })
     expect(loadLocal()).toEqual({ name: 6 })
+  })
+})
+
+describe('storage health follows each copy on its own', () => {
+  const tick = () => new Promise(r => setTimeout(r, 0))
+  const denied = () => { throw new DOMException('denied', 'QuotaExceededError') }
+  let failing
+  let health
+  let own
+
+  const copy = (id, rank) => sinkOf(id, rank, async () => null, async () => { if (failing.has(id)) throw new Error(id + ' down') })
+  const watch = sinks => {
+    failing = new Set()
+    health = ['ok']
+    own = createStorage({ sinks, localWrite: () => { if (failing.has('local')) denied() } })
+    own.onHealthChange(h => health.push(h))
+  }
+  const saveWith = async (...ids) => {
+    failing = new Set(ids)
+    own.save({ name: 1 })
+    own.flush()
+    await tick()
+    return health.at(-1)
+  }
+
+  beforeEach(() => { vi.useRealTimers() })
+
+  it.each([
+    [[], 'ok'],
+    [['local'], 'degraded'],
+    [['idb'], 'degraded'],
+    [['local', 'idb'], 'at-risk'],
+  ])('web: with %j failing it is %s, and it recovers', async (ids, expected) => {
+    watch([copy('idb', 0)])
+    expect(await saveWith(...ids)).toBe(expected)
+    expect(await saveWith()).toBe('ok')
+  })
+
+  it.each([
+    [['local'], 'degraded'],
+    [['idb'], 'degraded'],
+    [['local', 'idb'], 'degraded'],
+    [['native'], 'at-risk'],
+    [['local', 'native'], 'at-risk'],
+    [['idb', 'native'], 'at-risk'],
+    [['local', 'idb', 'native'], 'at-risk'],
+  ])('native: with %j failing it is %s, and it recovers', async (ids, expected) => {
+    watch([copy('idb', 0)])
+    own.registerSink(copy('native', 1))
+    expect(await saveWith(...ids)).toBe(expected)
+    expect(await saveWith()).toBe('ok')
+  })
+
+  it('a mirror that keeps failing reads as failing through every later save', async () => {
+    watch([copy('idb', 0)])
+    await saveWith('idb')
+    await saveWith('idb')
+    await saveWith('idb')
+    expect(health).toEqual(['ok', 'degraded'])
+  })
+
+  it('one copy recovering leaves the other failing', async () => {
+    watch([copy('idb', 0)])
+    await saveWith('local', 'idb')
+    expect(await saveWith('idb')).toBe('degraded')
+    expect(await saveWith('local')).toBe('degraded')
+    expect(await saveWith()).toBe('ok')
+  })
+
+  it('waits for the mirror to settle before calling the data at risk', async () => {
+    watch([copy('idb', 0)])
+    failing = new Set(['local', 'idb'])
+    own.save({ name: 1 })
+    expect(health.at(-1)).toBe('degraded')
+    own.flush()
+    await tick()
+    expect(health.at(-1)).toBe('at-risk')
+  })
+
+  it.each([
+    ['success', 'failure', 'ok'],
+    ['failure', 'success', 'degraded'],
+  ])('a newer %s stands when an older %s settles after it', async (newer, older, expected) => {
+    const writes = []
+    watch([sinkOf('idb', 0, async () => null, () => new Promise((resolve, reject) => { writes.push({ success: resolve, failure: () => reject(new Error('down')) }) }))])
+    own.save({ name: 1 })
+    own.flush()
+    own.save({ name: 2 })
+    own.flush()
+    writes[1][newer]()
+    await tick()
+    writes[0][older]()
+    await tick()
+    expect(health.at(-1)).toBe(expected)
+  })
+
+  it('a sink that throws synchronously counts as failing and the next sink is still written', () => {
+    let written = null
+    watch([
+      sinkOf('idb', 0, async () => null, () => { throw new Error('boom') }),
+      { id: 'native', rank: 1, read: async () => null, write: snapshot => { written = snapshot } },
+    ])
+    own.save({ name: 4 })
+    own.flush()
+    expect(health.at(-1)).toBe('degraded')
+    expect(written).toEqual({ name: 4 })
+  })
+
+  it('a local error that is no denial still throws, counts as failing, and leaves the mirror written', () => {
+    const written = []
+    const kept = freshProfile()
+    const health = []
+    const own = createStorage({
+      sinks: [{ id: 'idb', rank: 0, read: async () => null, write: snapshot => { written.push(snapshot) } }],
+      localWrite: () => { throw new Error('disk boom') },
+    })
+    own.onHealthChange(h => health.push(h))
+    expect(() => own.save(kept)).toThrow('disk boom')
+    own.flush()
+    expect(health).toEqual(['degraded'])
+    expect(written).toEqual([kept])
   })
 })
 
@@ -690,14 +774,12 @@ describe('the IndexedDB mirror', () => {
     fakeIndexedDB({ failCommit: true })
     const mod = await freshModule()
     const own = mod.createStorage()
-    const onSinkFailure = vi.fn()
-    own.onSinkFailure(onSinkFailure)
+    const onHealthChange = vi.fn()
+    own.onHealthChange(onHealthChange)
     own.save({ ...freshProfile(), _ts: 2 })
     own.flush()
     await settle()
-    expect(onSinkFailure).toHaveBeenCalledTimes(1)
-    expect(onSinkFailure.mock.calls[0][0]).toMatchObject({ id: 'idb' })
-    expect(onSinkFailure.mock.calls[0][1]).toMatchObject({ name: 'QuotaExceededError' })
+    expect(onHealthChange.mock.calls).toEqual([['degraded']])
     expect(mod.loadLocal()).toMatchObject({ _ts: 2 })
   })
 
