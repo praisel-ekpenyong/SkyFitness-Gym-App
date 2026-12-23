@@ -121,7 +121,7 @@ const SYNC_LABEL = {
   reordered: () => t('⇅ Reordered'),
   superset: names => t('Superset: {0}', names.join(' + ')),
   unlinkedSuperset: names => t('Unlinked superset: {0}', names.join(' + ')),
-  sets: ([name], { from, to }) => t('{0}: {1} → {2} sets', name, from, to),
+  sets: ([name], { from, to }) => t(to === 1 ? '{0}: {1} → {2} set' : '{0}: {1} → {2} sets', name, from, to),
   noteUpdated: ([name]) => t('{0}: note updated', name),
   noteRemoved: ([name]) => t('{0}: note removed', name),
 }

@@ -406,5 +406,14 @@ describe('FinishSummary Routine Sync UI Integration', () => {
     expect(updated.ex[0].notes).toBeUndefined()
     expect('notes' in updated.ex[0]).toBe(false)
   })
-})
 
+  it('words a set count that drops to one in the singular', async () => {
+    const dropped = { ...routineSyncWithDiff, changes: [{ kind: 'sets', ids: ['0025'], from: 3, to: 1 }] }
+    await act(async () => {
+      root.render(<FinishSummary {.../** @type {any} */ ({ w: dummyWorkout, prs: [], routineSync: dropped, close: vi.fn() })} />)
+    })
+
+    expect(container.textContent).toContain('Barbell Bench Press: 3 → 1 set')
+    expect(container.textContent).not.toContain('→ 1 sets')
+  })
+})

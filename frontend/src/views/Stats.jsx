@@ -2,7 +2,7 @@ import { Fragment, useEffect, useId, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { selectStatsOverview, selectExerciseStats } from '../lib/stats-selectors.ts'
-import { barWidth, fmtNum, fmtSigned, fmtVol } from '../lib/format.ts'
+import { barWidth, fmtNum, fmtSigned, fmtVol, setCount } from '../lib/format.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
@@ -76,7 +76,7 @@ function WeeklyVolume({ body, styleName, volume, sel, setSel, toggleSel }) {
   const ranged = slugs.filter(slug => muscles[slug].range)
   const countOnly = slugs.filter(slug => !muscles[slug].range)
   const levels = Object.fromEntries(slugs.map(slug => [slug, VOLUME_VERDICTS[muscles[slug].verdict]?.level || 0]))
-  const setsText = slug => t('{0} sets', fmtNum(muscles[slug].done))
+  const setsText = slug => setCount(muscles[slug].done)
   const readingText = slug => {
     const { done, projected, planned, range } = muscles[slug]
     const parts = [t('{0} done', fmtNum(done))]
@@ -157,14 +157,14 @@ function MuscleBalance({ body, unit, styleName, overview, win, setWin, setHard }
         {sel && <div className="muscle-inspector" role="status" aria-live="polite">
           <div className="muscle-inspector-info">
             <div className="muscle-inspector-name"><b>{muscleName(sel)}</b></div>
-            <div className="muscle-inspector-val">{load[sel] ? t('{0} sets', fmtNum(load[sel])) : on ? t('no hard sets') : t('not trained')}</div>
+            <div className="muscle-inspector-val">{load[sel] ? setCount(load[sel]) : on ? t('no hard sets') : t('not trained')}</div>
           </div>
           <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
         </div>}
         {!sel && top.map(m => <div key={m} className="mrow">
           <span className="nm">{muscleName(m)}</span>
           <span className="bar"><i style={{ width: barWidth(load[m], max) }} /></span>
-          <span className="v">{t('{0} sets', fmtNum(load[m]))}</span>
+          <span className="v">{setCount(load[m])}</span>
         </div>)}
         {!sel && worked.length > 5 && (
           <div className="more-row">
@@ -306,7 +306,7 @@ function EffortCard({ overview, win, setWin }) {
   const kind = overview.scale
   const hd = overview.scaleName
   const sum = overview.effort
-  const pts = sum ? sum.weeks.map(w => ({ ...w, note: t('{0} sets', fmtNum(w.sets)) })) : []
+  const pts = sum ? sum.weeks.map(w => ({ ...w, note: setCount(w.sets) })) : []
   const binLabel = b => b.tail ? (kind === 'rpe' ? '≤ ' + fmtNum(b.value) : fmtNum(b.value) + '+') : fmtNum(b.value)
 
   const headingId = useId()
