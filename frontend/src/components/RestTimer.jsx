@@ -35,7 +35,7 @@ export default function RestTimer() {
   return (
     <div id="timer" className="rest" role="timer">
       {bar}
-      <div className="t">{fmtSec(timer.left)}</div>
+      <div className="t">{fmtSec(on.left)}</div>
       <div className="acts">
         <Button size="sm" onClick={() => addRest(-15)}>{t('{0}s', fmtSigned(-15))}</Button>
         <Button size="sm" onClick={() => addRest(15)}>{t('{0}s', fmtSigned(15))}</Button>

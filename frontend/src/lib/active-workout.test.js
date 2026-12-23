@@ -1361,7 +1361,7 @@ describe('act', () => {
 
     it('holds 45 seconds when the set has none', () => {
       const S = profile([{ id: '0001', target: { mode: 'time' }, sets: [{ done: false }] }])
-      expect(act(S, { type: 'startHold', entry: 0, set: 0 }).effects[0].sec).toBe(45)
+      expect(act(S, { type: 'startHold', entry: 0, set: 0 }).effects.find(e => e.type === 'hold:start').sec).toBe(45)
     })
   })
 })
@@ -1471,7 +1471,7 @@ describe('act checks the Entry and Set a command names, once', () => {
 describe('effects stay small and plain', () => {
   const hold = { id: '0001', target: { mode: 'time', sec: 30, sets: 2 }, sets: [{ sec: 30, done: false }, { sec: 30, done: false }] }
   const live = () => withActive([liftEntry('0025', [workSet(true), workSet()], { rest: 180 }), hold, liftEntry('0026', [workSet()])])
-  const holdRef = S => act(S, { type: 'startHold', entry: 1, set: 0 }).effects[0].ref
+  const holdRef = S => act(S, { type: 'startHold', entry: 1, set: 0 }).effects.find(e => e.type === 'hold:start').ref
 
   it.each([
     ['begin', () => ({ ...blankProfile(), routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 2, reps: 8, weight: 50 }] }] }), { type: 'begin', routineId: 'r1', bw: 80 }],

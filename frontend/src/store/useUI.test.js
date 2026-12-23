@@ -97,8 +97,8 @@ describe('useUI rest timer', () => {
 
   it('refuses a timer without a live sound setting, so mute cannot be ignored', async () => {
     const { useUI } = await import('./useUI.js')
-    expect(() => useUI.getState().startRest(60)).toThrow(/soundOn/)
-    expect(() => useUI.getState().startWork(30, 'Plank', () => {})).toThrow(/soundOn/)
+    expect(() => useUI.getState().startRest(60, undefined)).toThrow(/soundOn/)
+    expect(() => useUI.getState().startWork(30, 'Plank', () => {}, undefined)).toThrow(/soundOn/)
     expect(useUI.getState().timer).toBeNull()
   })
 })
@@ -109,11 +109,11 @@ describe('useUI sheets and toast', () => {
     const renderA = () => null
     const renderB = () => null
     const a = useUI.getState().openSheet(renderA)
-    const b = useUI.getState().openSheet(renderB, { kind: 'alertdialog', locked: true, label: 'Confirm' })
+    const b = useUI.getState().openSheet(renderB, { kind: 'center', locked: true, label: 'Confirm' })
 
     expect(useUI.getState().sheets.map(s => [s.id, s.kind, s.locked, s.label])).toEqual([
       [a.id, 'sheet', false, undefined],
-      [b.id, 'alertdialog', true, 'Confirm'],
+      [b.id, 'center', true, 'Confirm'],
     ])
     expect(useUI.getState().sheets[0].render).toBe(renderA)
 
