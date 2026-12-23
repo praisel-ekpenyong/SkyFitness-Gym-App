@@ -134,7 +134,7 @@
   },
   "src/views/Plan.test.jsx": {
     "no-restricted-syntax": {
-      "count": 13
+      "count": 12
     }
   },
   "src/views/RoutineEdit.test.jsx": {
@@ -149,12 +149,12 @@
   },
   "src/views/Settings.mobile.test.jsx": {
     "no-restricted-syntax": {
-      "count": 5
+      "count": 1
     }
   },
   "src/views/Settings.test.jsx": {
     "no-restricted-syntax": {
-      "count": 10
+      "count": 6
     }
   },
   "src/views/Stats.recovery-bands.test.jsx": {
@@ -164,17 +164,17 @@
   },
   "src/views/Stats.recovery.test.jsx": {
     "no-restricted-syntax": {
-      "count": 26
+      "count": 19
     }
   },
   "src/views/Stats.streak.test.jsx": {
     "no-restricted-syntax": {
-      "count": 12
+      "count": 6
     }
   },
   "src/views/Workout.console.test.jsx": {
     "no-restricted-syntax": {
-      "count": 10
+      "count": 8
     }
   },
   "src/views/Workout.elapsed.test.jsx": {

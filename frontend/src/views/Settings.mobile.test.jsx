@@ -15,10 +15,6 @@ const wake = vi.hoisted(() => ({ supported: true }))
 vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig(), { MOBILE: true }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => wake.supported }))
-vi.mock('../sheets/plan-tools.jsx', () => ({ loadStarterPlan: vi.fn(), loadHypertrophyPlan: vi.fn() }))
-vi.mock('../sheets/confirm.jsx', () => ({ confirmSheet: vi.fn() }))
-vi.mock('../sheets/import.jsx', () => ({ importFromApp: vi.fn() }))
-vi.mock('../sheets/profile.jsx', () => ({ displayNameSheet: vi.fn(), sexSheet: vi.fn(), birthYearSheet: vi.fn() }))
 
 let container
 let root
