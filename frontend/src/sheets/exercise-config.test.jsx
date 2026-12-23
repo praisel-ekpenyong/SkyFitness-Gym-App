@@ -832,6 +832,12 @@ describe('ExConfig guards and field formats', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ sets: 3, reps: 10 }))
   })
 
+  it('draws no empty tag for an exercise whose equipment is unknown', async () => {
+    await renderConfig({ id: 'gone', name: 'Unknown exercise', bodyPart: 'chest', tg: 'pectorals', eq: '' }, null)
+    const tags = within(container).getByText('Chest').parentElement?.children ?? []
+    expect([...tags].map(tag => tag.textContent)).toEqual(['Chest'])
+  })
+
   it('shows the exercise description when it has one', async () => {
     await renderConfig({ ...bench, desc: 'Keep elbows tucked while pressing.' }, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
     expect(within(container).getByText('Keep elbows tucked while pressing.')).toBeTruthy()
