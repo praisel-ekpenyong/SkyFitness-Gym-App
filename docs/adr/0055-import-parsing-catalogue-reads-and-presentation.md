@@ -9,6 +9,7 @@ Lifters import history from other apps and from Apple Health, read the built-in 
 ## Decision
 
 - **CSV** (`lib/import-csv.ts`): a real CSV reader handles quoted fields, embedded commas and newlines, doubled quotes, BOM and CRLF. Splitting on commas breaks on an exercise named "Bench Press, Close Grip", and a whole history would then import one column out of place without any error. The column order it reads is the Hevy export.
+- **Import matching** (`lib/import-csv.ts`): a name that ties between exercises becomes a custom exercise, never a guess. To match more names, extend `ALIAS_EX`; do not loosen the matching.
 - **Apple Health** (`lib/import-csv.ts`): the export is an XML dump, often hundreds of MB, and only its body-weight records are read. `parseBodyweight()` scans for those without building a DOM.
 - **Catalogue reads**: app code reads the catalogue through one function, `lib/catalogue.ts`, for a Profile. Callers never name where it comes from.
 - **Muscle names** (`lib/muscles.ts`): one reading of a muscle's display name. Views and training logic never index the table. The shoulder-head filter chip matches any head. It is not a muscle, so nothing is credited to it.
@@ -18,3 +19,11 @@ Lifters import history from other apps and from Apple Health, read the built-in 
 ## Consequences
 
 - Import parsing is the only place a column shift can happen silently, so its reader is kept whole rather than split by commas.
+
+## Amendment 2026-12-23: one date order per file
+
+Issue #686. Each numeric date was read by itself, so `06/15/2026` and `06/05/2026` in one file became 15 June and 6 May.
+
+- A date that exists in only one order settles the order for the whole CSV file, across its date, start and end columns. The rows that can be imported decide first. If they leave the order open, the other rows and the end dates settle it.
+- When no date settles it and the two readings give an imported row different days, or when imported rows contradict each other, `parseImport` returns a `dateOrder` question in place of rows, and the import sheet asks. Sky does not guess, because a wrong date looks as valid as a right one.
+- After the answer, a row whose day does not fit the order is left out, counted as skipped. A start date with a clock time gives the Workout its day. One that does not fit the order is ignored, and the date column stands.
