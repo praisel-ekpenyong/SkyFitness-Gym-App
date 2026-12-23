@@ -186,7 +186,7 @@
   "src/store/useUI.js": 28,
   "src/store/volume-settings.test.jsx": 2,
   "src/sw.test.js": 10,
-  "src/views/Home.jsx": 14,
+  "src/views/Home.jsx": 11,
   "src/views/Home.test.jsx": 25,
   "src/views/Library.jsx": 8,
   "src/views/Library.test.jsx": 10,
