@@ -76,6 +76,16 @@ describe('Backup export', () => {
     expect(file._ts).toBeGreaterThanOrEqual(before)
   })
 
+  it('exports a backup from the failing-copy line', async () => {
+    useStore.getState().replaceState(structuredClone(DEF))
+    useStore.setState({ storageHealth: 'degraded' })
+    await act(async () => { root.render(<Settings />) })
+    saveJsonFile.mockClear()
+    await act(async () => { within(container).getByRole('button', { name: /A saved copy is failing/ }).click() })
+    expect(saveJsonFile).toHaveBeenCalledOnce()
+    useStore.setState({ storageHealth: 'ok' })
+  })
+
   it('stamps the last-export time and confirms once the file is saved', async () => {
     useStore.getState().replaceState(structuredClone(DEF))
     await act(async () => { root.render(<Settings />) })

@@ -26,6 +26,7 @@ import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.jsx
 export default function Settings() {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
+  const copyFailing = useStore(s => s.storageHealth === 'degraded')
   const toast = useUI(s => s.toast)
   const fileRef = useRef(null)
   const importRef = useRef(null)
@@ -38,6 +39,7 @@ export default function Settings() {
     setReminder(candidate, { on: true }, localTZ())
     return syncReminder(candidate, true)
   }
+  /** @param {import('../lib/types.ts').Unit} v */
   const setUnit = v => {
     if (v === S.unit) return
     if (S.active) { toast(t('Finish or discard the workout in progress to switch units.')); return }
@@ -69,6 +71,11 @@ export default function Settings() {
     <Section title={t('Your data')}>
       <Row icon="lock" title={t('All data stays on this device')}
         subtitle={t('No account, no cloud — back it up anytime with Export below.')} />
+      {copyFailing && (
+        <Row icon="alert" title={t('A saved copy is failing')}
+          subtitle={t('Sky keeps more than one copy of your data on this device, and another is still saving. Export a backup to be safe.')}
+          accessory="chevron" onClick={doExport} />
+      )}
       {hasData(S) && backupDue(S.lastExport, Date.now()) && (
         <Row icon="shield" title={t('Time for a backup?')}
           subtitle={t("It's been a while since your last export — take one so a lost phone can't take your log with it.")}

@@ -48,7 +48,7 @@ function Shell() {
   const loc = useLocation()
   const S = useStore(s => s.S)
   const ready = useStore(s => s.ready)
-  const storageBlocked = useStore(s => s.storageBlocked)
+  const atRisk = useStore(s => s.storageHealth === 'at-risk')
   const newerProfile = useStore(s => s.newerProfile)
   useEffect(() => { setNav(navigate) }, [navigate])
   useEffect(() => { applyPrefs(S.theme, S.accent) }, [S.theme, S.accent])
@@ -88,7 +88,7 @@ function Shell() {
   return (
     <>
       <OfflineBadge />
-      {storageBlocked && (
+      {atRisk && (
         <div role="alert" className="missed-banner storage-banner">
           <div className="missed-banner-title"><Icon name="alert" /><span>{t('Storage blocked')}</span></div>
           <div className="small">{t('Changes may not persist on this device — training still works for this session.')}</div>
