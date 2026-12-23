@@ -7,23 +7,13 @@ const NOW = new Date(2026, 0, 15, 12).getTime()
 
 const STRUCTURAL = ['schemaVersion', 'workouts', 'routines', 'bodyweight', 'customEx', 'favorites', 'week', 'dayPlan', 'reminder', 'active']
 
-const PASS_THROUGH = {
-  sound: 'read as truthy (`!!S.sound`), so any value is a boolean',
-  keepAwake: 'read as `!== false`, so any other value means on',
-  body: "Settings reads `=== 'female'` and BodyMap falls back to the male map",
-  targetW: 'stats-selectors keeps only a finite positive number as the goal',
-  gifSize: "Media reads `=== 'mini'`, so any other value is full size",
-  effort: 'effortOf falls back to the default for an unknown value',
-  lastExport: 'read only by backupDue, where a bad value at worst shows or hides the backup reminder',
-}
-
-const LISTED = [...Object.keys(PROFILE_CLEAN), ...STRUCTURAL, ...Object.keys(PASS_THROUGH)]
+const LISTED = [...Object.keys(PROFILE_CLEAN), ...STRUCTURAL]
 
 function unlistedKeys(def) {
   return Object.keys(def).filter(key => !LISTED.includes(key))
 }
 
-describe('every DEF key is cleaned, structural or pass-through', () => {
+describe('every DEF key is cleaned or structural', () => {
   it('leaves no DEF key undecided', () => {
     expect(unlistedKeys(DEF)).toEqual([])
   })

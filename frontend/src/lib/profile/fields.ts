@@ -8,6 +8,20 @@ import { sanitizeDisplayName } from './display-name.ts'
 
 import type { Profile } from '../types.ts'
 
+const ISO_DATE = /^(\d{4}-\d{2}-\d{2})(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)?)?$/
+
+function isDateText(text: string): boolean {
+  const day = ISO_DATE.exec(text)?.[1]
+  if (!day) return false
+  const midnight = new Date(day + 'T00:00:00Z')
+  return Number.isFinite(midnight.getTime()) && midnight.toISOString().startsWith(day)
+}
+
+function isTimestamp(value: unknown): value is number | string {
+  if (typeof value === 'string') return isDateText(value)
+  return typeof value === 'number' && value > 0 && Number.isFinite(new Date(value).getTime())
+}
+
 export const PROFILE_CLEAN: {
   unit: (value: unknown) => Profile['unit']
   restSec: (value: unknown) => Profile['restSec']
@@ -18,6 +32,13 @@ export const PROFILE_CLEAN: {
   birthYear: (value: unknown, now: number) => Profile['birthYear']
   trainingStyle: (value: unknown) => Profile['trainingStyle']
   volumeRanges: (value: unknown) => Profile['volumeRanges']
+  effort: (value: unknown) => Profile['effort']
+  gifSize: (value: unknown) => Profile['gifSize']
+  body: (value: unknown) => Profile['body']
+  sound: (value: unknown) => Profile['sound']
+  keepAwake: (value: unknown) => Profile['keepAwake']
+  targetW: (value: unknown) => Profile['targetW']
+  lastExport: (value: unknown) => Profile['lastExport']
 } = {
   unit: value => sanitizeUnit(value),
   restSec: value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEF.restSec),
@@ -28,6 +49,13 @@ export const PROFILE_CLEAN: {
   birthYear: (value, now) => cleanBirthYear(value, now),
   trainingStyle: value => trainingStyleOf({ trainingStyle: value }),
   volumeRanges: value => cleanVolumeRanges(value),
+  effort: value => (value === 'none' || value === 'rir' || value === 'rpe' ? value : DEF.effort),
+  gifSize: value => (value === 'mini' ? 'mini' : DEF.gifSize),
+  body: value => (value === 'female' ? 'female' : DEF.body),
+  sound: value => (typeof value === 'boolean' ? value : DEF.sound),
+  keepAwake: value => (typeof value === 'boolean' ? value : DEF.keepAwake),
+  targetW: value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : DEF.targetW),
+  lastExport: value => (isTimestamp(value) ? value : DEF.lastExport),
 }
 
 export function cleanProfileFields(raw: Profile | Record<string, unknown> | null | undefined, now: number): Record<string, unknown> {

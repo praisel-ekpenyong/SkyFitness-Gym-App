@@ -95,3 +95,63 @@ describe('the display-name field cleaner is the one home of the display-name rul
     expect(comeInName('   ')).toBeNull()
   })
 })
+
+describe('the rules for fields that screens set', () => {
+  const comeInField = (key, value) => normalizeState({ schemaVersion: SCHEMA_VERSION, [key]: value }, NOW)[key]
+
+  it.each([null, 'none', 'rir', 'rpe'])('keeps effort %s', value => {
+    expect(comeInField('effort', value)).toBe(value)
+  })
+
+  it.each(['junk', 'RIR', '', 5, false, {}])('turns effort %s into the default', value => {
+    expect(comeInField('effort', value)).toBe(null)
+  })
+
+  it.each(['full', 'mini'])('keeps gifSize %s', value => {
+    expect(comeInField('gifSize', value)).toBe(value)
+  })
+
+  it.each(['small', 'MINI', '', null, 5, false])('turns gifSize %s into the default', value => {
+    expect(comeInField('gifSize', value)).toBe('full')
+  })
+
+  it.each(['male', 'female'])('keeps body %s', value => {
+    expect(comeInField('body', value)).toBe(value)
+  })
+
+  it.each(['other', 'Female', '', null, 5, false])('turns body %s into the default', value => {
+    expect(comeInField('body', value)).toBe('male')
+  })
+
+  it.each([true, false])('keeps sound %s', value => {
+    expect(comeInField('sound', value)).toBe(value)
+  })
+
+  it.each(['false', '', 0, 1, null, {}])('turns sound %s into the default', value => {
+    expect(comeInField('sound', value)).toBe(true)
+  })
+
+  it.each([true, false])('keeps keepAwake %s', value => {
+    expect(comeInField('keepAwake', value)).toBe(value)
+  })
+
+  it.each(['false', '', 0, 1, null, {}])('turns keepAwake %s into the default', value => {
+    expect(comeInField('keepAwake', value)).toBe(true)
+  })
+
+  it.each([null, 0.5, 78, 172.4])('keeps targetW %s', value => {
+    expect(comeInField('targetW', value)).toBe(value)
+  })
+
+  it.each([-3, 0, NaN, Infinity, '80', false, {}])('turns targetW %s into the default', value => {
+    expect(comeInField('targetW', value)).toBe(null)
+  })
+
+  it.each([null, 1234, 1791619200000, '2026-10-09', '2026-10-09T08:30:00.000Z', '2028-02-29T23:59+02:00'])('keeps lastExport %s', value => {
+    expect(comeInField('lastExport', value)).toBe(value)
+  })
+
+  it.each(['junk', 'junk 1', '', '12', '2026-02-30', '2026-13-01', '2026-10-09T25:00:00Z', -5, 0, NaN, Infinity, 1e20, true, false, {}])('turns lastExport %s into the default', value => {
+    expect(comeInField('lastExport', value)).toBe(null)
+  })
+})

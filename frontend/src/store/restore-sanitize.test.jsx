@@ -209,7 +209,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
       workouts: [goodWorkout('w-keep')],
       active: { id: 'never-restored', entries: [{ id: 'ex-push', sets: [] }] },
       customEx: [{ id: 'cx-keep', name: 'Cable Thing', bodyPart: 'chest', custom: true }],
-      gifSize: 'small', favorites: ['ex-push'],
+      gifSize: 'mini', favorites: ['ex-push'],
       reminder: { on: true, time: '07:00', tz: 'Europe/Berlin' },
       effort: 'rpe', lastExport: 1234, displayName: 'Sky',
       sex: 'female', birthYear: 1990,

@@ -447,11 +447,11 @@ boundary there, so there is nothing to default, upgrade or refuse.
 **Runs:** `admit-defaults.test.js`, `upgrades.test.js`, `workouts.test.js`,
 `restore-keys.test.js`, `profile-keys.test.js` and `custom-ids.test.js` under
 `frontend/src/lib/profile/`. `profile-keys.test.js` walks `Object.keys(DEF)` and
-fails a Profile field that is in none of `PROFILE_CLEAN`, a structural list, or
-a pass-through list with a reason, so a new field forces a decision about
-cleaning. Of the 26 `DEF` keys, `PROFILE_CLEAN` cleans 9, 10 are structural
-(`normalizeState` resets them to their type) and 7 pass through. A hostile
-payload comes in through `normalizeState` as a clean Profile.
+fails a Profile field that is in neither `PROFILE_CLEAN` nor a structural list,
+so a new field forces a decision about cleaning. Of the 26 `DEF` keys,
+`PROFILE_CLEAN` cleans 16 and 10 are structural (`normalizeState` resets them to
+their type). A hostile payload comes in through `normalizeState` as a clean
+Profile.
 
 ### Dual-write persistence
 
