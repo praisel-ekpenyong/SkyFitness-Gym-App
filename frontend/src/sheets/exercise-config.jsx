@@ -21,13 +21,19 @@ import { customExSheet } from './custom-exercise.tsx'
 /** @typedef {import('../lib/types.ts').Routine} Routine */
 /** @typedef {import('../lib/progression.ts').RoutinePolicy} RoutinePolicy */
 
+/**
+ * @param {number | undefined} n
+ * @returns {n is number}
+ */
+const isAboveZero = n => n !== undefined && n > 0
+
 function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
   const catalogue = useCatalogue()
   const options = POLICIES_FOR[mode]
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode)
   const active = policyFor({ ...c, id: ex.id }, routine, mode)
-  const inc = c.inc > 0 ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit, catalogue))
+  const inc = isAboveZero(c.inc) ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit, catalogue))
   return <>
     <h4 className="sec">{t('Progression')}</h4>
     <div className="sect-b cfg-note-sm">
@@ -66,6 +72,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
   const mode = cardio ? 'cardio' : plannedMode({ ...c, id: ex.id }, catalogue)
   const bodyweight = !cardio && isBodyweight({ ...c, id: ex.id }, catalogue)
   const perSide = isPerSide(c)
+  const climbsReps = mode === 'reps' && bodyweight && !isAboveZero(c.weight)
   const setMode = m => setC(x => ({ ...defaultConfig(ex.id, catalogue, m), ...x, mode: m }))
   const save = () => {
     close()
@@ -76,7 +83,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     <Media ex={ex} />
     <div className="row detail-tags">
       {cardio && <span className="tag">{t('Cardio')}</span>}
-      {!cardio && <span className="tag">{t(primaryMuscleName(ex))}</span>}<span className="tag">{t(ex.eq)}</span>
+      {!cardio && <span className="tag">{t(primaryMuscleName(ex))}</span>}{ex.eq && <span className="tag">{t(ex.eq)}</span>}
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
     {!cardio && <div>
@@ -121,12 +128,12 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
         {t('For dips or pull-ups with a belt. Progression then follows the weight.')}
       </div>
     </>}
-    {mode === 'reps' && bodyweight && !(c.weight > 0) && <div className="row cfgrow cfg-note-sm">
+    {climbsReps && <div className="row cfgrow cfg-note-sm">
       <Stepper label={t('Top of the range')} value={c.repsMax || 0} step={1} decimal={false}
         onChange={v => setC(x => ({ ...x, repsMax: v }))} />
     </div>}
-    {mode === 'reps' && bodyweight && !(c.weight > 0) && <div className="small dim cfg-note">
-      {c.repsMax > 0
+    {climbsReps && <div className="small dim cfg-note">
+      {isAboveZero(c.repsMax)
         ? t('Reps climb to {0}, then a set is added and the reps start over. At {1} sets it asks you to add weight instead.', c.repsMax, MAX_BW_SETS)
         : t('Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.')}
     </div>}
@@ -154,7 +161,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
 /**
  * @typedef {Object} ExConfigOptions
  * @property {Target} [existing]
- * @property {Function} [onSave]
+ * @property {Function} onSave
  * @property {Function} [onDelete]
  * @property {RoutinePolicy | null} [routine]
  * @property {Partial<Target>} [initial]
@@ -163,6 +170,6 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
  */
 /**
  * @param {CustomExercise} ex
- * @param {ExConfigOptions} [options]
+ * @param {ExConfigOptions} options
  */
-export const exConfigSheet = (ex, { existing, onSave, onDelete, routine, initial, onReplace, actionLabel } = {}) => useUI.getState().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} onReplace={onReplace} actionLabel={actionLabel} close={close} />)
+export const exConfigSheet = (ex, { existing, onSave, onDelete, routine, initial, onReplace, actionLabel }) => useUI.getState().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} onReplace={onReplace} actionLabel={actionLabel} close={close} />)
