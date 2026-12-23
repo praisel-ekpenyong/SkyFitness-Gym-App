@@ -32,10 +32,10 @@ export default function RoutineEdit() {
   useEffect(() => { if (!r) gatedNav('/plan', { replace: true }) }, [!!r])
   if (!r) return null
 
-  const move = (i, dir) => {
+  const move = (i: number, dir: number) => {
     if (r.ex[i + dir]) reportRefusal(actRoutine({ type: 'moveExercise', routineId: id, index: i, dir }))
   }
-  const toggleLink = i => reportRefusal(actRoutine({ type: 'toggleSuperset', routineId: id, index: i - 1 }))
+  const toggleLink = (i: number) => reportRefusal(actRoutine({ type: 'toggleSuperset', routineId: id, index: i - 1 }))
 
   const view = routineView(r)
   const catalogue = catalogueOfProfile(S)

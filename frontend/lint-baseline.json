@@ -300,27 +300,27 @@
   "src/store/useUI.ts": {
     "typescript/no-floating-promises": 2
   },
-  "src/views/History.jsx": {
+  "src/views/History.tsx": {
     "typescript/no-misused-promises": 1,
     "unicorn/no-array-reverse": 1
   },
-  "src/views/Home.jsx": {
+  "src/views/Home.tsx": {
     "jsx-a11y/prefer-tag-over-role": 1,
     "react/no-array-index-key": 1,
     "typescript/no-misused-promises": 1
   },
-  "src/views/Library.jsx": {
+  "src/views/Library.tsx": {
     "jsx-a11y/prefer-tag-over-role": 2
   },
-  "src/views/Plan.jsx": {
+  "src/views/Plan.tsx": {
     "typescript/no-floating-promises": 1,
     "typescript/no-misused-promises": 1
   },
-  "src/views/RoutineEdit.jsx": {
+  "src/views/RoutineEdit.tsx": {
     "react-hooks/exhaustive-deps": 2,
     "typescript/no-misused-promises": 1
   },
-  "src/views/Settings.jsx": {
+  "src/views/Settings.tsx": {
     "eslint/complexity": {
       "Settings": 20
     },
