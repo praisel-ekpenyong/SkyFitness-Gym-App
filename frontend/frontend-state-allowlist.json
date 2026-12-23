@@ -1,5 +1,5 @@
 {
-  "src/sheets/custom-exercise.jsx": {
+  "src/sheets/custom-exercise.tsx": {
     "count": 5,
     "reason": "Over the cap since the custom exercise form left the old catalogue sheet module (12 there): the form's name, its starting muscle pick, the primary muscle, the secondary muscles and the description."
   },

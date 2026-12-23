@@ -7,7 +7,7 @@ import Modals from '../components/Modals.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { entry, seedActiveWorkout } from '../test/view-harness.jsx'
-import { supersetEntryChooser } from './superset-chooser.jsx'
+import { supersetEntryChooser } from './superset-chooser.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

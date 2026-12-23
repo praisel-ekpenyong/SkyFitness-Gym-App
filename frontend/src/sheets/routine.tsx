@@ -3,7 +3,7 @@ import { useUI } from '../store/useUI.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { t } from '../lib/i18n.ts'
 
-export const glyphPicker = (current, onPick) => {
+export const glyphPicker = (current: string, onPick: (icon: string) => void) => {
   const cur = glyphOf(current, ICON_NAMES)
   return useUI.getState().openSheet(close => (
     <>

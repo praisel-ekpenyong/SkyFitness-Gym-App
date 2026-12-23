@@ -21,8 +21,8 @@ import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
 import { SessionMuscleDistribution } from '../components/SessionMuscleDistribution.tsx'
 import { t } from '../lib/i18n.ts'
-import { confirmSheet } from './confirm.jsx'
-import { dayOverrideSheet } from './schedule.jsx'
+import { confirmSheet } from './confirm.tsx'
+import { dayOverrideSheet } from './schedule.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 
 /** @typedef {import('../lib/types.ts').Workout} Workout */

@@ -9,16 +9,19 @@ import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField } from '../components/ui.tsx'
-import { confirmSheet } from './confirm.jsx'
+import { confirmSheet } from './confirm.tsx'
 import { reportRefusal } from '../components/refusal.ts'
+import type { Unit } from '../lib/types.ts'
 
 const W_LO = 1
 const W_STEP = 0.1
-const wHi = unit => (unit === 'lb' ? 660 : 300)
-const clampW = (x, unit) => Math.max(W_LO, Math.min(wHi(unit), round1(x || 0)))
+const wHi = (unit: Unit) => (unit === 'lb' ? 660 : 300)
+const clampW = (x: number, unit: Unit) => Math.max(W_LO, Math.min(wHi(unit), round1(x || 0)))
 
-function WeightInput({ value, setValue, unit, label }) {
-  const by = dir => setValue(clampW((Number(value) || 0) + dir * W_STEP, unit))
+interface WeightInputProps { value: number, setValue: (value: number) => void, unit: Unit, label: string }
+
+function WeightInput({ value, setValue, unit, label }: WeightInputProps) {
+  const by = (dir: number) => setValue(clampW((Number(value) || 0) + dir * W_STEP, unit))
   return (
     <div className="bwstep">
       <button className="bw-pm" onClick={() => by(-1)} aria-label={t('Decrease by {0} {1}', fmtNum(W_STEP), unit)}>
@@ -35,7 +38,10 @@ function WeightInput({ value, setValue, unit, label }) {
   )
 }
 
-function WeighInSheet({ required, onDone, close }) {
+interface WeighInOptions { required?: boolean, onDone?: (w: number | null) => void }
+interface WeighInSheetProps extends WeighInOptions { close: () => void }
+
+function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
   const st = useStore(s => s.S)
   const unit = st.unit
   const latest = latestWeighIn(st)
@@ -49,7 +55,7 @@ function WeighInSheet({ required, onDone, close }) {
     if (onDone) onDone(n); else useUI.getState().toast(t('Weight saved'))
   }
   const recent = [...weighIns(st)].reverse().slice(0, 3)
-  const delEntry = d => reportRefusal(useStore.getState().actProfile({ type: 'deleteWeighIn', date: d }))
+  const delEntry = (d: string) => reportRefusal(useStore.getState().actProfile({ type: 'deleteWeighIn', date: d }))
   return (
     <>
       <h3>{required ? t('Quick check-in') : t('Log body weight')}</h3>
@@ -101,13 +107,12 @@ function WeighInSheet({ required, onDone, close }) {
   )
 }
 
-/** @param {{ required?: boolean, onDone?: (w: number | null) => void }} [opts] */
-export function weighInSheet(opts = {}) {
+export function weighInSheet(opts: WeighInOptions = {}) {
   const h = useUI.getState().openSheet(close => <WeighInSheet {...opts} close={close} />, { locked: !!opts.required })
   return h
 }
 
-function GoalSheet({ close }) {
+function GoalSheet({ close }: { close: () => void }) {
   const st = useStore(s => s.S)
   const latest = latestWeighIn(st)
   const [v, setV] = useState(st.targetW || (latest ? latest.weight : 70))

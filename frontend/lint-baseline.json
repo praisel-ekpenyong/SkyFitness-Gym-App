@@ -250,7 +250,7 @@
   "src/platform/wakelock.ts": {
     "typescript/no-floating-promises": 2
   },
-  "src/sheets/bodyweight.jsx": {
+  "src/sheets/bodyweight.tsx": {
     "unicorn/no-array-reverse": 1
   },
   "src/sheets/exercise-config.jsx": {
@@ -265,7 +265,7 @@
     },
     "react/no-array-index-key": 2
   },
-  "src/sheets/exercise-picker.jsx": {
+  "src/sheets/exercise-picker.tsx": {
     "eslint/complexity": {
       "ExercisePicker": 26
     },
@@ -283,7 +283,7 @@
       "ImportSummary": 19
     }
   },
-  "src/sheets/profile.jsx": {
+  "src/sheets/profile.tsx": {
     "jsx-a11y/no-autofocus": 2
   },
   "src/sheets/session.jsx": {

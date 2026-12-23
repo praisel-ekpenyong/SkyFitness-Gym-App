@@ -6,8 +6,12 @@ import { cleanBirthYear } from '../lib/birth-year.ts'
 import { Button } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { reportRefusal } from '../components/refusal.ts'
+import type { FieldChange } from '../lib/profile-commands.ts'
+import type { Profile } from '../lib/types.ts'
 
-function DisplayNameSheet({ close }) {
+interface ProfileSheetProps { close: () => void }
+
+function DisplayNameSheet({ close }: ProfileSheetProps) {
   const st = useStore(s => s.S)
   const [v, setV] = useState(st.displayName || '')
   const clean = sanitizeDisplayName(v)
@@ -49,20 +53,22 @@ function DisplayNameSheet({ close }) {
 }
 export const displayNameSheet = () => useUI.getState().openSheet(close => <DisplayNameSheet close={close} />)
 
-function setProfileField(close, change, message) {
+function setProfileField(close: () => void, change: FieldChange, message: string) {
   const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'setField', ...change }))
   if (!ok) return
   close()
   useUI.getState().toast(message)
 }
 
-function ClearFieldButton({ show, label, onClick }) {
+interface ClearFieldButtonProps { show: string | number | null, label: string, onClick: () => void }
+
+function ClearFieldButton({ show, label, onClick }: ClearFieldButtonProps) {
   return !!show && <><div className="gap8" /><Button variant="ghost" onClick={onClick}>{label}</Button></>
 }
 
-function SexSheet({ close }) {
+function SexSheet({ close }: ProfileSheetProps) {
   const st = useStore(s => s.S)
-  const choose = value => setProfileField(close, { field: 'sex', value }, value ? t('Sex saved') : t('Sex cleared'))
+  const choose = (value: Profile['sex']) => setProfileField(close, { field: 'sex', value }, value ? t('Sex saved') : t('Sex cleared'))
   return (
     <>
       <h3>{t('Sex')}</h3>
@@ -77,7 +83,7 @@ function SexSheet({ close }) {
 }
 export const sexSheet = () => useUI.getState().openSheet(close => <SexSheet close={close} />)
 
-function BirthYearSheet({ close }) {
+function BirthYearSheet({ close }: ProfileSheetProps) {
   const st = useStore(s => s.S)
   const [v, setV] = useState(st.birthYear ? String(st.birthYear) : '')
   const clean = /^\d{4}$/.test(v) ? cleanBirthYear(Number(v), Date.now()) : null

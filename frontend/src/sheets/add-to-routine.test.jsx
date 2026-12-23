@@ -10,7 +10,7 @@ import { useUI } from '../store/useUI.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { setNav } from '../platform/nav.ts'
-import { addToRoutineSheet } from './add-to-routine.jsx'
+import { addToRoutineSheet } from './add-to-routine.tsx'
 
 let container
 let root

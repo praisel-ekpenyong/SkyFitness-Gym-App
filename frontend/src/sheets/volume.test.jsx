@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.ts'
 import { DEF } from '../lib/profile/index.ts'
-import { RangeEditSheet, volumeRangesSheet } from './volume.jsx'
+import { RangeEditSheet, volumeRangesSheet } from './volume.tsx'
 
 let container
 let root

@@ -10,7 +10,7 @@ import { useUI } from '../store/useUI.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { setNav } from '../platform/nav.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
-import { weighInSheet, goalSheet } from './bodyweight.jsx'
+import { weighInSheet, goalSheet } from './bodyweight.tsx'
 
 let container
 let root
