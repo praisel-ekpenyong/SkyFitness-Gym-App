@@ -71,8 +71,8 @@ describe('History view', () => {
     expect(screen().getByText('2 workouts')).toBeTruthy()
     const rows = screen().getAllByRole('button', { name: /Day,/ })
     expect(rows.map(r => r.getAttribute('aria-label'))).toEqual([
-      'New Day, Sun 1 Mar, 1 sets',
-      'Old Day, Sun 1 Feb, 1 sets',
+      'New Day, Sun 1 Mar, 1 set',
+      'Old Day, Sun 1 Feb, 1 set',
     ])
   })
 

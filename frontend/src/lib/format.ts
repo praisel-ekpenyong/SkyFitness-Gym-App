@@ -34,6 +34,7 @@ export function sentenceCase(s: unknown) {
   return fixed.join(' ')
 }
 export const exCount = (n: number) => t(n === 1 ? '{0} exercise' : '{0} exercises', n)
+export const setCount = (n: number) => t(n === 1 ? '{0} set' : '{0} sets', fmtNum(n))
 
 export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 

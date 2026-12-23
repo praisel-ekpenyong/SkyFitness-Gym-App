@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { selectStatsOverview, selectExerciseStats } from '../lib/stats-selectors.ts'
-import { barWidth, fmtNum, fmtSigned, fmtVol } from '../lib/format.ts'
+import { barWidth, fmtNum, fmtSigned, fmtVol, setCount } from '../lib/format.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { t } from '../lib/i18n.ts'
@@ -93,7 +93,7 @@ function WeeklyVolume({ body, styleName, volume, sel, setSel, toggleSel }) {
   const ranged = slugs.filter(slug => muscles[slug].range)
   const countOnly = slugs.filter(slug => !muscles[slug].range)
   const levels = Object.fromEntries(slugs.map(slug => [slug, VOLUME_VERDICTS[muscles[slug].verdict]?.level || 0]))
-  const setsText = slug => t('{0} sets', fmtNum(muscles[slug].done))
+  const setsText = slug => setCount(muscles[slug].done)
   const readingText = slug => {
     const { done, projected, planned, range } = muscles[slug]
     const parts = [t('{0} done', fmtNum(done))]
@@ -130,7 +130,7 @@ function WorkedMuscles({ load, top, worked, max, showAll, setShowAll }) {
     {top.map(m => <div key={m} className="mrow">
       <span className="nm">{muscleName(m)}</span>
       <span className="bar"><i style={{ width: barWidth(load[m], max) }} /></span>
-      <span className="v">{t('{0} sets', fmtNum(load[m]))}</span>
+      <span className="v">{setCount(load[m])}</span>
     </div>)}
     {worked.length > 5 && (
       <div className="more-row">
@@ -175,7 +175,7 @@ function WindowBalance({ body, overview, sel, setSel, toggleSel, showAll, setSho
       getA11yLabel={slug => t('{0}, {1}', muscleName(slug), effectiveSetsText(load[slug], on))} />
     <BodyMapLegend />
     {sel
-      ? <MuscleInspector name={muscleName(sel)} value={load[sel] ? t('{0} sets', fmtNum(load[sel])) : untrainedText(on)} onClear={() => setSel(null)} />
+      ? <MuscleInspector name={muscleName(sel)} value={load[sel] ? setCount(load[sel]) : untrainedText(on)} onClear={() => setSel(null)} />
       : <WorkedMuscles load={load} top={top} worked={worked} max={max} showAll={showAll} setShowAll={setShowAll} />}
     {missed.length > 0
       ? <MissedMuscles missed={missed} hardOnly={on} setSel={setSel} />
@@ -346,7 +346,7 @@ function EffortCard({ overview, win, setWin }) {
   const kind = overview.scale
   const hd = overview.scaleName
   const sum = overview.effort
-  const pts = sum ? sum.weeks.map(w => ({ ...w, note: t('{0} sets', fmtNum(w.sets)) })) : []
+  const pts = sum ? sum.weeks.map(w => ({ ...w, note: setCount(w.sets) })) : []
   const binLabel = b => b.tail ? (kind === 'rpe' ? '≤ ' + fmtNum(b.value) : fmtNum(b.value) + '+') : fmtNum(b.value)
 
   const headingId = useId()

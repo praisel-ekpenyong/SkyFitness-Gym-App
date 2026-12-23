@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useCatalogue } from '../store/useCatalogue.js'
 import { useUI } from '../store/useUI.js'
-import { fmtNum, fmtVol, fmtDur, durPart } from '../lib/format.ts'
+import { fmtNum, fmtVol, fmtDur, durPart, setCount } from '../lib/format.ts'
 import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { readSet } from '../lib/units.ts'
@@ -314,7 +314,7 @@ export function WorkoutRow({ data, onClick }) {
       className="item"
       role="button"
       tabIndex={0}
-      aria-label={t('{0}, {1}, {2}', w.name, fmtDate(w.date, true), t('{0} sets', fmtNum(sum.workSets)))}
+      aria-label={t('{0}, {1}, {2}', w.name, fmtDate(w.date, true), setCount(sum.workSets))}
       onClick={onClick}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (onClick) onClick() } }}
     >
@@ -322,7 +322,7 @@ export function WorkoutRow({ data, onClick }) {
       <div className="grow">
         <div className="tt">{w.name}</div>
         <div className="ss">
-          {[fmtDate(w.date, true), ...durPart(sum.durationMs), t('{0} sets', fmtNum(sum.workSets)), fmtVol(sum.tonnage, unit)].join(' · ')}
+          {[fmtDate(w.date, true), ...durPart(sum.durationMs), setCount(sum.workSets), fmtVol(sum.tonnage, unit)].join(' · ')}
         </div>
       </div>
       {recordCount > 0 && <span className="pr"><Icon name="trophy" />{t(recordCount === 1 ? '{0} record' : '{0} records', fmtNum(recordCount))}</span>}
