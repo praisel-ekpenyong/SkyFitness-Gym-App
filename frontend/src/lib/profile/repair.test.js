@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SCHEMA_VERSION, normalizeState, prepareBackup } from './index.ts'
+import { deleteWorkout } from './workouts.ts'
+import { selectStatsOverview } from '../stats-selectors.ts'
 
 const NOW = new Date(2026, 0, 5, 12).getTime()
 const workout = (id, sets, extra = {}) => ({ id, date: '2026-01-02', start: 1, entries: [{ id: '0025', sets }], ...extra })
@@ -131,5 +133,38 @@ describe('malformed rows inside a workout', () => {
   it('keeps the logged sets of an Active Entry with an old numeric exercise id', () => {
     const old = { id: 5, sets: [{ id: 's1', weight: 50, r: 5, done: true }] }
     expect(activeWith([old], 0).entries).toEqual([{ ...old, id: '5' }])
+  })
+})
+
+describe.each([['launch', boot], ['Restore', restore]])('Workouts stored without an id at %s', (_, admit) => {
+  it.each([[undefined], [null]])('get one each when it is %o, so deleting one leaves the others', id => {
+    const S = admit(saved({ workouts: [workout(id, []), workout('w1', []), workout(id, [])] }))
+    const ids = S.workouts.map(row => row.id)
+    expect(ids.every(value => typeof value === 'string' && value.length > 0)).toBe(true)
+    expect(new Set(ids).size).toBe(3)
+
+    deleteWorkout(S, ids.find(value => value !== 'w1'))
+    expect(S.workouts).toHaveLength(2)
+  })
+})
+
+describe('Entry names that are not text', () => {
+  const entry = extra => ({ id: 'gone-' + Object.keys(extra)[0], sets: [{ weight: 60, r: 5, done: true }], ...extra })
+  const load = entries => boot(saved({ workouts: [{ ...workout('w1', []), entries }] }))
+
+  it.each(['muscleSnapshot', 'exercise', 'target'])('are removed from %s, keeping the rest of it', key => {
+    const [read] = load([entry({ [key]: { name: 5, bodyPart: 'chest' } })]).workouts[0].entries
+    expect(read[key]).toEqual({ bodyPart: 'chest' })
+  })
+
+  it('are removed from the Entry, and Stats still opens', () => {
+    const S = load([entry({ n: 5 }), entry({ muscleSnapshot: { n: 5 } }), entry({ name: { a: 1 } })])
+    expect(S.workouts[0].entries.map(row => row.name)).toEqual([undefined, undefined, undefined])
+    expect(() => selectStatsOverview(S, { now: NOW })).not.toThrow()
+  })
+
+  it('leaves a text or null name as stored', () => {
+    const entries = [entry({ name: 'Old press' }), entry({ name: null })]
+    expect(load(entries).workouts[0].entries.map(row => row.name)).toEqual(['Old press', null])
   })
 })
