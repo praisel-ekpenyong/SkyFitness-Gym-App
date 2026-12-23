@@ -7,6 +7,7 @@ import { fmtDate, todayISO } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { t } from '../lib/i18n.ts'
+import { effectiveSetsText, exerciseHeadline, exerciseMetrics, fatigueLabel, streakUnit, topSetPoints, untrainedText } from '../lib/stats.ts'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { deltaTowardGoal } from '../lib/bodyweight.ts'
 import { weighInSheet, goalSheet } from '../sheets/bodyweight.jsx'
@@ -28,6 +29,11 @@ import { Button, Segmented, SelectRow } from '../components/ui.jsx'
 /** @typedef {{ body: string, styleName: string, volume: StatsOverview['weeklyVolume'], sel: string | null, setSel: Function, toggleSel: Function }} WeeklyVolumeProps */
 /** @typedef {{ body: string, unit: Unit, styleName: string, overview: StatsOverview, win: number, setWin: Function, setHard: Function }} MuscleBalanceProps */
 /** @typedef {{ unit: Unit, overview: StatsOverview }} StrengthLevelsCardProps */
+/** @typedef {import('../lib/types.ts').Profile} Profile */
+/** @typedef {import('../lib/stats.ts').ExerciseStats} ExerciseStats */
+/** @typedef {import('../lib/stats.ts').ExerciseMetric} ExerciseMetric */
+/** @typedef {{ sel: string | null, setSel: (m: string | null) => void }} Selection */
+/** @typedef {Selection & { body: string, overview: StatsOverview, toggleSel: (m: string) => void }} MapProps */
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now())
@@ -69,6 +75,17 @@ function VolumeLegend() {
 
 const volumeVerdictLabel = verdict => t(VOLUME_VERDICTS[verdict]?.label || 'No volume range')
 
+/** @param {{ name: string, value: string, onClear: () => void, className?: string }} props */
+function MuscleInspector({ name, value, onClear, className = 'muscle-inspector' }) {
+  return <div className={className} role="status" aria-live="polite">
+    <div className="muscle-inspector-info">
+      <div className="muscle-inspector-name"><b>{name}</b></div>
+      <div className="muscle-inspector-val">{value}</div>
+    </div>
+    <Button size="xs" variant="ghost" icon="xmark" onClick={onClear}>{t('Clear')}</Button>
+  </div>
+}
+
 /** @param {WeeklyVolumeProps} props */
 function WeeklyVolume({ body, styleName, volume, sel, setSel, toggleSel }) {
   const { muscles, scale } = volume
@@ -100,21 +117,161 @@ function WeeklyVolume({ body, styleName, volume, sel, setSel, toggleSel }) {
       getA11yLabel={slug => t('{0}, {1}', muscleName(slug), t('{0}, {1}', setsText(slug), volumeVerdictLabel(muscles[slug].verdict)))} />
     <VolumeLegend />
     <div className="muted small note">{t('Effective sets this week against each muscle\'s volume range.')}</div>
-    {sel && <div className="muscle-inspector" role="status" aria-live="polite">
-      <div className="muscle-inspector-info">
-        <div className="muscle-inspector-name"><b>{muscleName(sel)}</b></div>
-        <div className="muscle-inspector-val">{t('{0} · {1}', readingText(sel), volumeVerdictLabel(muscles[sel].verdict))}</div>
-      </div>
-      <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
-    </div>}
+    {sel && <MuscleInspector name={muscleName(sel)} value={t('{0} · {1}', readingText(sel), volumeVerdictLabel(muscles[sel].verdict))} onClear={() => setSel(null)} />}
     {ranged.map(row)}
     <h4 className="sec">{t('No volume range')}</h4>
     {countOnly.map(row)}
   </>
 }
 
-function fatigueLabel(state) {
-  return t(state === 'ready' ? 'Ready' : state === 'recovering' ? 'Recovering' : 'Fatigued')
+/** @param {{ load: Record<string, number>, top: string[], worked: string[], max: number, showAll: boolean, setShowAll: Function }} props */
+function WorkedMuscles({ load, top, worked, max, showAll, setShowAll }) {
+  return <>
+    {top.map(m => <div key={m} className="mrow">
+      <span className="nm">{muscleName(m)}</span>
+      <span className="bar"><i style={{ width: barWidth(load[m], max) }} /></span>
+      <span className="v">{t('{0} sets', fmtNum(load[m]))}</span>
+    </div>)}
+    {worked.length > 5 && (
+      <div className="more-row">
+        <Button size="xs" variant="ghost" onClick={() => setShowAll(s => !s)}>
+          {showAll ? t('Show top 5') : t('Show all ({0})', worked.length)}
+        </Button>
+      </div>
+    )}
+  </>
+}
+
+/** @param {{ missed: string[], hardOnly: boolean, setSel: (m: string) => void }} props */
+function MissedMuscles({ missed, hardOnly, setSel }) {
+  return <div className="missed-banner">
+    <div className="missed-banner-title"><Icon name="alert" /><span>{hardOnly ? t('No hard sets in this period') : t('Not trained in this period')}</span></div>
+    <div className="mchips">{missed.map(m => (
+      <span
+        key={m}
+        className="mchip miss"
+        role="button"
+        tabIndex={0}
+        onClick={() => setSel(m)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setSel(m)
+          }
+        }}
+      >
+        {muscleName(m)}
+      </span>
+    ))}</div>
+  </div>
+}
+
+/** @param {MapProps & { showAll: boolean, setShowAll: Function }} props */
+function WindowBalance({ body, overview, sel, setSel, toggleSel, showAll, setShowAll }) {
+  const { load, hardActive: on, worked, missed, max } = overview.muscles
+  const top = showAll ? worked : overview.muscles.top
+  return <>
+    <BodyMap className="tappable" load={load} body={body} selected={sel} onMuscle={toggleSel}
+      getA11yLabel={slug => t('{0}, {1}', muscleName(slug), effectiveSetsText(load[slug], on))} />
+    <BodyMapLegend />
+    {sel
+      ? <MuscleInspector name={muscleName(sel)} value={load[sel] ? t('{0} sets', fmtNum(load[sel])) : untrainedText(on)} onClear={() => setSel(null)} />
+      : <WorkedMuscles load={load} top={top} worked={worked} max={max} showAll={showAll} setShowAll={setShowAll} />}
+    {missed.length > 0
+      ? <MissedMuscles missed={missed} hardOnly={on} setSel={setSel} />
+      : <div className="muted small note">{on
+        ? t('Every muscle group got at least one hard set in this period.')
+        : t('Every muscle group got some work in this period.')}</div>}
+  </>
+}
+
+/** @param {MapProps & { showAll: boolean, setShowAll: Function, win: number, setWin: Function, setHard: Function }} props */
+function BalanceView({ win, setWin, setHard, ...reading }) {
+  const { body, overview, setSel } = reading
+  const { load, rated, hardActive: on, count } = overview.muscles
+  return <>
+    <div className="card-head">
+      <h2 className="cap1">{on ? t('by hard sets') : t('by sets worked')}</h2>
+      {rated && <Button size="sm" icon="flame"
+        onClick={() => { setHard(h => !h); setSel(null) }}>{on ? t('Hard') : t('All')}</Button>}
+    </div>
+    <Segmented className="seg-range" label={t('Time window')} value={win} onChange={v => { setWin(v); setSel(null) }}
+      options={[{ value: 7, label: t('Week') }, { value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 0, label: t('All') }]} />
+    {!count && <div className="muted small balance-none">{t('No workouts in this period yet.')}</div>}
+    {!count && <BodyMap load={load} body={body} />}
+    {count ? <WindowBalance {...reading} /> : null}
+  </>
+}
+
+/** @param {Selection & { overview: StatsOverview }} props */
+function FatigueDetails({ overview, sel, setSel }) {
+  return <>
+    <FatigueLegend />
+    <div className="muted small note">{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
+    {sel && <MuscleInspector className="muscle-inspector fatigue" name={muscleName(sel)} value={fatigueLabel(overview.fatigue.states[sel])} onClear={() => setSel(null)} />}
+  </>
+}
+
+/** @param {{ row: ReturnType<StatsOverview['exercisesFor']>[number], muscle: string, unit: Unit }} props */
+function StrengthExerciseRow({ row, muscle, unit }) {
+  return <div className="strength-exercise-row">
+    <div className="grow">
+      <div className="row str-name">
+        <span className="str-n capitalize">{row.name}</span>
+        <span className="tag">{row.primary === muscle ? t('primary') : t('secondary')}</span>
+      </div>
+      <div className="small dim">{[t('Est. 1RM {0} {1}', fmtNum(row.est), unit), fmtDate(row.estDate, true)].join(' · ')}</div>
+    </div>
+    <div className="str-v">
+      <span className="str-kg">{fmtNum(row.current)} <span className="u">{unit}</span></span>
+      <span className="str-p">{Math.round(row.decay * 100)}%</span>
+    </div>
+  </div>
+}
+
+/** @param {Selection & { overview: StatsOverview, unit: Unit }} props */
+function StrengthDetails({ overview, unit, sel, setSel }) {
+  const { values, detrained, weeks } = overview.strength
+  const muscleExercises = useMemo(() => sel ? overview.exercisesFor(sel) : [], [overview, sel])
+  const strengthHint = slug => weeks[slug] == null ? t('not trained') : t('Weeks since training: {0}', weeks[slug])
+  return <>
+    <StrengthLegend />
+    <div className="muted small note">{t('Strength shows retained muscle strength. Train again to reset it.')}</div>
+    {sel && <>
+      <div className="sec-row">
+        <h4 className="sec">{t('Exercises')} · {muscleName(sel)}</h4>
+        <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
+      </div>
+      <div className="small dim strength-hint">{strengthHint(sel)}</div>
+      {muscleExercises.length
+        ? muscleExercises.map(row => <StrengthExerciseRow key={row.id} row={row} muscle={sel} unit={unit} />)
+        : <div className="muted small">{t('No exercises with an estimated 1RM yet.')}</div>}
+    </>}
+    {!sel && <div className="muted small note">{t('Tap a muscle to see its exercises.')}</div>}
+    {detrained.map(slug => {
+      const retained = barWidth(values[slug], 1)
+      return <div key={slug} className="mrow">
+        <span className="nm">{muscleName(slug)}</span>
+        <span className="bar"><i style={{ width: retained }} /></span>
+        <span className="v">{retained}</span>
+      </div>
+    })}
+  </>
+}
+
+/** @param {MapProps & { view: string, unit: Unit }} props */
+function RecoveryView({ view, body, unit, overview, sel, setSel, toggleSel }) {
+  const isFatigue = view === 'fatigue'
+  const strength = overview.strength.values
+  return <>
+    <BodyMap className={isFatigue ? 'tappable hm-fatigue' : 'tappable hm-strength'} body={body} selected={sel} onMuscle={toggleSel}
+      load={isFatigue ? overview.fatigue.values : strength}
+      thresholds={isFatigue ? FATIGUE_LEVELS : STRENGTH_LEVELS}
+      getA11yLabel={slug => t('{0}, {1}', muscleName(slug), isFatigue ? fatigueLabel(overview.fatigue.states[slug]) : barWidth(strength[slug] ?? 1, 1))} />
+    {isFatigue
+      ? <FatigueDetails overview={overview} sel={sel} setSel={setSel} />
+      : <StrengthDetails overview={overview} unit={unit} sel={sel} setSel={setSel} />}
+  </>
 }
 
 /** @param {MuscleBalanceProps} props */
@@ -122,132 +279,15 @@ function MuscleBalance({ body, unit, styleName, overview, win, setWin, setHard }
   const [view, setView] = useState('balance')
   const [sel, setSel] = useState(null)
   const [showAll, setShowAll] = useState(false)
-  const { load, rated, hardActive: on, worked, missed, max, count } = overview.muscles
-  const top = showAll ? worked : overview.muscles.top
-  const fatigue = overview.fatigue.values
-  const strength = overview.strength.values
-  const { detrained, weeks } = overview.strength
-  const muscleExercises = useMemo(() => sel ? overview.exercisesFor(sel) : [], [overview, sel])
-  const strengthHint = slug => weeks[slug] == null ? t('not trained') : t('Weeks since training: {0}', weeks[slug])
   const toggleSel = m => setSel(s => (s === m ? null : m))
+  const mapProps = { body, overview, sel, setSel, toggleSel }
 
   return <section className="card" aria-label={t('Muscles')}>
     <Segmented className="seg-range" label={t('Muscle view')} value={view} onChange={setView}
       options={[{ value: 'balance', label: t('Balance') }, { value: 'fatigue', label: t('Fatigue') }, { value: 'strength', label: t('Strength') }, { value: 'volume', label: t('Volume') }]} />
-    {view === 'balance' ? <>
-      <div className="card-head">
-        <h2 className="cap1">{on ? t('by hard sets') : t('by sets worked')}</h2>
-        {rated && <Button size="sm" icon="flame"
-          onClick={() => { setHard(h => !h); setSel(null) }}>{on ? t('Hard') : t('All')}</Button>}
-      </div>
-      <Segmented className="seg-range" label={t('Time window')} value={win} onChange={v => { setWin(v); setSel(null) }}
-        options={[{ value: 7, label: t('Week') }, { value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 0, label: t('All') }]} />
-      {!count && <div className="muted small balance-none">{t('No workouts in this period yet.')}</div>}
-      {!count && <BodyMap load={load} body={body} />}
-      {count ? <>
-        <BodyMap className="tappable" load={load} body={body} selected={sel}
-          onMuscle={m => setSel(s => (s === m ? null : m))}
-          getA11yLabel={slug => {
-            const val = load[slug]
-            if (!val) return t('{0}, {1}', muscleName(slug), on ? t('no hard sets') : t('not trained'))
-            const setsText = t('{0} effective sets', Number.isInteger(val) ? `${val}.0` : fmtNum(val))
-            return t('{0}, {1}', muscleName(slug), setsText)
-          }} />
-        <BodyMapLegend />
-        {sel && <div className="muscle-inspector" role="status" aria-live="polite">
-          <div className="muscle-inspector-info">
-            <div className="muscle-inspector-name"><b>{muscleName(sel)}</b></div>
-            <div className="muscle-inspector-val">{load[sel] ? t('{0} sets', fmtNum(load[sel])) : on ? t('no hard sets') : t('not trained')}</div>
-          </div>
-          <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
-        </div>}
-        {!sel && top.map(m => <div key={m} className="mrow">
-          <span className="nm">{muscleName(m)}</span>
-          <span className="bar"><i style={{ width: barWidth(load[m], max) }} /></span>
-          <span className="v">{t('{0} sets', fmtNum(load[m]))}</span>
-        </div>)}
-        {!sel && worked.length > 5 && (
-          <div className="more-row">
-            <Button size="xs" variant="ghost" onClick={() => setShowAll(s => !s)}>
-              {showAll ? t('Show top 5') : t('Show all ({0})', worked.length)}
-            </Button>
-          </div>
-        )}
-        {missed.length > 0 && <div className="missed-banner">
-          <div className="missed-banner-title"><Icon name="alert" /><span>{on ? t('No hard sets in this period') : t('Not trained in this period')}</span></div>
-          <div className="mchips">{missed.map(m => (
-            <span
-              key={m}
-              className="mchip miss"
-              role="button"
-              tabIndex={0}
-              onClick={() => setSel(m)}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  setSel(m)
-                }
-              }}
-            >
-              {muscleName(m)}
-            </span>
-          ))}</div>
-        </div>}
-        {!missed.length &&
-          <div className="muted small note">{on
-            ? t('Every muscle group got at least one hard set in this period.')
-            : t('Every muscle group got some work in this period.')}</div>}
-      </> : null}
-    </> : view === 'volume' ? <WeeklyVolume body={body} styleName={styleName} volume={overview.weeklyVolume} sel={sel} setSel={setSel} toggleSel={toggleSel} />
-    : view === 'fatigue' ? <>
-      <BodyMap className="tappable hm-fatigue" load={fatigue} thresholds={FATIGUE_LEVELS} body={body} selected={sel} onMuscle={toggleSel}
-        getA11yLabel={slug => t('{0}, {1}', muscleName(slug), fatigueLabel(overview.fatigue.states[slug]))} />
-      <FatigueLegend />
-      <div className="muted small note">{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
-      {sel && <div className="muscle-inspector fatigue" role="status" aria-live="polite">
-        <div className="muscle-inspector-info">
-          <div className="muscle-inspector-name"><b>{muscleName(sel)}</b></div>
-          <div className="muscle-inspector-val">{fatigueLabel(overview.fatigue.states[sel])}</div>
-        </div>
-        <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
-      </div>}
-    </> : <>
-      <BodyMap className="tappable hm-strength" load={strength} thresholds={STRENGTH_LEVELS} body={body} selected={sel} onMuscle={toggleSel}
-        getA11yLabel={slug => t('{0}, {1}', muscleName(slug), barWidth(strength[slug] ?? 1, 1))} />
-      <StrengthLegend />
-      <div className="muted small note">{t('Strength shows retained muscle strength. Train again to reset it.')}</div>
-      {sel && <>
-        <div className="sec-row">
-          <h4 className="sec">{t('Exercises')} · {muscleName(sel)}</h4>
-          <Button size="xs" variant="ghost" icon="xmark" onClick={() => setSel(null)}>{t('Clear')}</Button>
-        </div>
-        <div className="small dim strength-hint">{strengthHint(sel)}</div>
-        {muscleExercises.length ? muscleExercises.map(row => (
-          <div key={row.id} className="strength-exercise-row">
-            <div className="grow">
-              <div className="row str-name">
-                <span className="str-n capitalize">{row.name}</span>
-                <span className="tag">{row.primary === sel ? t('primary') : t('secondary')}</span>
-              </div>
-              <div className="small dim">{[t('Est. 1RM {0} {1}', fmtNum(row.est), unit), fmtDate(row.estDate, true)].join(' · ')}</div>
-            </div>
-            <div className="str-v">
-              <span className="str-kg">{fmtNum(row.current)} <span className="u">{unit}</span></span>
-              <span className="str-p">{Math.round(row.decay * 100)}%</span>
-            </div>
-          </div>
-        )) : <div className="muted small">{t('No exercises with an estimated 1RM yet.')}</div>}
-      </>}
-      {!sel && <div className="muted small note">{t('Tap a muscle to see its exercises.')}</div>}
-      {detrained.map(slug => {
-        const retained = barWidth(strength[slug], 1)
-        return <div key={slug} className="mrow">
-          <span className="nm">{muscleName(slug)}</span>
-          <span className="bar"><i style={{ width: retained }} /></span>
-          <span className="v">{retained}</span>
-        </div>
-      })}
-    </>}
+    {view === 'balance' ? <BalanceView {...mapProps} win={win} setWin={setWin} setHard={setHard} showAll={showAll} setShowAll={setShowAll} />
+    : view === 'volume' ? <WeeklyVolume body={body} styleName={styleName} volume={overview.weeklyVolume} sel={sel} setSel={setSel} toggleSel={toggleSel} />
+    : <RecoveryView {...mapProps} view={view} unit={unit} />}
   </section>
 }
 
@@ -349,6 +389,149 @@ function EffortCard({ overview, win, setWin }) {
   </section>
 }
 
+/** @param {{ label: string, weeks: number, caption: string }} props */
+function StreakTile({ label, weeks, caption }) {
+  return <button type="button" className="tile tappable" onClick={() => calendarSheet()}>
+    <span className="l">{label}</span>
+    <div className="v">{fmtNum(weeks)}<span className="u"> {streakUnit(weeks)}</span></div>
+    <div className="s">{caption}</div>
+  </button>
+}
+
+/** @param {{ unit: Unit, targetW: number | null | undefined, weighInTrend: StatsOverview['bodyweight'] }} props */
+function WeightTile({ unit, targetW, weighInTrend }) {
+  const { delta30, latest } = weighInTrend
+  const color = delta30 === null ? undefined : goalDeltaColor(deltaTowardGoal(targetW, latest?.weight || 0, delta30), delta30)
+  return <button type="button" className="tile tappable" onClick={() => weighInSheet()}>
+    <span className="l">{t('Weight 30d')}</span>
+    <div className="v" style={{ color }}>
+      {delta30 === null ? '—' : <>{fmtSigned(delta30)}<span className="u"> {unit}</span></>}
+    </div>
+    <div className="s">{latest ? fmtVol(latest.weight, unit) : t('No weigh-ins')}</div>
+  </button>
+}
+
+/** @param {{ unit: Unit, targetW: number | null | undefined, overview: StatsOverview }} props */
+function SummaryTiles({ unit, targetW, overview }) {
+  const nav = useNavigate()
+  const { total, month, weeks12, streak } = overview.counts
+  return <div className="tiles stats-kpis">
+    <button type="button" className="tile tappable" onClick={() => nav('/history')}>
+      <span className="l">{t('Workouts')}</span>
+      <div className="v">{fmtNum(total)}</div>
+      <div className="s">{t('View history')}</div>
+    </button>
+    <button type="button" className="tile tappable" onClick={() => recapSheet(todayISO())}>
+      <span className="l">{t('This month')}</span>
+      <div className="v">{fmtNum(month)}</div>
+      <div className="s">{t('Active days')}</div>
+    </button>
+    <button type="button" className="tile tappable" onClick={() => calendarSheet()}>
+      <span className="l">{t('Weeks trained')}</span>
+      <div className="v">{weeks12}<span className="u"> / 12</span></div>
+      <div className="s">{t('Last 12 weeks')}</div>
+    </button>
+    <StreakTile label={t('Streak now')} weeks={streak.current} caption={t('Week streak')} />
+    <StreakTile label={t('Best streak')} weeks={streak.best} caption={t('Longest run')} />
+    <WeightTile unit={unit} targetW={targetW} weighInTrend={overview.bodyweight} />
+  </div>
+}
+
+/** @param {{ headline: ReturnType<typeof exerciseHeadline> }} props */
+function ExerciseHeadline({ headline }) {
+  if (!headline?.value) return null
+  return <div className="ex-headline">
+    <span className="muted small">{headline.label}</span>
+    <span className="fig ex-headline-v">{fmtNum(headline.value)}<span className="u"> {headline.unit}</span></span>
+    <span className="dim small">{headline.caption}</span>
+  </div>
+}
+
+/** @param {{ exercise: ExerciseStats, metric: ExerciseMetric, unit: Unit, scale: StatsOverview['scale'], scaleName: string }} props */
+function ExerciseChart({ exercise, metric, unit, scale, scaleName }) {
+  const e1Best = exercise.e1rmBest
+  return <>
+    <div className="chart">
+      {metric === 'effort'
+        ? <LineChart points={exercise.effort?.points || []} h={170} unit={scaleName} invert={scale === 'rir'} />
+        : <LineChart points={metric === 'e1rm' ? exercise.e1rmPoints : topSetPoints(exercise.points, scaleName)} h={170} unit={exercise.unit} />}
+    </div>
+    {metric === 'effort' && <div className="small muted note">{t('Average effort per workout')}</div>}
+    {metric === 'e1rm' && e1Best && <div className="dim small note">{t('Best estimate from {0} on {1} — an estimate, not a tested max.', fmtNum(e1Best.weight) + ' ' + unit + ' × ' + e1Best.r, fmtDate(e1Best.date, true))}</div>}
+    {metric === 'top' && exercise.effort?.hasCurve && <div className="small dim note">
+      {t('A fuller dot means less left in the tank — the same weight at a lower {0} is progress the line alone does not show.', scaleName)}
+    </div>}
+  </>
+}
+
+/** @param {{ S: Profile, exId: string, recent: ExerciseStats['recent'] }} props */
+function ExerciseHistory({ S, exId, recent }) {
+  return <div className="ex-sessions">
+    {recent.map((p, i) => (
+      <div key={i} className="exercise-session-item">
+        <span className="exercise-session-date">{fmtDate(p.date, true)}</span>
+        <div className="exercise-session-sets">
+          {p.sets.map((s, si) => (
+            <span key={si} className={si === p.record ? 'set-pill record' : 'set-pill'}>
+              {setLabel(exId, s, catalogueOfProfile(S), p.targets[si])}
+            </span>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+}
+
+/** @param {{ S: Profile, exercise: ExerciseStats, chosen: string, onChoose: Function, scale: StatsOverview['scale'], scaleName: string }} props */
+function ExerciseReading({ S, exercise, chosen, onChoose, scale, scaleName }) {
+  const { metric, options } = exerciseMetrics(exercise, chosen)
+  return <>
+    <ExerciseHeadline headline={exerciseHeadline(exercise, metric, S.unit)} />
+    {exercise.strength && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
+    {options.length > 1 && <Segmented className="seg-range" label={t('Exercise metric')} value={metric} onChange={onChoose} options={options} />}
+    <ExerciseChart exercise={exercise} metric={metric} unit={S.unit} scale={scale} scaleName={scaleName} />
+    <ExerciseHistory S={S} exId={exercise.id} recent={exercise.recent} />
+  </>
+}
+
+/** @param {{ S: Profile, overview: StatsOverview, now: number }} props */
+function ExerciseProgressCard({ S, overview, now }) {
+  const [exId, setExId] = useState(null)
+  const [exMetric, setExMetric] = useState('top')
+  const exHist = overview.exerciseIndex
+  const curEx = exHist.some(ex => ex.id === exId) ? exId : exHist[0]?.id || null
+  const exercise = useMemo(() => curEx ? selectExerciseStats(S, curEx, { now }) : null, [S, curEx, now])
+
+  return <section className="card ex-progress">
+    <div className="card-head">
+      <h2>{t('Exercise progress')}</h2>
+    </div>
+    {exercise ? <>
+      <div className="sect-b ex-picker">
+        <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId}
+          options={exHist.map(ex => ({ value: ex.id, label: <><span className="capitalize">{ex.name}</span>{ex.current ? ' · ' + fmtVol(ex.current, ex.unit) : ''}</> }))} />
+      </div>
+      <ExerciseReading S={S} exercise={exercise} chosen={exMetric} onChoose={setExMetric} scale={overview.scale} scaleName={overview.scaleName} />
+    </> : <div className="muted small">{t('Finish your first workout to see progress curves here.')}</div>}
+  </section>
+}
+
+/** @param {{ unit: Unit, weighInTrend: StatsOverview['bodyweight'], range: number, setRange: Function }} props */
+function BodyWeightCard({ unit, weighInTrend, range, setRange }) {
+  return <section className="card">
+    <div className="card-head">
+      <h2>{t('Body weight')}</h2>
+      <div className="row bw-tools">
+        <Button size="sm" icon="target" onClick={goalSheet}>{weighInTrend.goal ? fmtNum(weighInTrend.goal) : t('Goal')}</Button>
+        <Button size="sm" icon="plus" onClick={() => weighInSheet()}>{t('Log')}</Button>
+      </div>
+    </div>
+    <Segmented className="seg-range" label={t('Time window')} value={range} onChange={setRange}
+      options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
+    <div className="chart"><LineChart points={weighInTrend.points} h={170} unit={unit} goal={weighInTrend.goal} /></div>
+  </section>
+}
+
 export default function Stats() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
@@ -356,42 +539,10 @@ export default function Stats() {
   const [muscleWin, setMuscleWin] = useState(30)
   const [hard, setHard] = useState(false)
   const [effortWin, setEffortWin] = useState(90)
-  const [exId, setExId] = useState(null)
-  const [exMetric, setExMetric] = useState('top')
   const now = useNow()
   const overview = useMemo(() => selectStatsOverview(S, {
     now, bodyweightDays: range, muscleDays: muscleWin, effortDays: effortWin, hardOnly: hard,
   }), [S, now, range, muscleWin, effortWin, hard])
-  const kind = overview.scale
-  const hd = overview.scaleName
-  const weighInTrend = overview.bodyweight
-  const delta30 = weighInTrend.delta30
-  const exHist = overview.exerciseIndex
-  const curEx = exHist.some(ex => ex.id === exId) ? exId : exHist[0]?.id || null
-  const exercise = useMemo(() => curEx ? selectExerciseStats(S, curEx, { now }) : null, [S, curEx, now])
-  const curCardio = exercise?.mode === 'cardio'
-  const curTimed = exercise?.mode === 'time'
-  const exUnit = exercise?.unit || S.unit
-  const exList = exercise?.recent || []
-  const e1Pts = exercise?.e1rmPoints || []
-  const e1Best = exercise?.e1rmBest
-  const showE1 = e1Pts.length > 0
-  const showEff = !!exercise?.effort?.hasCurve
-  const effPts = exercise?.effort?.points || []
-  const onE1 = showE1 && exMetric === 'e1rm'
-  const onEff = showEff && exMetric === 'effort'
-  const topPts = (exercise?.points || []).map(point => ({
-    ...point, note: point.effort == null ? undefined : t('{0} {1}', hd, fmtNum(point.effort)),
-  }))
-  const exOpts = [{ value: 'top', label: t('Top set') }]
-  if (showE1) exOpts.push({ value: 'e1rm', label: t('Est. 1RM') })
-  if (showEff) exOpts.push({ value: 'effort', label: t('Effort') })
-
-  const headline = onEff ? null : onE1
-    ? { label: t('Best estimate'), value: e1Best?.est, unit: S.unit, caption: t('Estimated 1RM per workout') }
-    : curCardio ? { label: t('Top speed'), value: exercise?.peak, unit: exUnit, caption: t('per workout') }
-      : curTimed ? { label: t('Longest hold'), value: exercise?.peak, unit: exUnit, caption: t('per workout') }
-        : { label: t('Best'), value: exercise?.best, unit: exUnit, caption: t('Best set weight per workout') }
 
   return <div className="page">
     <div className="hdr">
@@ -404,84 +555,10 @@ export default function Stats() {
       </button>
     </div>
 
-    <div className="tiles stats-kpis">
-      <button type="button" className="tile tappable" onClick={() => nav('/history')}>
-        <span className="l">{t('Workouts')}</span>
-        <div className="v">{fmtNum(overview.counts.total)}</div>
-        <div className="s">{t('View history')}</div>
-      </button>
-      <button type="button" className="tile tappable" onClick={() => recapSheet(todayISO())}>
-        <span className="l">{t('This month')}</span>
-        <div className="v">{fmtNum(overview.counts.month)}</div>
-        <div className="s">{t('Active days')}</div>
-      </button>
-      <button type="button" className="tile tappable" onClick={() => calendarSheet()}>
-        <span className="l">{t('Weeks trained')}</span>
-        <div className="v">{overview.counts.weeks12}<span className="u"> / 12</span></div>
-        <div className="s">{t('Last 12 weeks')}</div>
-      </button>
-      <button type="button" className="tile tappable" onClick={() => calendarSheet()}>
-        <span className="l">{t('Streak now')}</span>
-        <div className="v">{fmtNum(overview.counts.streak.current)}<span className="u"> {overview.counts.streak.current === 1 ? t('week') : t('weeks')}</span></div>
-        <div className="s">{t('Week streak')}</div>
-      </button>
-      <button type="button" className="tile tappable" onClick={() => calendarSheet()}>
-        <span className="l">{t('Best streak')}</span>
-        <div className="v">{fmtNum(overview.counts.streak.best)}<span className="u"> {overview.counts.streak.best === 1 ? t('week') : t('weeks')}</span></div>
-        <div className="s">{t('Longest run')}</div>
-      </button>
-      <button type="button" className="tile tappable" onClick={() => weighInSheet()}>
-        <span className="l">{t('Weight 30d')}</span>
-        <div className="v" style={{ color: delta30 === null ? undefined : goalDeltaColor(deltaTowardGoal(S.targetW, (weighInTrend.latest || {}).weight || 0, delta30), delta30) }}>
-          {delta30 === null ? '—' : <>{fmtSigned(delta30)}<span className="u"> {S.unit}</span></>}
-        </div>
-        <div className="s">{weighInTrend.latest ? fmtVol(weighInTrend.latest.weight, S.unit) : t('No weigh-ins')}</div>
-      </button>
-    </div>
+    <SummaryTiles unit={S.unit} targetW={S.targetW} overview={overview} />
 
     <div className="stats-grid">
-      <section className="card ex-progress">
-        <div className="card-head">
-          <h2>{t('Exercise progress')}</h2>
-        </div>
-        {exHist.length ? <>
-          <div className="sect-b ex-picker">
-            <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId}
-              options={exHist.map(ex => ({ value: ex.id, label: <><span className="capitalize">{ex.name}</span>{ex.current ? ' · ' + fmtVol(ex.current, ex.unit) : ''}</> }))} />
-          </div>
-          {headline?.value ? <div className="ex-headline">
-            <span className="muted small">{headline.label}</span>
-            <span className="fig ex-headline-v">{fmtNum(headline.value)}<span className="u"> {headline.unit}</span></span>
-            <span className="dim small">{headline.caption}</span>
-          </div> : null}
-          {exercise.strength && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
-          {exOpts.length > 1 && <Segmented className="seg-range" label={t('Exercise metric')} value={onEff ? 'effort' : onE1 ? 'e1rm' : 'top'} onChange={setExMetric} options={exOpts} />}
-          <div className="chart">
-            {onEff
-              ? <LineChart points={effPts} h={170} unit={hd} invert={kind === 'rir'} />
-              : <LineChart points={onE1 ? e1Pts : topPts} h={170} unit={exUnit} />}
-          </div>
-          {onEff && <div className="small muted note">{t('Average effort per workout')}</div>}
-          {onE1 && <div className="dim small note">{t('Best estimate from {0} on {1} — an estimate, not a tested max.', fmtNum(e1Best.weight) + ' ' + S.unit + ' × ' + e1Best.r, fmtDate(e1Best.date, true))}</div>}
-          {!onEff && !onE1 && showEff && <div className="small dim note">
-            {t('A fuller dot means less left in the tank — the same weight at a lower {0} is progress the line alone does not show.', hd)}
-          </div>}
-          <div className="ex-sessions">
-            {exList.map((p, i) => (
-              <div key={i} className="exercise-session-item">
-                <span className="exercise-session-date">{fmtDate(p.date, true)}</span>
-                <div className="exercise-session-sets">
-                  {p.sets.map((s, si) => (
-                    <span key={si} className={si === p.record ? 'set-pill record' : 'set-pill'}>
-                      {setLabel(curEx, s, catalogueOfProfile(S), p.targets[si])}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </> : <div className="muted small">{t('Finish your first workout to see progress curves here.')}</div>}
-      </section>
+      <ExerciseProgressCard S={S} overview={overview} now={now} />
 
       {overview.counts.total > 0 && <MuscleBalance body={S.body} unit={S.unit} styleName={trainingStyleName(trainingStyleOf(S))} overview={overview} win={muscleWin} setWin={setMuscleWin} setHard={setHard} />}
 
@@ -495,18 +572,7 @@ export default function Stats() {
       <StrengthLevelsCard unit={S.unit} overview={overview} />
       {overview.hasEffort && <EffortCard overview={overview} win={effortWin} setWin={setEffortWin} />}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>{t('Body weight')}</h2>
-          <div className="row bw-tools">
-            <Button size="sm" icon="target" onClick={goalSheet}>{weighInTrend.goal ? fmtNum(weighInTrend.goal) : t('Goal')}</Button>
-            <Button size="sm" icon="plus" onClick={() => weighInSheet()}>{t('Log')}</Button>
-          </div>
-        </div>
-        <Segmented className="seg-range" label={t('Time window')} value={range} onChange={setRange}
-          options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
-        <div className="chart"><LineChart points={weighInTrend.points} h={170} unit={S.unit} goal={weighInTrend.goal} /></div>
-      </section>
+      <BodyWeightCard unit={S.unit} weighInTrend={overview.bodyweight} range={range} setRange={setRange} />
     </div>
 
     {overview.counts.total > 0 && <section>

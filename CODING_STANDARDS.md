@@ -228,7 +228,7 @@ already over 15 sits in `frontend/lint-baseline.json`, may not grow, and leaves
 the file when it is split. A disable comment is never the way out.
 
 **Why:** a function that size has branches no test reaches. Today
-that is <!-- ratchet: lint-baseline.json#eslint/complexity -->25 functions in 19 files<!-- /ratchet -->, each listed there with its complexity.
+that is <!-- ratchet: lint-baseline.json#eslint/complexity -->23 functions in 18 files<!-- /ratchet -->, each listed there with its complexity.
 **Runs:** oxlint `eslint/complexity` at error (`max: 15`, `variant: 'modified'`),
 tests excluded. `check-lint-baseline.mjs` fails a listed function that grows, an
 over-limit function that is not listed, and a listed one that is now smaller,
