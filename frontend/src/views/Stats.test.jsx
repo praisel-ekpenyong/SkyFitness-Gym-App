@@ -849,3 +849,71 @@ describe('Stats tiles on first and best streak', () => {
     expect(within(button(/^Weight 30d/)).getByText('—').style.color).toBe('')
   })
 })
+
+describe('Stats choices that outlast a view or window switch', () => {
+  it('keeps every worked muscle shown after the window and the view change', async () => {
+    await mount({ workouts: allMuscles() })
+
+    await click(muscleCard().getByRole('button', { name: /^Show all/ }))
+    await click(muscleCard().getByRole('radio', { name: '90d' }))
+    expect(muscleCard().getByRole('button', { name: 'Show top 5' })).toBeTruthy()
+    await click(muscleCard().getByRole('radio', { name: 'Volume' }))
+    await click(muscleCard().getByRole('radio', { name: 'Balance' }))
+    expect(muscleCard().getByRole('button', { name: 'Show top 5' })).toBeTruthy()
+  })
+
+  it('shows Top set for an exercise without an estimate and returns to Est. 1RM on one with it', async () => {
+    await mount({ customEx: [RUN], workouts: [
+      workout('b', 3, [entry(BENCH, [set()])]),
+      workout('r', 5, [entry('run', [{ done: true, min: 20, speed: 9 }])]),
+    ] })
+    const pick = async name => {
+      await click(exerciseCard().getByRole('button', { name: /^Exercise/ }))
+      await click(within(openDialog('Exercise progress')).getByRole('button', { name }))
+    }
+
+    await click(exerciseCard().getByRole('radio', { name: 'Est. 1RM' }))
+    await pick(/^Run/)
+    expect(exerciseCard().getByText('Top speed')).toBeTruthy()
+    expect(exerciseCard().queryByText(/an estimate, not a tested max/)).toBeNull()
+    await pick(/^barbell bench press/i)
+    expect(exerciseCard().getByText('Estimated 1RM per workout')).toBeTruthy()
+  })
+
+  it('falls back to the first exercise when the chosen one is no longer logged', async () => {
+    const bench = workout('b', 3, [entry(BENCH, [set()])])
+    await mount({ customEx: [RUN], workouts: [bench, workout('r', 5, [entry('run', [{ done: true, min: 20, speed: 9 }])])] })
+
+    await click(exerciseCard().getByRole('button', { name: /^Exercise/ }))
+    await click(within(openDialog('Exercise progress')).getByRole('button', { name: /^Run/ }))
+    await act(async () => { useStore.getState().replaceState(profile({ customEx: [RUN], workouts: [bench] })) })
+
+    expect(exerciseCard().getByText('Best set weight per workout')).toBeTruthy()
+  })
+})
+
+describe('Stats readings no other test reaches', () => {
+  it('lists an exercise with nothing to chart by its name alone', async () => {
+    await mount({ workouts: [workout('z', 3, [entry(BENCH, [set({ weight: 0 })])])] })
+
+    await click(exerciseCard().getByRole('button', { name: /^Exercise/ }))
+
+    expect(within(openDialog('Exercise progress')).getByRole('button', { name: /^barbell bench press$/i })).toBeTruthy()
+  })
+
+  it('adds the effort of a Top set reading to its chart tooltip', async () => {
+    await mount({ effort: 'rir', workouts: benchHistory() })
+
+    fireEvent.mouseMove(exerciseCard().getByRole('img', { name: /^Chart of/ }), { clientX: 1000 })
+
+    expect(exerciseCard().getByText(/80 kg · RIR 2$/)).toBeTruthy()
+  })
+
+  it('says a muscle is past what the training style aims for', async () => {
+    await mount({ workouts: [workout('w', 0, [entry(BENCH, Array.from({ length: 25 }, () => set()))])] })
+
+    await click(muscleCard().getByRole('radio', { name: 'Volume' }))
+
+    expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, 25 sets, More than your style aims for')
+  })
+})
