@@ -13,8 +13,8 @@ import { Button, Switch, Segmented, SelectRow, Row, TextArea, Stepper } from '..
 import { primaryMuscleName } from '../lib/muscles.ts'
 import { policyFor, policyHasRepRange, defaultIncrement, defaultBottomReps, POLICIES_FOR, MAX_BW_SETS } from '../lib/progression.ts'
 import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.ts'
-import { confirmSheet } from './confirm.jsx'
-import { customExSheet } from './custom-exercise.jsx'
+import { confirmSheet } from './confirm.tsx'
+import { customExSheet } from './custom-exercise.tsx'
 
 /** @typedef {import('../lib/types.ts').CustomExercise} CustomExercise */
 /** @typedef {import('../lib/types.ts').Target} Target */

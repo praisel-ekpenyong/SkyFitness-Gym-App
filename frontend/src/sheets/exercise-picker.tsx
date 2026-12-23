@@ -8,10 +8,13 @@ import Icon from '../components/Icon.tsx'
 import { Button, SearchField } from '../components/ui.tsx'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
 import { queryCatalogue } from '../lib/catalogue-query.ts'
-import { customExSheet } from './custom-exercise.jsx'
+import { customExSheet } from './custom-exercise.tsx'
 import { reportRefusal } from '../components/refusal.ts'
+import type { CustomExercise } from '../lib/types.ts'
 
-export function ExercisePicker({ onPick }) {
+interface ExercisePickerProps { onPick: (ex: CustomExercise) => void }
+
+export function ExercisePicker({ onPick }: ExercisePickerProps) {
   const st = useStore(s => s.S)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('')
@@ -91,8 +94,4 @@ export function ExercisePicker({ onPick }) {
     {f.length > shown && <><div className="gap8" /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
   </>
 }
-/**
- * @param {(ex: import('../lib/types.ts').CustomExercise) => void} onPick
- * @returns {{ id: string, close: () => void }}
- */
-export const exercisePicker = onPick => useUI.getState().openSheet(() => <ExercisePicker onPick={onPick} />)
+export const exercisePicker = (onPick: ExercisePickerProps['onPick']) => useUI.getState().openSheet(() => <ExercisePicker onPick={onPick} />)

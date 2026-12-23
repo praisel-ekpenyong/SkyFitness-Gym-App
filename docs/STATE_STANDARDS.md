@@ -70,7 +70,7 @@ it is real. A confirmed finding becomes a rule in this file with a named check.
 Exception: none.
 
 **Why:** in the probe on `ea9b171` the score was 54, and three of its "errors"
-(`App.jsx:55`, `components/Modals.tsx:177`, `sheets/volume.jsx:39`) were false
+(`App.jsx:55`, `components/Modals.tsx:177`, `sheets/volume.tsx:39`) were false
 positives; only the ref in `components/ui.tsx` was real.
 **Runs:** the `React Doctor` step in `.github/workflows/test.yml` calls
 `frontend/scripts/check-react-doctor-floor.mjs` against
@@ -105,7 +105,7 @@ active, which looped the render (#136, fixed).
 run from `npm test` (`check-frontend-state.test.mjs`, with a failing fixture),
 with shrink-only counts in `frontend/frontend-state-allowlist.json`:
 
-- `frontend/src/sheets/custom-exercise.jsx`: <!-- ratchet: frontend-state-allowlist.json#src/sheets/custom-exercise.jsx -->5<!-- /ratchet -->
+- `frontend/src/sheets/custom-exercise.tsx`: <!-- ratchet: frontend-state-allowlist.json#src/sheets/custom-exercise.tsx -->5<!-- /ratchet -->
 - `frontend/src/views/Stats.jsx`: <!-- ratchet: frontend-state-allowlist.json#src/views/Stats.jsx -->10<!-- /ratchet -->
 
 A file at 4 passes. A new file over 4 fails, and so does an allowlist count above
@@ -123,7 +123,7 @@ If a value can be computed from `S` or props, compute it inline during render
 (`useMemo` for expensive aggregations). When a component must reset its state on
 an entity change, pass a `key` prop (`key={exercise.id}`) instead of writing
 synchronization effects. Exception: an editable draft seeded once from the store
-and committed on blur (`sheets/profile.jsx`).
+and committed on blur (`sheets/profile.tsx`).
 
 **Runs:** `react-hooks/no-deriving-state-in-effects` and
 `react-hooks/set-state-in-render`. The `key` advice is a judgement call, no tooth.
