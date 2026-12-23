@@ -67,7 +67,7 @@ export default async ({ page, context, base, go, step, check, state, expect, out
   })
   await step('import-app-confirm', async () => {
     await page.getByRole('dialog', { name: 'Import from Strong' }).getByRole('button', { name: 'Import' }).click()
-    await expect(page.getByText('1 workouts imported')).toBeVisible()
+    await expect(page.getByText('1 workout imported')).toBeVisible()
   })
   await check('import-app-ends-on-settings', () => expect(page).toHaveURL(/#\/settings$/, { timeout: 3000 }))
   const afterAppImport = await state('after-app-import')
@@ -84,7 +84,7 @@ export default async ({ page, context, base, go, step, check, state, expect, out
   await direct.screenshot({ path: join(out, 'import-app-direct-preview.png') })
   writeFileSync(join(out, 'import-app-direct-preview.aria.yml'), await direct.locator('body').ariaSnapshot())
   await direct.getByRole('dialog', { name: 'Import from Strong' }).getByRole('button', { name: 'Import' }).click()
-  await expect(direct.getByText('1 workouts imported')).toBeVisible()
+  await expect(direct.getByText('1 workout imported')).toBeVisible()
   await check('import-app-direct-ends-on-settings', () => expect(direct).toHaveURL(/#\/settings$/, { timeout: 3000 }))
   await direct.screenshot({ path: join(out, 'import-app-direct-confirm.png') })
   writeFileSync(join(out, 'import-app-direct-confirm.aria.yml'), await direct.locator('body').ariaSnapshot())
