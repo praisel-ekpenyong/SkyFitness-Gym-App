@@ -1,6 +1,6 @@
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import Icon from '../components/Icon.jsx'
+import Icon from '../components/Icon.tsx'
 
 /**
  * @param {object} props

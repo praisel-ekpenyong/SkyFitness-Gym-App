@@ -3,7 +3,7 @@ import { act, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Button, Check, dotted, NumberField, Row, SearchField, Section, Segmented, SelectRow, Slider, Stepper, Switch, TextArea, TextField } from './ui.jsx'
+import { Button, Check, dotted, NumberField, Row, SearchField, Section, Segmented, SelectRow, Slider, Stepper, Switch, TextArea, TextField } from './ui.tsx'
 import { useUI } from '../store/useUI.ts'
 
 let container

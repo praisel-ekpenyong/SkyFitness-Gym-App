@@ -1,6 +1,6 @@
 import { glyphOf, GLYPH_GROUPS, GLYPH_LABELS } from '../lib/glyphs.ts'
 import { useUI } from '../store/useUI.ts'
-import Icon, { ICON_NAMES } from '../components/Icon.jsx'
+import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { t } from '../lib/i18n.ts'
 
 export const glyphPicker = (current, onPick) => {

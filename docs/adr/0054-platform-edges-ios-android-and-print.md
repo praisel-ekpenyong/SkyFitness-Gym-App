@@ -9,7 +9,7 @@ The same code runs in a browser, in an iOS WebView and in an Android Capacitor s
 ## Decision
 
 - **Input zoom** (`styles/base.css`, `styles/tokens.css`): form fields are 16px, the line below which iOS Safari zooms the page on focus.
-- **Decimal input** (`components/ui.jsx`): iOS decimal keypads in many locales offer only a comma, and `type="number"` reports `""` for it, so the value would snap to 0. A decimal field must take the comma as well as the point.
+- **Decimal input** (`components/ui.tsx`): iOS decimal keypads in many locales offer only a comma, and `type="number"` reports `""` for it, so the value would snap to 0. A decimal field must take the comma as well as the point.
 - **Saving a file** (`platform/json-file.ts`): the OS share sheet on mobile builds, a browser download on the web. WKWebView cannot do blob-URL downloads, so the mobile build hands the file to the share sheet.
 - **Weekday numbers** (`platform/mobile.ts`): Capacitor weekdays are 1 (Sunday) to 7 (Saturday). The Week schedule uses `getDay()`, which is 0 to 6. The mapping is explicit at the boundary.
 - **Weekly reminders** (`platform/mobile.ts`): scheduled on native builds only. Web builds never call it, because the Capacitor web plugin cannot schedule a repeating notification and would show every one at once. Permission is asked only when the lifter switches the reminder on.

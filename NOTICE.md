@@ -36,7 +36,7 @@ SOFTWARE.
 
 ## Icons
 
-The interface icons (`frontend/src/components/Icon.jsx`) are the outline glyphs of
+The interface icons (`frontend/src/components/Icon.tsx`) are the outline glyphs of
 [**Tabler Icons**](https://github.com/tabler/tabler-icons) by Paweł Kuna, v3.52.0, used under the
 **MIT License**. Three glyphs Tabler does not draw (`dumbbell`, `biceps-flexed` and `hand-fist`)
 are from [**Lucide**](https://github.com/lucide-icons/lucide), v1.73.0, used under the

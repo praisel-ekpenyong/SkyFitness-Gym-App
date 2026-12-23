@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.jsx'
-import { Button } from './ui.jsx'
+import { Button } from './ui.tsx'
 
 export default function StarterCard({ onBuild }) {
   return <section className="home-hero welcome">

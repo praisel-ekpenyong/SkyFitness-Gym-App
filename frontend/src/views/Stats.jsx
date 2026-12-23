@@ -16,13 +16,13 @@ import { volumeRangesSheet } from '../sheets/volume.jsx'
 import LineChart from '../components/LineChart.jsx'
 import { ExerciseStrengthLine, strengthWordsOf } from '../components/StrengthLine.jsx'
 import Heatmap from '../components/Heatmap.jsx'
-import Icon from '../components/Icon.jsx'
+import Icon from '../components/Icon.tsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
 import { muscleName } from '../lib/muscles.ts'
 import { FATIGUE_LEVELS, STRENGTH_FLOOR, STRENGTH_LEVELS } from '../lib/recovery.ts'
 import { trainingStyleOf, trainingStyleName } from '../lib/volume-ranges.ts'
 import { LEVELS, STRENGTH_REASON, levelStepOf } from '../lib/strength-level.ts'
-import { Button, Segmented, SelectRow } from '../components/ui.jsx'
+import { Button, Segmented, SelectRow } from '../components/ui.tsx'
 
 /** @typedef {ReturnType<typeof selectStatsOverview>} StatsOverview */
 /** @typedef {import('../lib/types.ts').Unit} Unit */

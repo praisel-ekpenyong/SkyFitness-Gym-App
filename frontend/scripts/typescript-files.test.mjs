@@ -91,6 +91,15 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
     expect(errors.toSorted()).toEqual(['src/enum.ts TS1294', 'src/unmarked.ts TS1484'])
   })
 
+  it('tsc: an icon name, button variant or button size that does not exist, even one worked out in code', () => {
+    const fixture = join(import.meta.dirname, 'fixtures', 'strict-names')
+    const r = spawnSync(process.execPath, [bin('typescript-7', 'tsc'), '-p', '.', '--pretty', 'false'], { cwd: fixture, encoding: 'utf8' })
+    const flagged = [...r.stdout.matchAll(/^((?:right|wrong)\.tsx)\((\d+),/gm)].map(([, file, line]) => `${file}:${line}`)
+    const wrong = readFileSync(join(fixture, 'wrong.tsx'), 'utf8').split('\n').flatMap((line, i) => line.startsWith('export') ? [`wrong.tsx:${i + 1}`] : [])
+    expect(wrong.length).toBeGreaterThan(0)
+    expect(flagged).toEqual(wrong)
+  })
+
   it.each(['lib', 'platform', 'components', 'sheets', 'views'])('Stryker: the %s layer mutates TypeScript and leaves its tests out', async layer => {
     const { default: { mutate } } = await import(`../stryker/${layer}.config.mjs`)
     const mutated = path => mutate.some(p => !p.startsWith('!') && matchesGlob(path, p)) && !mutate.some(p => p.startsWith('!') && matchesGlob(path, p.slice(1)))
