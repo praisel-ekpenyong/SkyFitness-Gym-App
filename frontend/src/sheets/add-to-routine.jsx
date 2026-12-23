@@ -1,5 +1,5 @@
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { exCount } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.ts'

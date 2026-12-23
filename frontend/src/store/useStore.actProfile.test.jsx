@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { useStore, appStorage } = await import('./useStore.js')
+const { useStore, appStorage } = await import('./useStore.ts')
 const { DEF } = await import('../lib/profile/index.ts')
 
 const actProfile = command => useStore.getState().actProfile(command)

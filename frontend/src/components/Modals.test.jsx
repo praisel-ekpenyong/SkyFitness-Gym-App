@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from './Modals.jsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 
 let dom

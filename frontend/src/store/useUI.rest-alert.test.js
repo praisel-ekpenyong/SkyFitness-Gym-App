@@ -49,7 +49,7 @@ const rest = async sec => { useUI.getState().startRest(sec, () => false); await 
 const load = async mobile => {
   vi.stubEnv('VITE_MOBILE', mobile)
   vi.resetModules()
-  ;({ useUI } = await import('./useUI.js'))
+  ;({ useUI } = await import('./useUI.ts'))
 }
 
 beforeEach(async () => {

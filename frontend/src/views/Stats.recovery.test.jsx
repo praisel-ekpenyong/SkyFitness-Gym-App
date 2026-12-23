@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats.jsx'
 import Modals from '../components/Modals.jsx'
 import { isoOf } from '../lib/dates.ts'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { DEF, normalizeState } from '../lib/profile/index.ts'
 
 const DAY = 86400000

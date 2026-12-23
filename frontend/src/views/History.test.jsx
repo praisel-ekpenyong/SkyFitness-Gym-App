@@ -5,9 +5,9 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import History from './History.jsx'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { DEF } from '../lib/profile/index.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { freshProfile } from '../lib/profile/index.ts'
 

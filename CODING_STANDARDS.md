@@ -130,7 +130,7 @@ variable has its default in `validateEnv`: a missing `VITE_IMG_BASE` is
 `media/images/`. A variable with no safe default throws from `validateEnv` at
 load, and the message names the variable. Profile preferences (`restSec`,
 `sound`, `unit`) are fields on `S`, read when used. Exception: the two Vite
-build flags that are not configuration, `import.meta.env.MODE` in `useStore.js`
+build flags that are not configuration, `import.meta.env.MODE` in `useStore.ts`
 (Immer's test freeze) and `import.meta.env.DEV` in `components/Modals.jsx`.
 A third, `DEV` in `lib/env.ts`, is read outside `validateEnv` so that the build
 can drop the code behind it. `lib/` uses that export
@@ -141,7 +141,7 @@ can drop the code behind it. `lib/` uses that export
 `MemberExpression[object.type='MetaProperty'][property.name='env']` and on
 `process.env` fail outside `lib/env.ts`, `vite.config.js`, scripts and tests.
 The two build flags read outside `lib/env.ts` are the allowlist, each with its reason in the
-config: `useStore.js` may read only `import.meta.env.MODE` and `Modals.jsx` only
+config: `useStore.ts` may read only `import.meta.env.MODE` and `Modals.jsx` only
 `import.meta.env.DEV`; any other `import.meta.env` read there fails.
 `frontend/scripts/env-lint.test.mjs` pins the allowlist. No ratchet.
 
@@ -189,7 +189,7 @@ copy (`structuredClone`, or `cloneProfile` when it may hold draft nodes, which
 `structuredClone` cannot copy) of anything the command built and also stored. Exception: none
 for the rule; its check covers only the commands named below.
 
-**Why:** auto-freeze is on in tests and off in the app (`store/useStore.js`), so a
+**Why:** auto-freeze is on in tests and off in the app (`store/useStore.ts`), so a
 mutated node throws in tests only if it is frozen, and `addExercise`, `create` and
 `finish` used to return their stored node.
 **Runs:** `frontend/src/lib/active-workout.test.js` (addExercise, finish) and

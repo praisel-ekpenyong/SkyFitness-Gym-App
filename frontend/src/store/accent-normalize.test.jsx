@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, createStore, appStorage } from './useStore.js'
+import { useStore, createStore, appStorage } from './useStore.ts'
 import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.ts'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
@@ -52,7 +52,7 @@ describe('a retired accent reads as lime', () => {
   })
 
   it('restoring a backup that chose orange lands on lime', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     restoreFromBackup({ ...cloneDef(), accent: 'orange' })
     expect(useStore.getState().S.accent).toBe('lime')
   })
@@ -68,7 +68,7 @@ describe('a retired accent reads as lime', () => {
   it('opening the app on a localStorage Profile that chose red lands on lime', async () => {
     localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...cloneDef(), accent: 'red', _ts: 1 }))
     vi.resetModules()
-    const fresh = await import('./useStore.js')
+    const fresh = await import('./useStore.ts')
     expect(fresh.useStore.getState().S.accent).toBe('lime')
   })
 })

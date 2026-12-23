@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { exCount } from '../lib/format.ts'
 import { DAYN } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { fmtNum, fmtSigned, fmtVol } from '../lib/format.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
 import { latestWeighIn, weighIns } from '../lib/bodyweight.ts'

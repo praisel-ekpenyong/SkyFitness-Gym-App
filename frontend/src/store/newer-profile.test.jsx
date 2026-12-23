@@ -2,9 +2,9 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, createStore, appStorage } from './useStore.js'
+import { useStore, createStore, appStorage } from './useStore.ts'
 import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 import { DEF, SCHEMA_VERSION } from '../lib/profile/index.ts'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
@@ -109,7 +109,7 @@ describe('another tab', () => {
 
 describe('Restore', () => {
   it('refuses a newer backup with a clear message and changes nothing', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     useStore.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Mine' })
     const before = useStore.getState().S
     const onDisk = localStorage.getItem(LOCAL_KEY)
@@ -123,7 +123,7 @@ describe('Restore', () => {
   })
 
   it('upgrades a version-0 backup from 0 and stamps it', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     restoreFromBackup({
       routines: [],
       workouts: [{ id: 'w', date: '2026-01-01', start: 1, entries: [{ id: 'e', sets: [{ warmup: true, weight: 20 }] }] }],
@@ -164,7 +164,7 @@ describe('store creation', () => {
     const onDisk = JSON.stringify(newerProfile(5))
     localStorage.setItem(LOCAL_KEY, onDisk)
     vi.resetModules()
-    const fresh = (await import('./useStore.js')).useStore
+    const fresh = (await import('./useStore.ts')).useStore
 
     expect(fresh.getState().newerProfile).toBe(true)
     expect(fresh.getState().S.workouts).toEqual([])

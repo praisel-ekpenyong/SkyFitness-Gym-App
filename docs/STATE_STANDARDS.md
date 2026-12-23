@@ -4,7 +4,7 @@ Part of the coding standards: the opening of [`CODING_STANDARDS.md`](../CODING_S
 
 
 Sky uses two dedicated stores:
-1. **Persistent state (`frontend/src/store/useStore.js`)**: Single source of
+1. **Persistent state (`frontend/src/store/useStore.ts`)**: Single source of
    truth for persistent profile `S`. Every change is a command: `act(command)`
    for the Active workout, `actRoutine(command)` for Routines and
    `actProfile(command)` for everything else. The store runs it on an Immer draft
@@ -21,7 +21,7 @@ Sky uses two dedicated stores:
    Tests set up a Profile with `seedProfile` from `frontend/src/test/`.
    **Runs:** ESLint `no-restricted-syntax` fails app code that imports from
    `src/test/`; same fixture file.
-2. **Ephemeral UI state (`frontend/src/store/useUI.js`)**: Ephemeral sheets stack,
+2. **Ephemeral UI state (`frontend/src/store/useUI.ts`)**: Ephemeral sheets stack,
    toast queue, and countdown timers. `useUI` never imports `useStore`.
 
 **Judgement call, no tooth:** the split of what lives in which store. The

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { fireEvent, screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals, { createModalsHost } from './Modals.jsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -12,6 +12,12 @@ const h = React.createElement
 let container
 let root
 
+/** @typedef {import('../store/useUI.ts').OpenSheet} OpenSheet */
+/**
+ * @param {string} id
+ * @param {Partial<OpenSheet>} [options]
+ * @returns {OpenSheet}
+ */
 const sheet = (id, { locked = false, kind = 'sheet', label = id, render = () => h('div') } = {}) =>
   ({ id, locked, kind, label, render })
 const setSheets = sheets => act(async () => { useUI.setState({ sheets }) })
@@ -198,13 +204,16 @@ describe('Modals held Enter', () => {
 })
 
 describe('Modals dismiss', () => {
-  it.each(['sheet', 'center'])('closes a %s when the backdrop is tapped', async kind => {
+  /** @type {OpenSheet['kind'][]} */
+  const withBackdrop = ['sheet', 'center']
+
+  it.each(withBackdrop)('closes a %s when the backdrop is tapped', async kind => {
     await setSheets([sheet('a', { kind })])
     fireEvent.click(screen.getByRole('presentation', { hidden: true }))
     expect(ids()).toEqual([])
   })
 
-  it.each(['sheet', 'center'])('keeps a locked %s open when the backdrop is tapped', async kind => {
+  it.each(withBackdrop)('keeps a locked %s open when the backdrop is tapped', async kind => {
     await setSheets([sheet('a', { kind, locked: true })])
     fireEvent.click(screen.getByRole('presentation', { hidden: true }))
     expect(ids()).toEqual(['a'])

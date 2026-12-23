@@ -3,7 +3,7 @@ import { act } from 'react'
 import { within } from '@testing-library/react'
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { cleanupViewTest, entry, renderWorkout, resetViewTestState } from '../test/view-harness.jsx'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 
 const BENCH = '0025'
 const CURL = '0294'

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
-const load = async () => (await import('./useUI.js')).useUI
+const load = async () => (await import('./useUI.ts')).useUI
 const sound = async () => await import('../platform/sound.ts')
 
 function setHidden(hidden) {
@@ -32,7 +32,7 @@ afterEach(async () => {
 
 describe('useUI rest timer', () => {
   it('ticks down to zero without throwing and announces the end of rest', async () => {
-    const { useUI } = await import('./useUI.js')
+    const { useUI } = await import('./useUI.ts')
     const ui = useUI.getState()
     ui.startRest(1, () => true)
     expect(() => vi.advanceTimersByTime(1100)).not.toThrow()
@@ -40,7 +40,7 @@ describe('useUI rest timer', () => {
   })
 
   it('warns at three seconds left with the live sound setting, then completes', async () => {
-    const { useUI } = await import('./useUI.js')
+    const { useUI } = await import('./useUI.ts')
     const { playTimerComplete, playTimerWarning } = await sound()
 
     useUI.getState().startRest(5, () => false)
@@ -59,7 +59,7 @@ describe('useUI rest timer', () => {
   })
 
   it('ignores a visibility tick within the same second', async () => {
-    const { useUI } = await import('./useUI.js')
+    const { useUI } = await import('./useUI.ts')
     useUI.getState().startRest(10, () => true)
     const before = useUI.getState().timer
 
@@ -77,7 +77,7 @@ describe('useUI rest timer', () => {
   })
 
   it('finishes work timer early with vibration and elapsed time', async () => {
-    const { useUI } = await import('./useUI.js')
+    const { useUI } = await import('./useUI.ts')
     const ui = useUI.getState()
     const onDone = vi.fn()
 
@@ -96,7 +96,7 @@ describe('useUI rest timer', () => {
   })
 
   it('refuses a timer without a live sound setting, so mute cannot be ignored', async () => {
-    const { useUI } = await import('./useUI.js')
+    const { useUI } = await import('./useUI.ts')
     expect(() => useUI.getState().startRest(60, undefined)).toThrow(/soundOn/)
     expect(() => useUI.getState().startWork(30, 'Plank', () => {}, undefined)).toThrow(/soundOn/)
     expect(useUI.getState().timer).toBeNull()
@@ -135,7 +135,7 @@ describe('useUI sheets and toast', () => {
 
   it('starts with no sheets, no toast and no timers', async () => {
     vi.resetModules()
-    const fresh = (await import('./useUI.js')).useUI
+    const fresh = (await import('./useUI.ts')).useUI
     expect(fresh.getState().sheets).toEqual([])
     expect(fresh.getState().toastMsg).toBe('')
     expect(fresh.getState().timer).toBeNull()

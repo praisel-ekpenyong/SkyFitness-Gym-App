@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.ts'
 import { rangeReading, weekReading } from '../lib/schedule.ts'
 import { DAY_CLASS } from '../components/day-status.js'

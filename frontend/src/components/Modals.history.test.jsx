@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Modals from './Modals.jsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -13,6 +13,7 @@ let container
 let root
 let backHandle
 
+/** @returns {import('../store/useUI.ts').OpenSheet} */
 const sheet = (id, { locked = false } = {}) => ({ id, locked, label: id, kind: 'sheet', render: () => <div /> })
 const setSheets = sheets => act(async () => { useUI.setState({ sheets }) })
 const ids = () => useUI.getState().sheets.map(s => s.id)

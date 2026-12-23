@@ -2,12 +2,12 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, createStore, appStorage } from './useStore.js'
+import { useStore, createStore, appStorage } from './useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, freshProfile, normalizeState, prepareBackup, toStoredProfile } from '../lib/profile/index.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 import { todayISO } from '../lib/dates.ts'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe('Restore skips bad Entries', () => {
   it('one malformed Entry never sinks a Restore; good Workouts and Routines land with a skipped count', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const backup = {
       ...cloneDef(),
       workouts: [
@@ -86,12 +86,12 @@ describe('Restore skips bad Entries', () => {
   })
 
   it('a clean backup reports no skipped rows', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     expect(restoreFromBackup(cloneDef())).toBe(0)
   })
 
   it('a backup with exactly one dropped row names that one row', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const backup = {
       ...cloneDef(),
       workouts: [goodWorkout('w-good'), { id: 'w-bad', date: todayISO() }],
@@ -101,7 +101,7 @@ describe('Restore skips bad Entries', () => {
   })
 
   it('a wholly malformed Workout element is skipped while good Workouts still land', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const backup = {
       ...cloneDef(),
       workouts: [goodWorkout('w-good'), { id: 'w-bad', date: todayISO() }],
@@ -118,7 +118,7 @@ describe('Restore skips bad Entries', () => {
 
 describe('Restore of an old backup carrying exWeights and stamped prs', () => {
   it('loads, shows the same Best and Records as a backup without them, drops exWeights and keeps prs unchanged in storage', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const { best, loadRecords } = await import('../lib/training-log.ts')
     const wk = (id, d, w, extra = {}) => ({ id, date: d, start: 1, end: 2, name: 'Push', entries: [{ id: '0025', sets: [{ weight: w, r: 5, done: true }] }], ...extra })
     const legacyCache = { '0025': { weight: 999, date: '2026-01-01', unit: 'kg' }, gone: { weight: 5 } }
@@ -179,7 +179,7 @@ describe('stale Day override falls back without badge', () => {
 
 describe('Reset replaces the Profile through the Restore path', () => {
   it('clears planted data, never aliases DEF into the atom, and keeps DEF pristine', async () => {
-    const { resetProfile } = await import('./restore.js')
+    const { resetProfile } = await import('./restore.ts')
     seedProfile(s => {
       s.workouts = [{ id: 'w-x', date: todayISO() }]
       s.favorites = ['ex-push']
@@ -198,7 +198,7 @@ describe('Reset replaces the Profile through the Restore path', () => {
 
 describe('Restore keeps every DEF key and puts the Training log in order', () => {
   it('copies every DEF key except the Active workout, plus the legacy streakRule', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const backup = {
       schemaVersion: DEF.schemaVersion,
       unit: 'lb', restSec: 45, sound: false, keepAwake: false, theme: 'light', accent: 'sky',
@@ -230,7 +230,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
   })
 
   it('cleans a restored sex and birth year once, through normalizeState, with the same result as before', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const year = new Date().getFullYear()
 
     restoreFromBackup({ ...cloneDef(), sex: 'male', birthYear: 1966 })
@@ -246,7 +246,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
   })
 
   it('sorts an unsorted backup by date, then start, then original position', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const wk = (id, d, start) => ({ id, date: d, start, end: start + 1, name: 'Push', entries: [] })
     restoreFromBackup({
       ...cloneDef(),
@@ -262,7 +262,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
   })
 
   it('upgrades a legacy warm-up shape on restore, the same way boot does', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const { schemaVersion, ...version0 } = cloneDef()
     const backup = {
       ...version0,
@@ -276,7 +276,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
   })
 
   it('restores a pre-effort backup with showRir: true as effort rir, the same way boot does', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const { schemaVersion, effort, ...version0 } = cloneDef()
     restoreFromBackup({ ...version0, showRir: true })
     const S = useStore.getState().S
