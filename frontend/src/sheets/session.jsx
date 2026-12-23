@@ -40,7 +40,7 @@ export function startFlow(routineId) {
  * @param {number | null} [bw]
  */
 export function beginWorkout(routineId, bw) {
-  useStore.getState().act({ type: 'begin', routineId, bw })
+  if (!useStore.getState().act({ type: 'begin', routineId, bw }).ok) toastWorkoutChanged()
   nav('/workout')
 }
 /** @param {{ entryIdx: number, pin: ReturnType<typeof pinOf>, close: () => void }} props */
@@ -56,7 +56,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }) {
 
   /** @param {string} text */
   const send = text => {
-    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin }).ok && pin) toastWorkoutChanged()
+    if (!useStore.getState().act({ type: 'note', entry: entryIdx, text, pin }).ok) toastWorkoutChanged()
     close()
   }
   const save = () => send(val)
@@ -154,7 +154,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close })
   const onDismiss = () => {
     if (syncChecked && routineSync?.workoutId) {
       const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: routineSync.workoutId })
-      if (res?.ok) useUI.getState().toast(t('Routine “{0}” updated', routineSync.routineName))
+      useUI.getState().toast(res.ok ? t('Routine “{0}” updated', routineSync.routineName) : t('Routine “{0}” was not updated', routineSync.routineName))
     }
     close()
     nav('/home')
@@ -256,7 +256,7 @@ export function finishWorkout() {
 }
 function doFinishWorkout() {
   const { ok, result } = useStore.getState().act({ type: 'finish' })
-  if (!ok) return
+  if (!ok) return toastWorkoutChanged()
   const finishResult = /** @type {ReturnType<typeof import('../lib/active-finish.ts').completeActiveWorkout>} */ (result)
   if (!finishResult) return
   const { workout, prs, e1prs, routineSync, routineProg } = finishResult

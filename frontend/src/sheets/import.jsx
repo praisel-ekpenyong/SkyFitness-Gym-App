@@ -9,6 +9,7 @@ import { Button } from '../components/ui.jsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { importFile } from '../platform/import-file.ts'
+import { reportRefusal } from '../components/refusal.js'
 
 /**
  * @param {import('../lib/import-csv.ts').ParsedWorkoutsImport | import('../lib/import-csv.ts').ParsedBodyweightImport} parsed
@@ -72,7 +73,7 @@ export function ImportSummary({ parsed, close }) {
   const isWeighIns = parsed.kind === 'bodyweight'
 
   const doImport = () => {
-    const res = useStore.getState().actProfile({ type: 'importHistory', parsed })
+    const res = reportRefusal(useStore.getState().actProfile({ type: 'importHistory', parsed }))
     close()
     if (!res.ok) return
     useUI.getState().toast(isWeighIns

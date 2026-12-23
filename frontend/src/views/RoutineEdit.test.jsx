@@ -366,6 +366,17 @@ describe('RoutineEdit reordering and superset pairing', () => {
     expect(routine().ex.map(e => e.id)).toEqual(['0001', '0003', '0002'])
   })
 
+  it('shows no message when the first exercise is moved up or the last one down', async () => {
+    await renderEditor()
+    const before = routine().ex.map(e => e.id)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move up' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move down' }).at(-1))
+
+    expect(useUI.getState().toastMsg).toBe('')
+    expect(routine().ex.map(e => e.id)).toEqual(before)
+  })
+
   it('toggles superset link with above on superset button click', async () => {
     await renderEditor()
 

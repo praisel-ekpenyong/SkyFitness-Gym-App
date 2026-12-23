@@ -12,6 +12,7 @@ import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import StarterCard from '../components/StarterCard.jsx'
 import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.ts'
+import { reportRefusal } from '../components/refusal.js'
 
 export default function Plan() {
   const nav = useNavigate()
@@ -20,7 +21,7 @@ export default function Plan() {
   const todayWd = new Date().getDay()
 
   const addRoutine = () => {
-    const res = actRoutine({ type: 'create' })
+    const res = reportRefusal(actRoutine({ type: 'create' }))
     if (res.ok && res.result) nav('/plan/r/' + res.result.id)
   }
 

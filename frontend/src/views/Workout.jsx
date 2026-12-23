@@ -108,7 +108,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
   }, [anchor, entry.id, compact])
   const workTotal = entry.sets.filter(s => !isWarmupRow(s)).length
 
-  const setField = (i, field, value) => send({ type: 'editSet', entry: entryIdx, set: i, field, value })
+  const setField = (i, field, value) => tapped({ type: 'editSet', entry: entryIdx, set: i, field, value })
   const bump = (s, i, col, dir) => {
     if (col.eff) return setField(i, col.f, stepEffort(col.eff, s[col.f], dir))
     setField(i, col.f, Math.max(0, Math.round(((s[col.f] || 0) + dir * col.step) * 100) / 100))
@@ -187,10 +187,10 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
             {col3 && cell(s, i, col3, 'eff', phaseNum, warm)}
             {open && !cardio && loadsOnBar(ex.eq) && s.weight > 0 && <Barbell weight={s.weight} unit={unit} />}
             {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
-              onClick={() => send({ type: 'startHold', entry: entryIdx, set: i })}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
+              onClick={() => tapped({ type: 'startHold', entry: entryIdx, set: i })}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
             {warm && <button className="iconbtn bare set-x" aria-label={t('Remove set')}
-              disabled={entry.sets.length <= 1 || !!working} onClick={() => send({ type: 'removeSet', entry: entryIdx, set: i })}><Icon name="xmark" /></button>}
-            <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', phaseNum) : t('set {0}', phaseNum))} onChange={() => send({ type: 'toggle', entry: entryIdx, set: i })}>
+              disabled={entry.sets.length <= 1 || !!working} onClick={() => tapped({ type: 'removeSet', entry: entryIdx, set: i })}><Icon name="xmark" /></button>}
+            <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', phaseNum) : t('set {0}', phaseNum))} onChange={() => tapped({ type: 'toggle', entry: entryIdx, set: i })}>
               {open && <span className="chk-l">{s.done ? t('Logged') : t('Log set')}</span>}
             </Check>
             {setMilestone && (
@@ -202,9 +202,9 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         </div>
       })}
       <div className="ladder-tools">
-        <Button size="sm" variant="ghost" icon="flame" onClick={() => send({ type: 'addWarmup', entry: entryIdx })}>{t('Add warm-up set')}</Button>
-        <Button size="sm" variant="ghost" icon="minus" disabled={entry.sets.length <= 1} onClick={() => send({ type: 'removeSet', entry: entryIdx })}>{t('Remove set')}</Button>
-        <Button size="sm" variant="ghost" icon="plus" onClick={() => send({ type: 'addSet', entry: entryIdx })}>{t('Add set')}</Button>
+        <Button size="sm" variant="ghost" icon="flame" onClick={() => tapped({ type: 'addWarmup', entry: entryIdx })}>{t('Add warm-up set')}</Button>
+        <Button size="sm" variant="ghost" icon="minus" disabled={entry.sets.length <= 1} onClick={() => tapped({ type: 'removeSet', entry: entryIdx })}>{t('Remove set')}</Button>
+        <Button size="sm" variant="ghost" icon="plus" onClick={() => tapped({ type: 'addSet', entry: entryIdx })}>{t('Add set')}</Button>
       </div>
     </div>
   </section>
@@ -218,7 +218,11 @@ const send = command => {
 }
 
 /** @param {ActiveCommand} command */
-const sendPinned = command => { if (!send(command).ok) toastWorkoutChanged() }
+const tapped = command => {
+  const res = send(command)
+  if (!res.ok) toastWorkoutChanged()
+  return res
+}
 
 function NextLabel({ name }) {
   const [before, after = ''] = t('Next: {0}').split('{0}')
@@ -254,9 +258,9 @@ function ActiveWorkout({ A }) {
   const nextIdx = view.nextStep?.entries[0] ?? null
 
   const pin = pinOf(A, cur)
-  const pairAt = (first, second) => sendPinned({ type: 'pair', first, second, pin })
-  const unpairAt = idx => send({ type: 'unpair', entry: idx })
-  const goTo = idx => send({ type: 'goTo', entry: idx })
+  const pairAt = (first, second) => tapped({ type: 'pair', first, second, pin })
+  const unpairAt = idx => tapped({ type: 'unpair', entry: idx })
+  const goTo = idx => tapped({ type: 'goTo', entry: idx })
   const onPairPrev = !isSuperset && cur > 0 ? () => pairAt(cur - 1, cur) : null
   const onPairNext = !isSuperset && cur < A.entries.length - 1 ? () => pairAt(cur, cur + 1) : null
 
@@ -268,7 +272,7 @@ function ActiveWorkout({ A }) {
       message: view.hasPerformed[idx]
         ? t('The sets you logged for this exercise in this session will be lost.')
         : t('This removes the exercise from your current session.'),
-      confirmText: t('Remove'), danger: true, onConfirm: () => sendPinned({ type: 'removeExercise', entry: idx, pin })
+      confirmText: t('Remove'), danger: true, onConfirm: () => tapped({ type: 'removeExercise', entry: idx, pin })
     })
   }
   const removeExerciseSheet = () => {
@@ -292,7 +296,7 @@ function ActiveWorkout({ A }) {
   }
 
   const reorderExerciseSheet = () => {
-    useUI.getState().openSheet(close => <ReorderExercisesSheet close={close} send={send} />)
+    useUI.getState().openSheet(close => <ReorderExercisesSheet close={close} send={tapped} />)
   }
 
   const editWorkoutSheet = () => {
@@ -306,7 +310,7 @@ function ActiveWorkout({ A }) {
     {fmtSec(S.restSec)}
   </Button>
 
-  const discard = () => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { send({ type: 'discard' }); nav('/home') } })
+  const discard = () => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { tapped({ type: 'discard' }); nav('/home') } })
 
   return <div className="workout">
     <header className="hdr wk-hdr">
@@ -345,8 +349,8 @@ function ActiveWorkout({ A }) {
     </> : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout — add your first exercise.')}</div>}
 
     <div className="wk-nav">
-      <Button icon="chevronLeft" disabled={!view.canPrev} onClick={() => send({ type: 'prev' })}>{t('Prev')}</Button>
-      <Button trailingIcon="chevronRight" disabled={!view.canNext} onClick={() => send({ type: 'next' })}>{t('Next')}</Button>
+      <Button icon="chevronLeft" disabled={!view.canPrev} onClick={() => tapped({ type: 'prev' })}>{t('Prev')}</Button>
+      <Button trailingIcon="chevronRight" disabled={!view.canNext} onClick={() => tapped({ type: 'next' })}>{t('Next')}</Button>
     </div>
     <div className="wk-nav">
       <Button onClick={() => exercisePicker(ex => {
@@ -354,7 +358,7 @@ function ActiveWorkout({ A }) {
         const freestyle = !A.routineId
         const seed = freestyle ? freestyleConfig(S, { id: ex.id, ...defaultConfig(ex.id, catalogue) }) : null
         exConfigSheet(ex, {
-          onSave: cfg => send({ type: 'addExercise', exId: ex.id, target: cfg }),
+          onSave: cfg => tapped({ type: 'addExercise', exId: ex.id, target: cfg }),
           routine,
           initial: seed,
         })
