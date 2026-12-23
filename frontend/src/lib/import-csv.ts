@@ -145,8 +145,14 @@ function wordsOf(name: string): string[] {
   SYN.forEach(([re, to]) => { k = k.replace(re, to) })
   return k.split(' ').filter(w => w && !FILLER.has(w))
 }
-const keyOf = (name: string): string => wordsOf(name).sort().join(' ')
 const normalizedExerciseName = (name: string): string => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')
+
+function keyOf(name: string): string {
+  const unread = /(?![a-z0-9])[\p{L}\p{M}\p{N}]/u.test(String(name || '').toLowerCase())
+  const words = wordsOf(name).sort().join(' ')
+  return unread || !words ? normalizedExerciseName(name).normalize() : words
+}
+const OTHER_SCRIPT = /(?!\p{Script=Latin})\p{L}/u
 
 let INDEX: { exact: Map<string, string>, all: Array<{ id: string, set: Set<string>, n: number }> } | null = null
 function buildIndex() {
@@ -201,7 +207,7 @@ const aliasIndex = () => {
 function matchExercise(name: string, catalogue: Catalogue): string | null {
   const idx = buildIndex()
   const w = wordsOf(name)
-  if (!w.length) return null
+  if (!w.length || OTHER_SCRIPT.test(name)) return null
   const sorted = w.slice().sort().join(' ')
   const aliased = aliasIndex().get(sorted)
   if (aliased && catalogue.has(aliased)) return aliased

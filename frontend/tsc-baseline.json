@@ -83,7 +83,6 @@
   "src/lib/import-csv-parsing.test.js": 87,
   "src/lib/import-csv.test.js": 82,
   "src/lib/import-effort.test.js": 12,
-  "src/lib/import-match.test.js": 3,
   "src/lib/muscle-load.test.js": 47,
   "src/lib/muscles.test.js": 65,
   "src/lib/name-fit.test.js": 5,
