@@ -59,20 +59,22 @@ export function monthKey(value: string | Workout | ActiveWorkout | WeighIn | nul
 export const localTZ = (): string => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' } catch { return 'UTC' } }
 
 export function workoutTimestamp(w: Workout | ActiveWorkout | WeighIn | null | undefined): number {
-  if (!w) return NaN
+  if (!w || typeof w !== 'object') return NaN
   const ts = ('start' in w ? w.start : undefined) ?? ('t' in w ? w.t : undefined)
-  if (ts != null) {
+  if (typeof ts === 'number' || typeof ts === 'string') {
     const n = Number(ts)
     if (Number.isFinite(n)) return n
   }
-  if (!w.date) return NaN
+  if (typeof w.date !== 'string') return NaN
   const t = parseDay(w.date).getTime()
   return Number.isFinite(t) ? t : NaN
 }
 
+const dayText = (date: unknown): string => (typeof date === 'string' || typeof date === 'number' ? String(date) : '')
+
 export function compareWorkouts(a: Partial<Workout> | Partial<ActiveWorkout> | Partial<WeighIn> | { date?: string; start?: number } | null | undefined, b: Partial<Workout> | Partial<ActiveWorkout> | Partial<WeighIn> | { date?: string; start?: number } | null | undefined): number {
-  const da = String(a?.date ?? '')
-  const db = String(b?.date ?? '')
+  const da = dayText(a?.date)
+  const db = dayText(b?.date)
   if (da !== db) return da < db ? -1 : 1
   const ta = workoutTimestamp(a as Workout | ActiveWorkout | WeighIn | null | undefined)
   const tb = workoutTimestamp(b as Workout | ActiveWorkout | WeighIn | null | undefined)

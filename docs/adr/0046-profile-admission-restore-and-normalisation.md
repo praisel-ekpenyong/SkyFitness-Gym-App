@@ -26,3 +26,14 @@ Issue #589. A Plan file was only partly checked, so a junk Week schedule or a na
 - `admitRows` (`lib/profile/normalize.ts`) is `admit` plus the row predicates. `normalizeState` and `parsePlan` both call it, so a Restore and a Plan import cannot disagree. `parsePlan` passes only the file's `routines`, `customEx` and `week`; the Profile defaults it gets back are not read.
 - The rules now also remove a field of the wrong type from a row that is kept (names, numbers, flags and the like; `null` stays), and keep only the Week schedule days `0` to `6`. This applies at boot and Restore too. Sky writes none of the removed shapes, and a removed field is not counted as a skipped row.
 - A Plan import counts the rows it lost, plus the exercise rows naming an exercise the importer does not have, and the preview shows that number.
+
+## Amendment 2026-12-23: admission repairs impossible values and repeated ids
+
+Issues #535 and #527. Property tests feed generated JSON to `normalizeState` and require a Profile that passes the invariant check (`lib/profile/invariants.ts`), or a refusal. `normalizeState` now repairs what used to get through, in finished Workouts and the Active workout (`lib/profile/repair.ts`):
+
+- An effort rating follows the import's rule (GLOSSARY, Effort rating), read by the same `readEffort`: RPE at or below 0, RIR below 0 and anything that is not a number leave the effort blank; above 10 caps at 10. A valid rating is not rounded or changed.
+- A set's weight or rep count that is negative, or not a number, is removed. The set and its other fields stay.
+- When two Workouts share an id, or two sets of an Entry, or two Entries' Target row ids within a Workout, the first keeps it and each later one gets a new id. No Workout is dropped.
+- A set that is not a record is dropped. A malformed Entry of the Active workout is dropped as one of a finished Workout already was, and the current exercise stays selected.
+
+The other choice was to refuse such a Profile. At launch that would lock a lifter out of a whole log over one bad set. This is an exception to "completed workouts are immutable" (`CODING_STANDARDS.md`): it touches only values no reader can use, and a Profile without them keeps its Workout objects.
