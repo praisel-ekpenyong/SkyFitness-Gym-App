@@ -101,15 +101,18 @@ describe('Backup export', () => {
     expect(useUI.getState().toastMsg).toBe('Backup exported')
   })
 
-  it('says nothing and stamps nothing when saving the backup fails', async () => {
-    saveJsonFile.mockResolvedValueOnce('failed')
+  it.each([
+    ['says so when saving the backup fails', 'failed', 'Couldn’t share the file. Try again.'],
+    ['stays silent when the lifter cancels the share', 'cancelled', ''],
+  ])('%s, and stamps nothing', async (_, outcome, message) => {
+    saveJsonFile.mockResolvedValueOnce(outcome)
     useStore.getState().replaceState(structuredClone(DEF))
     await act(async () => { root.render(<Settings />) })
     const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
     await act(async () => { button.click() })
 
     expect(useStore.getState().S.lastExport).toBeNull()
-    expect(useUI.getState().toastMsg).toBe('')
+    expect(useUI.getState().toastMsg).toBe(message)
   })
 })
 
