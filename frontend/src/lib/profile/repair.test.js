@@ -42,6 +42,10 @@ describe('impossible logged amounts', () => {
     [{ weight: 'x', r: {} }, {}],
     [{ weight: '', r: true }, {}],
     [{ weight: '62,5', r: '8' }, { weight: 62.5, r: 8 }],
+    [{ weight: '1.000,5', r: '1.000.000,5' }, { weight: 1000.5, r: 1000000.5 }],
+    [{ weight: '62,500', r: '2,500' }, { weight: 62.5, r: 2500 }],
+    [{ weight: '2,000', r: '1.000' }, { weight: 2000, r: 1 }],
+    [{ weight: '1,000,5', r: '1.000,5 kg' }, {}],
   ])('reads %o as %o', (stored, expected) => {
     expect(firstSet(boot(saved({ workouts: [workout('w1', [{ ...stored, done: true }])] })))).toEqual({ ...expected, done: true })
   })
