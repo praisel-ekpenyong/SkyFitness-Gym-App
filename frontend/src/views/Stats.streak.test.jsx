@@ -9,14 +9,6 @@ import { DEF } from '../lib/profile/index.ts'
 import { todayISO, isoOf } from '../lib/dates.ts'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../sheets/bodyweight.jsx', () => ({ weighInSheet: () => {}, goalSheet: () => {} }))
-vi.mock('../sheets/history.jsx', () => ({
-  calendarSheet: () => {}, recapSheet: () => {}, workoutDetailSheet: () => {}, WorkoutRow: () => null, workoutRowData: () => ({}),
-}))
-vi.mock('../sheets/volume.jsx', () => ({ volumeRangesSheet: () => {} }))
-vi.mock('../components/LineChart.jsx', () => ({ default: () => null }))
-vi.mock('../components/Heatmap.jsx', () => ({ default: () => null }))
-vi.mock('../components/BodyMap.jsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
 let container
 let root
