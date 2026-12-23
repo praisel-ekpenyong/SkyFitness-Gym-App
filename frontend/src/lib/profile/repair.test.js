@@ -56,6 +56,18 @@ describe('impossible logged amounts', () => {
   })
 })
 
+describe.each([['launch', boot], ['Restore', restore]])('logged times and speeds at %s', (_, admit) => {
+  it.each([
+    [{ sec: 'abc' }, {}],
+    [{ min: 'abc', speed: 'x' }, {}],
+    [{ sec: -30, min: -1, speed: -8 }, {}],
+    [{ sec: '45', min: '12,5', speed: '8.5' }, { sec: 45, min: 12.5, speed: 8.5 }],
+    [{ sec: 0, min: 20, speed: 9.5 }, { sec: 0, min: 20, speed: 9.5 }],
+  ])('reads %o as %o and keeps the set', (stored, expected) => {
+    expect(firstSet(admit(saved({ workouts: [workout('w1', [{ ...stored, done: true }])] })))).toEqual({ ...expected, done: true })
+  })
+})
+
 describe('repeated ids', () => {
   it('keeps both Workouts that share an id, and only the later one gets a new id', () => {
     const push = workout('w1', [{ weight: 60, r: 8, done: true }], { name: 'Push' })
