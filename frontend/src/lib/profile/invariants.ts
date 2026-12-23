@@ -41,7 +41,7 @@ const PROFILE_RULES: Record<string, (profile: Profile) => string | undefined> = 
   'workout-ids-unique': profile => repeated(allWorkoutsOf(profile).map(workout => workout.id)),
   'entry-row-ids-unique': profile => firstRepeated(allWorkoutsOf(profile).map(workout => listOf(workout.entries).map(entry => entry.target?.rowId))),
   'set-ids-unique': profile => firstRepeated(entriesOf(profile).map(entry => listOf(entry.sets).map(set => set.id))),
-  'set-values-not-negative': profile => firstBadSet(profile, set => negative(set.weight) || negative(set.r)),
+  'set-values-not-negative': profile => firstBadSet(profile, set => negative(set.weight) || negative(set.r) || negative(set.sec) || negative(set.min) || negative(set.speed)),
   'effort-in-range': profile => firstBadSet(profile, set => outside(set.rir, EFFORT.rir.max) || outside(set.rpe, EFFORT.rpe.max)),
 }
 
