@@ -13,6 +13,7 @@ const claim = text => marker('lint-baseline.json', 'eslint/complexity', text)
 const baseline = { 'src/a.js': { 'eslint/complexity': 3 }, 'src/b.js': { 'eslint/complexity': 2 } }
 const manifest = { 'CODING_STANDARDS.md': { [ID]: 1 } }
 
+/** @param {{ line?: string, otherLine?: string | null, data?: Record<string, object>, recorded?: Record<string, Record<string, number>> }} [options] */
 function fixture({ line = '', otherLine = null, data = baseline, recorded = manifest } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'sky-doc-counts-'))
   mkdirSync(join(root, 'frontend'))
@@ -45,6 +46,32 @@ describe('doc count ratchet', () => {
   it('passes when a marked claim matches its baseline', () => {
     const r = check({ line: claim('5 hits in 2 files') })
     expect(r.status, r.stderr).toBe(0)
+  })
+
+  it('counts the functions a complexity entry records, not their sizes', () => {
+    const data = { 'src/a.js': { 'eslint/complexity': { one: 68, two: 20 } }, 'src/b.js': { 'eslint/complexity': { three: 16 } } }
+    const right = check({ line: claim('3 functions in 2 files'), data })
+    expect(right.status, right.stderr).toBe(0)
+    const wrong = check({ line: claim('104 functions in 2 files'), data })
+    expect(wrong.status).toBe(1)
+    expect(wrong.stderr).toContain('lint-baseline.json has 3')
+  })
+
+  it('adds up the counts an ESLint selector entry records', () => {
+    const id = 'eslint-selector-suppressions.json#Say it'
+    const root = fixture({
+      line: marker('eslint-selector-suppressions.json', 'Say it', '5 hits in 2 files'),
+      recorded: { 'CODING_STANDARDS.md': { [id]: 1 } },
+    })
+    writeFileSync(join(root, 'frontend', 'eslint-selector-suppressions.json'), JSON.stringify({
+      'src/a.js': { 'no-restricted-syntax': { 'Say it': 4 } }, 'src/b.js': { 'no-restricted-syntax': { 'Say it': 1 } },
+    }))
+    try {
+      const r = run(root)
+      expect(r.status, r.stderr).toBe(0)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 
   it('fails when the hit count is stale', () => {
