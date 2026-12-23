@@ -48,6 +48,17 @@ export interface ParsedBodyweightImport {
   to: string
   error?: undefined
 }
+export type DateOrder = 'day first' | 'month first'
+interface DateExample { text: string, dayFirst: string, monthFirst: string }
+export interface DateOrderQuestion {
+  kind: 'dateOrder'
+  mixed: boolean
+  example: DateExample | null
+  readAs: (order: DateOrder) => Exclude<ImportReading, DateOrderQuestion>
+  error?: undefined
+}
+interface ImportError { error: 'empty' | 'unrecognised', kind?: undefined }
+export type ImportReading = ParsedWorkoutsImport | ParsedBodyweightImport | DateOrderQuestion | ImportError
 
 export function parseCSV(text: string): string[][] {
   const rows = []
@@ -275,7 +286,33 @@ const dayKey = (y: number | string, m: number | string, d: number | string): str
 const dayAndTime = (d: string | null, t: number | null) => (d ? { d, t } : null)
 const MON: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
 
-export function parseWhen(s: string): { d: string, t: number | null } | null {
+const NUMERIC_DATE = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/
+
+function dateOrderOf(values: string[]): DateOrder | Pick<DateOrderQuestion, 'mixed' | 'example'> {
+  const settled = new Set<DateOrder>()
+  let example: DateExample | null = null
+  for (const value of values) {
+    const m = value.trim().match(NUMERIC_DATE)
+    if (!m) continue
+    const [, a, b, y] = m
+    const dayFirst = dayKey(y, b, a)
+    const monthFirst = dayKey(y, a, b)
+    if (dayFirst && monthFirst) {
+      if (dayFirst !== monthFirst) example ??= { text: m[0].split(/[, ]/)[0], dayFirst, monthFirst }
+    } else if (dayFirst) settled.add('day first')
+    else if (monthFirst) settled.add('month first')
+  }
+  const mixed = settled.size > 1
+  if (mixed || (example && !settled.size)) return { mixed, example }
+  return settled.has('month first') ? 'month first' : 'day first'
+}
+
+function readInOneOrder<T>(dates: string[], readAs: (order: DateOrder) => T) {
+  const order = dateOrderOf(dates)
+  return typeof order === 'string' ? readAs(order) : { kind: 'dateOrder' as const, ...order, readAs }
+}
+
+export function parseWhen(s: string, order: DateOrder = 'day first'): { d: string, t: number | null } | null {
   const v = String(s || '').trim()
   let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
   if (m) return dayAndTime(dayKey(m[1], m[2], m[3]), hm(m[4], m[5], m[6]))
@@ -283,12 +320,10 @@ export function parseWhen(s: string): { d: string, t: number | null } | null {
   if (m && MON[m[2].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[2].toLowerCase()], m[1]), hm(m[4], m[5], m[6]))
   m = v.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
   if (m && MON[m[1].toLowerCase()]) return dayAndTime(dayKey(m[3], MON[m[1].toLowerCase()], m[2]), hm(m[4], m[5], m[6]))
-  m = v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  m = v.match(NUMERIC_DATE)
   if (m) {
     const [, a, b, y] = m
-    const day = +a > 12 ? a : +b > 12 ? b : a
-    const mon = day === a ? b : a
-    return dayAndTime(dayKey(y, mon, day), hm(m[4], m[5], m[6]))
+    return dayAndTime(order === 'day first' ? dayKey(y, b, a) : dayKey(y, a, b), hm(m[4], m[5], m[6]))
   }
   return null
 }
@@ -363,13 +398,13 @@ interface WorkoutGroup {
   exNotes: Map<string, string>
 }
 
-function whenOf(cell: Cell, dateCol: string): When | null {
-  const when = parseWhen(cell(dateCol))
+function whenOf(cell: Cell, dateCol: string, order: DateOrder): When | null {
+  const when = parseWhen(cell(dateCol), order)
   if (dateCol !== 'date') return when
   const startValue = cell('startTime')
-  const explicitStart = parseWhen(startValue)
+  const explicitStart = parseWhen(startValue, order)
   if (explicitStart?.t != null) return explicitStart
-  return startValue ? parseWhen(`${cell('date')} ${startValue}`) || when : when
+  return startValue ? parseWhen(`${cell('date')} ${startValue}`, order) || when : when
 }
 
 function measuresOf(cell: Cell) {
@@ -414,9 +449,9 @@ function setFrom({ w, unit, reps, mins, durationSec, km }: Measures, cell: Cell)
   return { mode, set: { weight: w, r: reps || 0, done: true, u: unit, ...phase, ...effortOfRow(cell) } }
 }
 
-function readRow(cell: Cell, dateCol: string): RowReading | null {
+function readRow(cell: Cell, dateCol: string, order: DateOrder): RowReading | null {
   const name = cell('exercise')
-  const when = whenOf(cell, dateCol)
+  const when = whenOf(cell, dateCol, order)
   if (!name || !when) return null
   const measures = measuresOf(cell)
   const { unit, unreadable } = measures
@@ -426,7 +461,7 @@ function readRow(cell: Cell, dateCol: string): RowReading | null {
     unit, unreadable,
     row: {
       name, when, mode, set,
-      end: parseWhen(cell('endTime'))?.t ?? null,
+      end: parseWhen(cell('endTime'), order)?.t ?? null,
       workoutName: cell('workoutName'),
       note: cleanNote(cell('note')),
       category: cell('category'),
@@ -540,14 +575,7 @@ function workoutOf(group: WorkoutGroup, fileUnit: Unit | '', unit: Unit): Workou
   }
 }
 
-function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { unit?: Unit } = {}): ParsedWorkoutsImport | { error: 'empty' | 'unrecognised', kind?: undefined } {
-  const [header, ...lines] = parseCSV(text)
-  if (!lines.length) return { error: 'empty' }
-  const map = mapHeader(header)
-  const dateCol = map.date !== undefined ? 'date' : map.startTime !== undefined ? 'startTime' : null
-  if (!dateCol || map.exercise === undefined) return { error: 'unrecognised' }
-
-  const readings = lines.map(cells => readRow(cellsOf(cells, map), dateCol)).filter(reading => reading !== null)
+function workoutsImport(readings: RowReading[], lines: number, source: string | null, catalogue: Catalogue, unit: Unit): ParsedWorkoutsImport {
   const { placed, ...exercises } = placeRows(readings.map(reading => reading.row).filter(row => row !== null), catalogue)
   const { fileUnit, mixedUnits } = unitsOf(readings)
   const workouts = groupRows(placed)
@@ -556,9 +584,9 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
   const sets = placed.map(item => item.row.set)
 
   return {
-    kind: 'workouts', source: detectSource(header), workouts, ...exercises,
+    kind: 'workouts', source, workouts, ...exercises,
     created: exercises.customEx.length,
-    sets: sets.length, skipped: lines.length - sets.length,
+    sets: sets.length, skipped: lines - sets.length,
     unreadable: readings.reduce((sum, reading) => sum + reading.unreadable, 0),
     warmups: sets.filter(set => set.phase === 'warmup').length,
     fileUnit, mixedUnits, converted: mixedUnits || (!!fileUnit && fileUnit !== unit),
@@ -566,6 +594,22 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
     rirSets: sets.filter(set => set.rir != null).length,
     from: workouts[0]?.date ?? null, to: workouts.at(-1)?.date ?? null,
   }
+}
+
+const DATE_COLUMNS = ['date', 'startTime', 'endTime']
+
+function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { unit?: Unit } = {}): ParsedWorkoutsImport | DateOrderQuestion | ImportError {
+  const [header, ...lines] = parseCSV(text)
+  if (!lines.length) return { error: 'empty' }
+  const map = mapHeader(header)
+  const dateCol = map.date !== undefined ? 'date' : map.startTime !== undefined ? 'startTime' : null
+  if (!dateCol || map.exercise === undefined) return { error: 'unrecognised' }
+
+  const cellsByRow = lines.map(cells => cellsOf(cells, map))
+  return readInOneOrder(cellsByRow.flatMap(cell => DATE_COLUMNS.map(cell)), order => {
+    const readings = cellsByRow.map(cell => readRow(cell, dateCol, order)).filter(reading => reading !== null)
+    return workoutsImport(readings, lines.length, detectSource(header), catalogue, unit)
+  })
 }
 
 interface RawWeighIn { w: number, t: number | null, unit: Unit | '' }
@@ -677,24 +721,12 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' }: { unit?: Unit
   }
 }
 
-function parseBodyweight(text: string, { unit = 'kg' }: { unit?: Unit } = {}): ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined } {
-  const s = String(text)
-  if (s.includes('HKQuantityTypeIdentifierBodyMass')) {
-    const parser = createAppleHealthBodyweightParser({ unit })
-    parser.write(s)
-    return parser.finish()
-  }
-
+function weighInsImport(cellsByRow: Cell[], dateCol: string, order: DateOrder, unit: Unit): ReturnType<typeof finishBodyweight> {
   const out: Map<string, RawWeighIn> = new Map()
-  const rows = parseCSV(s)
-  if (rows.length < 2) return { error: 'empty' }
-  const map = mapHeader(rows[0])
-  const dCol = map.date ?? map.startTime
-  if ((map.weightKg ?? map.weightLb ?? map.weight) === undefined || dCol === undefined) return { error: 'unrecognised' }
   let skipped = 0
-  for (let i = 1; i < rows.length; i++) {
-    const when = parseWhen(String(rows[i][dCol] ?? ''))
-    const { w, unit: rowUnit } = weightOf(cellsOf(rows[i], map), readDecimal)
+  for (const cell of cellsByRow) {
+    const when = parseWhen(cell(dateCol), order)
+    const { w, unit: rowUnit } = weightOf(cell, readDecimal)
     if (!when || !(w > 0)) { skipped++; continue }
     const t = when.t != null
       ? new Date(parseDay(when.d).setHours(0, 0, 0, 0)).getTime() + when.t
@@ -704,7 +736,25 @@ function parseBodyweight(text: string, { unit = 'kg' }: { unit?: Unit } = {}): P
   return finishBodyweight(out, unit, null, skipped)
 }
 
-export function parseImport(text: string, catalogue: Catalogue, opts?: { unit?: Unit }): ParsedWorkoutsImport | ParsedBodyweightImport | { error: 'empty' | 'unrecognised', kind?: undefined } {
+function parseBodyweight(text: string, { unit = 'kg' }: { unit?: Unit } = {}): ParsedBodyweightImport | DateOrderQuestion | ImportError {
+  const s = String(text)
+  if (s.includes('HKQuantityTypeIdentifierBodyMass')) {
+    const parser = createAppleHealthBodyweightParser({ unit })
+    parser.write(s)
+    return parser.finish()
+  }
+
+  const rows = parseCSV(s)
+  if (rows.length < 2) return { error: 'empty' }
+  const [header, ...lines] = rows
+  const map = mapHeader(header)
+  const dateCol = map.date !== undefined ? 'date' : 'startTime'
+  if ((map.weightKg ?? map.weightLb ?? map.weight) === undefined || map[dateCol] === undefined) return { error: 'unrecognised' }
+  const cellsByRow = lines.map(cells => cellsOf(cells, map))
+  return readInOneOrder(cellsByRow.map(cell => cell(dateCol)), order => weighInsImport(cellsByRow, dateCol, order, unit))
+}
+
+export function parseImport(text: string, catalogue: Catalogue, opts?: { unit?: Unit }): ImportReading {
   const s = String(text)
   if (s.includes('HKQuantityTypeIdentifier')) return parseBodyweight(s, opts)
   const asWorkouts = parseWorkoutCSV(s, catalogue, opts)

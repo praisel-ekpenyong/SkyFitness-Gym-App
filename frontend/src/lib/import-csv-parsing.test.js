@@ -6,6 +6,11 @@ import { DEF } from './profile/index.ts'
 
 const builtIns = catalogueOf([])
 const parse = (lines, opts) => parseImport(lines.join('\n'), builtIns, opts)
+const answer = (reading, order) => {
+  if (reading.kind !== 'dateOrder') throw new Error('no question was asked')
+  return reading.readAs(order)
+}
+const dayFirst = reading => (reading.kind === 'dateOrder' ? answer(reading, 'day first') : reading)
 const first = parsed => parsed.workouts[0]
 const hm = ms => { const d = new Date(ms); return [d.getHours(), d.getMinutes(), d.getSeconds()] }
 
@@ -214,7 +219,7 @@ describe('creating Custom exercises for names it cannot match', () => {
 
 describe('dates and start times', () => {
   const dayOf = value => {
-    const parsed = parse(['Date,Exercise,Weight,Reps', `"${value}",Bench Press,80,5`])
+    const parsed = dayFirst(parse(['Date,Exercise,Weight,Reps', `"${value}",Bench Press,80,5`]))
     return !first(parsed) ? null : [first(parsed).date, ...hm(first(parsed).start)]
   }
 
@@ -241,6 +246,54 @@ describe('dates and start times', () => {
     expect(dayOf('08.09.2026 17:45')).toEqual(['2026-09-08', 17, 45, 0])
     expect(dayOf('8/9/2026, 6:05:07')).toEqual(['2026-09-08', 6, 5, 7])
     expect(dayOf('12/12/2026')[0]).toBe('2026-12-12')
+  })
+
+  describe('in one file', () => {
+    const lifts = (...dates) => parse(['Date,Exercise,Weight,Reps', ...dates.map(date => `${date},Bench Press,80,5`)])
+    const weighIns = (...dates) => parse(['Date,Weight', ...dates.map(date => `${date},80`)])
+    const daysOf = reading => ({ days: (reading.workouts ?? reading.bodyweight).map(row => row.date), skipped: reading.skipped })
+
+    describe.each([['Workouts', lifts], ['weigh-ins', weighIns]])('of %s', (_, read) => {
+      it('are all read in the order one date settles, wherever it stands', () => {
+        const june = { days: ['2026-06-05', '2026-06-15'], skipped: 0 }
+        expect(daysOf(read('06/15/2026', '06/05/2026'))).toEqual(june)
+        expect(daysOf(read('06/05/2026', '06/15/2026'))).toEqual(june)
+        expect(daysOf(read('05.06.2026', '15.06.2026'))).toEqual(june)
+      })
+
+      it('are not read until the lifter says which order, when none settles it', () => {
+        const question = read('06/05/2026', '07/08/2026')
+        expect(question).toMatchObject({
+          kind: 'dateOrder', mixed: false,
+          example: { text: '06/05/2026', dayFirst: '2026-05-06', monthFirst: '2026-06-05' },
+        })
+        expect(daysOf(answer(question, 'day first'))).toEqual({ days: ['2026-05-06', '2026-08-07'], skipped: 0 })
+        expect(daysOf(answer(question, 'month first'))).toEqual({ days: ['2026-06-05', '2026-07-08'], skipped: 0 })
+      })
+
+      it('need an answer when they contradict each other, and the rows that do not fit are skipped', () => {
+        const question = read('06/15/2026', '15/07/2026', '06/05/2026')
+        expect(question).toMatchObject({ kind: 'dateOrder', mixed: true, example: { text: '06/05/2026' } })
+        expect(daysOf(answer(question, 'month first'))).toEqual({ days: ['2026-06-05', '2026-06-15'], skipped: 1 })
+        expect(daysOf(answer(question, 'day first'))).toEqual({ days: ['2026-05-06', '2026-07-15'], skipped: 1 })
+        expect(read('06/15/2026', '15/07/2026')).toMatchObject({ kind: 'dateOrder', mixed: true, example: null })
+      })
+
+      it('raise no question when both orders give the same day, or the date does not exist', () => {
+        expect(daysOf(read('05/05/2026', '2026-06-01'))).toEqual({ days: ['2026-05-05', '2026-06-01'], skipped: 0 })
+        expect(daysOf(read('31/04/2026', '2026-06-01'))).toEqual({ days: ['2026-06-01'], skipped: 1 })
+      })
+    })
+
+    it('take their order from a start or end time too', () => {
+      const parsed = parse(['Start Time,End Time,Exercise,Weight,Reps', '"06/05/2026, 09:00","06/05/2026, 10:00",Bench Press,80,5', '"06/15/2026, 09:00","06/15/2026, 10:00",Bench Press,80,5'])
+      expect(daysOf(parsed).days).toEqual(['2026-06-05', '2026-06-15'])
+    })
+
+    it('keep the profile unit after the answer', () => {
+      const question = parse(['Date,Exercise,Weight (kg),Reps', '06/05/2026,Bench Press,100,5'], { unit: 'lb' })
+      expect(first(answer(question, 'month first')).entries[0].sets[0].weight).toBe(220.5)
+    })
   })
 
   it('refuses dates that do not exist or are not dates', () => {
@@ -745,7 +798,7 @@ describe('previewing and merging an import', () => {
 
 describe('edges found by mutation testing', () => {
   const dayOf = value => {
-    const parsed = parse(['Date,Exercise,Weight,Reps', `"${value}",Bench Press,80,5`])
+    const parsed = dayFirst(parse(['Date,Exercise,Weight,Reps', `"${value}",Bench Press,80,5`]))
     return first(parsed) ? first(parsed).date : null
   }
   const seconds = time => first(parse(['Date,Exercise,Time', `2026-08-08,Treadmill,"${time}"`])).entries[0].sets[0].sec
@@ -872,7 +925,7 @@ describe('the Apple Health parser, chunk by chunk', () => {
 
 describe('date spellings and unit columns at the edges', () => {
   const dayOf = value => {
-    const parsed = parse(['Date,Exercise,Weight,Reps', `"${value}",Bench Press,80,5`])
+    const parsed = dayFirst(parse(['Date,Exercise,Weight,Reps', `"${value}",Bench Press,80,5`]))
     return first(parsed) ? [first(parsed).date, ...hm(first(parsed).start)] : null
   }
 

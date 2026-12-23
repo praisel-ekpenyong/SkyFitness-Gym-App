@@ -32,8 +32,8 @@ const renderSheet = async sheet => {
   await act(async () => { root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))) })
 }
 
-const preview = async text => {
-  await act(async () => { await importFromApp(fileWithText(text)) })
+const preview = async (text, onDone) => {
+  await act(async () => { await importFromApp(fileWithText(text), onDone) })
   await renderSheet(useUI.getState().sheets.at(-1))
 }
 
@@ -410,5 +410,50 @@ describe('a history file holding one bad row', () => {
 
     expect(useUI.getState().toastMsg).toBe('1 weigh-in imported')
     expect(useStore.getState().S.bodyweight.map(b => b.date)).toEqual(['2026-02-01'])
+  })
+})
+
+describe('a history file whose dates can be read two ways', () => {
+  const ambiguous = 'Date,Exercise,Weight,Reps\n06/05/2026,Bench Press,80,5'
+  const press = async name => {
+    await act(async () => { fireEvent.click(within(container).getByRole('button', { name })) })
+  }
+
+  it.each([
+    ['Wed 6 May (day first)', '2026-05-06'],
+    ['Fri 5 Jun (month first)', '2026-06-05'],
+  ])('asks before anything is imported, and "%s" gives %s', async (answer, date) => {
+    const before = useStore.getState().S
+    let done = false
+    await preview(ambiguous, () => { done = true })
+    expect(within(container).getByText('This file writes dates like 06/05/2026, which can be read two ways.')).toBeTruthy()
+    expect(within(container).queryByRole('button', { name: 'Import' })).toBeNull()
+    expect(within(container).queryByText(/mixes both orders/)).toBeNull()
+    expect(done).toBe(false)
+
+    await press(answer)
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(done).toBe(true)
+    expect(useStore.getState().S).toBe(before)
+
+    await renderSheet(useUI.getState().sheets.at(-1))
+    await press('Import')
+    expect(useStore.getState().S.workouts.map(workout => workout.date)).toEqual([date])
+  })
+
+  it('imports nothing when cancelled', async () => {
+    const before = useStore.getState().S
+    await preview(ambiguous)
+    await press('Cancel')
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S).toBe(before)
+  })
+
+  it('warns that rows will be left out when the dates contradict each other', async () => {
+    await preview('Date,Exercise,Weight,Reps\n06/15/2026,Bench Press,80,5\n15/07/2026,Bench Press,80,5')
+    expect(within(container).getByText('The file mixes both orders. Rows that do not fit your answer will be left out.')).toBeTruthy()
+    await press('Month first')
+    await renderSheet(useUI.getState().sheets.at(-1))
+    expect(within(container).getByText(/^1 row will be left out/)).toBeTruthy()
   })
 })
