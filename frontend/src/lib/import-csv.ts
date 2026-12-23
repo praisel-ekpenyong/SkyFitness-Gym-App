@@ -593,6 +593,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' }: { unit?: Unit
   let skipTail = ''
   const elements: string[] = []
   let finished = false
+  let skipped = 0
 
   const inspectTag = (value: string) => {
     if (value.startsWith('<?') || value.startsWith('<!')) return null
@@ -618,7 +619,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' }: { unit?: Unit
   }
 
   const bodyMassOf = (attrs: Record<string, string>) => {
-    if (attrs.type !== 'HKQuantityTypeIdentifierBodyMass' || !/^[\d.]+$/.test(attrs.value || '')) return null
+    if (!/^[\d.]+$/.test(attrs.value || '')) return null
     const date = attrs.startDate || attrs.creationDate
     if (!date) return null
     const when = parseWhen(date)
@@ -635,8 +636,10 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' }: { unit?: Unit
   const consumeTag = (value: string) => {
     const info = inspectTag(value)
     if (!info || info.name !== 'Record') return
-    const record = bodyMassOf(attributesOf(value))
-    if (!record) return
+    const attrs = attributesOf(value)
+    if (attrs.type !== 'HKQuantityTypeIdentifierBodyMass') return
+    const record = bodyMassOf(attrs)
+    if (!record) { skipped++; return }
     out.set(record.d, { w: record.w, t: record.t, unit: !record.unit ? '' : /lb/i.test(record.unit) ? 'lb' : 'kg' })
   }
 
@@ -669,7 +672,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' }: { unit?: Unit
       if (finished) throw new Error('Apple Health parser is already finished')
       finished = true
       if (tag !== null || skipMarker || elements.length) throw new SyntaxError('Malformed Apple Health XML')
-      return finishBodyweight(out, unit, 'Apple Health')
+      return finishBodyweight(out, unit, 'Apple Health', skipped)
     },
   }
 }

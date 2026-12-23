@@ -491,6 +491,13 @@ describe('Apple Health body weight', () => {
   const xml = (...records) => `<?xml version="1.0"?>\n<HealthData>${records.join('\n')}</HealthData>`
   const weights = (text, opts) => parseImport(text, builtIns, opts)
 
+  it('counts the body-mass records it cannot use as skipped, and no other record', () => {
+    const unusable = ['80,5', '1 000', '80-90', '-3', '0'].map(value => record({ ...body, value }))
+    const height = record({ ...body, type: 'HKQuantityTypeIdentifierHeight', value: 'tall' })
+    const parsed = weights(xml(record(body), ...unusable, record({ ...body, startDate: 'whenever' }), height))
+    expect(parsed).toMatchObject({ skipped: 6, bodyweight: [{ weight: 80.5 }] })
+  })
+
   it('reads body-mass records and ignores other records and other XML', () => {
     const parsed = weights(xml(record(body), record({ ...body, type: 'HKQuantityTypeIdentifierHeight', value: '180' })))
     expect(parsed.kind).toBe('bodyweight')
