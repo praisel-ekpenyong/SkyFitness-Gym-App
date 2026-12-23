@@ -6,7 +6,7 @@ const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DOCS = [
   'CODING_STANDARDS.md', 'docs/DISPLAY_STANDARDS.md', 'docs/EFFECT_STANDARDS.md',
   'docs/INTERFACE_STANDARDS.md', 'docs/STATE_STANDARDS.md', 'docs/TESTING_STANDARDS.md',
-  'docs/architecture.md', 'docs/DRAFT_GUARD.md', 'GLOSSARY.md',
+  'docs/architecture.md', 'docs/DRAFT_GUARD.md', 'GLOSSARY.md', 'AGENTS.md',
 ]
 const PREFIXES = ['frontend/', 'docs/', '.github/', '.githooks/']
 const SOURCE_PATH = /^(lib|views|sheets|components|store|platform)\/[\w./-]+\.(js|jsx|ts|tsx|mjs|css)(:\d+)?$/
