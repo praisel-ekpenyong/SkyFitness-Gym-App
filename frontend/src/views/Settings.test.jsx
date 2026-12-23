@@ -10,10 +10,6 @@ import { useUI } from '../store/useUI.js'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => true }))
-vi.mock('../sheets/plan-tools.jsx', () => ({ loadStarterPlan: vi.fn(), loadHypertrophyPlan: vi.fn() }))
-vi.mock('../sheets/confirm.jsx', () => ({ confirmSheet: vi.fn() }))
-vi.mock('../sheets/import.jsx', () => ({ importFromApp: vi.fn() }))
-vi.mock('../sheets/profile.jsx', () => ({ displayNameSheet: vi.fn(), sexSheet: vi.fn(), birthYearSheet: vi.fn() }))
 
 let container
 let root

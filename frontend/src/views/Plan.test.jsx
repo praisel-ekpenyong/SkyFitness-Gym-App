@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
-vi.mock('../components/BodyMap.jsx', () => ({ default: () => null }))
 
 let container
 let root
