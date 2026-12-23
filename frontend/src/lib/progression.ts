@@ -12,7 +12,7 @@ import {
   DEFAULT_SEC_INCREMENT, MIN_TIME_SEC, plannedSetCount, positive, prescribedReps, prescribedSeconds,
   streamOf, workoutSeconds, weakestPerformed,
 } from './progression-stream.ts'
-import type { Profile, Workout, Entry, SetRow, Target, Routine, Unit, LoggingMode, ProgressionPolicy, PrescriptionKind, Prescription, PrescriptionRecord, ProspectiveReadingLike as ReadingLike } from './types.ts'
+import type { Profile, Reason, Workout, Entry, SetRow, Target, Routine, Unit, LoggingMode, ProgressionPolicy, PrescriptionKind, Prescription, PrescriptionRecord, ProspectiveReadingLike as ReadingLike } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 import type { Position, Prescribed, WorkoutReading } from './progression-stream.ts'
 
@@ -30,7 +30,7 @@ export interface ProgressionDescriptor {
   reps: number | undefined
   sec: number | undefined
   sets: number | undefined
-  why: Array<string | number> | undefined
+  why: Reason | undefined
   label: string
   text: string
 }
@@ -225,7 +225,7 @@ function doubleReduced({ policy, drop, noProgress, w, inc, unit, bottom, top, la
   const at = lowerTo(w, next, inc)
   const first = last.reps?.[0] || 0
   if (at == null) {
-    const why = drop
+    const why: Reason = drop
       ? [first === 1
           ? 'First set {0} rep, below the {1}–{2} range. Already at the lightest load — same weight again.'
           : 'First set {0} reps, below the {1}–{2} range. Already at the lightest load — same weight again.',

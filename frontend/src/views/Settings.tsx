@@ -62,7 +62,7 @@ export default function Settings() {
         ? t('This replaces all current data with the backup file. {0} damaged records will be skipped.', prepared.skipped)
         : t('This replaces all current data with the backup file.')
       confirmSheet({ title: t('Import backup?'), message, confirmText: t('Import'), danger: true, onConfirm: () => { const skipped = commitBackup(prepared); toast(skipped > 0 ? t('Backup imported ({0} skipped)', skipped) : t('Backup imported')) } })
-    }).catch(e => { toast(t('Import failed: {0}', e.message)) })
+    }).catch((e: unknown) => { toast(t('Import failed: {0}', e instanceof Error ? e.message : String(e))) })
   }
 
   return <div className="narrow settings">

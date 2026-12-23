@@ -13,7 +13,9 @@ else persistOnFirstKeep(useStore.subscribe, navigator.storage, hasKeptMore)
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root')
+if (!root) throw new Error('index.html has no #root element for Sky to draw in.')
+createRoot(root).render(
   <StrictMode><App /></StrictMode>
 )
 
