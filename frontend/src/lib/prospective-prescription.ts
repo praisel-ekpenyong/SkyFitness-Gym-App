@@ -29,8 +29,6 @@ interface ProspectivePrescription {
   prescriptionRecord: (entryIdx: number) => PrescriptionRecord | null
 }
 
-const UNKNOWN_END = null as unknown as number
-
 function freezePrescriptionRecord(prescription: Prescription | PrescriptionRecord | null | undefined): PrescriptionRecord | null {
   if (!prescription || typeof prescription !== 'object') return null
   const record: PrescriptionRecord = { kind: prescription.kind }
@@ -61,7 +59,7 @@ function standInWorkout(active: ReadableWorkout, S: Partial<Profile>): Workout {
     id: active.id,
     date: active.date,
     start: active.start,
-    end: UNKNOWN_END,
+    end: null,
     routineId: active.routineId,
     name: active.name,
     bw: active.bw,

@@ -17,7 +17,7 @@ import { cleanupSg } from './supersetFlow.ts'
 import { DEV } from './env.ts'
 import { assertProfileInvariants, finishedWorkoutSnapshots } from './profile/invariants.ts'
 import type { EffectType } from './effect-types.ts'
-import type { Profile, Target, SetField, ActiveWorkout } from './types.ts'
+import type { Profile, Target, SetField, ActiveWorkout, Entry } from './types.ts'
 import type { HoldRef } from './active-sets.ts'
 import type { LoggedNotice } from './active-toggle.ts'
 
@@ -60,7 +60,7 @@ interface CommandFields {
 type CommandType = keyof CommandFields
 type CommandOf<K extends CommandType> = { type: K } & CommandFields[K]
 export type ActiveCommand = { [K in CommandType]: CommandOf<K> }[CommandType]
-export interface ActResult { ok: boolean, effects: Effect[], result?: unknown }
+export interface ActResult { ok: boolean, effects: Effect[], result?: ReturnType<typeof completeActiveWorkout> | Entry }
 
 export const pinOf = (active: ActiveWorkout | null | undefined, entry: number): Pin | undefined => active ? { workout: active.id, layout: active.layout || 0, entry } : undefined
 
@@ -173,7 +173,8 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>) => Act
   },
 }
 
-const NEEDS: Partial<Record<CommandType, 'active' | 'entry' | 'set' | 'pair'>> = {
+const NEEDS: Record<CommandType, 'active' | 'entry' | 'set' | 'pair' | null> = {
+  begin: null, completeHold: null,
   discard: 'active', finish: 'active', addExercise: 'active', prev: 'active', next: 'active', stopHold: 'active',
   goTo: 'entry', addSet: 'entry', removeSet: 'entry', addWarmup: 'entry', removeExercise: 'entry',
   replaceExercise: 'entry', moveExercise: 'entry', note: 'entry', unpair: 'entry',
@@ -187,10 +188,9 @@ function namesLiveTarget(S: Profile, command: ActiveCommand): boolean {
   const A = S.active
   if (!A) return false
   if (need === 'active') return true
-  const at = command as Record<string, unknown>
-  if (need === 'pair') return isEntryIndex(A.entries, at.first) && isEntryIndex(A.entries, at.second)
-  if (!isEntryIndex(A.entries, at.entry)) return false
-  return need === 'entry' || isEntryIndex(A.entries[at.entry as number].sets, at.set)
+  if (need === 'pair') return 'first' in command && isEntryIndex(A.entries, command.first) && isEntryIndex(A.entries, command.second)
+  if (!('entry' in command) || !isEntryIndex(A.entries, command.entry)) return false
+  return need === 'entry' || ('set' in command && isEntryIndex(A.entries[command.entry].sets, command.set))
 }
 
 const run = <K extends CommandType>(S: Profile, command: CommandOf<K>): ActResult => COMMANDS[command.type](S, command)
