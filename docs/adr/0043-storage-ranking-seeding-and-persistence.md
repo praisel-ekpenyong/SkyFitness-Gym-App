@@ -40,3 +40,9 @@ This replaces the 2026-12-22 amendment's rules on when the blocked-storage notic
 - A copy whose write has not settled keeps its last known state, so a localStorage failure reads as `degraded` until the mirror fails too. A write that never settles is still not reported.
 - A localStorage error that is not a storage denial still reaches the caller, but the mirror write is now queued before it does, so the change is not left in memory alone.
 - A Profile from a newer Sky still shows only its reload notice, because that screen replaces the whole app.
+
+## Amendment 2026-12-23 (the running copy is read last)
+
+Issue #686. Boot compared the stored copies with the Profile it held before the sinks answered. A save from another tab during that wait was overwritten by the older Profile with a fresh stamp.
+
+- `load` reads localStorage and the running Profile after every sink has answered, so anything another tab saved in the meantime takes part in the pick.

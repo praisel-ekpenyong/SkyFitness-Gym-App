@@ -8,7 +8,7 @@ import { DAY_CLASS } from '../components/day-status.ts'
 import { goalDeltaColor } from '../components/goal-delta-color.ts'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.ts'
 import { fmtNum, fmtSigned, fmtVol, NBSP } from '../lib/format.ts'
-import { fmtDate, todayISO, isoOf, parseDay, DAYS, workoutTimestamp } from '../lib/dates.ts'
+import { fmtDate, todayISO, parseDay, DAYS, workoutTimestamp } from '../lib/dates.ts'
 import { exLine } from '../lib/format.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
@@ -23,6 +23,7 @@ import { exerciseDetailSheet } from '../sheets/exercise-detail.tsx'
 import LineChart from '../components/LineChart.tsx'
 import BodyMap from '../components/BodyMap.tsx'
 import Icon from '../components/Icon.tsx'
+import { useToday } from '../components/use-today.ts'
 import { Thumb } from '../components/Media.tsx'
 import { Button } from '../components/ui.tsx'
 import StarterCard from '../components/StarterCard.tsx'
@@ -246,7 +247,8 @@ export default function Home() {
   const S = useStore(s => s.S)
   const [weekOffset, setWeekOffset] = useState(0)
 
-  const today = new Date()
+  const todayIso = useToday()
+  const today = parseDay(todayIso)
   const week = weekReading(S, today.getTime())
   const span = weekSpan(today, weekOffset)
   const shown = weekOffset === 0 ? week : rangeReading(S, span.from, span.to)
@@ -273,7 +275,7 @@ export default function Home() {
       </div>
 
       <div className="home-side">
-        <WeekCard days={shown.days} label={weekLabel(span, weekOffset)} todayIso={isoOf(today)} offset={weekOffset} onOffset={setWeekOffset} />
+        <WeekCard days={shown.days} label={weekLabel(span, weekOffset)} todayIso={todayIso} offset={weekOffset} onOffset={setWeekOffset} />
         <WeekProgress shown={shown} thisWeek={weekOffset === 0} streak={week.streak} total={S.workouts.length} />
         <BodyWeightCard S={S} />
       </div>

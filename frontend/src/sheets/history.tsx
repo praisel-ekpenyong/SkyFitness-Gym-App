@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtNum, fmtVol, fmtDur, durPart, setCount } from '../lib/format.ts'
-import { fmtDate, todayISO, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.ts'
+import { fmtDate, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { readSet } from '../lib/units.ts'
 import { sessionBodyweight } from '../lib/bodyweight.ts'
@@ -19,6 +19,7 @@ import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.ts'
 import { glyphOf, GLYPH_LABELS } from '../lib/glyphs.ts'
 import { Thumb } from '../components/Media.tsx'
 import Icon, { ICON_NAMES } from '../components/Icon.tsx'
+import { useToday } from '../components/use-today.ts'
 import { Button } from '../components/ui.tsx'
 import { SessionMuscleDistribution } from '../components/SessionMuscleDistribution.tsx'
 import { t } from '../lib/i18n.ts'
@@ -100,12 +101,18 @@ export const workoutDetailSheet = (w: Workout) => useUI.getState().openSheet(clo
 
 interface MonthSheetProps { start?: string, close: () => void }
 
+const calendarDayProps = (trained: boolean, isToday: boolean) => ({
+  className: 'cal-d' + (trained ? ' trained' : '') + (isToday ? ' today' : ''),
+  'aria-current': isToday ? 'date' as const : undefined,
+})
+
 export function Calendar({ start, close }: MonthSheetProps) {
   const st = useStore(s => s.S)
   const [cur, setCur] = useState(() => { const d = start ? parseDay(start) : new Date(); d.setDate(1); return d })
   const [sel, setSel] = useState<string | null>(null)
   const goMonth = (d: Date) => { setCur(d); setSel(null) }
-  const streak = streakReading(st, Date.now())
+  const today = useToday()
+  const streak = streakReading(st, parseDay(today).getTime())
   const y = cur.getFullYear(), mo = cur.getMonth()
   const reading = rangeReading(st, isoOf(new Date(y, mo, 1)), isoOf(new Date(y, mo + 1, 0)))
   const dayAt = new Map(reading.days.map(day => [day.iso, day]))
@@ -124,7 +131,7 @@ export function Calendar({ start, close }: MonthSheetProps) {
     cells.push(
       <button
         key={d}
-        className={'cal-d' + (day?.status === 'trained' ? ' trained' : '') + (iso === todayISO() ? ' today' : '')}
+        {...calendarDayProps(day?.status === 'trained', iso === today)}
         onClick={() => {
           if (!ws.length) { close(); dayOverrideSheet(iso); return }
           if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
@@ -219,7 +226,7 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
   })
   const y = cur.getFullYear(), mo = cur.getMonth()
   const ym = monthKey(isoOf(cur))
-  const isCurrent = ym === monthKey(todayISO())
+  const isCurrent = ym === monthKey(useToday())
   const rec = monthRecap(st, ym)
   const viewedEmpty = rec.workouts === 0
 

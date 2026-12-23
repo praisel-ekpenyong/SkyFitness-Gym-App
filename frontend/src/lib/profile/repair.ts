@@ -75,7 +75,28 @@ export function repairTarget<T extends Partial<Target>>(target: T): T {
   return out
 }
 
-function repairEntry(entry: Entry): Entry {
+function withTextName<T extends { name?: string }>(named: T): T {
+  if (named.name == null || typeof named.name === 'string') return named
+  const out = { ...named }
+  Reflect.deleteProperty(out, 'name')
+  return out
+}
+
+const NAMED_IN_ENTRY = ['muscleSnapshot', 'exercise', 'target'] as const
+
+function repairNames(entry: Entry): Entry {
+  let out = withTextName(entry)
+  for (const key of NAMED_IN_ENTRY) {
+    const stored = entry[key]
+    if (!isRecord(stored)) continue
+    const named = withTextName<{ name?: string }>(stored)
+    if (named !== stored) out = { ...out, [key]: named }
+  }
+  return out
+}
+
+function repairEntry(stored: Entry): Entry {
+  const entry = repairNames(stored)
   const rows = entry.sets.every(isRecord) ? entry.sets : entry.sets.filter(isRecord)
   const sets = withUniqueIds(mapChanged(rows, repairSet), set => set.id, (set, id) => ({ ...set, id }))
   const target = isRecord(entry.target) ? repairTarget(entry.target) : entry.target
@@ -91,6 +112,9 @@ function repairEntries<T extends Workout | ActiveWorkout>(workout: T): T {
   return entries === workout.entries ? workout : { ...workout, entries }
 }
 
+const withWorkoutId = <T extends Workout | ActiveWorkout>(workout: T): T =>
+  (workout.id == null ? { ...workout, id: uid() } : workout)
+
 export function repairWorkouts<T extends Workout | ActiveWorkout>(workouts: T[]): T[] {
-  return withUniqueIds(mapChanged(workouts, repairEntries), workout => workout.id, (workout, id) => ({ ...workout, id }))
+  return withUniqueIds(mapChanged(workouts, workout => withWorkoutId(repairEntries(workout))), workout => workout.id, (workout, id) => ({ ...workout, id }))
 }
