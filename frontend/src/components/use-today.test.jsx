@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, within } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Heatmap from './Heatmap.tsx'
 import Home from '../views/Home.tsx'
@@ -44,37 +44,36 @@ afterEach(() => {
 
 describe.each([['midnight passes on screen', waitAMinute], ['Sky is shown again the next morning', comeBackInTheMorning]])('when %s', (_, pass) => {
   it('Home moves to the new day and its Routine', () => {
-    const { container } = render(<Home />)
-    const read = () => [
-      container.querySelector('.home-date').textContent,
-      container.querySelector('.home-hero-title').textContent,
-      container.querySelector('.wday.today .num').textContent,
-    ]
-    expect(read()).toEqual(['Wednesday 1 July', 'Push', '1'])
+    const shows = (day, routine) => {
+      expect(screen.getByText(day)).toBeTruthy()
+      expect(screen.getByRole('heading', { name: routine })).toBeTruthy()
+      expect(screen.getByRole('button', { current: 'date', name: day })).toBeTruthy()
+    }
+    render(<Home />)
+    shows('Wednesday 1 July', 'Push')
     act(pass)
-    expect(read()).toEqual(['Thursday 2 July', 'Pull', '2'])
+    shows('Thursday 2 July', 'Pull')
   })
 
   it('Start workout offers the new day’s Routine', () => {
-    const { container } = render(<Workout />)
-    expect(within(container).getByText('Wednesday · today is Push')).toBeTruthy()
+    render(<Workout />)
+    expect(screen.getByText('Wednesday · today is Push')).toBeTruthy()
     act(pass)
-    expect(within(container).getByText('Thursday · today is Pull')).toBeTruthy()
+    expect(screen.getByText('Thursday · today is Pull')).toBeTruthy()
   })
 
   it('Plan marks the new day', () => {
-    const { container } = render(<Plan />)
-    const marked = () => container.querySelector('[aria-current="date"] .wk-day').textContent
-    expect(marked()).toBe('Wednesday · Today')
+    render(<Plan />)
+    expect(screen.getByRole('button', { current: 'date', name: 'Wednesday: Push' })).toBeTruthy()
     act(pass)
-    expect(marked()).toBe('Thursday · Today')
+    expect(screen.getByRole('button', { current: 'date', name: 'Thursday: Pull' })).toBeTruthy()
   })
 
   it('the heatmap marks the new day', () => {
-    const { container } = render(<HeatmapOfProfile />)
-    const marked = () => container.querySelector('.hm-c.today').getAttribute('aria-label')
-    expect(marked()).toBe('2026-07-01')
+    render(<HeatmapOfProfile />)
+    const current = day => screen.getByLabelText(day).getAttribute('aria-current')
+    expect([current('2026-07-01'), current('2026-07-02')]).toEqual(['date', null])
     act(pass)
-    expect(marked()).toBe('2026-07-02')
+    expect([current('2026-07-01'), current('2026-07-02')]).toEqual([null, 'date'])
   })
 })

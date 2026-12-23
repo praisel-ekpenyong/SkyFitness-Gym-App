@@ -38,6 +38,7 @@ export default function Heatmap({ S, onDay }: HeatmapProps) {
       return <div key={key} className={cls}
         role={a ? 'button' : undefined}
         tabIndex={a ? 0 : undefined}
+        aria-current={dayInfo.today ? 'date' : undefined}
         aria-label={dayLabel}
         title={dayLabel}
         onClick={a ? () => onDay(key) : undefined}
