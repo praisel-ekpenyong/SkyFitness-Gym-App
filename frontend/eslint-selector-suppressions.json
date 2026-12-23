@@ -55,7 +55,7 @@
   },
   "src/lib/import-csv.ts": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 3
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 2
     }
   },
   "src/lib/onerm.ts": {

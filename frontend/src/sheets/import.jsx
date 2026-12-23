@@ -55,6 +55,17 @@ const leftOutNote = ({ kind, skipped }) => {
     : t('{0} rows will be left out — no date, no exercise or no usable numbers.', fmtNum(skipped))
 }
 
+/** @param {{ parsed: Parameters<typeof leftOutNote>[0] & { kind: string, skipped: number, unreadable?: number } }} props */
+function LeftOutNotes({ parsed }) {
+  const { skipped, unreadable = 0 } = parsed
+  return <>
+    {skipped > 0 && <div className="warn-note">{leftOutNote(parsed)}</div>}
+    {unreadable > 0 && (
+      <div className="warn-note">{t(unreadable === 1 ? '{0} value could not be read and was left blank.' : '{0} values could not be read and were left blank.', fmtNum(unreadable))}</div>
+    )}
+  </>
+}
+
 export function ImportSummary({ parsed, close }) {
   const st = useStore(s => s.S)
   const { added: fresh, skipped: have } = importPreview(st, parsed)
@@ -98,7 +109,7 @@ export function ImportSummary({ parsed, close }) {
           {t('The file does not say which unit it uses — numbers are imported as they are.')}
         </div>
       )}
-      {parsed.skipped > 0 && <div className="warn-note">{leftOutNote(parsed)}</div>}
+      <LeftOutNotes parsed={parsed} />
       {have > 0 && (
         <output className="dim-note small dim">
           {isWeighIns
