@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import type { MouseEvent, RefObject, TouchEvent } from 'react'
 import { fmtNum, NBSP } from '../lib/format.ts'
 import { fmtDate, MONTHS, isoOf } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
@@ -6,8 +7,8 @@ import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, th
 
 const FALLBACK_W = 340
 
-function useWidth() {
-  const ref = useRef(null)
+function useWidth(): [RefObject<HTMLDivElement | null>, number] {
+  const ref = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(FALLBACK_W)
   useLayoutEffect(() => {
     const el = ref.current
@@ -22,31 +23,22 @@ function useWidth() {
   return [ref, w]
 }
 
-/**
- * @typedef {Object} ChartPoint
- * @property {number} t
- * @property {number | null} y
- * @property {string} [date]
- * @property {string} [note]
- * @property {number | null} [m]
- */
+interface ChartPoint { t: number, y: number, date?: string, note?: string, m?: number | null }
+interface LineChartProps {
+  points: ChartPoint[]
+  h?: number
+  unit?: string
+  color?: string
+  axes?: boolean
+  goal?: number | null
+  invert?: boolean
+}
+interface HoverPoint { x: number, y: number, iso: string, v: number, note?: string }
 
-/**
- * @typedef {Object} LineChartProps
- * @property {ChartPoint[]} points
- * @property {number} [h]
- * @property {string} [unit]
- * @property {string} [color]
- * @property {boolean} [axes]
- * @property {number | null} [goal]
- * @property {boolean} [invert]
- */
-
-/** @param {LineChartProps} props */
-export default function LineChart({ points, h = 150, unit = '', color = 'var(--data)', axes = true, goal = null, invert = false }) {
+export default function LineChart({ points, h = 150, unit = '', color = 'var(--data)', axes = true, goal = null, invert = false }: LineChartProps) {
   const [wrapRef, W] = useWidth()
-  const tipRef = useRef(null)
-  const [hover, setHover] = useState(null)
+  const tipRef = useRef<HTMLDivElement>(null)
+  const [hover, setHover] = useState<HoverPoint | null>(null)
 
   useLayoutEffect(() => {
     const tip = tipRef.current, wrap = wrapRef.current
@@ -86,7 +78,7 @@ export default function LineChart({ points, h = 150, unit = '', color = 'var(--d
   const hoverPts = (single ? [points[0]] : points).map(p => ({ x: X(p.t), y: Y(p.y), iso: p.date || isoOf(new Date(p.t)), v: p.y, note: p.note }))
   const marked = points.some(p => p.m != null)
 
-  const onMove = e => {
+  const onMove = (e: MouseEvent | TouchEvent) => {
     const c = 'touches' in e ? e.touches[0] : e
     if (!c || c.clientX === undefined || !wrapRef.current) return
     const r = wrapRef.current.getBoundingClientRect()

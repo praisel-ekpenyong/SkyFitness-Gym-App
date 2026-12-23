@@ -16,7 +16,7 @@ const { seedProfile } = await import('../test/seed-profile.js')
 const { useUI } = await import('../store/useUI.ts')
 const { DEF } = await import('../lib/profile/index.ts')
 const { buildPlanBundle } = await import('../lib/plan-share.ts')
-const { default: Modals } = await import('../components/Modals.jsx')
+const { default: Modals } = await import('../components/Modals.tsx')
 const { setNav } = await import('../platform/nav.ts')
 
 let container

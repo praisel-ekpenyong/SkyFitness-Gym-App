@@ -8,11 +8,11 @@ import { defaultConfig, ownRest, REST_CHOICES, cleanTarget } from '../lib/target
 import { isBodyweight, isPerSide, sideReps } from '../lib/set-row.ts'
 import { plannedMode, ROW_DEFAULTS } from '../lib/set-row.ts'
 import { t } from '../lib/i18n.ts'
-import Media from '../components/Media.jsx'
+import Media from '../components/Media.tsx'
 import { Button, Switch, Segmented, SelectRow, Row, TextArea, Stepper } from '../components/ui.tsx'
 import { primaryMuscleName } from '../lib/muscles.ts'
 import { policyFor, policyHasRepRange, defaultIncrement, defaultBottomReps, POLICIES_FOR, MAX_BW_SETS } from '../lib/progression.ts'
-import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.js'
+import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.ts'
 import { confirmSheet } from './confirm.jsx'
 import { customExSheet } from './custom-exercise.jsx'
 

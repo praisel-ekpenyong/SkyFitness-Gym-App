@@ -1,8 +1,11 @@
 import { t } from '../lib/i18n.ts'
 import { fmtVol } from '../lib/format.ts'
 import { STRENGTH_REASON } from '../lib/strength-level.ts'
+import type { LiftReading } from '../lib/strength-level.ts'
 
-export function strengthWordsOf(lift, unit) {
+type StrengthReading = Omit<LiftReading, 'key' | 'name'>
+
+export function strengthWordsOf(lift: StrengthReading, unit: string) {
   const { everTrained, trainedLately, current, peak, next } = lift
   return {
     currentLevel: current ? (current.level ? t(current.level) : t('Below Beginner')) : null,
@@ -14,7 +17,9 @@ export function strengthWordsOf(lift, unit) {
   }
 }
 
-export function ExerciseStrengthLine({ reading, unit }) {
+interface ExerciseStrengthLineProps { reading: StrengthReading & { reason: null | 'sex' | 'weighIn' }, unit: string }
+
+export function ExerciseStrengthLine({ reading, unit }: ExerciseStrengthLineProps) {
   const { reason, trainedLately } = reading
   if (reason === STRENGTH_REASON.sex) return <div className="small muted ex-strength">{t('Set your sex under Settings, Profile to see strength levels.')}</div>
   if (reason === STRENGTH_REASON.weighIn) return <div className="small muted ex-strength">{t('Log a weigh-in to see strength levels.')}</div>

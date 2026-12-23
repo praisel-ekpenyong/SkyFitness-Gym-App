@@ -1,12 +1,15 @@
 import { platesFor, plateCaption, plateTone, plateSize } from '../lib/plates.ts'
+import type { Unit } from '../lib/types.ts'
 
-const STRAIGHT_BARS = new Set(['barbell', 'olympic barbell'])
+const STRAIGHT_BARS = new Set<string | undefined>(['barbell', 'olympic barbell'])
 
-export const loadsOnBar = eq => STRAIGHT_BARS.has(eq)
+export const loadsOnBar = (eq: string | undefined) => STRAIGHT_BARS.has(eq)
 
 const HEIGHT = { big: 52, mid: 44, small: 34, tiny: 26, change: 20 }
 
-export default function Barbell({ weight, unit }) {
+interface BarbellProps { weight: number, unit: Unit }
+
+export default function Barbell({ weight, unit }: BarbellProps) {
   const load = platesFor(weight, unit)
   const caption = plateCaption(load, unit)
   const side = load.perSide.map((plate, i) => {

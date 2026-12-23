@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Modals from '../components/Modals.jsx'
+import Modals from '../components/Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 import { resetViewTestState } from '../test/view-harness.jsx'
 import { openSheets, tapInSheet } from '../test/sheet-host.jsx'

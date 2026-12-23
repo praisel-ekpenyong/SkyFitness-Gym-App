@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { t } from '../lib/i18n.ts'
 
-function subscribe(fn) {
+function subscribe(fn: () => void) {
   window.addEventListener('online', fn)
   window.addEventListener('offline', fn)
   return () => {

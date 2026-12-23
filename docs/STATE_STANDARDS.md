@@ -16,7 +16,7 @@ Sky uses two dedicated stores:
    `no-restricted-syntax` fails such an assignment anywhere in `src/` outside
    `lib/`, `store/` and tests, including computed access; fixture in
    `frontend/scripts/eslint-store-selectors.test.mjs`. **Why:**
-   `frontend/src/components/ErrorBoundary.jsx:20` discards a crashed workout
+   `frontend/src/components/ErrorBoundary.tsx:20` discards a crashed workout
    through `act`, not a direct write.
    Tests set up a Profile with `seedProfile` from `frontend/src/test/`.
    **Runs:** ESLint `no-restricted-syntax` fails app code that imports from
@@ -33,13 +33,13 @@ Write components the React Compiler can compile: read no ref and call no impure
 function (`Date.now()`, `Math.random()`) in render, define no component inside a
 component, set no state during render or synchronously in an effect, and derive
 no state from props in an effect. Keep a dynamic `import()` out of a component
-or hook (`App.jsx` and `components/BodyMap.jsx` hold theirs in a module-level
+or hook (`App.jsx` and `components/BodyMap.tsx` hold theirs in a module-level
 function): the compiler refuses a function that holds one. `react-hooks/todo`
 stays off for that reason.
 
 **Why:** NumberField in `components/ui.tsx` wrote a ref in render, and a render
 React discarded dropped the lifter's half-typed draft (#135, fixed).
-`sheets/session.jsx` read a ref in render (fixed). `components/TabBar.jsx` (line 33) and `sheets/history.jsx` (line 286) use a
+`sheets/session.jsx` read a ref in render (fixed). `components/TabBar.tsx` (line 28) and `sheets/history.jsx` (line 286) use a
 component defined in render, so it remounts every render and loses state.
 `views/Home.jsx` (line 37) bakes `Date.now()` into a memo keyed on `[S]`.
 **Runs:** ESLint, `eslint-plugin-react-hooks` 7.1.1, at error with no hits:
@@ -59,7 +59,7 @@ component with the same plugin and fails if the compiler output loses its
 `react/compiler-runtime` memoization. oxlint's own
 `react/*` copies of these rules stay off. The compiler hoists a property read
 out of a closure, so guard one that can run on a null (`g?.front` in
-`components/BodyMap.jsx`).
+`components/BodyMap.tsx`).
 
 ### React Doctor: a score floor that only rises
 
@@ -70,7 +70,7 @@ it is real. A confirmed finding becomes a rule in this file with a named check.
 Exception: none.
 
 **Why:** in the probe on `ea9b171` the score was 54, and three of its "errors"
-(`App.jsx:55`, `components/Modals.jsx:177`, `sheets/volume.jsx:39`) were false
+(`App.jsx:55`, `components/Modals.tsx:177`, `sheets/volume.jsx:39`) were false
 positives; only the ref in `components/ui.tsx` was real.
 **Runs:** the `React Doctor` step in `.github/workflows/test.yml` calls
 `frontend/scripts/check-react-doctor-floor.mjs` against
@@ -97,8 +97,8 @@ finding is a judgement call, no tooth.
    fresh `[]` or `{}` (zustand 5 compares by reference, so a new array each call
    loops the render): hoist `const EMPTY = []` or use `useShallow`.
 
-**Why:** `App.jsx`, `views/Settings.jsx`, `components/Modals.jsx` and
-`components/RestTimer.jsx` called `useStore()` or `useUI()` bare (fixed in #114),
+**Why:** `App.jsx`, `views/Settings.jsx`, `components/Modals.tsx` and
+`components/RestTimer.tsx` called `useStore()` or `useUI()` bare (fixed in #114),
 and `views/Workout.jsx` returned a new `[]` from a selector when no workout was
 active, which looped the render (#136, fixed).
 **Runs:** `use-state` is checked by `frontend/scripts/check-frontend-state.mjs`,
@@ -134,7 +134,7 @@ and committed on blur (`sheets/profile.jsx`).
 list holds no expression such as `[!!on]` (name it first: `const active = !!on`).
 Exception: none.
 
-**Why:** `components/RestTimer.jsx` (line 15) omits `on` on purpose behind
+**Why:** `components/RestTimer.tsx` (line 16) omits `on` on purpose behind
 `[!!on]`. A stale value read in a timer was the bug in `2cc8dd5` (mute during a
 rest did not silence it) and `f6db88f` (the week streak went stale).
 **Runs:** oxlint `react/exhaustive-deps` at error. Its <!-- ratchet: lint-baseline.json#react-hooks/exhaustive-deps -->11 hits in 5 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.

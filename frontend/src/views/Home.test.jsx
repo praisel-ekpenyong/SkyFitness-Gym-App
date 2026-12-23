@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
-import Modals from '../components/Modals.jsx'
+import Modals from '../components/Modals.tsx'
 import { todayISO, isoOf, fmtDate } from '../lib/dates.ts'
 import { openSheets, topSheet } from '../test/sheet-host.jsx'
 

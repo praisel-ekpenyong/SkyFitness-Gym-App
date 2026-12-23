@@ -33,7 +33,7 @@ The Active workout changes through `act` and Routines through `actRoutine`. Ever
 
 Issue #642. Several screens ignored `ok: false`, so a sheet closed or a button did nothing.
 
-- A screen that sends a command shows a short message when it is refused, and claims no success. `components/refusal.js` holds the general one; a screen with a better reason says that instead.
+- A screen that sends a command shows a short message when it is refused, and claims no success. `components/refusal.ts` holds the general one; a screen with a better reason says that instead.
 - A sheet stays open where there is something left to correct.
 - Nothing continues as if the write had happened: the weigh-in check-in does not start the workout on a weight that was not saved.
 - A tap that is meant to do nothing, such as Move up on the first exercise of a Routine, sends no command.

@@ -68,7 +68,7 @@ owners below are the legal ones, including the call sites that exist today.
 | `navigator.serviceWorker` | `platform/`: `rest-notifications.ts` (`getRegistration`), `media-warm.ts` (reads state). `main.jsx` registers the worker and is allowlisted for that call alone. |
 | `Date.now()`, `new Date()` | See "The clock is an argument in `lib/`". `useStore.ts` stamps `_ts`. |
 | `Math.random()` | `uid()` in `lib/format.ts` |
-| `console` | `components/ErrorBoundary.jsx`, `components/Modals.jsx` |
+| `console` | `components/ErrorBoundary.tsx`, `components/Modals.tsx` |
 | `fetch` | `platform/media-warm.ts`, for static media. There is no API client. |
 
 **Runs:** `purity.test.js` bans `localStorage`, `document`, `window`, and the
