@@ -45,6 +45,7 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
       'src/platform/a.ts': "export const c = () => localStorage.getItem('k')\nexport const d = (x: unknown) => x as { a: number }\n",
       'src/store/a.ts': 'export const e = (x: unknown) => x as { a: number }\n',
       'src/components/a.tsx': 'export const f = (x: unknown) => x as { a: number }\n',
+      'src/sheets/a.tsx': 'export const g = (x: unknown) => x as { a: number }\n',
       'src/lib/a.test.ts': "import { it } from 'vitest'\nit('asserts nothing', () => {})\n",
     })
     const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => /^src/.test(l)).map(l => l.split(' has ')[0])
@@ -55,11 +56,12 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
       'src/lib/a.ts: typescript/no-unsafe-type-assertion',
       'src/platform/a.ts: eslint/no-restricted-globals',
       'src/platform/a.ts: typescript/no-unsafe-type-assertion',
+      'src/sheets/a.tsx: typescript/no-unsafe-type-assertion',
       'src/store/a.ts: typescript/no-unsafe-type-assertion',
     ])
   })
 
-  it.each(['lib', 'platform', 'store', 'components'])('oxlint: a new any that %s/ lets through fails the ratchet', layer => {
+  it.each(['lib', 'platform', 'store', 'components', 'sheets'])('oxlint: a new any that %s/ lets through fails the ratchet', layer => {
     project({
       [`src/${layer}/a.ts`]: [
         "const raw = () => JSON.parse('{}')",
