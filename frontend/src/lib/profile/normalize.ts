@@ -5,7 +5,7 @@ import { isDayOverride, isWeekEntry } from '../schedule.ts'
 import { uid } from '../format.ts'
 import { admit } from './admit.ts'
 import { isRecord, isFlag, cloneProfile } from './plain.ts'
-import { mapChanged, repairTarget, repairWorkouts, withUniqueIds } from './repair.ts'
+import { mapChanged, repairTarget, repairWorkouts, withUniqueIds, TARGET_KINDS } from './repair.ts'
 import type { Profile, Workout, ActiveWorkout, Entry, Routine, Target, CustomExercise, WeighIn } from '../types.ts'
 
 export function freshProfile(): Profile {
@@ -32,21 +32,23 @@ const isGoodRoutine = (r: unknown): r is Routine => isRecord(r) && nonEmptyStrin
 const isText = (value: unknown): boolean => typeof value === 'string'
 const isAmount = (value: unknown): boolean => (typeof value === 'number' || typeof value === 'string') && Number.isFinite(Number(value))
 
-type FieldRules<T> = Partial<Record<keyof T, (value: unknown) => boolean>>
+type Check = (value: unknown) => boolean
+type FieldRules<T> = Record<keyof T, Check>
 
-const ROUTINE_FIELDS: FieldRules<Routine> = { name: isText, icon: isText, prog: isText }
-const TARGET_FIELDS: FieldRules<Target> = {
-  name: isText, group: isText, prog: isText, mode: isText, notes: isText, side: isFlag, bodyweight: isFlag,
-  sets: isAmount, reps: isAmount, repsMin: isAmount, repsMax: isAmount, weight: isAmount,
-  sec: isAmount, min: isAmount, speed: isAmount, inc: isAmount, rest: isAmount,
-}
+const kept: Check = () => true
+const CHECKS = { kept, text: isText, flag: isFlag, amount: isAmount }
+
+const ROUTINE_FIELDS: FieldRules<Routine> = { id: kept, ex: kept, name: isText, icon: isText, prog: isText }
+const TARGET_FIELDS: Record<string, Check> = Object.fromEntries(Object.entries(TARGET_KINDS).map(([key, kind]) => [key, CHECKS[kind]]))
 const CUSTOM_EXERCISE_FIELDS: FieldRules<CustomExercise> = {
+  id: kept, name: kept, custom: kept, mg: kept, st: kept, img: kept, gif: kept, missing: kept,
+  muscleGroups: kept, muscles: kept, targetMuscles: kept,
   bodyPart: isText, tg: isText, desc: isText, eq: isText,
   sm: value => isText(value) || (Array.isArray(value) && value.every(isText)),
 }
 
-function cleanFields<T extends object>(row: T, rules: FieldRules<T>): T {
-  const checks = new Map<string, (value: unknown) => boolean>(Object.entries(rules))
+function cleanFields<T extends object>(row: T, rules: Record<string, Check>): T {
+  const checks = new Map<string, Check>(Object.entries(rules))
   const bad = Object.entries(row).filter(([key, value]) => value != null && checks.get(key)?.(value) === false)
   if (!bad.length) return row
   const out = { ...row }

@@ -25,43 +25,51 @@ function amountIn(value: unknown, ceiling?: number): number | null {
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null
 }
 
-const readPlainAmount = (stored: unknown) => amountIn(stored)
+type Read = (stored: unknown) => unknown
 
-const SET_VALUES: Array<[key: 'weight' | 'r' | 'sec' | 'min' | 'speed' | 'rir' | 'rpe', read: (stored: unknown) => number | null]> = [
-  ['weight', stored => amountIn(stored, SET_WEIGHT_CEILING)],
-  ['r', readPlainAmount],
-  ['sec', readPlainAmount],
-  ['min', readPlainAmount],
-  ['speed', readPlainAmount],
-  ['rir', stored => readEffort(stored, 'rir')],
-  ['rpe', stored => readEffort(stored, 'rpe')],
-]
+const kept: Read = stored => stored
+const amount: Read = stored => amountIn(stored)
+
+const SET_RULES: Record<keyof SetRow, Read> = {
+  id: kept, done: kept, phase: kept, unit: kept, mode: kept,
+  weight: stored => amountIn(stored, SET_WEIGHT_CEILING),
+  r: amount, sec: amount, min: amount, speed: amount,
+  rir: stored => readEffort(stored, 'rir'),
+  rpe: stored => readEffort(stored, 'rpe'),
+}
 
 function repairSet(set: SetRow): SetRow {
   let out = set
-  for (const [key, read] of SET_VALUES) {
-    const stored = set[key]
+  for (const [key, read] of Object.entries(SET_RULES)) {
+    const stored: unknown = Reflect.get(set, key)
     if (stored == null) continue
     const value = read(stored)
     if (value === stored) continue
     if (out === set) out = { ...set }
-    if (value === null) delete out[key]
-    else out[key] = value
+    if (value === null) Reflect.deleteProperty(out, key)
+    else Reflect.set(out, key, value)
   }
   return out
 }
 
-const TARGET_AMOUNTS = ['sets', 'reps', 'repsMin', 'repsMax', 'weight', 'sec', 'min', 'speed', 'inc', 'rest'] as const
+export const TARGET_KINDS: Record<keyof Target, 'kept' | 'text' | 'flag' | 'amount'> = {
+  id: 'kept', rowId: 'kept',
+  name: 'text', group: 'text', prog: 'text', mode: 'text', notes: 'text',
+  side: 'flag', bodyweight: 'flag',
+  sets: 'amount', reps: 'amount', repsMin: 'amount', repsMax: 'amount', weight: 'amount',
+  sec: 'amount', min: 'amount', speed: 'amount', inc: 'amount', rest: 'amount',
+}
 
 export function repairTarget<T extends Partial<Target>>(target: T): T {
   let out = target
-  for (const key of TARGET_AMOUNTS) {
-    const stored: unknown = target[key]
+  for (const [key, kind] of Object.entries(TARGET_KINDS)) {
+    if (kind !== 'amount') continue
+    const stored: unknown = Reflect.get(target, key)
     if (stored == null) continue
     const value = amountIn(stored, key === 'weight' ? SET_WEIGHT_CEILING : undefined)
     if (value === stored) continue
     if (out === target) out = { ...target }
-    if (value === null) delete out[key]
+    if (value === null) Reflect.deleteProperty(out, key)
     else Reflect.set(out, key, value)
   }
   return out
