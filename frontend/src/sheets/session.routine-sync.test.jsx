@@ -52,18 +52,22 @@ afterEach(async () => {
 })
 
 describe('FinishSummary Routine Sync UI Integration', () => {
+  /** @type {import('../lib/types.ts').Workout} */
   const dummyWorkout = {
     id: 'w-1',
     date: '2026-10-29',
     start: 1000,
     end: 2000,
     routineId: 'routine-push',
+    name: 'Push Day',
+    bw: null,
     entries: [
       { id: '0025', target: { id: '0025', sets: 3 }, sets: Array.from({ length: 4 }, () => ({ weight: 80, r: 5, done: true, phase: 'work' })) },
       { id: '0026', target: { id: '0026', sets: 3 }, sets: Array.from({ length: 3 }, () => ({ weight: 60, r: 5, done: true, phase: 'work' })) },
     ],
   }
 
+  /** @type {import('../lib/active-finish.ts').RoutineSync} */
   const routineSyncWithDiff = {
     hasDiff: true,
     routineId: 'routine-push',
@@ -410,7 +414,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
   it('words a set count that drops to one in the singular', async () => {
     const dropped = { ...routineSyncWithDiff, changes: [{ kind: 'sets', ids: ['0025'], from: 3, to: 1 }] }
     await act(async () => {
-      root.render(<FinishSummary {.../** @type {any} */ ({ w: dummyWorkout, prs: [], routineSync: dropped, close: vi.fn() })} />)
+      root.render(<FinishSummary w={dummyWorkout} prs={[]} routineSync={dropped} close={vi.fn()} />)
     })
 
     expect(container.textContent).toContain('Barbell Bench Press: 3 → 1 set')

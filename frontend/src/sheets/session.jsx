@@ -127,11 +127,13 @@ const SYNC_LABEL = {
 }
 
 /**
- * @param {Workout} w
- * @param {Array} prs
- * @param {Array} e1prs
- * @param {RoutineSync | null} routineSync
- * @param {Function} close
+ * @param {{
+ *   w: Workout,
+ *   prs: string[],
+ *   e1prs?: Array<{ id: string, est: number }>,
+ *   routineSync?: RoutineSync | null,
+ *   close: () => void
+ * }} props
  */
 export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }) {
   const st = useStore(s => s.S)
