@@ -18,9 +18,9 @@ import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.jsx'
 import { confirmSheet } from '../sheets/confirm.jsx'
 import { importFromApp } from '../sheets/import.jsx'
 import { displayNameSheet, sexSheet, birthYearSheet } from '../sheets/profile.jsx'
-import Icon from '../components/Icon.jsx'
+import Icon from '../components/Icon.tsx'
 import Mark from '../components/Mark.jsx'
-import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.jsx'
+import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.tsx'
 import { reportRefusal } from '../components/refusal.js'
 
 export default function Settings() {

@@ -4,7 +4,7 @@ import { policyHasRepRange } from '../lib/progression.ts'
 /** @typedef {import('../lib/types.ts').PrescriptionKind} PrescriptionKind */
 /** @typedef {import('../lib/types.ts').Prescription} Prescription */
 /** @typedef {import('../lib/types.ts').PrescriptionRecord} PrescriptionRecord */
-/** @typedef {import('./Icon.jsx').IconName} IconName */
+/** @typedef {import('./Icon.tsx').IconName} IconName */
 
 /** @type {Record<ProgressionPolicy, string>} */
 export const POLICY_NAME = {

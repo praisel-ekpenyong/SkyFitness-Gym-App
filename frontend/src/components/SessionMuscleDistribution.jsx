@@ -6,7 +6,7 @@ import { muscleName } from '../lib/muscles.ts'
 import { effectiveSetsText } from '../lib/stats.ts'
 import { t } from '../lib/i18n.ts'
 import BodyMap from './BodyMap.jsx'
-import { Button } from './ui.jsx'
+import { Button } from './ui.tsx'
 
 /** @param {{
   workout: import('../lib/types.ts').Workout | import('../lib/types.ts').ActiveWorkout | null | undefined,

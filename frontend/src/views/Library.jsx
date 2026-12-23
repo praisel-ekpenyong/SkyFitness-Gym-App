@@ -10,8 +10,8 @@ import { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.jsx'
 import { addToRoutineSheet } from '../sheets/add-to-routine.jsx'
 import { customExSheet } from '../sheets/custom-exercise.jsx'
-import Icon from '../components/Icon.jsx'
-import { Button, SearchField } from '../components/ui.jsx'
+import Icon from '../components/Icon.tsx'
+import { Button, SearchField } from '../components/ui.tsx'
 import { reportRefusal } from '../components/refusal.js'
 
 export default function Library() {

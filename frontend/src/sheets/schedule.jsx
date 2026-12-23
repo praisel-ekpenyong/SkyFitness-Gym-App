@@ -4,7 +4,7 @@ import { routineReading } from '../lib/schedule.ts'
 import { exCount } from '../lib/format.ts'
 import { fmtDate, DAYN } from '../lib/dates.ts'
 import { glyphOf } from '../lib/glyphs.ts'
-import Icon, { ICON_NAMES } from '../components/Icon.jsx'
+import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { t } from '../lib/i18n.ts'
 
 const sayRoutineGone = () => useUI.getState().toast(t('That routine no longer exists'))

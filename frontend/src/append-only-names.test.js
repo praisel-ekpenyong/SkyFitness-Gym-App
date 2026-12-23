@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ICON_NAMES } from './components/Icon.jsx'
+import { ICON_NAMES } from './components/Icon.tsx'
 import { BODY_PARTS } from './lib/body-parts.ts'
 import { GLYPH_LABELS } from './lib/glyphs.ts'
 import { canonicalMuscle, MUSCLES } from './lib/muscles.ts'

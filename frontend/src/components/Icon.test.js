@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve, relative } from 'node:path'
 import { sourceFiles } from '../test/source-files.js'
-import { ICON_NAMES } from './Icon.jsx'
+import { ICON_NAMES } from './Icon.tsx'
 
 const SRC = resolve(import.meta.dirname, '..')
 /** @type {readonly string[]} */
@@ -16,6 +16,6 @@ function namedIcons() {
 describe('Icon', () => {
   it('names every icon used by the app', () => {
     const missing = namedIcons().filter(u => !names.includes(u.name)).map(u => `${u.name} at ${u.where}`)
-    expect(missing, 'Add the glyph to components/Icon.jsx or use an existing name').toEqual([])
+    expect(missing, 'Add the glyph to components/Icon.tsx or use an existing name').toEqual([])
   })
 })

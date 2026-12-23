@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { WorkoutRow, workoutDetailSheet, workoutRowData } from '../sheets/history.jsx'
-import Icon from '../components/Icon.jsx'
+import Icon from '../components/Icon.tsx'
 
 export default function History() {
   const nav = useNavigate()

@@ -2,7 +2,7 @@
 import { act, StrictMode, Suspense, startTransition, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { NumberField } from './ui.jsx'
+import { NumberField } from './ui.tsx'
 
 let container
 let root
