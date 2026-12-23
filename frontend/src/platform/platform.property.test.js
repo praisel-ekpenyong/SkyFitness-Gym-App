@@ -99,13 +99,15 @@ describe('importFile', () => {
     stream: () => new ReadableStream({ start(c) { for (let i = 0; i < bytes.length;) { const n = 1 + int(pick([1, 7, 64, 5000])); c.enqueue(bytes.slice(i, i + n)); i += n } c.close() } }),
   })
   const day = i => `2026-0${1 + (i % 9)}-${String(1 + (i % 28)).padStart(2, '0')}`
-  const xml = () => `${pick(['', '  \n', '\uFEFF'])}<?xml version="1.0"?><HealthData>${many(1 + int(8), i => `<Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Sc\u00e9 ☃" unit="kg" startDate="${day(i)} 08:00:00 +0000" value="${50 + int(60)}.5"/>`).join('')}</HealthData>`
-  const csv = () => `Date,Weight (kg)\n${many(int(10), i => `${day(i)},${50 + int(60)}`).join('\n')}`
+  const xml = days => `${pick(['', '  \n', '\uFEFF'])}<?xml version="1.0"?><HealthData>${days.map(d => `<Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Sc\u00e9 ☃" unit="kg" startDate="${d} 08:00:00 +0000" value="${50 + int(60)}.5"/>`).join('')}</HealthData>`
+  const csv = days => `Date,Weight (kg)\n${days.map(d => `${d},${50 + int(60)}`).join('\n')}`
 
   it('gives the same result however the file is split into chunks, stream or slice', () => forAll(600, async () => {
-    const bytes = new TextEncoder().encode(rnd() < 0.5 ? xml() : csv())
+    const days = many(1 + int(8), day)
+    const bytes = new TextEncoder().encode(rnd() < 0.5 ? xml(days) : csv(days))
     const run = async file => { try { return { ok: await importFile(file, catalogueOf([])) } } catch (e) { return { error: e instanceof Error ? e.name : String(e) } } }
     const whole = await run({ size: bytes.length, stream: () => new ReadableStream({ start(c) { c.enqueue(bytes); c.close() } }) })
+    expect(whole.ok).toMatchObject({ bodyweight: [...new Set(days)].toSorted().map(date => ({ date })) })
     expect(await run(chunked(bytes))).toEqual(whole)
     expect(await run({ size: bytes.length, slice: (a, b) => ({ arrayBuffer: async () => bytes.slice(a, b).buffer }) })).toEqual(whole)
   }))
@@ -149,11 +151,14 @@ describe('print and art warming', () => {
   it('printed plan never lets a name or owner inject markup', () => forAll(1500, () => {
     const hostile = () => `<img q${int(1e6)} src=x onerror="a('&')">`
     const names = many(1 + int(3), hostile)
-    const S = { ...freshProfile(), routines: names.map((name, i) => ({ id: `r${i}`, name, icon: 'x', ex: many(int(3), () => ({ id: '0025', sets: 3, reps: 5 })) })), week: { 1: 'r0' } }
+    const S = { ...freshProfile(), routines: names.map((name, i) => ({ id: `r${i}`, name, icon: 'x', ex: many(1 + int(2), () => ({ id: '0025', sets: 3, reps: 5 })) })), week: { 1: 'r0' } }
     const owner = hostile()
-    const html = planPrintHTML(S, owner)
-    expect(html).not.toContain('<img')
-    for (const n of [...names, owner]) expect(html).not.toContain(n)
+    const page = new DOMParser().parseFromString(planPrintHTML(S, owner), 'text/html')
+    const shown = text => page.body.textContent.split(text).length - 1
+    expect(page.querySelectorAll('img')).toHaveLength(0)
+    expect([...page.querySelectorAll('h2')].map(h => h.textContent)).toEqual(names)
+    expect(shown(names[0])).toBe(2)
+    expect(shown(owner)).toBe(1)
   }))
 
   it('warmed ids are unique, within the cap, and start with the workout in progress', () => forAll(1500, () => {
