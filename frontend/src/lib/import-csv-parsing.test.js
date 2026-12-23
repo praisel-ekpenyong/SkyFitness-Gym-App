@@ -167,6 +167,8 @@ describe('rows with numbers no set can have', () => {
     ['negative weight and reps', '-60,-5,,'],
     ['only a negative distance', '0,0,-5,'],
     ['only a negative time', '0,0,,-30'],
+    ['a distance with a negative time', ',,5,-30'],
+    ['negative reps that round to zero', '60,-0.5,,'],
   ])('skips and counts a row with %s', (_, cells) => {
     const parsed = parse(['Date,Exercise,Weight,Reps,Distance,Time', '2026-08-08,Bench Press,80,5,,', `2026-08-08,Zorb Press,${cells}`])
     expect(parsed).toMatchObject({ sets: 1, skipped: 1, created: 0 })

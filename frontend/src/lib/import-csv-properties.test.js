@@ -51,7 +51,7 @@ const weightCell = fc.oneof(
 /** @type {fc.Arbitrary<Cell>} */
 const repsCell = fc.oneof(
   { weight: 4, arbitrary: amountCell(fc.integer({ min: 1, max: 20 })) },
-  { weight: 1, arbitrary: fc.oneof(zeroCell, fc.constantFrom(...negativeCells, cell('-0.5', 0))) },
+  { weight: 1, arbitrary: fc.oneof(zeroCell, fc.constantFrom(...negativeCells, cell('-0.5', null))) },
 )
 
 const rating = (text, rir, rpe = rir) => ({ text, rir, rpe })
@@ -122,6 +122,7 @@ const cardioRow = fc.record({
     cardio('1500', 'm', '10:00', cardioSet(10, 9)),
     cardio('2', '', '', cardioSet(0, 0)),
     cardio('-5', 'km', '30:00', { sec: 1800, weight: 0, done: true }),
+    cardio('5', 'km', '-30', null),
     cardio('-0.5', 'mi', '-30', null),
     cardio('-5', 'km', '', null),
     cardio('', '', '-5', null),
