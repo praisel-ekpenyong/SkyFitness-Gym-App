@@ -11,7 +11,6 @@ const SCANNERS = new Set([
   'src/lib/purity.test.js',
   'src/lib/platform-no-store.test.js',
   'src/lib/profile/no-dom.test.js',
-  'src/stryker-tsconfig.test.js',
 ])
 
 const testFiles = (pattern) =>
@@ -43,7 +42,6 @@ export function layer(name, mutate, tests = ALL_TESTS()) {
     htmlReporter: { fileName: `.stryker/${name}/report.html` },
     jsonReporter: { fileName: `.stryker/${name}/report.json` },
     tempDirName: `.stryker-tmp-${name}`,
-    tsconfigFile: 'stryker/no-tsconfig.json',
     testFiles: tests,
     mutate: [...mutate, ...NEVER_MUTATE],
   }
