@@ -115,7 +115,7 @@ function TodayExercises({ routine, unit, catalogue }) {
     <h2 className="sec">{t("Today's exercises")}</h2>
     <div className="list">
       {routine.ex.slice(0, 4).map((e, i) => {
-        const ex = catalogue.getOrUnknown(e.id)
+        const ex = catalogue.getOrUnknown(e.id ?? '')
         return <div key={i} className="item" role="button" tabIndex={0} aria-label={ex.name}
           onClick={() => exerciseDetailSheet(ex)}
           onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); exerciseDetailSheet(ex) } }}>
