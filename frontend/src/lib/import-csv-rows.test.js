@@ -84,10 +84,10 @@ describe('grouping rows into a Workout', () => {
 })
 
 describe('the kind of set a row makes', () => {
-  it('keeps the warm-up phase on a cardio set', () => {
-    const parsed = parse(['Date,Exercise,Distance,Distance Unit,Time,Set Type', '2026-08-08,Treadmill,5,km,0:30:00,Warm-up'])
-    expect(setsOf(parsed)).toEqual([{ min: 30, speed: 10, done: true, phase: 'warmup' }])
-    expect(parsed.warmups).toBe(1)
+  it.each(['RPE', 'RIR'])('gives a timed hold no rating from its %s cell', column => {
+    const parsed = parse([`Date,Exercise,Seconds,${column}`, '2026-08-08,Front Plank,60,8'], { unit: 'kg' })
+    expect(setsOf(parsed)).toEqual([{ sec: 60, weight: 0, done: true }])
+    expect(parsed).toMatchObject({ rpeSets: 0, rirSets: 0 })
   })
 })
 
