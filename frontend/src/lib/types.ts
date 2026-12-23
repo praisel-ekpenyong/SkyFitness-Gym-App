@@ -21,6 +21,8 @@ export interface PrescriptionRecord {
   sets?: number
 }
 
+export type Reason = [text: string, ...figures: Array<string | number>]
+
 export interface Prescription {
   kind: PrescriptionKind
   policy: ProgressionPolicy
@@ -28,7 +30,7 @@ export interface Prescription {
   reps?: number
   sec?: number
   sets?: number
-  why?: Array<string | number>
+  why?: Reason
   by?: number
 }
 
