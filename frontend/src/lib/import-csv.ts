@@ -7,6 +7,7 @@ import { isoOf, parseDay } from './dates.ts'
 import { mergeWeighIns, weighInsPreview } from './bodyweight.ts'
 import { entryUnit, normalizeWeight, profileUnit, round1 } from './units.ts'
 import { sortWorkouts } from './profile/index.ts'
+import { isCleanCustomExercise, isGoodWeighIn, isGoodWorkout, isGoodWorkoutEntry } from './profile/normalize.ts'
 import { cleanNote } from './target-config.ts'
 import { loggedMode } from './set-row.ts'
 import type { Profile, Workout, Entry, SetRow, CustomExercise, WeighIn, Unit } from './types.ts'
@@ -330,7 +331,6 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
       ...(reps ? { r: reps } : durationSec > 0 ? { sec: durationSec } : {}),
     })
     const warmup = /warm/i.test(cell(r, 'setType'))
-    if (warmup) warmups++
 
     const key = keyOf(name)
     let id = resolved.get(key)
@@ -338,6 +338,8 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
       id = customByName.get(normalizedExerciseName(name)) || matchExercise(name, catalogue)
       resolved.set(key, id)
     }
+    if (id && !isGoodWorkoutEntry({ id, sets: [] })) { skipped++; continue }
+    if (warmup) warmups++
     if (id) matched++
     else {
       let c = created.get(key)
@@ -417,7 +419,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
 
   return {
     kind: 'workouts', source, workouts, customEx: [...created.values()],
-    matched: new Set([...resolved.values()].filter(Boolean)).size,
+    matched: new Set([...resolved.values()].filter(id => id && isGoodWorkoutEntry({ id, sets: [] }))).size,
     matchedSets: matched,
     created: created.size, unmatchedNames: [...unmatched].sort(),
     sets, skipped, warmups, fileUnit, mixedUnits, converted, rpeSets, rirSets,
@@ -433,7 +435,7 @@ function finishBodyweight(out: Map<string, RawWeighIn>, unit: Unit, source: stri
   const [fileUnit = ''] = mixedUnits ? [] : units
   const bodyweight = [...out].toSorted(([a], [b]) => a.localeCompare(b)).map(([d, item]) => ({
     date: d, weight: round1(normalizeWeight(item.w, item.unit || fileUnit || unit, unit)), t: item.t || parseDay(d).getTime(),
-  })).filter(weighIn => weighIn.weight > 0)
+  })).filter(isGoodWeighIn)
   if (!bodyweight.length) return { error: 'unrecognised' }
   return {
     kind: 'bodyweight', source, bodyweight, skipped: skipped + out.size - bodyweight.length,
@@ -608,6 +610,11 @@ export function importPreview(state: Profile, parsed: ParsedWorkoutsImport | Par
   const fresh = freshWorkouts(state, parsed)
   return { added: fresh.length, skipped: parsed.workouts.length - fresh.length }
 }
+
+export const hasOnlyGoodRows = (parsed: ParsedWorkoutsImport | ParsedBodyweightImport): boolean => parsed.kind === 'bodyweight'
+  ? parsed.bodyweight.every(isGoodWeighIn)
+  : parsed.customEx.every(isCleanCustomExercise)
+    && parsed.workouts.every(w => isGoodWorkout(w) && w.entries.every(isGoodWorkoutEntry))
 
 export function mergeImport(S: Profile, parsed: ParsedWorkoutsImport | ParsedBodyweightImport): { added: number, skipped: number } {
   if (parsed.kind === 'bodyweight') return mergeWeighIns(S, parsed.bodyweight)

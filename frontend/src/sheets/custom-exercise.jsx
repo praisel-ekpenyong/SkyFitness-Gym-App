@@ -47,11 +47,9 @@ export function CustomExForm({ existing, prefill, onDone, close }) {
       || finalSm.length !== initialPick.secondaries.length
       || finalSm.some(m => !initialPick.secondaries.includes(m))
     const muscles = existing && !pickChanged ? { tg: existing.tg, sm: existing.sm } : { tg: primary, sm: finalSm }
-    let id
-    useStore.getState().update(s => {
-      id = catalogueWrites.upsertCustomEx(s, { id: existing ? existing.id : null, name: trimmedName, ...muscles, desc: trimmedDesc })
-    })
+    const { ok, id } = useStore.getState().actProfile({ type: 'saveCustomExercise', id: existing ? existing.id : null, name: trimmedName, ...muscles, desc: trimmedDesc })
     close()
+    if (!ok) return
     useUI.getState().toast(existing ? t('Saved') : t('“{0}” created', trimmedName))
     if (onDone) onDone(catalogueOfProfile(useStore.getState().S).get(id))
   }
@@ -120,14 +118,13 @@ export const customExSheet = (existing, onDone, prefill) => useUI.getState().ope
  */
 export function deleteCustomEx(ex, afterDelete) {
   if (catalogueWrites.isUsedByActiveWorkout(useStore.getState().S, ex.id)) { useUI.getState().toast(t('Finish your current workout first')); return }
-  let res = null
   confirmSheet({
     title: t('Delete “{0}”?', ex.name),
     message: t('It will be removed from your routines. Already-logged workouts keep their sets.'),
     confirmText: t('Delete'), danger: true,
     onConfirm: () => {
-      useStore.getState().update(s => { res = catalogueWrites.deleteCustomEx(s, ex) })
-      if (!res.ok) { useUI.getState().toast(t('Finish your current workout first')); return }
+      const { reason } = useStore.getState().actProfile({ type: 'deleteCustomExercise', id: ex.id })
+      if (reason === 'active') { useUI.getState().toast(t('Finish your current workout first')); return }
       useUI.getState().toast(t('Exercise deleted'))
       if (afterDelete) afterDelete()
     }

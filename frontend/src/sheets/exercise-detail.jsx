@@ -8,7 +8,6 @@ import { fmtDate } from '../lib/dates.ts'
 import { WEIGHT_NUDGE } from '../lib/units.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { best as bestOf, best1RM, lastExerciseWorkout } from '../lib/training-log.ts'
-import * as catalogueWrites from '../lib/catalogue-writes.ts'
 import { t } from '../lib/i18n.ts'
 import Media from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
@@ -74,7 +73,7 @@ export function ExerciseDetail({ ex, close }) {
         className={'iconbtn bare' + (isFav ? ' on-ss' : '')}
         aria-label={isFav ? t('Remove from favorites') : t('Add to favorites')}
         onClick={() => {
-          useStore.getState().update(s => { catalogueWrites.toggleFavorite(s, ex.id) })
+          useStore.getState().actProfile({ type: 'toggleFavorite', id: ex.id })
         }}
       >
         <Icon name={isFav ? 'starFill' : 'star'} />
