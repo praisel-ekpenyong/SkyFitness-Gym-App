@@ -857,14 +857,13 @@ describe('Home hero badge and title', () => {
     for (const other of ['In progress', 'Completed today', 'Rest day', 'Rescheduled today']) expect(screen.queryByText(other)).toBeNull()
   })
 
-  it('badges a trained day as completed and sums it up with its duration', async () => {
+  it('badges a trained day as completed', async () => {
     await atWednesday(async () => {
       scheduleToday(routineWithEx(2))
       patch(s => { s.workouts = [withSummary({ routineId: 'r1' })] })
       await renderHome()
       expect(screen.getByText('Completed today')).toBeTruthy()
       expect(screen.queryByText('Scheduled today')).toBeNull()
-      expect(screen.getByText('50 min · 1 sets · 300 kg')).toBeTruthy()
     })
   })
 
@@ -892,6 +891,7 @@ describe('Home hero badge and title', () => {
 
   it('shows no last time for a Routine never trained', async () => {
     scheduleToday(routineWithEx(2))
+    patch(s => { s.workouts = [lift(dayBeforeToday(), { routineId: 'other' })] })
     await renderHome()
     expect(screen.queryByText(/Last time/)).toBeNull()
   })
@@ -908,21 +908,7 @@ describe('Home hero badge and title', () => {
   })
 })
 
-describe('Home progress blocks and body weight states', () => {
-  const blocks = () => named('Weekly progress and calendar').getElementsByTagName('i')
-
-  it('draws one block per planned day, or per Workout when more were trained', async () => {
-    await atWednesday(async () => {
-      seed(s => { s.routines = [routineWithEx(1)]; s.week = { 1: 'r1', 3: 'r1' } })
-      await renderHome()
-      expect(blocks()).toHaveLength(2)
-      patch(s => { s.workouts = [lift(jun(29)), lift(jun(30)), lift(todayISO())] })
-      expect(blocks()).toHaveLength(3)
-      patch(s => { s.week = {} })
-      expect(blocks()).toHaveLength(0)
-    })
-  })
-
+describe('Home body weight states', () => {
   it('invites a first weigh-in, with an unset goal and no chart', async () => {
     seed(() => {})
     await renderHome()
@@ -939,5 +925,19 @@ describe('Home progress blocks and body weight states', () => {
     expect(screen.queryByText(/^[+\u2212]?[\d.]+ kg$/)).toBeNull()
     patch(s => { s.bodyweight = [{ date: '2026-06-19', weight: 80, t: 1 }, { date: '2026-06-20', weight: 81, t: 2 }] })
     expect(screen.getByText('+1 kg')).toBeTruthy()
+  })
+})
+
+describe('Home week strip past midnight', () => {
+  it('moves the today marker to the new day when the Profile changes', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(1)] })
+      vi.setSystemTime(new Date(2026, 6, 1, 23, 59))
+      await renderHome()
+      expect(screen.getByRole('button', { current: 'date' }).textContent).toBe('We1')
+      vi.setSystemTime(new Date(2026, 6, 2, 0, 1))
+      patch(s => { s.displayName = 'Sam' })
+      expect(screen.getByRole('button', { current: 'date' }).textContent).toBe('Th2')
+    })
   })
 })
