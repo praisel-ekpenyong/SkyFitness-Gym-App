@@ -1,4 +1,4 @@
-const P = {
+const GLYPHS = {
   house: <><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></>,
   calendar: <><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /></>,
   chart: <><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /><path d="M4 20h14" /></>,
@@ -84,16 +84,27 @@ const P = {
   info: <><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M12 9h.01" /><path d="M11 12h1v4h1" /></>,
 }
 
-P.search = P.magnifier
-P.settings = P.gear
-P.exercises = P.magnifier
-P.weight = P.scale
-P.streak = P.flame
-P.done = P.check
+const P = {
+  ...GLYPHS,
+  search: GLYPHS.magnifier,
+  settings: GLYPHS.gear,
+  exercises: GLYPHS.magnifier,
+  weight: GLYPHS.scale,
+  streak: GLYPHS.flame,
+  done: GLYPHS.check,
+}
 
-export const ICON_NAMES = Object.keys(P)
+/** @typedef {keyof typeof P} IconName */
 
-/** @param {{ name: string, size?: number | string, className?: string, style?: import('react').CSSProperties } & import('react').SVGProps<SVGSVGElement>} props */
+/**
+ * @param {string} name
+ * @returns {name is IconName}
+ */
+const isIconName = name => name in P
+
+export const ICON_NAMES = Object.keys(P).filter(isIconName)
+
+/** @param {{ name: IconName, size?: number | string, className?: string, style?: import('react').CSSProperties } & import('react').SVGProps<SVGSVGElement>} props */
 export default function Icon({ name, size, className = '', style, ...rest }) {
   const d = P[name]
   if (!d) return null

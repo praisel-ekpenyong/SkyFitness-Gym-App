@@ -63,7 +63,7 @@ function HeroBadge({ status, rescheduled }) {
 /** @param {{ status: import('../lib/home.ts').HeroStatus, routineId: string | undefined }} props */
 function HeroAction({ status, routineId }) {
   const nav = useNavigate()
-  if (status === 'active') return <Button variant="primary" className="live" icon="timer" onClick={() => nav('/workout')}>
+  if (status === 'active') return <Button variant="primary" className="live" icon="timer" onClick={() => { void nav('/workout') }}>
     {t('Resume workout')}
   </Button>
   if (status === 'done') return <Button variant="tinted" icon="plus" onClick={() => startFlow(routineId)}>
@@ -124,7 +124,7 @@ function TodayExercises({ routine, unit, catalogue }) {
         </div>
       })}
     </div>
-    {routine.ex.length > 4 && <Button variant="ghost" size="sm" trailingIcon="chevronRight" className="home-more" onClick={() => nav('/plan/r/' + routine.id)}>
+    {routine.ex.length > 4 && <Button variant="ghost" size="sm" trailingIcon="chevronRight" className="home-more" onClick={() => { void nav('/plan/r/' + routine.id) }}>
       {t('{0} more', routine.ex.length - 4)}
     </Button>}
   </section>

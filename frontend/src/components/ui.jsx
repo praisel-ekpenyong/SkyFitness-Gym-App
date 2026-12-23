@@ -9,16 +9,24 @@ import { useUI } from '../store/useUI.ts'
 export const dotted = items => items.filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && ' · '}{x}</Fragment>)
 
 
-export function NumberField({ value, onChange, onBlur, decimal = true, nullable = false, className = '', ...rest }) {
+/**
+ * @typedef {Omit<import('react').ComponentProps<'input'>, 'value' | 'onChange'> & { value: number | '' | undefined, decimal?: boolean }} NumberFieldBase
+ * @typedef {{ nullable?: false, onChange: (n: number) => void }} RequiredNumber
+ * @typedef {{ nullable: true, onChange: (n: number | null) => void }} NullableNumber
+ */
+
+/** @param {NumberFieldBase & (RequiredNumber | NullableNumber)} props */
+export function NumberField({ value, onChange, onBlur, decimal = true, nullable, className = '', ...rest }) {
   const [draft, setDraft] = useState(null)
   if (draft !== null && draft.n !== (value === '' ? null : value ?? null)) setDraft(null)
   const commit = raw => {
     let s = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '')
     const i = s.indexOf('.')
     if (i !== -1) s = decimal ? s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '') : s.slice(0, i)
-    const n = s === '' || s === '.' ? (nullable ? null : 0) : Math.max(0, parseFloat(s))
-    setDraft({ text: s, n })
-    onChange(n)
+    const typed = s === '' || s === '.' ? null : Math.max(0, parseFloat(s))
+    setDraft({ text: s, n: nullable ? typed : typed ?? 0 })
+    if (nullable) onChange(typed)
+    else onChange(typed ?? 0)
   }
   return (
     <input
@@ -82,6 +90,7 @@ export function Switch({ checked, onChange, disabled, label, 'aria-label': ariaL
 export function Segmented({ options, value, onChange, className = '', label, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }) {
   const i = Math.max(0, options.findIndex(o => o.value === value))
   const name = ariaLabel || label
+  const place = { '--n': options.length, '--i': i }
   const move = (currentTarget, dir) => {
     const next = (i + dir + options.length) % options.length
     onChange(options[next].value)
@@ -94,7 +103,7 @@ export function Segmented({ options, value, onChange, className = '', label, 'ar
     move(e.currentTarget, (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1)
   }
   return (
-    <div className={'seg ' + className} style={{ '--n': options.length, '--i': i }}
+    <div className={'seg ' + className} style={place}
       role="radiogroup" aria-label={name} aria-labelledby={ariaLabelledby}>
       <span className="seg-sel" aria-hidden="true" />
       {options.map((o, idx) => (
@@ -125,12 +134,12 @@ export function Stepper({ value, step = 1, onChange, decimal = true, className =
   const incLabel = name ? t('Increase {0}', name) : t('Increase')
   const inner = (
     <div className={'stp ' + className}>
-      <button type="button" onClick={() => set((+value || 0) - step)} aria-label={decLabel}><Icon name="minus" /></button>
+      <button type="button" onClick={() => set((Number(value) || 0) - step)} aria-label={decLabel}><Icon name="minus" /></button>
       <span className="val">
         <NumberField value={value} decimal={decimal} onChange={onChange} aria-label={name} />
         {unit && <i>{unit}</i>}
       </span>
-      <button type="button" onClick={() => set((+value || 0) + step)} aria-label={incLabel}><Icon name="plus" /></button>
+      <button type="button" onClick={() => set((Number(value) || 0) + step)} aria-label={incLabel}><Icon name="plus" /></button>
     </div>
   )
   if (!label) return inner
@@ -154,7 +163,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
     if (!drag) return
     const move = e => {
       e.preventDefault()
-      onChange(posToValue(e.touches ? e.touches[0].clientX : e.clientX))
+      onChange(posToValue(e.clientX))
     }
     const up = () => setDrag(false)
     window.addEventListener('pointermove', move)
@@ -200,9 +209,9 @@ export function Check({ checked, onChange, className = '', size, children, 'aria
       type="button"
       role="checkbox"
       aria-checked={!!checked}
-      aria-label={ariaLabel || rest['aria-label'] || t('Complete set')}
+      aria-label={ariaLabel || t('Complete set')}
       className={'chk' + (checked ? ' on' : '') + ' ' + className}
-      style={size ? { width: size, height: size } : null}
+      style={size ? { width: size, height: size } : undefined}
       onClick={() => onChange(!checked)}
       {...rest}
     >

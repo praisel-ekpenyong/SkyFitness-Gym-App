@@ -17,6 +17,9 @@ const STORED = {
   ],
 }
 
+/** @type {readonly string[]} */
+const drawn = ICON_NAMES
+
 describe('names a lifter\'s Profile stores are append-only', () => {
   it('every muscle ever stored still resolves; a rename keeps an alias and adds an upgrade step', () => {
     expect(STORED.muscles.filter(m => !MUSCLES.includes(canonicalMuscle(m) ?? ''))).toEqual([])
@@ -27,7 +30,7 @@ describe('names a lifter\'s Profile stores are append-only', () => {
   })
 
   it('every routine glyph ever stored still draws; redraw a glyph, never rename its key', () => {
-    expect(STORED.glyphs.filter(g => !ICON_NAMES.includes(g))).toEqual([])
+    expect(STORED.glyphs.filter(g => !drawn.includes(g))).toEqual([])
   })
 
   it('a new name is pinned here when it ships', () => {

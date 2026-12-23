@@ -5,7 +5,10 @@ export const GLYPH_GROUPS = [
   { key: 'Equipment', items: ['dumbbell', 'barbell', 'kettlebell', 'plate', 'machine'] },
   { key: 'Cardio',    items: ['figureRun', 'bike', 'swim', 'boxing', 'timer'] },
   { key: 'Recovery',  items: ['stretch', 'moon', 'heart', 'flame', 'bolt'] },
-]
+] as const
+
+type Glyph = (typeof GLYPH_GROUPS)[number]['items'][number]
+type LegacyGlyph = Glyph | 'target' | 'trophy' | 'medal' | 'star' | 'crown' | 'shield'
 
 export const GLYPH_LABELS: Record<string, string> = {
   figureStrength: 'Figure strength', arm: 'Arm', abs: 'Abs', legs: 'Legs', pullup: 'Pull-up',
@@ -14,7 +17,7 @@ export const GLYPH_LABELS: Record<string, string> = {
   stretch: 'Stretching', moon: 'Moon', heart: 'Heart', flame: 'Flame', bolt: 'Lightning',
 }
 
-const LEGACY: Record<string, string> = {
+const LEGACY: Record<string, LegacyGlyph> = {
   '💪': 'arm', '🦾': 'arm', '🫸': 'figureStrength', '🫷': 'pullup',
   '🏋️': 'dumbbell', '🏋': 'dumbbell', '🏋️‍♀️': 'dumbbell',
   '🦵': 'legs', '🍑': 'legs',
@@ -28,9 +31,10 @@ const LEGACY: Record<string, string> = {
   '🐺': 'figureRun', '🦈': 'swim', '🤖': 'machine',
 }
 
-export function glyphOf(v: string, iconNames: string[] = []): string {
+export function glyphOf<Name extends string = never>(v: string, iconNames: readonly Name[] = []): Name | LegacyGlyph {
   if (!v) return DEFAULT_GLYPH
-  if (iconNames.includes(v)) return v
+  const icon = iconNames.find(name => name === v)
+  if (icon) return icon
   if (LEGACY[v]) return LEGACY[v]
   const base = [...v].filter(c => c !== '️' && c !== '‍')[0]
   return (base && LEGACY[base]) || DEFAULT_GLYPH
