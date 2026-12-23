@@ -413,3 +413,29 @@ describe('Settings file pickers', () => {
     expect(useUI.getState().toastMsg).toBe('')
   })
 })
+
+describe('Settings rows that open a sheet or load a plan', () => {
+  const tapRow = async title => {
+    await renderSettings()
+    await act(async () => { rowByTitle(title).click() })
+  }
+  const openedSheet = () => renderSheet(useUI.getState().sheets.at(-1))
+  const routineNames = () => useStore.getState().S.routines.map(r => r.name)
+
+  it.each([
+    ['Display name', 'Your name'],
+    ['Sex', 'Sex'],
+    ['Birth year', 'Birth year'],
+  ])('tapping %s opens its sheet', async (row, heading) => {
+    await tapRow(row)
+    expect((await openedSheet()).getByRole('heading', { name: heading })).toBeTruthy()
+  })
+
+  it.each([
+    ['Load starter plan', ['Push Day', 'Pull Day', 'Leg Day']],
+    ['Load 5-day hypertrophy plan', ['Upper', 'Lower', 'Push', 'Pull', 'Legs']],
+  ])('tapping %s adds its routines to the Profile', async (row, names) => {
+    await tapRow(row)
+    expect(routineNames()).toEqual(names)
+  })
+})
