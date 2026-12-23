@@ -185,7 +185,7 @@ describe('the 1 → 2 step: old set keys and the dead exWeights cache', () => {
     raw.active = null
     const out = admit(raw)
     expect(out.workouts).toHaveLength(1)
-    expect(out.workouts[0].entries).toEqual([{ id: '0025', sets: [null, { weight: 60, r: 5 }] }])
+    expect(out.workouts[0].entries).toEqual([{ id: '0025', sets: [{ weight: 60, r: 5 }] }])
   })
 
   it('takes the old value when the current key is null, as the old read did', () => {

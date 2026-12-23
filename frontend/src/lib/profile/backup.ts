@@ -9,6 +9,7 @@ import type { Profile } from '../types.ts'
 type DroppedByCollection = {
   workouts?: number
   entries?: number
+  unreadableSets?: number
   routines?: number
   routineExercises?: number
   bodyweight?: number
