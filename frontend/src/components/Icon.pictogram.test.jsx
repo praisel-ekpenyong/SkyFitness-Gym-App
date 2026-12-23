@@ -23,7 +23,7 @@ afterEach(async () => {
 
 describe('Icon rendering', () => {
   it('draws nothing for a name the set does not have', async () => {
-    await act(async () => { root.render(<Icon name="no-such-glyph" />) })
+    await act(async () => { root.render(<Icon name={/** @type {any} */ ('no-such-glyph')} />) })
     expect(container.querySelector('svg')).toBeNull()
   })
 
