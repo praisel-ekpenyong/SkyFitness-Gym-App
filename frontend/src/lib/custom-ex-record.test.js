@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { customExRecord } from './custom-ex-record.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 describe('customExRecord', () => {
   it('keeps an empty tg and desc the draft gives, and drops stray keys', () => {
@@ -28,9 +29,9 @@ describe('customExRecord', () => {
 describe('Plan file round trip', () => {
   it('keeps every Custom exercise field, eq and custom included', () => {
     const original = { id: 'c1', name: 'Zercher', bodyPart: 'upper legs', tg: 'quadriceps', sm: ['gluteal'], desc: 'Bar in elbows', eq: 'barbell', custom: true }
-    const S = { routines: [{ id: 'r1', name: 'A', ex: [{ id: 'c1', sets: 3, reps: 5 }] }], customEx: [original], week: {} }
+    const S = { schemaVersion: SCHEMA_VERSION, routines: [{ id: 'r1', name: 'A', ex: [{ id: 'c1', sets: 3, reps: 5 }] }], customEx: [original], week: {} }
     const parsed = parsePlan(JSON.stringify(buildPlanBundle(S, 'p')))
-    const into = { routines: [], week: {}, customEx: [] }
+    const into = { schemaVersion: SCHEMA_VERSION, routines: [], week: {}, customEx: [] }
     mergePlan(into, parsed)
     expect(into.customEx).toEqual([{ ...original, id: into.customEx[0].id }])
   })

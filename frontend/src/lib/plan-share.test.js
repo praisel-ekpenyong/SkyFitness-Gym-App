@@ -4,6 +4,7 @@ import { EXDB } from './exercises.ts'
 import { cleanTarget } from './target-config.ts'
 import { actRoutine } from './routines.ts'
 import { catalogueOf } from './catalogue.ts'
+import { SCHEMA_VERSION } from './profile/index.ts'
 
 const builtIns = catalogueOf([])
 
@@ -39,6 +40,7 @@ describe('plan-share engine', () => {
 
     it('creates a sanitized plan bundle with referenced customs and ordered week schedule', () => {
       const S = {
+        schemaVersion: SCHEMA_VERSION,
         routines: [
           {
             id: 'r1',
@@ -85,6 +87,7 @@ describe('plan-share engine', () => {
 
     it('excludes favorites array from the exported shareable plan bundle payload', () => {
       const S = {
+        schemaVersion: SCHEMA_VERSION,
         routines: [
           {
             id: 'r1',
@@ -112,6 +115,7 @@ describe('plan-share engine', () => {
 
     it('coerces string secondary muscles to array so single-sm customs survive export', () => {
       const S = {
+        schemaVersion: SCHEMA_VERSION,
         routines: [{ id: 'r1', name: 'Back Day', ex: [{ id: 'custom-str', sets: 3, reps: 10 }] }],
         customEx: [
           { id: 'custom-str', name: 'String Sm Lift', bodyPart: 'back', tg: 'lats', sm: 'upper-back', eq: 'custom', custom: true },
@@ -137,6 +141,7 @@ describe('plan-share engine', () => {
     it('preserves notes on routine exercises when non-empty, trimming and capping at 500 chars', () => {
       const longNote = 'A'.repeat(600)
       const S = {
+        schemaVersion: SCHEMA_VERSION,
         routines: [
           {
             id: 'r1',
@@ -160,7 +165,7 @@ describe('plan-share engine', () => {
 
   describe('Rest duration', () => {
     it('carries an exercise\'s Rest duration through a plan file and into the importing Profile', () => {
-      const S = { routines: [{ id: 'r1', name: 'Push Day', ex: [
+      const S = { schemaVersion: SCHEMA_VERSION, routines: [{ id: 'r1', name: 'Push Day', ex: [
         { id: BARBELL_BENCH, sets: 3, reps: 5, weight: 100, rest: 180 },
         { id: PUSH_UP, sets: 3, reps: 12, rest: 0 },
         { id: CARDIO, sets: 1, min: 20, speed: 8 },
@@ -169,7 +174,7 @@ describe('plan-share engine', () => {
       expect(bundle.routines[0].ex.map(e => e.rest)).toEqual([180, undefined, undefined])
       expect(bundle.routines[0].ex[1]).not.toHaveProperty('rest')
 
-      const into = { routines: [], week: {}, customEx: [] }
+      const into = { schemaVersion: SCHEMA_VERSION, routines: [], week: {}, customEx: [] }
       mergePlan(into, parsePlan(JSON.stringify(bundle), builtIns))
       expect(into.routines[0].ex.map(e => e.rest)).toEqual([180, undefined, undefined])
     })
@@ -226,6 +231,7 @@ describe('plan-share engine', () => {
   describe('mergePlan', () => {
     it('merges routines with fresh IDs and deduplicates identical custom exercises', () => {
       const state = {
+        schemaVersion: SCHEMA_VERSION,
         routines: [{ id: 'existing-r1', name: 'Existing Routine', ex: [] }],
         customEx: [{ id: 'existing-c1', name: 'Plate Pinch', bodyPart: 'forearms' }],
         week: { 1: 'existing-r1' },
@@ -270,6 +276,7 @@ describe('plan-share engine', () => {
 
     it('replaces weekly schedule when schedule: true is requested', () => {
       const state = {
+        schemaVersion: SCHEMA_VERSION,
         routines: [{ id: 'r0', name: 'My Leg Day', ex: [] }],
         customEx: [],
         week: { 1: 'r0', 2: 'r0' },
@@ -289,6 +296,7 @@ describe('plan-share engine', () => {
 
     it('preserves existing favorites in receiver state untouched', () => {
       const state = {
+        schemaVersion: SCHEMA_VERSION,
         routines: [{ id: 'r0', name: 'My Leg Day', ex: [] }],
         customEx: [],
         week: { 1: 'r0' },
@@ -307,7 +315,7 @@ describe('plan-share engine', () => {
     })
 
     it('coerces string secondary muscles to array on import merge', () => {
-      const state = { routines: [], customEx: [], week: {} }
+      const state = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
       const bundle = {
         name: 'String Sm Import',
         routines: [{ id: 'foreign-r1', name: 'Imported', ex: [{ id: 'foreign-c1', sets: 3, reps: 10 }] }],
@@ -317,7 +325,7 @@ describe('plan-share engine', () => {
       mergePlan(state, bundle, { schedule: false })
       expect(state.customEx).toHaveLength(1)
       expect(state.customEx[0].sm).toEqual(['upper-back'])
-      const state2 = { routines: [], customEx: [], week: {} }
+      const state2 = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
       const bundle2 = {
         name: 'Array Sm Import',
         routines: [{ id: 'foreign-r1', name: 'Imported', ex: [{ id: 'foreign-c2', sets: 3 }] }],
@@ -329,7 +337,7 @@ describe('plan-share engine', () => {
     })
 
     it('builds imported rows the way a hand-built Routine row is built, keeping name, glyph and progression', () => {
-      const state = { unit: 'kg', routines: [], customEx: [], week: {} }
+      const state = { schemaVersion: SCHEMA_VERSION, unit: 'kg', routines: [], customEx: [], week: {} }
       const bundle = {
         unit: 'kg',
         routines: [{ id: 'r1', name: 'Pull', icon: 'pullup', prog: 'double', ex: [{ id: '0027', sets: 4, reps: 8 }, { id: '0031', sets: 3 }] }],
@@ -340,7 +348,7 @@ describe('plan-share engine', () => {
       const [routine] = state.routines
       expect(routine).toMatchObject({ name: 'Pull', icon: 'pullup', prog: 'double' })
       expect(routine).not.toHaveProperty('emoji')
-      const handBuilt = { routines: [{ id: 'h', name: 'H', ex: [] }] }
+      const handBuilt = { schemaVersion: SCHEMA_VERSION, routines: [{ id: 'h', name: 'H', ex: [] }] }
       bundle.routines[0].ex.forEach(({ id, ...target }) => actRoutine(handBuilt, { type: 'addExercise', routineId: 'h', exId: id, target: cleanTarget({ ...target, id }, 'reps', builtIns, bundle.routines[0]) }))
       const withoutRowId = ex => ex.map(({ rowId, ...rest }) => rest)
       expect(withoutRowId(routine.ex)).toEqual(withoutRowId(handBuilt.routines[0].ex))
@@ -360,7 +368,7 @@ describe('plan-share engine', () => {
       expect(legacyBundle.routines[1].icon).toBe('barbell')
       expect(legacyBundle.routines[1]).not.toHaveProperty('emoji')
 
-      const state = { routines: [], customEx: [], week: {} }
+      const state = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
       mergePlan(state, legacyBundle)
       expect(state.routines[0]).toMatchObject({ name: 'Legacy', icon: 'pullup' })
       expect(state.routines[0]).not.toHaveProperty('emoji')
@@ -369,7 +377,7 @@ describe('plan-share engine', () => {
     })
 
     it('cleans imported Targets the way the exercise-config sheet does', () => {
-      const state = { routines: [], customEx: [], week: {} }
+      const state = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
       const ex = [{ id: PUSH_UP, sets: 3, reps: 9, side: true, prog: 'double', repsMin: 40, repsMax: 4 }]
       mergePlan(state, { unit: null, routines: [{ id: 'r1', name: 'X', ex }], week: {}, customEx: [] })
       expect(state.routines[0].ex[0]).toMatchObject({ reps: 10, repsMin: 10, repsMax: 10 })
@@ -393,7 +401,7 @@ describe('plan-share engine', () => {
 
       const bundle = buildPlanBundle(original, 'Shared Plan')
       const parsed = parsePlan(JSON.stringify(bundle), builtIns)
-      const targetState = { routines: [], customEx: [], week: {} }
+      const targetState = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
       mergePlan(targetState, parsed)
 
       expect(targetState.routines[0].ex[0].notes).toBe('Elbows 45 degrees, pause 1s')
@@ -423,7 +431,7 @@ describe('plan-share engine', () => {
     })
 
     it('converts the loads into the importing Profile unit; a time step stays seconds', () => {
-      const state = { unit: 'kg', routines: [], customEx: [], week: {} }
+      const state = { schemaVersion: SCHEMA_VERSION, unit: 'kg', routines: [], customEx: [], week: {} }
       mergePlan(state, lbPlan)
       expect(state.routines[0].ex.map(({ rowId, ...rest }) => rest)).toEqual([
         { id: BARBELL_BENCH, sets: 3, reps: 5, weight: 61.2, inc: 2.5, mode: 'reps' },
@@ -433,7 +441,7 @@ describe('plan-share engine', () => {
     })
 
     it('imports a file without a unit as it is', () => {
-      const state = { unit: 'kg', routines: [], customEx: [], week: {} }
+      const state = { schemaVersion: SCHEMA_VERSION, unit: 'kg', routines: [], customEx: [], week: {} }
       mergePlan(state, { ...lbPlan, unit: null })
       expect(state.routines[0].ex[0].weight).toBe(135)
     })
@@ -442,6 +450,7 @@ describe('plan-share engine', () => {
   describe('planPrintData', () => {
     it('lists the week Monday first and groups a Superset into one group', () => {
       const S = {
+        schemaVersion: SCHEMA_VERSION,
         unit: 'kg',
         routines: [
           {
@@ -534,20 +543,20 @@ describe('plan files from a sparse or damaged Profile and file', () => {
   })
 
   it('keeps a same-named custom exercise of another body part as a separate exercise', () => {
-    const s = { routines: [], customEx: [{ id: 'mine', name: 'Plank', bodyPart: 'waist' }], week: {} }
+    const s = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [{ id: 'mine', name: 'Plank', bodyPart: 'waist' }], week: {} }
     mergePlan(s, { unit: null, routines: [], week: {}, customEx: [{ id: 'f1', name: 'plank', bodyPart: 'legs' }] })
     expect(s.customEx.map(c => c.bodyPart)).toEqual(['waist', 'legs'])
   })
 
   it('leaves empty fields out of a merged custom exercise', () => {
-    const s = { routines: [], customEx: [], week: {} }
+    const s = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
     mergePlan(s, { unit: null, routines: [], week: {}, customEx: [{ id: 'f1', name: 'Odd', bodyPart: 'legs', tg: '', desc: '' }] })
     expect(Object.keys(s.customEx[0])).not.toContain('tg')
     expect(Object.keys(s.customEx[0])).not.toContain('desc')
   })
 
   it('schedules nothing for a weekday whose routine is not in the file', () => {
-    const s = { routines: [], customEx: [], week: { 1: 'old' } }
+    const s = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: { 1: 'old' } }
     mergePlan(s, { unit: null, routines: [], week: { 2: 'ghost' }, customEx: [] }, { schedule: true })
     expect(Object.keys(s.week)).toEqual([])
   })
@@ -566,26 +575,26 @@ describe('plan files from a bare Profile and a bare bundle', () => {
   })
 
   it('starts a Profile with no custom exercises at an empty list when merging', () => {
-    const s = { routines: [] }
+    const s = { schemaVersion: SCHEMA_VERSION, routines: [] }
     mergePlan(s, { unit: null, routines: [], week: {}, customEx: [] })
     expect(s.customEx).toEqual([])
   })
 
   it('merges nothing, and refuses nothing loudly, into a Profile with no routine list', () => {
-    const s = { customEx: [] }
+    const s = { schemaVersion: SCHEMA_VERSION, customEx: [] }
     expect(() => mergePlan(s, { unit: null, routines: [{ id: 'r1', name: 'X', ex: [] }], week: {}, customEx: [] })).not.toThrow()
     expect(mergePlan(s, { unit: null, routines: [{ id: 'r1', name: 'X', ex: [] }], week: {}, customEx: [] })).toEqual({ routines: 1 })
   })
 
   it('treats a nameless custom exercise as the same exercise as a nameless one already held', () => {
-    const s = { routines: [], customEx: [{ id: 'mine', bodyPart: 'legs' }], week: {} }
+    const s = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [{ id: 'mine', bodyPart: 'legs' }], week: {} }
     mergePlan(s, { unit: null, routines: [{ id: 'r1', name: 'Legs', ex: [{ id: 'f1', sets: 3 }] }], week: {}, customEx: [{ id: 'f1', bodyPart: 'legs' }] })
     expect(s.customEx).toHaveLength(1)
     expect(s.routines[0].ex[0].id).toBe('mine')
   })
 
   it('imports a routine with no name, no exercise list, and a superset group intact', () => {
-    const s = { routines: [], customEx: [], week: {} }
+    const s = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
     mergePlan(s, {
       unit: null,
       routines: [
@@ -601,7 +610,7 @@ describe('plan files from a bare Profile and a bare bundle', () => {
   })
 
   it('imports an exercise row with no id as an id-less row', () => {
-    const s = { routines: [], customEx: [], week: {} }
+    const s = { schemaVersion: SCHEMA_VERSION, routines: [], customEx: [], week: {} }
     mergePlan(s, { unit: null, routines: [{ id: 'r1', name: 'Odd', ex: [{ sets: 3 }] }], week: {}, customEx: [] })
     expect(s.routines[0].ex).toHaveLength(1)
     expect(s.routines[0].ex[0].id).toBe('')
