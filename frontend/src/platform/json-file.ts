@@ -9,11 +9,12 @@ export async function saveJsonFile(name: string, json: string): Promise<'shared'
     }
   }
   const blob = new Blob([json], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
+  a.href = url
   a.download = name
   a.click()
-  URL.revokeObjectURL(a.href)
+  URL.revokeObjectURL(url)
   return 'downloaded'
 }
 
