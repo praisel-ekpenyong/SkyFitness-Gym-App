@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -6,8 +6,13 @@ const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DOCS = [
   'CODING_STANDARDS.md', 'docs/DISPLAY_STANDARDS.md', 'docs/EFFECT_STANDARDS.md',
   'docs/INTERFACE_STANDARDS.md', 'docs/STATE_STANDARDS.md', 'docs/TESTING_STANDARDS.md',
+  'docs/architecture.md', 'docs/DRAFT_GUARD.md', 'GLOSSARY.md', 'AGENTS.md',
 ]
 const PREFIXES = ['frontend/', 'docs/', '.github/', '.githooks/']
+const SOURCE_PATH = /^(lib|views|sheets|components|store|platform)\/[\w./-]+\.(js|jsx|ts|tsx|mjs|css)(:\d+)?$/
+const SOURCE_NAME = /^[\w-][\w.-]*\.(js|jsx|ts|tsx|mjs)(:\d+)?$/
+const SKIPPED = new Set(['node_modules', 'dist', '.git', '.worktrees', '.claude', 'android', 'ios'])
+const GENERATED = new Set(['frontend/public/media/'])
 const LINK = /\]\(([^)\s]+)\)/g
 const TICK = /`([^`]+)`/g
 
@@ -19,6 +24,13 @@ function option(name) {
 
 const root = resolve(option('--root') ?? resolve(frontend, '..'))
 const problems = []
+
+/** @param {string} dir @returns {string[]} */
+const namesUnder = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+  if (!entry.isDirectory()) return [entry.name]
+  return SKIPPED.has(entry.name) ? [] : namesUnder(join(dir, entry.name))
+})
+const names = new Set(namesUnder(root))
 
 for (const doc of DOCS) {
   const path = join(root, doc)
@@ -34,10 +46,15 @@ for (const doc of DOCS) {
     }
     for (const m of lines[i].matchAll(TICK)) {
       const token = m[1].trim().split(/\s+/)[0]
-      if (!PREFIXES.some(prefix => token.startsWith(prefix))) continue
-      if (token.includes('*') || token.includes('<')) continue
+      if (SOURCE_NAME.test(token)) {
+        if (!names.has(token.replace(/:\d+$/, ''))) problems.push(`${doc}:${i + 1}: file ${token} does not exist; name the file as it is now`)
+        continue
+      }
+      const short = SOURCE_PATH.test(token)
+      if (!short && !PREFIXES.some(prefix => token.startsWith(prefix))) continue
+      if (token.includes('*') || token.includes('<') || GENERATED.has(token)) continue
       const target = token.replace(/:\d+$/, '')
-      if (!existsSync(join(root, target))) {
+      if (!existsSync(join(root, short ? 'frontend/src' : '', target))) {
         problems.push(`${doc}:${i + 1}: path ${token} does not exist`)
       }
     }

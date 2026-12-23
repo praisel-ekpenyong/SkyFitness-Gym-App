@@ -118,6 +118,16 @@ const LOCKED_SHEET = [
   },
   { selector: "CallExpression[callee.property.name='lock']", message: LOCKED_SHEET_MESSAGE },
 ]
+const NUMBER_TEXT_SYNTAX = [{
+  selector: "CallExpression:matches([callee.name=/^parse(Float|Int)$/], [callee.object.name='Number'][callee.property.name=/^parse(Float|Int)$/])",
+  message: 'parseFloat and parseInt take whatever a value starts with ("8-10" is 8). Read typed or stored text with readDecimal or readAmount from lib/read-number.ts, and a rating with readEffort.',
+}]
+const COMMAND_CALL = '[callee.name=/^act(Profile|Routine)?$/]'
+const COMMAND_METHOD = '[callee.property.name=/^act(Profile|Routine)?$/]'
+const DROPPED_RESULT_SYNTAX = [{
+  selector: `:matches(ExpressionStatement > CallExpression, ArrowFunctionExpression > CallExpression.body):matches(${COMMAND_CALL}, ${COMMAND_METHOD})`,
+  message: 'A command can be refused. Wrap it in reportRefusal (components/refusal.ts) or read its ok and tell the lifter.',
+}]
 const EPLEY_SYNTAX = [{
   selector: "BinaryExpression[operator='/'][right.value=30]",
   message: 'Estimate a 1RM with estimate1RM or cappedEpley1RM from lib/onerm.ts; do not rewrite Epley.',
@@ -181,6 +191,8 @@ const restrictedSyntax = [
   { selectors: LOCKED_SHEET, files: [SRC], exempt: [...LOCKED_SHEETS, ...TESTS] },
   { selectors: DAY_KEY_SYNTAX, files: [SRC], exempt: ['src/lib/dates.ts', 'src/lib/format.ts', ...TESTS] },
   { selectors: EPLEY_SYNTAX, files: [SRC], exempt: ['src/lib/onerm.ts', ...TESTS] },
+  { selectors: NUMBER_TEXT_SYNTAX, files: [SRC], exempt: TESTS },
+  { selectors: DROPPED_RESULT_SYNTAX, files: [SRC], exempt: ['src/lib/**', 'src/store/**', ...TESTS] },
   { selectors: COPY_SYNTAX, files: [SRC], exempt: TESTS },
   { selectors: GIT_CWD_SYNTAX, files: TESTS },
   { selectors: NO_TEST_HELPERS, files: [SRC], exempt: TESTS },
