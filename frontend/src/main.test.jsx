@@ -18,14 +18,14 @@ afterEach(() => {
 
 describe('starting the app', () => {
   it('stops with an error that names the missing root element', async () => {
-    await expect(import('./main.jsx')).rejects.toThrow('index.html has no #root element')
+    await expect(import('./main.tsx')).rejects.toThrow('index.html has no #root element')
   })
 
   it('draws the app in the root element', async () => {
     const root = document.createElement('div')
     root.id = 'root'
     document.body.appendChild(root)
-    await act(async () => { await import('./main.jsx') })
+    await act(async () => { await import('./main.tsx') })
     expect(root.childElementCount).toBeGreaterThan(0)
   })
 })

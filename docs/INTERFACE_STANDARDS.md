@@ -65,7 +65,7 @@ owners below are the legal ones, including the call sites that exist today.
 | `AudioContext`, `webkitAudioContext`, `navigator.vibrate` | `frontend/src/platform/sound.ts` |
 | `wakeLock` | `frontend/src/platform/wakelock.ts` |
 | `Notification` | `frontend/src/platform/rest-notifications.ts` |
-| `navigator.serviceWorker` | `platform/`: `rest-notifications.ts` (`getRegistration`), `media-warm.ts` (reads state). `main.jsx` registers the worker and is allowlisted for that call alone. |
+| `navigator.serviceWorker` | `platform/`: `rest-notifications.ts` (`getRegistration`), `media-warm.ts` (reads state). `main.tsx` registers the worker and is allowlisted for that call alone. |
 | `Date.now()`, `new Date()` | See "The clock is an argument in `lib/`". `useStore.ts` stamps `_ts`. |
 | `Math.random()` | `uid()` in `lib/format.ts` |
 | `console` | `components/ErrorBoundary.tsx`, `components/Modals.tsx` |
@@ -76,7 +76,7 @@ other browser globals inside `lib/` only.
 **Runs:** oxlint `eslint/no-restricted-globals` and
 `eslint/no-restricted-properties` (`checkGlobalObject`, so `window.AudioContext`
 and `window.webkitAudioContext` count) for every row but the clock, failing outside the owner file. Allowlisted
-with a reason: `main.jsx` (`navigator.serviceWorker` registration alone). Tests that clear
+with a reason: `main.tsx` (`navigator.serviceWorker` registration alone). Tests that clear
 `localStorage` are an overrides entry for `**/*.test.js` and `**/*.test.jsx`;
 `ignorePatterns` still skips tests. Non-owner hits in `scripts/` and
 `vite.config.js` sit in `frontend/lint-baseline.json` and may only fall:
@@ -106,13 +106,13 @@ or delay rest timers and audio cues:
 - Heavy calculations (30-day EWMA fatigue scans, large CSV imports, PDF plan
   rendering) must not run synchronously on the main thread during an active workout.
 - Storage writes must remain debounced (800ms) to prevent IndexedDB disk stalls.
-- `warmArt` fetches. `App.jsx` is what schedules it, on `requestIdleCallback`
+- `warmArt` fetches. `App.tsx` is what schedules it, on `requestIdleCallback`
   (timeout 5s, or a 3s `setTimeout` when the API is missing). Do not call
   `warmArt` from a render or from a logged-set handler.
 
 The first bullet is a judgement call, no tooth.
 **Runs:** `platform/storage.test.js` holds the 800ms debounce (`DRAIN_MS`).
-`App.warm-art.test.jsx` holds the `warmArt` call in `App.jsx` inside
+`App.warm-art.test.jsx` holds the `warmArt` call in `App.tsx` inside
 `requestIdleCallback`.
 
 ### Design for testability

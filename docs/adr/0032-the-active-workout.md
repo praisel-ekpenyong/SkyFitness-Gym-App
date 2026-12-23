@@ -49,7 +49,7 @@ The module stays pure over the Profile. Timers, sound, notices and the finish sh
 - `runEffects` in `store/effects.ts` applies them to `useUI`, sound and toasts. It is the only store code that touches `useUI`. It reads `S.restSec` and `S.sound` itself; the timers read `sound` on every tick.
 - A `rest:start` carries `sec` when an Entry of the Step has its own Rest duration (ADR 0029). Then the rest is the longest Rest duration in the Step, where an Entry on Default counts as `S.restSec`. That is the only place `act` reads `S.restSec`. Without `sec`, the runner rests for `S.restSec`. A Manual rest does not go through `act`: the Workout view starts it for `S.restSec`.
 - The store exposes one `act(command, send)` in place of one method per command. It runs the command inside `update`, hands the effects to the runner, and returns the result.
-- `open-finish` is left to the caller, because the store cannot import the sheets without an import cycle. `views/Workout.jsx` sends through its own `send`, which opens the workout complete sheet.
+- `open-finish` is left to the caller, because the store cannot import the sheets without an import cycle. `views/Workout.tsx` sends through its own `send`, which opens the workout complete sheet.
 
 ### Holds
 
@@ -82,7 +82,7 @@ The code wins; these are the facts on `main`.
 
 ## Amendment 2026-12-07: `activeEntriesView(S)`
 
-`views/Workout.jsx` previously imported `lib/prospective-prescription.ts`, `lib/training-log.ts`, `lib/set-row.ts`, `lib/effort.ts`, `lib/catalogue.ts` and `lib/units.ts` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.ts` as `activeEntriesView(S)` keeps the Workout view behind one seam.
+`views/Workout.tsx` previously imported `lib/prospective-prescription.ts`, `lib/training-log.ts`, `lib/set-row.ts`, `lib/effort.ts`, `lib/catalogue.ts` and `lib/units.ts` directly to assemble each Entry's display model. Moving that assembly behind `lib/active-workout.ts` as `activeEntriesView(S)` keeps the Workout view behind one seam.
 
 - `activeEntriesView(S)` takes the Profile `S` (returning `[]` when `S.active` has no Entries) and returns one slice per Entry in `S.active.entries` order: `{ entry, ex, mode, columns, last, best, reading, milestone, unit }`.
 - It runs `readProspectivePrescription(S.active, S)` once for the whole Active workout (ADR 0037), resolves `ex` via `catalogueOfProfile(S)` and `columns` via `columnsFor(entry, catalogue, { unit, effort })`, reads `last` (`lastExerciseWorkout(S, entry.id)`) and `best` (`0` for cardio, otherwise `best(S, entry.id)`), and binds `milestone(setIdx)` to `prospective.milestone(entryIdx, setIdx)`.

@@ -41,7 +41,7 @@
   "scripts/test-deploy-preview.mjs": {
     "eslint/no-restricted-globals": 12
   },
-  "src/App.jsx": {
+  "src/App.tsx": {
     "react-hooks/exhaustive-deps": 2,
     "typescript/no-misused-promises": 1
   },
@@ -225,7 +225,7 @@
     "typescript/no-unsafe-assignment": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/main.jsx": {
+  "src/main.tsx": {
     "typescript/no-misused-promises": 1
   },
   "src/platform/json-file.ts": {
@@ -323,12 +323,12 @@
     },
     "jsx-a11y/prefer-tag-over-role": 1
   },
-  "src/views/Stats.jsx": {
+  "src/views/Stats.tsx": {
     "jsx-a11y/prefer-tag-over-role": 2,
     "react/no-array-index-key": 2,
     "typescript/no-misused-promises": 2
   },
-  "src/views/Workout.jsx": {
+  "src/views/Workout.tsx": {
     "eslint/complexity": {
       "ExerciseBlock": 33,
       "(unnamed)": 27,

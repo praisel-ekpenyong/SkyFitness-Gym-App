@@ -3,7 +3,7 @@
     "count": 5,
     "reason": "Over the cap since the custom exercise form left the old catalogue sheet module (12 there): the form's name, its starting muscle pick, the primary muscle, the secondary muscles and the description."
   },
-  "src/views/Stats.jsx": {
+  "src/views/Stats.tsx": {
     "count": 10,
     "reason": "Over the cap when rule 1 landed: the view's range, window and chart toggles."
   }

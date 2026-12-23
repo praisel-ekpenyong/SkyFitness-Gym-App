@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
+import App from './App.tsx'
 import { MOBILE, nativeSink } from './platform/mobile.ts'
 import { BASE_URL } from './lib/env.ts'
 import { persistOnFirstKeep } from './platform/storage.ts'
@@ -20,8 +20,8 @@ createRoot(root).render(
 )
 
 const warmScreens = () => [
-  import('./views/Workout.jsx'), import('./views/Plan.tsx'), import('./views/RoutineEdit.tsx'),
-  import('./views/Stats.jsx'), import('./views/History.tsx'), import('./views/Library.tsx'),
+  import('./views/Workout.tsx'), import('./views/Plan.tsx'), import('./views/RoutineEdit.tsx'),
+  import('./views/Stats.tsx'), import('./views/History.tsx'), import('./views/Library.tsx'),
   import('./views/Settings.tsx'), import('./lib/body-paths.js'),
 ].forEach(p => p.catch(() => {}))
 if (window.requestIdleCallback) window.requestIdleCallback(warmScreens, { timeout: 3000 })

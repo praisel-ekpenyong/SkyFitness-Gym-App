@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { render, screen, within, fireEvent, cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import Stats from './Stats.jsx'
+import Stats from './Stats.tsx'
 import Modals from '../components/Modals.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
