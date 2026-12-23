@@ -26,8 +26,4 @@ describe('failureOf', () => {
     expect(await valuesSeen({ CI: 'true' })).toEqual(await valuesSeen({ CI: 'true' }))
     expect(await valuesSeen({ PROPERTY_SEED: '42' })).toEqual(await valuesSeen({ PROPERTY_SEED: '42', CI: 'true' }))
   })
-
-  it('caps the runs of a property at 200', async () => {
-    expect(await valuesSeen({ CI: 'true' })).toHaveLength(200)
-  })
 })

@@ -23,11 +23,15 @@ const setsOf = profile => [...profile.workouts, ...(profile.active ? [profile.ac
 
 const isRating = (value, isAboveFloor) => value == null || (typeof value === 'number' && isAboveFloor(value) && value <= 10)
 
+const isAmount = value => value == null || (typeof value === 'number' && value >= 0)
+
 const admitsOnlySoundProfiles = admission => fc.property(anyBackup, raw => {
   const profile = admittedOrRefused(admission, raw)
   if (!profile) return
   assertProfileInvariants(profile)
   for (const set of setsOf(profile)) {
+    expect(isAmount(set.weight), `weight ${JSON.stringify(set.weight)}`).toBe(true)
+    expect(isAmount(set.r), `reps ${JSON.stringify(set.r)}`).toBe(true)
     expect(isRating(set.rir, rir => rir >= 0), `rir ${JSON.stringify(set.rir)}`).toBe(true)
     expect(isRating(set.rpe, rpe => rpe > 0), `rpe ${JSON.stringify(set.rpe)}`).toBe(true)
   }
@@ -81,6 +85,7 @@ describe('admission of any JSON', () => {
   it.each([
     ['a negative weight', plantInSets({ weight: -60 })],
     ['a negative rep count', plantInSets({ r: -5 })],
+    ['a weight that is not a number', plantInSets({ weight: 'x' })],
     ['an RIR below 0', plantInSets({ rir: -1 })],
     ['an RIR above 10', plantInSets({ rir: 100 })],
     ['an RIR that is not a number', plantInSets({ rir: 'x' })],
@@ -124,9 +129,16 @@ describe.each(Array.from({ length: SCHEMA_VERSION }, (_, version) => version))('
     expect(await failureOf(upgradesWithoutLoss(admit, version))).toBeNull()
   })
 
-  it('catches an upgrade step that never runs', async () => {
+  it('catches a Profile stamped current without its upgrade steps', async () => {
     const skipsUpgrades = raw => admit({ ...raw, schemaVersion: SCHEMA_VERSION })
     expect(await failureInCI(upgradesWithoutLoss(skipsUpgrades, version))).toContain('Property failed after')
+  })
+
+  it('catches an upgrade that loses what a set counted', async () => {
+    const losesCounts = raw => eachSet(admit(raw), ({ r: _r, sec: _sec, ...set }) => set)
+    const report = await failureInCI(upgradesWithoutLoss(losesCounts, version))
+    expect(report).toContain('Property failed after')
+    expect(report).toMatch(/"count":\d+/)
   })
 
   it('catches an admission that loses a Workout sharing an id with another', async () => {
