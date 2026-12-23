@@ -27,7 +27,7 @@ describe('boot seeds the sinks that held no copy', () => {
     const { storage } = fakeStorage()
     const store = createStore(storage)
     expect(store.getState().ready).toBe(false)
-    expect(store.getState().storageBlocked).toBe(false)
+    expect(store.getState().storageHealth).toBe('ok')
     expect(store.getState().newerProfile).toBe(false)
   })
 

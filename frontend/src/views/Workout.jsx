@@ -8,7 +8,7 @@ import { routineReading } from '../lib/schedule.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { stepEffort, capEffort, floorEffort } from '../lib/effort.ts'
-import { activeWorkoutView, activeEntriesView, pinOf } from '../lib/active-workout.ts'
+import { activeWorkoutView, activeEntriesView, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.ts'
 import { fmtDate, todayISO, DAYN } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
@@ -350,7 +350,7 @@ function ActiveWorkout({ A }) {
     </div>
     <div className="wk-nav">
       <Button onClick={() => exercisePicker(ex => {
-        const routine = S.routines.find(r => r.id === A.routineId)
+        const routine = routineAtStart(A, S.routines)
         const freestyle = !A.routineId
         const seed = freestyle ? freestyleConfig(S, { id: ex.id, ...defaultConfig(ex.id, catalogue) }) : null
         exConfigSheet(ex, {
