@@ -8,7 +8,9 @@ Lifters import history from other apps and from Apple Health, read the built-in 
 
 ## Decision
 
-- **CSV** (`lib/import-csv.ts`): a real CSV reader handles quoted fields, embedded commas and newlines, doubled quotes, BOM and CRLF. Splitting on commas breaks on an exercise named "Bench Press, Close Grip", and a whole history would then import one column out of place without any error. The column order it reads is the Hevy export.
+- **CSV** (`lib/import-table.ts`): a real CSV reader handles quoted fields, embedded commas and newlines, doubled quotes, BOM and CRLF. Splitting on commas breaks on an exercise named "Bench Press, Close Grip", and a whole history would then import one column out of place without any error. The heading row decides between commas and semicolons; in a semicolon file a comma inside a number is a decimal comma.
+- **One reader per app** (`lib/import-readers.ts`, amended 2026-12-23): Hevy, Strong and FitNotes each name their own columns and say what each row is. A row is a set, a warm-up, a note, something the app writes that is not a set (Strong's rest timer), or unknown. Unknown rows are skipped and counted, never turned into sets. Strong's `Duration` is the length of the Workout and is never read as a set's time. Any other file goes through one general reader that names no app. Dates are read in `lib/import-dates.ts`.
+- **A file that names no unit** is read in the Profile's unit until the lifter picks another in the preview.
 - **Import matching** (`lib/import-csv.ts`): a name that ties between exercises becomes a custom exercise, never a guess. To match more names, extend `ALIAS_EX`; do not loosen the matching.
 - **Apple Health** (`lib/import-csv.ts`): the export is an XML dump, often hundreds of MB, and only its body-weight records are read. `parseBodyweight()` scans for those without building a DOM.
 - **Catalogue reads**: app code reads the catalogue through one function, `lib/catalogue.ts`, for a Profile. Callers never name where it comes from.
