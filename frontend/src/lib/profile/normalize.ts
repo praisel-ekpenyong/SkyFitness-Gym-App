@@ -1,8 +1,9 @@
 import { assertClock } from '../dates.ts'
 import { cleanProfileFields, cleanReminder } from './fields.ts'
 import { DEF } from './def.ts'
+import { isDayOverride, isWeekEntry } from '../schedule.ts'
 import { admit } from './admit.ts'
-import { isRecord, cloneProfile } from './plain.ts'
+import { isRecord, isFlag, cloneProfile } from './plain.ts'
 import { mapChanged, repairWorkouts, withUniqueIds } from './repair.ts'
 import type { Profile, Workout, ActiveWorkout, Entry, Routine, Target, CustomExercise, WeighIn } from '../types.ts'
 
@@ -30,11 +31,7 @@ export const isGoodWorkout = (w: unknown): w is Workout => isRecord(w) && Array.
 const isGoodRoutineEx = (e: unknown): e is Target => isRecord(e) && nonEmptyString(e.id)
 const isGoodRoutine = (r: unknown): r is Routine => isRecord(r) && nonEmptyString(r.id) && Array.isArray(r.ex)
 
-export const isWeekEntry = (day: string, id: unknown, routineIds: ReadonlySet<string>): boolean =>
-  /^[0-6]$/.test(day) && typeof id === 'string' && routineIds.has(id)
-
 const isText = (value: unknown): boolean => typeof value === 'string'
-const isFlag = (value: unknown): boolean => typeof value === 'boolean'
 const isAmount = (value: unknown): boolean => (typeof value === 'number' || typeof value === 'string') && Number.isFinite(Number(value))
 
 type FieldRules<T> = Partial<Record<keyof T, (value: unknown) => boolean>>
@@ -95,8 +92,7 @@ function dropMalformedRows(S: Profile): void {
   S.routines = S.routines.filter(isGoodRoutine).map(cleanRoutine)
   const routineIds = new Set(S.routines.map(routine => routine.id))
   S.week = Object.fromEntries(Object.entries(S.week).filter(([day, id]) => isWeekEntry(day, id, routineIds)))
-  S.dayPlan = Object.fromEntries(Object.entries(S.dayPlan).filter(([, id]) =>
-    id === 'rest' || (typeof id === 'string' && routineIds.has(id))))
+  S.dayPlan = Object.fromEntries(Object.entries(S.dayPlan).filter(([, id]) => isDayOverride(id, routineIds)))
   S.bodyweight = S.bodyweight.filter(isGoodWeighIn)
   S.customEx = S.customEx.filter(isGoodCustomExercise).map(row => cleanFields(row, CUSTOM_EXERCISE_FIELDS))
   S.favorites = S.favorites.filter(isGoodFavorite)

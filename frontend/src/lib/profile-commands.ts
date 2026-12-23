@@ -1,6 +1,6 @@
 import { PROFILE_CLEAN, isReminderPatch } from './profile/fields.ts'
 import { assertProfileInvariants } from './profile/invariants.ts'
-import { isCleanCustomExercise, isCleanRoutine, isGoodWeighIn, isWeekEntry } from './profile/normalize.ts'
+import { isCleanCustomExercise, isCleanRoutine, isGoodWeighIn } from './profile/normalize.ts'
 import { deleteWorkout } from './profile/workouts.ts'
 import { setReminder } from './reminder-days.ts'
 import { round1, switchUnit } from './units.ts'
@@ -8,7 +8,7 @@ import { deleteWeighIn, recordWeighIn } from './bodyweight.ts'
 import { hasOnlyGoodRows, mergeImport } from './import-csv.ts'
 import { deleteCustomEx, toggleFavorite, upsertCustomEx } from './catalogue-writes.ts'
 import { catalogueOfProfile } from './catalogue.ts'
-import { assignWeekday, isDayKey, isSchedulable, isWeekday, REST, setDayOverride } from './schedule.ts'
+import { assignWeekday, isDayKey, isSchedulable, isWeekday, isWeekEntry, REST, routineIdsOf, setDayOverride } from './schedule.ts'
 import { applyStarterPlan } from './starter.ts'
 import { applyHypertrophyPlan } from './plans/hypertrophy-5day.ts'
 import { mergePlan } from './plan-share.ts'
@@ -47,15 +47,16 @@ interface CommandFields {
 type CommandType = keyof CommandFields
 type CommandOf<K extends CommandType> = { type: K } & CommandFields[K]
 export type ProfileCommand = { [K in CommandType]: CommandOf<K> }[CommandType]
-export interface ProfileResult {
-  ok: boolean
-  added?: number
-  skipped?: number
-  id?: string
-  reason?: 'active' | 'gone'
+type Refused = { ok: false }
+interface ResultOverrides {
+  importHistory: { ok: true, added: number, skipped: number } | Refused
+  saveCustomExercise: { ok: true, id: string } | Refused
+  deleteCustomExercise: { ok: true } | { ok: false, reason: 'active' | 'gone' }
 }
+export type ProfileResult<K extends CommandType = CommandType> = K extends keyof ResultOverrides ? ResultOverrides[K] : { ok: boolean }
+type Outcome<K extends CommandType> = K extends keyof ResultOverrides ? false | ResultOverrides[K] : boolean
 
-const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: number) => boolean | ProfileResult } = {
+const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: number) => Outcome<K> } = {
   setField(S, { field, value }, now) {
     if (!SETTABLE.includes(field) || PROFILE_CLEAN[field](value, now) !== value) return false
     Object.assign(S, { [field]: value })
@@ -88,7 +89,7 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
   deleteCustomExercise(S, { id }) {
     const ex = S.customEx?.find(x => x.id === id)
     if (!ex) return { ok: false, reason: 'gone' }
-    return deleteCustomEx(S, ex).ok || { ok: false, reason: 'active' }
+    return deleteCustomEx(S, ex).ok ? { ok: true } : { ok: false, reason: 'active' }
   },
   setDayOverride(S, { iso, value }) {
     if (!isDayKey(iso) || (value && !isSchedulable(S, value))) return false
@@ -96,7 +97,7 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
     return true
   },
   assignWeekday(S, { day, value }) {
-    if (!isWeekday(day) || (value && (value === REST || !isSchedulable(S, value)))) return false
+    if (!isWeekday(day) || (value && (value === REST || !isWeekEntry(String(day), value, routineIdsOf(S))))) return false
     assignWeekday(S, day, value)
     return true
   },
@@ -128,9 +129,10 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
   },
 }
 
-const run = <K extends CommandType>(S: Profile, command: CommandOf<K>, now: number) => COMMANDS[command.type](S, command, now)
+const run = <K extends CommandType>(S: Profile, command: CommandOf<K>, now: number): Outcome<K> => COMMANDS[command.type](S, command, now)
 
-export function actProfile(S: Profile, command: ProfileCommand, now: number): ProfileResult {
+export function actProfile<K extends CommandType>(S: Profile, command: CommandOf<K>, now: number): ProfileResult<K>
+export function actProfile(S: Profile, command: ProfileCommand, now: number): { ok: boolean } {
   if (!Object.hasOwn(COMMANDS, command?.type)) throw new Error(`Unknown Profile command: ${command?.type}`)
   const out = run(S, command, now)
   const res = typeof out === 'boolean' ? { ok: out } : out

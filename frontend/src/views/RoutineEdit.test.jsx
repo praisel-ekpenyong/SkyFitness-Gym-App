@@ -487,7 +487,7 @@ describe('RoutineEdit header, cover and rename', () => {
     expect(screen.getByRole('heading', { name: 'What this session hits' })).toBeTruthy()
 
     await act(async () => {
-      while (routine().ex.length) useStore.getState().actRoutine({ type: 'removeExercise', routineId: 'r-test-1', index: 0 })
+      for (let left = routine().ex.length; left > 0; left--) useStore.getState().actRoutine({ type: 'removeExercise', routineId: 'r-test-1', index: 0 })
     })
 
     expect(screen.queryByRole('heading', { name: 'What this session hits' })).toBeNull()

@@ -71,8 +71,8 @@ function PlanImport({ bundle, close }) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
     const { ok } = useStore.getState().actProfile({ type: 'importPlan', bundle, schedule })
-    close()
     if (!ok) return
+    close()
     useUI.getState().toast(t('Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')
   }
