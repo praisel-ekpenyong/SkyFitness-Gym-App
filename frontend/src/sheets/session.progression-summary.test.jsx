@@ -52,6 +52,18 @@ afterEach(async () => {
 })
 
 describe('FinishSummary Progression Summary', () => {
+  it('keeps the starting Routine policy after finishing, when the Routine was changed mid-workout', async () => {
+    useStore.setState(state => ({ S: { ...state.S, routines: [{ id: 'r1', name: 'Push', icon: 'x', prog: 'linear', ex: [{ id: '0025', sets: 1, reps: 5, weight: 60 }] }] } }))
+    useStore.getState().act({ type: 'begin', routineId: 'r1' })
+    useStore.getState().act({ type: 'toggle', entry: 0, set: 0 }, () => {})
+    useStore.getState().update(S => { S.routines[0].prog = 'off' })
+
+    await act(async () => { finishWorkout() })
+    await act(async () => { root.render(useUI.getState().sheets.at(-1).render(vi.fn())) })
+
+    expect(container.querySelector('[aria-label="Progression summary"]').textContent).toContain('62.5')
+  })
+
   it('lists an exercise trained twice as two rows without clashing row keys', async () => {
     const errors = vi.spyOn(console, 'error')
     const slot = (reps, weight) => ({

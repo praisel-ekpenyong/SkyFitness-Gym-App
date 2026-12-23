@@ -1,10 +1,11 @@
-import { evaluateSetMilestone, judgeNextPrescription, workoutProgressionItems } from './progression.ts'
+import { evaluateSetMilestone, judgeNextPrescription, routineAtStart, workoutProgressionItems } from './progression.ts'
 import { prescribedOf, readWorkout } from './progression-stream.ts'
 import { defaultConfig } from './target-config.ts'
 import { sanitizeUnit } from './units.ts'
 import { catalogueOfProfile } from './catalogue.ts'
-import type { Entry, Workout, ActiveWorkout, Profile, Unit, Target, Prescription, PrescriptionRecord, Routine } from './types.ts'
+import type { Entry, Workout, ActiveWorkout, Profile, Unit, Target, Prescription, PrescriptionRecord } from './types.ts'
 import type { Position } from './progression-stream.ts'
+import type { RoutinePolicy } from './progression.ts'
 
 interface ProspectiveReading {
   id: string
@@ -67,15 +68,15 @@ function standInWorkout(active: ActiveWorkout, S: Partial<Profile>): Workout {
   }
 }
 
-function judgingContext(S: Partial<Profile>, workout: Workout, logged: boolean): { finished: Partial<Profile>, unit: Unit, routine: Routine | null } {
+function judgingContext(S: Partial<Profile>, workout: Workout, logged: boolean, routineProg: ActiveWorkout['routineProg']): { finished: Partial<Profile>, unit: Unit, routine: RoutinePolicy | null } {
   const unit = sanitizeUnit(workout.unit || S.unit)
   const finished = logged ? { ...S, unit } : { ...S, unit, workouts: [...(S.workouts || []), workout] }
   const routineId = workout.routineId ?? S.active?.routineId ?? null
-  const routine = routineId ? (S.routines || []).find(r => r.id === routineId) || null : null
+  const routine = routineAtStart({ routineId, ...(routineProg === undefined ? {} : { routineProg }) }, S.routines)
   return { finished, unit, routine }
 }
 
-function readingFor(entry: Entry, finished: Partial<Profile>, workout: Workout, routine: Routine | null, unit: Unit, at: Position): ProspectiveReading {
+function readingFor(entry: Entry, finished: Partial<Profile>, workout: Workout, routine: RoutinePolicy | null, unit: Unit, at: Position): ProspectiveReading {
   const catalogue = catalogueOfProfile(finished)
   const cfg = { ...defaultConfig(entry.id, catalogue), ...(entry.target || {}), id: entry.id }
   const prescribed = prescribedOf(finished, { workout, entry, target: cfg, at })
@@ -100,7 +101,7 @@ export function readProspectivePrescription(active: ActiveWorkout | null | undef
   const A: ActiveWorkout = active && typeof active === 'object' ? active : EMPTY_ACTIVE
   const logged = active ? (S.workouts || []).find(w => w.id === A.id) : null
   const workout = logged || standInWorkout(A, S)
-  const { finished, unit, routine } = judgingContext(S, workout, !!logged)
+  const { finished, unit, routine } = judgingContext(S, workout, !!logged, A.routineProg)
 
   const items = Object.freeze(workout.entries.map((entry, index) =>
     Object.freeze(readingFor(entry, finished, workout, routine, unit, { entries: workout.entries, index }))))
