@@ -17,7 +17,7 @@ vi.mock('../platform/storage.ts', async orig => {
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
-  useStore.setState({ S: freshProfile(), ready: false, storageBlocked: false, newerProfile: false })
+  useStore.setState({ S: freshProfile(), ready: false, storageHealth: 'ok', newerProfile: false })
 })
 
 describe('blocked storage shows a visible notice', () => {
@@ -41,5 +41,23 @@ describe('blocked storage shows a visible notice', () => {
     await waitFor(() => {
       expect(within(container).getByRole('alert').textContent).toMatch(/persist/i)
     }, { timeout: 5000 })
+  })
+
+  it.each(/** @type {[import('../platform/storage.ts').StorageHealth, boolean, boolean][]} */ ([
+    ['ok', false, false],
+    ['degraded', false, true],
+    ['at-risk', true, false],
+  ]))('with storage %s, banner is %s and the Settings line is %s', async (storageHealth, banner, line) => {
+    const { default: App } = await import('../App.jsx')
+    location.hash = '#/settings'
+    useStore.setState({ S: { ...freshProfile(), _ts: 1, lastExport: Date.now() }, storageHealth, boot: async () => {}, ready: true })
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => { root.render(React.createElement(App)) })
+    const view = within(container)
+    await view.findByRole('heading', { name: 'Settings' }, { timeout: 5000 })
+    expect(!!view.queryByRole('alert')).toBe(banner)
+    expect(!!view.queryByRole('button', { name: /A saved copy is failing/ })).toBe(line)
   })
 })

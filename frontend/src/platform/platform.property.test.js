@@ -47,12 +47,12 @@ describe('storage', () => {
     localStorage.clear()
     let deny = false
     const got = []
-    const failures = []
+    let health = 'ok'
     const storage = createStorage({
       sinks: [{ id: 'a', rank: 0, read: () => null, write: s => { got.push(s) } }, { id: 'bad', rank: 0, read: () => null, write: async () => { throw new Error('no') } }],
       localWrite: (k, v) => { if (deny) throw new DOMException('quota exceeded', 'QuotaExceededError'); localStorage.setItem(k, v) },
     })
-    storage.onSinkFailure(sink => failures.push(sink.id))
+    storage.onHealthChange(h => { health = h })
     let last = null, stored = null
     const accepted = [], expected = []
     for (let i = 0, n = 1 + int(12); i < n; i++) {
@@ -70,8 +70,7 @@ describe('storage', () => {
     expect(accepted).toEqual(expected)
     expect(got.at(-1) ?? null).toEqual(last)
     expect(JSON.parse(localStorage.getItem('gym_state_v1'))).toEqual(stored)
-    expect(failures.length).toBe(got.length)
-    expect(failures.every(id => id === 'bad')).toBe(true)
+    expect(health).toBe(got.length ? 'degraded' : 'ok')
     vi.useRealTimers()
   }))
 
