@@ -1,5 +1,6 @@
 
 import { DAY_MS, parseDay } from '../lib/dates.ts'
+import { profileText } from '../lib/profile/text.ts'
 import { isDayKey } from '../lib/schedule.ts'
 import type { Profile } from '../lib/types.ts'
 
@@ -185,7 +186,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       tm = setTimeout(drain, DRAIN_MS)
       const write = ++local.started
       try {
-        localWrite(LOCAL_KEY, JSON.stringify(snapshot))
+        localWrite(LOCAL_KEY, profileText(snapshot))
       } catch (e) {
         settle(local, write, true)
         if (!isStorageDenied(e as StorageFailure)) throw e

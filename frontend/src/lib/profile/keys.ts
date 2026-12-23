@@ -1,4 +1,5 @@
 import { isRecord } from './plain.ts'
+import { rememberByIdentity } from './remember.ts'
 
 function rename(row: unknown, from: string, to: string): unknown {
   if (!isRecord(row) || !(from in row)) return row
@@ -100,9 +101,17 @@ function storedWorkout(workout: unknown) {
   return mapField(out, 'entries', entries => mapRows(entries, storedEntry))
 }
 
+const storedLoggedWorkout = rememberByIdentity(storedWorkout)
+
+const storedWorkouts = rememberByIdentity(rows => mapRows(rows, storedLoggedWorkout))
+
 function storedWeighIn(weighIn: unknown) {
   return rename(rename(weighIn, 'date', 'd'), 'weight', 'w')
 }
+
+const storedLoggedWeighIn = rememberByIdentity(storedWeighIn)
+
+const storedWeighIns = rememberByIdentity(rows => mapRows(rows, storedLoggedWeighIn))
 
 function storedRoutine(routine: unknown) {
   return mapField(routine, 'ex', ex => mapRows(ex, storedTarget))
@@ -110,9 +119,9 @@ function storedRoutine(routine: unknown) {
 
 export function toStoredProfile<T>(S: T): T {
   if (!isRecord(S)) return S
-  let out = mapField(S, 'bodyweight', rows => mapRows(rows, storedWeighIn))
+  let out = mapField(S, 'bodyweight', storedWeighIns)
   out = mapField(out, 'routines', toStoredRoutines)
-  out = mapField(out, 'workouts', rows => mapRows(rows, storedWorkout))
+  out = mapField(out, 'workouts', storedWorkouts)
   out = mapField(out, 'active', storedWorkout)
   return mapField(out, 'customEx', toStoredExercises) as T
 }

@@ -53,11 +53,28 @@ type PreviousWorkout = StreamWorkout & { workout: Workout, routineId: string | n
 
 interface LoggedEntry { workout: Workout, index: number, entry: Entry }
 
+interface LoggedStream { logged: LoggedEntry[], read: () => StreamWorkout[] }
+
+interface AddedWorkout { log: Workout[], added: Workout }
+
 interface PreviousCandidate { workout: Workout, stream: StreamWorkout, inStream: boolean }
 
 interface PreviousContext { S: Partial<Profile>, target: Partial<Target>, routineId: string | null, slot: Slot, unit: Unit, catalogue: Catalogue }
 
 export interface Prescribed { prescribed?: PrescriptionRecord | Prescription | null, target?: Partial<Target> | null, top?: number }
+
+const addedTo: WeakMap<Workout[], AddedWorkout> = new WeakMap()
+
+export function logWith(log: Workout[], added: Workout): Workout[] {
+  const next = [...log, added]
+  addedTo.set(next, { log, added })
+  return next
+}
+
+function once<T>(make: () => T): () => T {
+  let made: { value: T } | null = null
+  return () => (made ??= { value: make() }).value
+}
 
 export const positive = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
 
@@ -292,15 +309,58 @@ function workoutFromEntries(workout: Workout, entries: Entry[], fallback: Partia
   return streamWorkout(workout.date, sets, reading, from, unit)
 }
 
-function loggedEntries({ S, target, slot, unit, catalogue }: Omit<PreviousContext, 'routineId'>): LoggedEntry[] {
-  const logged: LoggedEntry[] = []
-  ;(S.workouts || []).forEach((workout, index) => {
-    const entry = workout && readStream(workout, target, slot, unit, catalogue)
-    if (entry && workSets(entry).length) logged.push({ workout, index, entry })
-  })
-  logged.sort((a, b) => compareWorkouts(a.workout, b.workout) || a.index - b.index)
-  return logged
+type StreamContext = Omit<PreviousContext, 'routineId'>
+
+function loggedEntry(workout: Workout, index: number, { target, slot, unit, catalogue }: StreamContext): LoggedEntry[] {
+  const entry = workout && readStream(workout, target, slot, unit, catalogue)
+  return entry && workSets(entry).length ? [{ workout, index, entry }] : []
 }
+
+function readLog(workouts: Workout[], ctx: StreamContext): LoggedStream {
+  const logged = workouts.flatMap((workout, index) => loggedEntry(workout, index, ctx))
+  logged.sort((a, b) => compareWorkouts(a.workout, b.workout) || a.index - b.index)
+  return { logged, read: once(() => logged.map((_, i) => readLogged(logged, i, ctx))) }
+}
+
+function withAdded(past: LoggedStream, { log, added }: AddedWorkout, ctx: StreamContext): LoggedStream {
+  const [entry] = loggedEntry(added, log.length, ctx)
+  if (!entry) return past
+  const at = past.logged.findLastIndex(l => compareWorkouts(l.workout, added) <= 0) + 1
+  const logged = past.logged.toSpliced(at, 0, entry)
+  const read = once(() => {
+    const known = past.read()
+    return logged.map((_, i) => (i < at ? known[i] : i > at + 1 ? known[i - 1] : readLogged(logged, i, ctx)))
+  })
+  return { logged, read }
+}
+
+function streamKey({ target, slot, unit }: StreamContext): string {
+  const peers = slotsOf(target.id, slot)
+  return JSON.stringify([unit, target, peers.map(i => slot.targets[i]), peers.indexOf(slot.index)])
+}
+
+const KEPT_STREAMS = 64
+const streamsByLog: WeakMap<Workout[], WeakMap<Catalogue, Map<string, LoggedStream>>> = new WeakMap()
+
+function streamsOf(workouts: Workout[], catalogue: Catalogue): Map<string, LoggedStream> {
+  let byCatalogue = streamsByLog.get(workouts)
+  if (!byCatalogue) streamsByLog.set(workouts, byCatalogue = new WeakMap())
+  let streams = byCatalogue.get(catalogue)
+  if (!streams || streams.size >= KEPT_STREAMS) byCatalogue.set(catalogue, streams = new Map<string, LoggedStream>())
+  return streams
+}
+
+function loggedStream(workouts: Workout[], ctx: StreamContext): LoggedStream {
+  const added = addedTo.get(workouts)
+  if (added) return withAdded(loggedStream(added.log, ctx), added, ctx)
+  const streams = streamsOf(workouts, ctx.catalogue)
+  const key = streamKey(ctx)
+  let stream = streams.get(key)
+  if (!stream) streams.set(key, stream = readLog(workouts, ctx))
+  return stream
+}
+
+const streamIn = (ctx: StreamContext): LoggedStream => loggedStream(ctx.S.workouts || [], ctx)
 
 function readLogged(logged: LoggedEntry[], i: number, ctx: ReadContext): StreamWorkout {
   const { workout, entry } = logged[i]
@@ -312,15 +372,14 @@ function readLogged(logged: LoggedEntry[], i: number, ctx: ReadContext): StreamW
 export function prescribedOf(S: Partial<Profile>, { workout, entry, target, at }: { workout: Workout, entry: Entry, target: Partial<Target>, at: Position }): PrescriptionRecord | Prescription | null {
   const ctx = previousContextOf(S, target, null, slotOfPosition(at, target))
   if (entry.prescribed !== undefined) return prescribedAfter({ entry, workout }, undefined, ctx)
-  const logged = loggedEntries(ctx)
+  const { logged } = streamIn(ctx)
   const i = logged.findIndex(l => l.workout.id === workout.id)
   return i < 0 ? null : prescribedAfter(logged[i], logged[i - 1], ctx)
 }
 
 export function streamOf(S: Partial<Profile>, { target, at }: { target: Partial<Target>, routineId?: string | null, at?: Position | null }): Stream {
   const ctx = previousContextOf(S, target, null, slotOfPosition(at, target))
-  const logged = loggedEntries(ctx)
-  const workouts = logged.map((_, i) => readLogged(logged, i, ctx))
+  const workouts = streamIn(ctx).read()
   return { workouts, latest: workouts[workouts.length - 1] ?? null }
 }
 
@@ -329,9 +388,9 @@ function previousContextOf(S: Partial<Profile>, target: Partial<Target>, routine
 }
 
 function streamCandidate(ctx: PreviousContext): PreviousCandidate | null {
-  const logged = loggedEntries(ctx)
+  const { logged, read } = streamIn(ctx)
   const last = logged.length - 1
-  return last < 0 ? null : { workout: logged[last].workout, stream: readLogged(logged, last, ctx), inStream: true }
+  return last < 0 ? null : { workout: logged[last].workout, stream: read()[last], inStream: true }
 }
 
 function fallbackCandidate({ S, target, routineId, slot, unit, catalogue }: PreviousContext, ownEntryOnly: boolean): PreviousCandidate | null {

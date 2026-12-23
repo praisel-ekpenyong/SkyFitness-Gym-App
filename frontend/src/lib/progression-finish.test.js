@@ -46,6 +46,7 @@ const train = (S, day, perform = () => {}, routineId = 'r1') => {
 
 /** @param {any} S */
 const asLoggedBefore = S => {
+  S.workouts = structuredClone(S.workouts)
   for (const w of S.workouts) for (const e of w.entries) delete e.prescribed
   return S
 }

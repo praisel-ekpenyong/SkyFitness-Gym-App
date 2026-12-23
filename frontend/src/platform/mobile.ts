@@ -1,5 +1,6 @@
 import { t } from '../lib/i18n.ts'
 import { MOBILE as ENV_MOBILE } from '../lib/env.ts'
+import { profileText } from '../lib/profile/text.ts'
 import { reminderDays } from '../lib/reminder-days.ts'
 import type { Profile } from '../lib/types.ts'
 
@@ -17,7 +18,7 @@ async function nativeRead(): Promise<unknown> {
 
 async function nativeSave(state: Profile): Promise<void> {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-  await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data: JSON.stringify(state), encoding: Encoding.UTF8 })
+  await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data: profileText(state), encoding: Encoding.UTF8 })
 }
 
 function reminderNotifications(S: Profile) {

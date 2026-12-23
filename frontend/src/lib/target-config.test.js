@@ -595,7 +595,7 @@ describe('seedForReplacement', () => {
     }
     expect(seedForReplacement(S, LIFT, 'r1', 3, { entries: S.routines[0].ex, index: 1 })).toEqual({ sets: 3, reps: 10, weight: 60, mode: 'reps' })
 
-    S.workouts[0].entries.pop()
+    S.workouts = [{ ...S.workouts[0], entries: S.workouts[0].entries.slice(0, 1) }]
     expect(seedForReplacement(S, LIFT, 'r1', 4, { entries: S.routines[0].ex, index: 1 })).toEqual({ ...base, sets: 4 })
   })
 
