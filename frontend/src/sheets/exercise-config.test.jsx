@@ -820,6 +820,18 @@ describe('ExConfig guards and field formats', () => {
     expect(within(container).queryByRole('button', { name: 'Remove from routine' })).toBeNull()
   })
 
+  it('opens a saved custom exercise that names no equipment, and saves its target', async () => {
+    const noEquipment = { id: 'c-no-eq', name: 'Plain Chest Move', bodyPart: 'chest', tg: 'chest', custom: true }
+    seedProfile(s => { s.customEx = [noEquipment] })
+
+    const { onSave } = await renderConfig(noEquipment, null)
+    expect(within(container).getByRole('heading', { name: 'Plain Chest Move' })).toBeTruthy()
+    expect(within(container).getByText('Chest')).toBeTruthy()
+
+    save()
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ sets: 3, reps: 10 }))
+  })
+
   it('shows the exercise description when it has one', async () => {
     await renderConfig({ ...bench, desc: 'Keep elbows tucked while pressing.' }, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
     expect(within(container).getByText('Keep elbows tucked while pressing.')).toBeTruthy()

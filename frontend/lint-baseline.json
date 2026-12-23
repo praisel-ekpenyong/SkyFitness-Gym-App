@@ -255,7 +255,7 @@
   },
   "src/sheets/exercise-config.jsx": {
     "eslint/complexity": {
-      "ExConfig": 38
+      "ExConfig": 37
     },
     "unicorn/no-array-sort": 1
   },
