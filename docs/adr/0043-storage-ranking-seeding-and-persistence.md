@@ -1,6 +1,6 @@
 # Storage ranking, seeding and persistence
 
-Status: Accepted, 2026-12-08; amended 2026-12-22 below. Extends [ADR 0004](./0004-dual-write-storage.md).
+Status: Accepted, 2026-12-08; amended 2026-12-22 and 2026-12-23 below. Extends [ADR 0004](./0004-dual-write-storage.md).
 
 ## Context
 
@@ -28,3 +28,15 @@ This replaces the Decision line "A failed mirror write is best effort. The app's
 - On each save the store sets the flag from the localStorage result alone, so a save that lands there clears it. Any sink failure that arrives later raises it again, even one from an earlier save. A successful mirror write does not clear it.
 - A Profile from a newer Sky is the exception: a sink failure does not set the flag then. The store starts no new save, and the app shows its reload notice instead.
 - A failed mirror read is unchanged. It counts as "no copy" and raises no notice by itself.
+
+## Amendment 2026-12-23 (one state per copy).
+
+This replaces the 2026-12-22 amendment's rules on when the blocked-storage notice appears and clears (#524). One flag stood for every copy, so the notice showed while data was safe and vanished at the next save while a mirror was still failing.
+
+- `platform/storage.ts` tracks every copy on its own: localStorage and each sink. Only a write to that copy changes its state, so it clears when that same copy next succeeds. When writes to one copy settle out of order, the most recently started one decides.
+- The module reports one `StorageHealth` through `onHealthChange`, and `store/useStore.js` holds it as `storageHealth`. `ok` means no copy is failing. `at-risk` means the copies that count are all failing. `degraded` is any other failure.
+- A sink ranked above 0 is durable. Where one exists (the native file), it alone decides `at-risk`. Where none does (web), every copy must be failing.
+- `at-risk` shows the "Storage blocked" banner. `degraded` shows a line in Settings, under "Your data", that exports a backup.
+- A copy whose write has not settled keeps its last known state, so a localStorage failure reads as `degraded` until the mirror fails too. A write that never settles is still not reported.
+- A localStorage error that is not a storage denial still reaches the caller, but the mirror write is now queued before it does, so the change is not left in memory alone.
+- A Profile from a newer Sky still shows only its reload notice, because that screen replaces the whole app.
