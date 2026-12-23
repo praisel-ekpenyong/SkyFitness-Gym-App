@@ -62,3 +62,18 @@ Every check that matched only `.js` and `.jsx` now covers `.ts` and `.tsx`. The 
 - **No known bug would have been caught.** #526 was a correct figure under the wrong name, #522 read the next Prescription as the asked one, and in #452 the CSV import chose the wrong mode and then built a valid cardio row.
 
 Look again if a real bug reads a field that the set's mode does not have.
+
+## Amendment 2026-12-23: `store/` and the UI are converted next
+
+`store/` is `.ts` (#646). `components/`, `sheets/`, `views/`, `App` and `main` follow in that order (#645). They had 715 recorded errors on `5a44f4e5`, where `lib/` had 3 when its rename began, so the rules above gain these:
+
+- **Code changes come first, on their own.** When a type error needs a code change, it lands while the file is still `.js` or `.jsx`. The rename after it changes types only, and carries the `compare:stripped` output and the comparison of the two built apps. A change to what someone sees or saves has a test.
+- **A converted file has no entry in `tsc-baseline.json`.**
+- **A value that may be missing** is handled by what it is. A screen element that is not there: do nothing. Something the app cannot work without, such as the root element: stop with a clear error. Anything the lifter logged or saved: never skip it silently; if it can really happen, it is a bug with its own issue.
+- **Shared components are strict.** `Icon`, `Button` and the rest accept only icon names, variants and sizes that exist. A Routine's saved icon stays plain text and goes through `glyphOf`, so old and unknown icons still fall back.
+- **Props are an `interface` beside the component**, such as `ButtonProps`. A shared component that passes the rest of its props to an element also accepts that element's attributes.
+- **Casts.** An existing JSDoc cast carries over as `as` and is recorded, or goes when the types no longer need it. A new one is narrowed instead.
+- **The `no-unsafe-*` rules** join a folder with its last ticket, in a pull request of their own, leaving out tests. They run on `store/` now; its one recorded hit is the starting value in `commit`.
+- **File endings.** A file with JSX becomes `.tsx`, any other file `.ts`.
+
+Tests, `src/test/`, `docs-paths.js`, `exercises-data.js`, `body-paths.js` and `scripts/` stay type-checked JavaScript.
