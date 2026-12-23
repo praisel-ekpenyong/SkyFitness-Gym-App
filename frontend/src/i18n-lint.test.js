@@ -25,10 +25,10 @@ const hitAt = (file, code, node) => ({ file, line: lineOf(code, node.start), tex
 const ALLOW = [
   { file: 'views/Home.tsx', text: "' ' + dotCls", reason: 'CSS class list in a plain variable (dot), not text' },
   { file: 'views/Settings.tsx', text: "v + 's'", reason: 'number plus unit suffix for a duration option, not prose' },
-  { file: 'views/Stats.jsx', text: "'≤ ' + fmtNum(b.value)", reason: 'numeric histogram bin label' },
-  { file: 'views/Stats.jsx', text: "fmtNum(b.n) + ' · ' + b.percent", reason: 'numeric count and percent joined with a separator' },
-  { file: 'views/Stats.jsx', text: "' · ' + fmtVol(ex.current", reason: 'separator, number and unit, no words' },
-  { file: 'views/Workout.jsx', text: "' · ' + t('rescheduled')", reason: 'separator before a whole t() string' },
+  { file: 'views/Stats.tsx', text: "'≤ ' + fmtNum(b.value)", reason: 'numeric histogram bin label' },
+  { file: 'views/Stats.tsx', text: "fmtNum(b.n) + ' · ' + b.percent", reason: 'numeric count and percent joined with a separator' },
+  { file: 'views/Stats.tsx', text: "' · ' + fmtVol(ex.current", reason: 'separator, number and unit, no words' },
+  { file: 'views/Workout.tsx', text: "' · ' + t('rescheduled')", reason: 'separator before a whole t() string' },
   { file: 'sheets/exercise-detail.tsx', text: "` · ${t('last {0}", reason: 'separator before a whole t() string' },
   { file: 'components/LineChart.tsx', text: "' · ' + hover.note", reason: 'separator before the point note' },
   { file: 'sheets/plan-tools.tsx', text: "' · ' + exCount(bundle.exerciseCount)", reason: 'separator before a whole t() string' },
@@ -38,7 +38,7 @@ const ALLOW = [
 
 const EXEMPT = [
   { file: 'components/ErrorBoundary.tsx', text: 'Tap again to discard', reason: 'inline two-step local confirm in components/ErrorBoundary.tsx (first tap relabels, second discards); the sheet host may be part of the crashed tree' },
-  { file: 'sheets/edit-workout.tsx', text: 'onClick={run(onRemove)}', reason: 'onRemove is passed from views/Workout.jsx, where the superset chooser hands the picked Entry to confirmRemoveExercise, which opens the danger confirmSheet in that same file' },
+  { file: 'sheets/edit-workout.tsx', text: 'onClick={run(onRemove)}', reason: 'onRemove is passed from views/Workout.tsx, where the superset chooser hands the picked Entry to confirmRemoveExercise, which opens the danger confirmSheet in that same file' },
 ]
 
 function sourceFiles() {

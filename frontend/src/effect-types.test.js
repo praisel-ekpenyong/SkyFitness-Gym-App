@@ -90,7 +90,7 @@ function commandProblems(commands, closed) {
 const current = () => ({
   producer: producedTypes(read(ACT), ACT),
   runner: branchTypes(read('store/effects.ts'), 'runEffects', 'store/effects.ts'),
-  view: branchTypes(read('views/Workout.jsx'), 'send', 'views/Workout.jsx'),
+  view: branchTypes(read('views/Workout.tsx'), 'send', 'views/Workout.tsx'),
 })
 
 describe('effect types', () => {
@@ -152,7 +152,7 @@ const TIMER_ALLOW = {
   'store/useUI.ts': TIMER_CONTROLS,
   'store/effects.ts': TIMER_CONTROLS,
   'components/RestTimer.tsx': new Set(['stopRest', 'stopWork', 'finishWorkEarly', 'addRest']),
-  'views/Workout.jsx': new Set(['startRest']),
+  'views/Workout.tsx': new Set(['startRest']),
 }
 
 function timerNamesIn(code, file) {
@@ -174,8 +174,8 @@ describe('timer controls', () => {
   it('fail when a file outside the allowlist touches a timer', () => {
     expect(timerProblems([{ rel: 'sheets/session.tsx', code: 'useUI.getState().stopWork()' }]))
       .toEqual(['sheets/session.tsx: stopWork touches a timer outside runEffects; return an effect from act instead'])
-    expect(timerProblems([{ rel: 'views/Workout.jsx', code: 'useUI.getState().stopWork()' }]))
-      .toEqual(['views/Workout.jsx: stopWork touches a timer outside runEffects; return an effect from act instead'])
+    expect(timerProblems([{ rel: 'views/Workout.tsx', code: 'useUI.getState().stopWork()' }]))
+      .toEqual(['views/Workout.tsx: stopWork touches a timer outside runEffects; return an effect from act instead'])
     expect(timerProblems([{ rel: 'lib/a.ts', code: 'export const f = <T>(x: T): T => { useUI.getState().stopWork(); return x }' }]))
       .toEqual(['lib/a.ts: stopWork touches a timer outside runEffects; return an effect from act instead'])
   })

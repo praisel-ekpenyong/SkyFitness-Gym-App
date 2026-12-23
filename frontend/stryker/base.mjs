@@ -25,7 +25,7 @@ export const NEVER_MUTATE = [
   '!src/lib/exercises-data.js',
   '!src/lib/body-paths.js',
   '!src/test/**',
-  '!src/main.jsx',
+  '!src/main.tsx',
   '!src/docs-paths.js',
 ]
 

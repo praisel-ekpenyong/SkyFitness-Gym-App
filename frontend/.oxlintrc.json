@@ -426,7 +426,7 @@
       }
     },
     {
-      "files": ["src/main.jsx"],
+      "files": ["src/main.tsx"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",

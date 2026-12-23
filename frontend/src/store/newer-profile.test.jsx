@@ -147,7 +147,7 @@ describe('the notice', () => {
 
   it('replaces the app with a reload notice', async () => {
     useStore.setState({ newerProfile: true })
-    const { default: App } = await import('../App.jsx')
+    const { default: App } = await import('../App.tsx')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)

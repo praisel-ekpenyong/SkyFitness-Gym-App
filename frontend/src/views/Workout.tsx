@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { nav } from '../platform/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
@@ -27,7 +28,14 @@ import { glyphOf } from '../lib/glyphs.ts'
 import { isWarmupRow, isPerSide, sideReps } from '../lib/set-row.ts'
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.ts'
 import { primaryMuscleName } from '../lib/muscles.ts'
-/** @typedef {import('../lib/active-workout.ts').ActiveCommand} ActiveCommand */
+import type { ActiveCommand } from '../lib/active-workout.ts'
+import type { ActResult } from '../lib/active-act.ts'
+import type { Catalogue } from '../lib/catalogue.ts'
+import type { ActiveWorkout as ActiveWorkoutRecord, Prescription, SetField, SetRow } from '../lib/types.ts'
+
+type EntryView = ReturnType<typeof activeEntriesView>[number]
+type Column = EntryView['columns']['col1']
+type Send = (command: ActiveCommand) => ActResult
 
 function StartChooser() {
   const S = useStore(s => s.S)
@@ -55,7 +63,9 @@ function StartChooser() {
   </div>
 }
 
-function Elapsed({ start }) {
+interface ElapsedProps { start: number }
+
+function Elapsed({ start }: ElapsedProps) {
   const [t, setT] = useState('0:00')
   useEffect(() => {
     const tick = () => setT(fmtElapsed((Date.now() - start) / 1000))
@@ -64,42 +74,37 @@ function Elapsed({ start }) {
   return <span>{t}</span>
 }
 
-/**
- * @param {string | undefined} eq
- * @param {import('../lib/types.ts').SetRow} s
- */
-const barWeight = (eq, s) => (loadsOnBar(eq) ? s.weight ?? 0 : 0)
+const barWeight = (eq: string | undefined, s: SetRow) => (loadsOnBar(eq) ? s.weight ?? 0 : 0)
 
-/**
- * @param {object} props
- * @param {number} props.entryIdx
- * @param {ReturnType<typeof activeEntriesView>[number]} props.entryView
- * @param {import('../lib/catalogue.ts').Catalogue} props.catalogue
- * @param {boolean} [props.compact]
- * @param {boolean} [props.isCurrent]
- * @param {boolean} [props.arrived]
- * @param {import('react').ReactNode} [props.restKey]
- * @param {typeof send} props.send
- */
-function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = true, arrived = false, restKey = null, send }) {
+interface ExerciseBlockProps {
+  entryIdx: number
+  entryView: EntryView
+  catalogue: Catalogue
+  compact?: boolean
+  isCurrent?: boolean
+  arrived?: boolean
+  restKey?: ReactNode
+  send: Send
+}
+
+function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = true, arrived = false, restKey = null, send }: ExerciseBlockProps) {
   const working = useUI(s => s.work)
   const holding = useUI(s => !!s.work)
   const { entry, ex, mode, columns, last, best, milestone, unit } = entryView
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
   const prescription = entry?.plan ?? null
-  /** @type {Partial<import('../lib/types.ts').Prescription>} */
-  const { why } = prescription ?? {}
+  const { why }: Partial<Prescription> = prescription ?? {}
   const cfg = { ...(entry.target || {}), id: entry.id }
   const { col1, col2, col3 } = columns
 
   const firstOpen = entry.sets.findIndex(s => !s.done)
   const place = entry.id + ':' + firstOpen
-  const [picked, setPicked] = useState(null)
+  const [picked, setPicked] = useState<number | null>(null)
   const [pickedAt, setPickedAt] = useState(place)
   if (place !== pickedAt) { setPickedAt(place); setPicked(null) }
   const openRow = picked ?? (isCurrent ? firstOpen : -1)
-  const openRef = useRef(null)
+  const openRef = useRef<HTMLDivElement>(null)
   const anchor = entry.id + ':' + openRow
   const anchorAt = useRef(arrived && !compact ? null : anchor)
   useEffect(() => {
@@ -115,17 +120,17 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
   }, [anchor, entry.id, compact])
   const workTotal = entry.sets.filter(s => !isWarmupRow(s)).length
 
-  const setField = (i, field, value) => tapped({ type: 'editSet', entry: entryIdx, set: i, field, value })
-  const bump = (s, i, col, dir) => {
+  const setField = (i: number, field: SetField, value: number | null) => tapped({ type: 'editSet', entry: entryIdx, set: i, field, value })
+  const bump = (s: SetRow, i: number, col: Column, dir: -1 | 1) => {
     if (col.eff) return setField(i, col.f, stepEffort(col.eff, s[col.f], dir))
     setField(i, col.f, Math.max(0, Math.round(((s[col.f] || 0) + dir * col.step) * 100) / 100))
   }
-  const settleEffort = (s, i, col) => {
+  const settleEffort = (s: SetRow, i: number, col: Column) => {
     if (!col.eff) return
     const v = floorEffort(col.eff, s[col.f])
     if (v != null && v !== s[col.f]) setField(i, col.f, v)
   }
-  const cell = (s, i, col, cls, phaseNum, warm) => {
+  const cell = (s: SetRow, i: number, col: Column, cls: string, phaseNum: number, warm: boolean) => {
     const phasePrefix = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0}', phaseNum)
     const fieldLabel = t('{0} {1}', phasePrefix, col.hd)
     return (
@@ -133,7 +138,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         <button className="stp-dec" aria-label={t('Decrease {0}', fieldLabel)} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>
         <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={s[col.f] ?? ''}
           aria-label={fieldLabel} placeholder={col.opt ? '—' : undefined}
-          onChange={v => setField(i, col.f, col.eff ? capEffort(col.eff, v) : v)}
+          onChange={(v: number | null) => setField(i, col.f, col.eff ? capEffort(col.eff, v) : v)}
           onBlur={col.eff ? () => settleEffort(s, i, col) : undefined} /><i>{col.unit}</i></span>
         <button className="stp-inc" aria-label={t('Increase {0}', fieldLabel)} onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>
       </div>
@@ -219,27 +224,28 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
   </section>
 }
 
-/** @param {ActiveCommand} command */
-const send = command => {
+const send: Send = command => {
   const res = useStore.getState().act(command, send)
   if (res.effects.some(e => e.type === 'open-finish')) workoutCompleteSheet()
   return res
 }
 
-/** @param {ActiveCommand} command */
-const tapped = command => {
+const tapped: Send = command => {
   const res = send(command)
   if (!res.ok) toastWorkoutChanged()
   return res
 }
 
-function NextLabel({ name }) {
+interface NextLabelProps { name: string }
+
+function NextLabel({ name }: NextLabelProps) {
   const [before, after = ''] = t('Next: {0}').split('{0}')
   return <span>{before}<span className="capitalize">{name}</span>{after}</span>
 }
 
-/** @param {{ A: import('../lib/types.ts').ActiveWorkout }} props */
-function ActiveWorkout({ A }) {
+interface ActiveWorkoutProps { A: ActiveWorkoutRecord }
+
+function ActiveWorkout({ A }: ActiveWorkoutProps) {
   const S = useStore(s => s.S)
   const catalogue = useCatalogue()
   const startRest = useUI(s => s.startRest)
@@ -253,8 +259,8 @@ function ActiveWorkout({ A }) {
   const stepKey = step.map(i => i + ':' + A.entries[i].id).join('+')
   const [shown, setShown] = useState({ key: stepKey, moved: false })
   if (shown.key !== stepKey) setShown({ key: stepKey, moved: true })
-  const exRefs = useRef({})
-  const pairShown = useRef(null)
+  const exRefs = useRef<Record<number, HTMLDivElement | null>>({})
+  const pairShown = useRef<string | null>(null)
   useEffect(() => {
     if (!isSuperset) { pairShown.current = null; return }
     const arrived = pairShown.current !== stepKey
@@ -267,13 +273,13 @@ function ActiveWorkout({ A }) {
   const nextIdx = view.nextStep?.entries[0] ?? null
 
   const pin = pinOf(A, cur)
-  const pairAt = (first, second) => tapped({ type: 'pair', first, second, pin })
-  const unpairAt = idx => tapped({ type: 'unpair', entry: idx })
-  const goTo = idx => tapped({ type: 'goTo', entry: idx })
+  const pairAt = (first: number, second: number) => tapped({ type: 'pair', first, second, pin })
+  const unpairAt = (idx: number) => tapped({ type: 'unpair', entry: idx })
+  const goTo = (idx: number) => tapped({ type: 'goTo', entry: idx })
   const onPairPrev = !isSuperset && cur > 0 ? () => pairAt(cur - 1, cur) : null
   const onPairNext = !isSuperset && cur < A.entries.length - 1 ? () => pairAt(cur, cur + 1) : null
 
-  const confirmRemoveExercise = idx => {
+  const confirmRemoveExercise = (idx: number) => {
     const e = A.entries[idx]
     if (!e) return
     confirmSheet({
