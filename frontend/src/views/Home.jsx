@@ -245,7 +245,7 @@ export default function Home() {
 
     <div className="home-grid">
       <div className="home-main">
-        {firstRun && <StarterCard onBuild={() => nav('/plan')} />}
+        {firstRun && <StarterCard onBuild={() => { void nav('/plan') }} />}
         {!firstRun && <HeroCard S={S} today={week.today} catalogue={catalogue} />}
         {plannedRoutine && plannedRoutine.ex.length > 0 && <TodayExercises routine={plannedRoutine} unit={S.unit} catalogue={catalogue} />}
       </div>
