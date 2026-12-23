@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { exCount } from '../lib/format.ts'
-import { DAYN } from '../lib/dates.ts'
+import { DAYN, parseDay } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
 import { loadOfRoutine } from '../lib/muscle-load.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
@@ -9,6 +9,7 @@ import { dayAssignSheet } from '../sheets/schedule.tsx'
 import { planToolsSheet } from '../sheets/plan-tools.tsx'
 import BodyMap from '../components/BodyMap.tsx'
 import Icon from '../components/Icon.tsx'
+import { useToday } from '../components/use-today.ts'
 import { Button } from '../components/ui.tsx'
 import StarterCard from '../components/StarterCard.tsx'
 import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.ts'
@@ -18,7 +19,7 @@ export default function Plan() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const actRoutine = useStore(s => s.actRoutine)
-  const todayWd = new Date().getDay()
+  const todayWd = parseDay(useToday()).getDay()
 
   const addRoutine = () => {
     const res = reportRefusal(actRoutine({ type: 'create' }))

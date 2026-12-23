@@ -11,8 +11,9 @@ import { setLabel } from '../lib/set-label.ts'
 import { stepEffort, capEffort, floorEffort } from '../lib/effort.ts'
 import { activeWorkoutView, activeEntriesView, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.ts'
-import { fmtDate, todayISO, DAYN } from '../lib/dates.ts'
+import { fmtDate, parseDay, DAYN } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
+import { useToday } from '../components/use-today.ts'
 import Media from '../components/Media.tsx'
 import { startFlow, finishWorkout, workoutCompleteSheet, exerciseNoteSheet, replaceActiveExerciseFlow, toastWorkoutChanged } from '../sheets/session.tsx'
 import { exercisePicker } from '../sheets/exercise-picker.tsx'
@@ -39,12 +40,13 @@ type Send = (command: ActiveCommand) => ActResult
 
 function StartChooser() {
   const S = useStore(s => s.S)
-  const todayReading = routineReading(S, todayISO())
+  const today = useToday()
+  const todayReading = routineReading(S, today)
   const todayR = todayReading.routine
   const todayOvr = todayReading.override?.applied ?? false
   const others = S.routines.filter(r => r !== todayR)
   return <div className="narrow">
-    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} · {todayR ? t('today is {0}', todayR.name) : (S.routines.length ? t('rest day on your plan') : t('no plan yet'))}</div></div></div>
+    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[parseDay(today).getDay()])} · {todayR ? t('today is {0}', todayR.name) : (S.routines.length ? t('rest day on your plan') : t('no plan yet'))}</div></div></div>
     {todayR && <section className="card start-today">
       <h2>{t("Today's plan")}{todayOvr ? ' · ' + t('rescheduled') : ''}</h2>
       <div className="start-today-name d">{todayR.name}</div>

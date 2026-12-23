@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { fmtVol } from '../lib/format.ts'
-import { DAYS_MONDAY_FIRST_SHORT, MONTHS } from '../lib/dates.ts'
+import { DAYS_MONDAY_FIRST_SHORT, MONTHS, parseDay } from '../lib/dates.ts'
 import { dailyActivity, heatGrid, heatLevel, heatThresholds } from '../lib/heatmap.ts'
 import { t } from '../lib/i18n.ts'
+import { useToday } from './use-today.ts'
 import type { Profile } from '../lib/types.ts'
 
 interface HeatmapProps { S: Profile, onDay: (iso: string) => void }
@@ -25,7 +26,7 @@ export default function Heatmap({ S, onDay }: HeatmapProps) {
 
   const agg = dailyActivity(S)
   const thresholds = heatThresholds(agg)
-  const weeks = heatGrid(new Date())
+  const weeks = heatGrid(parseDay(useToday()))
 
   const months = weeks.map(week => <span key={week.key}>{week.month != null ? t(MONTHS[week.month]) : ''}</span>)
   const cols = weeks.map(week => {
