@@ -91,3 +91,60 @@ describe('names the word match cannot read stay distinct', () => {
     expect(second.customEx).toEqual([])
   })
 })
+
+describe('a row goes to the same exercise whatever the row order', () => {
+  const custom = (id, name) => ({ id, name, bodyPart: 'chest', eq: 'custom', custom: true })
+  const importInto = (customs, names) => {
+    const rows = names.map((name, i) => `2026-08-08,${name},${60 + i},5`).join('\n')
+    return workoutsOf(`Date,Exercise,Weight,Reps\n${rows}`, catalogueOf(customs))
+  }
+  const idsByWeight = (parsed) => Object.fromEntries(parsed.workouts[0].entries
+    .flatMap(entry => entry.sets.map(set => [set.weight, entry.id])))
+  const idsOf = (customs, names) => {
+    const byWeight = idsByWeight(importInto(customs, names))
+    return Object.fromEntries(names.map((name, i) => [name, byWeight[60 + i]]))
+  }
+
+  const bench = [custom('c_bench', 'bench press')]
+
+  it.each([
+    [['bench press', 'Press Bench']],
+    [['Press Bench', 'bench press']],
+  ])('keeps an exact custom name apart from a built-in spelling: %j', (names) => {
+    expect(idsOf(bench, names)).toEqual({ 'bench press': 'c_bench', 'Press Bench': '0025' })
+    expect(importInto(bench, names)).toMatchObject({ matched: 2, matchedSets: 2, created: 0, customEx: [], unmatchedNames: [] })
+  })
+
+  it('sends a built-in spelling to the built-in on its own', () => {
+    expect(idsOf(bench, ['Press Bench'])).toEqual({ 'Press Bench': '0025' })
+  })
+
+  it('joins a saved custom exercise by its words when no built-in matches', () => {
+    const parsed = importInto([custom('c_zorp', 'zorp lift')], ['Lift Zorp'])
+    expect(idsByWeight(parsed)).toEqual({ 60: 'c_zorp' })
+    expect(parsed).toMatchObject({ matched: 1, matchedSets: 1, created: 0, customEx: [], unmatchedNames: [] })
+  })
+
+  it.each([
+    [['Zorp Lift', 'Lift Zorp']],
+    [['Lift Zorp', 'Zorp Lift']],
+  ])('creates nothing on a second import: %j', (names) => {
+    const first = importInto([], ['Zorp Lift', 'Lift Zorp'])
+    expect(first.customEx).toHaveLength(1)
+    const second = importInto(first.customEx, names)
+    expect(second.customEx).toEqual([])
+    expect(Object.values(idsByWeight(second))).toEqual([first.customEx[0].id, first.customEx[0].id])
+  })
+
+  it('gives an inexact spelling to the oldest of two custom exercises with the same words', () => {
+    const both = [custom('c_old', 'zorp lift'), custom('c_new', 'lift zorp')]
+    expect(idsOf(both, ['Lift Zorp', 'Zorp  lift', 'Zorp (Lift)'])).toEqual({
+      'Lift Zorp': 'c_new', 'Zorp  lift': 'c_old', 'Zorp (Lift)': 'c_old',
+    })
+  })
+
+  it('counts each kind of row in a mixed file', () => {
+    const parsed = importInto(bench, ['Press Bench', 'bench press', 'Zorp Lift', 'Lift Zorp'])
+    expect(parsed).toMatchObject({ matched: 2, matchedSets: 2, created: 1, unmatchedNames: ['Zorp Lift'] })
+  })
+})

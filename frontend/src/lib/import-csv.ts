@@ -237,7 +237,12 @@ const CATEGORY_BP = new Map(Object.entries({
   cardio: 'cardio', 'full body': 'upper legs', olympic: 'upper legs', neck: 'neck',
 }))
 
-const num = (v: unknown): number => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
+const DOT_GROUPED = /^[+-]?\d*[1-9]\d*(\.\d{3})+(?=,\d)/
+const COMMA_GROUPED = /^[+-]?\d*[1-9]\d*(,\d{3})+(?=\.\d)/
+const ungrouped = (text: string): string => text
+  .replace(DOT_GROUPED, digits => digits.replaceAll('.', ''))
+  .replace(COMMA_GROUPED, digits => digits.replaceAll(',', ''))
+const num = (v: unknown): number => { const n = parseFloat(ungrouped(String(v ?? '')).replace(',', '.')); return isFinite(n) ? n : 0 }
 const THOUSANDS = /^[+-]?\d*[1-9]\d*(,\d{3})+(?![\d,])/
 const amount = (v: string): number => num(v.replace(THOUSANDS, digits => digits.replaceAll(',', '')))
 const effortNum = (raw: string, kind: 'rir' | 'rpe'): number | null => {
@@ -391,21 +396,33 @@ const customFor = ({ name, category, mode }: ImportedRow): CustomExercise => cus
   bodyPart: CATEGORY_BP.get(category.toLowerCase()) || (mode === 'cardio' ? 'cardio' : 'upper legs'),
 })
 
+function customExercisesByName(catalogue: Catalogue) {
+  const exact: Map<string, string> = new Map()
+  const sameWords: Map<string, string> = new Map()
+  for (const { id, name, custom, eq } of catalogue.all()) {
+    if (!custom && eq !== 'custom') continue
+    exact.set(normalizedExerciseName(name), id)
+    if (!sameWords.has(keyOf(name))) sameWords.set(keyOf(name), id)
+  }
+  return { exact, sameWords }
+}
+
 function placeRows(rows: ImportedRow[], catalogue: Catalogue) {
   const resolved: Map<string, string | null> = new Map()
   const created: Map<string, CustomExercise> = new Map()
   const unmatched: Set<string> = new Set()
-  const customByName = new Map(catalogue.all()
-    .filter(exercise => exercise.custom || exercise.eq === 'custom')
-    .map(exercise => [normalizedExerciseName(exercise.name), exercise.id]))
+  const customs = customExercisesByName(catalogue)
+  const matched: Set<string> = new Set()
   const placed: PlacedRow[] = []
   let matchedSets = 0
 
   for (const row of rows) {
     const key = keyOf(row.name)
-    const known = remember(resolved, key, () => customByName.get(normalizedExerciseName(row.name)) || matchExercise(row.name, catalogue))
+    const known = customs.exact.get(normalizedExerciseName(row.name))
+      ?? remember(resolved, key, () => matchExercise(row.name, catalogue) ?? customs.sameWords.get(key) ?? null)
     if (known && !isExerciseId(known)) continue
     if (known) {
+      matched.add(known)
       matchedSets++
       placed.push({ id: known, row })
       continue
@@ -419,7 +436,7 @@ function placeRows(rows: ImportedRow[], catalogue: Catalogue) {
 
   return {
     placed, matchedSets,
-    matched: new Set([...resolved.values()].filter(isExerciseId)).size,
+    matched: matched.size,
     customEx: [...created.values()],
     unmatchedNames: [...unmatched].sort(),
   }
