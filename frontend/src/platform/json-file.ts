@@ -1,6 +1,7 @@
 import { MOBILE, shareExport } from './mobile.ts'
 
 const SHARE_CANCELLED = 'Share canceled'
+const DOWNLOAD_READ_MS = 60_000
 
 export async function saveJsonFile(name: string, json: string): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
   if (MOBILE) {
@@ -14,7 +15,7 @@ export async function saveJsonFile(name: string, json: string): Promise<'shared'
   a.href = url
   a.download = name
   a.click()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_READ_MS)
   return 'downloaded'
 }
 

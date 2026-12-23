@@ -138,7 +138,7 @@
 
 .confirm { text-align: center; padding: 2px 0 0 }
 .confirm h3 { font-size: var(--fs-heading); margin-bottom: 8px }
-.confirm-msg { color: var(--label-2); margin-bottom: 16px; line-height: 1.45 }
+.confirm-msg { color: var(--label-2); margin-bottom: 16px; line-height: 1.45; white-space: pre-line }
 .sheet-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 14px }
 .sheet-note { font-size: var(--fs-meta); color: var(--label-3); line-height: 1.4; margin-top: 7px }
 .warn-note { font-size: var(--fs-meta); color: var(--label-2); line-height: 1.4; margin-bottom: 10px }

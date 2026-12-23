@@ -162,7 +162,8 @@ changes are coloured by whether they move towards it.
 
 - **Export backup** saves your whole profile to one file. Settings reminds you if you have not
   exported in the last 14 days.
-- **Import backup** replaces everything with the file's contents.
+- **Import backup** replaces everything with the file's contents. It first shows how many workouts
+  are on this device and in the file, and the date of the last one in each.
 - **If Sky can't read your log** when it opens, it says so and changes nothing. Reload to try again,
   or start with an empty log and import a backup.
 - **Import from another app** reads FitNotes, Strong and Hevy CSV files, or body weight from

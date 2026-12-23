@@ -44,6 +44,19 @@ export default async ({ page, context, base, go, step, check, state, expect, out
     await expect(page.getByText(`${before.local.workouts.length} workouts`)).toBeVisible()
   })
 
+  await step('import-over-a-log', async () => {
+    await go('/settings')
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Import backup' }).click()
+    await (await chooser).setFiles(file)
+    const count = `${before.local.workouts.length} workouts, last 6 Nov 2026`
+    const dialog = page.getByRole('alertdialog', { name: 'Import backup?' })
+    await expect(dialog).toContainText(`On this device: ${count}`)
+    await expect(dialog).toContainText(`In the file: ${count}`)
+  })
+  await step('keep-the-log', () => page.getByRole('button', { name: 'Cancel' }).click())
+  expect((await state('after-cancel')).local.workouts.length).toBe(before.local.workouts.length)
+
   const strongCsv = (day, exercise) => [
     'Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Seconds,RPE',
     `2026-01-${day} 18:00:00,Imported Push,${exercise},1,60,10,0,7.5`,

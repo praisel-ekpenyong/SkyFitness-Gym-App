@@ -19,9 +19,10 @@ const load = async (/** @type {boolean} */ mobile) => {
 
 describe('saveJsonFile', () => {
   beforeEach(() => { cap.shared = []; cap.shareError = null })
-  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
-  it('downloads through an anchor on the web and revokes the object URL', async () => {
+  it('downloads through an anchor on the web, and frees the file only once the browser has had time to read it', async () => {
+    vi.useFakeTimers()
     const { saveJsonFile } = await load(false)
     let createdBlob = null
     const create = vi.fn((/** @type {any} */ blob) => { createdBlob = blob; return 'blob:x' }), revoke = vi.fn()
@@ -34,6 +35,9 @@ describe('saveJsonFile', () => {
     expect(createdBlob.type).toBe('application/json')
     expect(await createdBlob.text()).toBe('{}')
     expect(click).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(30_000)
+    expect(revoke).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(30_000)
     expect(revoke).toHaveBeenCalledWith('blob:x')
     expect(cap.shared).toEqual([])
   })
