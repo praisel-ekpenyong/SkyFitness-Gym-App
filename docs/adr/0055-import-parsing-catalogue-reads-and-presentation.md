@@ -24,6 +24,6 @@ Lifters import history from other apps and from Apple Health, read the built-in 
 
 Issue #686. Each numeric date was read by itself, so `06/15/2026` and `06/05/2026` in one file became 15 June and 6 May.
 
-- A date that exists in only one order settles the order for the whole CSV file, across its date, start and end columns.
+- A date that exists in only one order settles the order for the whole CSV file, across its date and start columns. Only rows that could be imported count. An end date gives a time and no day, so it takes no part.
 - When no date settles it, or two dates contradict each other, `parseImport` returns a `dateOrder` question in place of rows, and the import sheet asks. Sky does not guess, because a wrong date looks as valid as a right one.
-- After the answer, a date that does not fit the order leaves its row out, counted as skipped.
+- After the answer, a row whose day does not fit the order is left out, counted as skipped. A start date that contradicts the row's own date column is ignored, and the date column stands.

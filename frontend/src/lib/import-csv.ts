@@ -312,7 +312,7 @@ function readInOneOrder<T>(dates: string[], readAs: (order: DateOrder) => T) {
   return typeof order === 'string' ? readAs(order) : { kind: 'dateOrder' as const, ...order, readAs }
 }
 
-export function parseWhen(s: string, order: DateOrder = 'day first'): { d: string, t: number | null } | null {
+export function parseWhen(s: string, order: DateOrder): { d: string, t: number | null } | null {
   const v = String(s || '').trim()
   let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
   if (m) return dayAndTime(dayKey(m[1], m[2], m[3]), hm(m[4], m[5], m[6]))
@@ -398,6 +398,8 @@ interface WorkoutGroup {
   exNotes: Map<string, string>
 }
 
+const clockOf = (value: string): number | null => (parseWhen(value, 'day first') ?? parseWhen(value, 'month first'))?.t ?? null
+
 function whenOf(cell: Cell, dateCol: string, order: DateOrder): When | null {
   const when = parseWhen(cell(dateCol), order)
   if (dateCol !== 'date') return when
@@ -461,7 +463,7 @@ function readRow(cell: Cell, dateCol: string, order: DateOrder): RowReading | nu
     unit, unreadable,
     row: {
       name, when, mode, set,
-      end: parseWhen(cell('endTime'), order)?.t ?? null,
+      end: clockOf(cell('endTime')),
       workoutName: cell('workoutName'),
       note: cleanNote(cell('note')),
       category: cell('category'),
@@ -596,7 +598,8 @@ function workoutsImport(readings: RowReading[], lines: number, source: string | 
   }
 }
 
-const DATE_COLUMNS = ['date', 'startTime', 'endTime']
+const isUsableLift = (cell: Cell): boolean => !!cell('exercise') && hasUsableNumbers(measuresOf(cell))
+const isUsableWeighIn = (cell: Cell): boolean => weightOf(cell, readDecimal).w > 0
 
 function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { unit?: Unit } = {}): ParsedWorkoutsImport | DateOrderQuestion | ImportError {
   const [header, ...lines] = parseCSV(text)
@@ -606,7 +609,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
   if (!dateCol || map.exercise === undefined) return { error: 'unrecognised' }
 
   const cellsByRow = lines.map(cells => cellsOf(cells, map))
-  return readInOneOrder(cellsByRow.flatMap(cell => DATE_COLUMNS.map(cell)), order => {
+  return readInOneOrder(cellsByRow.filter(isUsableLift).flatMap(cell => [cell('date'), cell('startTime')]), order => {
     const readings = cellsByRow.map(cell => readRow(cell, dateCol, order)).filter(reading => reading !== null)
     return workoutsImport(readings, lines.length, detectSource(header), catalogue, unit)
   })
@@ -614,7 +617,7 @@ function parseWorkoutCSV(text: string, catalogue: Catalogue, { unit = 'kg' }: { 
 
 interface RawWeighIn { w: number, t: number | null, unit: Unit | '' }
 
-function finishBodyweight(out: Map<string, RawWeighIn>, unit: Unit, source: string | null, skipped: number = 0): ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined } {
+function finishBodyweight(out: Map<string, RawWeighIn>, unit: Unit, source: string | null, skipped: number): ParsedBodyweightImport | { error: 'unrecognised', kind?: undefined } {
   const units = new Set([...out.values()].map(item => item.unit).filter(u => u !== ''))
   const mixedUnits = units.size > 1
   const [fileUnit = ''] = mixedUnits ? [] : units
@@ -666,7 +669,7 @@ export function createAppleHealthBodyweightParser({ unit = 'kg' }: { unit?: Unit
     if (!/^[\d.]+$/.test(attrs.value || '')) return null
     const date = attrs.startDate || attrs.creationDate
     if (!date) return null
-    const when = parseWhen(date)
+    const when = parseWhen(date, 'day first')
     const w = (readDecimal(attrs.value) ?? 0)
     if (!when || !(w > 0)) return null
     return {
@@ -751,7 +754,7 @@ function parseBodyweight(text: string, { unit = 'kg' }: { unit?: Unit } = {}): P
   const dateCol = map.date !== undefined ? 'date' : 'startTime'
   if ((map.weightKg ?? map.weightLb ?? map.weight) === undefined || map[dateCol] === undefined) return { error: 'unrecognised' }
   const cellsByRow = lines.map(cells => cellsOf(cells, map))
-  return readInOneOrder(cellsByRow.map(cell => cell(dateCol)), order => weighInsImport(cellsByRow, dateCol, order, unit))
+  return readInOneOrder(cellsByRow.filter(isUsableWeighIn).map(cell => cell(dateCol)), order => weighInsImport(cellsByRow, dateCol, order, unit))
 }
 
 export function parseImport(text: string, catalogue: Catalogue, opts?: { unit?: Unit }): ImportReading {

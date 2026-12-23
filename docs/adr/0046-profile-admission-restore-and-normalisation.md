@@ -76,5 +76,5 @@ Issue #664. A restored custom exercise with no `eq` or `bodyPart` crashed the sc
 
 Issue #686. Deleting a Workout stored without an id deleted every Workout without one, and a name that was not text crashed Stats.
 
-- A finished or Active Workout with a missing or `null` id gets a new one. Missing ids on sets and Target rows are still left alone.
+- A finished or Active Workout with a missing or `null` id gets a new one. So #664's rule is no longer the one place a kept `null` is replaced. Missing ids on sets and Target rows are still left alone.
 - A name that is not text is removed from an Entry and from its `muscleSnapshot`, `exercise` and `target`. `null` stays.

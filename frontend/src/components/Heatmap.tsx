@@ -36,7 +36,7 @@ export default function Heatmap({ S, onDay }: HeatmapProps) {
       const cls = 'hm-c l' + heatLevel(a, thresholds) + (dayInfo.today ? ' today' : '') + (dayInfo.future ? ' future' : '')
       const dayLabel = a ? [key, t(a.workouts === 1 ? '{0} workout' : '{0} workouts', a.workouts), ...(a.minutes ? [t('{0} min', a.minutes)] : []), fmtVol(a.tonnage, S.unit)].join(' · ') : key
       return <div key={key} className={cls}
-        role={a ? 'button' : undefined}
+        role={a ? 'button' : dayInfo.today ? 'img' : undefined}
         tabIndex={a ? 0 : undefined}
         aria-current={dayInfo.today ? 'date' : undefined}
         aria-label={dayLabel}

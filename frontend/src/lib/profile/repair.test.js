@@ -159,7 +159,8 @@ describe('Entry names that are not text', () => {
 
   it('are removed from the Entry, and Stats still opens', () => {
     const S = load([entry({ n: 5 }), entry({ muscleSnapshot: { n: 5 } }), entry({ name: { a: 1 } })])
-    expect(S.workouts[0].entries.map(row => row.name)).toEqual([undefined, undefined, undefined])
+    const [named, snapshot, object] = S.workouts[0].entries
+    expect([named.name, snapshot.muscleSnapshot.name, object.name]).toEqual([undefined, undefined, undefined])
     expect(() => selectStatsOverview(S, { now: NOW })).not.toThrow()
   })
 
