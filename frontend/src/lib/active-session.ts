@@ -1,6 +1,6 @@
 import { buildSets, defaultConfig, cleanNote } from './target-config.ts'
 import { liveActive } from './session-progress.ts'
-import { nextPrescription, applyPrescription } from './progression.ts'
+import { nextPrescription, applyPrescription, routineAtStart } from './progression.ts'
 import { withSetId } from './active-sets.ts'
 import { uid } from './format.ts'
 import { todayISO } from './dates.ts'
@@ -43,6 +43,7 @@ export function createActiveWorkout(S: Profile, routineId: string | null | undef
     date: todayISO(),
     start: Date.now(),
     routineId: routine ? routine.id : null,
+    ...(routine ? { routineProg: routine.prog ?? null } : {}),
     name: routine ? routine.name : t('Freestyle'),
     bw: bw || null,
     unit: profileUnit(S),
@@ -65,7 +66,7 @@ function activeSlot(S: Profile, target: Partial<Target>, index?: number): Positi
 }
 
 export function buildActiveEntry(S: Profile, exId: string, targetCfg: Partial<Target> = {}, index?: number): Entry {
-  const routine = S?.active?.routineId ? (S.routines || []).find(r => r.id === S.active?.routineId) : null
+  const routine = S?.active ? routineAtStart(S.active, S.routines) : null
   const freestyle = !S?.active?.routineId
   const full = { ...defaultConfig(exId, catalogueOfProfile(S)), ...targetCfg, id: exId }
   const at = activeSlot(S, { ...targetCfg, id: exId }, index)
