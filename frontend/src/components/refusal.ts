@@ -9,3 +9,7 @@ export function reportRefusal<R extends { ok: boolean }>(res: R): R {
 export function reportImportFailure(reason: unknown) {
   useUI.getState().toast(t('Import failed: {0}', reason instanceof Error ? reason.message : String(reason)))
 }
+
+export function reportShareFailure() {
+  useUI.getState().toast(t('Couldn’t share the file. Try again.'))
+}

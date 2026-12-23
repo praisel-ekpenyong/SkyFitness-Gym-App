@@ -12,7 +12,7 @@ import { nav } from '../platform/nav.ts'
 import { Button, Switch } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
-import { reportImportFailure, reportRefusal } from '../components/refusal.ts'
+import { reportImportFailure, reportRefusal, reportShareFailure } from '../components/refusal.ts'
 
 export function loadStarterPlan() {
   const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan: 'starter' }))
@@ -40,6 +40,7 @@ function PlanTools({ close }: PlanToolsProps) {
     const json = JSON.stringify(bundle, null, 2)
     const name = 'sky-plan-' + todayISO() + '.json'
     const saved = await saveJsonFile(name, json)
+    if (saved === 'failed') { reportShareFailure(); return }
     close()
     if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved — send it to a friend'))
   }
