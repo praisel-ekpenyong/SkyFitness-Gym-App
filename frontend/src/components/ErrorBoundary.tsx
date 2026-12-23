@@ -1,6 +1,7 @@
 import { Component } from 'react'
 import type { ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { reportRefusal } from './refusal.ts'
 import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
@@ -19,7 +20,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   discard() {
     if (!this.state.confirming) { this.setState({ confirming: true }); return }
-    useStore.getState().act({ type: 'discard' })
+    reportRefusal(useStore.getState().act({ type: 'discard' }))
     location.reload()
   }
 
