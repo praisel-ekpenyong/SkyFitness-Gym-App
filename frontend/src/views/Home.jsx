@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { activeWorkoutView } from '../lib/active-workout.ts'
 import { tonnage, lastWorkoutInRoutine } from '../lib/training-log.ts'
 import { rangeReading, weekReading } from '../lib/schedule.ts'
 import { DAY_CLASS } from '../components/day-status.js'
-import { summarizeWorkouts } from '../lib/workout-summary.ts'
 import { goalDeltaColor } from '../components/goal-delta-color.js'
 import { latestWeighIn, prevWeighIn, deltaTowardGoal, weighIns } from '../lib/bodyweight.ts'
-import { fmtNum, fmtSigned, fmtVol, NBSP, durPart, exCount } from '../lib/format.ts'
-import { fmtDate, todayISO, isoOf, parseDay, mondayIndexOf, DAYS, workoutTimestamp } from '../lib/dates.ts'
+import { fmtNum, fmtSigned, fmtVol, NBSP } from '../lib/format.ts'
+import { fmtDate, todayISO, parseDay, DAYS, workoutTimestamp } from '../lib/dates.ts'
 import { exLine } from '../lib/format.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { muscleName } from '../lib/muscles.ts'
-import { loadOfRoutine, loadOfActive, rankOf } from '../lib/muscle-load.ts'
+import { heroStatus, heroName, heroMeta, heroLoad, muscleNames, daySummary, weekSpan, weekLabel, weekProgressText, goalProgressText } from '../lib/home.ts'
 import { selectFatigue } from '../lib/stats-selectors.ts'
 import { FATIGUE_LEVELS } from '../lib/recovery.ts'
 import { weighInSheet, goalSheet } from '../sheets/bodyweight.jsx'
@@ -30,10 +28,7 @@ import { Button } from '../components/ui.jsx'
 import StarterCard from '../components/StarterCard.jsx'
 import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.ts'
 
-function muscleNames(load, n = 3) {
-  return rankOf(load).worked.slice(0, n).map(m => muscleName(m)).join(' · ')
-}
-
+/** @param {{ S: import('../lib/types.ts').Profile }} props */
 function RecoveryMap({ S }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -58,6 +53,175 @@ function RecoveryMap({ S }) {
   </>
 }
 
+/** @param {{ status: import('../lib/home.ts').HeroStatus, rescheduled: boolean }} props */
+function HeroBadge({ status, rescheduled }) {
+  if (status === 'active') return <span className="home-badge active"><span className="home-badge-dot" />{t('In progress')}</span>
+  if (status === 'done') return <span className="home-badge done"><Icon name="check" />{t('Completed today')}</span>
+  if (status === 'scheduled') return <span className="home-badge scheduled">{rescheduled ? t('Rescheduled today') : t('Scheduled today')}</span>
+  return <span className="home-badge rest">{t('Rest day')}</span>
+}
+
+/** @param {{ status: import('../lib/home.ts').HeroStatus, routineId: string | undefined }} props */
+function HeroAction({ status, routineId }) {
+  const nav = useNavigate()
+  if (status === 'active') return <Button variant="primary" className="live" icon="timer" onClick={() => nav('/workout')}>
+    {t('Resume workout')}
+  </Button>
+  if (status === 'done') return <Button variant="tinted" icon="plus" onClick={() => startFlow(routineId)}>
+    {t('Start another session')}
+  </Button>
+  if (status === 'scheduled') return <Button variant="primary" className="go" icon="play" onClick={() => startFlow(routineId)}>
+    {t('Start workout')}
+  </Button>
+  return <Button variant="tinted" icon="plus" onClick={() => dayOverrideSheet(todayISO())}>
+    {t('Pick a workout for today')}
+  </Button>
+}
+
+/** @param {{ S: import('../lib/types.ts').Profile, today: ReturnType<typeof weekReading>['today'], catalogue: import('../lib/catalogue.ts').Catalogue }} props */
+function HeroCard({ S, today, catalogue }) {
+  const { routine, overridden, workouts } = today
+  const doneToday = today.status === 'trained'
+  const status = heroStatus(S.active, routine, doneToday)
+  const name = heroName(S.active, routine)
+  const fit = fitName(name, NAME_LAYOUTS.hero)
+  const load = heroLoad(S.active, routine, catalogue)
+  const muscles = muscleNames(load)
+  const lastSame = routine && !doneToday ? lastWorkoutInRoutine(S, routine.id) : null
+
+  return <section className={`home-hero hero-${status}`}>
+    <div className="home-hero-head">
+      <HeroBadge status={status} rescheduled={overridden} />
+      <button className="home-edit" onClick={() => dayOverrideSheet(todayISO())}>{t('Edit schedule')}</button>
+    </div>
+
+    <div className={'home-hero-body' + stackClasses(fit)}>
+      <div className="home-hero-text">
+        <h2 className={'home-hero-title d' + (fit.step === 'poster' ? '' : ' ' + fit.step)}>{name}</h2>
+        <div className="home-hero-meta">{heroMeta(S.active, routine)}</div>
+        {muscles && <div className="home-hero-note">{muscles}</div>}
+        {doneToday && !S.active && <div className="home-hero-note">{daySummary(S, workouts)}</div>}
+        {lastSame && <div className="home-hero-note dim">{t('Last time')} {fmtDate(lastSame.date)} · {fmtVol(tonnage(S, lastSame), S.unit)}</div>}
+      </div>
+      {load
+        ? <div className="home-hero-map"><BodyMap load={load} body={S.body} /></div>
+        : S.workouts.length > 0 && <div className="home-hero-recovery"><RecoveryMap S={S} /></div>}
+    </div>
+
+    <HeroAction status={status} routineId={routine?.id} />
+  </section>
+}
+
+/** @param {{ routine: import('../lib/types.ts').Routine, unit: import('../lib/types.ts').Unit, catalogue: import('../lib/catalogue.ts').Catalogue }} props */
+function TodayExercises({ routine, unit, catalogue }) {
+  const nav = useNavigate()
+  return <section>
+    <h2 className="sec">{t("Today's exercises")}</h2>
+    <div className="list">
+      {routine.ex.slice(0, 4).map((e, i) => {
+        const ex = catalogue.getOrUnknown(e.id)
+        return <div key={i} className="item" role="button" tabIndex={0} aria-label={ex.name}
+          onClick={() => exerciseDetailSheet(ex)}
+          onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); exerciseDetailSheet(ex) } }}>
+          <Thumb ex={ex} />
+          <div className="grow"><div className="tt capitalize">{ex.name}</div><div className="ss">{exLine(e, unit, catalogue)}</div></div>
+        </div>
+      })}
+    </div>
+    {routine.ex.length > 4 && <Button variant="ghost" size="sm" trailingIcon="chevronRight" className="home-more" onClick={() => nav('/plan/r/' + routine.id)}>
+      {t('{0} more', routine.ex.length - 4)}
+    </Button>}
+  </section>
+}
+
+/** @param {{ reading: ReturnType<typeof rangeReading>['days'][number] }} props */
+function WeekDay({ reading }) {
+  const d = parseDay(reading.iso)
+  const done = reading.status === 'trained'
+  const dotCls = DAY_CLASS[reading.status]
+  const dot = dotCls ? ' ' + dotCls : ''
+  return (
+    <button className={'wday' + (reading.iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(reading.iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
+      <div className="lbl">{t(DAYS[d.getDay()])}</div>
+      <div className="num">{d.getDate()}</div>
+      <div className={'dot' + dot} />
+    </button>
+  )
+}
+
+/** @param {{ days: ReturnType<typeof rangeReading>['days'], label: string, offset: number, onOffset: import('react').Dispatch<import('react').SetStateAction<number>> }} props */
+function WeekCard({ days, label, offset, onOffset }) {
+  return <section className="card week-card">
+    <div className="week-nav">
+      <button className="iconbtn bare" onClick={() => onOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
+      <div className="row week-title">
+        <div className="week-lbl">{label}</div>
+        {offset !== 0 && <button className="week-reset-btn" onClick={() => onOffset(0)}>{t('Today')}</button>}
+      </div>
+      <button className="iconbtn bare" onClick={() => onOffset(w => w + 1)} aria-label={t('Next week')}><Icon name="chevronRight" /></button>
+    </div>
+    <div className="week">{days.map(reading => <WeekDay key={reading.iso} reading={reading} />)}</div>
+  </section>
+}
+
+/** @param {{ shown: ReturnType<typeof rangeReading>, thisWeek: boolean, streak: ReturnType<typeof weekReading>['streak'], total: number }} props */
+function WeekProgress({ shown: { planned, trained }, thisWeek, streak, total }) {
+  return <button type="button" className="card tappable week-progress" onClick={() => calendarSheet()} aria-label={t('Weekly progress and calendar')}>
+    <div className="row between">
+      <div className="grow">
+        <div className="wp-t">{weekProgressText(planned, trained, thisWeek)}</div>
+        {streak.current > 0 && <div className="muted small wp-streak">
+          {t('{0}-week streak', fmtNum(streak.current))}
+        </div>}
+        <div className="muted small">
+          {t(total === 1 ? '{0} workout total' : '{0} workouts total', fmtNum(total))} · {t('View calendar')}
+        </div>
+      </div>
+      <Icon name="chevronRight" className="chev" />
+    </div>
+    {planned > 0 && <div className="wp-blocks" aria-hidden="true">
+      {Array.from({ length: Math.max(planned, trained) }, (_, i) => <i key={i} className={i < trained ? 'on' : ''} />)}
+    </div>}
+  </button>
+}
+
+/** @param {{ S: import('../lib/types.ts').Profile }} props */
+function BodyWeightCard({ S }) {
+  const latestEntry = latestWeighIn(S)
+  const prevEntry = prevWeighIn(S)
+  const delta = latestEntry && prevEntry ? latestEntry.weight - prevEntry.weight : null
+  const points = weighIns(S).slice(-30).map(b => ({ t: workoutTimestamp(b), y: b.weight, date: b.date }))
+
+  return <section className="card bw-card">
+    <div className="card-head">
+      <h2>{t('Body weight')}</h2>
+      <div className="row bw-tools">
+        <Button size="sm" icon="target" aria-label={S.targetW ? t('Goal weight: {0} {1}', fmtNum(S.targetW), S.unit) : t('Set goal weight')} onClick={goalSheet}>
+          {S.targetW ? fmtNum(S.targetW) : t('Goal')}
+        </Button>
+        <Button size="sm" icon="plus" onClick={() => weighInSheet()}>{t('Log')}</Button>
+      </div>
+    </div>
+    {latestEntry ? <>
+      <div className="bw-read-row">
+        <div className="fig bw-fig">{fmtNum(latestEntry.weight)}<span className="u"> {S.unit}</span></div>
+        {!!delta && (
+          <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, latestEntry.weight, delta), delta) }}>
+            {fmtSigned(delta)}{NBSP}{S.unit}
+          </span>
+        )}
+        <span className="dim small bw-when">{fmtDate(latestEntry.date, true)}</span>
+      </div>
+      {S.targetW && (
+        <div className="goal-row">
+          {t('Goal')} {fmtVol(S.targetW, S.unit)} · {goalProgressText(S.targetW, latestEntry.weight, S.unit)}
+        </div>
+      )}
+      <div className="chart bw-chart"><LineChart points={points} h={120} unit={S.unit} goal={S.targetW} /></div>
+    </> : <div className="muted small">{t('No entries yet — log your weight to start the curve. Sky also asks once a day, before your first workout.')}</div>}
+  </section>
+}
+
 export default function Home() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
@@ -65,65 +229,19 @@ export default function Home() {
 
   const today = new Date()
   const week = weekReading(S, today.getTime())
-  const routine = week.today.routine
-  const todayOvr = week.today.overridden
-  const latestEntry = latestWeighIn(S)
-  const prevEntry = prevWeighIn(S)
-  const delta = latestEntry && prevEntry ? latestEntry.weight - prevEntry.weight : null
-
-  const monday = new Date(today); monday.setDate(today.getDate() - mondayIndexOf(today) + weekOffset * 7)
-  const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6)
-  const doneToday = week.today.status === 'trained'
-  const streak = week.streak
-  const shown = weekOffset === 0 ? week : rangeReading(S, isoOf(monday), isoOf(sunday))
-
-  const strip = shown.days.map(reading => {
-    const d = parseDay(reading.iso)
-    const done = reading.status === 'trained'
-    const dotCls = DAY_CLASS[reading.status]
-    const dot = dotCls ? ' ' + dotCls : ''
-    return (
-      <button key={reading.iso} className={'wday' + (reading.iso === todayISO() ? ' today' : '') + (done ? ' trained' : '')} onClick={() => dayOverrideSheet(reading.iso)} aria-label={d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}>
-        <div className="lbl">{t(DAYS[d.getDay()])}</div>
-        <div className="num">{d.getDate()}</div>
-        <div className={'dot' + dot} />
-      </button>
-    )
-  })
-  const wkLabel = weekOffset === 0 ? t('This week') : t('{0} {1} – {2} {3}', monday.getDate(), monday.toLocaleDateString(dateLocale(), { month: 'short' }), sunday.getDate(), sunday.toLocaleDateString(dateLocale(), { month: 'short' }))
-
-  const shownTrained = shown.trained
-  const shownPlanned = shown.planned
-  const progressCopy = shownPlanned
-    ? t(weekOffset === 0 ? '{0} of {1} workouts this week' : '{0} of {1} workouts', shownTrained, shownPlanned)
-    : (shownTrained === 0
-      ? t(weekOffset === 0 ? 'No workouts this week' : 'No workouts')
-      : (shownTrained === 1
-        ? t(weekOffset === 0 ? '1 workout this week' : '1 workout')
-        : t(weekOffset === 0 ? '{0} workouts this week' : '{0} workouts', shownTrained)))
-  const weighInPoints = weighIns(S).slice(-30).map(b => ({ t: workoutTimestamp(b), y: b.weight, date: b.date }))
+  const span = weekSpan(today, weekOffset)
+  const shown = weekOffset === 0 ? week : rangeReading(S, span.from, span.to)
 
   const displayName = (S.displayName || '').trim()
-  const hasName = !!displayName
-
   const firstRun = !S.routines.length && !S.active && !S.workouts.length
-  const heroStatus = S.active ? 'active' : (routine ? (doneToday ? 'done' : 'scheduled') : 'rest')
-  const heroName = S.active ? S.active.name : (routine ? routine.name : t('Rest day'))
-  const heroFit = fitName(heroName, NAME_LAYOUTS.hero)
   const catalogue = catalogueOfProfile(S)
-  const heroLoad = S.active ? loadOfActive(S.active, catalogue) : routine ? loadOfRoutine(routine, catalogue) : null
-  const heroMuscles = heroLoad ? muscleNames(heroLoad) : ''
-
-  const todays = doneToday ? week.today.workouts : []
-  const todaySum = summarizeWorkouts(S, todays)
-  const lastSame = routine && !doneToday ? lastWorkoutInRoutine(S, routine.id) : null
-  const planEx = !S.active && routine && !doneToday ? routine.ex : []
+  const planned = !S.active && week.today.status !== 'trained' ? week.today.routine : null
 
   return <div className="page home">
     <div className="hdr home-hdr">
       <div>
         <div className="home-date">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-        <h1>{hasName ? t('Hi {0}', displayName) : t('Hi there')}</h1>
+        <h1>{displayName ? t('Hi {0}', displayName) : t('Hi there')}</h1>
       </div>
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button>
     </div>
@@ -131,143 +249,14 @@ export default function Home() {
     <div className="home-grid">
       <div className="home-main">
         {firstRun && <StarterCard onBuild={() => nav('/plan')} />}
-
-        {!firstRun && <section className={`home-hero hero-${heroStatus}`}>
-          <div className="home-hero-head">
-            {S.active ? (
-              <span className="home-badge active"><span className="home-badge-dot" />{t('In progress')}</span>
-            ) : routine ? (
-              doneToday ? (
-                <span className="home-badge done"><Icon name="check" />{t('Completed today')}</span>
-              ) : (
-                <span className="home-badge scheduled">{todayOvr ? t('Rescheduled today') : t('Scheduled today')}</span>
-              )
-            ) : (
-              <span className="home-badge rest">{t('Rest day')}</span>
-            )}
-            <button className="home-edit" onClick={() => dayOverrideSheet(todayISO())}>{t('Edit schedule')}</button>
-          </div>
-
-          <div className={'home-hero-body' + stackClasses(heroFit)}>
-            <div className="home-hero-text">
-              <h2 className={'home-hero-title d' + (heroFit.step === 'poster' ? '' : ' ' + heroFit.step)}>{heroName}</h2>
-              <div className="home-hero-meta">
-                {S.active
-                  ? t('{0} sets logged', fmtNum(activeWorkoutView(S.active).progress.done))
-                  : (routine
-                    ? (routine.ex?.length ? exCount(routine.ex.length) : t("Today's routine"))
-                    : t('Time to recover and rebuild'))}
-              </div>
-              {heroMuscles && <div className="home-hero-note">{heroMuscles}</div>}
-              {doneToday && !S.active && <div className="home-hero-note">
-                {[...durPart(todaySum.durationMs), t('{0} sets', fmtNum(todaySum.workSets)), fmtVol(todaySum.tonnage, S.unit)].join(' · ')}
-              </div>}
-              {lastSame && <div className="home-hero-note dim">{t('Last time')} {fmtDate(lastSame.date)} · {fmtVol(tonnage(S, lastSame), S.unit)}</div>}
-            </div>
-            {heroLoad
-              ? <div className="home-hero-map"><BodyMap load={heroLoad} body={S.body} /></div>
-              : S.workouts.length > 0 && <div className="home-hero-recovery"><RecoveryMap S={S} /></div>}
-          </div>
-
-          {S.active ? (
-            <Button variant="primary" className="live" icon="timer" onClick={() => nav('/workout')}>
-              {t('Resume workout')}
-            </Button>
-          ) : routine ? (
-            doneToday ? (
-              <Button variant="tinted" icon="plus" onClick={() => startFlow(routine.id)}>
-                {t('Start another session')}
-              </Button>
-            ) : (
-              <Button variant="primary" className="go" icon="play" onClick={() => startFlow(routine.id)}>
-                {t('Start workout')}
-              </Button>
-            )
-          ) : (
-            <Button variant="tinted" icon="plus" onClick={() => dayOverrideSheet(todayISO())}>
-              {t('Pick a workout for today')}
-            </Button>
-          )}
-        </section>}
-
-        {planEx.length > 0 && <section>
-          <h2 className="sec">{t("Today's exercises")}</h2>
-          <div className="list">
-            {planEx.slice(0, 4).map((e, i) => {
-              const ex = catalogue.getOrUnknown(e.id)
-              return <div key={i} className="item" role="button" tabIndex={0} aria-label={ex.name}
-                onClick={() => exerciseDetailSheet(ex)}
-                onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); exerciseDetailSheet(ex) } }}>
-                <Thumb ex={ex} />
-                <div className="grow"><div className="tt capitalize">{ex.name}</div><div className="ss">{exLine(e, S.unit, catalogue)}</div></div>
-              </div>
-            })}
-          </div>
-          {planEx.length > 4 && <Button variant="ghost" size="sm" trailingIcon="chevronRight" className="home-more" onClick={() => nav('/plan/r/' + routine.id)}>
-            {t('{0} more', planEx.length - 4)}
-          </Button>}
-        </section>}
+        {!firstRun && <HeroCard S={S} today={week.today} catalogue={catalogue} />}
+        {planned && planned.ex.length > 0 && <TodayExercises routine={planned} unit={S.unit} catalogue={catalogue} />}
       </div>
 
       <div className="home-side">
-        <section className="card week-card">
-          <div className="week-nav">
-            <button className="iconbtn bare" onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
-            <div className="row week-title">
-              <div className="week-lbl">{wkLabel}</div>
-              {weekOffset !== 0 && <button className="week-reset-btn" onClick={() => setWeekOffset(0)}>{t('Today')}</button>}
-            </div>
-            <button className="iconbtn bare" onClick={() => setWeekOffset(w => w + 1)} aria-label={t('Next week')}><Icon name="chevronRight" /></button>
-          </div>
-          <div className="week">{strip}</div>
-        </section>
-
-        <button type="button" className="card tappable week-progress" onClick={() => calendarSheet()} aria-label={t('Weekly progress and calendar')}>
-          <div className="row between">
-            <div className="grow">
-              <div className="wp-t">{progressCopy}</div>
-              {streak.current > 0 && <div className="muted small wp-streak">
-                {t('{0}-week streak', fmtNum(streak.current))}
-              </div>}
-              <div className="muted small">
-                {t(S.workouts.length === 1 ? '{0} workout total' : '{0} workouts total', fmtNum(S.workouts.length))} · {t('View calendar')}
-              </div>
-            </div>
-            <Icon name="chevronRight" className="chev" />
-          </div>
-          {shownPlanned > 0 && <div className="wp-blocks" aria-hidden="true">
-            {Array.from({ length: Math.max(shownPlanned, shownTrained) }, (_, i) => <i key={i} className={i < shownTrained ? 'on' : ''} />)}
-          </div>}
-        </button>
-
-        <section className="card bw-card">
-          <div className="card-head">
-            <h2>{t('Body weight')}</h2>
-            <div className="row bw-tools">
-              <Button size="sm" icon="target" aria-label={S.targetW ? t('Goal weight: {0} {1}', fmtNum(S.targetW), S.unit) : t('Set goal weight')} onClick={goalSheet}>
-                {S.targetW ? fmtNum(S.targetW) : t('Goal')}
-              </Button>
-              <Button size="sm" icon="plus" onClick={() => weighInSheet()}>{t('Log')}</Button>
-            </div>
-          </div>
-          {latestEntry ? <>
-            <div className="bw-read-row">
-              <div className="fig bw-fig">{fmtNum(latestEntry.weight)}<span className="u"> {S.unit}</span></div>
-              {!!delta && (
-                <span className="delta-pill" style={{ color: goalDeltaColor(deltaTowardGoal(S.targetW, latestEntry.weight, delta), delta) }}>
-                  {fmtSigned(delta)}{NBSP}{S.unit}
-                </span>
-              )}
-              <span className="dim small bw-when">{fmtDate(latestEntry.date, true)}</span>
-            </div>
-            {S.targetW && (
-              <div className="goal-row">
-                {t('Goal')} {fmtVol(S.targetW, S.unit)} · {Math.abs(S.targetW - latestEntry.weight) < 0.05 ? t('reached!') : t(S.targetW > latestEntry.weight ? '{0} to gain' : '{0} to lose', fmtVol(Math.abs(S.targetW - latestEntry.weight), S.unit))}
-              </div>
-            )}
-            <div className="chart bw-chart"><LineChart points={weighInPoints} h={120} unit={S.unit} goal={S.targetW} /></div>
-          </> : <div className="muted small">{t('No entries yet — log your weight to start the curve. Sky also asks once a day, before your first workout.')}</div>}
-        </section>
+        <WeekCard days={shown.days} label={weekLabel(span, weekOffset)} offset={weekOffset} onOffset={setWeekOffset} />
+        <WeekProgress shown={shown} thisWeek={weekOffset === 0} streak={week.streak} total={S.workouts.length} />
+        <BodyWeightCard S={S} />
       </div>
     </div>
   </div>
