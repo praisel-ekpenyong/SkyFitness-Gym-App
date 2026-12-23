@@ -26,6 +26,6 @@ describe('agent-facing text stays small', () => {
 
   it('flags a new standards doc, wiki page, skill and cursor rule', () => {
     const added = ['docs/NEW_STANDARDS.md', 'wiki/index.md', '.claude/skills/x/SKILL.md', '.cursor/rules/a.mdc']
-    expect(unlisted([...added, 'README.md', 'frontend/src/App.jsx'])).toEqual(added)
+    expect(unlisted([...added, 'README.md', 'frontend/src/App.tsx'])).toEqual(added)
   })
 })

@@ -12,7 +12,7 @@ result, keep it inside the boundary.
 The producer is `act` in `frontend/src/lib/active-act.ts`. The runner is
 `runEffects` in `frontend/src/store/effects.ts`, called from the store's
 `act` before that function returns. One effect, `open-finish`, is performed
-by the view (`frontend/src/views/Workout.jsx`), because the store cannot
+by the view (`frontend/src/views/Workout.tsx`), because the store cannot
 import a sheet without a cycle.
 
 ## Effects are run, never dropped
@@ -29,7 +29,7 @@ started.
 - **The store runs the list before returning.** `useStore.act` calls
   `runEffects(res.effects, …)` on the way out. A caller that uses the store
   does not also walk the list to start timers or play sound.
-- **The view runs `open-finish` and only that.** `send` in `Workout.jsx`
+- **The view runs `open-finish` and only that.** `send` in `Workout.tsx`
   opens the finish sheet when the list contains it, including when a hold
   the view itself sent completes the last set. The store's `act` takes that
   `send` for this reason: a hold finishes through it, and a default sender
@@ -126,7 +126,7 @@ or the DOM. `lib/active-workout.test.js` asserts the effect list from `act`.
 **Runs:** the guard test `frontend/src/effect-types.test.js`, in `npm test`.
 It collects every `effect('<type>')` call in `lib/active-act.ts` (the
 producer) and every `e.type === '<type>'` branch in `runEffects` and in
-`Workout.jsx`'s `send`. A type in the producer with no branch fails. A branch
+`Workout.tsx`'s `send`. A type in the producer with no branch fails. A branch
 the producer never builds fails too. `open-finish` is the one type whose branch
 is the view. No allowlist: the set is closed at `rest:start`, `rest:stop`,
 `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and
@@ -144,9 +144,9 @@ error. The guard test pins that list to its own closed set.
 which pins "payloads stay small and plain".
 
 **Runs:** the "timer controls" tests in `frontend/src/effect-types.test.js`.
-Outside the timer store and the runner, only `Workout.jsx` may name `startRest`.
+Outside the timer store and the runner, only `Workout.tsx` may name `startRest`.
 
 A reviewer, not a tool, checks the other rules here: that a view does not decide
 the next set, that `lib/` does not catch a refusal into an empty success, and
-that a `startRest` call in `Workout.jsx` is a Manual rest
+that a `startRest` call in `Workout.tsx` is a Manual rest
 (**judgement call, no tooth**).

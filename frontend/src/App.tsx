@@ -18,21 +18,22 @@ import Toast from './components/Toast.tsx'
 import OfflineBadge from './components/OfflineBadge.tsx'
 import RestTimer from './components/RestTimer.tsx'
 import Home from './views/Home.tsx'
+import type { Profile } from './lib/types.ts'
 
 const Plan = lazy(() => import('./views/Plan.tsx'))
 const RoutineEdit = lazy(() => import('./views/RoutineEdit.tsx'))
-const Workout = lazy(() => import('./views/Workout.jsx'))
-const Stats = lazy(() => import('./views/Stats.jsx'))
+const Workout = lazy(() => import('./views/Workout.tsx'))
+const Stats = lazy(() => import('./views/Stats.tsx'))
 const History = lazy(() => import('./views/History.tsx'))
 const Library = lazy(() => import('./views/Library.tsx'))
 const Settings = lazy(() => import('./views/Settings.tsx'))
 
 
-function applyPrefs(theme, accent) {
+function applyPrefs(theme: Profile['theme'], accent: Profile['accent']) {
   const de = document.documentElement
   de.dataset.theme = theme === 'light' ? 'light' : 'dark'
   de.dataset.accent = ACCENT_KEYS.includes(accent) ? accent : 'lime'
-  const meta = document.querySelector('meta[name="theme-color"]')
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (meta) meta.content = de.dataset.theme === 'light' ? '#f3f3f0' : '#0a0a09'
 }
 

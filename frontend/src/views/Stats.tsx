@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
@@ -23,17 +24,17 @@ import { FATIGUE_LEVELS, STRENGTH_FLOOR, STRENGTH_LEVELS } from '../lib/recovery
 import { trainingStyleOf, trainingStyleName } from '../lib/volume-ranges.ts'
 import { LEVELS, STRENGTH_REASON, levelStepOf } from '../lib/strength-level.ts'
 import { Button, Segmented, SelectRow } from '../components/ui.tsx'
+import type { ExerciseMetric, ExerciseStats } from '../lib/stats.ts'
+import type { LiftReading } from '../lib/strength-level.ts'
+import type { Profile, Unit } from '../lib/types.ts'
 
-/** @typedef {ReturnType<typeof selectStatsOverview>} StatsOverview */
-/** @typedef {import('../lib/types.ts').Unit} Unit */
-/** @typedef {{ body: string, styleName: string, volume: StatsOverview['weeklyVolume'], sel: string | null, setSel: Function, toggleSel: Function }} WeeklyVolumeProps */
-/** @typedef {{ body: string, unit: Unit, styleName: string, overview: StatsOverview, win: number, setWin: Function, setHard: Function }} MuscleBalanceProps */
-/** @typedef {{ unit: Unit, overview: StatsOverview }} StrengthLevelsCardProps */
-/** @typedef {import('../lib/types.ts').Profile} Profile */
-/** @typedef {import('../lib/stats.ts').ExerciseStats} ExerciseStats */
-/** @typedef {import('../lib/stats.ts').ExerciseMetric} ExerciseMetric */
-/** @typedef {{ sel: string | null, setSel: (m: string | null) => void }} Selection */
-/** @typedef {Selection & { body: string, overview: StatsOverview, toggleSel: (m: string) => void }} MapProps */
+type StatsOverview = ReturnType<typeof selectStatsOverview>
+type SetState<Value> = Dispatch<SetStateAction<Value>>
+
+interface Selection { sel: string | null, setSel: SetState<string | null> }
+interface MapProps extends Selection { body: Profile['body'], overview: StatsOverview, toggleSel: (m: string) => void }
+interface ShowAll { showAll: boolean, setShowAll: SetState<boolean> }
+interface Windowed { win: number, setWin: SetState<number> }
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now())
@@ -64,6 +65,7 @@ const VOLUME_VERDICTS = {
   in: { level: 3, label: 'In range', legend: 'In range' },
   above: { level: 4, label: 'More than your style aims for', legend: 'Above range' },
 }
+type Verdict = keyof typeof VOLUME_VERDICTS
 const VOLUME_LEVELS = Object.values(VOLUME_VERDICTS).map(({ level }) => ({ at: level, level }))
 
 function VolumeLegend() {
@@ -73,13 +75,12 @@ function VolumeLegend() {
   </div>
 }
 
-/** @param {keyof typeof VOLUME_VERDICTS | null} verdict */
-const readVerdict = verdict => (verdict ? VOLUME_VERDICTS[verdict] : null)
-/** @param {keyof typeof VOLUME_VERDICTS | null} verdict */
-const volumeVerdictLabel = verdict => t(readVerdict(verdict)?.label ?? 'No volume range')
+const readVerdict = (verdict: Verdict | null) => (verdict ? VOLUME_VERDICTS[verdict] : null)
+const volumeVerdictLabel = (verdict: Verdict | null) => t(readVerdict(verdict)?.label ?? 'No volume range')
 
-/** @param {{ name: string, value: string, onClear: () => void, className?: string }} props */
-function MuscleInspector({ name, value, onClear, className = 'muscle-inspector' }) {
+interface MuscleInspectorProps { name: string, value: string, onClear: () => void, className?: string }
+
+function MuscleInspector({ name, value, onClear, className = 'muscle-inspector' }: MuscleInspectorProps) {
   return <div className={className} role="status" aria-live="polite">
     <div className="muscle-inspector-info">
       <div className="muscle-inspector-name"><b>{name}</b></div>
@@ -89,22 +90,23 @@ function MuscleInspector({ name, value, onClear, className = 'muscle-inspector' 
   </div>
 }
 
-/** @param {WeeklyVolumeProps} props */
-function WeeklyVolume({ body, styleName, volume, sel, setSel, toggleSel }) {
+interface WeeklyVolumeProps extends Omit<MapProps, 'overview'> { styleName: string, volume: StatsOverview['weeklyVolume'] }
+
+function WeeklyVolume({ body, styleName, volume, sel, setSel, toggleSel }: WeeklyVolumeProps) {
   const { muscles, scale } = volume
   const slugs = Object.keys(muscles)
   const ranged = slugs.filter(slug => muscles[slug].range)
   const countOnly = slugs.filter(slug => !muscles[slug].range)
   const levels = Object.fromEntries(slugs.map(slug => [slug, readVerdict(muscles[slug].verdict)?.level ?? 0]))
-  const setsText = slug => setCount(muscles[slug].done)
-  const readingText = slug => {
+  const setsText = (slug: string) => setCount(muscles[slug].done)
+  const readingText = (slug: string) => {
     const { done, projected, planned, range } = muscles[slug]
     const parts = [t('{0} done', fmtNum(done))]
     if (projected != null) parts.push(t('{0} planned', fmtNum(planned)))
     if (range) parts.push(t('{0} to {1}', range[0], range[1]))
     return parts.join(', ')
   }
-  const row = slug => <div key={slug} className="mrow">
+  const row = (slug: string) => <div key={slug} className="mrow">
     <div className="grow">
       <div className="nm">{muscleName(slug)}{muscles[slug].edited && <> <span className="tag">{t('edited')}</span></>}</div>
       <div className="smd-sub muted small">{readingText(slug)}</div>
@@ -127,8 +129,9 @@ function WeeklyVolume({ body, styleName, volume, sel, setSel, toggleSel }) {
   </>
 }
 
-/** @param {{ load: Record<string, number>, top: string[], worked: string[], max: number, showAll: boolean, setShowAll: Function }} props */
-function WorkedMuscles({ load, top, worked, max, showAll, setShowAll }) {
+interface WorkedMusclesProps extends ShowAll { load: Record<string, number>, top: string[], worked: string[], max: number }
+
+function WorkedMuscles({ load, top, worked, max, showAll, setShowAll }: WorkedMusclesProps) {
   return <>
     {top.map(m => <div key={m} className="mrow">
       <span className="nm">{muscleName(m)}</span>
@@ -145,8 +148,9 @@ function WorkedMuscles({ load, top, worked, max, showAll, setShowAll }) {
   </>
 }
 
-/** @param {{ missed: string[], hardOnly: boolean, setSel: (m: string) => void }} props */
-function MissedMuscles({ missed, hardOnly, setSel }) {
+interface MissedMusclesProps { missed: string[], hardOnly: boolean, setSel: (m: string) => void }
+
+function MissedMuscles({ missed, hardOnly, setSel }: MissedMusclesProps) {
   return <div className="missed-banner">
     <div className="missed-banner-title"><Icon name="alert" /><span>{hardOnly ? t('No hard sets in this period') : t('Not trained in this period')}</span></div>
     <div className="mchips">{missed.map(m => (
@@ -169,8 +173,9 @@ function MissedMuscles({ missed, hardOnly, setSel }) {
   </div>
 }
 
-/** @param {MapProps & { showAll: boolean, setShowAll: Function }} props */
-function WindowBalance({ body, overview, sel, setSel, toggleSel, showAll, setShowAll }) {
+interface WindowBalanceProps extends MapProps, ShowAll {}
+
+function WindowBalance({ body, overview, sel, setSel, toggleSel, showAll, setShowAll }: WindowBalanceProps) {
   const { load, hardActive: on, worked, missed, max } = overview.muscles
   const top = showAll ? worked : overview.muscles.top
   return <>
@@ -188,8 +193,9 @@ function WindowBalance({ body, overview, sel, setSel, toggleSel, showAll, setSho
   </>
 }
 
-/** @param {MapProps & { showAll: boolean, setShowAll: Function, win: number, setWin: Function, setHard: Function }} props */
-function BalanceView({ win, setWin, setHard, ...reading }) {
+interface BalanceViewProps extends WindowBalanceProps, Windowed { setHard: SetState<boolean> }
+
+function BalanceView({ win, setWin, setHard, ...reading }: BalanceViewProps) {
   const { body, overview, setSel } = reading
   const { load, rated, hardActive: on, count } = overview.muscles
   return <>
@@ -206,8 +212,9 @@ function BalanceView({ win, setWin, setHard, ...reading }) {
   </>
 }
 
-/** @param {Selection & { overview: StatsOverview }} props */
-function FatigueDetails({ overview, sel, setSel }) {
+interface FatigueDetailsProps extends Selection { overview: StatsOverview }
+
+function FatigueDetails({ overview, sel, setSel }: FatigueDetailsProps) {
   return <>
     <FatigueLegend />
     <div className="muted small note">{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
@@ -215,8 +222,9 @@ function FatigueDetails({ overview, sel, setSel }) {
   </>
 }
 
-/** @param {{ row: ReturnType<StatsOverview['exercisesFor']>[number], muscle: string, unit: Unit }} props */
-function StrengthExerciseRow({ row, muscle, unit }) {
+interface StrengthExerciseRowProps { row: ReturnType<StatsOverview['exercisesFor']>[number], muscle: string, unit: Unit }
+
+function StrengthExerciseRow({ row, muscle, unit }: StrengthExerciseRowProps) {
   return <div className="strength-exercise-row">
     <div className="grow">
       <div className="row str-name">
@@ -232,11 +240,12 @@ function StrengthExerciseRow({ row, muscle, unit }) {
   </div>
 }
 
-/** @param {Selection & { overview: StatsOverview, unit: Unit }} props */
-function StrengthDetails({ overview, unit, sel, setSel }) {
+interface StrengthDetailsProps extends FatigueDetailsProps { unit: Unit }
+
+function StrengthDetails({ overview, unit, sel, setSel }: StrengthDetailsProps) {
   const { values, detrained, weeks } = overview.strength
   const muscleExercises = useMemo(() => sel ? overview.exercisesFor(sel) : [], [overview, sel])
-  const strengthHint = slug => weeks[slug] == null ? untrainedText(false) : t('Weeks since training: {0}', weeks[slug])
+  const strengthHint = (slug: string) => weeks[slug] == null ? untrainedText(false) : t('Weeks since training: {0}', weeks[slug])
   return <>
     <StrengthLegend />
     <div className="muted small note">{t('Strength shows retained muscle strength. Train again to reset it.')}</div>
@@ -262,8 +271,9 @@ function StrengthDetails({ overview, unit, sel, setSel }) {
   </>
 }
 
-/** @param {MapProps & { view: string, unit: Unit }} props */
-function RecoveryView({ view, body, unit, overview, sel, setSel, toggleSel }) {
+interface RecoveryViewProps extends MapProps { view: string, unit: Unit }
+
+function RecoveryView({ view, body, unit, overview, sel, setSel, toggleSel }: RecoveryViewProps) {
   const isFatigue = view === 'fatigue'
   const strength = overview.strength.values
   return <>
@@ -277,12 +287,19 @@ function RecoveryView({ view, body, unit, overview, sel, setSel, toggleSel }) {
   </>
 }
 
-/** @param {MuscleBalanceProps} props */
-function MuscleBalance({ body, unit, styleName, overview, win, setWin, setHard }) {
+interface MuscleBalanceProps extends Windowed {
+  body: Profile['body']
+  unit: Unit
+  styleName: string
+  overview: StatsOverview
+  setHard: SetState<boolean>
+}
+
+function MuscleBalance({ body, unit, styleName, overview, win, setWin, setHard }: MuscleBalanceProps) {
   const [view, setView] = useState('balance')
-  const [sel, setSel] = useState(null)
+  const [sel, setSel] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
-  const toggleSel = m => setSel(s => (s === m ? null : m))
+  const toggleSel = (m: string) => setSel(s => (s === m ? null : m))
   const mapProps = { body, overview, sel, setSel, toggleSel }
 
   return <section className="card" aria-label={t('Muscles')}>
@@ -295,7 +312,9 @@ function MuscleBalance({ body, unit, styleName, overview, win, setWin, setHard }
 }
 
 
-function StrengthLiftRow({ lift, unit }) {
+interface StrengthLiftRowProps { lift: LiftReading, unit: Unit }
+
+function StrengthLiftRow({ lift, unit }: StrengthLiftRowProps) {
   const { peak, trainedLately } = lift
   const w = strengthWordsOf(lift, unit)
   const shownLevel = lift.current ?? lift.peak
@@ -318,8 +337,9 @@ function StrengthLiftRow({ lift, unit }) {
   </article>
 }
 
-/** @param {StrengthLevelsCardProps} props */
-function StrengthLevelsCard({ unit, overview }) {
+interface StrengthLevelsCardProps { unit: Unit, overview: StatsOverview }
+
+function StrengthLevelsCard({ unit, overview }: StrengthLevelsCardProps) {
   const nav = useNavigate()
   const reading = overview.strengthLevels
   return <section className="card strength-levels">
@@ -345,12 +365,14 @@ function StrengthLevelsCard({ unit, overview }) {
   </section>
 }
 
-function EffortCard({ overview, win, setWin }) {
+interface EffortCardProps extends Windowed { overview: StatsOverview }
+
+function EffortCard({ overview, win, setWin }: EffortCardProps) {
   const kind = overview.scale
   const hd = overview.scaleName
   const sum = overview.effort
   const pts = sum ? sum.weeks.map(w => ({ ...w, note: setCount(w.sets) })) : []
-  const binLabel = b => b.tail ? (kind === 'rpe' ? '≤ ' + fmtNum(b.value) : fmtNum(b.value) + '+') : fmtNum(b.value)
+  const binLabel = (b: NonNullable<StatsOverview['effort']>['histogram'][number]) => b.tail ? (kind === 'rpe' ? '≤ ' + fmtNum(b.value) : fmtNum(b.value) + '+') : fmtNum(b.value)
 
   const headingId = useId()
   return <section className="card" aria-labelledby={headingId}>
@@ -392,8 +414,9 @@ function EffortCard({ overview, win, setWin }) {
   </section>
 }
 
-/** @param {{ label: string, weeks: number, caption: string }} props */
-function StreakTile({ label, weeks, caption }) {
+interface StreakTileProps { label: string, weeks: number, caption: string }
+
+function StreakTile({ label, weeks, caption }: StreakTileProps) {
   return <button type="button" className="tile tappable" onClick={() => calendarSheet()}>
     <span className="l">{label}</span>
     <div className="v">{fmtNum(weeks)}<span className="u"> {streakUnit(weeks)}</span></div>
@@ -401,8 +424,9 @@ function StreakTile({ label, weeks, caption }) {
   </button>
 }
 
-/** @param {{ unit: Unit, targetW: number | null | undefined, weighInTrend: StatsOverview['bodyweight'] }} props */
-function WeightTile({ unit, targetW, weighInTrend }) {
+interface WeightTileProps { unit: Unit, targetW: Profile['targetW'], weighInTrend: StatsOverview['bodyweight'] }
+
+function WeightTile({ unit, targetW, weighInTrend }: WeightTileProps) {
   const { delta30, latest } = weighInTrend
   const color = delta30 === null ? undefined : goalDeltaColor(deltaTowardGoal(targetW, latest?.weight || 0, delta30), delta30)
   return <button type="button" className="tile tappable" onClick={() => weighInSheet()}>
@@ -414,8 +438,9 @@ function WeightTile({ unit, targetW, weighInTrend }) {
   </button>
 }
 
-/** @param {{ unit: Unit, targetW: number | null | undefined, overview: StatsOverview }} props */
-function SummaryTiles({ unit, targetW, overview }) {
+interface SummaryTilesProps { unit: Unit, targetW: Profile['targetW'], overview: StatsOverview }
+
+function SummaryTiles({ unit, targetW, overview }: SummaryTilesProps) {
   const nav = useNavigate()
   const { total, month, weeks12, streak } = overview.counts
   return <div className="tiles stats-kpis">
@@ -440,8 +465,9 @@ function SummaryTiles({ unit, targetW, overview }) {
   </div>
 }
 
-/** @param {{ headline: ReturnType<typeof exerciseHeadline> }} props */
-function ExerciseHeadline({ headline }) {
+interface ExerciseHeadlineProps { headline: ReturnType<typeof exerciseHeadline> }
+
+function ExerciseHeadline({ headline }: ExerciseHeadlineProps) {
   if (!headline?.value) return null
   return <div className="ex-headline">
     <span className="muted small">{headline.label}</span>
@@ -450,8 +476,10 @@ function ExerciseHeadline({ headline }) {
   </div>
 }
 
-/** @param {{ exercise: ExerciseStats, metric: ExerciseMetric, unit: Unit, scale: StatsOverview['scale'], scaleName: string }} props */
-function ExerciseChart({ exercise, metric, unit, scale, scaleName }) {
+interface ExerciseScale { exercise: ExerciseStats, scale: StatsOverview['scale'], scaleName: string }
+interface ExerciseChartProps extends ExerciseScale { metric: ExerciseMetric, unit: Unit }
+
+function ExerciseChart({ exercise, metric, unit, scale, scaleName }: ExerciseChartProps) {
   const e1Best = exercise.e1rmBest
   return <>
     <div className="chart">
@@ -467,8 +495,9 @@ function ExerciseChart({ exercise, metric, unit, scale, scaleName }) {
   </>
 }
 
-/** @param {{ exId: string, recent: ExerciseStats['recent'] }} props */
-function ExerciseHistory({ exId, recent }) {
+interface ExerciseHistoryProps { exId: string, recent: ExerciseStats['recent'] }
+
+function ExerciseHistory({ exId, recent }: ExerciseHistoryProps) {
   const catalogue = useCatalogue()
   return <div className="ex-sessions">
     {recent.map((p, i) => (
@@ -486,8 +515,9 @@ function ExerciseHistory({ exId, recent }) {
   </div>
 }
 
-/** @param {{ S: Profile, exercise: ExerciseStats, chosen: string, onChoose: Function, scale: StatsOverview['scale'], scaleName: string }} props */
-function ExerciseReading({ S, exercise, chosen, onChoose, scale, scaleName }) {
+interface ExerciseReadingProps extends ExerciseScale { S: Profile, chosen: ExerciseMetric, onChoose: SetState<ExerciseMetric> }
+
+function ExerciseReading({ S, exercise, chosen, onChoose, scale, scaleName }: ExerciseReadingProps) {
   const { metric, options } = exerciseMetrics(exercise, chosen)
   return <>
     <ExerciseHeadline headline={exerciseHeadline(exercise, metric, S.unit)} />
@@ -498,10 +528,11 @@ function ExerciseReading({ S, exercise, chosen, onChoose, scale, scaleName }) {
   </>
 }
 
-/** @param {{ S: Profile, overview: StatsOverview, now: number }} props */
-function ExerciseProgressCard({ S, overview, now }) {
-  const [exId, setExId] = useState(null)
-  const [exMetric, setExMetric] = useState('top')
+interface ExerciseProgressCardProps { S: Profile, overview: StatsOverview, now: number }
+
+function ExerciseProgressCard({ S, overview, now }: ExerciseProgressCardProps) {
+  const [exId, setExId] = useState<string | null>(null)
+  const [exMetric, setExMetric] = useState<ExerciseMetric>('top')
   const exHist = overview.exerciseIndex
   const curEx = exHist.some(ex => ex.id === exId) ? exId : exHist[0]?.id || null
   const exercise = useMemo(() => curEx ? selectExerciseStats(S, curEx, { now }) : null, [S, curEx, now])
@@ -520,8 +551,9 @@ function ExerciseProgressCard({ S, overview, now }) {
   </section>
 }
 
-/** @param {{ unit: Unit, weighInTrend: StatsOverview['bodyweight'], range: number, setRange: Function }} props */
-function BodyWeightCard({ unit, weighInTrend, range, setRange }) {
+interface BodyWeightCardProps { unit: Unit, weighInTrend: StatsOverview['bodyweight'], range: number, setRange: SetState<number> }
+
+function BodyWeightCard({ unit, weighInTrend, range, setRange }: BodyWeightCardProps) {
   return <section className="card">
     <div className="card-head">
       <h2>{t('Body weight')}</h2>

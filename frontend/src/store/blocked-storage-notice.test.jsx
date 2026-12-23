@@ -34,7 +34,7 @@ describe('blocked storage shows a visible notice', () => {
 
   it('the app shell exposes the blocked state as an alert while training stays usable', async () => {
     seedProfile(s => { s.displayName = 'Pb' })
-    const { default: App } = await import('../App.jsx')
+    const { default: App } = await import('../App.tsx')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -49,7 +49,7 @@ describe('blocked storage shows a visible notice', () => {
     ['degraded', false, true],
     ['at-risk', true, false],
   ]))('with storage %s, banner is %s and the Settings line is %s', async (storageHealth, banner, line) => {
-    const { default: App } = await import('../App.jsx')
+    const { default: App } = await import('../App.tsx')
     location.hash = '#/settings'
     useStore.setState({ S: { ...freshProfile(), _ts: 1, lastExport: Date.now() }, storageHealth, boot: async () => {}, ready: true })
     container = document.createElement('div')

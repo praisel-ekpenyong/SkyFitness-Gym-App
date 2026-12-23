@@ -33,7 +33,7 @@ Write components the React Compiler can compile: read no ref and call no impure
 function (`Date.now()`, `Math.random()`) in render, define no component inside a
 component, set no state during render or synchronously in an effect, and derive
 no state from props in an effect. Keep a dynamic `import()` out of a component
-or hook (`App.jsx` and `components/BodyMap.tsx` hold theirs in a module-level
+or hook (`App.tsx` and `components/BodyMap.tsx` hold theirs in a module-level
 function): the compiler refuses a function that holds one. `react-hooks/todo`
 stays off for that reason.
 
@@ -70,7 +70,7 @@ it is real. A confirmed finding becomes a rule in this file with a named check.
 Exception: none.
 
 **Why:** in the probe on `ea9b171` the score was 54, and three of its "errors"
-(`App.jsx:55`, `components/Modals.tsx:177`, `sheets/volume.tsx:39`) were false
+(`App.tsx:55`, `components/Modals.tsx:177`, `sheets/volume.tsx:39`) were false
 positives; only the ref in `components/ui.tsx` was real.
 **Runs:** the `React Doctor` step in `.github/workflows/test.yml` calls
 `frontend/scripts/check-react-doctor-floor.mjs` against
@@ -97,16 +97,16 @@ finding is a judgement call, no tooth.
    fresh `[]` or `{}` (zustand 5 compares by reference, so a new array each call
    loops the render): hoist `const EMPTY = []` or use `useShallow`.
 
-**Why:** `App.jsx`, `views/Settings.tsx`, `components/Modals.tsx` and
+**Why:** `App.tsx`, `views/Settings.tsx`, `components/Modals.tsx` and
 `components/RestTimer.tsx` called `useStore()` or `useUI()` bare (fixed in #114),
-and `views/Workout.jsx` returned a new `[]` from a selector when no workout was
+and `views/Workout.tsx` returned a new `[]` from a selector when no workout was
 active, which looped the render (#136, fixed).
 **Runs:** `use-state` is checked by `frontend/scripts/check-frontend-state.mjs`,
 run from `npm test` (`check-frontend-state.test.mjs`, with a failing fixture),
 with shrink-only counts in `frontend/frontend-state-allowlist.json`:
 
 - `frontend/src/sheets/custom-exercise.tsx`: <!-- ratchet: frontend-state-allowlist.json#src/sheets/custom-exercise.tsx -->5<!-- /ratchet -->
-- `frontend/src/views/Stats.jsx`: <!-- ratchet: frontend-state-allowlist.json#src/views/Stats.jsx -->10<!-- /ratchet -->
+- `frontend/src/views/Stats.tsx`: <!-- ratchet: frontend-state-allowlist.json#src/views/Stats.tsx -->10<!-- /ratchet -->
 
 A file at 4 passes. A new file over 4 fails, and so does an allowlist count above
 the real count or an entry at or under 4 (drop it).
@@ -146,7 +146,7 @@ reordered or edited; give the row an id. Use a `<button>` or `<a>` for anything
 clickable, or add `role`, `tabIndex` and a key handler. Exception: a static
 display list (barbell plates, instruction steps) may key by index.
 
-**Why:** Editable set rows in `views/Workout.jsx` (line 179) key on `s.id`, and
+**Why:** Editable set rows in `views/Workout.tsx` (line 192) key on `s.id`, and
 editable Routine rows in `views/RoutineEdit.tsx` (line 70) key on `rowId`, so a
 row keeps what the lifter typed when the list shifts. Clickable `div` rows ship
 without a keyboard path; the a11y hit list is the count.

@@ -138,7 +138,7 @@ describe('remove-exercise prompt strings', () => {
     'Remove',
     'Which exercise in this superset do you want to remove?'
   ]
-  const strings = import.meta.glob('./Workout.jsx', { eager: true, query: '?raw', import: 'default' })
+  const strings = import.meta.glob('./Workout.tsx', { eager: true, query: '?raw', import: 'default' })
 
   it('keeps every remove-flow string in the source that renders it', () => {
     expect(Object.keys(strings)).toHaveLength(1)
