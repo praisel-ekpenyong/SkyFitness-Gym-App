@@ -86,12 +86,14 @@ export function toggleActiveSet(S: Profile, entryIdx: number, setIdx: number) {
   else if (navigated) next = { kind: 'advance-to', targetIdx: A.cur }
   else next = { kind: 'stay', targetIdx: null }
 
+  const notice: 'cardio' | 'timed' | null = exJustDone && cardioEntry ? 'cardio' : exJustDone && timedEntry ? 'timed' : null
+
   return {
     checked,
     mode,
     cur: A.cur,
     next,
     rest: { start: shouldRest, stop: shouldStopRest, sec: shouldRest ? stepRest(S, A.entries, stepEntries) : null },
-    notice: exJustDone && cardioEntry ? 'cardio' : exJustDone && timedEntry ? 'timed' : null
+    notice
   }
 }
