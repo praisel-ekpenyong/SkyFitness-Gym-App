@@ -119,7 +119,7 @@ describe('WorkoutDetail', () => {
     expect(useUI.getState().toastMsg).toBe('Workout deleted')
   })
 
-  it('reports no success for a Workout that is already gone', async () => {
+  it('says the delete did not save for a Workout that is already gone', async () => {
     const w = { id: 'w-gone', name: 'Push Day', date: '2026-03-01', start: 1000, end: 4000, routineId: null, bw: null, entries: [] }
     seedProfile(s => { s.workouts = [w] })
     workoutDetailSheet(w)
@@ -129,7 +129,7 @@ describe('WorkoutDetail', () => {
     seedProfile(s => { s.workouts = [] })
     fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
 
-    expect(useUI.getState().toastMsg).toBe('')
+    expect(useUI.getState().toastMsg).toBe('That didn’t save. Try again.')
   })
 })
 

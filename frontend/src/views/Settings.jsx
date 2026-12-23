@@ -21,12 +21,13 @@ import { displayNameSheet, sexSheet, birthYearSheet } from '../sheets/profile.js
 import Icon from '../components/Icon.jsx'
 import Mark from '../components/Mark.jsx'
 import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.jsx'
+import { reportRefusal } from '../components/refusal.js'
 
 export default function Settings() {
   const S = useStore(s => s.S)
   const actProfile = useStore(s => s.actProfile)
   /** @param {import('../lib/profile-commands.ts').FieldChange} change */
-  const setField = change => actProfile({ type: 'setField', ...change })
+  const setField = change => reportRefusal(actProfile({ type: 'setField', ...change }))
   const copyFailing = useStore(s => s.storageHealth === 'degraded')
   const toast = useUI(s => s.toast)
   const fileRef = useRef(null)
@@ -44,7 +45,7 @@ export default function Settings() {
   const setUnit = v => {
     if (v === S.unit) return
     if (S.active) { toast(t('Finish or discard the workout in progress to switch units.')); return }
-    actProfile({ type: 'switchUnit', unit: v })
+    reportRefusal(actProfile({ type: 'switchUnit', unit: v }))
   }
   const doExport = async () => {
     const name = 'sky-backup-' + todayISO() + '.json'
@@ -216,11 +217,11 @@ function effortHelpSheet() {
 
 /** @typedef {import('../lib/types.ts').Profile} Profile */
 /** @typedef {import('../lib/types.ts').Reminder} Reminder */
-/** @typedef {{ reminder: Reminder | null, actProfile: (command: import('../lib/profile-commands.ts').ProfileCommand) => unknown, toast: (msg: string) => void, previewReminder: () => Promise<boolean> }} NotificationsCardProps */
+/** @typedef {{ reminder: Reminder | null, actProfile: (command: import('../lib/profile-commands.ts').ProfileCommand) => { ok: boolean }, toast: (msg: string) => void, previewReminder: () => Promise<boolean> }} NotificationsCardProps */
 
 /** @param {NotificationsCardProps} props */
 function NotificationsCard({ reminder, actProfile, toast, previewReminder }) {
-  const saveReminder = patch => actProfile({ type: 'setReminder', patch, tz: localTZ() })
+  const saveReminder = patch => reportRefusal(actProfile({ type: 'setReminder', patch, tz: localTZ() }))
   const toggle = async () => {
     const on = !reminder?.on
     if (on) {

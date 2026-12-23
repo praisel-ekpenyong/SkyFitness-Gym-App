@@ -89,14 +89,14 @@ describe('loading a starter plan', () => {
 })
 
 describe('a refused plan import', () => {
-  it('keeps the sheet open', async () => {
+  it('keeps the sheet open and says so', async () => {
     const bundle = { ...buildPlanBundle({ ...JSON.parse(JSON.stringify(DEF)), routines: [pushRoutine] }, 'Friend Plan'), week: { 1: 'no-such-routine' }, routineCount: 1, exerciseCount: 1, scheduledDays: 1, dropped: 0 }
     await open(() => planImportSheet(bundle))
 
     fireEvent.click(screen().getByRole('button', { name: 'Add to my plan' }))
 
     expect(useUI.getState().sheets).toHaveLength(1)
-    expect(useUI.getState().toastMsg).toBe('')
+    expect(useUI.getState().toastMsg).toBe('That didn’t save. Try again.')
     expect(navigated).toEqual([])
   })
 })
