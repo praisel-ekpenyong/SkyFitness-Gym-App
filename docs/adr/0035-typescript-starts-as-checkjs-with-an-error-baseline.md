@@ -29,7 +29,7 @@ Sky is JavaScript: `frontend/` has no `.ts` file and no `tsconfig`. The target i
 
 The CI fatigue probe logged each set's load as `w` while the app reads `weight`, so it tested zero loads and still passed. Nothing type-checked `scripts/` or tests. `check-tsc-baseline.mjs` now runs three configs side by side into the same `tsc-baseline.json`, and counts each file under one of them:
 
-- `tsconfig.json`: app code, strict, unchanged. Stryker needs it free of `extends` and `references`.
+- `tsconfig.json`: app code, strict, unchanged.
 - `tsconfig.scripts.json`: scripts, Stryker configs, ESLint rules and root config files, strict.
 - `tsconfig.tests.json`: tests and `src/test/`, with `noImplicitAny` and `strictNullChecks` off. A test runs, so a null fails by itself; a wrong field name may not. This leaves 3028 recorded errors instead of 8908.
 
