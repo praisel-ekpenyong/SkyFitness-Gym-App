@@ -74,6 +74,7 @@ export function parsePlan(raw: unknown, catalogue: Catalogue): { name: string, u
   if (!isRecord(data) || !data.sky_plan || !Array.isArray(data.routines)) {
     throw new Error(t('this isn’t a Sky plan file'))
   }
+  if (!(Number(data.sky_plan) <= PLAN_FMT)) throw new Error(t('this plan is from a newer version of Sky. Update Sky, then import it again'))
   const file = { routines: data.routines, customEx: data.customEx, week: data.week }
   const admitted = admitRows(file)
   const { customEx, week } = admitted

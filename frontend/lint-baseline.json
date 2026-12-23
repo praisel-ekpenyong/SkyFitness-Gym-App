@@ -93,9 +93,6 @@
     "jsx-a11y/prefer-tag-over-role": 3,
     "react/no-array-index-key": 1
   },
-  "src/lib/active-act.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/lib/active-finish.ts": {
     "eslint/no-restricted-properties": 1
   },
@@ -171,9 +168,6 @@
   },
   "src/lib/progression.ts": {
     "typescript/no-unsafe-type-assertion": 3
-  },
-  "src/lib/prospective-prescription.ts": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/lib/recovery.ts": {
     "typescript/no-unsafe-type-assertion": 3,
@@ -270,7 +264,7 @@
   },
   "src/sheets/history.tsx": {
     "eslint/complexity": {
-      "Calendar": 23
+      "Calendar": 22
     },
     "jsx-a11y/prefer-tag-over-role": 1,
     "react/no-array-index-key": 2
@@ -287,8 +281,7 @@
     "jsx-a11y/no-autofocus": 1,
     "jsx-a11y/prefer-tag-over-role": 2,
     "react-hooks/exhaustive-deps": 2,
-    "react/no-array-index-key": 2,
-    "typescript/no-unsafe-type-assertion": 1
+    "react/no-array-index-key": 2
   },
   "src/store/useStore.ts": {
     "typescript/no-floating-promises": 1,
