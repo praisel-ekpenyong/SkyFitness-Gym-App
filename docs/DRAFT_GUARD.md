@@ -99,7 +99,7 @@ State persistence is guarded by `platform/storage.ts`
 - `lib/active-workout.test.js` — begin copies `target` and does not share the
   Routine's object; a finished custom exercise has `muscleSnapshot`; a built-in
   does not.
-- ESLint `LOG_WRITE` selectors (`npm run lint`) — only the files in
+- oxlint `LOG_WRITE` patterns (`npm run lint`) — only the files in
   `LOG_WRITERS` write the Training log, so a new writer is asked to keep
   `muscleSnapshot`. It does not prove the snapshot is kept.
 - `lib/profile/admit-defaults.test.js` — absent fields fill from `DEF`, and a

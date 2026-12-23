@@ -1,6 +1,6 @@
 # oxlint is the main linter, ESLint keeps what oxlint cannot do, and each tool has one ratchet
 
-Status: Accepted, 2026-11-24.
+Status: Accepted, 2026-11-24. ESLint was removed on 2026-12-23: see the last amendment.
 
 ## Context
 
@@ -78,3 +78,14 @@ Each allowed global has one owner file, and the ratchet scripts, the i18n guard 
 ## Amendment 2026-12-23: the JavaScript allowlist has no count
 
 `frontend/app-javascript-allowlist.json` names the app files that stay JavaScript (#653, [0035](0035-typescript-starts-as-checkjs-with-an-error-baseline.md)). It departs from the custom-check format above: each entry is `{ path: { reason } }`. A file is either JavaScript or it is not, so there is nothing to count. `frontend/scripts/check-app-javascript.mjs` fails a file that is not listed, an entry with no reason, and an entry that no file needs. Entries are added and removed by hand. Fixture: `frontend/scripts/check-app-javascript.test.mjs`.
+
+## Amendment 2026-12-23: ESLint is removed, and oxlint runs its rules
+
+ESLint stayed for two things oxlint could not do: AST selectors and the React Compiler rules. oxlint now has both. It runs ESLint-style plugins written in JavaScript, whose visitors accept selectors, and it has the compiler rules built in. This supersedes "ESLint stays, narrowed", and every amendment above about ESLint's suppressions, its selector check and `noInlineConfig` (#691).
+
+- **A third config.** `frontend/.oxlintrc.patterns.json` lints every source file, tests included, with ten `react/*` compiler rules and the `sky` plugin from `frontend/lint-rules/`. `check-lint-baseline.mjs` runs the three configs side by side, so these rules now run in the pre-commit hook too. The whole ratchet takes about 2 s; ESLint alone took about 16 s.
+- **One rule for the selectors.** `sky/patterns` reads the same table ESLint used, with the files and exemptions of each group, and picks the selectors for the file it is linting. ESLint and oxlint both let a later config block replace a rule's options, so using `no-restricted-syntax` meant generating a block for every combination of globs. A rule of our own needs none, and no extra package.
+- **Recorded by message.** A `sky/patterns` hit is recorded in `lint-baseline.json` under its message, so a file still cannot swap one pattern for another. The 202 selector hits and 13 compiler hits moved over with their counts unchanged, and both suppressions files are gone.
+- **No disable comments.** `check-lint-baseline.mjs` now reads every source file, tests included, and also fails an inline `eslint` rule setting. The `eslint` exemption in `sky/no-comments` is gone.
+- **How it was checked.** On `a862667b`, with no suppressions, both linters reported the same 215 hits, by file, line, rule and selector message, and every one of the 502 files got the same selectors.
+- **Risk.** oxlint calls its JS plugin support alpha. Its version stays pinned, and `lint-patterns.test.mjs` has a failing case for every pattern message and every compiler rule, so an upgrade that silently drops one fails the tests.

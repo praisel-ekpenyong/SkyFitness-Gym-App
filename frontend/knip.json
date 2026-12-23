@@ -4,6 +4,7 @@
   "entry": [
     "public/sw.js",
     "doctor.config.mjs",
+    "lint-rules/index.mjs",
     "scripts/check-frontend-state.mjs",
     "scripts/check-name-fit.mjs",
     "scripts/verify/drive.mjs",
@@ -13,7 +14,6 @@
   "ignoreDependencies": [
     "@capacitor/assets",
     "oxlint",
-    "oxlint-tsgolint",
-    "typescript-7"
+    "oxlint-tsgolint"
   ]
 }

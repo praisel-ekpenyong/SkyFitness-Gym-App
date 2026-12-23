@@ -12,14 +12,14 @@ Sky uses two dedicated stores:
    result ([ADR 0026](./adr/0026-update-copies-only-what-changed.md),
    [ADR 0057](./adr/0057-screens-change-the-profile-through-commands.md)).
    Only `lib/` and `store/` assign `.active` or `.routines`; a view or sheet
-   sends a command instead. **Runs:** ESLint
-   `no-restricted-syntax` fails such an assignment anywhere in `src/` outside
+   sends a command instead. **Runs:** oxlint
+   `sky/patterns` fails such an assignment anywhere in `src/` outside
    `lib/`, `store/` and tests, including computed access; fixture in
-   `frontend/scripts/eslint-store-selectors.test.mjs`. **Why:**
+   `frontend/scripts/lint-patterns.test.mjs`. **Why:**
    `frontend/src/components/ErrorBoundary.tsx:22` discards a crashed workout
    through `act`, not a direct write.
    Tests set up a Profile with `seedProfile` from `frontend/src/test/`.
-   **Runs:** ESLint `no-restricted-syntax` fails app code that imports from
+   **Runs:** `sky/patterns` fails app code that imports from
    `src/test/`; same fixture file.
 2. **Ephemeral UI state (`frontend/src/store/useUI.ts`)**: Ephemeral sheets stack,
    toast queue, and countdown timers. `useUI` never imports `useStore`.
@@ -34,7 +34,7 @@ function (`Date.now()`, `Math.random()`) in render, define no component inside a
 component, set no state during render or synchronously in an effect, and derive
 no state from props in an effect. Keep a dynamic `import()` out of a component
 or hook (`App.tsx` and `components/BodyMap.tsx` hold theirs in a module-level
-function): the compiler refuses a function that holds one. `react-hooks/todo`
+function): the compiler refuses a function that holds one. `react/todo`
 stays off for that reason.
 
 **Why:** NumberField in `components/ui.tsx` wrote a ref in render, and a render
@@ -42,12 +42,12 @@ React discarded dropped the lifter's half-typed draft (#135, fixed).
 `sheets/session.tsx` read a ref in render (fixed). `components/TabBar.tsx` (line 28) and `sheets/history.tsx` (line 232) use a
 component defined in render, so it remounts every render and loses state.
 `views/Settings.tsx` (line 82) calls `Date.now()` in render.
-**Runs:** ESLint, `eslint-plugin-react-hooks` 7.1.1, at error with no hits:
-`react-hooks/set-state-in-effect`, `react-hooks/no-deriving-state-in-effects`,
-`react-hooks/set-state-in-render`, `react-hooks/immutability`,
-`react-hooks/preserve-manual-memoization`, `react-hooks/globals`. At error with
-`frontend/eslint-suppressions.json`: `static-components` (<!-- ratchet: eslint-suppressions.json#react-hooks/static-components -->9 hits in 2 files<!-- /ratchet -->) and
-`purity` (<!-- ratchet: eslint-suppressions.json#react-hooks/purity -->4 hits in 3 files<!-- /ratchet -->); `refs` and `memo-dependencies` have no hits left (#122).
+**Runs:** oxlint, its own React Compiler rules in `frontend/.oxlintrc.patterns.json`, at error with no hits:
+`react/set-state-in-effect`, `react/no-deriving-state-in-effects`,
+`react/set-state-in-render`, `react/immutability`,
+`react/preserve-manual-memoization`, `react/globals`. At error with
+`frontend/lint-baseline.json`: `static-components` (<!-- ratchet: lint-baseline.json#react/static-components -->9 hits in 2 files<!-- /ratchet -->) and
+`purity` (<!-- ratchet: lint-baseline.json#react/purity -->4 hits in 3 files<!-- /ratchet -->); `refs` and `memo-dependencies` have no hits left (#122).
 **Runs:** `babel-plugin-react-compiler` through `@rolldown/plugin-babel` and
 `reactCompilerPreset` in `frontend/vite.config.js`, so `vite build` and Vitest
 both compile components (`src/lib/` and test files are excluded). It does not
@@ -79,7 +79,7 @@ positives; only the ref in `components/ui.tsx` was real.
 `.oxlintrc.json` adoption (already covered by `npm run lint`), and ignoring
 `react-doctor/no-json-parse-stringify-clone` and
 `react-doctor/only-export-components`. The `react-hooks-js/static-components` and
-`react-hooks-js/purity` hits are baselined in `frontend/eslint-suppressions.json`
+`react-hooks-js/purity` hits are baselined in `frontend/lint-baseline.json`
 and ratcheted by `npm run lint`; React Doctor cannot see that baseline, so it
 ignores them too once the Babel plugin is on. `check-react-doctor-floor.test.mjs` in
 `npm test` holds the failing fixture for a score below the floor. Confirming each
@@ -90,7 +90,7 @@ finding is a judgement call, no tooth.
 1. **`use-state <= 4` per file.** Past four independent toggles, the state belongs
    in a pure function or the store. Exception: the two files already over the bar
    (below), whose counts may only fall.
-2. **Set no state in an effect.** Covered by `react-hooks/set-state-in-effect`
+2. **Set no state in an effect.** Covered by `react/set-state-in-effect`
    above, not by a count.
 3. **Subscribe to a slice, never the whole store.** `useStore(s => s.S.unit)`, and
    `useStore(s => s.actProfile)` for an action. Exception: none. A selector returns no
@@ -110,9 +110,9 @@ with shrink-only counts in `frontend/frontend-state-allowlist.json`:
 
 A file at 4 passes. A new file over 4 fails, and so does an allowlist count above
 the real count or an entry at or under 4 (drop it).
-The two subscription rules are ESLint `no-restricted-syntax` selectors in
-`frontend/eslint.config.js`, with a failing fixture per selector in
-`frontend/scripts/eslint-store-selectors.test.mjs`, at error with 0 suppressions:
+The two subscription rules are oxlint `sky/patterns` selectors in
+`frontend/lint-rules/patterns.mjs`, with a failing fixture per selector in
+`frontend/scripts/lint-patterns.test.mjs`, at error with 0 hits:
 `CallExpression[callee.name=/^use(Store|UI)$/][arguments.length=0]` and
 `CallExpression[callee.name=/^use(Store|UI)$/] > ArrowFunctionExpression > :matches(ObjectExpression, ArrayExpression, LogicalExpression[right.type=/^(Array|Object)Expression$/])`.
 
@@ -125,8 +125,8 @@ an entity change, pass a `key` prop (`key={exercise.id}`) instead of writing
 synchronization effects. Exception: an editable draft seeded once from the store
 and committed on blur (`sheets/profile.tsx`).
 
-**Runs:** `react-hooks/no-deriving-state-in-effects` and
-`react-hooks/set-state-in-render`. The `key` advice is a judgement call, no tooth.
+**Runs:** `react/no-deriving-state-in-effects` and
+`react/set-state-in-render`. The `key` advice is a judgement call, no tooth.
 
 ### Effects that start a timer, listener or observer return their cleanup
 

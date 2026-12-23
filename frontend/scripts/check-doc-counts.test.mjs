@@ -58,12 +58,12 @@ describe('doc count ratchet', () => {
   })
 
   it('adds up the counts an ESLint selector entry records', () => {
-    const id = 'eslint-selector-suppressions.json#Say it'
+    const id = 'lint-baseline.json#Say it'
     const root = fixture({
-      line: marker('eslint-selector-suppressions.json', 'Say it', '5 hits in 2 files'),
+      line: marker('lint-baseline.json', 'Say it', '5 hits in 2 files'),
       recorded: { 'CODING_STANDARDS.md': { [id]: 1 } },
     })
-    writeFileSync(join(root, 'frontend', 'eslint-selector-suppressions.json'), JSON.stringify({
+    writeFileSync(join(root, 'frontend', 'lint-baseline.json'), JSON.stringify({
       'src/a.js': { 'no-restricted-syntax': { 'Say it': 4 } }, 'src/b.js': { 'no-restricted-syntax': { 'Say it': 1 } },
     }))
     try {

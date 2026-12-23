@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const MANIFEST = 'doc-counts.json'
 const SOURCES = new Set([
-  'eslint-selector-suppressions.json', 'eslint-suppressions.json', 'lint-baseline.json',
+  'lint-baseline.json',
   'frontend-state-allowlist.json', 'react-doctor-floor.json', 'test-only-exports-baseline.json',
 ])
 const DOCS = ['CODING_STANDARDS.md', 'docs/TESTING_STANDARDS.md', 'docs/STATE_STANDARDS.md', 'docs/DISPLAY_STANDARDS.md', 'docs/INTERFACE_STANDARDS.md']
@@ -32,7 +32,7 @@ function entriesOf(data, sized) {
     Object.entries(rules).flatMap(([key, value]) => {
       if (typeof countOf(value) === 'number') return [{ path, key, count: countOf(value) }]
       if (!isRecord(value)) return []
-      if (sized) return [{ path, key, count: Object.keys(value).length }]
+      if (sized && key === 'eslint/complexity') return [{ path, key, count: Object.keys(value).length }]
       return Object.entries(value).map(([sub, v]) => ({ path, key: `${key}\0${sub}`, count: countOf(v) })).filter(e => typeof e.count === 'number')
     }))
 }

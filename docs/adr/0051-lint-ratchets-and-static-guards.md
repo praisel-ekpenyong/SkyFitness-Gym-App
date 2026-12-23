@@ -26,13 +26,12 @@ The repository enforces several rules with lint configuration and with small scr
 
 **Ratchets** (`frontend/scripts/check-*.mjs`):
 
-- `check-lint-baseline.mjs` runs two passes: `.oxlintrc.json` lints app code and ignores tests, and `.oxlintrc.tests.json` lints only the test rules and has no type-aware rows. A disable comment is checked for either tool, because oxlint honours `eslint-disable` too.
+- `check-lint-baseline.mjs` runs three passes side by side: `.oxlintrc.json` lints app code and ignores tests, `.oxlintrc.tests.json` lints only the test rules and has no type-aware rows, and `.oxlintrc.patterns.json` lints every source file with the compiler rules and the `sky` plugin. A disable comment is checked for either tool, because oxlint honours `eslint-disable` too.
 - `check-doc-counts.mjs`: when the ratchet reaches 0 the entry is recorded and then removed. A marker inside prose is the one thing `--write` cannot remove, so `--write` drops the manifest entry and names the marker.
-- `check-eslint-selectors.mjs` keeps the file's own order, so a write changes only the entries whose counts changed.
 - `check-test-only-exports.mjs`: a baseline without an `unimported` section has never recorded one. `--write` seeds it once from the tree, and every later `--write` only lowers it.
 - `check-session-names.mjs`: the GLOSSARY term "session" is allowed in code only inside the GLOSSARY terms that contain it (Session progress, Session body weight, Session boundary, Session muscle distribution). Plurals count. Counts may only fall.
-- Knip (`npm run lint:unused`, added 2026-12-22 for #540) finds unused files and dependencies. It uses its own suppressions file, as ESLint does, because `--check-suppressions` already fails on a new finding and on a stale entry. Every finding of the first run was in use in a way Knip cannot see, so the baseline starts empty and `knip.json` covers each one but `@playwright/test`. `scripts/verify/drive.mjs` loads that with `createRequire`, and `test-deploy-preview.mjs` now imports it directly, which Knip sees. The rest:
-  - `public/sw.js` is registered by URL, and `doctor.config.mjs` is read by React Doctor.
+- Knip (`npm run lint:unused`, added 2026-12-22 for #540) finds unused files and dependencies. It uses its own suppressions file, because `--check-suppressions` already fails on a new finding and on a stale entry. Every finding of the first run was in use in a way Knip cannot see, so the baseline starts empty and `knip.json` covers each one but `@playwright/test`. `scripts/verify/drive.mjs` loads that with `createRequire`, and `test-deploy-preview.mjs` now imports it directly, which Knip sees. The rest:
+  - `public/sw.js` is registered by URL, `lint-rules/index.mjs` is loaded by oxlint, and `doctor.config.mjs` is read by React Doctor.
   - `check-frontend-state.mjs` and `check-name-fit.mjs` are started by their tests, and `scripts/verify/` by the `sky-verify` shell script.
   - `scripts/fixtures/` is input for the check tests.
   - `oxlint` and `typescript-7` are found with `require.resolve`, `oxlint-tsgolint` is loaded by oxlint, and `@capacitor/assets` is run by hand (`docs/MOBILE.md`).

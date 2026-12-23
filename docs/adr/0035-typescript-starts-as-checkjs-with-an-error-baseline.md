@@ -30,7 +30,7 @@ Sky is JavaScript: `frontend/` has no `.ts` file and no `tsconfig`. The target i
 The CI fatigue probe logged each set's load as `w` while the app reads `weight`, so it tested zero loads and still passed. Nothing type-checked `scripts/` or tests. `check-tsc-baseline.mjs` now runs three configs side by side into the same `tsc-baseline.json`, and counts each file under one of them:
 
 - `tsconfig.json`: app code, strict, unchanged.
-- `tsconfig.scripts.json`: scripts, Stryker configs, ESLint rules and root config files, strict.
+- `tsconfig.scripts.json`: scripts, Stryker configs, lint rules and root config files, strict.
 - `tsconfig.tests.json`: tests and `src/test/`, with `noImplicitAny` and `strictNullChecks` off. A test runs, so a null fails by itself; a wrong field name may not. This leaves 3028 recorded errors instead of 8908.
 
 Checking alone does not flag a wrong key in an untyped fixture. Give a fixture builder a `@returns` or `@type` from `lib/types.ts`, as the probe's `set` does. `check-ts-comments.mjs` now covers tests and `.mjs` files, so they cannot opt out. `@types/node` becomes a declared dev dependency.
@@ -77,3 +77,7 @@ Look again if a real bug reads a field that the set's mode does not have.
 - **File endings.** A file with JSX becomes `.tsx`, any other file `.ts`.
 
 Tests, `src/test/`, `docs-paths.js`, `exercises-data.js`, `body-paths.js` and `scripts/` stay type-checked JavaScript. Any other JavaScript file under `src/` fails `npm run typecheck` (#653): `check-app-javascript.mjs` reads the three single files from `frontend/app-javascript-allowlist.json`, and fails an entry that no file needs.
+
+## Amendment 2026-12-23: one TypeScript version again
+
+ESLint is gone ([0034](0034-oxlint-and-eslint-with-per-tool-ratchets.md)), and only its parser needed the compiler API of TypeScript 6. The package name `typescript` is TypeScript 7 again and `typescript-7` is gone. This supersedes "Two TypeScript versions" above.

@@ -33,28 +33,20 @@ in review. Each rule is an imperative that names its one legal exception, and a
   `frontend/package.json` to the version oxlint asks for). The `typescript` plugin brings its own
   `correctness` rules; those not named in this document are listed as `off` in
   `.oxlintrc.json` (oxlint's categories are global, so they are switched off one
-  by one), so only the rows below are rules. Its own `react/*` copies of the
-  compiler rules are off too.
+  by one), so only the rows below are rules. The `react/*` compiler rules are off there
+  and on in the third config below.
   A second config, `frontend/.oxlintrc.tests.json`, runs in the same ratchet and lints
   test files with the `jest` plugin: `expect-expect`, `no-conditional-expect`,
   `no-focused-tests`, `no-disabled-tests` and `no-identical-title`, at error with 0
   hits and no baseline entries. It has no type-aware rows.
-- **ESLint 10** runs after the oxlint ratchet in `npm run lint`, and only in CI:
-  `frontend/eslint.config.js`. The pre-commit hook does not call ESLint. It
-  keeps only what oxlint cannot do: the official `eslint-plugin-react-hooks`
-  compiler rules, and `no-restricted-syntax` selectors (oxlint has no AST
-  selectors). Ten compiler rules are on at error (see "Render stays pure" in `docs/STATE_STANDARDS.md`): six
-  with 0 hits (`refs` and `memo-dependencies` included), and `static-components` and
-  `purity` baselined in `frontend/eslint-suppressions.json`.
-  `react-hooks/todo` stays off. The `no-restricted-syntax` selectors run from
-  one table in `frontend/eslint.config.js`, with their hits baselined in the same
-  suppressions file. ESLint's own ratchet counts hits per rule, not per selector,
-  so `frontend/scripts/check-eslint-selectors.mjs` re-lints only the suppressed
-  files with an empty suppressions file and ratchets each `no-restricted-syntax`
-  hit by its selector message in `frontend/eslint-selector-suppressions.json`.
-  Compiler-rule hits stay on ESLint's own per-rule ratchet, since their messages
-  contain source snippets and line numbers. Fixture:
-  `check-eslint-selectors.test.mjs`. A rule runs in one tool, never two.
+  A third config, `frontend/.oxlintrc.patterns.json`, runs in the same ratchet and lints
+  every source file, tests included: ten of oxlint's own React Compiler rules (see "Render
+  stays pure" in `docs/STATE_STANDARDS.md`), and the two rules of the `sky` plugin in
+  `frontend/lint-rules/`. `sky/patterns` bans code by AST selector: `patterns.mjs` holds one
+  table of selectors, each with its message, the files it covers and the files it exempts.
+  `sky/no-comments` bans prose comments. oxlint runs the plugin through its JS plugin
+  support, which is alpha, so its version is pinned and every pattern has a failing case
+  in `frontend/scripts/lint-patterns.test.mjs`.
 
 - **tsc** (`allowJs`, `checkJs`) runs over app code (`frontend/tsconfig.json`, strict),
   scripts (`tsconfig.scripts.json`, strict) and tests (`tsconfig.tests.json`, without
@@ -65,8 +57,7 @@ in review. Each rule is an imperative that names its one legal exception, and a
   `@ts-ignore` and `@ts-nocheck` in every source file, tests included: oxlint's
   `ban-ts-comment` does not flag them in JavaScript or tests. Fixture:
   `check-ts-comments.test.mjs`.
-  `tsc` is TypeScript 7, installed as `typescript-7`. The package name `typescript`
-  is TypeScript 6, for the ESLint parser (ADR 0035).
+  `tsc` is TypeScript 7.
   oxlint's type-aware rows run against the same `tsconfig.json`.
 - **Knip** (`npm run lint:unused`, in `npm run lint` and the pre-commit hook) fails on a
   JavaScript or TypeScript file nothing loads and on a dependency nothing uses. One that
@@ -96,9 +87,7 @@ recorded count above the real count), so a fix has to lower the file too.
 
 | Tool | Ratchet file | Rewritten by |
 |---|---|---|
-| ESLint | `frontend/eslint-suppressions.json` (ESLint's own, count per file per rule) | `eslint --suppress-rule <id>`, `eslint --prune-suppressions` |
-| ESLint selectors | `frontend/eslint-selector-suppressions.json` (count per file, rule and selector message) | `npm run lint:selectors:baseline` (`frontend/scripts/check-eslint-selectors.mjs --write`), which lowers counts and never raises one |
-| oxlint | `frontend/lint-baseline.json` (count per file per rule, rule as oxlint reports it, e.g. `react-hooks/exhaustive-deps`; for `eslint/complexity`, the complexity of each function by name) | `npm run lint:baseline` (`frontend/scripts/check-lint-baseline.mjs --write`), which lowers entries and never raises or adds one |
+| oxlint | `frontend/lint-baseline.json` (count per file per rule, rule as oxlint reports it, e.g. `react-hooks/exhaustive-deps`; for `eslint/complexity`, the complexity of each function by name; for `sky/patterns`, a count per message) | `npm run lint:baseline` (`frontend/scripts/check-lint-baseline.mjs --write`), which lowers entries and never raises or adds one |
 | Custom checks | `*-allowlist.json`, `{ "path": { "count": N, "reason": "..." } }` | by hand, with a reason |
 | JavaScript in the app code | `frontend/app-javascript-allowlist.json`, `{ "path": { "reason": "..." } }` | by hand, with a reason |
 | Test-only `lib/` and `platform/` exports | `frontend/test-only-exports-baseline.json` (exported symbol names per file) | `npm run lint:exports:baseline` (`frontend/scripts/check-test-only-exports.mjs --write`), which lowers entries and never adds one (a baseline with no `unimported` section is seeded once) |
@@ -113,11 +102,9 @@ instead of renaming it.
 
 Every check script has a fixture that must fail, so the check cannot rot into
 always-green. A file that is not in a baseline must be clean. A disable comment
-is illegal, for any rule: ESLint sets `linterOptions.noInlineConfig`, so the
-comment hides nothing and `npm run lint` (`--max-warnings 0`) fails on the
-warning it leaves (fixture: `frontend/scripts/eslint-inline-config.test.mjs`);
-`check-lint-baseline.mjs` fails any `oxlint-disable` or `eslint-disable` comment
-in a file oxlint lints (fixture: `check-lint-baseline.test.mjs`). The decisions are in
+is illegal, for any rule:
+`check-lint-baseline.mjs` fails any `oxlint-disable` or `eslint-disable` comment,
+and any inline `eslint` rule setting, in every source file (fixture: `check-lint-baseline.test.mjs`). The decisions are in
 [ADR 0034](./docs/adr/0034-oxlint-and-eslint-with-per-tool-ratchets.md) and
 [ADR 0035](./docs/adr/0035-typescript-starts-as-checkjs-with-an-error-baseline.md).
 
@@ -137,14 +124,14 @@ A third, `DEV` in `lib/env.ts`, is read outside `validateEnv` so that the build
 can drop the code behind it. `lib/` uses that export
 (`frontend/scripts/invariants-build.test.mjs` checks the drop).
 
-**Runs:** `frontend/src/lib/env.test.js` pins the defaults. ESLint
-`no-restricted-syntax` selectors on
+**Runs:** `frontend/src/lib/env.test.js` pins the defaults. oxlint
+`sky/patterns` selectors on
 `MemberExpression[object.type='MetaProperty'][property.name='env']` and on
 `process.env` fail outside `lib/env.ts`, `vite.config.js`, scripts and tests.
 The two build flags read outside `lib/env.ts` are the allowlist, each with its reason in the
 config: `useStore.ts` may read only `import.meta.env.MODE` and `Modals.tsx` only
 `import.meta.env.DEV`; any other `import.meta.env` read there fails.
-`frontend/scripts/env-lint.test.mjs` pins the allowlist. No ratchet.
+`frontend/scripts/lint-patterns.test.mjs` pins the allowlist. No ratchet.
 
 ## Active-workout effects
 
@@ -608,7 +595,7 @@ Sky uses a touch-first interface. Desktop right-click menus are not used.
 `frontend/src/components/Modals.interaction.test.jsx` (rules 2 and 3: focus trap,
 hidden controls never focused nor counted as the first or last control, Escape
 closes only the top unlocked sheet, focus restoration, drag-to-dismiss) and
-the ESLint `LOCKED_SHEET` selectors (rule 3: no `locked` sheet outside the files
+the `LOCKED_SHEET` patterns (rule 3: no `locked` sheet outside the files
 in `LOCKED_SHEETS`). Rule 1 and the heading-name half of rule 2 are judgement
 calls, no tooth.
 
@@ -633,10 +620,10 @@ Read [`docs/INTERFACE_STANDARDS.md`](./docs/INTERFACE_STANDARDS.md) when a chang
 
 ## Comments
 
-Comments are banned in source. The exemptions are a JSDoc block that holds only type tags (tsc reads them under checkJs) and tool directives such as `eslint-disable` or `@ts-expect-error`. A decision goes into an ADR under `docs/adr/`, and a workaround an excuse covers gets its own issue. A comment names no ticket or issue number. The rule is `sky/no-comments`; [ADR 0056](./docs/adr/0056-comments-are-banned-except-types-and-directives.md) records why.
+Comments are banned in source. The exemptions are a JSDoc block that holds only type tags (tsc reads them under checkJs) and tool directives such as `@vitest-environment` or `@ts-expect-error`. A decision goes into an ADR under `docs/adr/`, and a workaround an excuse covers gets its own issue. A comment names no ticket or issue number. The rule is `sky/no-comments`; [ADR 0056](./docs/adr/0056-comments-are-banned-except-types-and-directives.md) records why.
 
 **Why:** most comments restated the code, excused a workaround, or described code that had since changed. The ones that were true of the design moved into ADRs 0042 to 0055, so the reasons are kept where the next editor looks for them.
-**Runs:** `frontend/eslint-rules/no-comments.mjs`, enabled in `frontend/eslint.config.js` for every source file, with its own test at `frontend/src/eslint-no-comments.test.js`. Its ratchet is `frontend/eslint-suppressions.json`: an entry may only fall. `frontend/src/comments.test.js` still runs the ticket-number guard over non-test source.
+**Runs:** `frontend/lint-rules/no-comments.mjs`, enabled in `frontend/.oxlintrc.patterns.json` for every source file and tested in `frontend/scripts/lint-patterns.test.mjs`. Its ratchet is `frontend/lint-baseline.json`: an entry may only fall. `frontend/src/comments.test.js` still runs the ticket-number guard over non-test source.
 
 ## Testing
 
@@ -647,8 +634,8 @@ our own modules. Exception: a module in `platform/`, which is the boundary. A
 test must be able to fail for a bug a lifter or a caller would see. If you can't
 name the bug, don't write the test (a judgement call, no tooth).
 
-**Runs:** ESLint `no-restricted-syntax` selectors on test files (own-module mocks,
-snapshots, `lib/active-*` imports, class and id queries in UI tests), ratcheted by `check-eslint-selectors.mjs` in
+**Runs:** oxlint `sky/patterns` on test files (own-module mocks,
+snapshots, `lib/active-*` imports, class and id queries in UI tests), ratcheted by `check-lint-baseline.mjs` in
 `npm run lint`. Each selector, its hit count and its failing fixture are kept in one
 place, "Teeth" in [`docs/TESTING_STANDARDS.md`](./docs/TESTING_STANDARDS.md).
 
@@ -684,8 +671,8 @@ names every one:
 
 | Tool | Runs today | To add |
 |---|---|---|
-| Vitest guard tests, in `npm test` | `purity.test.js`, `import-cycles.test.js`, `design-tokens.test.js`, `design-lint.test.js`, `env.test.js`, `eslint-store-selectors.test.mjs`, `eslint-test-rules.test.mjs`, `i18n-lint.test.js`, `sheets/dialog-names.test.jsx`, `components/Modals.interaction.test.jsx` (focus trap, hidden controls, Escape, drag), `docs.test.js`, `platform-no-store.test.js`, `catalogue-reads.test.js` (the Catalogue is read through `useCatalogue()` or `catalogueOfProfile()`, never `catalogueOf` in app code), `catalogue-facets.test.js` (every built-in exercise's muscles are filter options), `platform/storage.test.js` (the 800ms debounce), `comments.test.js`, `effect-types.test.js`, the `warmArt` test (`App.warm-art.test.jsx`), the `flush()` test (`store/useStore.flush.test.jsx`), the save round-trip tests (`sheets/exercise-config.test.jsx`, `views/RoutineEdit.test.jsx`), `lib/profile/profile-keys.test.js` | |
-| ESLint 10, `npm run lint` after the oxlint ratchet (CI only) | `react-hooks/set-state-in-effect`, `react-hooks/no-deriving-state-in-effects`, `react-hooks/set-state-in-render`, `react-hooks/immutability`, `react-hooks/preserve-manual-memoization`, `react-hooks/globals`, all at error, 0 hits. `static-components` (<!-- ratchet: eslint-suppressions.json#react-hooks/static-components -->9 hits in 2 files<!-- /ratchet -->) and `purity` (<!-- ratchet: eslint-suppressions.json#react-hooks/purity -->4 hits in 3 files<!-- /ratchet -->), at error with `frontend/eslint-suppressions.json`. `react-hooks/todo` stays off. `no-restricted-syntax` selectors, one table in `frontend/eslint.config.js`: One-owner (`LB_TO_KG` and the `2.2046` and `0.4535` literals at 0 suppressions, inline `Math.round(x * 10) / 10`, `(getDay() + 6) % 7`, `\|\| 'kg'`), `% 60`, local dates (including hand-padded day keys), store selectors, assignments to `.active` and `.routines` outside `lib/`, `store/` and tests (including computed access), writes to `.workouts` in `lib/` and `store/` outside `LOG_WRITERS`, imports of `src/test/` from app code (`NO_TEST_HELPERS`), `locked` sheets outside `LOCKED_SHEETS`, the `lib/` clock, `import.meta.env` and `process.env`, the CommonJS shim, and `vi.mock`/`vi.doMock` scope, snapshots, and `lib/active-*` internal imports in tests. `noInlineConfig`, with `--max-warnings 0`, so no disable comment hides a hit. Ratchets: `frontend/eslint-suppressions.json` for counts, and `frontend/eslint-selector-suppressions.json` for the selector message of each suppressed `no-restricted-syntax` hit — `check-eslint-selectors.mjs` runs in `npm run lint` with its fixture | nothing |
+| Vitest guard tests, in `npm test` | `purity.test.js`, `import-cycles.test.js`, `design-tokens.test.js`, `design-lint.test.js`, `env.test.js`, `lint-patterns.test.mjs`, `i18n-lint.test.js`, `sheets/dialog-names.test.jsx`, `components/Modals.interaction.test.jsx` (focus trap, hidden controls, Escape, drag), `docs.test.js`, `platform-no-store.test.js`, `catalogue-reads.test.js` (the Catalogue is read through `useCatalogue()` or `catalogueOfProfile()`, never `catalogueOf` in app code), `catalogue-facets.test.js` (every built-in exercise's muscles are filter options), `platform/storage.test.js` (the 800ms debounce), `comments.test.js`, `effect-types.test.js`, the `warmArt` test (`App.warm-art.test.jsx`), the `flush()` test (`store/useStore.flush.test.jsx`), the save round-trip tests (`sheets/exercise-config.test.jsx`, `views/RoutineEdit.test.jsx`), `lib/profile/profile-keys.test.js` | |
+| oxlint patterns config (`frontend/.oxlintrc.patterns.json`), in the same ratchet, hook and CI | `react/set-state-in-effect`, `react/no-deriving-state-in-effects`, `react/set-state-in-render`, `react/immutability`, `react/preserve-manual-memoization`, `react/globals`, all at error, 0 hits. `static-components` (<!-- ratchet: lint-baseline.json#react/static-components -->9 hits in 2 files<!-- /ratchet -->) and `purity` (<!-- ratchet: lint-baseline.json#react/purity -->4 hits in 3 files<!-- /ratchet -->), at error with `frontend/lint-baseline.json`. `react/todo` stays off. `sky/no-comments`. `sky/patterns`, one table in `frontend/lint-rules/patterns.mjs`: One-owner (`LB_TO_KG` and the `2.2046` and `0.4535` literals at 0 hits, inline `Math.round(x * 10) / 10`, `(getDay() + 6) % 7`, `\|\| 'kg'`), `% 60`, local dates (including hand-padded day keys), store selectors, assignments to `.active` and `.routines` outside `lib/`, `store/` and tests (including computed access), writes to `.workouts` in `lib/` and `store/` outside `LOG_WRITERS`, imports of `src/test/` from app code (`NO_TEST_HELPERS`), `locked` sheets outside `LOCKED_SHEETS`, the `lib/` clock, `import.meta.env` and `process.env`, the CommonJS shim, and `vi.mock`/`vi.doMock` scope, snapshots, and `lib/active-*` internal imports in tests. Ratchet: `frontend/lint-baseline.json`, per message for `sky/patterns`. Every rule and message has a failing case in `scripts/lint-patterns.test.mjs` | nothing |
 | oxlint, ratchet in the pre-commit hook and in `npm run lint` (CI) | `correctness` category (with the `no-unused-vars` carve-out: ESLint's old options, 0 hits, no baseline entry), `react/rules-of-hooks`, `react/exhaustive-deps`, `complexity`, restricted globals and properties (including `Date.now` in `lib/`), `unicorn/no-array-sort`, `unicorn/no-array-reverse`, `react/no-array-index-key`, `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role`, `jsx-a11y/no-autofocus`, all at error. `frontend/.oxlintrc.tests.json` adds the `jest` rules `expect-expect`, `no-conditional-expect`, `no-focused-tests`, `no-disabled-tests` and `no-identical-title` on test files, 0 hits. Ratchet: `frontend/lint-baseline.json`, checked by `scripts/check-lint-baseline.mjs` with its failing fixture in `npm test` | nothing |
 | tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in every source file. `tsconfig.scripts.json` (strict) and `tsconfig.tests.json` (shapes only) feed the same ratchet | `noImplicitAny` and `strictNullChecks` in tests (last) |
 | oxlint type-aware (`oxlint-tsgolint`, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->8 hits in 6 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->10 hits in 9 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits; `no-unsafe-type-assertion` on `lib/`, `platform/`, `store/`, `components/`, `sheets/`, `views/`, `App.tsx` and `main.tsx` (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->46 hits in 21 files<!-- /ratchet -->) and the five other `no-unsafe-*` rules (`argument`, `assignment`, `call`, `member-access`, `return`) on `lib/`, `platform/`, `store/`, `components/`, `sheets/`, `views/`, `App.tsx` and `main.tsx` without tests, with their recorded hits. Failing fixtures: `check-lint-baseline.test.mjs` with a floating promise, `typescript-files.test.mjs` with a cast and a new `any` | `no-unsafe-*` in tests and `scripts/`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
@@ -703,18 +690,17 @@ says it is too slow for the unit suite.
 
 **Build order**, cheapest and highest value first:
 
-1. The six zero-hit `react-hooks` compiler rules are on at error, and
+1. The six zero-hit `react` compiler rules are on at error, and
    `static-components` and `purity` are on at
-   error with `frontend/eslint-suppressions.json`. Fix the small real hits
+   error with `frontend/lint-baseline.json`. Fix the small real hits
    first: 4 bare store reads, 1 selector `[]`, 1 UTC day key, the `LB_TO_KG` copies.
-2. The ESLint `no-restricted-syntax` selector table with its allowlists runs.
+2. The `sky/patterns` selector table with its allowlists runs.
 3. oxlint, `frontend/lint-baseline.json` and its failing fixture already run
    `complexity`, restricted globals and properties, `exhaustive-deps`,
    `unicorn/no-array-sort`, `unicorn/no-array-reverse`, `react/no-array-index-key`
    and the `jsx-a11y` rules named under "Lists keep stable keys". What this step
-   adds, the `Date.now` override for `lib/`, is on too. ESLint has left the
-   pre-commit hook: the hook runs the oxlint ratchet, and ESLint (about 19 s
-   with the compiler rules) runs in CI. The `use-state` cap stays in its own row.
+   adds, the `Date.now` override for `lib/`, is on too. The whole
+   lint, the compiler rules included, runs in the hook and in CI. The `use-state` cap stays in its own row.
 4. `tsconfig.json`, `npm run typecheck` and `frontend/tsc-baseline.json` run in
    the hook and CI; the JSDoc `@typedef`s are in and oxlint's type-aware rows are on.
 5. The guard tests still to add.
