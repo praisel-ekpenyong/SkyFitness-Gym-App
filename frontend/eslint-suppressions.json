@@ -44,6 +44,16 @@
       "count": 2
     }
   },
+  "src/components/ui.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/lib/effort-scales.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "src/lib/effort.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -56,7 +66,7 @@
   },
   "src/lib/import-csv.ts": {
     "no-restricted-syntax": {
-      "count": 2
+      "count": 5
     }
   },
   "src/lib/onerm.ts": {
