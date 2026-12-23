@@ -269,11 +269,6 @@
     "jsx-a11y/prefer-tag-over-role": 1,
     "react/no-array-index-key": 2
   },
-  "src/sheets/import.tsx": {
-    "eslint/complexity": {
-      "ImportSummary": 17
-    }
-  },
   "src/sheets/profile.tsx": {
     "jsx-a11y/no-autofocus": 2
   },

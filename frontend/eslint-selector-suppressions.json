@@ -65,8 +65,7 @@
   },
   "src/lib/import-csv.ts": {
     "no-restricted-syntax": {
-      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 2,
-      "parseFloat and parseInt take whatever a value starts with (\"8-10\" is 8). Read typed or stored text with readDecimal or readAmount from lib/read-number.ts, and a rating with readEffort.": 3
+      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 2
     }
   },
   "src/lib/onerm.ts": {
