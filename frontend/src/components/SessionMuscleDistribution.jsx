@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sessionMuscleDistribution } from '../lib/muscle-load.ts'
 import { useCatalogue } from '../store/useCatalogue.js'
-import { fmtNum } from '../lib/format.ts'
+import { fmtNum, setCount } from '../lib/format.ts'
 import { muscleName } from '../lib/muscles.ts'
 import { effectiveSetsText } from '../lib/stats.ts'
 import { t } from '../lib/i18n.ts'
@@ -85,7 +85,7 @@ export default function SessionMuscleDistribution({ workout, body, compact = fal
                 <span className="bar">
                   <i style={{ width }} />
                 </span>
-                <span className="v">{t('{0} sets', fmtNum(m.effectiveSets))}</span>
+                <span className="v">{setCount(m.effectiveSets)}</span>
               </button>
             )
           })}

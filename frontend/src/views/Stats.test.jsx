@@ -206,6 +206,14 @@ describe('Stats muscle balance lists', () => {
     expect(muscleCard().getAllByText(/^[\d.]+ sets$/).length).toBe(1)
   })
 
+  it('words one set of a muscle in the singular, in the list and the inspector', async () => {
+    await mount({ workouts: [workout('w', 1, [entry(BENCH, [set()])])] })
+
+    expect(muscleCard().getAllByText('1 set').length).toBe(1)
+    await click(muscle('Chest'))
+    expect(within(screen.getByRole('status')).getByText('1 set')).toBeTruthy()
+  })
+
   it('says every muscle got work once none were missed', async () => {
     await mount({ workouts: allMuscles() })
 
@@ -335,6 +343,12 @@ describe('Stats Volume view', () => {
 
     expect(muscleCard().getByText('3 done, 10 to 20')).toBeTruthy()
     expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, 3 sets, Room for more')
+  })
+
+  it('names a muscle with one set in the singular', async () => {
+    await openVolume({ workouts: [workout('w', 0, [entry(BENCH, [set()])])] })
+
+    expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, 1 set, Room for more')
   })
 
   it('lists muscles without a range under their own heading, with only a count', async () => {

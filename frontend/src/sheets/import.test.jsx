@@ -146,7 +146,7 @@ describe('import file preview flow', () => {
     expect(useStore.getState().S.workouts).toHaveLength(1)
     expect(useStore.getState().S.workouts[0].entries[0].sets[0]).toMatchObject({ weight: 80, r: 5 })
     expect(useUI.getState().sheets).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('1 workouts imported')
+    expect(useUI.getState().toastMsg).toBe('1 workout imported')
   })
 
   it('shows one date and says the unit is unknown for a unitless workout file', async () => {
@@ -224,6 +224,22 @@ describe('import file preview flow', () => {
     await preview(text)
     expect(within(container).getByRole('status').textContent).toBe('2 existing weigh-ins will be left unchanged.')
     expect(within(container).getByRole('button', { name: 'Nothing new to import' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('previews a single existing weigh-in in the singular', async () => {
+    const text = 'Date,Weight\n2026-01-05,80'
+    alreadyImported(text)
+    await preview(text)
+    expect(within(container).getByRole('status').textContent).toBe('1 existing weigh-in will be left unchanged.')
+  })
+
+  it.each(/** @type {const} */ ([
+    ['none', '1 set brings an RIR with it — switch on Effort per set in Settings to see it.'],
+    ['rir', '1 set brings an RIR with it.']
+  ]))('words one imported effort rating in the singular with Effort %s', async (effort, note) => {
+    seedProfile(s => { s.effort = effort })
+    await preview('Date,Exercise,Weight,Reps,RIR\n2026-01-05,Bench Press,80,5,2')
+    expect(within(container).getByText(note)).toBeTruthy()
   })
 
   it('tells a lifter with Effort off that imported sets bring RIR they will not see', async () => {
@@ -374,7 +390,7 @@ describe('a history file holding one bad row', () => {
 
     await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })
 
-    expect(useUI.getState().toastMsg).toBe('1 workouts imported')
+    expect(useUI.getState().toastMsg).toBe('1 workout imported')
     expect(useStore.getState().S.workouts.map(w => [w.date, w.entries.map(e => e.sets.length)])).toEqual([['2026-02-01', [1]]])
   })
 
@@ -384,7 +400,7 @@ describe('a history file holding one bad row', () => {
     expect(within(container).getByText('1 row will be left out — no date or no usable weight.')).toBeTruthy()
     await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })
 
-    expect(useUI.getState().toastMsg).toBe('1 weigh-ins imported')
+    expect(useUI.getState().toastMsg).toBe('1 weigh-in imported')
     expect(useStore.getState().S.bodyweight.map(b => b.date)).toEqual(['2026-02-01'])
   })
 })
