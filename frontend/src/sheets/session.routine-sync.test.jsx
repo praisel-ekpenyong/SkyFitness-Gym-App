@@ -171,7 +171,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
     expect(navTarget).toBe('/home')
   })
 
-  it('reports nothing when the routine update is refused on dismiss, and leaves the routine untouched', async () => {
+  it('says the routine was not updated when the routine update is refused on dismiss, and leaves the routine untouched', async () => {
     const close = vi.fn()
     await act(async () => {
       root.render(<FinishSummary w={dummyWorkout} prs={[]} routineSync={routineSyncWithDiff} close={close} />)
@@ -184,7 +184,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
 
     const routine = useStore.getState().S.routines.find(r => r.id === 'routine-push')
     expect(routine.ex).toEqual([{ id: '0025', sets: 3 }])
-    expect(useUI.getState().toastMsg).toBe('')
+    expect(useUI.getState().toastMsg).toBe('Routine “Push Day” was not updated')
     expect(close).toHaveBeenCalledTimes(1)
     expect(navTarget).toBe('/home')
   })
