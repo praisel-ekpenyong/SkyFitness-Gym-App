@@ -45,6 +45,7 @@ export function ImportSummary({ parsed, close }) {
   const doImport = () => {
     const res = useStore.getState().actProfile({ type: 'importHistory', parsed })
     close()
+    if (!res.ok) return
     useUI.getState().toast(isWeighIns
       ? t('{0} weigh-ins imported', fmtNum(res.added ?? 0))
       : t('{0} workouts imported', fmtNum(res.added ?? 0)))

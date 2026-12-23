@@ -1,6 +1,6 @@
 import { PROFILE_CLEAN, isReminderPatch } from './profile/fields.ts'
 import { assertProfileInvariants } from './profile/invariants.ts'
-import { isCleanCustomExercise, isCleanRoutine, isGoodWeighIn } from './profile/normalize.ts'
+import { isCleanCustomExercise, isCleanRoutine, isGoodWeighIn, isWeekEntry } from './profile/normalize.ts'
 import { deleteWorkout } from './profile/workouts.ts'
 import { setReminder } from './reminder-days.ts'
 import { round1, switchUnit } from './units.ts'
@@ -8,12 +8,11 @@ import { deleteWeighIn, recordWeighIn } from './bodyweight.ts'
 import { hasOnlyGoodRows, mergeImport } from './import-csv.ts'
 import { deleteCustomEx, toggleFavorite, upsertCustomEx } from './catalogue-writes.ts'
 import { catalogueOfProfile } from './catalogue.ts'
-import { bodypartForMuscle } from './muscles.ts'
 import { assignWeekday, isDayKey, isSchedulable, isWeekday, REST, setDayOverride } from './schedule.ts'
 import { applyStarterPlan } from './starter.ts'
 import { applyHypertrophyPlan } from './plans/hypertrophy-5day.ts'
 import { mergePlan } from './plan-share.ts'
-import { clearVolumeRanges, setVolumeRange, switchTrainingStyle, TRAINING_STYLES, validRangeEdit } from './volume-ranges.ts'
+import { clearVolumeRanges, setVolumeRange, switchTrainingStyle, TRAINING_STYLES, isExactRangeEdit } from './volume-ranges.ts'
 import { DEV } from './env.ts'
 import type { Profile, Reminder, TrainingStyle, Unit } from './types.ts'
 
@@ -83,9 +82,8 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
   },
   saveCustomExercise(S, { id, name, tg, sm, desc }) {
     if (id && !S.customEx?.some(x => x.id === id)) return false
-    const draft = { id: id ?? undefined, name, tg, sm, desc }
-    if (!isCleanCustomExercise({ ...draft, id: id || 'new', bodyPart: bodypartForMuscle(tg) })) return false
-    return { ok: true, id: upsertCustomEx(S, draft) }
+    const saved = upsertCustomEx(S, { id: id ?? undefined, name, tg, sm, desc }, isCleanCustomExercise)
+    return saved !== null && { ok: true, id: saved }
   },
   deleteCustomExercise(S, { id }) {
     const ex = S.customEx?.find(x => x.id === id)
@@ -109,13 +107,14 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
   },
   importPlan(S, { bundle, schedule }) {
     if (!bundle.routines.every(isCleanRoutine) || !bundle.customEx.every(isCleanCustomExercise)) return false
+    const routineIds = new Set(bundle.routines.map(r => r.id))
+    if (!Object.entries(bundle.week).every(([day, id]) => isWeekEntry(day, id, routineIds))) return false
     mergePlan(S, bundle, { schedule })
     return true
   },
   setVolumeRange(S, { slug, range }) {
-    const edit = validRangeEdit(slug, range)
-    if (!edit || edit[0] !== range[0]) return false
-    setVolumeRange(S, slug, edit)
+    if (!isExactRangeEdit(slug, range)) return false
+    setVolumeRange(S, slug, range)
     return true
   },
   clearVolumeRanges(S) {

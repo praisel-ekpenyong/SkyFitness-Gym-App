@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const { useStore, appStorage, hasData } = await import('./useStore.js')
 const { DEF } = await import('../lib/profile/index.ts')
@@ -23,13 +23,18 @@ describe('a command copies only what changed', () => {
     expect(after.workouts).toBe(before.workouts)
   })
 
-  it('stamps _ts on the new Profile and leaves the old one alone', () => {
+  it('an accepted command saves once, stamps _ts on the new Profile and leaves the old one alone', () => {
     useStore.setState({ S: { ...DEF, _ts: 1 } })
     const before = useStore.getState().S
-    useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 120 })
+    const save = vi.spyOn(appStorage, 'save')
+    expect(useStore.getState().actProfile({ type: 'setField', field: 'restSec', value: 120 })).toEqual({ ok: true })
     expect(before._ts).toBe(1)
     expect(before.restSec).toBe(90)
+    expect(useStore.getState().S.restSec).toBe(120)
     expect(useStore.getState().S._ts).toBeGreaterThan(1)
+    expect(useStore.getState().S.workouts).toBe(before.workouts)
+    expect(save).toHaveBeenCalledOnce()
+    save.mockRestore()
   })
 
   it('the state it commits is frozen in tests', () => {

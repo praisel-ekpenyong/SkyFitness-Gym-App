@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals from '../components/Modals.jsx'
 import { useStore } from '../store/useStore.js'
 import { seedProfile } from '../test/seed-profile.js'
+import { refuseProfileCommands } from '../test/refuse-commands.js'
 import { useUI } from '../store/useUI.js'
 import { DEF } from '../lib/profile/index.ts'
 import { setNav } from '../platform/nav.ts'
@@ -145,6 +146,30 @@ describe('weigh-in sheet', () => {
     expect(text.indexOf('94')).toBeLessThan(text.indexOf('93'))
     expect(text.indexOf('93')).toBeLessThan(text.indexOf('92'))
     expect(text).not.toContain('91')
+  })
+})
+
+describe('a refused command from the weight sheets', () => {
+  it.each([
+    ['a Weigh-in', () => weighInSheet(), 'Save'],
+    ['a goal', () => goalSheet(), 'Save goal'],
+  ])('reports no success for %s', async (_, opener, button) => {
+    seed([{ date: '2026-01-01', weight: 82.8, t: 1 }])
+    await open(opener)
+    refuseProfileCommands()
+    fireEvent.click(screen().getByRole('button', { name: button }))
+
+    expect(useUI.getState().toastMsg).toBe('')
+  })
+
+  it('reports no success for a deleted goal', async () => {
+    seedProfile(s => { s.targetW = 75 })
+    await open(goalSheet)
+    fireEvent.click(screen().getByRole('button', { name: 'Delete goal' }))
+    refuseProfileCommands()
+    await act(async () => { fireEvent.click(screen().getByRole('button', { name: 'Delete' })) })
+
+    expect(useUI.getState().toastMsg).toBe('')
   })
 })
 

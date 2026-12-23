@@ -73,7 +73,8 @@ describe('volume settings travel with the Profile', () => {
     expect(JSON.stringify(bundle)).not.toMatch(/trainingStyle|volumeRanges/)
 
     const foreign = { ...bundle, trainingStyle: 'low', volumeRanges: { chest: [1, 2] } }
-    useStore.getState().actProfile({ type: 'importPlan', bundle: parsePlan(JSON.stringify(foreign), builtIns), schedule: false })
+    const res = useStore.getState().actProfile({ type: 'importPlan', bundle: parsePlan(JSON.stringify(foreign), builtIns), schedule: false })
+    expect(res.ok).toBe(true)
     expect(useStore.getState().S.trainingStyle).toBe('high')
     expect(ranges().chest).toEqual({ range: [6, 12], edited: true })
   })
