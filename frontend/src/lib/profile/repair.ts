@@ -26,13 +26,19 @@ function numberIn(value: unknown): number | null {
   return text && Number.isFinite(n) ? n : null
 }
 
-const notNegative = (n: number): number | null => (n < 0 ? null : n)
+const THOUSANDS = /^\+?\d*[1-9]\d*(,\d{3})+(\.\d+)?$/
 
-const SET_VALUES: Array<[key: 'weight' | 'r' | 'rir' | 'rpe', read: (n: number) => number | null]> = [
-  ['weight', notNegative],
-  ['r', notNegative],
-  ['rir', n => readEffort(n, 'rir')],
-  ['rpe', n => readEffort(n, 'rpe')],
+function amountIn(value: unknown): number | null {
+  const text = typeof value === 'string' ? value.trim() : value
+  const n = numberIn(typeof text === 'string' && THOUSANDS.test(text) ? text.replaceAll(',', '') : text)
+  return n === null || n < 0 ? null : n
+}
+
+const SET_VALUES: Array<[key: 'weight' | 'r' | 'rir' | 'rpe', read: (stored: unknown) => number | null]> = [
+  ['weight', amountIn],
+  ['r', amountIn],
+  ['rir', stored => readEffort(stored, 'rir')],
+  ['rpe', stored => readEffort(stored, 'rpe')],
 ]
 
 function repairSet(set: SetRow): SetRow {
@@ -40,8 +46,7 @@ function repairSet(set: SetRow): SetRow {
   for (const [key, read] of SET_VALUES) {
     const stored = set[key]
     if (stored == null) continue
-    const n = numberIn(stored)
-    const value = n === null ? null : read(n)
+    const value = read(stored)
     if (value === stored) continue
     if (out === set) out = { ...set }
     if (value === null) delete out[key]
