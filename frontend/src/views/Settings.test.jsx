@@ -3,10 +3,10 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../platform/wakelock.ts', () => ({ wakeLockSupported: () => true }))

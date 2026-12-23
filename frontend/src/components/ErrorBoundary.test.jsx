@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import ErrorBoundary from './ErrorBoundary.jsx'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 function Bomb() { throw new Error('draw failed') }
 

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, appStorage } from './useStore.js'
+import { useStore, appStorage } from './useStore.ts'
 import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF } from '../lib/profile/index.ts'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { selectExerciseStats } from '../lib/stats-selectors.ts'
@@ -39,7 +39,7 @@ describe('custom exercises after the Profile is replaced', () => {
   })
 
   it('a Restore shows the backup’s custom exercises and drops the old ones', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     restoreFromBackup({ ...cloneDef(), customEx: [custom('c-backup', 'Backup Row')] })
 
     expect(shownCatalogue().name('c-backup')).toBe('Backup Row')

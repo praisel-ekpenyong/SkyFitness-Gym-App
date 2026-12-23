@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { EXDB } from '../lib/exercises.ts'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
 import { queryCatalogue } from '../lib/catalogue-query.ts'

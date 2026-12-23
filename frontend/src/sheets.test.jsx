@@ -6,10 +6,10 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import { RecapSheet, workoutDetailSheet, WorkoutRow, workoutRowData } from './sheets/history.jsx'
 import { finishWorkout } from './sheets/session.jsx'
 import { weighInSheet, goalSheet } from './sheets/bodyweight.jsx'
-import { useStore } from './store/useStore.js'
+import { useStore } from './store/useStore.ts'
 import { seedProfile } from './test/seed-profile.js'
 import { DEF } from './lib/profile/index.ts'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 
 let container
 let root

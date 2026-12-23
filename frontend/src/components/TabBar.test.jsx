@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TabBar from './TabBar.jsx'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 

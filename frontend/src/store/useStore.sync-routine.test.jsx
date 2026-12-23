@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 import { DEF } from '../lib/profile/index.ts'
 
 const doneSets = n => Array.from({ length: n }, () => ({ weight: 50, r: 8, done: true, phase: 'work' }))

@@ -2,8 +2,8 @@
 import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

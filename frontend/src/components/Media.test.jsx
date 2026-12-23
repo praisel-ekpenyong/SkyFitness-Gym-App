@@ -5,7 +5,7 @@ import { within } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import Media, { Thumb } from './Media.jsx'
 import { CDN_IMG_BASE, CDN_GIF_BASE } from '../lib/media-cdn.ts'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 
 const cdnImgSrc = ex => CDN_IMG_BASE + ex.img

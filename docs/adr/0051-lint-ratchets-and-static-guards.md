@@ -16,7 +16,7 @@ The repository enforces several rules with lint configuration and with small scr
 - `media-warm.ts` owns `fetch`, and it already reads `navigator.serviceWorker`.
 - `lib/format.ts` `uid()` is the only `Math.random` call site.
 - `ErrorBoundary.jsx` and `Modals.jsx` own `console`.
-- `useUI.js` calls `Notification` and `navigator.serviceWorker`, and `main.jsx` registers the worker. This is allowlisted until that code moves into `platform/`.
+- `useUI.ts` calls `Notification` and `navigator.serviceWorker`, and `main.jsx` registers the worker. This is allowlisted until that code moves into `platform/`.
 - The rest of `platform/` owns `Notification` and `navigator.serviceWorker`. The four files above are excluded because their overrides also drop the API that file owns.
 - `lib/` takes the clock as an argument. `uid()` and `todayISO()` own the reads.
 - Tests clear `localStorage` in setup. Tests are skipped by `ignorePatterns`, and the test override stays so a linted test may still clear storage and still bans every other global.

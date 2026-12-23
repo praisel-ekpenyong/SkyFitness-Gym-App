@@ -1,5 +1,5 @@
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { routineReading } from '../lib/schedule.ts'
 import { exCount } from '../lib/format.ts'
 import { fmtDate, DAYN } from '../lib/dates.ts'

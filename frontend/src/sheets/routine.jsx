@@ -1,5 +1,5 @@
 import { glyphOf, GLYPH_GROUPS, GLYPH_LABELS } from '../lib/glyphs.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.jsx'
 import { t } from '../lib/i18n.ts'
 

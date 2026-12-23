@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { sanitizeDisplayName } from '../lib/profile/display-name.ts'
 import { cleanBirthYear } from '../lib/birth-year.ts'
 import { Button } from '../components/ui.jsx'

@@ -10,7 +10,7 @@ Every stored or restored payload becomes a Profile through `admit`. The row rule
 
 - `lib/profile/normalize.ts` runs `admit` first, then one row predicate per collection. A malformed row is dropped silently. A Week schedule or Day override value survives only when it names a Routine that survived the same pass, so no reader has to know what a dropped row looked like. Rows are copied, never mutated.
 - `lib/profile/backup.ts` projects the top-level keys a Restore copies. `active` is deliberately absent, so a Restore never installs an in-flight workout.
-- `store/restore.js` is the commit half of the Profile-in seam. It lives at the store edge because `lib/` may not import the store. It returns how many rows the backup lost to the row predicates.
+- `store/restore.ts` is the commit half of the Profile-in seam. It lives at the store edge because `lib/` may not import the store. It returns how many rows the backup lost to the row predicates.
 - `lib/profile/upgrades.ts`: old set rows carried `reps` and `seconds`, and the Profile now stores `r` and `sec`. A current key that holds a value wins over its old one. A null or missing current key takes the old value, as the old `??` read did.
 - Renaming a body part or a muscle slug needs an alias and a Profile upgrade step, never a bare rename (`lib/body-parts.ts`).
 - Custom exercise records are built in one place, `lib/custom-ex-record.ts`. Create, Plan export, Plan import and CSV import all go through it. Empty optional text is kept, except where a Plan file asks for `dropEmpty`.

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import RestTimer from './RestTimer.jsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 let container
 let root

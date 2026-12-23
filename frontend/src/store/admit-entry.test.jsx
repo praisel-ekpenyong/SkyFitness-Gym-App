@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, appStorage } from './useStore.js'
+import { useStore, appStorage } from './useStore.ts'
 import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF } from '../lib/profile/index.ts'
 

@@ -9,7 +9,7 @@ picked `admit` as the base.
 ## Context
 
 A Profile enters Sky four ways: boot, another tab's write, backup restore and CSV import. The rules for what a valid
-Profile is are spread out. `DEF` and `normalizeState` live in `store/useStore.js`, so using them starts the store and
+Profile is are spread out. `DEF` and `normalizeState` live in `store/useStore.ts`, so using them starts the store and
 touches `document`. `RESTORE_TOP_KEYS` in `lib/storage.js` is a hand copy of `DEF`'s keys. Workouts are sorted by two
 different rules (finish and CSV import) and not at all on restore, while progression reads them in array order.
 Old data shapes (a `warmup: true` flag, a missing `phase`) are handled by readers across many files.
@@ -174,7 +174,7 @@ it again: two passes over the same payload, and a second list of collection shap
    names a survived Routine; and a Workout, Entry, Routine or Routine exercise under the predicates the deleted Restore
    sanitiser used, which now live in `normalizeState` only. A malformed row is dropped silently. Boot and another
    tab's write apply the same predicates, because both already enter through `normalizeState`.
-3. **`commitBackup(prepared)` is the replace half.** `store/restore.js` hands `prepared.profile` to `replaceState` and
+3. **`commitBackup(prepared)` is the replace half.** `store/restore.ts` hands `prepared.profile` to `replaceState` and
    toasts "Backup imported" or "Backup imported ({0} skipped)". It stays at the store edge: `lib/` may not import the
    store (`purity.test.js`). `restoreFromBackup(raw)` is `commitBackup(prepareBackup(raw, Date.now()))` and remains the
    one-shot action.

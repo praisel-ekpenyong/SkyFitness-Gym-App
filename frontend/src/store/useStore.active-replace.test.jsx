@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 import { DEF } from '../lib/profile/index.ts'
 
 describe('useStore.act replaceExercise', () => {

@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { routineReading } from '../lib/schedule.ts'
 import { todayISO } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'

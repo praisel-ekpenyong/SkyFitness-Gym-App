@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore, appStorage } from './useStore.js'
+import { useStore, appStorage } from './useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { LOCAL_KEY } from '../test/fake-storage.js'
 import { DEF, normalizeState } from '../lib/profile/index.ts'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 import { selectStatsOverview } from '../lib/stats-selectors.ts'
 import { buildPlanBundle, parsePlan } from '../lib/plan-share.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
@@ -35,7 +35,7 @@ afterEach(() => {
 
 describe('volume settings travel with the Profile', () => {
   it('a backup carries the training style and range edits through Restore', async () => {
-    const { restoreFromBackup, resetProfile } = await import('./restore.js')
+    const { restoreFromBackup, resetProfile } = await import('./restore.ts')
     seedProfile(s => { s.routines = [{ id: 'r1', name: 'Push', ex: [{ id: '0025' }] }] })
     useStore.getState().actProfile({ type: 'switchTrainingStyle', style: 'high' })
     useStore.getState().actProfile({ type: 'setVolumeRange', slug: 'chest', range: [6, 12] })
@@ -55,7 +55,7 @@ describe('volume settings travel with the Profile', () => {
   })
 
   it('Reset returns Standard with no edits', async () => {
-    const { resetProfile } = await import('./restore.js')
+    const { resetProfile } = await import('./restore.ts')
     useStore.getState().actProfile({ type: 'switchTrainingStyle', style: 'low' })
     useStore.getState().actProfile({ type: 'setVolumeRange', slug: 'biceps', range: [1, 5] })
     resetProfile()
@@ -80,7 +80,7 @@ describe('volume settings travel with the Profile', () => {
   })
 
   it('invalid stored ranges and styles are ignored on Restore and on load', async () => {
-    const { restoreFromBackup } = await import('./restore.js')
+    const { restoreFromBackup } = await import('./restore.ts')
     const junk = { trainingStyle: 'extreme', volumeRanges: { chest: [12, 8], lats: [3, 99], biceps: [2.5, 9], trapezius: [1, 4], calves: [5, 9] } }
     restoreFromBackup({ ...cloneDef(), ...junk })
     const r = ranges()

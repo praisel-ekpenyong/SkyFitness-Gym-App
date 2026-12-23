@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { exLine } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'

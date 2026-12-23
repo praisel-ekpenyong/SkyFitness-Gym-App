@@ -6,9 +6,9 @@ import { fireEvent, within } from '@testing-library/dom'
 import { DEF } from '../lib/profile/index.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { mergeImport, parseImport } from '../lib/import-csv.ts'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { importFromApp } from './import.jsx'
 
 let container

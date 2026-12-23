@@ -89,7 +89,7 @@ function commandProblems(commands, closed) {
 
 const current = () => ({
   producer: producedTypes(read(ACT), ACT),
-  runner: branchTypes(read('store/effects.js'), 'runEffects', 'store/effects.js'),
+  runner: branchTypes(read('store/effects.ts'), 'runEffects', 'store/effects.ts'),
   view: branchTypes(read('views/Workout.jsx'), 'send', 'views/Workout.jsx'),
 })
 
@@ -149,8 +149,8 @@ describe('command types', () => {
 
 const TIMER_CONTROLS = new Set(['startRest', 'stopRest', 'startWork', 'stopWork', 'finishWorkEarly', 'addRest'])
 const TIMER_ALLOW = {
-  'store/useUI.js': TIMER_CONTROLS,
-  'store/effects.js': TIMER_CONTROLS,
+  'store/useUI.ts': TIMER_CONTROLS,
+  'store/effects.ts': TIMER_CONTROLS,
   'components/RestTimer.jsx': new Set(['stopRest', 'stopWork', 'finishWorkEarly', 'addRest']),
   'views/Workout.jsx': new Set(['startRest']),
 }

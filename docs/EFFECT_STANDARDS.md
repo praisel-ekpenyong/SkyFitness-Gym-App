@@ -10,7 +10,7 @@ performs it. The three rules are the same idea: run it, handle failure in the
 result, keep it inside the boundary.
 
 The producer is `act` in `frontend/src/lib/active-act.ts`. The runner is
-`runEffects` in `frontend/src/store/effects.js`, called from the store's
+`runEffects` in `frontend/src/store/effects.ts`, called from the store's
 `act` before that function returns. One effect, `open-finish`, is performed
 by the view (`frontend/src/views/Workout.jsx`), because the store cannot
 import a sheet without a cycle.
