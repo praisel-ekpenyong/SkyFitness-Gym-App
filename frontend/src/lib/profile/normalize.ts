@@ -2,6 +2,7 @@ import { assertClock } from '../dates.ts'
 import { cleanProfileFields, cleanReminder } from './fields.ts'
 import { DEF } from './def.ts'
 import { isDayOverride, isWeekEntry } from '../schedule.ts'
+import { uid } from '../format.ts'
 import { admit } from './admit.ts'
 import { isRecord, isFlag, cloneProfile } from './plain.ts'
 import { mapChanged, repairWorkouts, withUniqueIds } from './repair.ts'
@@ -13,20 +14,17 @@ export function freshProfile(): Profile {
 
 const nonEmptyString = (value: unknown): boolean => typeof value === 'string' && value.length > 0
 
-const hasId = (value: unknown): boolean => nonEmptyString(value) || (typeof value === 'number' && Number.isFinite(value))
-
 export const isGoodWeighIn = (row: unknown): row is WeighIn =>
   isRecord(row) && typeof row.date === 'string' && typeof row.weight === 'number' &&
   Number.isFinite(row.weight) && row.weight > 0
 
-const isGoodCustomExercise = (row: unknown): row is CustomExercise => isRecord(row) && hasId(row.id) && nonEmptyString(row.name)
+const isGoodCustomExercise = (row: unknown): row is CustomExercise => isRecord(row) && nonEmptyString(row.id) && nonEmptyString(row.name)
 
 const isGoodFavorite = (id: unknown): id is string => typeof id === 'string'
 
 const isActiveWorkout = (a: unknown): a is ActiveWorkout => isRecord(a) && Array.isArray(a.entries)
 export const isExerciseId = (id: unknown): id is string => nonEmptyString(id)
 export const isGoodWorkoutEntry = (e: unknown): e is Entry => isRecord(e) && isExerciseId(e.id) && Array.isArray(e.sets)
-const isGoodActiveEntry = (e: unknown): e is Entry => isRecord(e) && hasId(e.id) && Array.isArray(e.sets)
 export const isGoodWorkout = (w: unknown): w is Workout => isRecord(w) && Array.isArray(w.entries)
 const isGoodRoutineEx = (e: unknown): e is Target => isRecord(e) && nonEmptyString(e.id)
 const isGoodRoutine = (r: unknown): r is Routine => isRecord(r) && nonEmptyString(r.id) && Array.isArray(r.ex)
@@ -77,15 +75,18 @@ function keepGoodEntries(workout: Workout): Workout {
 }
 
 function dropActiveEntries(active: ActiveWorkout): ActiveWorkout {
-  const entries = active.entries.filter(isGoodActiveEntry)
+  const entries = active.entries.filter(isGoodWorkoutEntry)
   if (entries.length === active.entries.length) return active
   const cur = Number.isInteger(active.cur) ? Math.max(0, active.cur) : 0
-  const before = active.entries.slice(0, cur).filter(isGoodActiveEntry).length
+  const before = active.entries.slice(0, cur).filter(isGoodWorkoutEntry).length
   return { ...active, entries, cur: Math.max(0, Math.min(before, entries.length - 1)) }
 }
 
-const cleanActive = (active: unknown): ActiveWorkout | null =>
-  isActiveWorkout(active) ? repairWorkouts([dropActiveEntries(active)])[0] : null
+function cleanActive(active: unknown, finished: Workout[]): ActiveWorkout | null {
+  if (!isActiveWorkout(active)) return null
+  const [clean] = repairWorkouts([dropActiveEntries(active)])
+  return finished.some(workout => workout.id === clean.id) ? { ...clean, id: uid() } : clean
+}
 
 function dropMalformedRows(S: Profile): void {
   S.workouts = repairWorkouts(S.workouts.filter(isGoodWorkout).map(keepGoodEntries))
@@ -117,6 +118,6 @@ export function normalizeState(raw: unknown, now: number): Profile {
   const S = admitRows(raw)
   S.reminder = cleanReminder(S.reminder)
   Object.assign(S, cleanProfileFields(S, now))
-  S.active = cleanActive(S.active)
+  S.active = cleanActive(S.active, S.workouts)
   return S
 }
