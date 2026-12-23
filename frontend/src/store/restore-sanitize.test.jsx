@@ -324,8 +324,8 @@ describe('one row predicate per collection at the admission edge', () => {
     expect(S.dayPlan).toEqual({ a: 'r1', c: 'rest' })
   })
 
-  it('keeps only string Favorites', () => {
-    expect(admit({ favorites: ['ex-push', 5, null] }).favorites).toEqual(['ex-push'])
+  it('drops a Favorite that is not an id', () => {
+    expect(admit({ favorites: ['ex-push', {}, null] }).favorites).toEqual(['ex-push'])
   })
 
   it('keeps a Workout, Entry and Routine only when the existing predicates hold', () => {
@@ -350,7 +350,7 @@ describe('one row predicate per collection at the admission edge', () => {
 
 describe('boot and another tab apply the same row predicates', () => {
   it('a store created over a malformed localStorage copy drops the rows at once', () => {
-    const stored = toStoredProfile({ ...freshProfile(), customEx: [null], bodyweight: [null], favorites: ['ex-push', 5] })
+    const stored = toStoredProfile({ ...freshProfile(), customEx: [null], bodyweight: [null], favorites: ['ex-push', {}] })
     localStorage.setItem(LOCAL_KEY, JSON.stringify(stored))
 
     const store = createStore(fakeStorage().storage)
@@ -364,7 +364,7 @@ describe('boot and another tab apply the same row predicates', () => {
   it('boot admits a read Profile without the malformed rows it carried', async () => {
     const { storage } = fakeStorage({
       read: async () => ({
-        ...freshProfile(), _ts: Date.now() + 60_000, customEx: [null], bodyweight: [null], favorites: ['ex-push', 5],
+        ...freshProfile(), _ts: Date.now() + 60_000, customEx: [null], bodyweight: [null], favorites: ['ex-push', {}],
       }),
     })
     const store = createStore(storage)
@@ -382,7 +382,7 @@ describe('boot and another tab apply the same row predicates', () => {
   it('another tab admits a stored Profile without the malformed rows it carried', () => {
     useStore.setState({ S: { ...freshProfile(), _ts: 1 } })
     const theirs = toStoredProfile({
-      ...freshProfile(), _ts: 2, customEx: [null], bodyweight: [null], favorites: ['ex-push', 5],
+      ...freshProfile(), _ts: 2, customEx: [null], bodyweight: [null], favorites: ['ex-push', {}],
     })
     window.dispatchEvent(new StorageEvent('storage', { key: LOCAL_KEY, newValue: JSON.stringify(theirs) }))
 

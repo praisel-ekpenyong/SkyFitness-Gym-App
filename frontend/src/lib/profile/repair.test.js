@@ -115,6 +115,6 @@ describe('malformed rows inside a workout', () => {
 
   it('keeps the logged sets of an Active Entry with an old numeric exercise id', () => {
     const old = { id: 5, sets: [{ id: 's1', weight: 50, r: 5, done: true }] }
-    expect(activeWith([old], 0).entries).toEqual([old])
+    expect(activeWith([old], 0).entries).toEqual([{ ...old, id: '5' }])
   })
 })
