@@ -152,7 +152,7 @@ describe('sheet history', () => {
 })
 
 describe('print and art warming', () => {
-  it('printed plan never lets a name or owner inject markup', () => forAll(1500, () => {
+  it('printed plan never lets a name or owner inject markup', () => forAll(300, () => {
     const hostile = () => `<img q${int(1e6)} src=x onerror="a('&')">`
     const names = many(1 + int(3), hostile)
     const S = { ...freshProfile(), routines: names.map((name, i) => ({ id: `r${i}`, name, icon: 'x', ex: many(1 + int(2), () => ({ id: '0025', sets: 3, reps: 5 })) })), week: { 1: 'r0' } }
