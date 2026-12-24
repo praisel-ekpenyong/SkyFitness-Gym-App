@@ -9,6 +9,14 @@
 .photo-today::after { background: linear-gradient(rgba(5, 5, 5, 0.72), rgba(5, 5, 5, 0) 130px, rgba(5, 5, 5, 0) 49%, rgba(5, 5, 5, 0.62) 69%, var(--bg) 94%) }
 .photo-rest::after { background: linear-gradient(rgba(5, 5, 5, 0.8), rgba(5, 5, 5, 0.58) 96px, rgba(5, 5, 5, 0.1) 170px, rgba(5, 5, 5, 0.05) 49%, rgba(5, 5, 5, 0.66) 69%, var(--bg) 94%) }
 
+.today-pullup img { object-position: 50% 0; filter: contrast(1.05) brightness(.9) }
+.today-barbell img { object-position: 42% 50%; filter: saturate(.6) contrast(1.1) }
+.today-curl img { object-position: 52% 50%; filter: saturate(.6) contrast(1.08) brightness(.95) }
+.today-plank img { object-position: 62% 50%; filter: saturate(.5) contrast(1.08) }
+.today-treadmill img { object-position: 62% 50%; filter: saturate(.42) contrast(1.08) brightness(.9) }
+.today-proud img { object-position: 47% 50%; filter: saturate(.6) contrast(1.08) brightness(.92) }
+.photo-first::after { background: linear-gradient(rgba(5, 5, 5, .72), rgba(5, 5, 5, 0) 130px, rgba(5, 5, 5, 0) calc(100% - 420px), rgba(5, 5, 5, .84) calc(100% - 240px), var(--bg) 94%) }
+
 .photo-lifts { height: calc(470 * var(--u)) }
 .photo-lifts img { width: calc(323.2 * var(--u)); left: calc(71 * var(--u)); top: calc(86 * var(--u)); filter: saturate(.6) contrast(1.08) brightness(.92) }
 .photo-lifts::after { background: linear-gradient(var(--bg) calc(92 * var(--u)), rgba(5, 5, 5, 0) calc(150 * var(--u)), rgba(5, 5, 5, 0) calc(250 * var(--u)), rgba(5, 5, 5, 0.66) calc(340 * var(--u)), var(--bg) calc(420 * var(--u))), linear-gradient(90deg, var(--bg) calc(108 * var(--u)), rgba(5, 5, 5, 0) calc(230 * var(--u))) }

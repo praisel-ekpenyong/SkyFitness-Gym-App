@@ -47,7 +47,7 @@ describe.each([['midnight passes on screen', waitAMinute], ['Sky is shown again 
   it('Home moves to the new day and its Routine', () => {
     const shows = (day, routine) => {
       expect(screen.getByRole('heading', { name: routine })).toBeTruthy()
-      expect(screen.getByRole('button', { current: 'date', name: day })).toBeTruthy()
+      expect(screen.getByRole('button', { current: 'date', name: `${day}: ${routine} planned` })).toBeTruthy()
     }
     render(<Home />)
     shows('Wednesday 1 July', 'Push')
