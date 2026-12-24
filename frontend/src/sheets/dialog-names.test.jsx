@@ -14,6 +14,7 @@ import { glyphPicker } from './routine.tsx'
 import { planToolsSheet } from './plan-tools.tsx'
 import { workoutCompleteSheet } from './session.tsx'
 import { calendarSheet, recapSheet, workoutDetailSheet } from './history.tsx'
+import { correctWorkoutSheet } from './correct-workout.tsx'
 import { displayNameSheet, sexSheet, birthYearSheet } from './profile.tsx'
 import { confirmSheet } from './confirm.tsx'
 import { exerciseDetailSheet } from './exercise-detail.tsx'
@@ -54,6 +55,7 @@ const OPENERS = {
   calendarSheet: { renders: 'Calendar', open: () => calendarSheet('2026-02-01') },
   recapSheet: { renders: 'RecapSheet', open: () => recapSheet('2026-02-01') },
   workoutDetailSheet: { renders: 'WorkoutDetail', open: () => workoutDetailSheet(workout) },
+  correctWorkoutSheet: { renders: 'CorrectWorkout', open: () => correctWorkoutSheet(workout) },
   displayNameSheet: { renders: 'DisplayNameSheet', open: displayNameSheet },
   sexSheet: { renders: 'SexSheet', open: sexSheet },
   birthYearSheet: { renders: 'BirthYearSheet', open: birthYearSheet },

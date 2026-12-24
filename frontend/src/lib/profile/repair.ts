@@ -52,6 +52,8 @@ function repairSet(set: SetRow): SetRow {
   return out
 }
 
+export const isCleanSet = (set: SetRow): boolean => repairSet(set) === set
+
 export const TARGET_KINDS: Record<keyof Target, 'kept' | 'text' | 'flag' | 'amount'> = {
   id: 'kept', rowId: 'kept',
   name: 'text', group: 'text', prog: 'text', mode: 'text', notes: 'text',

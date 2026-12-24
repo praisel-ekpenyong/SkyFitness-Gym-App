@@ -96,6 +96,7 @@ const DIRECT_PROTECTED_WRITE = [
 const LOG_WRITER_MESSAGE = 'Finish or import a Workout through lib/active-finish.ts or lib/import-csv.ts. A new writer must keep each custom exercise\'s muscleSnapshot; then list the file in LOG_WRITERS.'
 const LOG_WRITERS = [
   'src/lib/active-finish.ts',
+  'src/lib/correct-workout.ts',
   'src/lib/import-csv.ts',
   'src/lib/profile/admit.ts',
   'src/lib/profile/normalize.ts',
