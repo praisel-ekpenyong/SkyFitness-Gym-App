@@ -5,7 +5,8 @@ import { useUI } from '../store/useUI.ts'
 import { typeInto } from './catalogue-queries.js'
 import { search } from './library-queries.js'
 
-const textsOf = el => [...el.querySelectorAll('*')].filter(n => !n.children.length).map(n => n.textContent)
+const ownText = el => [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('')
+const textsOf = el => [...el.querySelectorAll('*')].map(ownText)
 
 export const leafTexts = el => [el.textContent, ...textsOf(el)]
 

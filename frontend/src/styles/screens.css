@@ -1,7 +1,6 @@
 .page { min-width: 0 }
 .cols { display: block }
 .note { margin-top: 10px; line-height: 1.4 }
-.flush { margin: 0 }
 .more-row { display: flex; justify-content: center; margin-top: 6px }
 .storage-banner { margin: 12px var(--pad) 0 }
 .import-progress { width: 100% }
@@ -19,8 +18,6 @@
 .sheet-note { font-size: var(--fs-meta); color: var(--label-3); line-height: 1.4; margin-top: 7px }
 .warn-note { font-size: var(--fs-meta); color: var(--label-2); line-height: 1.4; margin-bottom: 10px }
 .dim-note { font-size: var(--fs-meta); color: var(--label-3); line-height: 1.4; margin-bottom: 10px }
-.wi-log { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; box-shadow: inset 0 -1px 0 var(--sep) }
-.wi-log b { font-size: var(--fs-figure); font-family: var(--wide); font-weight: 400; }
 .char-count { text-align: right; margin: 6px 0 14px }
 .sheet-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; box-shadow: inset 0 1px 0 var(--sep), inset 0 -1px 0 var(--sep); margin-bottom: 16px }
 .sheet-toggle .tt { font-size: var(--fs-body); font-weight: 600 }
@@ -35,6 +32,7 @@
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px }
 .cfg-note { margin-bottom: 18px }
 .cfg-note-sm { margin-bottom: 8px }
+.cfgrow + .small.cfg-note { margin-top: 10px }
 .fullsheet h3.finish-title { font-size: var(--fs-display); line-height: .94 }
 .finish-cta { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(var(--sab) + 4px); margin-top: 6px }
 .progression-card { margin-bottom: 14px }
@@ -48,7 +46,7 @@
 .pi-body.up .icn { color: var(--acc) }
 .finish-map { margin-bottom: 14px }
 .finish-map .bm-v { max-height: 240px }
-.sync-card { padding: 14px; margin-bottom: 14px }
+.sync-card { padding: 14px 0; margin-bottom: 14px; border-top: 1px solid var(--sep) }
 .sync-title { font-size: var(--fs-body); font-weight: 600 }
 .sync-tags { flex-wrap: wrap; gap: 5px; margin-top: 10px }
 .detail-map { margin-bottom: 16px }
@@ -65,15 +63,11 @@
 .import-names { margin-bottom: 12px }
 .changed-day { color: var(--label-2) }
 .cal-sum { margin: 10px 0 0 }
-.recap-empty { margin-bottom: 12px }
-.recap-v { display: flex; align-items: baseline; gap: 8px; flex: none }
-.recap-n { font-size: var(--fs-figure); font-family: var(--wide); font-weight: 400; }
 .onerm-in { margin-bottom: 10px }
 .onerm-out { margin-bottom: 4px; align-items: baseline }
 .inline-tag { margin-left: 6px; font-size: var(--fs-micro); padding: 1px 5px; vertical-align: 1px }
 .error-empty { margin-top: 14vh }
 .error-t { font-size: var(--fs-display); margin-bottom: 10px; color: var(--label) }
-.item:has(> .lrow-i) { padding-left: 14px }
 .finish-map .session-muscle-distribution { margin-top: 0 }
 .smd-name.nm { white-space: normal; font-weight: 400 }
 
@@ -90,9 +84,8 @@
 .setup .stp button { width: 54px; min-width: 54px; height: 52px; font-size: var(--fs-lead) }
 .setup .stp .num { font-size: var(--fs-figure) }
 .setup .seg-range { margin-bottom: 18px }
-.setup .sect-b { background: none; border-radius: 0; margin: 0; overflow: visible }
-.setup .lrow { min-height: 76px; padding: 12px 0; font-size: var(--fs-lead); border-top: 1px solid var(--sep) }
-.setup .lrow + .lrow::before { display: none }
+.setup .sect-b { margin: 0 }
+.setup .lrow { min-height: 76px; padding: 12px 0; font-size: var(--fs-lead) }
 .setup .small.dim { margin: 0 0 18px; color: var(--label-2) }
 .setup > .field.area { margin-top: 20px }
 .log-foot .btn[aria-disabled='true'] { opacity: .42 }

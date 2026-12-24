@@ -143,7 +143,7 @@ export function Calendar({ start, close }: MonthSheetProps) {
           useUI.getState().openSheet(c2 => (
             <>
               <h3>{fmtDate(iso, true)}</h3>
-              <div className="list">
+              <div className="lines">
                 {ws.map(w => <WorkoutRow key={w.id} data={workoutRowData(st, w)} onClick={() => { c2(); workoutDetailSheet(w) }} />)}
               </div>
             </>
@@ -234,32 +234,25 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
   const rec = monthRecap(st, ym)
   const viewedEmpty = rec.workouts === 0
 
-  const deltaBadge = (key: DeltaKey) => {
-    const delta = recapDelta(rec, key, st.unit, isCurrent)
-    return delta ? <span className="delta-pill" style={{ color: DELTA_COLORS[delta.tone] }}>{delta.label}</span> : null
-  }
-
-  const MetricRow = ({ label, value, deltaKey }: MetricRowProps) => (
-    <div className="lrow">
-      <div className="lrow-m"><div className="lrow-t">{label}</div></div>
-      <div className="recap-v">
-        <span className="recap-n">{value}</span>
-        {deltaBadge(deltaKey)}
-      </div>
+  const MetricRow = ({ label, value, deltaKey }: MetricRowProps) => {
+    const delta = recapDelta(rec, deltaKey, st.unit, isCurrent)
+    return <div className="line">
+      <span className="nm">{label}</span>
+      {delta && <span className="delta-pill" style={{ color: DELTA_COLORS[delta.tone] }}>{delta.label}</span>}
+      <span className="amt">{value}</span>
     </div>
-  )
+  }
 
   return (
     <>
-      <div className="row between sheet-head">
+      <div className="cal-top">
+        <h3>{t(MONTHS_LONG[mo])} <span>{y}</span></h3>
         <button className="iconbtn" onClick={() => setCur(new Date(y, mo - 1, 1))} aria-label={t('Previous month')}><Icon name="chevronLeft" /></button>
-        <div className="recap-title"><h3>{t('{0} {1}', t(MONTHS_LONG[mo]), y)}</h3>{isCurrent && <div className="recap-sofar">{t('So far')}</div>}</div>
         <button className="iconbtn" onClick={() => setCur(new Date(y, mo + 1, 1))} aria-label={t('Next month')}><Icon name="chevronRight" /></button>
       </div>
-      {viewedEmpty && (
-        <div className="small muted cal-sum recap-empty">{t('No workouts in {0}', `${t(MONTHS_LONG[mo])} ${y}`)}</div>
-      )}
-      <div className="sect-b">
+      {isCurrent && <p className="para cal-sum">{t('So far')}</p>}
+      {viewedEmpty && <p className="para cal-sum">{t('No workouts in {0}', `${t(MONTHS_LONG[mo])} ${y}`)}</p>}
+      <div className="lines short list-top">
         <MetricRow label={t('Workouts')} value={fmtNum(rec.workouts)} deltaKey="workouts" />
         <MetricRow label={t('Time trained')} value={rec.durationMs ? fmtDur(rec.durationMs) : '—'} deltaKey="durationMs" />
         <MetricRow label={t('Volume')} value={fmtVol(rec.vol, st.unit)} deltaKey="vol" />
@@ -270,27 +263,19 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
           {rec.prs.length > 0 && (
             <>
               <h4 className="sec"><Icon name="trophy" />{t('Records')}</h4>
-              <div className="sect-b">
-                {rec.prs.map(id => {
-                  const name = catalogue.name({ id })
-                  return <div key={id} className="lrow"><div className="lrow-m"><div className="lrow-t capitalize">{name}</div></div></div>
-                })}
+              <div className="lines short">
+                {rec.prs.map(id => <div key={id} className="line"><span className="nm">{catalogue.name({ id })}</span></div>)}
               </div>
             </>
           )}
           {rec.e1prs.length > 0 && (
             <>
               <h4 className="sec"><Icon name="chartLine" />{t('Estimated 1RM records')}</h4>
-              <div className="sect-b">
-                {rec.e1prs.map((p, i) => {
-                  const name = catalogue.name({ id: p.id })
-                  return (
-                    <div key={p.id + '-' + i} className="lrow">
-                      <div className="lrow-m"><div className="lrow-t capitalize">{name}</div><div className="lrow-s nocap">{fmtVol(p.est, st.unit)} · {fmtNum(p.weight)} × {p.r}</div></div>
-                      <div className="lrow-v nocap">{fmtDate(p.date, true)}</div>
-                    </div>
-                  )
-                })}
+              <div className="lines">
+                {rec.e1prs.map((p, i) => <div key={p.id + '-' + i} className="line">
+                  <span className="nm">{catalogue.name({ id: p.id })}<span className="sub">{fmtVol(p.est, st.unit)} · {fmtNum(p.weight)} × {p.r}</span></span>
+                  <span className="sm">{fmtDate(p.date, true)}</span>
+                </div>)}
               </div>
             </>
           )}
@@ -323,7 +308,7 @@ export function WorkoutRow({ data, onClick }: WorkoutRowProps) {
   const { w, glyph, recordCount, sum, unit } = data
   return (
     <div
-      className="item"
+      className="line"
       role="button"
       tabIndex={0}
       aria-label={t('{0}, {1}, {2}', w.name, fmtDate(w.date, true), setCount(sum.workSets))}
@@ -331,12 +316,9 @@ export function WorkoutRow({ data, onClick }: WorkoutRowProps) {
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (onClick) onClick() } }}
     >
       <span className="lrow-i"><Icon name={glyph} aria-label={t(GLYPH_LABELS[glyph] || glyph)} aria-hidden={false} /></span>
-      <div className="grow">
-        <div className="tt">{w.name}</div>
-        <div className="ss">
-          {[fmtDate(w.date, true), ...durPart(sum.durationMs ?? 0), setCount(sum.workSets), fmtVol(sum.tonnage, unit)].join(' · ')}
-        </div>
-      </div>
+      <span className="nm">{w.name}
+        <span className="sub">{[fmtDate(w.date, true), ...durPart(sum.durationMs ?? 0), setCount(sum.workSets), fmtVol(sum.tonnage, unit)].join(' · ')}</span>
+      </span>
       {recordCount > 0 && <span className="pr"><Icon name="trophy" />{t(recordCount === 1 ? '{0} record' : '{0} records', fmtNum(recordCount))}</span>}
       <Icon name="chevronRight" className="chev" />
     </div>

@@ -85,7 +85,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
       root.render(<FinishSummary w={dummyWorkout} prs={[]} routineSync={routineSyncWithDiff} close={close} />)
     })
 
-    const card = container.querySelector('.card')
+    const card = container.querySelector('.sync-card')
     expect(card).not.toBeNull()
 
     expect(card.textContent).toContain('Update routine “Push Day”')
@@ -252,7 +252,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
     expect(toggle.getAttribute('aria-label')).toBe('Update routine “Push Day”')
     expect(toggle.getAttribute('aria-checked')).toBe('false')
 
-    const badge = container.querySelector('.card .tag')
+    const badge = container.querySelector('.sync-card .tag')
     expect(badge?.textContent).toContain('4 sets')
 
     await act(async () => {
@@ -322,7 +322,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
       root.render(sheets[0].render(closeSheet))
     })
 
-    const badge = container.querySelector('.card .tag')
+    const badge = container.querySelector('.sync-card .tag')
     expect(badge).not.toBeNull()
     expect(badge.textContent).toBe('Barbell Bench Press: note updated')
 
@@ -393,7 +393,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
       root.render(sheets[0].render(closeSheet))
     })
 
-    const badge = container.querySelector('.card .tag')
+    const badge = container.querySelector('.sync-card .tag')
     expect(badge).not.toBeNull()
     expect(badge.textContent).toBe('Barbell Bench Press: note removed')
 

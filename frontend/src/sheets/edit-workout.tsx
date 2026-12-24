@@ -40,33 +40,30 @@ export function ReorderExercisesSheet({ close, send }: ReorderExercisesSheetProp
 
   return <div>
     <div className="row between">
-      <h3 className="flush">{t('Reorder exercises')}</h3>
+      <h3>{t('Reorder exercises')}</h3>
       <button className="iconbtn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button>
     </div>
     <div className="sheet-sub">{t('Move exercises up or down, or tap to jump.')}</div>
-    <div className="list">
+    <div className="lines">
       {entries.map((entry, idx) => {
         const ex = catalogue.getOrUnknown(entry.id)
         const { done, total } = view.entryProgress[idx]
-        return <div key={keys[idx]}>
-          {supersetFirst.has(idx) && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
-          <div className={'item' + (inSuperset.has(idx) ? ' in-ss' : '')}>
-            <button type="button" className="item-jump" aria-label={ex.name} onClick={() => select(idx)}>
-              <Thumb ex={ex} />
-              <div className="grow">
-                <div className="tt capitalize">{ex.name}</div>
-                <div className="ss">{total ? t('{0} sets', done + '/' + total) : ''}</div>
-              </div>
+        const facts = [supersetFirst.has(idx) && t('Superset'), total > 0 && t('{0} sets', done + '/' + total)].filter(Boolean).join(', ')
+        return <div key={keys[idx]} className={'line ex-line' + (inSuperset.has(idx) ? ' paired' : '')}>
+          <button type="button" className="pick" onClick={() => select(idx)}>
+            <Thumb ex={ex} />
+            <span className="nm">{ex.name}
+              {facts && <span className="sub">{facts}</span>}
+            </span>
+          </button>
+          <span className="rt-tools">
+            <button type="button" className="iconbtn bare" aria-label={t('Move {0} up', ex.name)} disabled={idx === 0} onClick={() => move(idx, -1)}>
+              <Icon name="chevronUp" />
             </button>
-            <div className="item-move">
-              <button className="iconbtn" aria-label={t('Move {0} up', ex.name)} disabled={idx === 0} onClick={() => move(idx, -1)}>
-                <Icon name="chevronUp" />
-              </button>
-              <button className="iconbtn" aria-label={t('Move {0} down', ex.name)} disabled={idx === entries.length - 1} onClick={() => move(idx, 1)}>
-                <Icon name="chevronDown" />
-              </button>
-            </div>
-          </div>
+            <button type="button" className="iconbtn bare" aria-label={t('Move {0} down', ex.name)} disabled={idx === entries.length - 1} onClick={() => move(idx, 1)}>
+              <Icon name="chevronDown" />
+            </button>
+          </span>
         </div>
       })}
     </div>

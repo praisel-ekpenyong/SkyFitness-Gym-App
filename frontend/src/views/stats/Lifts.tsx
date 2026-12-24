@@ -1,10 +1,11 @@
 import { useId, useMemo, useState } from 'react'
-import type { Dispatch, SetStateAction } from 'react'
+import type { CSSProperties, Dispatch, SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCatalogue } from '../../store/useCatalogue.ts'
 import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
 import { fmtNum, fmtSigned, fmtVol, setCount } from '../../lib/format.ts'
 import { t } from '../../lib/i18n.ts'
+import { lineEm } from '../../lib/name-fit.ts'
 import { setLabel } from '../../lib/set-label.ts'
 import { selectExerciseStats } from '../../lib/stats-selectors.ts'
 import { exerciseHeadline, exerciseMetrics, streakUnit, topSetPoints } from '../../lib/stats.ts'
@@ -27,6 +28,7 @@ import type { Profile, Unit } from '../../lib/types.ts'
 
 type Overview = ReturnType<typeof selectStatsOverview>
 const SHOWN = 5
+const NAME_LINES = 5
 
 const gainOf = (points: { y: number }[]) => (points.length > 1 ? round1((points.at(-1)?.y ?? 0) - points[0].y) : 0)
 
@@ -52,13 +54,14 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
   const { metric, options } = exerciseMetrics(exercise, chosen)
   const { scale, scaleName, exerciseIndex } = overview
   const { points, unit } = metricPoints(exercise, metric, overview, S.unit)
+  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(exercise.name, NAME_LINES) }
   const pickLift = () => choiceSheet(t('Lifts'), exerciseIndex.map(ex => ({ value: ex.id, label: ex.name, note: ex.current ? fmtVol(ex.current, ex.unit) : undefined })), exercise.id, onPick)
   const others = useMemo(() => exerciseIndex.filter(ex => ex.id !== exercise.id).slice(0, SHOWN)
     .map(ex => ({ ...ex, gain: gainOf(selectExerciseStats(S, ex.id, { now: exercise.now })?.points ?? []) })), [exerciseIndex, exercise.id, exercise.now, S])
   return <>
     <Photo name="proud" crop="lifts" />
     <BigReading value={points.at(-1)?.y ?? null} unit={unit}>
-      <h1><button type="button" className={'lift-name' + (exercise.name.length > 24 ? ' long' : '')} aria-haspopup="dialog" onClick={pickLift}>{exercise.name}</button></h1>
+      <h1><button type="button" className="lift-name narrow" style={fit} aria-haspopup="dialog" onClick={pickLift}>{exercise.name}</button></h1>
     </BigReading>
     <div className="pair lift-line">
       <GainLine points={points} unit={unit} good={metric !== 'effort'} />

@@ -78,11 +78,12 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .page-line { margin: 12px 0 18px }
 .hist-month { margin-top: calc(158 * var(--u)) }
 .list-head { margin-top: 40px }
+.list-top { margin-top: 16px }
 
 .lift-head { padding-top: 28px; min-height: calc(324 * var(--u)); display: flex; flex-direction: column }
 .lift-name { font-family: var(--wide); font-weight: 400; font-size: var(--fs-figure); line-height: 1.04; text-transform: uppercase; text-align: left; width: 62%; position: relative; overflow-wrap: anywhere }
-.lift-name.long { font-size: var(--fs-lead) }
-.lift-num { margin-top: auto; display: flex; align-items: flex-end; gap: 8px; font-family: var(--wide); line-height: .78; letter-spacing: -.005em; margin-left: -6px; padding-top: 60px }
+.lift-name.narrow { width: calc(var(--frame) * .43); font-size: min(var(--fs-figure), calc(var(--frame) * .425 / var(--em))) }
+.lift-num { margin-top: auto; display: flex; align-items: flex-end; gap: 8px; font-family: var(--wide); line-height: .78; letter-spacing: -.005em; margin-left: -6px; padding-top: 44px }
 .lift-num b { font-weight: 400; font-size: min(var(--fs-giant), calc((var(--frame) - 88px) / var(--em))) }
 .lift-num i { font-family: var(--font); font-style: normal; font-weight: 600; font-size: var(--fs-figure); line-height: 1; padding-bottom: 2px }
 .lift-line { margin: 22px 0 14px }
@@ -91,6 +92,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .ex-head { margin: calc(178 * var(--u)) 0 17px }
 .search-page.finding .ex-head { margin-top: 26px }
 .search-page.finding .photo { display: none }
+.search-page .filters { margin-top: 12px }
 .search-page .lines { margin-top: 20px }
 
 .ohead { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; margin: 0 -9px 0 -13px; font-weight: 600 }
@@ -102,9 +104,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .playkey { width: 44px; height: 44px; border-radius: 50%; background: var(--glass); display: grid; place-items: center; font-size: var(--fs-heading); flex: none }
 .playkey .icn { fill: currentColor }
 .rename { width: 100%; background: none; border: 0; padding: 0; color: var(--label); text-overflow: ellipsis }
-.settings .sect-b, .pg .sect-b { background: none; border-radius: 0; overflow: visible }
-.settings .lrow, .pg .lrow { min-height: 62px; padding: 10px 0; font-size: var(--fs-lead); border-top: 1px solid var(--sep) }
-.settings .lrow + .lrow::before, .pg .lrow + .lrow::before { display: none }
+.settings .lrow, .pg .lrow { min-height: 62px; font-size: var(--fs-lead) }
 .settings .lrow-t, .settings .lrow-v { font-size: var(--fs-lead) }
 .settings .sect-t { font-family: var(--wide); font-weight: 400; font-size: var(--fs-figure); line-height: 1; text-transform: uppercase; color: var(--label); margin: 44px 0 0; padding: 0 0 14px }
 .settings .sect { margin: 0 }
@@ -154,7 +154,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
   .pg { --frame: 480px }
 }
 
-.stats .line { min-height: 48px; padding: 6px 0 }
+.stats .line, .lines.short .line { min-height: 48px; padding: 6px 0 }
 .stats .line.tall-line { min-height: 62px }
 .stats .level-line { flex-wrap: wrap; row-gap: 0; padding: 10px 0 }
 .level-more { flex: 0 0 100% }

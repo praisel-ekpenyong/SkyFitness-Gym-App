@@ -5,9 +5,28 @@ import { exCount } from '../lib/format.ts'
 import { fmtDate, DAYN } from '../lib/dates.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.tsx'
+import { ChosenTick } from './choice.tsx'
 import { t } from '../lib/i18n.ts'
+import type { IconName } from '../components/Icon.tsx'
+import type { Routine } from '../lib/types.ts'
 
 const sayRoutineGone = () => useUI.getState().toast(t('That routine no longer exists'))
+
+interface DayLineProps { icon: IconName, name: string, sub?: string, chosen?: boolean, onPick: () => void }
+
+const DayLine = ({ icon, name, sub, chosen, onPick }: DayLineProps) => (
+  <button type="button" className="line" aria-pressed={chosen} onClick={onPick}>
+    <span className="lrow-i"><Icon name={icon} /></span>
+    <span className="nm">{name}{sub && <span className="sub">{sub}</span>}</span>
+    {chosen && <ChosenTick />}
+  </button>
+)
+
+interface RoutineLinesProps { routines: Routine[], chosen: string | null | undefined, onPick: (id: string) => void }
+
+const RoutineLines = ({ routines, chosen, onPick }: RoutineLinesProps) => routines.map(r => (
+  <DayLine key={r.id} icon={glyphOf(r.icon, ICON_NAMES)} name={r.name} sub={exCount(r.ex.length)} chosen={chosen === r.id} onPick={() => onPick(r.id)} />
+))
 
 interface DayOverrideProps { iso: string, close: () => void }
 
@@ -31,25 +50,10 @@ function DayOverride({ iso, close }: DayOverrideProps) {
         <br />
         {t('Sick, missed a day or want a different session? Pick what to train instead.')}
       </div>
-      <div className="list">
-        {st.routines.map(r => (
-          <button type="button" key={r.id} className="item" onClick={() => set(r.id)}>
-            <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
-            <span className="grow"><span className="tt">{r.name}</span><span className="ss">{exCount(r.ex.length)}</span></span>
-            {effId === r.id && <Icon name="check" />}
-          </button>
-        ))}
-        <button type="button" className="item" onClick={() => set('rest')}>
-          <span className="lrow-i"><Icon name="moon" /></span>
-          <span className="grow"><span className="tt">{t('Rest / skip this day')}</span></span>
-          {effId === null && <Icon name="check" />}
-        </button>
-        {hasOvr && (
-          <button type="button" className="item" onClick={() => set('')}>
-            <span className="lrow-i"><Icon name="reset" /></span>
-            <span className="grow"><span className="tt">{t('Back to weekly plan')}</span></span>
-          </button>
-        )}
+      <div className="lines">
+        <RoutineLines routines={st.routines} chosen={effId} onPick={set} />
+        <DayLine icon="moon" name={t('Rest / skip this day')} chosen={effId === null} onPick={() => set('rest')} />
+        {hasOvr && <DayLine icon="reset" name={t('Back to weekly plan')} onPick={() => set('')} />}
       </div>
     </>
   )
@@ -69,19 +73,9 @@ function DayAssign({ day, close }: DayAssignProps) {
     <>
       <h3>{t('Every {0}', t(DAYN[day]))}</h3>
       <div className="sheet-sub">{t('To change one date only, tap that day on Today.')}</div>
-      <div className="list">
-        <button type="button" className="item" onClick={() => set('')}>
-          <span className="lrow-i"><Icon name="moon" /></span>
-          <span className="grow"><span className="tt">{t('Rest day')}</span></span>
-          {!st.week[day] && <Icon name="check" />}
-        </button>
-        {st.routines.map(r => (
-          <button type="button" key={r.id} className="item" onClick={() => set(r.id)}>
-            <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
-            <span className="grow"><span className="tt">{r.name}</span><span className="ss">{exCount(r.ex.length)}</span></span>
-            {st.week[day] === r.id && <Icon name="check" />}
-          </button>
-        ))}
+      <div className="lines">
+        <DayLine icon="moon" name={t('Rest day')} chosen={!st.week[day]} onPick={() => set('')} />
+        <RoutineLines routines={st.routines} chosen={st.week[day]} onPick={set} />
       </div>
     </>
   )

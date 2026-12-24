@@ -213,7 +213,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
       <SessionMuscleDistribution workout={w} body={st.body} />
     </div>
     {routineSync?.hasDiff && (
-      <div className="card sync-card">
+      <div className="sync-card">
         <div className="row between">
           <span className="sync-title">
             {t('Update routine “{0}”', routineSync.routineName)}

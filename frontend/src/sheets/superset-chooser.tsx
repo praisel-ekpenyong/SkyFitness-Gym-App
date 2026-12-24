@@ -18,10 +18,10 @@ function SupersetEntryChooser({ title, prompt, entryIndices, catalogue, onPick, 
   return <>
     <h3>{title}</h3>
     <div className="sheet-sub">{prompt}</div>
-    <div className="list">
-      {entryIndices.map(idx => <button type="button" key={idx} className="item" onClick={() => pick(idx)}>
-        <span className="grow"><span className="tt">{catalogue.name(A?.entries[idx]?.id)}</span></span>
-        <Icon name="chevronRight" />
+    <div className="lines">
+      {entryIndices.map(idx => <button type="button" key={idx} className="line" onClick={() => pick(idx)}>
+        <span className="nm">{catalogue.name(A?.entries[idx]?.id)}</span>
+        <Icon name="chevronRight" className="chev" />
       </button>)}
     </div>
   </>
