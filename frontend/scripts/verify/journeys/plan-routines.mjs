@@ -3,13 +3,14 @@ export default async ({ page, go, step, state, expect }) => {
   await step('plan-empty', () => go('/plan'))
   await step('load-starter-plan', async () => {
     await page.getByRole('button', { name: 'Load starter plan' }).click()
-    await expect(page.getByRole('button', { name: 'Monday: Push Day' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Monday Push Day/ })).toBeVisible()
   })
   const starter = await state('starter-loaded')
   expect(starter.local.routines.map(r => r.name)).toEqual(['Push Day', 'Pull Day', 'Leg Day'])
 
   await step('new-routine', async () => {
-    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await go('/plan/routines')
+    await page.getByRole('button', { name: 'New routine' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'New routine' })).toBeVisible()
     await page.getByRole('textbox', { name: 'Routine name' }).fill('Goblet Day')
     await page.getByRole('textbox', { name: 'Routine name' }).blur()
@@ -28,7 +29,7 @@ export default async ({ page, go, step, state, expect }) => {
     await expect(picker.getByRole('button', { name: /^Chosen/ })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(picker).toBeHidden()
-    await expect(page.getByText(/dumbbell goblet squat\s*3 × 10 · 24 kg/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'dumbbell goblet squat', exact: true })).toHaveText(/3 × 10\s*24/)
   })
 
   /** @param {import('playwright-core').Locator} row */
@@ -53,7 +54,7 @@ export default async ({ page, go, step, state, expect }) => {
     await page.keyboard.press('Enter')
     await config.getByRole('button', { name: 'Add to routine' }).click()
     await expect(page.getByText('“dumbbell goblet squat” added to Leg Day')).toBeVisible()
-    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
     await expect(config).toBeHidden()
   })
   /** @typedef {{ name: string, ex: { id: string }[] }[]} Saved */
@@ -76,36 +77,28 @@ export default async ({ page, go, step, state, expect }) => {
   expect(made.map(r => r.name)).toEqual(['Push Day', 'Pull Day', 'Leg Day', 'Goblet Day', 'New routine'])
   expect(made[4].ex.map(e => e.id)).toEqual([gobletId])
 
-  await step('editor-row-blank-tap-opens-move-tap-does-not', async () => {
+  await step('reorder', async () => {
     await go('/plan/r/' + starter.local.routines[0].id)
     /** @type {string[]} */
     const [first, second] = starter.local.routines[0].ex.map((/** @type {{ id: string }} */ e) => e.id)
-    const open = page.getByRole('button', { name: 'barbell bench press', exact: true })
-    const down = page.getByRole('button', { name: 'Move down' }).first()
-    await down.evaluate((/** @type {Element} */ el) => el.scrollIntoView({ block: 'center' }))
-    const text = await open.boundingBox()
-    const key = await down.boundingBox()
-    if (!text || !key) throw new Error('the first row is not on screen')
-    const sheet = page.getByRole('dialog', { name: 'barbell bench press' })
-    await page.mouse.click(text.x + 4, key.y + key.height / 2)
-    await expect(sheet).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(sheet).toBeHidden()
-    await page.mouse.click(key.x + key.width / 2, key.y + key.height / 2)
+    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Reorder and superset' }).click()
+    await page.getByRole('button', { name: 'Move down' }).first().click()
     const order = async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1') || 'null'))).routines[0].ex.slice(0, 2).map((/** @type {{ id: string }} */ e) => e.id)
     await expect.poll(order).toEqual([second, first])
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   await step('schedule-tuesday', async () => {
-    await page.getByRole('button', { name: 'Plan', exact: true }).first().click()
-    await page.getByRole('button', { name: 'Tuesday: Rest' }).click()
+    await go('/plan')
+    await page.getByRole('button', { name: /^Rest .*Change$/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Tue/ }).click()
     await tabTo(page.getByRole('dialog', { name: 'Tuesday' }).getByRole('button', { name: /^Goblet Day/ }))
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('button', { name: 'Tuesday: Goblet Day' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Tuesday Goblet Day/ })).toBeVisible()
   })
   await step('held-enter-opens-only', async () => {
-    const tuesday = page.getByRole('button', { name: 'Tuesday: Goblet Day' })
+    const tuesday = page.getByRole('button', { name: /^Tuesday Goblet Day/ })
     await tuesday.focus()
     await page.keyboard.down('Enter')
     await expect(page.getByRole('dialog', { name: 'Tuesday' }).getByRole('button', { name: 'Rest day' })).toBeFocused()

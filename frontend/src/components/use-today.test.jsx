@@ -46,7 +46,6 @@ afterEach(() => {
 describe.each([['midnight passes on screen', waitAMinute], ['Sky is shown again the next morning', comeBackInTheMorning]])('when %s', (_, pass) => {
   it('Home moves to the new day and its Routine', () => {
     const shows = (day, routine) => {
-      expect(screen.getByText(day)).toBeTruthy()
       expect(screen.getByRole('heading', { name: routine })).toBeTruthy()
       expect(screen.getByRole('button', { current: 'date', name: day })).toBeTruthy()
     }
@@ -58,16 +57,16 @@ describe.each([['midnight passes on screen', waitAMinute], ['Sky is shown again 
 
   it('Start workout offers the new day’s Routine', () => {
     render(<Workout />)
-    expect(screen.getByText('Wednesday · today is Push')).toBeTruthy()
+    expect(screen.getByText('Wednesday, today is Push')).toBeTruthy()
     act(pass)
-    expect(screen.getByText('Thursday · today is Pull')).toBeTruthy()
+    expect(screen.getByText('Thursday, today is Pull')).toBeTruthy()
   })
 
   it('Plan marks the new day', () => {
     render(<Plan />)
-    expect(screen.getByRole('button', { current: 'date', name: 'Wednesday: Push' })).toBeTruthy()
+    expect(screen.getByRole('button', { current: 'date', name: 'Wednesday Push Today' })).toBeTruthy()
     act(pass)
-    expect(screen.getByRole('button', { current: 'date', name: 'Thursday: Pull' })).toBeTruthy()
+    expect(screen.getByRole('button', { current: 'date', name: 'Thursday Pull Today' })).toBeTruthy()
   })
 
   it('the heatmap marks the new day', () => {

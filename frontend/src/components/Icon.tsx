@@ -1,6 +1,10 @@
 import type { SVGProps } from 'react'
 
 const GLYPHS = {
+  trend: <><path d="M3 17l6 -6l4 4l8 -8" /><path d="M14 7l7 0l0 7" /></>,
+  dots: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
+  undo: <><path d="M9 14l-4 -4l4 -4" /><path d="M5 10h8.5a5.5 5.5 0 0 1 0 11h-3" /></>,
+  note: <><path d="M5 5h14v10l-4 4h-10z" /><path d="M19 15h-4v4" /><path d="M8.5 9.5h7" /><path d="M8.5 13h4" /></>,
   house: <><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></>,
   calendar: <><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /></>,
   chart: <><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /><path d="M4 20h14" /></>,

@@ -9,7 +9,7 @@ Every `lib/` module is a **deep module**: a small **interface** over a hidden im
 
 **Why:** `lib/active-workout.ts` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
 
-**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` and `platform/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->9 hits in 8 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-module coupling, and public object/type properties remain a **judgement call, no tooth**.
+**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` and `platform/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->8 hits in 7 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-module coupling, and public object/type properties remain a **judgement call, no tooth**.
 
 ### Pure training logic boundary
 
@@ -80,7 +80,7 @@ with a reason: `main.tsx` (`navigator.serviceWorker` registration alone). Tests 
 `localStorage` are an overrides entry for `**/*.test.js` and `**/*.test.jsx`;
 `ignorePatterns` still skips tests. Non-owner hits in `scripts/` and
 `vite.config.js` sit in `frontend/lint-baseline.json` and may only fall:
-<!-- ratchet: lint-baseline.json#eslint/no-restricted-globals -->52 hits in 13 files<!-- /ratchet --> for `eslint/no-restricted-globals` and
+<!-- ratchet: lint-baseline.json#eslint/no-restricted-globals -->49 hits in 13 files<!-- /ratchet --> for `eslint/no-restricted-globals` and
 <!-- ratchet: lint-baseline.json#eslint/no-restricted-properties -->6 hits in 4 files<!-- /ratchet --> for `eslint/no-restricted-properties`
 (`console`, `localStorage` in the review scripts, and
 `navigator.serviceWorker` in `scripts/review/offline.mjs` and

@@ -34,9 +34,6 @@ export const loadOfWorkouts = (workouts: Workout[] | null | undefined, catalogue
 export const loadOfRoutine = (routine: Routine | null | undefined, catalogue: Catalogue): Record<string, number> =>
   loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: c, sets: c.sets || 1 })), catalogue)
 
-export const loadOfActive = (active: ActiveWorkout | null | undefined, catalogue: Catalogue): Record<string, number> =>
-  loadOf((active?.entries || []).map(e => ({ id: e.id, ex: e, sets: doneWorkSets(e).length })), catalogue)
-
 export function lastTrainedByMuscle(workouts: Workout[] | null | undefined, catalogue: Catalogue): Record<string, number> {
   const latest: Record<string, number> = {}
   for (const workout of workouts || []) {

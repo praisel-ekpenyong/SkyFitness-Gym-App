@@ -148,14 +148,6 @@ function weeklyVolumeOf(S: Profile | null | undefined, today: string, muscleLook
   return { week, muscles, scale }
 }
 
-export function selectFatigue(S: Profile | null | undefined, now: number): { values: Record<string, number>, states: Record<string, string> } {
-  const current = requireNow('selectFatigue', now)
-  const catalogue = catalogueOfProfile(S)
-  const muscleLookup = muscleLookupOf(S, recordLookupOf(S, catalogue))
-  const attributed = projectWorkouts(S?.workouts || [], muscleLookup)
-  return fatigueReading(S, current, attributed, resolveBodyweightKg(S, undefined), catalogue)
-}
-
 export function selectStatsOverview(S: Profile | null | undefined, opts: { now: number, catalogue?: Catalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }) {
   const now = requireNow('selectStatsOverview', opts.now)
   const catalogue = opts.catalogue ?? catalogueOfProfile(S)
@@ -189,6 +181,16 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
   const rawLoad = loadOfWorkouts(projectWorkouts(muscleWin, muscleLookup), catalogue, hardActive ? isHardSet : undefined)
   const load: Record<string, number> = Object.fromEntries(MUSCLES.map(slug => [slug, round1(rawLoad[slug] || 0)]))
   const { worked, missed } = rankOf(load)
+  const exercisesOf = (slug: string) => {
+    const sets: Map<string, number> = new Map()
+    for (const workout of projectWorkouts(muscleWin, muscleLookup)) {
+      for (const entry of workout.entries) {
+        const part = loadOfWorkouts([{ ...workout, entries: [entry] }], catalogue, hardActive ? isHardSet : undefined)[slug]
+        if (part) sets.set(entry.id, (sets.get(entry.id) ?? 0) + part)
+      }
+    }
+    return [...sets].map(([id, n]) => ({ id, name: lookup(id)?.name ?? id, sets: round1(n) })).toSorted((a, b) => b.sets - a.sets || a.name.localeCompare(b.name))
+  }
 
   const scale = displayScale(S)
   const effortWin = inWindow(workouts, now, effortDays)
@@ -252,6 +254,7 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
       worked,
       missed,
       top: worked.slice(0, 5),
+      exercisesOf,
     },
     fatigue,
     weeklyVolume: weeklyVolumeOf(S, today, muscleLookup, catalogue),

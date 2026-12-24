@@ -10,11 +10,31 @@ import {
   exerciseContext,
   matchesExerciseSearch,
   secondaryMatchForQuery,
-  stringIncludesToken,
+  nameIncludesToken,
+  searchPhrase,
+  squeezed,
   tokenizeSearchQuery,
   tokenMatchesExercise,
 } from './exercise-search.ts'
 import type { Profile, Workout, CustomExercise } from './types.ts'
+
+const GROUP_PARTS = {
+  Chest: ['chest'],
+  Back: ['back'],
+  Shoulders: ['shoulders'],
+  Arms: ['upper arms', 'lower arms'],
+  Legs: ['upper legs', 'lower legs'],
+  Core: ['waist'],
+  Cardio: ['cardio'],
+  Neck: ['neck'],
+}
+export type BodyGroup = keyof typeof GROUP_PARTS
+
+const isBodyGroup = (name: string): name is BodyGroup => name in GROUP_PARTS
+
+export const BODY_GROUPS = Object.keys(GROUP_PARTS).filter(isBodyGroup)
+
+export const inBodyGroup = (exercise: CustomExercise, group: BodyGroup) => GROUP_PARTS[group].includes(exercise.bodyPart)
 
 function scoreExerciseMatch(exercise: CustomExercise, tokens: string[], rawQuery: string): number {
   const tokenList = [...new Set(tokens)]
@@ -26,7 +46,7 @@ function scoreExerciseMatch(exercise: CustomExercise, tokens: string[], rawQuery
   let titleMatchCount = 0
 
   for (const token of tokenList) {
-    const matchesTitle = stringIncludesToken(titleLower, token)
+    const matchesTitle = nameIncludesToken(titleLower, token)
 
     if (tokenMatchesExercise(token, exercise, ctx)) {
       matchedTokenCount++
@@ -38,30 +58,39 @@ function scoreExerciseMatch(exercise: CustomExercise, tokens: string[], rawQuery
 
   const normRaw = rawQuery.toLowerCase().replace(/[^\w\s]/g, ' ').trim().replace(/\s+/g, ' ')
   const normTitle = titleLower.replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ')
-  const exactPhraseBonus = normTitle.includes(normRaw) ? 50 : 0
+  const exactPhraseBonus = normTitle.includes(normRaw) || squeezed(titleLower).includes(searchPhrase(rawQuery)) ? 50 : 0
 
   return (matchedTokenCount * 100) + exactPhraseBonus + (titleMatchCount * 10)
 }
 
-export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', equipment = '', searchAttribution = true, ownFirst = false }: { profile?: Profile | null, scope?: { kind: string, muscle?: string }, search?: string, equipment?: string, searchAttribution?: boolean, ownFirst?: boolean } = {}) {
+type Scope = { kind: string, muscle?: string, group?: BodyGroup | null }
+
+function inScope(scope: Scope, favoriteIds: Set<string>, usage: Record<string, number>) {
+  const { kind, group } = scope
+  const muscle = scope.muscle ? resolveMuscleSlug(scope.muscle) : null
+  return (exercise: CustomExercise) =>
+    (kind !== 'favorites' || favoriteIds.has(exercise.id)) &&
+    (kind !== 'own' || !!exercise.custom) &&
+    (!group || inBodyGroup(exercise, group)) &&
+    (kind !== 'chosen' || !!usage[exercise.id]) &&
+    (!muscle || matchesMuscleFilter(exercise, muscle))
+}
+
+export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', equipment = '', searchAttribution = true, ownFirst = false }: { profile?: Profile | null, scope?: Scope, search?: string, equipment?: string, searchAttribution?: boolean, ownFirst?: boolean } = {}) {
   const safeProfile: Partial<Profile> = profile && typeof profile === 'object' ? profile : {}
   const favoriteList = Array.isArray(safeProfile.favorites) ? safeProfile.favorites : []
   const favoriteIds = new Set(favoriteList)
   const usage = usageMap(safeProfile)
   const kind = scope?.kind || 'all'
-  const muscle = scope?.kind === 'muscle' ? resolveMuscleSlug(scope.muscle) : null
+  const muscle = scope?.muscle ? resolveMuscleSlug(scope.muscle) : null
   const catalogue = catalogueOfProfile(safeProfile).all()
   const searchTokens = tokenizeSearchQuery(search)
 
-  const matching = catalogue
-    .filter(exercise =>
-      (kind !== 'favorites' || favoriteIds.has(exercise.id)) &&
-      (kind !== 'chosen' || usage[exercise.id]) &&
-      (!muscle || matchesMuscleFilter(exercise, muscle)) &&
-      matchesExerciseSearch(exercise, search)
-    )
+  const belongs = inScope({ ...scope, kind }, favoriteIds, usage)
+  const matching = catalogue.filter(exercise => belongs(exercise) && matchesExerciseSearch(exercise, search))
 
   if (searchTokens.length > 0) {
+    const phrase = searchPhrase(search)
     const scores: Map<string, number> = new Map()
     for (const ex of matching) {
       scores.set(ex.id, scoreExerciseMatch(ex, searchTokens, search))
@@ -69,7 +98,9 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
     matching.sort((a, b) => {
       const scoreDiff = (scores.get(b.id) || 0) - (scores.get(a.id) || 0)
       if (scoreDiff !== 0) return scoreDiff
-      return kind === 'chosen' ? compareChosenUsage(a, b, usage) : 0
+      if (kind === 'chosen') return compareChosenUsage(a, b, usage)
+      if (a.custom || b.custom) return Number(!!b.custom) - Number(!!a.custom)
+      return (usage[b.id] || 0) - (usage[a.id] || 0) || comparePlainness(a, b, phrase)
     })
   } else if (kind === 'chosen') {
     matching.sort((a, b) => compareChosenUsage(a, b, usage))
@@ -100,6 +131,18 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
     favoriteCount: favoriteList.length,
     chosenCount: Object.keys(usage).length,
   }
+}
+
+const EVERYDAY_KIT = ['barbell', 'dumbbell', 'body weight', 'cable']
+
+function comparePlainness(a: CustomExercise, b: CustomExercise, phrase: string): number {
+  const kitRank = (ex: CustomExercise) => {
+    const name = squeezed(ex.name || '')
+    if (name === phrase) return -1
+    const at = EVERYDAY_KIT.indexOf(ex.eq || '')
+    return (name.endsWith(phrase) ? 0 : 10) + (at < 0 ? EVERYDAY_KIT.length : at)
+  }
+  return kitRank(a) - kitRank(b) || (a.name || '').length - (b.name || '').length
 }
 
 function compareChosenUsage(a: CustomExercise, b: CustomExercise, usage: Record<string, number>): number {

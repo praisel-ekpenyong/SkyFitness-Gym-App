@@ -4,8 +4,9 @@ import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { entry, resetViewTestState, renderWorkout, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
+import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 import { topSheet } from '../test/sheet-host.jsx'
+import { openMenu, openSets, pageButtonIfAny } from '../test/workout-page.jsx'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
@@ -13,17 +14,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let view
 
-function inEditSheet(label, exact = false) {
-  const find = () => [...document.querySelectorAll('button')].find(b => exact ? b.textContent.trim() === label : b.textContent.trim().includes(label))
-  if (!find()) {
-    const edit = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Edit workout')
-    if (edit) act(() => { edit.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-  }
-  return find()
-}
-
 function removeButton() {
-  return inEditSheet('Remove exercise')
+  return openMenu().getByRole('button', { name: 'Remove exercise' })
 }
 
 beforeEach(() => {
@@ -40,12 +32,12 @@ afterEach(() => {
 describe('removing an exercise from the screen', () => {
   it('disables removal for the whole duration of a timed hold', () => {
     view = renderWorkoutApp([entry('1001')])
-    expect(removeButton()).toBeTruthy()
-    expect(removeButton().disabled).toBe(false)
+    const remove = removeButton()
+    expect(/** @type {HTMLButtonElement} */ (remove).disabled).toBe(false)
 
     act(() => useUI.getState().startWork(30, 'Hold', vi.fn(), () => true))
 
-    expect(removeButton().disabled).toBe(true)
+    expect(/** @type {HTMLButtonElement} */ (remove).disabled).toBe(true)
   })
 
   it('asks before removing, saying logged sets will be lost when there are some, then removes the exercise', () => {
@@ -70,8 +62,8 @@ describe('removing an exercise from the screen', () => {
   })
 
   it('hides the remove control for an empty freestyle session', () => {
-    view = renderWorkout([])
-    expect(removeButton()).toBeUndefined()
+    view = renderWorkoutApp([])
+    expect(pageButtonIfAny('Edit exercise')).toBeNull()
   })
 
   it('asks which Entry to remove from a superset, then confirms with the performed-sets warning', () => {
@@ -100,11 +92,11 @@ describe('removing an exercise from the screen', () => {
   })
 })
 
-describe('removing a set from the ladder', () => {
+describe('removing a set from the list', () => {
   const warm = (w, r) => ({ weight: w, r, done: false, phase: 'warmup' })
 
   function weightInputs() {
-    return /** @type {HTMLInputElement[]} */ (within(view.container).getAllByRole('textbox', { name: /Weight/ }))
+    return /** @type {HTMLInputElement[]} */ (within(topSheet()).getAllByRole('textbox', { name: /Weight/ }))
   }
 
   function typeInto(input, text) {
@@ -117,13 +109,14 @@ describe('removing a set from the ladder', () => {
 
   it('deletes the middle set and leaves the other sets showing their own figures', () => {
     view = renderWorkoutApp([entry('0025', [warm(40, 5), warm(80, 5), warm(80, 3)])])
+    openSets()
     const weights = weightInputs()
     expect(weights.map(el => el.value)).toEqual(['40', '80', '80'])
 
     typeInto(weights[1], '80.')
     expect(weights[1].value).toBe('80.')
 
-    const removeMiddle = within(view.container).getAllByRole('button', { name: 'Remove set' })[1]
+    const removeMiddle = within(topSheet()).getAllByRole('button', { name: 'Remove set' })[1]
     act(() => { removeMiddle.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 
     expect(weightInputs().map(el => el.value)).toEqual(['40', '80'])

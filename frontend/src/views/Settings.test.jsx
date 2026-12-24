@@ -36,17 +36,17 @@ describe('Settings workout-day reminder', () => {
     await act(async () => { root.render(<Settings />) })
 
     const titles = [...container.querySelectorAll('.lrow-t')].map(el => el.textContent)
-    expect(titles).not.toContain('Workout day reminder')
+    expect(titles).not.toContain('Reminders')
     expect(titles).not.toContain('Reminder time')
   })
 })
 
 describe('Settings screen-awake hint', () => {
-  it('is the subtitle of the "Keep screen awake" row, not the section footer', async () => {
+  it('is the subtitle of the "Keep screen on" row, not the section footer', async () => {
     await act(async () => { root.render(<Settings />) })
 
     const hint = 'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.'
-    const row = [...container.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Keep screen awake')
+    const row = [...container.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Keep screen on')
     expect(row.querySelector('.lrow-s')?.textContent).toBe(hint)
     expect([...container.querySelectorAll('.sect-f')].map(f => f.textContent)).not.toContain(hint)
   })

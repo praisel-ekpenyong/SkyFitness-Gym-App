@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { selectStatsOverview, selectExerciseStats, selectFatigue } from './stats-selectors.ts'
+import { selectStatsOverview, selectExerciseStats } from './stats-selectors.ts'
 import { STRENGTH_FLOOR } from './recovery.ts'
 import { toScale } from './effort.ts'
 import { isoOf, parseDay } from './dates.ts'
@@ -53,7 +53,7 @@ describe('now is required', () => {
     expect(() => selectExerciseStats(S, LIFT.id, {})).toThrow()
     expect(() => selectExerciseStats(S, LIFT.id)).toThrow()
     for (const now of [undefined, null, NaN, '2026-07-01']) {
-      expect(() => selectFatigue(S, now)).toThrow(/selectFatigue: now is required/)
+      expect(() => selectStatsOverview(S, { now })).toThrow(/selectStatsOverview: now is required/)
     }
   })
 })
@@ -347,19 +347,13 @@ describe('body-weight log readings', () => {
 })
 
 describe('muscle attribution prefers the logged snapshot', () => {
-  it('matches the Stats overview fatigue reading for the same Profile and clock', () => {
-    const S = profile()
-
-    expect(selectFatigue(S, NOW)).toEqual(selectStatsOverview(S, { now: NOW }).fatigue)
-  })
-
-  it('reads fatigue from a deleted exercise snapshot through the focused selector', () => {
+  it('reads fatigue from a deleted exercise snapshot', () => {
     const workout = workoutAt('deleted', 1, [doneSet(60, 5)])
     workout.entries[0].name = 'Old bench'
     workout.entries[0].muscleWeights = { quadriceps: 1 }
     const S = { unit: 'kg', workouts: [workout] }
 
-    const fatigue = selectFatigue(S, NOW)
+    const fatigue = selectStatsOverview(S, { now: NOW }).fatigue
 
     expect(Object.keys(fatigue)).toEqual(['values', 'states'])
     expect(fatigue.values.quadriceps).toBeGreaterThan(0)
@@ -941,7 +935,7 @@ describe('the Stats counts read the Week reading', () => {
 describe('sparse and malformed Profiles', () => {
   it('reads a missing Profile, or one without its lists, as empty history', () => {
     for (const S of [null, undefined, {}]) {
-      expect(Object.values(selectFatigue(S, NOW).values).every(v => v === 0)).toBe(true)
+      expect(Object.values(selectStatsOverview(S, { now: NOW }).fatigue.values).every(v => v === 0)).toBe(true)
       const over = selectStatsOverview(S, { now: NOW, catalogue })
       expect(over.counts.total).toBe(0)
       expect(over.bodyweight).toMatchObject({ points: [], latest: null, delta30: null, goal: null })
@@ -955,7 +949,7 @@ describe('sparse and malformed Profiles', () => {
 
   it('fails with the clock message when the options are missing', () => {
     expect(() => selectExerciseStats(profile(), LIFT.id, null)).toThrow(/selectExerciseStats: now is required/)
-    expect(() => selectFatigue(profile(), Infinity)).toThrow(/selectFatigue: now is required/)
+    expect(() => selectStatsOverview(profile(), { now: Infinity })).toThrow(/selectStatsOverview: now is required/)
   })
 
   it('reads a Workout without entries, and an Active workout without a Profile list, as empty', () => {
@@ -968,7 +962,7 @@ describe('sparse and malformed Profiles', () => {
     expect(over.counts.total).toBe(1)
     expect(over.exerciseIndex).toEqual([])
     expect(selectExerciseStats(S, LIFT.id, { now: NOW, catalogue }).points).toEqual([])
-    expect(selectFatigue(S, NOW).values.chest).toBe(0)
+    expect(selectStatsOverview(S, { now: NOW }).fatigue.values.chest).toBe(0)
     const noList = { active: { start: NOW - 1800e3, entries: [{ id: LIFT.id, sets: [doneSet(60, 8)] }] } }
     expect(selectStatsOverview(noList, { now: NOW, catalogue }).weeklyVolume.muscles.chest.done).toBe(1)
   })
@@ -979,7 +973,7 @@ describe('sparse and malformed Profiles', () => {
     S.workouts[0].start = NOW - DAY
     const over = selectStatsOverview(S, { now: NOW, catalogue })
     expect(over.exerciseIndex.map(e => e.id)).toEqual([LIFT.id])
-    expect(selectFatigue(S, NOW).values.chest).toBeGreaterThan(0)
+    expect(selectStatsOverview(S, { now: NOW }).fatigue.values.chest).toBeGreaterThan(0)
   })
 })
 

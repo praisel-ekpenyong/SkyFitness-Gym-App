@@ -1,9 +1,13 @@
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
-import { fmtNum, fmtVol, fmtDurParts } from '../lib/format.ts'
-import { fmtDate, todayISO } from '../lib/dates.ts'
+import { durPart, fmtNum, fmtSigned, fmtVol, setCount } from '../lib/format.ts'
+import { todayISO, workoutTimestamp } from '../lib/dates.ts'
+import { lineEm } from '../lib/name-fit.ts'
+import { selectExerciseStats } from '../lib/stats-selectors.ts'
+import { round1 } from '../lib/units.ts'
 import { latestWeighIn } from '../lib/bodyweight.ts'
 import { activeWorkoutView, pinHolds, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
@@ -16,6 +20,7 @@ import { readProspectivePrescription } from '../lib/prospective-prescription.ts'
 import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.ts'
 import Icon from '../components/Icon.tsx'
+import Photo from '../components/Photo.tsx'
 import { Button, Switch, TextArea } from '../components/ui.tsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.tsx'
 import { confirmSheet } from './confirm.tsx'
@@ -89,26 +94,11 @@ function WorkoutComplete({ close }: WorkoutCompleteProps) {
     <div className="confirm-msg">{t('Every exercise done — great work. Finish up, or keep going and add another exercise.')}</div>
     <Button variant="primary" className="go" icon="flag" onClick={() => { close(); finishWorkout() }}>{t('Finish workout')}</Button>
     <div className="gap8" />
-    <Button onClick={() => { close(); useUI.getState().toast(t('Keep going — tap “+ Add exercise” below')) }}>{t('Continue workout')}</Button>
+    <Button onClick={() => { close(); useUI.getState().toast(t('Keep going — tap “Exercise” at the top to add one')) }}>{t('Continue workout')}</Button>
   </div>
 }
 export const workoutCompleteSheet = () => useUI.getState().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
 
-
-function useFigureFit(): [(el: HTMLElement | null) => void, boolean] {
-  const [tight, setTight] = useState(false)
-  const measureFigure = useCallback((el: HTMLElement | null) => {
-    if (tight || !el) return
-    if ([...el.querySelectorAll('.tile .v')].some(v => v.scrollWidth > v.clientWidth)) setTight(true)
-  }, [tight])
-  useEffect(() => {
-    let width = window.innerWidth
-    const onResize = () => { if (window.innerWidth !== width) { width = window.innerWidth; setTight(false) } }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-  return [measureFigure, tight]
-}
 
 const SYNC_LABEL: Record<string, (names: string[], change: { from?: number, to?: number }) => string> = {
   replaced: ([from, to]) => t('⇄ Replaced {0} → {1}', from, to),
@@ -130,14 +120,71 @@ interface FinishSummaryProps {
   close: () => void
 }
 
+interface FinishLiftsProps { w: Workout, prs: string[], e1prs: Array<{ id: string, est: number }> }
+
+function FinishLifts({ w, prs, e1prs }: FinishLiftsProps) {
+  const st = useStore(s => s.S)
+  const catalogue = useCatalogue()
+  const lifts = [...new Set(w.entries.map(e => e.id))].flatMap(id => {
+    const points = selectExerciseStats(st, id, { now: w.end ?? w.start })?.points ?? []
+    const at = points.findIndex(p => p.t === workoutTimestamp(w))
+    return at < 0 ? [] : [{ id, name: catalogue.name(w.entries.find(e => e.id === id) ?? { id }), y: points[at].y, gain: at > 0 ? round1(points[at].y - points[at - 1].y) : 0 }]
+  })
+  return <div className="lines">
+    {lifts.map(l => <div key={l.id} className="line"><span className="nm">{l.name}
+      {prs.includes(l.id) && <span className="sub neon">{t('New record')}</span>}
+      {e1prs.filter(p => p.id === l.id).map(p => <span key={p.id} className="sub">{t('Best estimated 1RM: {0}', fmtVol(p.est, st.unit))}</span>)}</span>
+      {l.gain !== 0 && <span className="sm">{fmtSigned(l.gain)}</span>}<span className="amt">{fmtNum(l.y)}</span></div>)}
+  </div>
+}
+
+function NextTime({ w }: { w: Workout }) {
+  const st = useStore(s => s.S)
+  const progressionItems = readProspectivePrescription(w, st).progressionItems()
+  if (!progressionItems.length) return null
+  return <>
+    <h2 className="subhead">{t('Next time')}</h2>
+    <div
+      className="progression-card progression-summary"
+      role="list"
+      aria-label={t('Progression summary')}
+    >
+      {progressionItems.map(item => {
+        const { policyName, iconName, ariaLabel } = progressionPresentation(item)
+        return (
+          <div
+            key={item.entryIdx}
+            className="progression-item"
+            role="listitem"
+            aria-label={ariaLabel}
+          >
+            <div className="row between pi-head">
+              <span className="capitalize pi-n">{item.exName}</span>
+              <span className="tag nocap" aria-label={t('Progression policy: {0}', policyName)}>
+                {policyName}
+              </span>
+            </div>
+            <div className={'row pi-body' + progressClass(item)}>
+              <Icon name={iconName} />
+              <span>{item.text}</span>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  </>
+}
+
 export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }: FinishSummaryProps) {
   const st = useStore(s => s.S)
   const [syncChecked, setSyncChecked] = useState(false)
-  const progressionItems = readProspectivePrescription(w, st).progressionItems()
   const catalogue = useCatalogue()
   const sum = workoutSummary(st, w)
   const warmUps = sum.warmups
-  const [measureFigure, tight] = useFigureFit()
+  const volume = fmtNum(sum.tonnage)
+  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(volume) }
+  const bests = new Set([...prs, ...e1prs.map(p => p.id)]).size
+  const facts = [setCount(sum.workSets), ...durPart(sum.durationMs ?? 0)].join(', ')
   const syncRoutine = st.routines?.find(r => r.id === routineSync?.routineId)
   const syncName = (id: string): string => toTitleCase(catalogue.name(w.entries.find(e => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
 
@@ -150,54 +197,18 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
     nav('/home')
   }
 
-  return <div className="finish">
-    <h3 className="finish-title">{t('Workout logged')}</h3>
-    <div className="finish-kicker">{[w.name, fmtDate(w.date, true)].filter(Boolean).join(' · ')}</div>
-    <div ref={measureFigure} className={'tiles finish-kpis' + (tight ? ' tight' : '')}>
-      <div className="tile"><div className="l">{t('Duration')}</div><div className="v">
-        {fmtDurParts(sum.durationMs ?? 0).map(([n, u], i) => <Fragment key={i}>{i > 0 && ' '}{n}<span className="u">{u}</span></Fragment>)}
-      </div></div>
-      <div className="tile"><div className="l">{t('Volume')}</div><div className="v">{fmtNum(sum.tonnage)}<span className="u"> {st.unit}</span></div></div>
-      <div className="tile"><div className="l">{t('Sets')}</div><div className="v">{fmtNum(sum.workSets)}</div>
-        {warmUps > 0 && <div className="s">{t(warmUps === 1 ? '{0} warm-up' : '{0} warm-ups', fmtNum(warmUps))}</div>}</div>
-      <div className="tile"><div className="l">{t('Records')}</div><div className="v">{fmtNum(prs.length)}</div></div>
+  return <div className="pg open done-pg finish">
+    <Photo name="proud" crop="done" />
+    <h2 className="done-name finish-title">{w.name && <>{w.name}<br /></>}{t('done')}</h2>
+    <div className="done-num" style={fit}><b>{volume}</b><i>{st.unit}</i></div>
+    <div className="pair open-line">
+      <span className={bests ? 'neon semi' : ''}>{bests ? t(bests === 1 ? '{0} new best' : '{0} new bests', fmtNum(bests)) : t('Workout logged')}</span>
+      <span className="grey">{facts}</span>
     </div>
-    {(prs.length > 0 || e1prs.length > 0) && <div className="finish-records">
-      {prs.map(id => <div key={id} className="record capitalize row"><Icon name="trophy" />{t('New record:')} {catalogue.name({ id })}</div>)}
-      {e1prs.map(p => <div key={p.id} className="record capitalize row"><Icon name="chartLine" />{t('Best estimated 1RM:')} {catalogue.name({ id: p.id })} · {fmtVol(p.est, st.unit)}</div>)}
-    </div>}
-    {progressionItems.length > 0 && <>
-      <h4 className="sec">{t('Progression')}</h4>
-      <div
-        className="progression-card progression-summary"
-        role="list"
-        aria-label={t('Progression summary')}
-      >
-        {progressionItems.map(item => {
-          const { policyName, iconName, ariaLabel } = progressionPresentation(item)
-          return (
-            <div
-              key={item.entryIdx}
-              className="progression-item"
-              role="listitem"
-              aria-label={ariaLabel}
-            >
-              <div className="row between pi-head">
-                <span className="capitalize pi-n">{item.exName}</span>
-                <span className="tag nocap" aria-label={t('Progression policy: {0}', policyName)}>
-                  {policyName}
-                </span>
-              </div>
-              <div className={'row pi-body' + progressClass(item)}>
-                <Icon name={iconName} />
-                <span>{item.text}</span>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </>}
-    <h4 className="sec">{t('What you just trained')}</h4>
+    <FinishLifts w={w} prs={prs} e1prs={e1prs} />
+    {warmUps > 0 && <p className="para">{t(warmUps === 1 ? '{0} warm-up' : '{0} warm-ups', fmtNum(warmUps))}</p>}
+    <NextTime w={w} />
+    <h2 className="subhead">{t('What you just trained')}</h2>
     <div className="finish-map">
       <SessionMuscleDistribution workout={w} body={st.body} />
     </div>
@@ -224,7 +235,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
         )}
       </div>
     )}
-    <div className="finish-cta"><Button variant="primary" onClick={onDismiss}>{t('Done')}</Button></div>
+    <div className="pinned finish-cta"><Button className="go" onClick={onDismiss}>{t('Done')}</Button></div>
   </div>
 }
 export function finishWorkout() {
@@ -238,7 +249,7 @@ export function finishWorkout() {
     return
   }
   if (finishGate === 'early') {
-    const sets = t(prog.remaining === 1 ? '{0} set still unchecked' : '{0} sets still unchecked', fmtNum(prog.remaining))
+    const sets = t(prog.remaining === 1 ? '{0} set still to do' : '{0} sets still to do', fmtNum(prog.remaining))
     confirmSheet({ title: t('Finish early?'), message: t('{0} of {1} exercises done, {2}. Finish the workout now?', fmtNum(prog.exDone), fmtNum(prog.exTotal), sets), confirmText: t('Finish workout'), onConfirm: doFinishWorkout })
     return
   }

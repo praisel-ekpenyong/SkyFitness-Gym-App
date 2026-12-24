@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { loadOfWorkouts, loadOfRoutine, loadOfActive, lastTrainedByMuscle, levelsOf, rankOf, sessionMuscleDistribution } from './muscle-load.ts'
+import { loadOfWorkouts, loadOfRoutine, lastTrainedByMuscle, levelsOf, rankOf, sessionMuscleDistribution } from './muscle-load.ts'
 import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
 
-describe('loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
+describe('loadOfWorkouts, loadOfRoutine', () => {
   it('aggregates weighted sets across items through loadOfRoutine and loadOfWorkouts', () => {
     const legacyBack = { id: 'c-back', name: 'Old Pull', bodyPart: 'back' }
     expect(loadOfRoutine({ id: 'r', ex: [{ id: 'c-back', ...legacyBack, sets: 2 }] }, builtIns)).toEqual({
@@ -56,21 +56,6 @@ describe('loadOfWorkouts, loadOfRoutine, loadOfActive', () => {
     expect(load.chest).toBe(3)
     expect(load.triceps).toBeCloseTo(2.2, 5)
     expect(loadOfRoutine(null, builtIns)).toEqual({})
-  })
-
-  it('aggregates completed work sets in loadOfActive', () => {
-    const active = {
-      entries: [{
-        id: '0025',
-        sets: [
-          { done: true, phase: 'warmup', weight: 20, r: 8 },
-          { done: true, weight: 60, r: 8 },
-          { done: false, weight: 60, r: 8 },
-        ],
-      }],
-    }
-    expect(loadOfActive(active, builtIns).chest).toBe(1)
-    expect(loadOfActive(null, builtIns)).toEqual({})
   })
 })
 

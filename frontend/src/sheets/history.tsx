@@ -184,20 +184,16 @@ export function Calendar({ start, close }: MonthSheetProps) {
   const selected = sel ? marks.get(sel) : null
   return (
     <>
-      <div className="row between sheet-head">
+      <div className="cal-top">
+        <h3>{t(MONTHS_LONG[mo])} <span>{y}</span></h3>
         <button className="iconbtn" onClick={() => goMonth(new Date(y, mo - 1, 1))} aria-label={t('Previous month')}><Icon name="chevronLeft" /></button>
-        <h3>{t(MONTHS_LONG[mo])} {y}</h3>
         <button className="iconbtn" onClick={() => goMonth(new Date(y, mo + 1, 1))} aria-label={t('Next month')}><Icon name="chevronRight" /></button>
       </div>
-      <div className="small cal-streak">
-        <span>{t(streak.current === 1 ? 'Streak {0} week' : 'Streak {0} weeks', fmtNum(streak.current))}</span>
-        <span>{t(streak.best === 1 ? 'Best {0} week' : 'Best {0} weeks', fmtNum(streak.best))}</span>
-      </div>
-      <div className="small muted cal-sum">
+      <p className="para cal-sum">
         {monthWs.length
-          ? `${t(monthWs.length === 1 ? '{0} workout' : '{0} workouts', fmtNum(monthWs.length))} · ${fmtDur(month.durationMs)} · ${fmtVol(month.tonnage, st.unit)}`
+          ? t('{0}, {1}, {2}', t(monthWs.length === 1 ? '{0} workout' : '{0} workouts', fmtNum(monthWs.length)), fmtDur(month.durationMs), fmtVol(month.tonnage, st.unit))
           : t('No workouts this month')}
-      </div>
+      </p>
       <div className="cal-grid">
         {DAYS_MONDAY_FIRST.map(l => <div key={l} className="cal-h">{t(l)}</div>)}
         <div className="cal-h" aria-hidden="true" />
@@ -205,17 +201,21 @@ export function Calendar({ start, close }: MonthSheetProps) {
       </div>
       <p className="small cal-explain" aria-live="polite">{selected ? weekExplanation(selected) : ''}</p>
       <div className="cal-legend">
-        <span><i style={{ background: 'var(--data)' }} />{t('Trained')}</span>
-        <span><i style={{ background: 'var(--label-3)' }} />{t('Planned')}</span>
-        <span><i style={{ background: 'var(--label-2)' }} />{t('Rescheduled')}</span>
+        <span><i className="done" />{t('Trained')}</span>
+        <span><i className="plan" />{t('Planned')}</span>
+        <span><i className="ovr" />{t('Rescheduled')}</span>
       </div>
-      <div className="small dim cal-sum note">{t('Tap a trained day for details · tap any other day to plan a session')}</div>
+      <div className="lines">
+        <div className="line"><span className="nm">{t('Streak')}</span><span className="sm">{t(streak.current === 1 ? '{0} week' : '{0} weeks', fmtNum(streak.current))}</span></div>
+        <div className="line"><span className="nm">{t('Best streak')}</span><span className="sm">{t(streak.best === 1 ? '{0} week' : '{0} weeks', fmtNum(streak.best))}</span></div>
+      </div>
+      <p className="para">{t('Tap a yellow day to see the workout, or any other day to plan one.')}</p>
     </>
   )
 }
 export const calendarSheet = (start?: string) => useUI.getState().openSheet(close => <Calendar start={start} close={close} />)
 
-const DELTA_COLORS = { ahead: 'var(--acc-text)', behind: 'var(--red-text)', level: 'var(--label-2)' }
+const DELTA_COLORS = { ahead: 'var(--acc)', behind: 'var(--red-text)', level: 'var(--label-2)' }
 
 type DeltaKey = Parameters<typeof recapDelta>[1]
 interface MetricRowProps { label: ReactNode, value: ReactNode, deltaKey: DeltaKey }

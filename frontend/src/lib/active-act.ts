@@ -38,7 +38,7 @@ interface CommandFields {
   begin: { routineId?: string | null, bw?: number | null }
   discard: {  }
   finish: {  }
-  toggle: { entry: number, set: number }
+  toggle: { entry: number, set: number, undo?: boolean }
   startHold: { entry: number, set: number }
   completeHold: { ref: HoldRef, elapsed?: number }
   stopHold: {  }
@@ -87,8 +87,8 @@ function finish(S: Profile) {
   return { ok: true, effects: [...stopTimers(), effect('sound:finish', {})], result }
 }
 
-function toggle(S: Profile, { entry, set }: CommandOf<'toggle'>) {
-  const res = toggleActiveSet(S, entry, set)
+function toggle(S: Profile, { entry, set, undo }: CommandOf<'toggle'>) {
+  const res = toggleActiveSet(S, entry, set, undo)
   const effects = []
   if (res.checked) effects.push(effect('sound:set', {}))
   if (res.next.kind === 'open-finish') effects.push(effect('open-finish', {}))

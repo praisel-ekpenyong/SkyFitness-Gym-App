@@ -1,63 +1,30 @@
 const EM: Record<string, number> = {
-  A: .5, B: .482, C: .505, D: .503, E: .452, F: .395, G: .532, H: .504, I: .243, J: .426, K: .501, L: .411, M: .677,
-  N: .508, O: .543, P: .472, Q: .543, R: .498, S: .454, T: .458, U: .495, V: .473, W: .703, X: .487, Y: .48, Z: .463,
-  0: .427, 1: .361, 2: .417, 3: .424, 4: .414, 5: .426, 6: .427, 7: .38, 8: .415, 9: .427,
-  '-': .24, '/': .271, '&': .534, "'": .199, '.': .212, ',': .212,
+  A: .9, B: .819, C: .902, D: .891, E: .763, F: .715, G: .939, H: .874, I: .316, J: .527, K: .816, L: .7, M: 1.199,
+  N: .848, O: .912, P: .794, Q: .912, R: .813, S: .834, T: .796, U: .85, V: .905, W: 1.297, X: .901, Y: .954, Z: .831,
+  0: .912, 1: .479, 2: .787, 3: .825, 4: .857, 5: .812, 6: .834, 7: .722, 8: .867, 9: .835,
+  '-': .484, '/': .591, '&': .897, "'": .25, '.': .285, ',': .286,
 }
-const OTHER = .7
-const MARGIN = 1.02
+const SPACE = .23
+const OTHER = 1
 
-export function wordEm(word: string) {
+function wordEm(word: string): number {
   let em = 0
-  for (const ch of word.toUpperCase()) {
-    const base = ch.normalize('NFD')[0]
-    em += EM[base] ?? OTHER
+  for (const ch of word.toUpperCase()) em += EM[ch.normalize('NFD')[0]] ?? OTHER
+  return em
+}
+
+export function lineEm(name: string, lines = 1): number {
+  const words = String(name || '').trim().split(/\s+/).map(wordEm)
+  const widest = (from: number, left: number): number => {
+    let width = -SPACE
+    let best = Infinity
+    for (let to = from; to < words.length; to++) {
+      width += SPACE + words[to]
+      if (width >= best) break
+      const rest = to + 1 === words.length ? 0 : left > 1 ? widest(to + 1, left - 1) : Infinity
+      best = Math.min(best, Math.max(width, rest))
+    }
+    return best
   }
-  return em * MARGIN
+  return Math.max(1, Math.round(widest(0, lines) * 1000) / 1000)
 }
-
-export const NAME_MEDIA = {
-  phone: '(max-width: 699px)',
-  tablet: '(min-width: 700px) and (max-width: 999px)',
-  desktop: '(min-width: 1000px)',
-}
-
-interface NameBreakpoint { column: number, full: number, px: number[] }
-interface NameLayout { steps: string[], longName?: number, at: Record<string, NameBreakpoint> & { phone: NameBreakpoint } }
-
-export const NAME_LAYOUTS: { hero: NameLayout; card: NameLayout } = {
-  hero: {
-    steps: ['poster', 's', 'xs', 'xxs'], longName: 20,
-    at: {
-      phone: { column: 148, full: 296, px: [56, 44, 34, 28] },
-      tablet: { column: 312, full: 604, px: [56, 44, 34, 28] },
-      desktop: { column: 168, full: 326, px: [68, 56, 44, 34] },
-    },
-  },
-  card: {
-    steps: ['heading'],
-    at: {
-      phone: { column: 203, full: 302, px: [28] },
-      tablet: { column: 430, full: 626, px: [28] },
-      desktop: { column: 206, full: 306, px: [28] },
-    },
-  },
-}
-
-export function fitName(name: string, layout: NameLayout): { step: string; stacked: string[] } {
-  const text = String(name || '').trim()
-  const longest = Math.max(0, ...text.split(/\s+/).map(wordEm))
-  const first = layout.longName != null && text.length > layout.longName && layout.steps.length > 1 ? 1 : 0
-  const phone = layout.at.phone
-  const fits = (width: number) => {
-    for (let i = first; i < layout.steps.length; i++) if (longest * phone.px[i] <= width) return i
-    return -1
-  }
-  let i = fits(phone.column)
-  if (i < 0) i = fits(phone.full)
-  if (i < 0) i = layout.steps.length - 1
-  const stacked = Object.keys(layout.at).filter(k => longest * layout.at[k].px[i] > layout.at[k].column)
-  return { step: layout.steps[i], stacked }
-}
-
-export const stackClasses = (fit: { stacked: string[] }) => fit.stacked.map(k => ' name-stacked-' + k).join('')

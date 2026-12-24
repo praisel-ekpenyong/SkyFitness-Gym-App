@@ -21,7 +21,7 @@ const moveLayout = () => act(() => {
     s.active.layout = (s.active.layout || 0) + 1
   })
 })
-const openEditWorkout = () => fireEvent.click(screen.getByRole('button', { name: 'Edit workout' }))
+const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Edit exercise' }))
 const CHANGED = 'The workout changed. Try again.'
 
 beforeEach(() => {
@@ -55,7 +55,7 @@ describe('sheet-launched commands after the layout moves', () => {
   })
 
   it('refuses a removal confirmed after the move, keeps the Entries and toasts', () => {
-    openEditWorkout()
+    openMenu()
     tapInSheet('Remove exercise')
     moveLayout()
     tapInSheet('Remove')
@@ -65,8 +65,8 @@ describe('sheet-launched commands after the layout moves', () => {
     expect(useUI.getState().toastMsg).toBe(CHANGED)
   })
 
-  it('refuses a removal when the move came while the Edit workout sheet was open', () => {
-    openEditWorkout()
+  it('refuses a removal when the move came while the menu was open', () => {
+    openMenu()
     moveLayout()
     tapInSheet('Remove exercise')
     tapInSheet('Remove')
@@ -77,7 +77,7 @@ describe('sheet-launched commands after the layout moves', () => {
 
   it('refuses a removal picked from a superset after the move', () => {
     act(() => { useStore.getState().act({ type: 'pair', first: 0, second: 1 }) })
-    openEditWorkout()
+    openMenu()
     tapInSheet('Remove exercise')
     moveLayout()
     tapInSheet('band single leg split squat')
@@ -88,11 +88,11 @@ describe('sheet-launched commands after the layout moves', () => {
   })
 
   it.each([
-    ['Make superset with next', 0],
-    ['Make superset with previous', 1],
+    ['Superset with next exercise', 0],
+    ['Superset with previous exercise', 1],
   ])('refuses %s, leaves the Entries unpaired and toasts', (label, cur) => {
     act(() => { useStore.getState().act({ type: 'goTo', entry: cur }) })
-    openEditWorkout()
+    openMenu()
     moveLayout()
     tapInSheet(label)
 
@@ -102,8 +102,8 @@ describe('sheet-launched commands after the layout moves', () => {
     expect(useUI.getState().toastMsg).toBe(CHANGED)
   })
 
-  it('refuses a replacement at once when the move came while the Edit workout sheet was open', () => {
-    openEditWorkout()
+  it('refuses a replacement at once when the move came while the menu was open', () => {
+    openMenu()
     moveLayout()
     tapInSheet('Replace exercise')
 
@@ -114,7 +114,7 @@ describe('sheet-launched commands after the layout moves', () => {
 
   it('refuses a replacement picked from a superset after the move', () => {
     act(() => { useStore.getState().act({ type: 'pair', first: 0, second: 1 }) })
-    openEditWorkout()
+    openMenu()
     tapInSheet('Replace exercise')
     moveLayout()
     tapInSheet('band single leg split squat')

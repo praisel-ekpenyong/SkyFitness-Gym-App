@@ -86,3 +86,25 @@ function DayAssign({ day, close }: DayAssignProps) {
   )
 }
 export const dayAssignSheet = (day: number) => useUI.getState().openSheet(close => <DayAssign day={day} close={close} />)
+
+function WeekSheet() {
+  const st = useStore(s => s.S)
+  return (
+    <>
+      <h3>{t('Every week')}</h3>
+      <div className="lines">
+        {[1, 2, 3, 4, 5, 6, 0].map(d => {
+          const r = st.routines.find(x => x.id === st.week[d])
+          return (
+            <button key={d} type="button" className={'line' + (r ? '' : ' off')} aria-label={t('{0}: {1}', t(DAYN[d]), r ? r.name : t('Rest'))} onClick={() => dayAssignSheet(d)}>
+              <span className="day">{t(DAYN[d]).slice(0, 3)}</span>
+              <span className="nm">{r ? r.name : t('Rest')}</span>
+              <Icon name="chevronRight" className="chev" />
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+export const weekSheet = () => useUI.getState().openSheet(() => <WeekSheet />)

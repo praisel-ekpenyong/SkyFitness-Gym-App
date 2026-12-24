@@ -2,30 +2,52 @@ import { useRef } from 'react'
 import type { ChangeEvent } from 'react'
 import { nav } from '../platform/nav.ts'
 import { useStore, hasData } from '../store/useStore.ts'
-import { backupJson, DEF, prepareBackup } from '../lib/profile/index.ts'
+import { backupJson, DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
-import { ACCENT_KEYS } from '../lib/format.ts'
-import { todayISO, localTZ } from '../lib/dates.ts'
-import { restoreMessage } from '../lib/backup-message.ts'
+import { DAY_MS, isoOf, parseDay, todayISO, localTZ } from '../lib/dates.ts'
+import { fmtSec } from '../lib/format.ts'
 import { effortOf } from '../lib/effort.ts'
 import { setReminder } from '../lib/reminder-days.ts'
 import { REST_CHOICES } from '../lib/target-config.ts'
 import { wakeLockSupported } from '../platform/wakelock.ts'
 import { t } from '../lib/i18n.ts'
 import { MOBILE, syncReminder } from '../platform/mobile.ts'
-import { saveJsonFile, readTextFile } from '../platform/json-file.ts'
+import { saveJsonFile } from '../platform/json-file.ts'
 import { backupDue } from '../platform/storage.ts'
-import { commitBackup, resetProfile } from '../store/restore.ts'
+import { resetProfile } from '../store/restore.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.tsx'
 import { confirmSheet } from '../sheets/confirm.tsx'
+import { restoreBackup } from '../sheets/restore-backup.tsx'
 import { importFromApp } from '../sheets/import.tsx'
 import { displayNameSheet, sexSheet, birthYearSheet } from '../sheets/profile.tsx'
 import Icon from '../components/Icon.tsx'
+import { Heading } from '../components/PageTabs.tsx'
+import Photo from '../components/Photo.tsx'
 import Mark from '../components/Mark.tsx'
-import { Section, Row, SelectRow, Switch, Segmented } from '../components/ui.tsx'
-import { reportImportFailure, reportRefusal, reportShareFailure } from '../components/refusal.ts'
+import { Button, Section, Row, SelectRow, Switch, Segmented } from '../components/ui.tsx'
+import { reportRefusal, reportShareFailure } from '../components/refusal.ts'
 import type { FieldChange, ProfileCommand } from '../lib/profile-commands.ts'
-import type { Reminder, Unit } from '../lib/types.ts'
+import type { Profile, Reminder, Unit } from '../lib/types.ts'
+
+function backupLine(lastExport: number | string | null): string {
+  if (!lastExport) return t('No backup yet')
+  const day = typeof lastExport === 'number' ? isoOf(new Date(lastExport)) : lastExport
+  const days = Math.max(0, Math.round((parseDay(todayISO()).getTime() - parseDay(day).getTime()) / DAY_MS))
+  return days === 0 ? t('Last backup today') : t(days === 1 ? 'Last backup {0} day ago' : 'Last backup {0} days ago', days)
+}
+
+interface BackupNotesProps { S: Profile, copyFailing: boolean, onExport: () => void }
+
+function BackupNotes({ S, copyFailing, onExport }: BackupNotesProps) {
+  const due = hasData(S) && backupDue(S.lastExport, Date.now())
+  if (!copyFailing && !due) return null
+  return <Section>
+    {copyFailing && <Row title={t('A saved copy is failing')} accessory="chevron" onClick={onExport}
+      subtitle={t('Sky keeps more than one copy of your data on this device, and another is still saving. Export a backup to be safe.')} />}
+    {due && <Row title={t('Time for a backup?')} accessory="chevron" onClick={onExport}
+      subtitle={t("It's been a while since your last export — take one so a lost phone can't take your log with it.")} />}
+  </Section>
+}
 
 export default function Settings() {
   const S = useStore(s => s.S)
@@ -57,48 +79,16 @@ export default function Settings() {
     toast(t('Backup exported'))
     stampExported()
   }
-  const doImport = (ev: ChangeEvent<HTMLInputElement>) => {
-    const f = ev.target.files?.[0]; if (!f) return
-    readTextFile(f).then(text => {
-      const prepared = prepareBackup(JSON.parse(text), Date.now())
-      const message = restoreMessage(useStore.getState().S, prepared)
-      confirmSheet({ title: t('Import backup?'), message, confirmText: t('Import'), danger: true, onConfirm: () => { const skipped = commitBackup(prepared); toast(skipped > 0 ? t('Backup imported ({0} skipped)', skipped) : t('Backup imported')) } })
-    }).catch(reportImportFailure)
-  }
+  const doImport = (ev: ChangeEvent<HTMLInputElement>) => restoreBackup(ev.target.files?.[0])
 
-  return <div className="narrow settings">
-    <div className="hdr hdr-back">
-      <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div className="grow"><h1>{t('Settings')}</h1></div>
-    </div>
-
-    <Section title={t('Your data')}>
-      <Row icon="lock" title={t('All data stays on this device')}
-        subtitle={t('No account, no cloud — back it up anytime with Export below.')} />
-      {copyFailing && (
-        <Row icon="alert" title={t('A saved copy is failing')}
-          subtitle={t('Sky keeps more than one copy of your data on this device, and another is still saving. Export a backup to be safe.')}
-          accessory="chevron" onClick={() => { void doExport() }} />
-      )}
-      {hasData(S) && backupDue(S.lastExport, Date.now()) && (
-        <Row icon="shield" title={t('Time for a backup?')}
-          subtitle={t("It's been a while since your last export — take one so a lost phone can't take your log with it.")}
-          accessory="chevron" onClick={() => { void doExport() }} />
-      )}
-    </Section>
-    <Section title={t('Profile')}>
-      <Row icon="person" title={t('Display name')}
-        subtitle={S.displayName ? t('Shown in the greeting on Home') : t('Not set — Home says “Hi there”')}
-        value={S.displayName || ''} accessory="chevron" onClick={displayNameSheet} />
-      <Row icon="person" title={t('Sex')}
-        subtitle={S.sex ? t('Used only for strength levels') : t('Not set — strength levels ask for it')}
-        value={S.sex === 'male' ? t('Male') : S.sex === 'female' ? t('Female') : ''} accessory="chevron" onClick={sexSheet} />
-      <Row icon="person" title={t('Birth year')}
-        subtitle={S.birthYear ? t('Used only for strength levels from age 40') : t('Not set — strength levels are not age-adjusted')}
-        value={S.birthYear ? String(S.birthYear) : ''} accessory="chevron" onClick={birthYearSheet} />
-    </Section>
-    <Section title={t('General')} footer={t('Switching converts your routines and goal weight. Logged workouts and weigh-ins keep what you entered and show in the new unit.')}>
-      <Row icon="scale" title={t('Weight unit')}>
+  return <div className="pg open settings">
+    <Photo name="dumbbell" crop="settings" />
+    <div className="ohead"><button type="button" className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronDown" /></button></div>
+    <div className="open-head"><Heading size="open">{t('Settings')}</Heading></div>
+    <p className="open-line">{backupLine(S.lastExport)}</p>
+    <BackupNotes S={S} copyFailing={copyFailing} onExport={() => { void doExport() }} />
+    <Section footer={t('Switching converts your routines and goal weight. Logged workouts and weigh-ins keep what you entered and show in the new unit.')}>
+      <Row title={t('Units')}>
         <Segmented className="seg-inline" label={t('Weight unit')}
           options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
           value={S.unit} onChange={setUnit} />
@@ -106,20 +96,20 @@ export default function Settings() {
     </Section>
 
     <Section title={t('During a workout')}>
-      <SelectRow icon="timer" title={t('Rest duration')}
+      <SelectRow title={t('Rest between sets')}
         value={S.restSec} onChange={v => setField({ field: 'restSec', value: v })}
-        options={REST_CHOICES.map(v => ({ value: v, label: v + 's' }))} />
+        options={REST_CHOICES.map(v => ({ value: v, label: fmtSec(v) }))} />
       {(wakeOK || !MOBILE) && (
-        <Row icon="sun" title={t('Keep screen awake')}
+        <Row title={t('Keep screen on')}
           subtitle={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : t('Not supported in this browser.')}>
           <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK} label={t('Keep screen awake')}
             onChange={v => setField({ field: 'keepAwake', value: v })} />
         </Row>
       )}
-      <Row icon="bell" title={t('Sounds')}>
+      <Row title={t('Sounds')}>
         <Switch checked={!!S.sound} label={t('Sounds')} onChange={v => setField({ field: 'sound', value: v })} />
       </Row>
-      <Row icon="target" title={t('Effort per set')}>
+      <Row title={t('Effort per set')}>
         <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
         <Segmented className="seg-inline" label={t('Effort per set')}
           options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
@@ -129,16 +119,18 @@ export default function Settings() {
 
     {MOBILE && <NotificationsCard reminder={S.reminder} actProfile={actProfile} toast={toast} previewReminder={previewReminder} />}
 
+    <Section title={t('Profile')}>
+      <Row title={t('Display name')}
+        value={S.displayName || ''} accessory="chevron" onClick={displayNameSheet} />
+      <Row title={t('Sex')}
+        subtitle={S.sex ? t('Used only for strength levels') : t('Not set — strength levels ask for it')}
+        value={S.sex === 'male' ? t('Male') : S.sex === 'female' ? t('Female') : ''} accessory="chevron" onClick={sexSheet} />
+      <Row title={t('Birth year')}
+        subtitle={S.birthYear ? t('Used only for strength levels from age 40') : t('Not set — strength levels are not age-adjusted')}
+        value={S.birthYear ? String(S.birthYear) : ''} accessory="chevron" onClick={birthYearSheet} />
+    </Section>
     <Section title={t('Appearance')}>
-      <Row icon="moon" title={t('Theme')}>
-        <Segmented
-          className="seg-inline" label={t('Theme')}
-          options={[{ value: 'dark', icon: 'moon', label: t('Dark') }, { value: 'light', icon: 'sun', label: t('Light') }]}
-          value={S.theme === 'light' ? 'light' : 'dark'}
-          onChange={v => setField({ field: 'theme', value: v })}
-        />
-      </Row>
-      <Row icon="figureStrength" title={t('Body diagram')}>
+      <Row title={t('Body diagram')}>
         <Segmented
           className="seg-inline" label={t('Body diagram')}
           options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
@@ -146,43 +138,33 @@ export default function Settings() {
           onChange={v => setField({ field: 'body', value: v })}
         />
       </Row>
-      <div className="lrow accent-row">
-        <span className="lrow-t" id="accent-label">{t('Accent color')}</span>
-        <div className="swatches" role="radiogroup" aria-labelledby="accent-label">
-          {ACCENT_KEYS.map(k => {
-            const on = (S.accent || 'lime') === k
-            return (
-              <button key={k} className={'swatch' + (on ? ' on' : '')} data-accent={k}
-                onClick={() => setField({ field: 'accent', value: k })}
-                role="radio" aria-checked={on}
-                aria-label={t('Accent {0}', k)} />
-            )
-          })}
-        </div>
-      </div>
     </Section>
 
-    <Section title={t('Data')}>
-      <Row icon="calendar" title={t('Load starter plan')} subtitle={t('Push / Pull / Legs, three days a week')} accessory="chevron" onClick={loadStarterPlan} />
-      <Row icon="calendar" title={t('Load 5-day hypertrophy plan')} subtitle={t('Upper / Lower / Push / Pull / Legs, five days a week')} accessory="chevron" onClick={loadHypertrophyPlan} />
-      <Row icon="shuffle" title={t('Import from another app')}
+    <Section title={t('Plans')}>
+      <Row title={t('Load starter plan')} subtitle={t('Push / Pull / Legs, three days a week')} accessory="chevron" onClick={loadStarterPlan} />
+      <Row title={t('Load 5-day hypertrophy plan')} subtitle={t('Upper / Lower / Push / Pull / Legs, five days a week')} accessory="chevron" onClick={loadHypertrophyPlan} />
+    </Section>
+
+    <Section title={t('Your data')}>
+      <Row title={t('All data stays on this device')}
+        subtitle={t('No account, no cloud — back it up anytime with the yellow button.')} />
+      <Row title={t('Import from another app')}
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current?.click()} />
-      <Row icon="upload" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current?.click()} />
-      <Row icon="download" title={t('Export backup (JSON)')} accessory="chevron" onClick={() => { void doExport() }} />
-      <Row icon="trash" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { resetProfile(); nav('/home'); toast(t('All data reset')) } })} />
+      <Row title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current?.click()} />
+      <Row title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { resetProfile(); nav('/home'); toast(t('All data reset')) } })} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={doImport} />
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" hidden
       onChange={ev => { const f = ev.target.files?.[0]; if (f) void importFromApp(f); ev.target.value = '' }} />
 
     {!MOBILE && <Section title={t('Tip')}>
-      <Row icon="lightbulb"
-        title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
+      <Row title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
         subtitle={t('to install Sky as a full-screen app. Your data never leaves this device, so export a backup now and then.')} />
     </Section>}
 
     <div className="dim small settings-about"><Mark size={12} /> Sky · {t('free and open source (MIT)')}</div>
+    <div className="pinned"><Button className="go" onClick={() => { void doExport() }}>{t('Back up now')}</Button></div>
   </div>
 }
 
@@ -237,11 +219,11 @@ function NotificationsCard({ reminder, actProfile, toast, previewReminder }: Not
   return (
     <Section title={t('Notifications')}
       footer={reminder?.on ? t('Reminds you at this time on days that have a routine planned.') : null}>
-      <Row icon="calendar" title={t('Workout day reminder')}>
+      <Row title={t('Reminders')}>
         <Switch checked={!!reminder?.on} label={t('Workout day reminder')} onChange={() => { void toggle() }} />
       </Row>
       {reminder?.on && (
-        <Row icon="clock" title={t('Reminder time')}>
+        <Row title={t('Reminder time')}>
           <input type="time" className="timef" aria-label={t('Reminder time')} value={reminder?.time || DEF.reminder.time}
             onChange={e => saveReminder({ time: e.target.value })} />
         </Row>

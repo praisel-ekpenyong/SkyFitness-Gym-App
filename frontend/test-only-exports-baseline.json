@@ -7,9 +7,6 @@
       "BODYPARTS",
       "CATALOGUE_CURATIONS"
     ],
-    "src/lib/name-fit.ts": [
-      "NAME_MEDIA"
-    ],
     "src/lib/onerm.ts": [
       "FORMULAS"
     ],
@@ -38,9 +35,6 @@
     ],
     "src/lib/muscles.ts": [
       "SHOULDERS"
-    ],
-    "src/lib/name-fit.ts": [
-      "wordEm"
     ],
     "src/lib/onerm.ts": [
       "DEFAULT_FORMULA"

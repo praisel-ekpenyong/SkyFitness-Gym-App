@@ -38,10 +38,10 @@ const storedState = page => page.evaluate(async () => {
   })
   return { local, mirror }
 })
-const checkedSets = async page => {
+const currentSet = async page => {
   if (!page.url().includes('#/workout')) await page.goto(base + '#/workout', { waitUntil: 'load' }).catch(() => {})
   await page.waitForTimeout(700)
-  return page.evaluate(() => document.querySelectorAll('[role=checkbox][aria-checked=true]').length)
+  return page.getByRole('button', { name: /^Set \d+ of \d+$/ }).innerText()
 }
 
 try {
@@ -82,19 +82,19 @@ try {
   await page.waitForTimeout(300)
   await page.locator('button').filter({ hasText: /Save and start|Start without/i }).first().click()
   await page.waitForTimeout(800)
-  const before = await checkedSets(page)
-  await page.locator('[role=checkbox]').first().click()
+  const before = await currentSet(page)
+  await page.getByRole('button', { name: 'Log set' }).click()
   await page.waitForTimeout(1500)
-  const after = await checkedSets(page)
-  check('a set can be ticked offline', after === before + 1, `${before} -> ${after}`)
+  const after = await currentSet(page)
+  check('a set can be logged offline', before.startsWith('Set 1') && after.startsWith('Set 2'), `${before} -> ${after}`)
 
   const { local, mirror } = await storedState(page)
-  check('ticked set is saved to localStorage', !!local?.active && JSON.stringify(local.active).includes('"done":true'))
-  check('ticked set is mirrored to IndexedDB', !!mirror?.active && JSON.stringify(mirror.active) === JSON.stringify(local?.active))
+  check('logged set is saved to localStorage', !!local?.active && JSON.stringify(local.active).includes('"done":true'))
+  check('logged set is mirrored to IndexedDB', !!mirror?.active && JSON.stringify(mirror.active) === JSON.stringify(local?.active))
 
   await page.reload({ waitUntil: 'load' }).catch(() => {})
   await page.waitForTimeout(1500)
-  check('logged set survives an offline reload', (await checkedSets(page)) === after)
+  check('logged set survives an offline reload', (await currentSet(page)) === after)
 
   await ctx.close()
   ctx = await launch()
@@ -103,27 +103,29 @@ try {
   track(page2)
   await page2.goto(base, { waitUntil: 'load' }).catch(() => {})
   await page2.waitForTimeout(1500)
-  check('logged set survives a browser restart while offline', (await checkedSets(page2)) === after)
+  check('logged set survives a browser restart while offline', (await currentSet(page2)) === after)
 
   await page2.evaluate(() => localStorage.removeItem('gym_state_v1'))
   await page2.reload({ waitUntil: 'load' }).catch(() => {})
   await page2.waitForTimeout(1500)
-  check('IndexedDB copy restores the workout when localStorage is lost', (await checkedSets(page2)) === after)
+  check('IndexedDB copy restores the workout when localStorage is lost', (await currentSet(page2)) === after)
 
   const start = await storedState(page2)
   const beforeW = start.local.workouts.length, beforeB = (start.local.bodyweight || []).length
-  await page2.goto(base + '#/home', { waitUntil: 'load' }).catch(() => {})
+  await page2.goto(base + '#/stats?tab=weight', { waitUntil: 'load' }).catch(() => {})
   await page2.waitForTimeout(400)
-  await page2.locator('button').filter({ hasText: /^\s*Log\s*$/ }).first().click()
+  await page2.getByRole('button', { name: 'Log weight' }).click()
   await page2.waitForTimeout(400)
   await page2.locator('input').first().fill('82.5')
   await page2.locator('button').filter({ hasText: /^\s*Save\s*$/ }).first().click()
   await page2.waitForTimeout(600)
   await page2.goto(base + '#/workout', { waitUntil: 'load' }).catch(() => {})
   await page2.waitForTimeout(600)
-  await page2.locator('button[aria-label="Finish"]').first().click()
+  await page2.getByRole('button', { name: /^Exercise 1 of/ }).click()
   await page2.waitForTimeout(600)
-  await page2.locator('button').filter({ hasText: /Finish workout|Finish anyway/ }).first().click({ timeout: 2000 }).catch(() => {})
+  await page2.getByRole('button', { name: 'Finish workout' }).click()
+  await page2.waitForTimeout(600)
+  await page2.getByRole('alertdialog').getByRole('button', { name: /Finish workout|Finish anyway/ }).click()
   await page2.waitForTimeout(1200)
   const done = await storedState(page2)
   check('weigh-in is saved offline', (done.local.bodyweight || []).length === beforeB + 1, `${beforeB} -> ${(done.local.bodyweight || []).length}`)

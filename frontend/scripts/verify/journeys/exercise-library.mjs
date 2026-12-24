@@ -7,11 +7,16 @@ export default async ({ page, go, step, state, expect }) => {
     await search.fill('close-grip bench')
     await expect(page.getByRole('button', { name: 'barbell close-grip bench press' })).toBeVisible()
   })
-  await step('favourite', async () => {
-    const row = page.getByRole('button', { name: 'barbell close-grip bench press' })
-    await row.getByRole('button', { name: 'Add to favorites' }).click()
-    await expect(row.getByRole('button', { name: 'Remove from favorites' })).toBeVisible()
-    await expect(page.getByRole('button', { name: `Favorites (${before.local.favorites.length + 1})` })).toBeVisible()
+  await step('save', async () => {
+    await page.getByRole('button', { name: 'barbell close-grip bench press' }).click()
+    const detail = page.getByRole('dialog', { name: 'barbell close-grip bench press' })
+    await detail.getByRole('button', { name: 'Save exercise' }).click()
+    await expect(detail.getByRole('button', { name: 'Unsave exercise' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(detail).toBeHidden()
+    await page.getByRole('navigation', { name: 'Exercises' }).getByRole('button', { name: 'Saved' }).click()
+    await expect(page.locator('.ex-line')).toHaveCount(before.local.favorites.length + 1)
+    await page.getByRole('navigation', { name: 'Exercises' }).getByRole('button', { name: 'All' }).click()
   })
 
   const form = page.getByRole('dialog', { name: 'Create your own exercise' })

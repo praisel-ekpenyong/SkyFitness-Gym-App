@@ -1,0 +1,51 @@
+.photo { -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent); mask-image: linear-gradient(#000 calc(100% - 12px), transparent); position: absolute; z-index: -1; left: 0; top: calc(var(--sat) - 47px); width: 100%; overflow: hidden; pointer-events: none }
+.photo img { position: absolute; max-width: none; height: auto; display: block }
+.photo::after { content: ''; position: absolute; inset: 0 }
+
+.photo-today, .photo-rest { top: 0; height: calc(100% - 92px - var(--sab) * .5) }
+.photo-today img, .photo-rest img { inset: 0; width: 100%; height: 100%; object-fit: cover }
+.photo-today img { object-position: 46% 50%; filter: saturate(.62) contrast(1.08) brightness(.95) }
+.photo-rest img { object-position: 74% 100%; filter: contrast(1.08) brightness(1.05) }
+.photo-today::after { background: linear-gradient(rgba(5, 5, 5, 0.72), rgba(5, 5, 5, 0) 130px, rgba(5, 5, 5, 0) 49%, rgba(5, 5, 5, 0.62) 69%, var(--bg) 94%) }
+.photo-rest::after { background: linear-gradient(rgba(5, 5, 5, 0.8), rgba(5, 5, 5, 0.58) 96px, rgba(5, 5, 5, 0.1) 170px, rgba(5, 5, 5, 0.05) 49%, rgba(5, 5, 5, 0.66) 69%, var(--bg) 94%) }
+
+.photo-lifts { height: calc(470 * var(--u)) }
+.photo-lifts img { width: calc(323.2 * var(--u)); left: calc(71 * var(--u)); top: calc(86 * var(--u)); filter: saturate(.6) contrast(1.08) brightness(.92) }
+.photo-lifts::after { background: linear-gradient(var(--bg) calc(92 * var(--u)), rgba(5, 5, 5, 0) calc(150 * var(--u)), rgba(5, 5, 5, 0) calc(250 * var(--u)), rgba(5, 5, 5, 0.66) calc(340 * var(--u)), var(--bg) calc(420 * var(--u))), linear-gradient(90deg, var(--bg) calc(108 * var(--u)), rgba(5, 5, 5, 0) calc(230 * var(--u))) }
+.photo-weight { height: calc(470 * var(--u)) }
+.photo-weight img { width: calc(339.2 * var(--u)); left: calc(96 * var(--u)); top: calc(104 * var(--u)); filter: saturate(.6) contrast(1.08) brightness(.95) }
+.photo-weight::after { background: linear-gradient(var(--bg) calc(104 * var(--u)), rgba(5, 5, 5, 0) calc(156 * var(--u)), rgba(5, 5, 5, 0) calc(250 * var(--u)), rgba(5, 5, 5, 0.66) calc(340 * var(--u)), var(--bg) calc(420 * var(--u))), linear-gradient(90deg, var(--bg) calc(108 * var(--u)), rgba(5, 5, 5, 0) calc(230 * var(--u))) }
+.photo-week { height: calc(500 * var(--u)) }
+.photo-week img { width: calc(750 * var(--u)); left: calc(-272 * var(--u)); top: calc(0 * var(--u)); filter: saturate(.3) contrast(1.12) brightness(.93) }
+.photo-week::after { background: linear-gradient(rgba(5, 5, 5, 0.88), rgba(5, 5, 5, 0.74) calc(96 * var(--u)), rgba(5, 5, 5, 0) calc(200 * var(--u)), rgba(5, 5, 5, 0) calc(230 * var(--u)), rgba(5, 5, 5, 0.66) calc(370 * var(--u)), var(--bg) calc(480 * var(--u))) }
+.photo-exercises { height: calc(470 * var(--u)) }
+.photo-exercises img { width: calc(404 * var(--u)); left: calc(-7 * var(--u)); top: calc(74 * var(--u)); filter: contrast(1.08) brightness(.86) }
+.photo-exercises::after { background: linear-gradient(var(--bg) calc(96 * var(--u)), rgba(5, 5, 5, 0) calc(158 * var(--u)), rgba(5, 5, 5, 0) calc(190 * var(--u)), rgba(5, 5, 5, 0.62) calc(285 * var(--u)), var(--bg) calc(392 * var(--u))) }
+.photo-history { height: calc(470 * var(--u)) }
+.photo-history img { width: calc(470 * var(--u)); left: calc(-36 * var(--u)); top: calc(24 * var(--u)); filter: saturate(.6) contrast(1.08) brightness(.95) }
+.photo-history::after { background: linear-gradient(var(--bg) calc(70 * var(--u)), rgba(5, 5, 5, 0.1) calc(140 * var(--u)), rgba(5, 5, 5, 0) calc(180 * var(--u)), rgba(5, 5, 5, 0.62) calc(268 * var(--u)), var(--bg) calc(372 * var(--u))) }
+.photo-routine { height: calc(380 * var(--u)) }
+.photo-routine img { width: calc(400 * var(--u)); left: calc(-8 * var(--u)); top: calc(-122 * var(--u)); filter: saturate(.45) contrast(1.08) brightness(.95) }
+.photo-routine::after { background: linear-gradient(rgba(5, 5, 5, 0.7), rgba(5, 5, 5, 0.42) calc(96 * var(--u)), rgba(5, 5, 5, 0.04) calc(150 * var(--u)), rgba(5, 5, 5, 0.04) calc(170 * var(--u)), rgba(5, 5, 5, 0.66) calc(262 * var(--u)), var(--bg) calc(350 * var(--u))) }
+.photo-settings { height: calc(380 * var(--u)) }
+.photo-settings img { width: calc(600 * var(--u)); left: calc(-112 * var(--u)); top: calc(-30 * var(--u)); filter: saturate(.5) contrast(1.1) brightness(1.2) }
+.photo-settings::after { background: linear-gradient(rgba(5, 5, 5, 0.7), rgba(5, 5, 5, 0.42) calc(96 * var(--u)), rgba(5, 5, 5, 0.04) calc(150 * var(--u)), rgba(5, 5, 5, 0.04) calc(170 * var(--u)), rgba(5, 5, 5, 0.66) calc(262 * var(--u)), var(--bg) calc(350 * var(--u))) }
+.photo-exercise { height: calc(470 * var(--u)) }
+.photo-exercise img { width: calc(705 * var(--u)); left: calc(-262 * var(--u)); top: calc(0 * var(--u)); filter: saturate(.3) contrast(1.12) brightness(.93) }
+.photo-exercise::after { background: linear-gradient(rgba(5, 5, 5, 0.7), rgba(5, 5, 5, 0.5) calc(96 * var(--u)), rgba(5, 5, 5, 0) calc(190 * var(--u)), rgba(5, 5, 5, 0) calc(230 * var(--u)), rgba(5, 5, 5, 0.6) calc(340 * var(--u)), var(--bg) calc(456 * var(--u))) }
+.photo-done { height: calc(520 * var(--u)) }
+.photo-done img { width: calc(400 * var(--u)); left: calc(26 * var(--u)); top: calc(36 * var(--u)); filter: saturate(.6) contrast(1.08) brightness(.92) }
+.photo-done::after { background: linear-gradient(var(--bg) calc(44 * var(--u)), rgba(5, 5, 5, 0) calc(120 * var(--u)), rgba(5, 5, 5, 0) calc(200 * var(--u)), rgba(5, 5, 5, 0.66) calc(320 * var(--u)), var(--bg) calc(430 * var(--u))), linear-gradient(90deg, var(--bg) calc(28 * var(--u)), rgba(5, 5, 5, 0) calc(150 * var(--u))) }
+
+.photo-log { top: 0; height: var(--photo-h, 60%) }
+.photo-log img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45% }
+.photo-log::after { background: linear-gradient(rgba(5, 5, 5, .7), rgba(5, 5, 5, .6) calc(var(--sat) + 47px), rgba(5, 5, 5, .1) calc(var(--sat) + 120px), rgba(5, 5, 5, .1) 48%, rgba(5, 5, 5, .5) 60%, rgba(5, 5, 5, .76) 76%, var(--bg) 97%) }
+.log-barbell img { filter: saturate(.6) contrast(1.1); object-position: 50% 30% }
+.log-dumbbell img { filter: saturate(.6) contrast(1.1) brightness(1.25); object-position: 50% 0; height: 72% }
+.log-pullup img { filter: contrast(1.05) brightness(.95); object-position: 50% 0 }
+.log-plank img { filter: saturate(.5) contrast(1.08); object-position: 60% 62% }
+.log-treadmill img { filter: saturate(.42) contrast(1.08) brightness(.95); object-position: 60% 8% }
+.log-pulldown img { filter: saturate(.45) contrast(1.08) brightness(.95); object-position: 50% 20% }
+.photo-exercise-any { height: calc(470 * var(--u)) }
+.photo-exercise-any img { inset: 0; width: 100%; height: 100%; object-fit: cover }
+.photo-exercise-any::after { background: linear-gradient(rgba(5, 5, 5, 0.7), rgba(5, 5, 5, 0.4) calc(96 * var(--u)), rgba(5, 5, 5, 0) calc(190 * var(--u)), rgba(5, 5, 5, 0) calc(230 * var(--u)), rgba(5, 5, 5, 0.6) calc(340 * var(--u)), var(--bg) calc(456 * var(--u))) }

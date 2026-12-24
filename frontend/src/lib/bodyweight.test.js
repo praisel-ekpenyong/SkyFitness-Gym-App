@@ -6,7 +6,6 @@ import {
   deltaTowardGoal,
   latestWeighIn,
   mergeWeighIns,
-  prevWeighIn,
   recordWeighIn,
   sessionBodyweight,
   weighIns,
@@ -126,14 +125,6 @@ describe('deleteWeighIn / latestWeighIn', () => {
     expect(latestWeighIn({})).toBeNull()
   })
 
-  it('reads the previous distinct day even when stored out of order', () => {
-    const S = { bodyweight: [{ date: '2026-01-10', weight: 80 }, { date: '2026-01-01', weight: 82 }, { date: '2026-01-05', weight: 81 }] }
-    expect(prevWeighIn(S)).toEqual({ date: '2026-01-05', weight: 81 })
-    expect(prevWeighIn({ bodyweight: [{ date: '2026-01-10', weight: 80 }] })).toBeNull()
-    expect(prevWeighIn({ bodyweight: [{ date: '2026-01-10', weight: 80 }, { date: '2026-01-10', weight: 81 }] })).toBeNull()
-    expect(prevWeighIn({ bodyweight: [] })).toBeNull()
-    expect(prevWeighIn({})).toBeNull()
-  })
 })
 
 describe('the Body-weight log read in the Profile unit (ADR 0031)', () => {
@@ -151,9 +142,8 @@ describe('the Body-weight log read in the Profile unit (ADR 0031)', () => {
     expect(weighIns({ unit: 'lb', bodyweight: log })).toBe(read)
   })
 
-  it('reads the latest and previous Weigh-in in the Profile unit', () => {
+  it('reads the latest Weigh-in in the Profile unit', () => {
     const S = { unit: 'lb', bodyweight: [{ date: '2026-01-01', weight: 80, unit: 'kg' }, { date: '2026-01-02', weight: 177 }] }
-    expect(prevWeighIn(S).weight).toBe(176.4)
     expect(latestWeighIn(S).weight).toBe(177)
     expect(latestWeighIn({ unit: 'lb', bodyweight: [{ date: '2026-01-03', weight: 80, unit: 'kg' }] }).weight).toBe(176.4)
   })
@@ -318,15 +308,6 @@ describe('the Body-weight log on a sparse or damaged Profile', () => {
     expect(weighIns({ bodyweight: log })).toBe(log)
   })
 
-  it('reads no previous Weigh-in from an empty log', () => {
-    expect(prevWeighIn({})).toBeNull()
-  })
-
-  it('reads the previous Weigh-in as the latest day before the latest one, whatever the stored order', () => {
-    const S = { bodyweight: [kg('2026-01-20', 2), kg('2026-01-15', 4), kg('2026-01-10', 3), kg('2026-01-05', 1)] }
-    expect(prevWeighIn(S)).toEqual(kg('2026-01-15', 4))
-  })
-
   it('reads the current body weight from the latest usable Weigh-in, skipping broken rows', () => {
     expect(currentBodyweightKg(null)).toBeNull()
     expect(currentBodyweightKg({ bodyweight: [null, kg('2026-01-10', 80), { date: '2026-01-11', weight: 'x' }] })).toBe(80)
@@ -362,9 +343,8 @@ describe('bodyweight reads and merges with no entries to add', () => {
     expect(S.bodyweight).toEqual([kg('2026-01-01', 80)])
   })
 
-  it('reads the first row when a stored log repeats the latest or previous day', () => {
+  it('reads the first row when a stored log repeats the latest day', () => {
     const S = { bodyweight: [kg('2026-01-10', 80), kg('2026-01-10', 85), kg('2026-01-05', 81), kg('2026-01-05', 82), kg('2026-01-01', 83)] }
     expect(latestWeighIn(S)).toEqual(kg('2026-01-10', 80))
-    expect(prevWeighIn(S)).toEqual(kg('2026-01-05', 81))
   })
 })

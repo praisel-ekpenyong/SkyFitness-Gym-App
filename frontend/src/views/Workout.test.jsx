@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
-import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
+import { tapInSheet } from '../test/sheet-host.jsx'
+import { closeTop, exerciseKey, openMenu, openOverview, pageButtonIfAny, tapPage } from '../test/workout-page.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -39,8 +40,8 @@ afterEach(() => {
   view = null
 })
 
-describe('header and finish button share one progress reading', () => {
-  it('an unticked warm-up neither stalls the button nor fakes an unchecked set', () => {
+describe('the list and the finish button share one progress reading', () => {
+  it('an unticked warm-up neither stalls Finish nor fakes an open set', () => {
     view = renderWorkoutApp([{
       id: '0025',
       target: { mode: 'reps', reps: 5, weight: 100, bodyweight: false },
@@ -51,30 +52,32 @@ describe('header and finish button share one progress reading', () => {
       ],
     }])
 
-    expect(screen().getByText(/2\/2 sets/)).toBeTruthy()
+    expect(screen().queryByRole('button', { name: 'Log set' })).toBeNull()
+    const line = openOverview().getByRole('button', { name: /^barbell bench press/ })
+    expect(within(line).getByLabelText('Done')).toBeTruthy()
+    closeTop()
 
-    const finish = screen().getByRole('button', { name: 'Finish' })
-    expect(finish.classList.contains('done'), 'Finish is emphasised once every work set is ticked').toBe(true)
-
-    fireEvent.click(finish)
+    tapPage('Finish workout')
     expect(useStore.getState().S.active).toBeFalsy()
     expect(useStore.getState().S.workouts).toHaveLength(1)
   })
 })
 
 describe('workout screen hierarchy', () => {
-  it('carries progress in the segments and the header count, with no "Exercise N / M" line', () => {
+  it('carries progress in the segments, and in words in the list of exercises', () => {
     view = renderWorkoutApp([exercise('0025', [false, false]), exercise('0047', [false])])
 
-    expect(view.container.textContent).not.toMatch(/Exercise \d+ \/ \d+/)
+    expect(exerciseKey().textContent).toBe('Exercise 1 of 2')
     const segments = screen().getAllByRole('button', { name: /^Go to / })
     expect(segments).toHaveLength(2)
     expect(segments[0].getAttribute('aria-current')).toBe('step')
     expect(segments[1].getAttribute('aria-current')).toBeNull()
-    expect(screen().getByText(/0\/3 sets/)).toBeTruthy()
     expect(screen().getByRole('group', { name: 'Exercises in this workout' })).toBeTruthy()
     expect(screen().getByRole('button', { name: 'Go to barbell bench press' })).toBeTruthy()
     expect(screen().getByRole('button', { name: 'Go to barbell incline bench press' })).toBeTruthy()
+    const list = openOverview()
+    expect(list.getByRole('button', { name: /^barbell bench press/ }).textContent).toContain('0 of 2')
+    expect(list.getByRole('button', { name: /^barbell incline bench press/ }).textContent).toContain('1 set')
   })
 
   it('shows each segment\'s progress as its filled width', () => {
@@ -90,60 +93,53 @@ describe('workout screen hierarchy', () => {
     expect(widthOf('Go to band lying straight leg raise'), 'a segment with no work sets yet is empty, not full or NaN-scaled; the inline transform is that width in a layout-free test').toBe('scaleX(0)')
   })
 
-  it('offers Note, Replace and Details as keys named for what they do, each with a word', () => {
-    view = renderWorkoutApp([exercise('0025', [false])])
+  it('keeps everything that changes the exercise in one menu, each named for what it does', () => {
+    view = renderWorkoutApp([exercise('0025', [false]), exercise('0047', [false])])
 
-    for (const [name, word] of [['Add note', 'Note'], ['Replace exercise', 'Replace'], ['Details', 'Details']]) {
-      expect(screen().getByRole('button', { name }).textContent.trim(), name).toBe(word)
-    }
+    expect(openMenu().getAllByRole('button').map(b => b.textContent))
+      .toEqual(['Add a note', 'Replace exercise', 'Start a rest1:30', 'Superset with next exercise', 'Remove exercise'])
   })
 
-  it('offers Finish once, in the header, neutral while sets remain; the footer keeps Discard only', () => {
+  it('offers no Finish on the page while sets remain; the list has Finish and Discard', () => {
     view = renderWorkoutApp([exercise('0025', [true, false]), exercise('0047', [false])])
 
-    const finishes = screen().getAllByRole('button', { name: /finish/i })
-    expect(finishes).toHaveLength(1)
-    expect(finishes[0].textContent.trim(), 'a sighted lifter sees the Finish word, not an empty key only its aria-label names').toBe('Finish')
-    expect(within(screen().getByRole('banner')).getByRole('button', { name: 'Finish' })).toBe(finishes[0])
-    expect(finishes[0].classList.contains('done'), 'not yet emphasised').toBe(false)
-    expect(view.container.textContent).not.toContain('Finish workout early')
-    expect(screen().getByRole('button', { name: 'Discard workout' })).toBeTruthy()
+    expect(pageButtonIfAny(/finish/i)).toBeNull()
+    const list = openOverview()
+    expect(list.getByRole('button', { name: 'Finish workout' })).toBeTruthy()
+    expect(list.getByRole('button', { name: 'Discard workout' })).toBeTruthy()
   })
 })
 
 describe('Workout exercise notes and note sheet', () => {
-  it('shows the note above the set table as a button that edits it, in place of the add-note key', () => {
+  it('shows the note on the page as a button that edits it', () => {
     view = renderWorkoutApp([exercise('0025', [false], { notes: 'Seat height 5, pin 8' })])
 
     expect(screen().getByRole('button', { name: 'Edit note' }).textContent).toContain('Seat height 5, pin 8')
-    expect(screen().queryByRole('button', { name: 'Add note' })).toBeNull()
   })
 
-  it('offers a labelled Note key when there is no note, and no note callout', () => {
+  it('shows no note callout when there is no note, and offers one in the menu', () => {
     view = renderWorkoutApp([exercise('0025', [false])])
 
     expect(screen().queryByRole('button', { name: 'Edit note' })).toBeNull()
-    expect(screen().getByRole('button', { name: 'Add note' }).textContent).toBe('Note')
+    expect(openMenu().getByRole('button', { name: 'Add a note' })).toBeTruthy()
   })
 
-  it('tapping the note, or pressing Enter or Space on it, opens the note sheet for that exercise', () => {
+  it('tapping the note opens the note sheet for that exercise, and it is a real button for the keyboard', () => {
     view = renderWorkoutApp([exercise('0025', [false], { notes: 'Focus on chest squeeze' })])
     const callout = screen().getByRole('button', { name: 'Edit note' })
 
-    for (const open of [() => fireEvent.click(callout), () => fireEvent.keyDown(callout, { key: 'Enter' }), () => fireEvent.keyDown(callout, { key: ' ' })]) {
-      expect(openSheets()).toHaveLength(0)
-      open()
-      expect(openSheets()).toHaveLength(1)
-      expect(within(dialog()).getByRole('heading').textContent).toContain('Note ·')
-      expect(within(dialog()).getByRole('textbox', { name: 'Exercise note' }).value).toBe('Focus on chest squeeze')
-      act(() => useUI.getState().closeSheet(openSheets()[0].id))
-    }
+    expect(callout.tagName).toBe('BUTTON')
+    fireEvent.click(callout)
+    expect(openSheets()).toHaveLength(1)
+    expect(within(dialog()).getByRole('heading').textContent).toContain('Note ·')
+    expect(within(dialog()).getByRole('textbox', { name: 'Exercise note' }).value).toBe('Focus on chest squeeze')
   })
 
-  it('tapping Note when the note is empty opens an empty note sheet', () => {
+  it('Add a note opens an empty note sheet', () => {
     view = renderWorkoutApp([exercise('0025', [false])])
 
-    fireEvent.click(screen().getByRole('button', { name: 'Add note' }))
+    openMenu()
+    tapInSheet('Add a note')
     expect(within(dialog()).getByRole('heading').textContent).toContain('Note ·')
     expect(within(dialog()).getByRole('textbox', { name: 'Exercise note' }).value).toBe('')
   })

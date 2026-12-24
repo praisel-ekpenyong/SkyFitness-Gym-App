@@ -5,12 +5,28 @@ import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.tsx'
 import Icon from '../components/Icon.tsx'
-import { Button, SearchField, dotted } from '../components/ui.tsx'
+import { Button, SearchField } from '../components/ui.tsx'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
 import { queryCatalogue } from '../lib/catalogue-query.ts'
 import { customExSheet } from './custom-exercise.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 import type { CustomExercise } from '../lib/types.ts'
+
+type FoundRow = ReturnType<typeof queryCatalogue>['rows'][number]
+interface PickLineProps { row: FoundRow, onPick: (ex: CustomExercise) => void }
+
+function PickLine({ row, onPick }: PickLineProps) {
+  const { exercise: e, favorite, primaryMuscle, secondaryMatch } = row
+  const main = (primaryMuscle && muscleName(primaryMuscle)) || e.tg || e.bodyPart
+  return <div className="line ex-line">
+    <button type="button" className="pick" aria-label={e.name} onClick={() => onPick(e)}>
+      <Thumb ex={e} />
+      <span className="nm">{e.name}<span className="sub">{[sentenceCase(t(main)), e.eq && t(e.eq), secondaryMatch && t('also {0}', muscleName(secondaryMatch).toLowerCase())].filter(Boolean).join(', ')}</span></span>
+    </button>
+    <button type="button" className={'iconbtn bare' + (favorite ? ' saved' : '')} aria-label={favorite ? t('Unsave exercise') : t('Save exercise')}
+      onClick={() => reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: e.id }))}><Icon name={favorite ? 'starFill' : 'star'} /></button>
+  </div>
+}
 
 interface ExercisePickerProps { onPick: (ex: CustomExercise) => void }
 
@@ -44,7 +60,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
       onClear={() => { setQ(''); setShown(50) }}
     />
     <div className="chips picker-chips">
-      {(favCount > 0 || filter === 'favorites') && <button className={'chip chip-i' + (filter === 'favorites' ? ' on' : '')} aria-pressed={filter === 'favorites'} onClick={() => { setFilter('favorites'); setEq(''); setShown(50) }}><Icon name="starFill" />{t('Favorites')} ({fmtNum(favCount)})</button>}
+      {(favCount > 0 || filter === 'favorites') && <button className={'chip chip-i' + (filter === 'favorites' ? ' on' : '')} aria-pressed={filter === 'favorites'} onClick={() => { setFilter('favorites'); setEq(''); setShown(50) }}><Icon name="starFill" />{t('Saved')} ({fmtNum(favCount)})</button>}
       {(chosenCount > 0 || filter === '★') && <button className={'chip chip-i' + (filter === '★' ? ' on' : '')} aria-pressed={filter === '★'} onClick={() => { setFilter('★'); setEq(''); setShown(50) }}><Icon name="check" />{t('Chosen')} ({fmtNum(chosenCount)})</button>}
       <button className={'chip nocap' + (!filter ? ' on' : '')} aria-pressed={!filter} onClick={() => { setFilter(''); setEq(''); setShown(50) }}>{t('All')}</button>
       {FILTER_MUSCLES.map(m => <button key={m} className={'chip nocap' + (filter === m ? ' on' : '')} aria-pressed={filter === m} onClick={() => { setFilter(m); setEq(''); setShown(50) }}>{sentenceCase(muscleName(m))}</button>)}
@@ -53,41 +69,12 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
       <button className={'chip nocap' + (!eqOn ? ' on' : '')} aria-pressed={!eqOn} onClick={() => { setEq(''); setShown(50) }}>{t('Any equipment')}</button>
       {eqOpts.map(x => <button key={x} className={'chip nocap' + (eqOn === x ? ' on' : '')} aria-pressed={eqOn === x} onClick={() => { setEq(x); setShown(50) }}>{sentenceCase(t(x))}</button>)}
     </div>}
-    <div className="list">
-      {filter !== '★' && <div className="item" role="button" tabIndex={0} onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); customExSheet(null, ex => onPick(ex), q.trim()) } }}>
-        <div className="thumb thumb-x"><Icon name="plus" /></div>
-        <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('Name it and choose a primary muscle; secondary muscles are optional. No animation.')}</div></div>
-      </div>}
-      {f.slice(0, shown).map(row => {
-        const e = row.exercise
-        const primary = row.primaryMuscle
-        const primaryLabel = (primary && muscleName(primary)) || e.tg || e.bodyPart
-        const secondaryMuscle = row.secondaryMatch
-        return <div key={e.id} className="item" role="button" tabIndex={0} aria-label={e.name} onClick={() => onPick(e)}
-          onKeyDown={ev => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); onPick(e) } }}>
-          <Thumb ex={e} />
-          <div className="grow">
-            <div className="tt capitalize">{e.name}</div>
-            <div className="ss">
-              {dotted([sentenceCase(t(primaryLabel)), e.eq && sentenceCase(t(e.eq))])}
-              {secondaryMuscle && <span className="tag inline-tag">{t('Secondary: {0}', muscleName(secondaryMuscle))}</span>}
-            </div>
-          </div>
-          <button
-            className={'iconbtn bare' + (row.favorite ? ' on-ss' : '')}
-            aria-label={row.favorite ? t('Remove from favorites') : t('Add to favorites')}
-            onClick={ev => {
-              ev.stopPropagation()
-              reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: e.id }))
-            }}
-          >
-            <Icon name={row.favorite ? 'starFill' : 'star'} />
-          </button>
-          <Icon name="plus" className="chev" />
-        </div>
-      })}
-      {f.length === 0 && filter === 'favorites' && favCount === 0 && <div className="empty">{t('No favorites yet — star exercises and they’ll show up here.')}</div>}
+    <div className="lines">
+      {filter !== '★' && <button type="button" className="line" onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}>
+        <span className="nm">{t('Create your own exercise')}</span><Icon name="plus" />
+      </button>}
+      {f.slice(0, shown).map(row => <PickLine key={row.exercise.id} row={row} onPick={onPick} />)}
+      {f.length === 0 && filter === 'favorites' && favCount === 0 && <div className="empty">{t('Tap the star on an exercise to save it here.')}</div>}
       {f.length === 0 && filter === '★' && chosenCount === 0 && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}
       {f.length === 0 && (filter !== 'favorites' || favCount > 0) && (filter !== '★' || chosenCount > 0) && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
     </div>

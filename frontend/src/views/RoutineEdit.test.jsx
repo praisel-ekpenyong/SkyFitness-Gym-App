@@ -29,6 +29,13 @@ const routine = () => useStore.getState().S.routines.find(x => x.id === 'r-test-
 
 const renderEditor = () => act(async () => { root.render(<><RoutineEdit /><Modals /></>) })
 
+const startMoving = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'More' }))
+  tapInSheet('Reorder and superset')
+}
+
+const linkKeys = () => screen.getAllByRole('button', { name: 'Superset with exercise above' })
+
 const openRow = name => fireEvent.click(screen.getByRole('button', { name }))
 
 beforeEach(() => {
@@ -87,8 +94,8 @@ describe('RoutineEdit exercise config', () => {
     openRow('3/4 sit-up')
 
     expect(within(topSheet()).getByRole('heading', { name: '3/4 sit-up' })).toBeTruthy()
-    expect(sheetField('Sets').value).toBe('4')
-    expect(sheetField('Reps').value).toBe('10')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Sets')).value).toBe('4')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Reps')).value).toBe('10')
     for (const name of ['Save', 'Replace exercise', 'Remove from routine']) {
       expect(within(topSheet()).getByRole('button', { name })).toBeTruthy()
     }
@@ -156,8 +163,8 @@ describe('RoutineEdit exercise replacement', () => {
     pickExercise('barbell clean and press')
 
     expect(within(topSheet()).getByRole('heading', { name: 'barbell clean and press' })).toBeTruthy()
-    expect(sheetField('Sets').value).toBe('4')
-    expect(sheetField('Weight (kg)').value).toBe('65')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Sets')).value).toBe('4')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Weight (kg)')).value).toBe('65')
     expect(within(topSheet()).queryByRole('button', { name: 'Replace exercise' })).toBeNull()
     typeInSheet('Reps', 8)
     tapInSheet('Add to routine')
@@ -179,7 +186,7 @@ describe('RoutineEdit exercise replacement', () => {
     tapInSheet('Replace exercise')
     pickExercise('barbell clean-grip front squat')
 
-    expect(sheetField('Sets').value).toBe('3')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Sets')).value).toBe('3')
     typeInSheet('Reps', 10)
     typeInSheet('Weight (kg)', 40)
     tapInSheet('Add to routine')
@@ -224,7 +231,7 @@ describe('RoutineEdit exercise replacement', () => {
     tapInSheet('Replace exercise')
     pickExercise('barbell clean and press')
 
-    expect(within(topSheet()).getByRole('textbox', { name: 'Notes and cues' }).value).toBe('')
+    expect(/** @type {HTMLInputElement} */ (within(topSheet()).getByRole('textbox', { name: 'Notes and cues' })).value).toBe('')
     tapInSheet('Add to routine')
 
     expect(routine().ex[0].id).toBe('0028')
@@ -258,8 +265,8 @@ describe('RoutineEdit exercise replacement', () => {
     tapInSheet('Replace exercise')
     pickExercise('barbell bench press')
 
-    expect(sheetField('Reps').value).toBe('10')
-    expect(sheetField('Weight (kg)').value).toBe('60')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Reps')).value).toBe('10')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Weight (kg)')).value).toBe('60')
   })
 })
 
@@ -270,41 +277,39 @@ describe('RoutineEdit exercise notes display and replacement', () => {
       r.ex[0].notes = 'Seat 5, incline pin 2'
     })
 
-    await act(async () => {
-      root.render(<RoutineEdit />)
-    })
+    await renderEditor()
 
-    const items = container.querySelectorAll('.list .item')
-    expect(items.length).toBe(3)
-
-    const firstItem = items[0]
-    const notePreview = firstItem.querySelector('.small.dim')
-    expect(notePreview).toBeTruthy()
-    expect(notePreview.textContent).toContain('Seat 5, incline pin 2')
-
-    const secondItem = items[1]
-    const secondPreview = secondItem.querySelector('.small.dim')
-    expect(secondPreview).toBeNull()
+    expect(screen.getByRole('button', { name: '3/4 sit-up' }).textContent).toContain('Seat 5, incline pin 2')
+    expect(screen.getAllByText('Seat 5, incline pin 2')).toHaveLength(1)
   })
 
 })
 
-describe('RoutineEdit delete key', () => {
-  it('is a red text key, not a filled danger button, and still asks first', async () => {
+describe('RoutineEdit menu', () => {
+  it('asks before deleting the routine, then goes back to the list', async () => {
     await renderEditor()
 
-    const del = [...container.querySelectorAll('button')].find(b => b.textContent === 'Delete')
-    expect(del.classList.contains('rt-delete')).toBe(true)
-    expect(del.classList.contains('ghost')).toBe(true)
-    expect(del.classList.contains('danger')).toBe(false)
-
-    await act(async () => { del.click() })
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    tapInSheet('Delete routine')
     expect(within(topSheet()).getByRole('heading', { name: 'Delete routine?' })).toBeTruthy()
     expect(routine()).toBeDefined()
 
     await act(async () => { tapInSheet('Delete') })
     expect(useStore.getState().S.routines.find(x => x.id === 'r-test-1')).toBeUndefined()
-    expect(mocks.nav).toHaveBeenCalledWith('/plan', { replace: true })
+    expect(mocks.nav).toHaveBeenCalledWith('/plan/routines', { replace: true })
+  })
+
+  it('offers the move keys only while moving, and not for a single exercise', async () => {
+    await renderEditor()
+    expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull()
+    startMoving()
+    expect(screen.getAllByRole('button', { name: 'Move up' })).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Done moving' }))
+    expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull()
+
+    await act(async () => { seedProfile(st => { st.routines[0].ex.length = 1 }) })
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    expect(/** @type {HTMLButtonElement} */ (within(topSheet()).getByRole('button', { name: 'Reorder and superset' })).disabled).toBe(true)
   })
 })
 
@@ -322,25 +327,25 @@ describe('Routine rows keep their own targets', () => {
         ],
       }],
     })
-    await act(async () => { root.render(<RoutineEdit />) })
+    await renderEditor()
+    const targets = () => screen.getAllByRole('button', { name: 'barbell bench press' }).map(el => el.querySelector('.sm').textContent)
+    expect(targets()).toEqual(['3 × 5', '4 × 8', '2 × 12'])
 
-    const items = () => [...container.querySelectorAll('.list .item')]
-    const middle = items()[1]
-    expect(middle.textContent).toContain('4 × 8')
-    const moveDown = middle.querySelector('button[aria-label="Move down"]')
+    startMoving()
+    const moveDown = screen.getAllByRole('button', { name: 'Move down' })[1]
     moveDown.focus()
     await act(async () => { moveDown.click() })
+    expect(document.activeElement).toBe(screen.getAllByRole('button', { name: 'Move down' })[2])
 
-    const focused = items().find(el => el.contains(document.activeElement))
-    expect(focused.textContent).toContain('4 × 8')
-    expect(focused.textContent).toContain('80')
-    expect(items().map(el => el.textContent.match(/\d+ × \d+/)[0])).toEqual(['3 × 5', '2 × 12', '4 × 8'])
+    fireEvent.click(screen.getByRole('button', { name: 'Done moving' }))
+    expect(targets()).toEqual(['3 × 5', '2 × 12', '4 × 8'])
   })
 })
 
 describe('RoutineEdit reordering and superset pairing', () => {
   it('moves exercise down on move down click', async () => {
     await renderEditor()
+    startMoving()
 
     const moveDownBtns = container.querySelectorAll('button[aria-label="Move down"]')
     expect(moveDownBtns.length).toBe(3)
@@ -357,6 +362,7 @@ describe('RoutineEdit reordering and superset pairing', () => {
 
   it('moves exercise up on move up click, without opening its config', async () => {
     await renderEditor()
+    startMoving()
 
     const moveUpBtns = screen.getAllByRole('button', { name: 'Move up' })
     expect(moveUpBtns).toHaveLength(3)
@@ -368,6 +374,7 @@ describe('RoutineEdit reordering and superset pairing', () => {
 
   it('shows no message when the first exercise is moved up or the last one down', async () => {
     await renderEditor()
+    startMoving()
     const before = routine().ex.map(e => e.id)
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Move up' })[0])
@@ -379,9 +386,10 @@ describe('RoutineEdit reordering and superset pairing', () => {
 
   it('toggles superset link with above on superset button click', async () => {
     await renderEditor()
+    startMoving()
 
-    const linkBtns = container.querySelectorAll('.rt-link')
-    expect(linkBtns.length).toBe(2)
+    const linkBtns = linkKeys()
+    expect(linkBtns).toHaveLength(2)
 
     await act(async () => {
       linkBtns[1].click()
@@ -412,8 +420,6 @@ describe('RoutineEdit metadata changes', () => {
 })
 
 describe('RoutineEdit round trip: pick, save, read the routine', () => {
-  const linkButtons = () => container.querySelectorAll('button[aria-label="Superset with exercise above"]')
-
   it('Progression stores the rule picked, the one shown when the routine has none included', async () => {
     await act(async () => { root.render(<RoutineEdit />) })
     expect(leafTexts(buttonNamed(container, 'Progression'))).toContain('Linear progression')
@@ -425,25 +431,31 @@ describe('RoutineEdit round trip: pick, save, read the routine', () => {
   })
 
   it('Icon stores the glyph picked, the one shown included', async () => {
-    await act(async () => { root.render(<RoutineEdit />) })
+    await renderEditor()
+    const pickIcon = async name => {
+      fireEvent.click(screen.getByRole('button', { name: 'More' }))
+      tapInSheet('Pick an icon')
+      await act(async () => { tapInSheet(name) })
+    }
 
-    await pick(container, 'Pick an icon', 'Arm')
+    await pickIcon('Arm')
     expect(routine().icon).toBe('arm')
 
-    await pick(container, 'Pick an icon', 'Dumbbell')
+    await pickIcon('Dumbbell')
     expect(routine().icon).toBe('dumbbell')
   })
 
   it('Superset with above pairs the two exercises, and a second tap stores no group on either', async () => {
-    await act(async () => { root.render(<RoutineEdit />) })
+    await renderEditor()
+    startMoving()
 
-    await act(async () => { linkButtons()[1].click() })
+    await act(async () => { linkKeys()[1].click() })
     const sg = routine().ex[1].group
     expect(sg).toBeTruthy()
     expect(routine().ex[2].group).toBe(sg)
-    expect(linkButtons()[1].getAttribute('aria-pressed')).toBe('true')
+    expect(linkKeys()[1].getAttribute('aria-pressed')).toBe('true')
 
-    await act(async () => { linkButtons()[1].click() })
+    await act(async () => { linkKeys()[1].click() })
     expect(routine().ex[2]).not.toHaveProperty('sg')
     expect(routine().ex.map(e => e.group)).toEqual(['sg-0-1', 'sg-0-1', undefined])
   })
@@ -461,30 +473,30 @@ describe('RoutineEdit header, cover and rename', () => {
     })
     await act(async () => { root.render(<RoutineEdit />) })
 
-    expect(screen.getByRole('textbox', { name: 'Routine name' }).value).toBe('Target Day')
+    expect(/** @type {HTMLInputElement} */ (screen.getByRole('textbox', { name: 'Routine name' })).value).toBe('Target Day')
   })
 
-  it('sends the lifter back to Plan when the routine is missing, and stays when it appears', async () => {
+  it('sends the lifter back to the Routines when the routine is missing, and stays when it appears', async () => {
     const current = useStore.getState().S
     useStore.getState().replaceState({ ...current, routines: [] })
     await renderEditor()
 
-    expect(mocks.nav.mock.calls.filter(call => call[0] === '/plan')).toHaveLength(1)
+    expect(mocks.nav.mock.calls.filter(call => call[0] === '/plan/routines')).toHaveLength(1)
 
     await act(async () => {
       seedProfile(s => { s.routines = [{ id: 'r-test-1', name: 'Push Day', icon: 'barbell', ex: [] }] })
     })
 
-    expect(screen.getByRole('textbox', { name: 'Routine name' }).value).toBe('Push Day')
-    expect(mocks.nav.mock.calls.filter(call => call[0] === '/plan')).toHaveLength(1)
+    expect(/** @type {HTMLInputElement} */ (screen.getByRole('textbox', { name: 'Routine name' })).value).toBe('Push Day')
+    expect(mocks.nav.mock.calls.filter(call => call[0] === '/plan/routines')).toHaveLength(1)
   })
 
-  it('the Plan key goes back to the plan', async () => {
+  it('the back key goes to the Routines', async () => {
     await renderEditor()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Plan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Routines' }))
 
-    expect(mocks.nav).toHaveBeenCalledWith('/plan')
+    expect(mocks.nav).toHaveBeenCalledWith('/plan/routines')
   })
 
   it('a name of only spaces falls back to Routine', async () => {
@@ -495,19 +507,19 @@ describe('RoutineEdit header, cover and rename', () => {
     expect(routine().name).toBe('Routine')
   })
 
-  it('shows the session cover only when the routine has exercises', async () => {
+  it('shows what it trains only when the routine has exercises', async () => {
     await renderEditor()
-    expect(screen.getByRole('heading', { name: 'What this session hits' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'What it trains' })).toBeTruthy()
 
     await act(async () => {
       for (let left = routine().ex.length; left > 0; left--) useStore.getState().actRoutine({ type: 'removeExercise', routineId: 'r-test-1', index: 0 })
     })
 
-    expect(screen.queryByRole('heading', { name: 'What this session hits' })).toBeNull()
-    expect(screen.getByText('No exercises yet — add your first one.')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'What it trains' })).toBeNull()
+    expect(screen.getByText('Add your first exercise to use this routine.')).toBeTruthy()
   })
 
-  it('caps the session muscles at six', async () => {
+  it('names every muscle it trains, the most worked first', async () => {
     const current = useStore.getState().S
     useStore.getState().replaceState({
       ...current,
@@ -516,19 +528,15 @@ describe('RoutineEdit header, cover and rename', () => {
         ex: ['0025', '0028', '0001', '0002', '0003'].map(id => ({ id, sets: 4, reps: 8, weight: 10, mode: 'reps' })),
       }],
     })
-    await act(async () => { root.render(<RoutineEdit />) })
+    await renderEditor()
 
-    for (const name of ['Abs', 'Chest', 'Quads', 'Front delts', 'Triceps', 'Obliques']) {
-      expect(screen.getByText(name, { selector: 'span' })).toBeTruthy()
-    }
-    for (const name of ['Glutes', 'Hamstrings', 'Hip flexors']) {
-      expect(screen.queryByText(name, { selector: 'span' })).toBeNull()
-    }
+    const trained = screen.getByRole('heading', { name: 'What it trains' }).parentElement.querySelector('p').textContent
+    expect(trained).toMatch(/^Abs, chest, quads, front delts, triceps, obliques, .*glutes/)
   })
 
   it('labels only the first exercise of a superset', async () => {
     await renderEditor()
 
-    expect(screen.getAllByText('Superset')).toHaveLength(1)
+    expect(screen.getAllByText('Superset with the next one')).toHaveLength(1)
   })
 })

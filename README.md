@@ -24,11 +24,11 @@ progress, fatigue and strength. Everything stays on your device.
 <div align="center">
 <table>
 <tr>
-<td align="center"><img src="assets/screenshots/home.png" alt="Home screen: today's routine, Push Day, beside a body map of the muscles it trains" width="145"><br><sub><b>Home</b><br>Today's routine</sub></td>
-<td align="center"><img src="assets/screenshots/plan.png" alt="Plan screen: week schedule with routines and rest days" width="145"><br><sub><b>Plan</b><br>Week schedule</sub></td>
-<td align="center"><img src="assets/screenshots/workout.png" alt="Workout screen: one set of bench press at 97.5 kg for 8 reps, with the plates drawn per side" width="145"><br><sub><b>Workout</b><br>One set at a time</sub></td>
-<td align="center"><img src="assets/screenshots/stats.png" alt="Stats screen: muscle balance body map over 30 days" width="145"><br><sub><b>Stats</b><br>Muscle maps</sub></td>
-<td align="center"><img src="assets/screenshots/library.png" alt="Exercises screen: searchable exercise grid with muscle and equipment filters" width="145"><br><sub><b>Exercises</b><br>1,324 with animations</sub></td>
+<td align="center"><img src="assets/screenshots/home.png" alt="Today screen: a lifter pressing dumbbells above the words Push Day and a yellow Start workout button" width="145"><br><sub><b>Today</b><br>Today's workout</sub></td>
+<td align="center"><img src="assets/screenshots/plan.png" alt="Plan screen: this week's workouts and rest days" width="145"><br><sub><b>Plan</b><br>Week schedule</sub></td>
+<td align="center"><img src="assets/screenshots/workout.png" alt="Workout screen: one set of bench press at 95 kg for 8 reps, with the plates drawn on the bar" width="145"><br><sub><b>Workout</b><br>One set at a time</sub></td>
+<td align="center"><img src="assets/screenshots/stats.png" alt="Progress screen: muscle chart of the sets done in 30 days" width="145"><br><sub><b>Progress</b><br>Muscle chart</sub></td>
+<td align="center"><img src="assets/screenshots/library.png" alt="Exercises screen: exercises by body part, with search" width="145"><br><sub><b>Exercises</b><br>1,324 with animations</sub></td>
 </tr>
 </table>
 <sub>Screenshots use a seeded demo profile, not a real training log.</sub>
@@ -52,12 +52,12 @@ Targets come from your log, and each one says why: "Every rep last time — 2.5 
   your own exercises.
 - **Train:** one set at a time, targets filled in, plates drawn for barbell lifts, a rest timer,
   warm-up sets, timed holds and cardio, freestyle workouts, and optional effort ratings.
-- **Progress:** linear, Greyskull LP, double progression, add-time and bodyweight rules.
-- **Stats:** muscle maps for balance, fatigue, strength and weekly volume ranges, exercise curves,
+- **Targets:** linear, Greyskull LP, double progression, add-time and bodyweight rules.
+- **Progress:** muscle maps for balance, fatigue, strength and weekly volume ranges, exercise curves,
   estimated 1RM, records, strength levels, a weekly streak, history and a monthly recap.
 - **Body weight:** weigh-ins, a chart and a goal weight.
-- **Make it yours:** kg or lb, dark or light theme (WCAG AA contrast), five accent colours, and a
-  desktop layout.
+- **Make it yours:** kg or lb, a male or female body diagram, WCAG AA contrast, and a desktop
+  layout.
 
 The [user guide](docs/user-guide.md) explains how to use each one.
 
@@ -66,7 +66,7 @@ The [user guide](docs/user-guide.md) explains how to use each one.
 Your log is stored on the device you use. Nothing is sent to a server, because there is no
 server.
 
-- **Back up:** Export backup saves your whole profile to one file, and Import backup restores it.
+- **Back up:** Back up now saves your whole profile to one file, and Import backup restores it.
   Settings reminds you after 14 days without one. Clearing your browser's site data deletes your
   log.
 - **Move in:** import FitNotes, Strong or Hevy CSV files, or body weight from Apple Health.

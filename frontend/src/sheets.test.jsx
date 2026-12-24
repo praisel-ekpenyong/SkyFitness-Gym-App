@@ -197,7 +197,7 @@ describe('finishWorkout confirmation', () => {
     await act(async () => { root.render(sheet.render(vi.fn())) })
     expect(container.textContent).toContain('Finish early?')
     expect(container.textContent).toContain('1 of 3 exercises done')
-    expect(container.textContent).toContain('3 sets still unchecked')
+    expect(container.textContent).toContain('3 sets still to do')
   })
 })
 

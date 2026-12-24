@@ -23,17 +23,10 @@ const lineOf = (code, pos) => code.slice(0, pos).split('\n').length
 const hitAt = (file, code, node) => ({ file, line: lineOf(code, node.start), text: code.slice(node.start, node.end).replace(/\s+/g, ' ') })
 
 const ALLOW = [
-  { file: 'views/Home.tsx', text: "' ' + dotCls", reason: 'CSS class list in a plain variable (dot), not text' },
-  { file: 'views/Settings.tsx', text: "v + 's'", reason: 'number plus unit suffix for a duration option, not prose' },
-  { file: 'views/Stats.tsx', text: "'≤ ' + fmtNum(b.value)", reason: 'numeric histogram bin label' },
-  { file: 'views/Stats.tsx', text: "fmtNum(b.n) + ' · ' + b.percent", reason: 'numeric count and percent joined with a separator' },
-  { file: 'views/Stats.tsx', text: "' · ' + fmtVol(ex.current", reason: 'separator, number and unit, no words' },
-  { file: 'views/Workout.tsx', text: "' · ' + t('rescheduled')", reason: 'separator before a whole t() string' },
-  { file: 'sheets/exercise-detail.tsx', text: "` · ${t('last {0}", reason: 'separator before a whole t() string' },
+  { file: 'views/stats/Lifts.tsx', text: "'≤ ' + fmtNum(b.value)", reason: 'numeric histogram bin label' },
   { file: 'components/LineChart.tsx', text: "' · ' + hover.note", reason: 'separator before the point note' },
   { file: 'sheets/plan-tools.tsx', text: "' · ' + exCount(bundle.exerciseCount)", reason: 'separator before a whole t() string' },
   { file: 'sheets/plan-tools.tsx', text: "' · ' + t(bundle.scheduledDays", reason: 'separator before a whole t() string' },
-  { file: 'sheets/history.tsx', text: '${fmtDur(month.durationMs)}', reason: 'separator join of whole t() strings, durations and volumes' },
 ]
 
 const EXEMPT = [
@@ -44,7 +37,7 @@ const EXEMPT = [
 function sourceFiles() {
   const out = []
   for (const dir of ['views', 'sheets', 'components']) {
-    for (const f of readdirSync(join(SRC, dir))) if (isComponentFile(f)) out.push(`${dir}/${f}`)
+    for (const f of readdirSync(join(SRC, dir), { recursive: true, encoding: 'utf8' })) if (isComponentFile(f)) out.push(`${dir}/${f}`)
   }
   return out
 }
@@ -410,11 +403,12 @@ function elementAction(node, ctx) {
   const tag = el.name.type === 'JSXIdentifier' ? el.name.name : ''
   const cls = literalAttr(el, 'className').split(/\s+/)
   const confirmed = confirms(attrOf(el, 'onClick')?.value?.expression, ctx, new Set())
-  const marked = cls.includes('danger') || confirmed
-  const dangerSignal = literalAttr(el, 'variant') === 'danger' || cls.includes('danger') || !!attrOf(el, 'danger') || hasTrashIcon(node)
+  const red = cls.includes('danger') || cls.includes('red')
+  const marked = red || confirmed
+  const dangerSignal = literalAttr(el, 'variant') === 'danger' || red || !!attrOf(el, 'danger') || hasTrashIcon(node)
   if (tag === 'Button') return { labels: node.children.flatMap(labelTexts), cancelLabels: [], markedDanger: literalAttr(el, 'variant') === 'danger' || marked, dangerSignal, confirms: confirmed }
   if (tag === 'button' && cls.includes('iconbtn')) return { labels: labelTexts(attrOf(el, 'aria-label')?.value), cancelLabels: [], markedDanger: marked, dangerSignal, confirms: confirmed }
-  if (tag === 'button' && (cls.includes('btn') || cls.includes('lrow'))) return { labels: node.children.flatMap(labelTexts), cancelLabels: [], markedDanger: marked, dangerSignal, confirms: confirmed }
+  if (tag === 'button' && ['btn', 'lrow', 'line', 'textkey', 'linekey'].some(c => cls.includes(c))) return { labels: node.children.flatMap(labelTexts), cancelLabels: [], markedDanger: marked, dangerSignal, confirms: confirmed }
   if (tag === 'Row' && attrOf(el, 'onClick')) return { labels: labelTexts(attrOf(el, 'title')?.value), cancelLabels: [], markedDanger: !!attrOf(el, 'danger') || confirmed, dangerSignal, confirms: confirmed }
   return null
 }
@@ -500,6 +494,8 @@ describe('action labels follow Action consistency rules 5 and 6', () => {
     const hits = code => fixtureActionHits('fixture.jsx', code).map(h => h.rule)
     expect(hits('const a = <Button variant="ghost" onClick={go}>{t(\'Delete routine\')}</Button>')).toEqual(['danger', 'confirm'])
     expect(hits('const a = <button className="btn ghost" onClick={go}>{t(\'Discard workout\')}</button>')).toEqual(['danger', 'confirm'])
+    expect(hits('const a = <button className="line" onClick={go}>{t(\'Delete routine\')}</button>')).toEqual(['danger', 'confirm'])
+    expect(hits('const a = <button className="textkey red" onClick={go}>{t(\'Delete routine\')}</button>')).toEqual(['confirm'])
     expect(hits('const a = <Row title={t(\'Reset everything\')} onClick={go} />')).toEqual(['danger', 'confirm'])
     expect(hits('confirmSheet({ title: t(\'Delete?\'), confirmText: t(\'Delete\'), onConfirm: go })')).toEqual(['danger'])
     expect(hits('const a = <Button variant="ghost" onClick={() => confirmSheet({ confirmText: t(\'Delete\') })}>{t(\'Delete routine\')}</Button>')).toEqual(['danger', 'confirm', 'danger'])
@@ -520,6 +516,7 @@ describe('action labels follow Action consistency rules 5 and 6', () => {
       'const h = <button className="btn ghost wk-discard" onClick={discard}>{t(\'Discard workout\')}</button>',
       'function wipe() { return confirmSheet({ confirmText: t(\'Wipe\'), danger: true }) }',
       'const i = <Button variant="ghost" onClick={wipe}>{t(\'Wipe data\')}</Button>',
+      'const line = <button className="line red" onClick={discard}>{t(\'Discard workout\')}</button>',
       'const undoBtn = <Button variant="ghost" onClick={() => undo()}>{t(\'Delete workout\')}</Button>',
       'function deleteCustomEx(ex) { if (active) { toast(t(\'Finish\')); return } confirmSheet({ confirmText: t(\'Delete\'), danger: true, onConfirm: go }) }',
       'const del = <Button variant="danger" onClick={() => deleteCustomEx(ex)}>{t(\'Delete\')}</Button>',

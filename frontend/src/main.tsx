@@ -5,8 +5,8 @@ import { MOBILE, nativeSink } from './platform/mobile.ts'
 import { BASE_URL } from './lib/env.ts'
 import { persistOnFirstKeep } from './platform/storage.ts'
 import { useStore, hasKeptMore, appStorage } from './store/useStore.ts'
-import '@fontsource-variable/archivo/wdth.css'
 import './index.css'
+import { warmPhotos } from './components/Photo.tsx'
 
 if (MOBILE) appStorage.registerSink(nativeSink)
 else persistOnFirstKeep(useStore.subscribe, navigator.storage, hasKeptMore)
@@ -20,12 +20,13 @@ createRoot(root).render(
 )
 
 const warmScreens = () => [
-  import('./views/Workout.tsx'), import('./views/Plan.tsx'), import('./views/RoutineEdit.tsx'),
+  import('./views/Workout.tsx'), import('./views/Plan.tsx'), import('./views/RoutineEdit.tsx'), import('./views/Routines.tsx'),
   import('./views/Stats.tsx'), import('./views/History.tsx'), import('./views/Library.tsx'),
   import('./views/Settings.tsx'), import('./lib/body-paths.js'),
 ].forEach(p => p.catch(() => {}))
-if (window.requestIdleCallback) window.requestIdleCallback(warmScreens, { timeout: 3000 })
-else setTimeout(warmScreens, 1500)
+const warm = () => { warmScreens(); warmPhotos() }
+if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 3000 })
+else setTimeout(warm, 1500)
 
 if (!MOBILE && 'serviceWorker' in navigator) {
   const secure = (typeof window !== 'undefined' && window.isSecureContext)

@@ -20,16 +20,6 @@ export const chartScaleY = ({ ymin, ymax, height, padT, padB, invert }: { ymin: 
     return padT + (invert ? f : 1 - f) * (height - padT - padB)
   }
 
-export function yTickValues(ymin: number, ymax: number): number[] {
-  const range = ymax - ymin, raw = range / 3
-  const pow = Math.pow(10, Math.floor(Math.log10(raw)))
-  let step = 10 * pow
-  for (const m of [1, 2, 2.5, 5, 10]) if (raw <= m * pow) { step = m * pow; break }
-  const ticks = []
-  for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) ticks.push(v)
-  return ticks
-}
-
 export function xTicks(t0: number, t1: number, single: boolean): Array<{ t: number; month: number; day?: number; anchor: 'start' | 'middle' | 'end' }> {
   const d0 = new Date(t0), d1 = new Date(t1)
   const ticks: Array<{ t: number; month: number; day?: number; anchor: 'start' | 'middle' | 'end'; }> = []

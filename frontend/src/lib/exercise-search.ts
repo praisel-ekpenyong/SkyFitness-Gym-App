@@ -13,16 +13,34 @@ type SearchableExercise = CustomExercise & { notes?: string }
 
 const SEARCH_STOP_WORDS = new Set(['with', 'on', 'in', 'for', 'the', 'to', 'at', 'and', 'or', 'a', 'an'])
 
+const GYM_WORDS = new Map([
+  ['rdl', 'romanian deadlift'], ['rdls', 'romanian deadlift'], ['ohp', 'overhead press'],
+  ['bb', 'barbell'], ['db', 'dumbbell'], ['kb', 'kettlebell'],
+])
+const JOINED_WORD = 6
+
+const singular = (word: string) => (word.length > 2 && /[^s\d]s$/.test(word) && !canonicalMuscle(word) ? word.slice(0, -1) : word)
+
+export const squeezed = (text: string) => text.toLowerCase().replace(/[^a-z\d]/g, '')
+
+export const searchPhrase = (query: string) => tokenizeSearchQuery(query).map(singular).join('')
+
+export function nameIncludesToken(name: string | undefined, token: string): boolean {
+  if (stringIncludesToken(name, token) || stringIncludesToken(name, singular(token))) return true
+  return token.length >= JOINED_WORD && squeezed(name || '').includes(singular(token))
+}
+
 export function tokenizeSearchQuery(query: string | null | undefined): string[] {
   const normalized = String(query || '')
     .replace(/[^\w\s]/g, ' ')
     .toLowerCase()
+    .replace(/\w+/g, word => GYM_WORDS.get(word) ?? word)
   const rawTokens = normalized.split(/\s+/).filter(Boolean)
   const filtered = rawTokens.filter(t => !SEARCH_STOP_WORDS.has(t) && (t.length > 1 || /\d/.test(t)))
   return filtered.length > 0 ? filtered : rawTokens
 }
 
-export function stringIncludesToken(str: unknown, token: string | null | undefined): boolean {
+function stringIncludesToken(str: unknown, token: string | null | undefined): boolean {
   if (!str || !token) return false
   const s = String(str).toLowerCase()
   const t = String(token).toLowerCase()
@@ -49,7 +67,7 @@ export function tokenMatchesExercise(token: string, ex: SearchableExercise, ctx:
     if (p === tokenSlug) return true
     if (s && s.includes(tokenSlug)) return true
   }
-  if (stringIncludesToken(ex.name, token)) return true
+  if (nameIncludesToken(ex.name, token)) return true
   if (stringIncludesToken(ex.tg, token)) return true
   if (p && stringIncludesToken(p, token)) return true
   if (pName && stringIncludesToken(pName, token)) return true
@@ -73,7 +91,7 @@ export function secondaryMatchForQuery(ex: SearchableExercise | null | undefined
   const primaryNameLower = String(primaryName || '').toLowerCase()
 
   for (const token of tokens) {
-    const matchesTitle = stringIncludesToken(titleLower, token)
+    const matchesTitle = nameIncludesToken(titleLower, token)
     const tokenSlug = canonicalMuscle(token)
     const matchesPrimary = (tokenSlug && tokenSlug === primary) ||
       stringIncludesToken(tgLower, token) ||

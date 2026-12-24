@@ -2,9 +2,12 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RestTimer from './RestTimer.tsx'
 import { useUI } from '../store/useUI.ts'
+import { useStore } from '../store/useStore.ts'
+import { setNav } from '../platform/nav.ts'
+import { DEF } from '../lib/profile/index.ts'
 
 let container
 let root
@@ -28,8 +31,8 @@ afterEach(async () => {
   useUI.setState({ timer: null, work: null })
 })
 
-async function show() {
-  await act(async () => { root.render(<RestTimer />) })
+async function show(props) {
+  await act(async () => { root.render(<RestTimer {...props} />) })
 }
 
 const timer = () => within(container).queryByRole('timer')
@@ -49,24 +52,23 @@ describe('RestTimer', () => {
     await show()
     expect(timer()?.textContent).toContain('1:30')
 
-    await tap('+15s')
+    await tap('+15 seconds')
     expect(timer()?.textContent).toContain('1:45')
-    await tap('\u221215s')
+    await tap('\u221215 seconds')
     expect(timer()?.textContent).toContain('1:30')
   })
 
-  it('clears the rest timer on Skip', async () => {
+  it('clears the rest timer on Skip rest', async () => {
     useUI.setState({ timer: rest() })
     await show()
-    await tap('Skip')
+    await tap('Skip rest')
     expect(useUI.getState().timer).toBeNull()
     expect(timer()).toBeNull()
   })
 
-  it('shows the hold label with Cancel and Done, and Done stops the hold', async () => {
+  it('shows the hold with Cancel and Done, and Done stops the hold', async () => {
     useUI.setState({ work: work() })
     await show()
-    expect(timer()?.textContent).toContain('Plank')
     expect(timer()?.textContent).toContain('0:30')
     await tap('Done')
     expect(useUI.getState().work).toBeNull()
@@ -83,6 +85,22 @@ describe('RestTimer', () => {
     useUI.setState({ timer: rest(), work: work() })
     await show()
     expect(named('Done')).toBeTruthy()
-    expect(within(container).queryByRole('button', { name: 'Skip' })).toBeNull()
+    expect(within(container).queryByRole('button', { name: 'Skip rest' })).toBeNull()
+  })
+
+  it('offers the way back to a running workout, with or without a rest', async () => {
+    const went = vi.fn()
+    setNav(went)
+    useStore.getState().replaceState({ ...structuredClone(DEF), active: { id: 'a', name: 'Push Day', date: '2026-07-01', routineId: null, bw: null, start: 0, cur: 0, entries: [] } })
+    await show({ resume: true })
+    expect(timer()).toBeNull()
+    expect(container.textContent).toContain('Push Day')
+    await tap('Resume workout')
+    expect(went).toHaveBeenCalledWith('/workout')
+
+    await act(async () => { useUI.setState({ timer: rest() }) })
+    expect(timer()?.textContent).toContain('1:30')
+    expect(named('Resume workout')).toBeTruthy()
+    setNav(() => {})
   })
 })

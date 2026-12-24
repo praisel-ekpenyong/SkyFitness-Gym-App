@@ -22,11 +22,11 @@ describe('starting the app', () => {
     await expect(import('./main.tsx')).rejects.toThrow('index.html has no #root element')
   })
 
-  it('draws Home in the root element once the Profile has loaded', async () => {
+  it('draws Today in the root element once the Profile has loaded', async () => {
     const root = document.createElement('div')
     root.id = 'root'
     document.body.appendChild(root)
     await act(async () => { await import('./main.tsx') })
-    expect(await within(root).findByRole('heading', { name: 'Hi there' })).toBeTruthy()
+    expect(await within(root).findByRole('heading', { name: 'Today' })).toBeTruthy()
   })
 })

@@ -9,11 +9,6 @@ const PLATES = {
   lb: [45, 35, 25, 10, 5, 2.5],
 }
 
-const TONES: Record<Unit, Record<number, string>> = {
-  kg: { 25: 'red', 20: 'blue', 15: 'yellow', 10: 'green', 5: 'white', 2.5: 'red' },
-  lb: { 45: 'blue', 35: 'yellow', 25: 'green', 10: 'white', 5: 'red' },
-}
-
 type PlateSize = 'big' | 'mid' | 'small' | 'tiny' | 'change'
 
 const SIZES: Record<Unit, Record<number, PlateSize>> = {
@@ -40,14 +35,12 @@ export function platesFor(total: number, unit: Unit | string = 'kg'): { bar: num
   return { bar, perSide, remainder: clean(left * 2), belowBar: false }
 }
 
-export const plateTone = (plate: number, unit: Unit | string = 'kg'): string => TONES[unitOf(unit)][plate] || 'steel'
-
 export const plateSize = (plate: number, unit: Unit | string = 'kg'): PlateSize => SIZES[unitOf(unit)][plate] || 'change'
 
 export function plateCaption(load: { bar: number; perSide: number[]; remainder: number; belowBar: boolean }, unit: Unit | string = 'kg'): string {
   const bar = exact(load.bar) + ' ' + unit
   if (load.belowBar) return t('Lighter than a {0} bar', bar)
-  const left = load.remainder > 0 ? ' · ' + t('{0} not on the bar', exact(load.remainder) + ' ' + unit) : ''
-  if (!load.perSide.length) return t('Empty {0} bar', bar) + left
-  return t('{0} bar + {1} per side', bar, load.perSide.map(exact).join(' + ')) + left
+  const left = load.remainder > 0 ? ', ' + t('{0} not on the bar', exact(load.remainder) + ' ' + unit) : ''
+  if (!load.perSide.length) return t('Just the {0} bar', bar) + left
+  return t('{0} bar, {1} each side', bar, load.perSide.map(exact).join(' + ')) + left
 }

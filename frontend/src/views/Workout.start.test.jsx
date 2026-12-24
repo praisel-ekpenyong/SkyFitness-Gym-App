@@ -70,13 +70,13 @@ describe('Start workout chooser', () => {
   it('says a rescheduled routine was rescheduled, and a plain one was not', () => {
     seed({ routines: [push, pull], week: { [todayWeekday()]: pull.id }, dayPlan: { [todayISO()]: push.id } })
     show()
-    expect(screen().getByText("Today's plan · rescheduled")).toBeTruthy()
+    expect(screen().getByText('Rescheduled')).toBeTruthy()
   })
 
   it('does not say rescheduled when today follows the weekly plan', () => {
     seed({ routines: [push, pull], week: { [todayWeekday()]: push.id }, dayPlan: {} })
     show()
-    expect(screen().getByText("Today's plan").textContent).not.toMatch(/rescheduled/)
+    expect(screen().queryByText('Rescheduled')).toBeNull()
   })
 
   it('lists the other routines, not today\'s, and starts one by click', () => {
@@ -84,27 +84,17 @@ describe('Start workout chooser', () => {
     show()
 
     expect(screen().getByText('Other routines')).toBeTruthy()
-    expect(screen().getByText('Start')).toBeTruthy()
     expect(screen().getAllByText('Push day')).toHaveLength(1)
-    fireEvent.click(screen().getByText('Pull day'))
+    fireEvent.click(screen().getByRole('button', { name: /^Pull day/ }))
     expect(startedRoutine()).toBe(pull.id)
   })
 
-  it.each(['Enter', ' '])('starts an other routine from the keyboard with %j', key => {
+  it('makes every other routine a real button, so the keyboard starts it too', () => {
     seed({ routines: [push, pull], week: { [todayWeekday()]: push.id }, dayPlan: {} })
     show()
-    const row = screen().getByText('Pull day').closest('[role="button"]')
-    expect(fireEvent.keyDown(row, { key }), 'the key press is claimed, so Space does not scroll the page').toBe(false)
-    expect(startedRoutine()).toBe(pull.id)
-  })
-
-  it('ignores other keys on an other routine', () => {
-    seed({ routines: [push, pull], week: { [todayWeekday()]: push.id }, dayPlan: {} })
-    show()
-    const row = screen().getByText('Pull day').closest('[role="button"]')
-    fireEvent.keyDown(row, { key: 'a' })
-    fireEvent.keyDown(row, { key: 'Tab' })
-    expect(useStore.getState().S.active).toBeFalsy()
+    const row = screen().getByRole('button', { name: /^Pull day/ })
+    expect(row.tagName).toBe('BUTTON')
+    expect(/** @type {HTMLButtonElement} */ (row).type).toBe('button')
   })
 
   it('on a rest day shows no today card and lists every routine', () => {
@@ -139,6 +129,6 @@ describe('Start workout chooser', () => {
     expect(screen().getByText(/no plan yet/)).toBeTruthy()
     expect(screen().queryByText('Other routines')).toBeNull()
     fireEvent.click(screen().getByRole('button', { name: 'Build a plan first' }))
-    expect(navigated).toEqual(['/plan'])
+    expect(navigated).toEqual(['/plan/routines'])
   })
 })

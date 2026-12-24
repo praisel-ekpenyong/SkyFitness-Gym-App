@@ -1,14 +1,12 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.ts'
-import { ACCENT_KEYS } from './lib/format.ts'
 import { todayISO } from './lib/dates.ts'
 import { catalogueOfProfile } from './lib/catalogue.ts'
 import { t } from './lib/i18n.ts'
 import { setNav } from './platform/nav.ts'
 import { useWakeLock } from './platform/wakelock.ts'
 import { confirmSheet } from './sheets/confirm.tsx'
-import { startFlow } from './sheets/session.tsx'
 import Icon from './components/Icon.tsx'
 import { Button } from './components/ui.tsx'
 import Mark from './components/Mark.tsx'
@@ -19,9 +17,9 @@ import Toast from './components/Toast.tsx'
 import OfflineBadge from './components/OfflineBadge.tsx'
 import RestTimer from './components/RestTimer.tsx'
 import Home from './views/Home.tsx'
-import type { Profile } from './lib/types.ts'
 
 const Plan = lazy(() => import('./views/Plan.tsx'))
+const Routines = lazy(() => import('./views/Routines.tsx'))
 const RoutineEdit = lazy(() => import('./views/RoutineEdit.tsx'))
 const Workout = lazy(() => import('./views/Workout.tsx'))
 const Stats = lazy(() => import('./views/Stats.tsx'))
@@ -29,14 +27,6 @@ const History = lazy(() => import('./views/History.tsx'))
 const Library = lazy(() => import('./views/Library.tsx'))
 const Settings = lazy(() => import('./views/Settings.tsx'))
 
-
-function applyPrefs(theme: Profile['theme'], accent: Profile['accent']) {
-  const de = document.documentElement
-  de.dataset.theme = theme === 'light' ? 'light' : 'dark'
-  de.dataset.accent = ACCENT_KEYS.includes(accent) ? accent : 'lime'
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.content = de.dataset.theme === 'light' ? '#f3f3f0' : '#0a0a09'
-}
 
 const warmExerciseArt = () => import('./platform/media-warm.ts')
   .then(m => {
@@ -78,7 +68,6 @@ function Shell() {
   const newerProfile = useStore(s => s.newerProfile)
   const unreadableLog = useStore(s => s.unreadableLog)
   useEffect(() => { setNav(navigate) }, [navigate])
-  useEffect(() => { applyPrefs(S.theme, S.accent) }, [S.theme, S.accent])
   useEffect(() => { document.documentElement.lang = 'en' }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   useWakeLock(!!S.active && S.keepAwake !== false)
@@ -91,7 +80,9 @@ function Shell() {
     const h = window.requestIdleCallback ? window.requestIdleCallback(warmExerciseArt, { timeout: 5000 }) : setTimeout(warmExerciseArt, 3000)
     return () => (window.cancelIdleCallback ? window.cancelIdleCallback(h) : clearTimeout(h))
   }, [ready])
-  const focused = !!S.active && loc.pathname === '/workout'
+  const logging = !!S.active && loc.pathname === '/workout'
+  const onToday = loc.pathname === '/home'
+  const focused = logging || loc.pathname === '/settings' || loc.pathname.startsWith('/plan/r/')
   useEffect(() => {
     document.body.classList.toggle('focus-session', focused)
     return () => document.body.classList.remove('focus-session')
@@ -129,6 +120,7 @@ function Shell() {
             <Routes>
               <Route path="/home" element={<Home />} />
               <Route path="/plan" element={<Plan />} />
+              <Route path="/plan/routines" element={<Routines />} />
               <Route path="/plan/r/:id" element={<RoutineEdit />} />
               <Route path="/workout" element={<Workout />} />
               <Route path="/stats" element={<Stats />} />
@@ -140,8 +132,8 @@ function Shell() {
           </Suspense>
         </ErrorBoundary>
       </div>
-      <TabBar onStart={startFlow} />
-      <RestTimer />
+      <TabBar />
+      {!logging && <RestTimer resume={!!S.active && !focused && !onToday} />}
       <Modals />
       <Toast />
     </>

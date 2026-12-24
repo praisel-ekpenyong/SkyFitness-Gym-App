@@ -8,6 +8,7 @@ import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.ts'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 import { openSheets, pickExercise, sheetField, tapInSheet, topSheet, typeInSheet } from '../test/sheet-host.jsx'
+import { openMenu, pageButtonIfAny } from '../test/workout-page.jsx'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
@@ -15,23 +16,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let view
 
-function headerReplaceButton(index = 0) {
-  const buttons = [...view.container.querySelectorAll('button[aria-label="Replace exercise"]')]
-  return buttons[index]
-}
-
-function inEditSheet(label, exact = false) {
-  const find = () => [...document.querySelectorAll('button')].find(b => exact ? b.textContent.trim() === label : b.textContent.trim().includes(label))
-  if (!find()) {
-    const edit = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Edit workout')
-    if (edit) act(() => { edit.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-  }
-  return find()
-}
-
-function footerReplaceButton() {
-  return inEditSheet('Replace exercise', true)
-}
+const replaceButton = () => openMenu().getByRole('button', { name: 'Replace exercise' })
 
 function click(el) {
   act(() => {
@@ -60,48 +45,36 @@ afterEach(() => {
 })
 
 describe('Workout exercise replacement controls', () => {
-  it('renders header and footer replace buttons and disables them while holding', () => {
+  it('disables Replace while holding', () => {
     view = renderWorkoutApp([entry('1001')])
-
-    const headerBtn = headerReplaceButton()
-    const footerBtn = footerReplaceButton()
-
-    expect(headerBtn).toBeTruthy()
-    expect(headerBtn.disabled).toBe(false)
-    expect(footerBtn).toBeTruthy()
-    expect(footerBtn.disabled).toBe(false)
+    const replace = replaceButton()
+    expect(/** @type {HTMLButtonElement} */ (replace).disabled).toBe(false)
 
     act(() => useUI.getState().startWork(30, 'Hold', vi.fn(), () => true))
-
-    expect(headerBtn.disabled).toBe(true)
-    expect(footerBtn.disabled).toBe(true)
+    expect(/** @type {HTMLButtonElement} */ (replace).disabled).toBe(true)
 
     act(() => useUI.getState().stopWork())
-
-    expect(headerBtn.disabled).toBe(false)
-    expect(footerBtn.disabled).toBe(false)
+    expect(/** @type {HTMLButtonElement} */ (replace).disabled).toBe(false)
   })
 
-  it('does not render replace buttons for an empty freestyle workout', () => {
+  it('offers no menu for an empty freestyle workout', () => {
     view = renderWorkoutApp([])
-
-    expect(headerReplaceButton()).toBeUndefined()
-    expect(footerReplaceButton()).toBeUndefined()
+    expect(pageButtonIfAny('Edit exercise')).toBeNull()
   })
 })
 
 describe('Workout unperformed entry replacement', () => {
-  it('replaces straight from the picker, with Replace as the config sheet\'s save action (header button)', () => {
+  it('replaces straight from the picker, with Replace as the config sheet\'s save action', () => {
     view = renderWorkoutApp([entry('1001', [{ weight: 60, r: 5, done: false }, { weight: 60, r: 5, done: false }])])
 
-    click(headerReplaceButton())
+    click(replaceButton())
 
     expect(confirmShown()).toBe(false)
     expect(sheetHeading()).toBe('Add exercise')
     pickExercise('band lying straight leg raise')
 
     expect(sheetHeading()).toBe('band lying straight leg raise')
-    expect(sheetField('Sets').value).toBe('2')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Sets')).value).toBe('2')
     const actions = within(topSheet()).getAllByRole('button').map(b => b.textContent.trim())
     expect(actions).toContain('Replace')
     for (const absent of ['Save', 'Add to routine', 'Replace exercise', 'Remove from routine']) expect(actions).not.toContain(absent)
@@ -112,10 +85,10 @@ describe('Workout unperformed entry replacement', () => {
     expect(openSheets()).toEqual([])
   })
 
-  it('puts the footer-picked exercise and its saved config into the Active workout', () => {
+  it('puts the picked exercise and its saved config into the Active workout', () => {
     view = renderWorkoutApp([entry('1001', [{ weight: 60, r: 5, done: false }])])
 
-    click(footerReplaceButton())
+    click(replaceButton())
 
     expect(confirmShown()).toBe(false)
     pickExercise('band lying straight leg raise')
@@ -164,12 +137,12 @@ describe('Workout unperformed entry replacement', () => {
       })
     })
 
-    click(headerReplaceButton())
+    click(replaceButton())
     pickExercise('band squat row')
 
-    expect(sheetField('Sets').value).toBe('2')
-    expect(sheetField('Reps').value).toBe('12')
-    expect(sheetField('Weight (kg)').value).toBe('100')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Sets')).value).toBe('2')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Reps')).value).toBe('12')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Weight (kg)')).value).toBe('100')
     expect(within(topSheet()).getByText('Follow the routine (Double progression)')).toBeTruthy()
 
     tapInSheet('Replace')
@@ -210,8 +183,8 @@ describe('Workout unperformed entry replacement', () => {
     act(() => { replaceActiveExerciseFlow(1, command => useStore.getState().act(command)) })
     pickExercise('band squat row')
 
-    expect(sheetField('Reps').value).toBe('10')
-    expect(sheetField('Weight (kg)').value).toBe('60')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Reps')).value).toBe('10')
+    expect(/** @type {HTMLInputElement} */ (sheetField('Weight (kg)')).value).toBe('60')
   })
 })
 
@@ -221,7 +194,7 @@ describe('Workout performed entry replacement', () => {
       entry('1001', [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: false }])
     ])
 
-    click(headerReplaceButton())
+    click(replaceButton())
 
     const confirm = screen.getByRole('alertdialog')
     expect(within(confirm).getByRole('heading').textContent).toBe('Replace band single leg split squat?')
@@ -243,7 +216,7 @@ describe('Workout performed entry replacement', () => {
       entry('1001', [{ weight: 60, r: 5, done: true }])
     ])
 
-    click(headerReplaceButton())
+    click(replaceButton())
     tapInSheet('Cancel')
 
     expect(openSheets()).toEqual([])
@@ -255,7 +228,7 @@ describe('Workout replacement cancelled at the config sheet', () => {
   it('goes back to the picker and leaves the entry as it was', () => {
     view = renderWorkoutApp([entry('1001', [{ weight: 60, r: 5, done: false }])])
 
-    click(headerReplaceButton())
+    click(replaceButton())
     pickExercise('band lying straight leg raise')
     fireEvent.keyDown(window, { key: 'Escape' })
 
@@ -318,39 +291,19 @@ describe('Hold timer halted on replace', () => {
 })
 
 describe('Superset replacement flow', () => {
-  it('header replace button on each exercise targets that exercise directly', () => {
+  it('Replace in a superset asks which exercise to replace', () => {
     view = renderWorkoutApp([
       { ...entry('1001'), group: 'g1' },
       { ...entry('1002'), group: 'g1' }
     ])
 
-    expect(headerReplaceButton(0)).toBeTruthy()
-    click(headerReplaceButton(1))
-
-    expect(confirmShown()).toBe(false)
-    pickExercise('band squat row')
-    tapInSheet('Replace')
-
-    expect(openSheets()).toEqual([])
-    expect(activeEntries().map(e => [e.id, e.group])).toEqual([['1001', 'g1'], ['1003', 'g1']])
-  })
-
-  it('footer replace button in a superset prompts which exercise to replace', () => {
-    view = renderWorkoutApp([
-      { ...entry('1001'), group: 'g1' },
-      { ...entry('1002'), group: 'g1' }
-    ])
-
-    click(footerReplaceButton())
+    click(replaceButton())
 
     expect(useUI.getState().sheets.length).toBeGreaterThan(0)
     expect(view.container.textContent).toContain('Replace exercise')
     expect(view.container.textContent).toContain('Which exercise in this superset do you want to replace?')
 
-    const items = [...view.container.querySelectorAll('.list .item')]
-    expect(items.length).toBe(2)
-
-    click(items[1])
+    tapInSheet('band lying straight leg raise')
 
     pickExercise('band squat row')
     tapInSheet('Replace')

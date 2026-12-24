@@ -1,11 +1,16 @@
 import { useEffect } from 'react'
+import type { ReactNode } from 'react'
+import { nav } from '../platform/nav.ts'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtSec, fmtSigned } from '../lib/format.ts'
 import { timerFraction } from '../lib/timer-scale.ts'
 import { t } from '../lib/i18n.ts'
 import { Button } from './ui.tsx'
 
-export default function RestTimer() {
+interface TimerPanelProps { action?: ReactNode }
+
+export function TimerPanel({ action }: TimerPanelProps) {
   const timer = useUI(s => s.timer)
   const work = useUI(s => s.work)
   const addRest = useUI(s => s.addRest)
@@ -13,34 +18,37 @@ export default function RestTimer() {
   const finishWorkEarly = useUI(s => s.finishWorkEarly)
   const stopWork = useUI(s => s.stopWork)
   const on = work || timer
-  useEffect(() => {
-    document.body.classList.toggle('resting', !!on)
-    return () => document.body.classList.remove('resting')
-  }, [!!on])
   if (!on) return null
-  const scale = timerFraction(on.left, on.total)
-  const bar = <div className="bar"><i style={{ transform: `scaleX(${scale})` }} /></div>
-
-  if (work) return (
-    <div id="timer" className="working" role="timer">
-      {bar}
-      <div className="t">{fmtSec(work.left)}</div>
-      <div className="grow">{work.label && <div className="lbl">{work.label}</div>}</div>
-      <div className="acts">
-        <Button size="sm" onClick={stopWork}>{t('Cancel')}</Button>
-        <Button size="sm" variant="primary" icon="check" onClick={finishWorkEarly}>{t('Done')}</Button>
-      </div>
+  return <div className="tpanel" role="timer">
+    <div className="tpanel-line">
+      {work ? <button type="button" onClick={stopWork}>{t('Cancel')}</button>
+        : <button type="button" onClick={() => addRest(-15)} aria-label={t('{0} seconds', fmtSigned(-15))}>{t('{0} s', fmtSigned(-15))}</button>}
+      <div className="bar"><i style={{ transform: `scaleX(${timerFraction(on.left, on.total)})` }} /></div>
+      {!work && <button type="button" onClick={() => addRest(15)} aria-label={t('{0} seconds', fmtSigned(15))}>{t('{0} s', fmtSigned(15))}</button>}
     </div>
-  )
-  return (
-    <div id="timer" className="rest" role="timer">
-      {bar}
+    <div className="tpanel-row">
       <div className="t">{fmtSec(on.left)}</div>
-      <div className="acts">
-        <Button size="sm" onClick={() => addRest(-15)}>{t('{0}s', fmtSigned(-15))}</Button>
-        <Button size="sm" onClick={() => addRest(15)}>{t('{0}s', fmtSigned(15))}</Button>
-        <Button size="sm" variant="primary" className="skip" onClick={stopRest}>{t('Skip')}</Button>
-      </div>
+      {work ? <Button variant="primary" className="fit" onClick={finishWorkEarly}>{t('Done')}</Button>
+        : action ?? <Button variant="primary" className="fit skip" onClick={stopRest}>{t('Skip rest')}</Button>}
     </div>
-  )
+  </div>
+}
+
+interface RestTimerProps { resume?: boolean }
+
+export default function RestTimer({ resume = false }: RestTimerProps) {
+  const timing = useUI(s => !!(s.work || s.timer))
+  const name = useStore(s => s.S.active?.name)
+  useEffect(() => {
+    document.body.classList.toggle('resting', timing)
+    return () => document.body.classList.remove('resting')
+  }, [timing])
+  if (!timing && !resume) return null
+  return <div id="timer" className={resume ? 'resumable' : undefined}>
+    {resume && <div className="pair resume-line">
+      <span className="semi resume-name">{name}</span>
+      <Button className="go fit" aria-label={t('Resume workout')} onClick={() => nav('/workout')}>{t('Resume')}</Button>
+    </div>}
+    <TimerPanel />
+  </div>
 }

@@ -1,8 +1,10 @@
+@import './styles/fonts.css';
 @import './styles/tokens.css';
 @import './styles/base.css';
 @import './styles/controls.css';
 @import './styles/shell.css';
 @import './styles/blocks.css';
-@import './styles/home.css';
+@import './styles/photos.css';
+@import './styles/pages.css';
 @import './styles/workout.css';
 @import './styles/screens.css';

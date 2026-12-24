@@ -15,7 +15,12 @@ function stepRest(S: Profile, entries: Entry[], stepEntries: number[]): number |
   return Math.max(...own.map(sec => sec ?? profile))
 }
 
-export function toggleActiveSet(S: Profile, entryIdx: number, setIdx: number) {
+function settleUntick(entry: Entry, seededHw: number, undo: boolean) {
+  if (undo) entry.hw = Math.min(seededHw, doneWorkSets(entry).length)
+  else if (typeof entry.hw !== 'number') entry.hw = seededHw
+}
+
+export function toggleActiveSet(S: Profile, entryIdx: number, setIdx: number, undo = false) {
   const A = liveActive(S)
   const entry = A.entries[entryIdx]
 
@@ -79,8 +84,8 @@ export function toggleActiveSet(S: Profile, entryIdx: number, setIdx: number) {
         }
       }
     }
-  } else if (typeof entry.hw !== 'number') {
-    entry.hw = seededHw
+  } else {
+    settleUntick(entry, seededHw, undo)
   }
 
   let next

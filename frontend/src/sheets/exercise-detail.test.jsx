@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { ExerciseDetail, exerciseDetailSheet } from './exercise-detail.tsx'
+import { ExerciseDetail, HowTo, exerciseDetailSheet } from './exercise-detail.tsx'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
@@ -47,24 +47,24 @@ describe('ExerciseDetail sheet favorite starring', () => {
       root.render(<ExerciseDetail ex={sampleEx} close={vi.fn()} />)
     })
 
-    const title = within(container).getByRole('heading', { level: 3 })
+    const title = within(container).getByRole('heading', { level: 1 })
     expect(title).toBeTruthy()
     expect(title.textContent).toBe('3/4 sit-up')
 
-    const starBtn = within(container).getByRole('button', { name: /favorites$/ })
+    const starBtn = within(container).getByRole('button', { name: /^(Save|Unsave) exercise$/ })
     expect(starBtn).toBeTruthy()
-    expect(starBtn.getAttribute('aria-label')).toBe('Add to favorites')
+    expect(starBtn.getAttribute('aria-label')).toBe('Save exercise')
     expect(useStore.getState().S.favorites).toEqual([])
 
     fireEvent.click(starBtn)
 
     expect(useStore.getState().S.favorites).toEqual(['0001'])
-    expect(starBtn.getAttribute('aria-label')).toBe('Remove from favorites')
+    expect(starBtn.getAttribute('aria-label')).toBe('Unsave exercise')
 
     fireEvent.click(starBtn)
 
     expect(useStore.getState().S.favorites).toEqual([])
-    expect(starBtn.getAttribute('aria-label')).toBe('Add to favorites')
+    expect(starBtn.getAttribute('aria-label')).toBe('Save exercise')
   })
 
   it('initializes filled star if exercise is already favorited', async () => {
@@ -76,9 +76,9 @@ describe('ExerciseDetail sheet favorite starring', () => {
       root.render(<ExerciseDetail ex={sampleEx} close={vi.fn()} />)
     })
 
-    const starBtn = within(container).getByRole('button', { name: /favorites$/ })
+    const starBtn = within(container).getByRole('button', { name: /^(Save|Unsave) exercise$/ })
     expect(starBtn).toBeTruthy()
-    expect(starBtn.getAttribute('aria-label')).toBe('Remove from favorites')
+    expect(starBtn.getAttribute('aria-label')).toBe('Unsave exercise')
   })
 })
 
@@ -116,8 +116,8 @@ describe('ExerciseDetail strength line', () => {
   })
 })
 
-describe('ExerciseDetail primary and secondary muscle tags', () => {
-  it('displays Primary and Secondary tags for compound movements', async () => {
+describe('ExerciseDetail muscles and equipment', () => {
+  it('names the main muscle first, then the others, for compound movements', async () => {
     const benchEx = {
       id: '0025',
       name: 'barbell bench press',
@@ -130,15 +130,11 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
     await act(async () => {
       root.render(<ExerciseDetail ex={benchEx} close={vi.fn()} />)
     })
-    expect(within(container).getByText('Primary: Chest')).toBeTruthy()
-
-    expect(within(container).getByText('Barbell')).toBeTruthy()
-
-    expect(within(container).getByText('Secondary: Front delts')).toBeTruthy()
-    expect(within(container).getByText('Secondary: Triceps')).toBeTruthy()
+    expect(within(container).getByText('Chest, barbell')).toBeTruthy()
+    expect(within(container).getByText('Works chest, front delts, triceps.')).toBeTruthy()
   })
 
-  it('displays Cardio for cardio exercises without secondary tags', async () => {
+  it('says Cardio for cardio exercises, and no muscles', async () => {
     const cardioEx = {
       id: '1160',
       name: 'stationary bike walk',
@@ -150,12 +146,11 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
     await act(async () => {
       root.render(<ExerciseDetail ex={cardioEx} close={vi.fn()} />)
     })
-    expect(within(container).getByText('Cardio')).toBeTruthy()
-    expect(within(container).queryByText(/^Primary:/)).toBeNull()
-    expect(within(container).queryByText(/^Secondary:/)).toBeNull()
+    expect(within(container).getByText('Cardio, leverage machine')).toBeTruthy()
+    expect(within(container).queryByText(/^Works /)).toBeNull()
   })
 
-  it('displays Primary and Secondary tags for custom exercises', async () => {
+  it('names the main muscle first, then the others, for custom exercises', async () => {
     const customEx = {
       id: 'c-101',
       name: 'Hammer Preacher Curl',
@@ -169,11 +164,11 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
     await act(async () => {
       root.render(<ExerciseDetail ex={customEx} close={vi.fn()} />)
     })
-    expect(within(container).getByText('Primary: Biceps')).toBeTruthy()
-    expect(within(container).getByText('Secondary: Forearms')).toBeTruthy()
+    expect(within(container).getByText('Biceps, custom')).toBeTruthy()
+    expect(within(container).getByText('Works biceps, forearms.')).toBeTruthy()
   })
 
-  it('displays Primary and Secondary tags for legacy custom exercises via bodypart fallbacks', async () => {
+  it('names the main muscle first, then the others, for legacy custom exercises via bodypart fallbacks', async () => {
     const legacyEx = {
       id: 'c-legacy-legs',
       name: 'Old Squat Variation',
@@ -185,12 +180,11 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
     await act(async () => {
       root.render(<ExerciseDetail ex={legacyEx} close={vi.fn()} />)
     })
-    expect(within(container).getByText('Primary: Quads')).toBeTruthy()
-    expect(within(container).getByText('Secondary: Hamstrings')).toBeTruthy()
-    expect(within(container).getByText('Secondary: Glutes')).toBeTruthy()
+    expect(within(container).getByText('Quads, custom')).toBeTruthy()
+    expect(within(container).getByText('Works quads, hamstrings, glutes.')).toBeTruthy()
   })
 
-  it('displays only Primary and Equipment tags for pure isolation exercises without secondaries', async () => {
+  it('names only the main muscle for an isolation exercise', async () => {
     const isolationEx = {
       id: 'c-curl',
       name: 'dumbbell bicep curl',
@@ -203,12 +197,11 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
     await act(async () => {
       root.render(<ExerciseDetail ex={isolationEx} close={vi.fn()} />)
     })
-    expect(within(container).getByText('Primary: Biceps')).toBeTruthy()
-    expect(within(container).getByText('Dumbbell')).toBeTruthy()
-    expect(within(container).queryByText(/^Secondary:/)).toBeNull()
+    expect(within(container).getByText('Biceps, dumbbell')).toBeTruthy()
+    expect(within(container).getByText('Works biceps.')).toBeTruthy()
   })
 
-  it('displays dedicated Cardio tag and equipment for custom cardio exercises', async () => {
+  it('says Cardio and equipment for custom cardio exercises', async () => {
     const customCardio = {
       id: 'c-treadmill',
       name: 'Sprint Intervals',
@@ -222,10 +215,8 @@ describe('ExerciseDetail primary and secondary muscle tags', () => {
     await act(async () => {
       root.render(<ExerciseDetail ex={customCardio} close={vi.fn()} />)
     })
-    expect(within(container).getByText('Cardio')).toBeTruthy()
-    expect(within(container).queryByText(/^Primary:/)).toBeNull()
-    expect(within(container).getByText('Custom')).toBeTruthy()
-    expect(within(container).queryByText(/^Secondary:/)).toBeNull()
+    expect(within(container).getByText('Cardio, custom')).toBeTruthy()
+    expect(within(container).queryByText(/^Works /)).toBeNull()
   })
 })
 
@@ -254,7 +245,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(container.textContent).toContain('Epley formula — a calculation from one set, not a tested max.')
     expect(container.textContent).not.toContain('beyond that an estimate is guesswork')
     expect(container.textContent).toMatch(/Best 100\s*kg/)
-    expect(container.textContent).toContain('last 15 Feb · 90×8, 85×6')
+    expect(container.textContent).toContain('Last on 15 Feb: 90×8, 85×6')
   })
 
   it('starts at 20 kg for 5 reps with no log, and stepping reps updates the estimate', async () => {
@@ -351,7 +342,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
   })
 })
 
-describe('ExerciseDetail description and how-to steps', () => {
+describe('How to do an exercise', () => {
   it('shows the description and each step when the exercise has them', async () => {
     const ex = {
       id: '0025',
@@ -364,7 +355,7 @@ describe('ExerciseDetail description and how-to steps', () => {
     }
 
     await act(async () => {
-      root.render(<ExerciseDetail ex={ex} close={vi.fn()} />)
+      root.render(<HowTo ex={ex} />)
     })
 
     expect(within(container).getByText('Lower the bar to your chest with control.')).toBeTruthy()
@@ -373,15 +364,21 @@ describe('ExerciseDetail description and how-to steps', () => {
     expect(within(container).getByText('Press the bar evenly to lockout')).toBeTruthy()
   })
 
-  it('shows no description or How to section when the exercise has neither', async () => {
+  it('says so when an exercise has no instructions, and its page then offers none', async () => {
     const ex = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell' }
 
-    await act(async () => {
-      root.render(<ExerciseDetail ex={ex} close={vi.fn()} />)
-    })
+    await act(async () => { root.render(<HowTo ex={ex} />) })
+    expect(within(container).getByText('No instructions for this exercise.')).toBeTruthy()
 
-    expect(within(container).queryByRole('heading', { name: 'How to' })).toBeNull()
-    expect(container.textContent).not.toContain('Lower the bar')
+    await act(async () => { root.render(<ExerciseDetail ex={ex} close={vi.fn()} />) })
+    expect(within(container).queryByRole('button', { name: 'How to do it' })).toBeNull()
+  })
+
+  it('opens from the play key on the exercise page', async () => {
+    const ex = { id: '0025', name: 'barbell bench press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', st: ['Brace'] }
+    await act(async () => { root.render(<ExerciseDetail ex={ex} close={vi.fn()} />) })
+    fireEvent.click(within(container).getByRole('button', { name: 'How to do it' }))
+    expect(useUI.getState().sheets).toHaveLength(1)
   })
 })
 
@@ -456,7 +453,7 @@ describe('ExerciseDetail sheet actions', () => {
 
     expect(useUI.getState().sheets).toHaveLength(1)
     const sheet = await renderOpenSheet()
-    expect(within(sheet.sheetHost).getByRole('heading', { level: 3, name: 'barbell bench press' })).toBeTruthy()
+    expect(within(sheet.sheetHost).getByRole('heading', { level: 1, name: 'barbell bench press' })).toBeTruthy()
     await unmountSheet(sheet)
   })
 })

@@ -81,8 +81,11 @@ describe('FinishSummary Progression Summary', () => {
     expect(errors.mock.calls.flat().join(' ')).not.toContain('same key')
   })
 
-  it('renders dedicated Progression section between Records and BodyMap when trained exercises exist', async () => {
+  it('renders the Next time section between the lifts and the muscle map when trained exercises exist', async () => {
+    /** @type {import('../lib/types.ts').Workout} */
     const w = {
+      name: 'Push',
+      bw: null,
       id: 'w-1',
       date: '2026-10-30',
       start: 1000,
@@ -101,6 +104,7 @@ describe('FinishSummary Progression Summary', () => {
       ],
     }
 
+    useStore.setState({ S: { ...useStore.getState().S, workouts: [w] } })
     await act(async () => {
       root.render(<FinishSummary w={w} prs={['0025']} close={vi.fn()} />)
     })
@@ -109,11 +113,11 @@ describe('FinishSummary Progression Summary', () => {
     expect(card).not.toBeNull()
     expect(card.getAttribute('aria-label')).toBe('Progression summary')
 
-    expect(container.textContent).toContain('Progression')
+    expect(container.textContent).toContain('Next time')
 
-    const prSection = container.querySelector('.finish-records .row')
+    const prSection = [...container.querySelectorAll('.sub')].find(el => el.textContent === 'New record')
     const bodyMap = container.querySelector('svg.bodymap, [aria-label*="muscle"], .bodymap')
-    expect(prSection).not.toBeNull()
+    expect(prSection).toBeTruthy()
     expect(prSection.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(bodyMap).not.toBeNull()
     expect(card.compareDocumentPosition(bodyMap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -503,9 +507,7 @@ describe('FinishSummary Progression Summary', () => {
   })
 })
 
-describe('FinishSummary tiles', () => {
-  const tiles = () => Object.fromEntries([...container.querySelectorAll('.finish-kpis .tile')]
-    .map(tile => [tile.querySelector('.l').textContent, tile]))
+describe('FinishSummary figures', () => {
 
   it('shows each figure with a small unit and no repeated word', async () => {
     const w = {
@@ -522,14 +524,9 @@ describe('FinishSummary tiles', () => {
       }],
     }
     await act(async () => { root.render(<FinishSummary w={w} prs={[]} close={vi.fn()} />) })
-    const { Duration, Volume, Sets, Records } = tiles()
-
-    expect(Duration.querySelector('.v').textContent).toBe('1h 6m')
-    expect([...Duration.querySelectorAll('.v .u')].map(u => u.textContent)).toEqual(['h', 'm'])
-    expect(Volume.querySelector('.v').textContent).toBe('2,100 kg')
-    expect(Volume.querySelector('.v .u').textContent.trim()).toBe('kg')
-    expect(Sets.querySelector('.v').textContent).toBe('3')
-    expect(Sets.querySelector('.s').textContent).toBe('1 warm-up')
-    expect(Records.querySelector('.v').textContent).toBe('0')
+    expect(container.querySelector('.done-num b').textContent).toBe('2,100')
+    expect(container.querySelector('.done-num i').textContent).toBe('kg')
+    expect(container.querySelector('.open-line').textContent).toBe('Workout logged3 sets, 1h 6m')
+    expect(container.textContent).toContain('1 warm-up')
   })
 })

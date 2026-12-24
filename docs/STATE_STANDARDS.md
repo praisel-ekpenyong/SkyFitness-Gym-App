@@ -46,7 +46,7 @@ component defined in render, so it remounts every render and loses state.
 `react/set-state-in-effect`, `react/no-deriving-state-in-effects`,
 `react/set-state-in-render`, `react/immutability`,
 `react/preserve-manual-memoization`, `react/globals`. At error with
-`frontend/lint-baseline.json`: `static-components` (<!-- ratchet: lint-baseline.json#react/static-components -->9 hits in 2 files<!-- /ratchet -->) and
+`frontend/lint-baseline.json`: `static-components` (<!-- ratchet: lint-baseline.json#react/static-components -->4 hits in 1 files<!-- /ratchet -->) and
 `purity` (<!-- ratchet: lint-baseline.json#react/purity -->4 hits in 3 files<!-- /ratchet -->); `refs` and `memo-dependencies` have no hits left (#122).
 **Runs:** `babel-plugin-react-compiler` through `@rolldown/plugin-babel` and
 `reactCompilerPreset` in `frontend/vite.config.js`, so `vite build` and Vitest
@@ -106,7 +106,7 @@ run from `npm test` (`check-frontend-state.test.mjs`, with a failing fixture),
 with shrink-only counts in `frontend/frontend-state-allowlist.json`:
 
 - `frontend/src/sheets/custom-exercise.tsx`: <!-- ratchet: frontend-state-allowlist.json#src/sheets/custom-exercise.tsx -->5<!-- /ratchet -->
-- `frontend/src/views/Stats.tsx`: <!-- ratchet: frontend-state-allowlist.json#src/views/Stats.tsx -->10<!-- /ratchet -->
+- `frontend/src/views/Stats.tsx`: <!-- ratchet: frontend-state-allowlist.json#src/views/Stats.tsx -->5 hits<!-- /ratchet -->
 
 A file at 4 passes. A new file over 4 fails, and so does an allowlist count above
 the real count or an entry at or under 4 (drop it).
@@ -137,7 +137,7 @@ Exception: none.
 **Why:** `components/RestTimer.tsx` (line 16) omits `on` on purpose behind
 `[!!on]`. A stale value read in a timer was the bug in `2cc8dd5` (mute during a
 rest did not silence it) and `f6db88f` (the week streak went stale).
-**Runs:** oxlint `react/exhaustive-deps` at error. Its <!-- ratchet: lint-baseline.json#react-hooks/exhaustive-deps -->11 hits in 5 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
+**Runs:** oxlint `react/exhaustive-deps` at error. Its <!-- ratchet: lint-baseline.json#react-hooks/exhaustive-deps -->9 hits in 4 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
 
 ### Lists keep stable keys; interactive elements are real elements
 
@@ -150,10 +150,10 @@ display list (barbell plates, instruction steps) may key by index.
 editable Routine rows in `views/RoutineEdit.tsx` (line 79) key on `rowId`, so a
 row keeps what the lifter typed when the list shifts. Clickable `div` rows ship
 without a keyboard path; the a11y hit list is the count.
-**Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->15 hits in 9 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
+**Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->10 hits in 7 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
 **Runs:** oxlint `jsx-a11y/click-events-have-key-events`,
 `jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role` and
-`jsx-a11y/no-autofocus` (<!-- ratchet: lint-baseline.json#jsx-a11y/* -->29 hits in 16 files<!-- /ratchet -->), in
+`jsx-a11y/no-autofocus` (<!-- ratchet: lint-baseline.json#jsx-a11y/* -->20 hits in 13 files<!-- /ratchet -->), in
 `frontend/lint-baseline.json`.
 
 ### Sort a copy, never the state

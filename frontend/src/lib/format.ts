@@ -5,7 +5,7 @@ import { plannedMode, ROW_DEFAULTS } from './set-row.ts'
 import type { Target, Unit } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 
-export function fmtDurParts(ms: number): [string, string][] {
+function fmtDurParts(ms: number): [string, string][] {
   const m = Math.floor(ms / 60000)
   return m >= 60 ? [[fmtNum(Math.floor(m / 60)), 'h'], [String(m % 60), 'm']] : [[fmtNum(m), ' min']]
 }

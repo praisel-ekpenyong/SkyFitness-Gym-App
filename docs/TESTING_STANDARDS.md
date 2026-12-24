@@ -238,8 +238,8 @@ boundary. The rule is wider than `lib/` and `store/`: it covers every module of 
 **Runs:** oxlint `sky/patterns` on `src/**/*.test.jsx` (`noCssQueryInUiTests` in
 `frontend/lint-rules/patterns.mjs`, fixture in `frontend/scripts/lint-patterns.test.mjs`)
 fails `querySelector`, `querySelectorAll`, `closest` and `matches` with a class, id or
-class-attribute anywhere in the selector, in a plain or template string (<!-- ratchet: lint-baseline.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first. -->159 hits in 24 files<!-- /ratchet -->), and `toHaveClass`, `classList`, `className`
-and `getAttribute('class')` (<!-- ratchet: lint-baseline.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message. -->32 hits in 14 files<!-- /ratchet -->). A tag or a role attribute selector passes, and so does a
+class-attribute anywhere in the selector, in a plain or template string (<!-- ratchet: lint-baseline.json#Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first. -->84 hits in 19 files<!-- /ratchet -->), and `toHaveClass`, `classList`, `className`
+and `getAttribute('class')` (<!-- ratchet: lint-baseline.json#Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message. -->11 hits in 5 files<!-- /ratchet -->). A tag or a role attribute selector passes, and so does a
 selector built outside the call, which a reviewer has to catch. Those hits are baselined in
 `frontend/lint-baseline.json` and only shrink; a new test that queries by
 class fails. The fix is the one the section above gives: query by role, label or text,

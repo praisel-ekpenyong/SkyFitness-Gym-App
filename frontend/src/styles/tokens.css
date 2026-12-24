@@ -1,121 +1,81 @@
 :root {
   color-scheme: dark;
 
-  --bg:        #0a0a09;
-  --bg-el:     #151514;
-  --surface:   #1f1f1d;
-  --surface-2: #2e2e2b;
-  --surface-3: #3b3b37;
+  --bg:        #050505;
+  --bg-el:     #181818;
+  --surface:   #1e1e1e;
+  --surface-2: #2a2a2a;
+  --surface-3: #3a3a3a;
 
-  --label:   #f6f5f0;
-  --label-2: #cac8bf;
-  --label-3: #a8a69e;
-  --label-4: #5a5953;
+  --label:   #ffffff;
+  --label-2: #b4b4b4;
+  --label-3: #a4a4a4;
+  --label-4: #555555;
 
-  --ink:    #f6f5f0;
-  --on-ink: #0a0a09;
+  --ink:    #ffffff;
+  --on-ink: #050505;
 
-  --sep:    #2e2e2b;
-  --sep-op: #3b3b37;
-  --hair:   1px;
+  --sep:    #2b2b2b;
+  --sep-op: #3a3a3a;
 
-  --red:    #ff5b4f;   --red-text: #ff847b;
-  --orange: #ff9d3d;   --orange-text: var(--orange);   --on-orange: #0a0a09;
-  --yellow: #f2c94c;   --goal-text: var(--yellow);
+  --red:      #ff5b4f;
+  --red-text: #ff7f70;
 
-  --acc:      #a3e635;
-  --on-acc:   #0a0a09;
-  --acc-2:    color-mix(in srgb, var(--acc) 82%, black);
-  --acc-text: var(--acc);
-  --data:     var(--acc);
-  --acc-soft: color-mix(in srgb, var(--acc) 14%, transparent);
-  --acc-line: color-mix(in srgb, var(--acc) 40%, transparent);
+  --acc:      #e4ff1a;
+  --on-acc:   #050505;
+  --acc-2:    #c9e214;
 
-  --plate-red:    #d8352b;
-  --plate-blue:   #2a6fe0;
-  --plate-yellow: #f0c02e;
-  --plate-green:  #2ea84f;
-  --plate-white:  #ece9e0;
-  --plate-steel:  #8f8f88;
-  --plate-bar:    #6f6f69;
+  --muscle:   #333333;
+  --body:     #212121;
+  --glass:    rgba(88, 88, 88, .62);
+  --track:    rgba(255, 255, 255, .32);
 
-  --art-filter: invert(1) hue-rotate(180deg) brightness(1.14) contrast(1.04);
-  --art-ground: #000000;
+  --plate-big:    #f2f2f2;
+  --plate-mid:    #d2d2d2;
+  --plate-small:  #c9c9c9;
+  --plate-tiny:   #b0b0b0;
+  --plate-change: #8d8d8d;
+  --plate-bar:    #a8a8a8;
+
   --art-paper: #ffffff;
 
-  --font: 'Archivo Variable', 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-  --narrow: 62%;
-  --semi:   80%;
+  --font: 'Special Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --wide: 'Special Gothic Expanded One', 'Special Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
 
-  --fs-micro:   11px;
-  --fs-meta:    13px;
-  --fs-small:   14px;
-  --fs-body:    15px;
-  --fs-field:   16px;
-  --fs-lead:    18px;
-  --fs-figure:  22px;
-  --fs-heading: 28px;
-  --fs-title:   34px;
-  --fs-display: 44px;
-  --fs-poster:  56px;
-  --fs-hero:    68px;
+  --fs-micro:   12.5px;
+  --fs-meta:    15px;
+  --fs-small:   17px;
+  --fs-body:    18px;
+  --fs-lead:    19px;
+  --fs-heading: 22px;
+  --fs-figure:  24px;
+  --fs-title:   36px;
+  --fs-display: 58px;
+  --fs-poster:  88px;
+  --fs-hero:    106px;
+  --fs-giant:   160px;
 
-  --r-1: 4px;
-  --r-2: 8px;
-  --r-3: 16px;
-  --gap: 12px;
-  --pad: 16px;
-  --icon-stroke: 1.6;
+  --r-1: 8px;
+  --r-2: 16px;
+  --r-3: 36px;
+  --gap: 16px;
+  --pad: 20px;
+  --icon-stroke: 1.9;
+  --icon-tab: 26px;
+  --icon-big: 28px;
 
   --ease: cubic-bezier(.2, .8, .2, 1);
   --fast: 120ms;
   --med:  200ms;
 
   --tap-target: 44px;
+  --frame: min(100vw, 480px);
+  --u: calc(var(--frame) / 390);
   --sab: env(safe-area-inset-bottom, 0px);
   --sat: env(safe-area-inset-top, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
-  --tabbar-h: 60px;
+  --tabbar-h: 58px;
   --page-clearance: calc(var(--tabbar-h) + var(--sab) + 28px);
   --timer-clearance: calc(var(--tabbar-h) + var(--sab) + 148px);
 }
-
-:root[data-theme="light"] {
-  color-scheme: light;
-
-  --bg:        #f3f3f0;
-  --bg-el:     #fbfbf9;
-  --surface:   #ffffff;
-  --surface-2: #ebebe7;
-  --surface-3: #deded9;
-
-  --label:   #0d0d0c;
-  --label-2: #4a4a45;
-  --label-3: #62625c;
-  --label-4: #b4b4ad;
-
-  --ink:    #0d0d0c;
-  --on-ink: #fbfbf9;
-
-  --sep:    #ebebe7;
-  --sep-op: #deded9;
-
-  --red:    #d92d20;   --red-text: #b4231a;
-  --orange: #ef8a1d;   --orange-text: #8f4c06;
-  --yellow: #e0ae12;   --goal-text: #7a5c00;
-
-  --acc-text: color-mix(in srgb, var(--acc) 45%, black);
-  --data:     color-mix(in srgb, var(--acc) 62%, black);
-  --acc-soft: color-mix(in srgb, var(--acc) 26%, transparent);
-
-  --art-filter: none;
-  --art-ground: #ffffff;
-}
-
-[data-accent="lime"]   { --acc: #a3e635 }
-[data-accent="sky"]    { --acc: #5cb8ff }
-[data-accent="violet"] { --acc: #b79cff }
-[data-accent="pink"]   { --acc: #ff6fa3 }
-[data-accent="teal"]   { --acc: #3dd6c4 }
-:root:not([data-theme="light"])[data-accent="pink"] { --acc-text: #ff7dac }

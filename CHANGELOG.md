@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+Sky has a new look: real training photos, big wide lettering, and black with one yellow. Your data, the
+training logic, progression, records and backups read exactly as they did.
+
+- **Four tabs:** Today, Plan, Progress and Exercises. Settings is the gear on Plan.
+- **Today** is one photo, today's workout and one button.
+- **Logging** shows one set at a time with its weight, reps and plates. The rest timer takes the place of
+  Log set, a logged set has an Undo, and Next leads to the next exercise.
+- **Body weight, goal, streak and recovery** moved from the home screen to Progress, and the calendar to
+  Plan, History.
+- **Removed:** the light theme, the accent colours and the greeting.
+- **Two typefaces**, Special Gothic and Special Gothic Expanded One, are bundled, so they work offline.
+
+### Before that
+
 The whole interface is rebuilt from scratch as a high-end training app, around the number you read
 from the bench. Nothing about your data, the training logic or the features changed: routines,
 progression, records and backups all read exactly as they did.

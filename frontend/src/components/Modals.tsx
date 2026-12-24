@@ -41,7 +41,7 @@ function Sheet({ sheet, covered }: SheetProps) {
   useLayoutEffect(() => {
     const dialog = ref.current || centerRef.current
     if (!dialog) return
-    const heading = dialog.querySelector('h2, h3')
+    const heading = dialog.querySelector('h1, h2, h3')
     if (heading) {
       if (!heading.id) heading.id = titleId
       dialog.setAttribute('aria-labelledby', heading.id)
@@ -61,7 +61,7 @@ function Sheet({ sheet, covered }: SheetProps) {
       const focusable = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
       if (focusable.length > 0 && typeof focusable[0]?.focus === 'function') {
         if (typeof document !== 'undefined' && !container.contains(document.activeElement)) {
-          focusable[0].focus()
+          focusable[0].focus({ preventScroll: true })
         }
       } else if (typeof container.focus === 'function') {
         container.focus()

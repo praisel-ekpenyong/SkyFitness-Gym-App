@@ -121,7 +121,7 @@ async function check(label, fn) {
   }
 }
 
-const go = async hash => { await page.goto(base + '#' + hash); await page.getByRole('navigation').first().waitFor() }
+const go = async hash => { await page.goto(base + '#' + hash); await page.locator('h1, h2').first().waitFor() }
 const note = msg => { console.log('note ' + msg); steps.push({ note: msg }) }
 
 let result = 'pass', failure
