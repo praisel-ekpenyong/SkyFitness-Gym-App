@@ -21,17 +21,17 @@ await c.setOffline(true); await p.reload({waitUntil:'load'}).catch(e=>console.lo
 /** @param {string} route */
 const draws = async route => {
   await p.goto(base+'#'+route); await p.waitForTimeout(700)
-  const heading = await p.locator('h1').first().waitFor({ state: 'attached', timeout: 10000 }).then(() => true, () => false)
+  const heading = await p.locator('h1, h2').first().waitFor({ state: 'attached', timeout: 10000 }).then(() => true, () => false)
   return heading && new URL(p.url()).hash === '#'+route
 }
 const missing = []
 for (const r of ['/home','/plan','/plan/r/push','/workout','/stats','/history','/library','/settings']) {
   const drawn = await draws(r)
   if (!drawn) missing.push(r)
-  console.log('  offline',r,'->',drawn?await p.locator('h1').first().textContent():'NOT DRAWN '+(await p.evaluate(()=>document.body.innerText)).slice(0,60))
+  console.log('  offline',r,'->',drawn?await p.locator('h1, h2').first().textContent():'NOT DRAWN '+(await p.evaluate(()=>document.body.innerText)).slice(0,60))
 }
 if (missing.length) throw new Error(`Did not render offline: ${missing.join(', ')}\n${log.slice(0,14).join('\n')}`)
-await p.goto(base+'#/home'); await p.waitForTimeout(500); await p.locator('button').filter({hasText:/Start workout/}).first().click(); await p.waitForTimeout(300); await p.locator('button').filter({hasText:/Save (&|and) start/}).first().click(); await p.waitForTimeout(800); await p.locator('[role=checkbox]').first().click(); await p.waitForTimeout(500); console.log('  offline workout started, sets:',await p.locator('.wk-title .sub').textContent(),'| rest dock:',await p.locator('#timer').count(),'| bodymap svgs on home next:'); const planDrawn = await draws('/plan'); console.log('  offline plan body maps:',await p.locator('.bm-v').count())
+await p.goto(base+'#/home'); await p.waitForTimeout(500); await p.locator('button').filter({hasText:/Start workout/}).first().click(); await p.waitForTimeout(300); await p.locator('button').filter({hasText:/Save (&|and) start/}).first().click(); await p.waitForTimeout(800); await p.getByRole('button',{name:'Log set'}).click(); await p.waitForTimeout(500); console.log('  offline workout started, sets:',await p.getByRole('button',{name:/^Set \d+ of/}).innerText(),'| rest timer:',await p.getByRole('timer').count()); const planDrawn = await draws('/plan'); await draws('/stats?tab=muscles'); await p.locator('.bm-v').first().waitFor({timeout:5000}).catch(()=>{}); console.log('  offline muscle maps:',await p.locator('.bm-v').count())
 console.log('url',p.url()); console.log('body:',(await p.evaluate(()=>document.body?.innerText||'')).slice(0,120).replace(/\n/g,' | ')); console.log('h1 count',await p.locator('h1').count()); console.log('log',log.slice(0,14))
 await b.close()
 if (!planDrawn) throw new Error('Did not render offline: /plan with a workout running')

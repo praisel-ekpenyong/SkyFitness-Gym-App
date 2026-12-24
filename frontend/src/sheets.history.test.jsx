@@ -239,7 +239,7 @@ describe('Calendar grid, summary and streak', () => {
     expect(screen().getByText('Trained')).toBeTruthy()
     expect(screen().getByText('Planned')).toBeTruthy()
     expect(screen().getByText('Rescheduled')).toBeTruthy()
-    expect(screen().getByText(/Tap a trained day for details/)).toBeTruthy()
+    expect(screen().getByText(/Tap a yellow day to see the workout/)).toBeTruthy()
   })
 
   it('draws a pictogram on a counted week mark and none on the still-open week', async () => {
@@ -264,28 +264,28 @@ describe('Calendar grid, summary and streak', () => {
 
   it('summarises one workout in the month', async () => {
     await renderCalendar([timed('w-one', '2026-06-10', 50)])
-    expect(container.textContent).toContain(`1 workout · 50 min · 500\u00a0kg`)
+    expect(container.textContent).toContain(`1 workout, 50 min, 500\u00a0kg`)
   })
 
   it('summarises two workouts in the month', async () => {
     await renderCalendar([timed('w-a', '2026-06-10', 50), timed('w-b', '2026-06-11', 50)])
-    expect(container.textContent).toContain(`2 workouts · 1h 40m · 1,000\u00a0kg`)
+    expect(container.textContent).toContain(`2 workouts, 1h 40m, 1,000\u00a0kg`)
   })
 
   it('words a one-week current streak and a longer best streak', async () => {
     await renderCalendar([...MONDAY_RUN, dayWorkout('w-now', 'Push', '2026-06-29')])
-    expect(screen().getByText('Streak 1 week')).toBeTruthy()
-    expect(screen().getByText('Best 4 weeks')).toBeTruthy()
+    expect(screen().getByText('Streak').parentElement.textContent).toBe('Streak1 week')
+    expect(screen().getByText('Best streak').parentElement.textContent).toBe('Best streak4 weeks')
   })
 
   it('words a one-week best streak', async () => {
     await renderCalendar([dayWorkout('w-solo', 'Push', '2026-06-29')])
-    expect(screen().getByText('Best 1 week')).toBeTruthy()
+    expect(screen().getByText('Best streak').parentElement.textContent).toBe('Best streak1 week')
   })
 
   it('words a broken current streak in the plural', async () => {
     await renderCalendar([dayWorkout('w-old-one', 'Push', '2026-05-11')])
-    expect(screen().getByText('Streak 0 weeks')).toBeTruthy()
+    expect(screen().getByText('Streak').parentElement.textContent).toBe('Streak0 weeks')
   })
 
   it('steps to the next month, over the year boundary', async () => {

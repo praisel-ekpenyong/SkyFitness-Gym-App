@@ -33,7 +33,7 @@ function DisplayNameSheet({ close }: ProfileSheetProps) {
   return (
     <>
       <h3>{t('Your name')}</h3>
-      <div className="sheet-sub">{t('Shown as “Hi, {0}” on Home. Only on this device.', clean || 'there')}</div>
+      <div className="sheet-sub">{t('Kept only on this device and in your backups.')}</div>
       <input
         className="input"
         placeholder={t('Enter your name')}

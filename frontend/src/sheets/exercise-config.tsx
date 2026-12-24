@@ -54,7 +54,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }: ProgressionFiel
   const active = policyFor({ ...c, id: ex.id }, routine, mode)
   const inc = isAboveZero(c.inc) ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit, catalogue))
   return <>
-    <h4 className="sec">{t('Progression')}</h4>
+    <h4 className="subhead">{t('Progression')}</h4>
     <div className="sect-b cfg-note-sm">
       <SelectRow title={t('Rule')} sheetTitle={t('Progression')} value={c.prog || ''} onChange={v => setC(x => ({ ...x, prog: v || undefined }))}
         options={[{ value: '', label: t('Follow the routine ({0})', t(POLICY_NAME[inherited])) },
@@ -73,7 +73,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }: ProgressionFiel
 function RestRow({ c, setC, profileRest }: RestRowProps) {
   const own = ownRest(c)
   const choices = own == null || REST_CHOICES.includes(own) ? REST_CHOICES : [...REST_CHOICES, own].sort((a, b) => a - b)
-  return <SelectRow icon="timer" title={t('Rest duration')} value={own ?? ''} onChange={v => setC(x => ({ ...x, rest: v || undefined }))}
+  return <SelectRow title={t('Rest duration')} value={own ?? ''} onChange={v => setC(x => ({ ...x, rest: v || undefined }))}
     options={[{ value: '', label: t('Default ({0})', t('{0}s', profileRest)) }, ...choices.map(v => ({ value: v, label: t('{0}s', v) }))]} />
 }
 
@@ -97,13 +97,10 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     close()
     onSave(cleanTarget({ ...c, id: ex.id }, mode, catalogue, routine))
   }
-  return <>
+  return <div className="setup">
     <h3>{ex.name}</h3>
     <Media ex={ex} />
-    <div className="row detail-tags">
-      {cardio && <span className="tag">{t('Cardio')}</span>}
-      {!cardio && <span className="tag">{t(primaryMuscleName(ex))}</span>}{ex.eq && <span className="tag">{t(ex.eq)}</span>}
-    </div>
+    <p className="para setup-kind">{[cardio ? t('Cardio') : t(primaryMuscleName(ex)), ex.eq && t(ex.eq)].filter(Boolean).join(', ')}</p>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
     {!cardio && <div>
       <Segmented className="seg-range" label={t('Log mode')} value={mode} onChange={setMode}
@@ -129,11 +126,11 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     </div>}
     <div className="sect-b cfg-note-sm">
       <RestRow c={c} setC={setC} profileRest={st.restSec} />
-      {!cardio && <Row icon="figureStrength" title={t('Bodyweight')}
+      {!cardio && <Row title={t('Bodyweight')}
         subtitle={bodyweight ? t('No weight to enter — just log the reps.') : t('Ask for a weight on every set.')}>
         <Switch checked={bodyweight} label={t('Bodyweight')} onChange={v => setC(x => ({ ...x, bodyweight: v, weight: v ? 0 : x.weight }))} />
       </Row>}
-      {!cardio && mode === 'reps' && <Row icon="shuffle" title={t('Reps per side')}
+      {!cardio && mode === 'reps' && <Row title={t('Reps per side')}
         subtitle={perSide ? t('You still log the total: {0} is {1} per side.', c.reps || 0, fmtNum(sideReps(c.reps))) : t('For lunges, single-arm rows and the like.')}>
         <Switch checked={perSide} label={t('Reps per side')} onChange={v => setC(x => ({ ...x, side: v || undefined, reps: v ? Math.ceil((x.reps || 0) / 2) * 2 : x.reps }))} />
       </Row>}
@@ -165,7 +162,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
       onChange={e => setC(x => ({ ...x, notes: e.target.value }))}
     />
     <div className="small dim char-count">{(c.notes || '').length}/500</div>
-    <Button variant="primary" onClick={save}>{actionLabel || (existing ? t('Save') : t('Add to routine'))}</Button>
+    <Button className="go" onClick={save}>{actionLabel || (existing ? t('Save') : t('Add to routine'))}</Button>
     {onReplace && existing && <><div className="gap8" /><Button icon="shuffle" onClick={() => { close(); onReplace() }}>{t('Replace exercise')}</Button></>}
     {ex.custom && <><div className="gap8" /><Button icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
     {onDelete && <><div className="gap8" /><Button variant="danger" onClick={() => confirmSheet({
@@ -175,6 +172,6 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
       danger: true,
       onConfirm: () => { close(); onDelete() },
     })}>{t('Remove from routine')}</Button></>}
-  </>
+  </div>
 }
 export const exConfigSheet = (ex: CustomExercise, { existing, onSave, onDelete, routine, initial, onReplace, actionLabel }: ExConfigOptions) => useUI.getState().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} routine={routine} onReplace={onReplace} actionLabel={actionLabel} close={close} />)

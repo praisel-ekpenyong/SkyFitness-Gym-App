@@ -28,30 +28,28 @@ const audit=()=>{
   return out
 }
 let bad=0
-for(const theme of ['dark','light']) for(const [vp,[w,h]] of Object.entries(VPS)){
-  const s=JSON.parse(JSON.stringify(seed)); s.theme=theme; s.active=null
+for(const [vp,[w,h]] of Object.entries(VPS)){
+  const s=JSON.parse(JSON.stringify(seed)); s.active=null
   const c=await b.newContext({viewport:{width:w,height:h},serviceWorkers:'block',reducedMotion:'reduce',timezoneId:'UTC',hasTouch:vp!=='desktop',isMobile:vp!=='desktop'})
   await seedStorage(c,s); await freezeClock(c,cfg.today)
   await c.addInitScript(`window.__parseColor=${parseColor};window.__over=${over};`)
   await c.addInitScript(()=>{ window.__csp=[]; document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI)) })
   const p=await c.newPage(); const errs=[]
   p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{ if(m.type()==='error'&&!/Failed to load resource|ERR_/.test(m.text())) errs.push(m.text()) })
-  const run=async(label)=>{ const r=await p.evaluate(audit); const csp=await p.evaluate(()=>window.__csp); const items=[...r.overflow.map(x=>'OVERFLOW '+x),...r.tap.map(x=>'TAP '+x),...r.contrast.map(x=>'CONTRAST '+x),...r.clipped.map(x=>'SPILL '+x),...csp.map(x=>'CSP '+x)]; if(items.length){bad+=items.length; console.log(`[${theme} ${vp} ${label}]\n  `+items.slice(0,14).join('\n  ')+(items.length>14?`\n  …+${items.length-14}`:''))} }
+  const run=async(label)=>{ const r=await p.evaluate(audit); const csp=await p.evaluate(()=>window.__csp); const items=[...r.overflow.map(x=>'OVERFLOW '+x),...r.tap.map(x=>'TAP '+x),...r.contrast.map(x=>'CONTRAST '+x),...r.clipped.map(x=>'SPILL '+x),...csp.map(x=>'CSP '+x)]; if(items.length){bad+=items.length; console.log(`[${vp} ${label}]\n  `+items.slice(0,14).join('\n  ')+(items.length>14?`\n  …+${items.length-14}`:''))} }
   for(const r of routes){ await p.goto(base+'#'+r); await p.waitForTimeout(650); await run(r) }
   await p.goto(base+'#/home'); await p.waitForTimeout(500)
   await p.evaluate(()=>{ const S=JSON.parse(localStorage.getItem('gym_state_v1')); S.week={0:'push',1:'push',2:'push',3:'push',4:'push',5:'push',6:'push'}; localStorage.setItem('gym_state_v1',JSON.stringify(S)) }); await p.reload(); await p.waitForTimeout(600)
   await p.locator('button').filter({hasText:/Start workout/}).first().click(); await p.waitForTimeout(250); await p.locator('button').filter({hasText:/Save (&|and) start/}).first().click(); await p.waitForTimeout(800); await run('active workout')
-  await p.locator('[role=checkbox]').first().click(); await p.waitForTimeout(400); await run('resting')
-  const logged=await p.evaluate(()=>{ const k=[...document.querySelectorAll('.chk-l')].pop(); if(!k) return 'none'; const r=k.closest('button').getBoundingClientRect(); const d=document.querySelector('#timer')?.getBoundingClientRect(); return {keyBottom:Math.round(r.bottom),dockTop:d?Math.round(d.top):null,vh:innerHeight} })
-  if(vp==='phone') console.log('  log key vs dock:',JSON.stringify(logged))
-  if(errs.length){bad+=errs.length; console.log(`[${theme} ${vp}] ERRORS`,errs.slice(0,4))}
+  await p.waitForTimeout(700); await p.locator('.log-foot button').filter({hasText:/Log set/}).click(); await p.waitForTimeout(400); await run('resting')
+  if(errs.length){bad+=errs.length; console.log(`[${vp}] ERRORS`,errs.slice(0,4))}
   await c.close()
 }
 console.log(bad?`\n${bad} findings`:'\nno findings')
 const c=await b.newContext({viewport:{width:390,height:844},timezoneId:'UTC'})
 await seedStorage(c,seed); await freezeClock(c,cfg.today)
 const p=await c.newPage(); await p.goto(base); await p.waitForTimeout(1500)
-const font=async()=>p.evaluate(async()=>{ await document.fonts.ready; const m=t=>{const s=document.createElement('span');s.style.cssText="position:absolute;font:700 40px 'Archivo Variable';font-stretch:62%;font-variant-numeric:tabular-nums";s.textContent=t;document.body.append(s);const w=s.getBoundingClientRect().width;s.remove();return w}; return {loaded:document.fonts.check("700 20px 'Archivo Variable'"),tabular:m('1111')===m('8888'),faces:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.stretch)} })
+const font=async()=>p.evaluate(async()=>{ await document.fonts.ready; const m=t=>{const s=document.createElement('span');s.style.cssText="position:absolute;font:700 40px 'Special Gothic';font-variant-numeric:tabular-nums";s.textContent=t;document.body.append(s);const w=s.getBoundingClientRect().width;s.remove();return w}; return {loaded:document.fonts.check("700 20px 'Archivo Variable'"),tabular:m('1111')===m('8888'),faces:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.stretch)} })
 console.log('font online:',JSON.stringify(await font()))
 await p.evaluate(()=>navigator.serviceWorker.ready); await p.reload(); await p.waitForTimeout(1200)
 await c.setOffline(true); await p.reload(); await p.waitForTimeout(1500)

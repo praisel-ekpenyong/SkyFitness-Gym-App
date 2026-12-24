@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import Workout from '../views/Workout.tsx'
-import RestTimer from '../components/RestTimer.tsx'
 import Modals from '../components/Modals.tsx'
 import { useStore } from '../store/useStore.ts'
 import { DEF, normalizeState } from '../lib/profile/index.ts'
@@ -53,7 +52,7 @@ export function renderWorkout(entries, options) {
 
 export function renderWorkoutApp(entries, options) {
   seedActiveWorkout(entries, options)
-  return mount(<><Workout /><RestTimer /><Modals /></>)
+  return mount(<><Workout /><Modals /></>)
 }
 
 export function cleanupViewTest(view) {

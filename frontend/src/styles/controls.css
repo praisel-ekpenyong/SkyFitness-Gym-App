@@ -12,19 +12,14 @@
 .btn.primary:active { background: var(--label-2) }
 .btn.go {
   background: var(--acc); color: var(--on-acc); min-height: 58px;
-  font-stretch: var(--narrow); font-weight: 800; font-size: var(--fs-figure); letter-spacing: .01em; text-transform: uppercase;
+  font-family: var(--wide); font-weight: 400; font-size: var(--fs-figure); letter-spacing: .01em; text-transform: uppercase;
 }
 .btn.go .icn { font-size: var(--fs-figure); --icon-stroke: 2.2 }
 .btn.go:active { background: var(--acc-2) }
-.btn.live {
-  background: var(--orange); color: var(--on-orange); min-height: 58px;
-  font-stretch: var(--narrow); font-weight: 800; font-size: var(--fs-figure); letter-spacing: .01em; text-transform: uppercase;
-}
-.btn.live .icn { font-size: var(--fs-figure); --icon-stroke: 2.2 }
 .btn.tinted { background: var(--surface-2); color: var(--label) }
 .btn.danger { background: color-mix(in srgb, var(--red) 13%, transparent); color: var(--red-text) }
 .btn.danger:active { background: color-mix(in srgb, var(--red) 22%, transparent) }
-.btn.plain { background: var(--surface-2); color: var(--label) }
+.btn.plain:not(.go) { background: var(--surface-2); color: var(--label) }
 .btn.ghost { background: none; color: var(--label-2); font-weight: 600 }
 .btn.ghost:active { background: var(--surface-2) }
 .btn.sm { min-height: var(--tap-target); padding: 8px 12px; width: auto; font-size: var(--fs-small); gap: 6px }
@@ -43,6 +38,7 @@
 }
 .iconbtn:active { background: var(--surface-3); transform: scale(.94) }
 .iconbtn:disabled { opacity: .38; pointer-events: none }
+.iconbtn[aria-disabled="true"] { opacity: .38 }
 .iconbtn.bare { background: none; color: var(--label-2) }
 .iconbtn.bare:active { background: var(--surface-2) }
 .iconbtn.on-ss { color: var(--label) }
@@ -71,7 +67,7 @@
 
 .field, .input {
   width: 100%; background: var(--surface-2); border: none; border-radius: var(--r-2);
-  padding: 13px 14px; font-size: var(--fs-field); outline: none; transition: box-shadow var(--fast);
+  padding: 13px 14px; font-size: var(--fs-body); outline: none; transition: box-shadow var(--fast);
 }
 .field::placeholder, .input::placeholder { color: var(--label-3) }
 .field:focus, .input:focus { box-shadow: inset 0 0 0 1.5px var(--label) }
@@ -88,10 +84,9 @@
 
 .timef {
   background: var(--surface-2); border: none; border-radius: 6px; padding: 8px 10px;
-  font-size: var(--fs-field); color: var(--label); outline: none;
+  font-size: var(--fs-body); color: var(--label); outline: none;
 }
 .timef::-webkit-calendar-picker-indicator { filter: invert(.6) }
-:root[data-theme="light"] .timef::-webkit-calendar-picker-indicator { filter: none }
 
 .sw {
   width: 46px; height: 28px; border-radius: 6px; background: var(--surface-3); position: relative;
@@ -103,8 +98,8 @@
   width: 22px; height: 22px; border-radius: var(--r-1); background: var(--label-3);
   transition: transform var(--med) var(--ease), background var(--med);
 }
-.sw.on { background: var(--ink) }
-.sw.on .knob { transform: translateX(18px); background: var(--on-ink) }
+.sw.on { background: var(--acc) }
+.sw.on .knob { transform: translateX(18px); background: var(--on-acc) }
 .sw:disabled { opacity: .4 }
 .sw-hit { width: 46px; height: var(--tap-target); flex: none; display: inline-flex; align-items: center; justify-content: center }
 
@@ -120,7 +115,6 @@
   background: var(--surface-3); border-radius: 6px;
   transition: transform var(--med) var(--ease);
 }
-:root[data-theme="light"] .seg-sel { background: var(--surface) }
 .seg button {
   position: relative; z-index: 1; padding: 6px 8px; font-size: var(--fs-small); font-weight: 600; color: var(--label);
   display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 38px;
@@ -152,12 +146,13 @@
 .stp .val i { font-style: normal; font-size: var(--fs-meta); color: var(--label-2); flex: none }
 .stp .num {
   width: 100%; min-width: 0; text-align: center; background: none; border: none; outline: none;
-  font-size: var(--fs-figure); font-weight: 700; font-stretch: var(--narrow); padding: 0;
+  font-size: var(--fs-figure); font-weight: 700; font-family: var(--wide); padding: 0;
   -moz-appearance: textfield; appearance: textfield;
 }
 .stp .num::-webkit-inner-spin-button { display: none }
 .cfgrow { gap: 8px; align-items: flex-end }
 .cfgrow > div { flex: 1; min-width: 0 }
+.cfgrow .stp .num { font-size: var(--fs-small) }
 .cfgrow .stp button { width: 36px; min-width: 36px }
 
 .sld { position: relative; height: var(--tap-target); display: flex; align-items: center; cursor: pointer; touch-action: none }

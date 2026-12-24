@@ -9,7 +9,7 @@ import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
 import { fireEvent, within } from '@testing-library/react'
 import { allChips, chipRow, isOn, typeInto, FILTER_CHIP_LABELS } from '../test/catalogue-queries.js'
-import { tilesIn, tileNamed } from '../test/library-queries.js'
+import { pickKey, tilesIn, tileNamed } from '../test/library-queries.js'
 
 let container
 let root
@@ -79,7 +79,7 @@ describe('ExercisePicker favorites integration', () => {
     const chipButtons = allChips(container)
     expect(chipButtons.length).toBeGreaterThan(3)
 
-    expect(chipButtons[0].textContent).toContain('Favorites (2)')
+    expect(chipButtons[0].textContent).toContain('Saved (2)')
 
     expect(chipButtons[1].textContent).toContain('Chosen (1)')
 
@@ -100,7 +100,7 @@ describe('ExercisePicker favorites integration', () => {
 
     const chipButtons = allChips(container)
     const chipTexts = chipButtons.map(b => b.textContent)
-    expect(chipTexts.some(t => t.includes('Favorites'))).toBe(false)
+    expect(chipTexts.some(t => t.includes('Saved'))).toBe(false)
     expect(chipButtons[0].textContent).toContain('Chosen (1)')
     expect(chipButtons[1].textContent).toBe('All')
   })
@@ -118,27 +118,27 @@ describe('ExercisePicker favorites integration', () => {
     const exerciseItems = tilesIn(container)
     expect(exerciseItems.length).toBeGreaterThan(2)
 
-    const firstStarBtn = within(exerciseItems[0]).getByRole('button', { name: /favorites$/ })
+    const firstStarBtn = within(exerciseItems[0]).getByRole('button', { name: /^(Save|Unsave) exercise$/ })
     expect(firstStarBtn).toBeTruthy()
-    expect(firstStarBtn.getAttribute('aria-label')).toBe('Remove from favorites')
+    expect(firstStarBtn.getAttribute('aria-label')).toBe('Unsave exercise')
 
-    const secondStarBtn = within(exerciseItems[1]).getByRole('button', { name: /favorites$/ })
+    const secondStarBtn = within(exerciseItems[1]).getByRole('button', { name: /^(Save|Unsave) exercise$/ })
     expect(secondStarBtn).toBeTruthy()
-    expect(secondStarBtn.getAttribute('aria-label')).toBe('Add to favorites')
+    expect(secondStarBtn.getAttribute('aria-label')).toBe('Save exercise')
 
     fireEvent.click(secondStarBtn)
 
     expect(useStore.getState().S.favorites).toEqual(['0001', '0002'])
     expect(onPick).not.toHaveBeenCalled()
-    expect(secondStarBtn.getAttribute('aria-label')).toBe('Remove from favorites')
+    expect(secondStarBtn.getAttribute('aria-label')).toBe('Unsave exercise')
 
     fireEvent.click(firstStarBtn)
 
     expect(useStore.getState().S.favorites).toEqual(['0002'])
     expect(onPick).not.toHaveBeenCalled()
-    expect(firstStarBtn.getAttribute('aria-label')).toBe('Add to favorites')
+    expect(firstStarBtn.getAttribute('aria-label')).toBe('Save exercise')
 
-    fireEvent.click(exerciseItems[0])
+    fireEvent.click(pickKey(exerciseItems[0]))
 
     expect(onPick).toHaveBeenCalledTimes(1)
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: '0001', name: '3/4 sit-up' }))
@@ -154,18 +154,18 @@ describe('ExercisePicker favorites integration', () => {
     })
 
     const favChip = allChips(container)
-      .find(b => b.textContent.includes('Favorites'))
+      .find(b => b.textContent.includes('Saved'))
 
     fireEvent.click(favChip)
 
-    const starBtn = within(tilesIn(container)[0]).getByRole('button', { name: /favorites$/ })
+    const starBtn = within(tilesIn(container)[0]).getByRole('button', { name: /^(Save|Unsave) exercise$/ })
     expect(starBtn).toBeTruthy()
 
     fireEvent.click(starBtn)
 
-    const emptyState = within(container).getByText(/No favorites yet/)
+    const emptyState = within(container).getByText(/Tap the star on an exercise/)
     expect(emptyState).toBeTruthy()
-    expect(emptyState.textContent).toContain('No favorites yet')
+    expect(emptyState.textContent).toContain('Tap the star on an exercise')
   })
 
 })
@@ -178,7 +178,7 @@ describe('ExercisePicker own-first order', () => {
     })
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
-    const names = tilesIn(container).map(el => el.getAttribute('aria-label'))
+    const names = tilesIn(container).map(el => pickKey(el).getAttribute('aria-label'))
     const sitUp = names.findIndex(n => n.toLowerCase() === '3/4 sit-up')
     expect(sitUp).toBeGreaterThan(-1)
     expect(names.slice(0, 2)).toEqual(['barbell bench press', 'barbell incline bench press'])
@@ -198,7 +198,7 @@ describe('ExercisePicker canonical muscle filtering and search', () => {
     })
 
     const chips = chipRow(container, 0).map(c => c.textContent.trim())
-    expect(chips.slice(0, 3)).toEqual(['Favorites (1)', 'Chosen (1)', 'All'])
+    expect(chips.slice(0, 3)).toEqual(['Saved (1)', 'Chosen (1)', 'All'])
     expect(chips.filter(c => FILTER_CHIP_LABELS.includes(c))).toEqual(FILTER_CHIP_LABELS)
   })
 
@@ -217,7 +217,7 @@ describe('ExercisePicker canonical muscle filtering and search', () => {
     const benchItem = items.find(it => it.textContent.toLowerCase().includes('bench press'))
     expect(benchItem).toBeTruthy()
 
-    expect(within(benchItem).getByText(/Secondary: Triceps/)).toBeTruthy()
+    expect(within(benchItem).getByText(/also triceps/)).toBeTruthy()
   })
 
   it('searches exercises matching primary and secondary muscle names in picker', async () => {
@@ -239,7 +239,7 @@ describe('ExercisePicker canonical muscle filtering and search', () => {
     const allItems = tilesIn(container)
     const benchItem = allItems.find(it => it.textContent.toLowerCase().includes('bench press'))
     expect(benchItem).toBeTruthy()
-    expect(within(benchItem).getByText(/Secondary: Triceps/)).toBeTruthy()
+    expect(within(benchItem).getByText(/also triceps/)).toBeTruthy()
     expect(benchItem.textContent.toLowerCase()).toContain('chest')
   })
 
@@ -309,7 +309,7 @@ describe('ExercisePicker scope chips', () => {
   it('hides Favorites and Chosen chips while their counts are zero and shows them once exercises qualify', async () => {
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
-    expect(chipByText(container, 'Favorites')).toBeUndefined()
+    expect(chipByText(container, 'Saved')).toBeUndefined()
     expect(chipByText(container, 'Chosen')).toBeUndefined()
     expect(isOn(chipByText(container, 'All'))).toBe(true)
     expect(within(container).queryByText(/No match/)).toBeNull()
@@ -321,8 +321,8 @@ describe('ExercisePicker scope chips', () => {
       })
     })
 
-    expect(chipByText(container, 'Favorites (1)')).toBeTruthy()
-    expect(isOn(chipByText(container, 'Favorites'))).toBe(false)
+    expect(chipByText(container, 'Saved (1)')).toBeTruthy()
+    expect(isOn(chipByText(container, 'Saved'))).toBe(false)
     expect(chipByText(container, 'Chosen (1)')).toBeTruthy()
     expect(isOn(chipByText(container, 'Chosen'))).toBe(false)
   })
@@ -342,15 +342,15 @@ describe('ExercisePicker scope chips', () => {
     fireEvent.click(within(container).getByRole('button', { name: /Show more/ }))
     expect(tilesIn(container)).toHaveLength(100)
 
-    fireEvent.click(chipByText(container, 'Favorites'))
+    fireEvent.click(chipByText(container, 'Saved'))
 
-    expect(isOn(chipByText(container, 'Favorites'))).toBe(true)
+    expect(isOn(chipByText(container, 'Saved'))).toBe(true)
     expect(isOn(chipByText(container, 'All'))).toBe(false)
     expect(isOn(chipByText(container, 'Any equipment'))).toBe(true)
     const items = tilesIn(container)
     expect(items).toHaveLength(50)
-    expect(items.some(it => it.textContent.includes('Barbell'))).toBe(true)
-    expect(items.every(it => it.getAttribute('aria-label').startsWith('favmove move'))).toBe(true)
+    expect(items.some(it => it.textContent.includes('barbell'))).toBe(true)
+    expect(items.every(it => pickKey(it).getAttribute('aria-label').startsWith('favmove move'))).toBe(true)
   })
 
   it('Chosen chip scopes to chosen exercises, hides Create your own, and resets equipment and the shown count', async () => {
@@ -378,9 +378,9 @@ describe('ExercisePicker scope chips', () => {
     expect(within(container).queryByRole('button', { name: /Create your own exercise/ })).toBeNull()
     const items = tilesIn(container)
     expect(items).toHaveLength(50)
-    expect(items.every(it => it.getAttribute('aria-label').startsWith('chosenmove move'))).toBe(true)
-    expect(items.some(it => it.getAttribute('aria-label') === '3/4 sit-up')).toBe(false)
-    expect(items.some(it => it.textContent.includes('Barbell'))).toBe(true)
+    expect(items.every(it => pickKey(it).getAttribute('aria-label').startsWith('chosenmove move'))).toBe(true)
+    expect(items.some(it => pickKey(it).getAttribute('aria-label') === '3/4 sit-up')).toBe(false)
+    expect(items.some(it => it.textContent.includes('barbell'))).toBe(true)
   })
 })
 
@@ -401,8 +401,8 @@ describe('ExercisePicker muscle, All and equipment chips', () => {
     expect(isOn(chipByText(container, 'All'))).toBe(false)
     expect(isOn(chipByText(container, 'Any equipment'))).toBe(true)
     expect(tilesIn(container)).toHaveLength(50)
-    expect(tilesIn(container).some(it => it.getAttribute('aria-label') === 'barbell bench press')).toBe(true)
-    expect(tilesIn(container).some(it => it.getAttribute('aria-label') === '3/4 sit-up')).toBe(false)
+    expect(tilesIn(container).some(it => pickKey(it).getAttribute('aria-label') === 'barbell bench press')).toBe(true)
+    expect(tilesIn(container).some(it => pickKey(it).getAttribute('aria-label') === '3/4 sit-up')).toBe(false)
   })
 
   it('the All chip clears the muscle and equipment filters and resets the shown count', async () => {
@@ -420,7 +420,7 @@ describe('ExercisePicker muscle, All and equipment chips', () => {
     expect(isOn(chipByText(container, 'Any equipment'))).toBe(true)
     const items = tilesIn(container)
     expect(items).toHaveLength(50)
-    expect(items[0].getAttribute('aria-label')).toBe('3/4 sit-up')
+    expect(pickKey(items[0]).getAttribute('aria-label')).toBe('3/4 sit-up')
   })
 
   it('hides the equipment row when the matching exercises offer only one equipment', async () => {
@@ -430,7 +430,7 @@ describe('ExercisePicker muscle, All and equipment chips', () => {
 
     expect(chipByText(container, 'Any equipment')).toBeTruthy()
 
-    fireEvent.click(chipByText(container, 'Favorites'))
+    fireEvent.click(chipByText(container, 'Saved'))
 
     expect(tilesIn(container)).toHaveLength(1)
     expect(chipByText(container, 'Any equipment')).toBeUndefined()
@@ -455,7 +455,7 @@ describe('ExercisePicker muscle, All and equipment chips', () => {
     expect(isOn(chipByText(container, 'Dumbbell'))).toBe(false)
     const items = tilesIn(container)
     expect(items).toHaveLength(50)
-    expect(items.some(it => it.getAttribute('aria-label') === '3/4 sit-up')).toBe(true)
+    expect(items.some(it => pickKey(it).getAttribute('aria-label') === '3/4 sit-up')).toBe(true)
 
     fireEvent.click(within(container).getByRole('button', { name: /Show more/ }))
     expect(tilesIn(container)).toHaveLength(100)
@@ -492,55 +492,6 @@ describe('ExercisePicker create your own exercise', () => {
     }
   })
 
-  it('Enter and Space on Create your own open the form and another key does not', async () => {
-    await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
-
-    const createItem = within(container).getByRole('button', { name: /Create your own exercise/ })
-
-    fireEvent.keyDown(createItem, { key: 'Enter' })
-    expect(useUI.getState().sheets).toHaveLength(1)
-
-    useUI.setState({ sheets: [] })
-    fireEvent.keyDown(createItem, { key: ' ' })
-    expect(useUI.getState().sheets).toHaveLength(1)
-
-    useUI.setState({ sheets: [] })
-    fireEvent.keyDown(createItem, { key: 'a' })
-    expect(useUI.getState().sheets).toHaveLength(0)
-  })
-
-  it('Enter on Create your own opens a form prefilled with the trimmed search and creating there calls onPick', async () => {
-    const onPick = vi.fn()
-    await act(async () => { root.render(<ExercisePicker onPick={onPick} close={vi.fn()} />) })
-
-    typeInto(within(container).getByRole('textbox', { name: 'Search exercises' }), '  keyboard move  ')
-    fireEvent.keyDown(within(container).getByRole('button', { name: /Create your own exercise/ }), { key: 'Enter' })
-
-    expect(useUI.getState().sheets).toHaveLength(1)
-    const sheet = await renderOpenSheet()
-    try {
-      expect(within(sheet.sheetHost).getByRole('textbox', { name: 'Exercise name' }).value).toBe('keyboard move')
-
-      fireEvent.click(within(sheet.sheetHost).getByRole('button', { name: 'Chest' }))
-      fireEvent.click(within(sheet.sheetHost).getByRole('button', { name: 'Create exercise' }))
-
-      expect(onPick).toHaveBeenCalledTimes(1)
-      expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: 'keyboard move', tg: 'chest' }))
-    } finally {
-      await sheet.cleanup()
-    }
-  })
-
-  it('Enter on Create your own prevents the default action', async () => {
-    await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
-
-    const createItem = within(container).getByRole('button', { name: /Create your own exercise/ })
-    const enter = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
-    await act(async () => { createItem.dispatchEvent(enter) })
-
-    expect(enter.defaultPrevented).toBe(true)
-    expect(useUI.getState().sheets).toHaveLength(1)
-  })
 })
 
 describe('ExercisePicker rows', () => {
@@ -556,10 +507,10 @@ describe('ExercisePicker rows', () => {
 
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
-    expect(tileNamed(container, 'Delts Raise Special').textContent).toContain('Front delts · Custom')
-    expect(tileNamed(container, 'Pec Fly Special').textContent).toContain('Chest · Custom')
-    expect(tileNamed(container, 'Weird Ankle Move').textContent).toContain('Ankles · Custom')
-    expect(tileNamed(container, 'Mystery Gait Swing').textContent).toContain('Mystery part · Custom')
+    expect(tileNamed(container, 'Delts Raise Special').textContent).toContain('Front delts, custom')
+    expect(tileNamed(container, 'Pec Fly Special').textContent).toContain('Chest, custom')
+    expect(tileNamed(container, 'Weird Ankle Move').textContent).toContain('Ankles, custom')
+    expect(tileNamed(container, 'Mystery Gait Swing').textContent).toContain('Mystery part, custom')
   })
 
   it('lists a saved custom exercise that names no equipment, and picks it', async () => {
@@ -575,48 +526,22 @@ describe('ExercisePicker rows', () => {
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'c-no-eq' }))
   })
 
-  it('Enter and Space on a row pick it, another key does not, and Enter on its star button does not pick it', async () => {
-    const onPick = vi.fn()
-    await act(async () => { root.render(<ExercisePicker onPick={onPick} close={vi.fn()} />) })
+})
 
-    typeInto(within(container).getByRole('textbox', { name: 'Search exercises' }), 'barbell bench press')
-    const tile = tileNamed(container, 'barbell bench press')
-    expect(tile).toBeTruthy()
-
-    fireEvent.keyDown(tile, { key: 'Enter' })
-    expect(onPick).toHaveBeenCalledTimes(1)
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: '0025' }))
-
-    onPick.mockClear()
-    fireEvent.keyDown(tile, { key: ' ' })
-    expect(onPick).toHaveBeenCalledTimes(1)
-
-    onPick.mockClear()
-    fireEvent.keyDown(tile, { key: 'a' })
-    expect(onPick).not.toHaveBeenCalled()
-
-    const starBtn = within(tile).getByRole('button', { name: /favorites$/ })
-    fireEvent.keyDown(starBtn, { key: 'Enter' })
-    expect(onPick).not.toHaveBeenCalled()
+describe('ExercisePicker keyboard use', () => {
+  it('offers Create your own, each exercise and its star as native buttons, so Enter and Space work on each', async () => {
+    await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} />) })
+    const row = tilesIn(container)[0]
+    const keys = [within(container).getByRole('button', { name: 'Create your own exercise' }), ...within(row).getAllByRole('button')]
+    expect(keys.map(key => key.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON'])
   })
 
-  it('Enter on a row prevents the default action', async () => {
+  it('saving an exercise from its star does not pick it', async () => {
     const onPick = vi.fn()
-    await act(async () => { root.render(<ExercisePicker onPick={onPick} close={vi.fn()} />) })
-
-    typeInto(within(container).getByRole('textbox', { name: 'Search exercises' }), 'barbell bench press')
-    const tile = tileNamed(container, 'barbell bench press')
-
-    const enter = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
-    await act(async () => { tile.dispatchEvent(enter) })
-    expect(enter.defaultPrevented).toBe(true)
-    expect(onPick).toHaveBeenCalledTimes(1)
-
-    onPick.mockClear()
-    const letter = new window.KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true })
-    await act(async () => { tile.dispatchEvent(letter) })
-    expect(letter.defaultPrevented).toBe(false)
+    await act(async () => { root.render(<ExercisePicker onPick={onPick} />) })
+    fireEvent.click(within(tilesIn(container)[0]).getByRole('button', { name: 'Save exercise' }))
     expect(onPick).not.toHaveBeenCalled()
+    expect(useStore.getState().S.favorites).toHaveLength(1)
   })
 })
 
@@ -626,13 +551,13 @@ describe('ExercisePicker empty states and paging boundary', () => {
 
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
-    fireEvent.click(chipByText(container, 'Favorites'))
-    fireEvent.click(within(tilesIn(container)[0]).getByRole('button', { name: /favorites$/ }))
+    fireEvent.click(chipByText(container, 'Saved'))
+    fireEvent.click(within(tilesIn(container)[0]).getByRole('button', { name: /^(Save|Unsave) exercise$/ }))
 
-    expect(within(container).getByText(/No favorites yet/)).toBeTruthy()
+    expect(within(container).getByText(/Tap the star on an exercise/)).toBeTruthy()
     expect(within(container).queryByText(/No match/)).toBeNull()
     expect(within(container).queryByText(/Nothing chosen yet/)).toBeNull()
-    const favChip = chipByText(container, 'Favorites (0)')
+    const favChip = chipByText(container, 'Saved (0)')
     expect(favChip).toBeTruthy()
     expect(isOn(favChip)).toBe(true)
   })
@@ -644,7 +569,7 @@ describe('ExercisePicker empty states and paging boundary', () => {
     typeInto(searchInput, 'zzzzqqqq')
 
     expect(within(container).getByText(/No match/)).toBeTruthy()
-    expect(within(container).queryByText(/No favorites yet/)).toBeNull()
+    expect(within(container).queryByText(/Tap the star on an exercise/)).toBeNull()
     expect(within(container).queryByText(/Nothing chosen yet/)).toBeNull()
 
     typeInto(searchInput, '')
@@ -654,11 +579,11 @@ describe('ExercisePicker empty states and paging boundary', () => {
         s.routines = [{ id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }]
       })
     })
-    fireEvent.click(chipByText(container, 'Favorites'))
+    fireEvent.click(chipByText(container, 'Saved'))
     typeInto(searchInput, 'zzzzqqqq')
 
     expect(within(container).getByText(/No match/)).toBeTruthy()
-    expect(within(container).queryByText(/No favorites yet/)).toBeNull()
+    expect(within(container).queryByText(/Tap the star on an exercise/)).toBeNull()
 
     fireEvent.click(chipByText(container, 'All'))
     fireEvent.click(chipByText(container, 'Chosen'))
@@ -678,7 +603,7 @@ describe('ExercisePicker empty states and paging boundary', () => {
 
     expect(within(container).getByRole('button', { name: /Show more/ })).toBeTruthy()
 
-    fireEvent.click(chipByText(container, 'Favorites'))
+    fireEvent.click(chipByText(container, 'Saved'))
 
     expect(tilesIn(container)).toHaveLength(50)
     expect(within(container).queryByRole('button', { name: /Show more/ })).toBeNull()
@@ -693,8 +618,8 @@ describe('ExercisePicker empty states and paging boundary', () => {
     try {
       expect(within(sheet.sheetHost).getByRole('heading', { level: 3, name: 'Add exercise' })).toBeTruthy()
       const first = tilesIn(sheet.sheetHost)[0]
-      expect(first.getAttribute('aria-label')).toBe('3/4 sit-up')
-      fireEvent.click(first)
+      expect(pickKey(first).getAttribute('aria-label')).toBe('3/4 sit-up')
+      fireEvent.click(pickKey(first))
       expect(onPick).toHaveBeenCalledTimes(1)
       expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: '3/4 sit-up' }))
     } finally {

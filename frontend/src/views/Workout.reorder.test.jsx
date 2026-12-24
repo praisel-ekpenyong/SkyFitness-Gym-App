@@ -7,7 +7,8 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { ReorderExercisesSheet } from '../sheets/edit-workout.tsx'
-import { buttonNamed } from '../test/sheet-host.jsx'
+import { buttonNamed, tapInSheet, topSheet } from '../test/sheet-host.jsx'
+import { openOverview, openSets, pageButtonIfAny } from '../test/workout-page.jsx'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
@@ -15,15 +16,6 @@ vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mo
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let view
-
-function inEditSheet(label, exact = false) {
-  const find = () => [...document.querySelectorAll('button')].find(b => exact ? b.textContent.trim() === label : b.textContent.trim().includes(label))
-  if (!find()) {
-    const edit = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Edit workout')
-    if (edit) act(() => { edit.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-  }
-  return find()
-}
 
 const sheet = () => document.querySelector('[role="dialog"]')
 
@@ -47,7 +39,7 @@ function press(el, key) {
 }
 
 function reorderButton() {
-  return inEditSheet('Reorder exercises')
+  return openOverview().getByRole('button', { name: 'Reorder exercises' })
 }
 
 function click(el) {
@@ -72,31 +64,31 @@ describe('Workout exercise reorder button states', () => {
     view = renderWorkoutApp([entry('0025')])
     const btn = reorderButton()
     expect(btn).toBeTruthy()
-    expect(btn.disabled).toBe(true)
+    expect(/** @type {HTMLButtonElement} */ (btn).disabled).toBe(true)
   })
 
   it('renders reorder button enabled when session has 2 or more exercises', () => {
     view = renderWorkoutApp([entry('0025'), entry('0043')])
     const btn = reorderButton()
     expect(btn).toBeTruthy()
-    expect(btn.disabled).toBe(false)
+    expect(/** @type {HTMLButtonElement} */ (btn).disabled).toBe(false)
   })
 
   it('disables reorder button while a timed hold countdown is running', () => {
     view = renderWorkoutApp([entry('0025'), entry('0043')])
     const btn = reorderButton()
-    expect(btn.disabled).toBe(false)
+    expect(/** @type {HTMLButtonElement} */ (btn).disabled).toBe(false)
 
     act(() => useUI.getState().startWork(30, 'Plank', vi.fn(), () => true))
-    expect(btn.disabled).toBe(true)
+    expect(/** @type {HTMLButtonElement} */ (btn).disabled).toBe(true)
 
     act(() => useUI.getState().stopWork())
-    expect(btn.disabled).toBe(false)
+    expect(/** @type {HTMLButtonElement} */ (btn).disabled).toBe(false)
   })
 
   it('hides reorder button in an empty freestyle session', () => {
     view = renderWorkoutApp([])
-    expect(reorderButton()).toBeUndefined()
+    expect(pageButtonIfAny('Reorder exercises')).toBeNull()
   })
 })
 
@@ -189,7 +181,7 @@ describe('Workout exercise reorder sheet interaction', () => {
 
 describe('set rows keep their figures when the ladder shifts', () => {
   function weightInputs() {
-    return /** @type {HTMLInputElement[]} */ (within(view.container).getAllByRole('textbox', { name: /Weight/ }))
+    return /** @type {HTMLInputElement[]} */ (within(topSheet()).getAllByRole('textbox', { name: /Weight/ }))
   }
 
   function typeInto(input, text) {
@@ -206,12 +198,12 @@ describe('set rows keep their figures when the ladder shifts', () => {
       { weight: 80, r: 5, done: false },
       { weight: 80, r: 3, done: false },
     ])])
+    openSets()
     const editing = weightInputs()[1]
     typeInto(editing, '80.')
     expect(editing.value).toBe('80.')
 
-    const addWarmup = [...view.container.querySelectorAll('button')].find(b => b.textContent.includes('Add warm-up set'))
-    click(addWarmup)
+    tapInSheet('Add warm-up set')
 
     expect(editing.isConnected).toBe(true)
     expect(editing.value).toBe('80.')

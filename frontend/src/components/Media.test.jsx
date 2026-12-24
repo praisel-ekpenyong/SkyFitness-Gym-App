@@ -205,22 +205,9 @@ describe('Media component', () => {
     })
     expect(img.getAttribute('src')).toBe('media/videos/0002-3hQgomO.gif')
   })
-
-  it('Expand/Minimize key press is not swallowed by the play wrapper', async () => {
-    seedProfile(s => { s.gifSize = 'full' })
-    const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
-    await act(async () => { root.render(<Media ex={ex} minimizable />) })
-    const toggle = within(container).getByRole('button', { name: 'Minimize' })
-    const key = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
-    await act(async () => { toggle.dispatchEvent(key) })
-    expect(key.defaultPrevented).toBe(false)
-    expect(container.querySelector('.exmedia').getAttribute('aria-label')).toBe('tap to pause')
-    await act(async () => { toggle.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-    expect(container.querySelector('.exmedia').classList.contains('mini')).toBe(true)
-  })
 })
 
-describe('Media keyboard and size wiring', () => {
+describe('Media keyboard wiring', () => {
   const ex = { id: '0001', name: '3/4 sit-up', img: '0001-2gPfomN.jpg', gif: '0001-2gPfomN.gif' }
   const player = () => within(container).getByRole('button', { name: /tap to (pause|play)/ })
   const keyOn = async (el, key) => {
@@ -249,25 +236,6 @@ describe('Media keyboard and size wiring', () => {
     const img = within(container).getByRole('img', { name: ex.name })
     await keyOn(img, 'Enter')
     expect(player().getAttribute('aria-label')).toBe('tap to pause')
-  })
-
-  it('stores the size from Minimize and Expand without pausing the art', async () => {
-    seedProfile(s => { s.gifSize = 'full' })
-    await act(async () => { root.render(<Media ex={ex} minimizable />) })
-
-    await act(async () => { within(container).getByRole('button', { name: 'Minimize' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-    expect(useStore.getState().S.gifSize).toBe('mini')
-    expect(player().getAttribute('aria-label')).toBe('tap to pause')
-
-    await act(async () => { within(container).getByRole('button', { name: 'Expand' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-    expect(useStore.getState().S.gifSize).toBe('full')
-    expect(player().getAttribute('aria-label')).toBe('tap to pause')
-  })
-
-  it('offers no size key when the art is not minimizable', async () => {
-    await act(async () => { root.render(<Media ex={ex} />) })
-    expect(within(container).queryByRole('button', { name: 'Minimize' })).toBeNull()
-    expect(within(container).queryByRole('button', { name: 'Expand' })).toBeNull()
   })
 
   it('renders nothing for Media without an exercise and the fallback tile for Thumb', async () => {

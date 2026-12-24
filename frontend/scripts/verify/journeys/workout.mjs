@@ -14,55 +14,53 @@ export default async ({ page, go, step, check, state, expect }) => {
     await page.getByRole('banner').getByRole('button', { name: 'Minimize workout' }).click()
     await expect(page.getByRole('button', { name: 'Resume workout' })).toBeVisible()
   })
-  await step('resume-from-nav', () => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Resume' }).click())
+  await step('resume', () => page.getByRole('button', { name: 'Resume workout' }).click())
   await expect(page).toHaveURL(/#\/workout$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Push Day' })).toBeVisible()
-  await expect(page.getByText('0/19 sets')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'barbell bench press' })).toBeVisible()
+
+  const overview = page.getByRole('dialog', { name: 'Push Day' })
+  await step('overview', async () => {
+    await page.getByRole('button', { name: 'Exercise 1 of 6' }).click()
+    await expect(overview.getByRole('button', { name: 'chest dip 3 sets' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(overview).toBeHidden()
+  })
 
   await step('log-set-1', async () => {
-    await page.getByRole('checkbox', { name: 'Complete set 1' }).click()
-    await expect(page.getByRole('checkbox', { name: 'Complete set 1' })).toBeChecked()
+    await page.getByRole('button', { name: 'Log set' }).click()
     await expect(page.getByRole('timer')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Set 2 of 4' })).toBeVisible()
   })
   const mid = await state('set-logged')
   expect(mid.storesAgree).toBe(true)
   expect(mid.local.active.entries[0].sets[0]).toMatchObject({ w: 97.5, r: 8, done: true })
   expect(mid.local.bodyweight.at(-1)).toMatchObject({ d: '2026-11-09', w: 82.4 })
 
-  const third = page.getByRole('button', { name: 'Set 3 of 4' })
-  await step('open-set-by-tap-on-row', async () => {
-    await third.evaluate((/** @type {Element} */ el) => el.scrollIntoView({ block: 'center' }))
-    const reps = await page.getByRole('textbox', { name: 'Set 3 Reps' }).boundingBox()
-    if (!reps) throw new Error('set 3 is not on screen')
-    await page.mouse.click(reps.x + reps.width + 12, reps.y + reps.height / 2)
-    await expect(third).toHaveAttribute('aria-expanded', 'true')
+  await step('undo-and-log-again', async () => {
+    await page.getByRole('button', { name: 'Undo set 1' }).click()
+    await expect(page.getByRole('button', { name: 'Set 1 of 4' })).toBeVisible()
+    await page.waitForTimeout(1200)
+    await page.getByRole('button', { name: 'Log set' }).click()
+    await expect(page.getByRole('button', { name: 'Set 2 of 4' })).toBeVisible()
   })
-  await step('fold-by-enter-open-by-space', async () => {
-    await third.focus()
-    await page.keyboard.press('Enter')
-    await expect(third).toHaveAttribute('aria-expanded', 'false')
-    await page.keyboard.press('Space')
-    await expect(third).toHaveAttribute('aria-expanded', 'true')
+  await step('skip-rest', async () => {
+    await page.waitForTimeout(1200)
+    await page.getByRole('button', { name: 'Skip rest' }).click()
+    await expect(page.getByRole('timer')).toHaveCount(0)
   })
 
-  await step('tap-on-folded-field-focuses-it-only', async () => {
-    const field = page.getByRole('textbox', { name: 'Set 4 Reps' })
-    await field.evaluate((/** @type {Element} */ el) => el.scrollIntoView({ block: 'center' }))
-    const box = await field.boundingBox()
-    if (!box) throw new Error('set 4 is not on screen')
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-    await expect(field).toBeFocused()
-    await expect(page.getByRole('button', { name: 'Set 4 of 4' })).toHaveAttribute('aria-expanded', 'false')
+  await step('finish', async () => {
+    await page.getByRole('button', { name: 'Exercise 1 of 6' }).click()
+    await overview.getByRole('button', { name: 'Finish workout' }).click()
   })
-
-  await step('finish', () => page.getByRole('banner').getByRole('button', { name: 'Finish' }).click())
   await step('confirm-finish-early', async () => {
-    await expect(page.getByRole('alertdialog', { name: 'Finish early?' })).toBeVisible()
-    await page.getByRole('button', { name: 'Finish workout' }).click()
+    const early = page.getByRole('alertdialog', { name: 'Finish early?' })
+    await expect(early).toBeVisible()
+    await early.getByRole('button', { name: 'Finish workout' }).click()
   })
-  const summary = page.getByRole('dialog', { name: 'Workout logged' })
-  await expect(summary).toContainText(/Volume\s*780\s*kg/)
-  await expect(summary).toContainText(/Sets\s*1Records/)
+  const summary = page.getByRole('dialog', { name: /^Push Day\s*done$/ })
+  await expect(summary).toContainText(/780\s*kg/)
+  await expect(summary).toContainText('1 set')
   await step('summary-done', () => summary.getByRole('button', { name: 'Done' }).click())
 
   const after = await state('after')
@@ -73,7 +71,7 @@ export default async ({ page, go, step, check, state, expect }) => {
 
   await step('history-shows-it', async () => {
     await go('/history')
-    await expect(page.getByText(`${before.local.workouts.length + 1} workouts`)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Push Day, Mon 9 Nov, 1 set' })).toBeVisible()
+    await expect(page.locator('.line .day')).toHaveCount(before.local.workouts.length + 1)
+    await expect(page.getByRole('button', { name: /^Mon 9 Push Day/ })).toBeVisible()
   })
 }

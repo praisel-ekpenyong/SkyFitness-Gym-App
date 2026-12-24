@@ -47,45 +47,42 @@ afterEach(async () => {
 })
 
 describe('DisplayNameSheet', () => {
-  it('shows the saved name in the greeting, counts its characters, and offers Save and Clear', async () => {
+  it('shows the saved name, says where it is kept, counts its characters, and offers Save and Clear', async () => {
     seedProfile(s => { s.displayName = 'Sky' })
     await open(displayNameSheet)
 
     expect(screen().getByRole('heading', { name: 'Your name' })).toBeTruthy()
     expect(nameInput().value).toBe('Sky')
-    expect(container.textContent).toContain('Shown as “Hi, Sky” on Home. Only on this device.')
+    expect(container.textContent).toContain('Kept only on this device and in your backups.')
     expect(screen().getByText('3/24')).toBeTruthy()
     expect(saveButton().disabled).toBe(false)
     expect(screen().getByRole('button', { name: 'Clear' })).toBeTruthy()
   })
 
-  it('greets “there”, disables Save and hides Clear when no name is saved', async () => {
+  it('disables Save and hides Clear when no name is saved', async () => {
     await open(displayNameSheet)
 
     expect(nameInput().value).toBe('')
     expect(nameInput().getAttribute('placeholder')).toBe('Enter your name')
-    expect(container.textContent).toContain('Shown as “Hi, there” on Home. Only on this device.')
     expect(screen().getByText('0/24')).toBeTruthy()
     expect(saveButton().disabled).toBe(true)
     expect(screen().queryByRole('button', { name: 'Clear' })).toBeNull()
   })
 
-  it('updates the greeting and the count as the name is typed, sanitized for the greeting', async () => {
+  it('updates the count as the name is typed', async () => {
     await open(displayNameSheet)
 
     fireEvent.change(nameInput(), { target: { value: '  Ada  Lovelace ' } })
 
-    expect(container.textContent).toContain('Shown as “Hi, Ada Lovelace” on Home. Only on this device.')
     expect(screen().getByText('13/24')).toBeTruthy()
     expect(saveButton().disabled).toBe(false)
   })
 
-  it('falls back to “there” and disables Save for a whitespace-only name', async () => {
+  it('disables Save for a whitespace-only name', async () => {
     await open(displayNameSheet)
 
     fireEvent.change(nameInput(), { target: { value: '   ' } })
 
-    expect(container.textContent).toContain('Shown as “Hi, there” on Home.')
     expect(saveButton().disabled).toBe(true)
   })
 

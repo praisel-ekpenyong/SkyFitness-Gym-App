@@ -3,7 +3,8 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { fireEvent, within } from '@testing-library/react'
-import { chipIn, chipNamesIn, search, tileNamed, tilesIn } from './test/library-queries.js'
+import { MemoryRouter } from 'react-router-dom'
+import { chipIn, chipNamesIn, lineNamed, linesIn, search } from './test/library-queries.js'
 import { allChips, chipRow, chipNamed, isOn, typeInto } from './test/catalogue-queries.js'
 import Library from './views/Library.tsx'
 import { ExerciseDetail } from './sheets/exercise-detail.tsx'
@@ -72,38 +73,38 @@ function expectIsolatedLatsLevels() {
 }
 
 describe('Ticket 03 — Library and Picker filters plus Exercise Detail presentation', () => {
-  it('Library renders filter chips with literal labels in a fixed order; Favorites/All preserved', async () => {
-    seedProfile(s => { s.favorites = ['0001'] })
-    await act(async () => { root.render(<Library />) })
+  it('Library renders filter chips with literal labels in a fixed order, after All muscles', async () => {
+    await act(async () => { root.render(<MemoryRouter><Library /></MemoryRouter>) })
+    search(container, 'a')
     const chips = chipNamesIn(container)
-    expect(chips.slice(0, 2)).toEqual(['Favorites (1)', 'All'])
+    expect(chips[0]).toBe('All muscles')
     expect(chips.filter(c => FILTER_CHIP_LABELS.includes(c))).toEqual(FILTER_CHIP_LABELS)
   })
 
   it('clicking Lats shows primary lat exercises and secondary contributors; clicking Upper back shows disjoint primary set', async () => {
-    await act(async () => { root.render(<Library />) })
+    await act(async () => { root.render(<MemoryRouter initialEntries={['/library?group=Back']}><Library /></MemoryRouter>) })
     fireEvent.click(chipIn(container, 'Lats'))
-    expect(tileNamed(container, 'alternate lateral pulldown')).toBeTruthy()
-    expect(tileNamed(container, 'barbell bent over row')).toBeTruthy()
+    expect(lineNamed(container, 'alternate lateral pulldown')).toBeTruthy()
+    expect(lineNamed(container, 'barbell bent over row')).toBeTruthy()
 
     fireEvent.click(chipIn(container, 'Upper back'))
-    expect(tileNamed(container, 'barbell bent over row')).toBeTruthy()
-    const latUnderUpper = tileNamed(container, 'alternate lateral pulldown')
-    expect(within(latUnderUpper).getByText(/Secondary: Upper back/)).toBeTruthy()
+    expect(lineNamed(container, 'barbell bent over row')).toBeTruthy()
+    const latUnderUpper = lineNamed(container, 'alternate lateral pulldown')
+    expect(within(latUnderUpper).getByText(/also upper back/)).toBeTruthy()
 
     fireEvent.click(chipIn(container, 'Lats'))
-    expect(within(tileNamed(container, 'alternate lateral pulldown')).queryByText(/Secondary:/)).toBeNull()
+    expect(within(lineNamed(container, 'alternate lateral pulldown')).queryByText(/also/)).toBeNull()
   })
 
-  it('crossover compounds display inline Secondary: Lats or Secondary: Upper back badges', async () => {
-    await act(async () => { root.render(<Library />) })
+  it('crossover compounds display "also lats" or "also upper back" beside the main muscle', async () => {
+    await act(async () => { root.render(<MemoryRouter initialEntries={['/library?group=Back']}><Library /></MemoryRouter>) })
     fireEvent.click(chipIn(container, 'Upper back'))
-    expect(within(tileNamed(container, 'alternate lateral pulldown')).getByText(/Secondary: Upper back/)).toBeTruthy()
+    expect(within(lineNamed(container, 'alternate lateral pulldown')).getByText(/also upper back/)).toBeTruthy()
 
     const custom = { id: 'c-test-latsec', name: 'Custom Row to Lats', bodyPart: 'back', tg: 'upper-back', sm: ['lats'], eq: 'custom', custom: true }
     await act(async () => { seedProfile(s => { s.customEx.push(custom) }) })
     fireEvent.click(chipIn(container, 'Lats'))
-    expect(within(tileNamed(container, 'Custom Row to Lats')).getByText(/Secondary: Lats/)).toBeTruthy()
+    expect(within(lineNamed(container, 'Custom Row to Lats')).getByText(/also lats/)).toBeTruthy()
   })
 
   it('ExercisePicker renders the same literal chip labels in the same order and matches the same semantics', async () => {
@@ -112,41 +113,45 @@ describe('Ticket 03 — Library and Picker filters plus Exercise Detail presenta
     expect(chips.filter(c => FILTER_CHIP_LABELS.includes(c))).toEqual(FILTER_CHIP_LABELS)
     const latsChip = getChip(container, 'Lats')
     fireEvent.click(latsChip)
-    let items = tilesIn(container)
+    let items = linesIn(container)
     expect(items.some(it => it.textContent.toLowerCase().includes('alternate lateral pulldown'))).toBe(true)
     expect(items.some(it => it.textContent.toLowerCase().includes('barbell bent over row'))).toBe(true)
 
     const upperChip = getChip(container, 'Upper back')
     fireEvent.click(upperChip)
-    items = tilesIn(container)
+    items = linesIn(container)
     expect(items.some(it => it.textContent.toLowerCase().includes('barbell bent over row'))).toBe(true)
   })
 
   it('text search for lats/latissimus matches canonical lats group and rhomboids matches upper-back via alias-aware search', async () => {
-    await act(async () => { root.render(<Library />) })
+    await act(async () => { root.render(<MemoryRouter initialEntries={['/library?group=Back']}><Library /></MemoryRouter>) })
+    const found = name => {
+      while (!lineNamed(container, name)) fireEvent.click(within(container).getByRole('button', { name: 'Show more' }))
+      return true
+    }
     search(container, 'lats')
-    expect(tileNamed(container, 'alternate lateral pulldown')).toBeTruthy()
+    expect(found('alternate lateral pulldown')).toBe(true)
     search(container, 'rhomboids')
-    expect(tileNamed(container, 'barbell bent over row')).toBeTruthy()
+    expect(found('barbell bent over row')).toBe(true)
     search(container, 'latissimus')
-    expect(tileNamed(container, 'alternate lateral pulldown')).toBeTruthy()
+    expect(found('alternate lateral pulldown')).toBe(true)
   })
 
-  it('ExerciseDetail shows Primary: Lats with secondaries for vertical pull and Primary: Upper back for row', async () => {
+  it('ExerciseDetail names Lats first for a vertical pull and Upper back first for a row', async () => {
     const latEx = builtIns.get('0007')
     await act(async () => { root.render(<ExerciseDetail ex={latEx} close={vi.fn()} />) })
-    expect(within(container).getByText('Primary: Lats')).toBeTruthy()
-    expect(within(container).getByText('Secondary: Biceps')).toBeTruthy()
-    expect(within(container).getByText('Secondary: Upper back')).toBeTruthy()
+    expect(within(container).getByText(/^Lats, /)).toBeTruthy()
+    expect(within(container).getByText(/^Works lats, .*biceps/)).toBeTruthy()
+    expect(within(container).getByText(/^Works lats, .*upper back/)).toBeTruthy()
 
     await act(async () => { root.unmount() })
     container.innerHTML = ''
     root = createRoot(container)
     const rowEx = builtIns.get('0027')
     await act(async () => { root.render(<ExerciseDetail ex={rowEx} close={vi.fn()} />) })
-    expect(within(container).getByText('Primary: Upper back')).toBeTruthy()
-    expect(within(container).getByText('Secondary: Biceps')).toBeTruthy()
-    expect(within(container).getByText(/Rear delts/)).toBeTruthy()
+    expect(within(container).getByText(/^Upper back, /)).toBeTruthy()
+    expect(within(container).getByText(/^Works upper back, .*biceps/)).toBeTruthy()
+    expect(within(container).getByText(/^Works upper back, .*rear delts/)).toBeTruthy()
   })
 })
 
@@ -215,11 +220,11 @@ describe('Ticket 04 — Custom exercise lifecycle with lats', () => {
     expect(matchesMuscleFilter(liveEx('c-legacy-back'), 'lats')).toBe(true)
     expect(matchesMuscleFilter(liveEx('c-legacy-back'), 'upper-back')).toBe(true)
     expect(matchesMuscleFilter(liveEx('c-legacy-back'), 'lower-back')).toBe(true)
-    await act(async () => { root.render(<Library />) })
+    await act(async () => { root.render(<MemoryRouter initialEntries={['/library?group=Back']}><Library /></MemoryRouter>) })
     fireEvent.click(chipIn(container, 'Lats'))
-    expect(tileNamed(container, 'Old Back Lift')).toBeTruthy()
+    expect(lineNamed(container, 'Old Back Lift')).toBeTruthy()
     fireEvent.click(chipIn(container, 'Upper back'))
-    expect(within(tileNamed(container, 'Old Back Lift')).getByText(/Secondary: Upper back/)).toBeTruthy()
+    expect(within(lineNamed(container, 'Old Back Lift')).getByText(/also upper back/)).toBeTruthy()
   })
 
   it('full profile export preserves tg/sm with lats; plan import accepts lats slug and derives bp', async () => {

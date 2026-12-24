@@ -16,14 +16,15 @@ const screen = () => within(container)
 
 const renderEdit = async (props = {}) => {
   const callbacks = {
-    onReorder: vi.fn(),
+    onNote: vi.fn(),
+    onRest: vi.fn(),
     onReplace: vi.fn(),
     onRemove: vi.fn(),
     close: vi.fn(),
     ...props,
   }
   await act(async () => {
-    root.render(<EditWorkoutSheet name="Push Day" count={3} {...callbacks} />)
+    root.render(<EditWorkoutSheet name="Push Day" restTime="1:30" resting={false} hasNote={false} {...callbacks} />)
   })
   return callbacks
 }
@@ -54,21 +55,21 @@ afterEach(async () => {
 })
 
 describe('EditWorkoutSheet', () => {
-  it('disables Reorder, Replace and Remove while a timed hold is running', async () => {
+  it('disables Replace, Rest and Remove while a timed hold is running', async () => {
     await renderEdit()
 
-    const reorder = screen().getByRole('button', { name: /Reorder exercises/ })
+    const rest = screen().getByRole('button', { name: /Start a rest/ })
     const replace = screen().getByRole('button', { name: /Replace exercise/ })
     const remove = screen().getByRole('button', { name: /Remove exercise/ })
-    expect(reorder.disabled).toBe(false)
-    expect(replace.disabled).toBe(false)
-    expect(remove.disabled).toBe(false)
+    expect(/** @type {HTMLButtonElement} */ (rest).disabled).toBe(false)
+    expect(/** @type {HTMLButtonElement} */ (replace).disabled).toBe(false)
+    expect(/** @type {HTMLButtonElement} */ (remove).disabled).toBe(false)
 
     await act(async () => { useUI.getState().startWork(30, 'Plank', vi.fn(), () => true) })
 
-    expect(reorder.disabled).toBe(true)
-    expect(replace.disabled).toBe(true)
-    expect(remove.disabled).toBe(true)
+    expect(/** @type {HTMLButtonElement} */ (rest).disabled).toBe(true)
+    expect(/** @type {HTMLButtonElement} */ (replace).disabled).toBe(true)
+    expect(/** @type {HTMLButtonElement} */ (remove).disabled).toBe(true)
   })
 
   it('tapping Replace closes the sheet and calls the replacement', async () => {
@@ -80,12 +81,22 @@ describe('EditWorkoutSheet', () => {
     expect(onReplace).toHaveBeenCalledTimes(1)
   })
 
-  it('the Close key closes the sheet', async () => {
-    const { close } = await renderEdit()
+  it.each([
+    ['Add a note', 'onNote'],
+    ['Start a rest', 'onRest'],
+    ['Remove exercise', 'onRemove'],
+  ])('tapping %s closes the sheet and calls its own action only', async (name, action) => {
+    const callbacks = await renderEdit()
 
-    fireEvent.click(screen().getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen().getByRole('button', { name: new RegExp(name) }))
 
-    expect(close).toHaveBeenCalledTimes(1)
+    expect(callbacks.close).toHaveBeenCalledTimes(1)
+    for (const key of ['onNote', 'onRest', 'onReplace', 'onRemove']) expect(callbacks[key]).toHaveBeenCalledTimes(key === action ? 1 : 0)
+  })
+
+  it('offers no rest while one is running', async () => {
+    await renderEdit({ resting: true })
+    expect(/** @type {HTMLButtonElement} */ (screen().getByRole('button', { name: /Start a rest/ })).disabled).toBe(true)
   })
 })
 

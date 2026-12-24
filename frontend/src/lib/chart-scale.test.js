@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, thinXTicks, tooltipPosition, xTicks, yTickValues } from './chart-scale.ts'
+import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, thinXTicks, tooltipPosition, xTicks } from './chart-scale.ts'
 
 describe('chartDomain', () => {
   it('pads the data range on both sides', () => {
@@ -73,30 +73,6 @@ describe('chartScaleY', () => {
     const Y = chartScaleY({ ymin: 0, ymax: 100, height: 150, padT: 10, padB: 22, invert: true })
     expect(Y(100)).toBe(128)
     expect(Y(0)).toBe(10)
-  })
-})
-
-describe('yTickValues', () => {
-  it('chooses round steps that cover the domain', () => {
-    expect(yTickValues(8.8, 21.2)).toEqual([10, 15, 20])
-    expect(yTickValues(0, 100)).toEqual([0, 50, 100])
-    expect(yTickValues(0, 30)).toEqual([0, 10, 20, 30])
-  })
-
-  it('crosses zero with symmetric round steps', () => {
-    expect(yTickValues(-12.4, 12.4)).toEqual([-10, 0, 10])
-  })
-
-  it('uses the two-and-a-half step when the range calls for it', () => {
-    expect(yTickValues(0, 7.5)).toEqual([0, 2.5, 5, 7.5])
-  })
-
-  it('drops to unit steps for a narrow domain, the flat-series case', () => {
-    expect(yTickValues(48.76, 51.24)).toEqual([49, 50, 51])
-  })
-
-  it('omits the partial steps at the domain edges, their labels would sit outside the pad', () => {
-    expect(yTickValues(3.2, 21.8)).toEqual([10, 20])
   })
 })
 

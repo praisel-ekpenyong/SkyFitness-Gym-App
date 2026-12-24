@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import Stats from './Stats.tsx'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { todayISO, isoOf } from '../lib/dates.ts'
-
-vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 
 let container
 let root
@@ -35,26 +34,26 @@ function trainedWeeksAgo(n) {
   return { id: `w-${n}`, date: isoOf(d), name: 'Push', entries: [{ id: 'lift', sets: [{ done: true, weight: 60, r: 5 }] }] }
 }
 
-function kpi(label) {
-  return [...container.querySelectorAll('.stats-kpis .tile')].find(el => el.querySelector('.l')?.textContent === label)
+function row(label) {
+  return [...container.querySelectorAll('.line')].find(el => el.querySelector('.nm')?.textContent === label)?.textContent
 }
 
 describe('Stats counts row streak', () => {
   it('shows the current and best week streak from the overview', async () => {
     seedProfile(s => { s.workouts = [trainedWeeksAgo(1), trainedWeeksAgo(0)] })
 
-    await act(async () => { root.render(<Stats />) })
+    await act(async () => { root.render(<MemoryRouter><Stats /></MemoryRouter>) })
 
-    expect(kpi('Streak now').querySelector('.v').textContent).toBe('2 weeks')
-    expect(kpi('Best streak').querySelector('.v').textContent).toBe('2 weeks')
+    expect(row('Streak now')).toBe('Streak nowweeks2')
+    expect(row('Best streak')).toBe('Best streakweeks2')
   })
 
   it('keeps best above current once a missed week breaks the run', async () => {
     seedProfile(s => { s.workouts = [trainedWeeksAgo(3), trainedWeeksAgo(2), trainedWeeksAgo(0)] })
 
-    await act(async () => { root.render(<Stats />) })
+    await act(async () => { root.render(<MemoryRouter><Stats /></MemoryRouter>) })
 
-    expect(kpi('Streak now').querySelector('.v').textContent).toBe('1 week')
-    expect(kpi('Best streak').querySelector('.v').textContent).toBe('2 weeks')
+    expect(row('Streak now')).toBe('Streak nowweek1')
+    expect(row('Best streak')).toBe('Best streakweeks2')
   })
 })

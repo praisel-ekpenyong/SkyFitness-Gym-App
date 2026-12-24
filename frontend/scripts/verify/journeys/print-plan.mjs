@@ -7,7 +7,7 @@
  * }} drive
  */
 export default async ({ page, go, step, expect }) => {
-  await step('plan', () => go('/plan'))
+  await step('plan', () => go('/plan/routines'))
   await step('print', async () => {
     await page.evaluate(() => {
       new MutationObserver((records, observer) => {
@@ -18,7 +18,7 @@ export default async ({ page, go, step, expect }) => {
         observer.disconnect()
       }).observe(document.body, { childList: true })
     })
-    await page.getByRole('button', { name: 'Share your plan' }).click()
+    await page.getByRole('button', { name: 'Share or import' }).click()
     await page.getByRole('button', { name: 'Print / Save as PDF' }).click()
     await expect(page.locator('body')).toHaveAttribute('data-printed-heading-size', '27px')
   })

@@ -7,7 +7,7 @@ export default async ({ page, context, base, go, step, check, state, expect, out
 
   await step('export', async () => {
     const download = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Export backup (JSON)' }).click()
+    await page.getByRole('button', { name: 'Back up now' }).click()
     await (await download).saveAs(file)
     await expect(page.getByText('Backup exported')).toBeVisible()
   })
@@ -41,7 +41,7 @@ export default async ({ page, context, base, go, step, check, state, expect, out
 
   await step('history-restored', async () => {
     await go('/history')
-    await expect(page.getByText(`${before.local.workouts.length} workouts`)).toBeVisible()
+    await expect(page.locator('.line .day')).toHaveCount(before.local.workouts.length)
   })
 
   await step('import-over-a-log', async () => {
@@ -68,7 +68,7 @@ export default async ({ page, context, base, go, step, check, state, expect, out
   writeFileSync(strongDirect, strongCsv('13', 'Squat (Barbell)'))
 
   await step('import-app-settings', async () => {
-    await go('/home')
+    await go('/plan')
     await page.getByRole('button', { name: 'Settings' }).click()
     await expect(page).toHaveURL(/#\/settings$/)
   })
@@ -89,7 +89,7 @@ export default async ({ page, context, base, go, step, check, state, expect, out
 
   const direct = await context.newPage()
   await direct.goto(base + '#/settings')
-  await direct.getByRole('navigation').first().waitFor()
+  await direct.getByRole('heading', { level: 1, name: 'Settings' }).waitFor()
   const directChooser = direct.waitForEvent('filechooser')
   await direct.getByRole('button', { name: /Import from another app/ }).click()
   await (await directChooser).setFiles(strongDirect)

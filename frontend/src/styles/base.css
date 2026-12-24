@@ -1,6 +1,6 @@
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 html {
-  font-size: var(--fs-field); background: var(--bg); overscroll-behavior: none; overflow-x: clip;
+  font-size: var(--fs-body); background: var(--bg); overscroll-behavior: none; overflow-x: clip;
   -webkit-text-size-adjust: 100%; min-height: 100%; scroll-padding-bottom: var(--page-clearance);
 }
 html, body, * { scrollbar-width: none; -ms-overflow-style: none }
@@ -10,20 +10,20 @@ html:has(body.focus-session) { scroll-padding-top: calc(var(--sat) + 96px); scro
 html:has(body.focus-session.resting) { scroll-padding-bottom: calc(var(--sab) + 112px) }
 body {
   background: var(--bg); color: var(--label);
-  font-family: var(--font); font-size: var(--fs-body); line-height: 1.4; font-weight: 400;
+  font-family: var(--font); font-size: var(--fs-body); line-height: 1.4; font-weight: 500;
   min-height: 100vh; min-height: 100dvh; overscroll-behavior-y: none; overflow-x: clip;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
-  touch-action: manipulation; font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
 }
-button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; font-variant-numeric: tabular-nums }
-input, select, textarea { font: inherit; font-size: var(--fs-field); color: var(--label); font-variant-numeric: tabular-nums }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer }
+input, select, textarea { font: inherit; font-size: var(--fs-body); color: var(--label) }
 b, strong { font-weight: 600 }
 img { max-width: 100% }
 a { color: var(--label); text-decoration: none }
 ol, ul { list-style-position: outside }
 :focus { outline: none }
 :focus-visible { outline: 2px solid var(--label); outline-offset: 2px; border-radius: var(--r-1) }
-button, .chip, .tile, .item, .wday, .cal-d, .swatch, .hm-c, .lrow, .seg button, .stp button, .sld {
+button, .chip, .tile, .item, .wday, .cal-d, .hm-c, .lrow, .seg button, .stp button, .sld {
   -webkit-user-select: none; user-select: none;
 }
 
@@ -35,34 +35,27 @@ button, .chip, .tile, .item, .wday, .cal-d, .swatch, .hm-c, .lrow, .seg button, 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0 }
 
 .d {
-  font-stretch: var(--narrow); font-weight: 800; text-transform: uppercase;
+  font-family: var(--wide); font-weight: 400; text-transform: uppercase;
   line-height: .94; letter-spacing: .002em; overflow-wrap: anywhere; text-wrap: balance;
 }
-.fig {
-  font-stretch: var(--narrow); font-weight: 700; line-height: 1;
-  font-variant-numeric: tabular-nums; letter-spacing: 0;
-}
-.fig .u, .u { font-stretch: 100%; font-size: var(--fs-meta); font-weight: 400; color: var(--label-2); letter-spacing: 0 }
+.u { font-family: var(--font); font-size: var(--fs-meta); font-weight: 400; color: var(--label-2); letter-spacing: 0 }
 
 .muted { color: var(--label-2) }
 .dim   { color: var(--label-3) }
 .small { font-size: var(--fs-meta); line-height: 1.38 }
-.record { color: var(--goal-text) }
+.record { color: var(--acc) }
 .capitalize { text-transform: capitalize }
 .nocap, .tag.nocap, .chip.nocap { text-transform: none }
 .grow { flex: 1; min-width: 0 }
 
 .row { display: flex; align-items: center; gap: 12px }
 .row.between { justify-content: space-between }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap) }
-.stack { display: flex; flex-direction: column; gap: var(--gap) }
-.divider { height: 1px; background: var(--sep); margin: 14px 0; border: 0 }
 .gap8 { height: 8px } .gap12 { height: 12px } .gap16 { height: 16px }
 
 @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important }
   .sheet, .center, .fullsheet, #timer, #app.vfade { animation: fadein var(--fast) linear !important }
-  .chk.on, .home-badge-dot { animation: none !important }
+  .chk.on { animation: none !important }
   .sld-knob, .seg-sel, .sw .knob { transition: none !important }
 }

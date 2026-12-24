@@ -107,12 +107,20 @@ They are not covered by Sky's MIT license. Each is credited in the page footer a
   [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Colorful_dumbbells_of_various_sizes.jpg).
   Altered versions must be shared under the same license.
 
-## Typeface
+## Typefaces
 
-Sky's interface is set in [**Archivo**](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type,
-bundled through `@fontsource-variable/archivo` and used under the
-[**SIL Open Font License 1.1**](https://openfontlicense.org/). The licence text ships with the
-package (`node_modules/@fontsource-variable/archivo/LICENSE`).
+Sky's interface is set in [**Special Gothic**](https://fonts.google.com/specimen/Special+Gothic) and
+[**Special Gothic Expanded One**](https://fonts.google.com/specimen/Special+Gothic+Expanded+One),
+bundled in `frontend/src/assets/fonts/` and used under the
+[**SIL Open Font License 1.1**](https://openfontlicense.org/).
+
+## Photographs
+
+The photographs in `frontend/src/assets/photos/` come from [Unsplash](https://unsplash.com) and are used
+under the [Unsplash License](https://unsplash.com/license). They are cropped and darkened, and are not
+covered by Sky's MIT license. They are by Samuel Girven (push, proud, back, curl), Shoham Avisrur (bench),
+Tyler Raye (barbell), Paweł Bulwan (dumbbell), Edgar Chaparro (pullup), Anastase Maragos (plank),
+Mike Cox (treadmill), Brett Jordan (rack) and Farkas Mario (pulldown).
 
 ## Exercise data & media
 

@@ -49,7 +49,7 @@ describe('Backup export', () => {
       bodyweight: [{ date: '2026-11-01', weight: 80 }],
     })
     await act(async () => { root.render(<Settings />) })
-    const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
+    const button = within(container).getByRole('button', { name: 'Back up now' })
     await act(async () => { button.click() })
     expect(saveJsonFile).toHaveBeenCalledOnce()
     const file = JSON.parse(saveJsonFile.mock.calls[0][1])
@@ -68,7 +68,7 @@ describe('Backup export', () => {
     const before = Date.now()
     useStore.getState().replaceState(golden('profile.json'))
     await act(async () => { root.render(<Settings />) })
-    const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
+    const button = within(container).getByRole('button', { name: 'Back up now' })
     await act(async () => { button.click() })
 
     const file = JSON.parse(saveJsonFile.mock.calls.at(-1)[1])
@@ -89,7 +89,7 @@ describe('Backup export', () => {
   it('stamps the last-export time and confirms once the file is saved', async () => {
     useStore.getState().replaceState(structuredClone(DEF))
     await act(async () => { root.render(<Settings />) })
-    const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
+    const button = within(container).getByRole('button', { name: 'Back up now' })
     const before = Date.now()
     await act(async () => { button.click() })
     const after = Date.now()
@@ -108,7 +108,7 @@ describe('Backup export', () => {
     saveJsonFile.mockResolvedValueOnce(outcome)
     useStore.getState().replaceState(structuredClone(DEF))
     await act(async () => { root.render(<Settings />) })
-    const button = within(container).getByRole('button', { name: 'Export backup (JSON)' })
+    const button = within(container).getByRole('button', { name: 'Back up now' })
     await act(async () => { button.click() })
 
     expect(useStore.getState().S.lastExport).toBeNull()

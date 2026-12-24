@@ -3,7 +3,7 @@ import { goalDeltaColor } from './goal-delta-color.ts'
 
 describe('goalDeltaColor', () => {
   it('maps toward and away to the accent and red text tokens', () => {
-    expect(goalDeltaColor('toward', 1)).toBe('var(--acc-text)')
+    expect(goalDeltaColor('toward', 1)).toBe('var(--acc)')
     expect(goalDeltaColor('away', -1)).toBe('var(--red-text)')
   })
 

@@ -1,142 +1,81 @@
 import { describe, it, expect } from 'vitest'
-import { heroReading, muscleNames, weekSpan, weekLabel, weekProgressText, weekBlocks, goalProgressText, daySummary } from './home.ts'
-import { catalogueOfProfile } from './catalogue.ts'
+import { routineLine, todayReading } from './home.ts'
 import { DEF } from './profile/index.ts'
 
-const push = { id: 'r1', name: 'Push', icon: 'pushup', ex: [] }
-const active = (entries = []) => ({ id: 'a1', date: '2026-07-01', start: 0, routineId: null, name: 'Arms', bw: null, cur: 0, entries })
-const target = id => ({ id, sets: 1, reps: 5, weight: 10 })
-const entry = (id, ...sets) => ({ id, target: target(id), sets })
-const set = done => ({ done, weight: 10, r: 5 })
-const live = active()
+const WED = '2026-07-01'
+const push = { id: 'r1', name: 'Push', icon: 'dumbbell', ex: [] }
+const ex = (sets, rest) => ({ id: '0025', sets, reps: 5, weight: 60, ...(rest == null ? {} : { rest }) })
+const profile = extra => ({ ...structuredClone(DEF), restSec: 90, routines: [push], ...extra })
+const day = extra => ({ iso: WED, status: 'rest', workouts: [], routine: null, ...extra })
+const set = done => ({ done, weight: 60, r: 5 })
+const active = (...sets) => ({ id: 'a1', date: WED, start: 0, routineId: null, name: 'Arms', bw: null, cur: 0, entries: [{ id: '0025', target: ex(1), sets }] })
+const workout = extra => ({ id: 'w', date: WED, name: 'Push', entries: [{ id: '0025', sets: [set(true)] }], ...extra })
 
-const catalogue = catalogueOfProfile({ customEx: [] })
-const read = (workout, routine, doneToday = false) => heroReading(workout, routine, doneToday, catalogue)
-
-describe('heroReading status', () => {
+describe('todayReading status', () => {
   it('puts an Active workout ahead of the schedule and of a trained day', () => {
-    expect(read(live, push, true).status).toBe('active')
-    expect(read(live, null).status).toBe('active')
+    const live = profile({ active: active() })
+    expect(todayReading(live, day({ status: 'trained', workouts: [workout()], routine: push })).status).toBe('active')
+    expect(todayReading(live, day()).status).toBe('active')
   })
 
-  it('reads a scheduled day as done once trained', () => {
-    expect(read(null, push).status).toBe('scheduled')
-    expect(read(null, push, true).status).toBe('done')
+  it('reads a scheduled day as done once trained, and a trained rest day too', () => {
+    expect(todayReading(profile(), day({ routine: push })).status).toBe('scheduled')
+    expect(todayReading(profile(), day({ status: 'trained', routine: push, workouts: [workout()] })).status).toBe('done')
+    expect(todayReading(profile(), day({ status: 'trained', workouts: [workout()] })).status).toBe('done')
   })
 
-  it('reads a day with no Routine as rest, trained or not', () => {
-    expect(read(null, null).status).toBe('rest')
-    expect(read(null, null, true).status).toBe('rest')
-  })
-})
-
-describe('heroReading name and meta', () => {
-  const two = { ...push, ex: [target('a'), target('b')] }
-  const logged = active([entry('a', set(true), set(false))])
-
-  it('names and counts the Active workout over the scheduled Routine', () => {
-    expect(read(logged, two)).toMatchObject({ name: 'Arms', meta: '1 set logged' })
-  })
-
-  it('names the Routine and counts its exercises', () => {
-    expect(read(null, two)).toMatchObject({ name: 'Push', meta: '2 exercises' })
-  })
-
-  it('calls an empty Routine today\'s routine', () => {
-    expect(read(null, push).meta).toBe("Today's routine")
-  })
-
-  it('words a day with no Routine as rest', () => {
-    expect(read(null, null)).toMatchObject({ name: 'Rest day', meta: 'Time to recover and rebuild' })
+  it('reads a day with no Routine as rest', () => {
+    expect(todayReading(profile(), day())).toMatchObject({ status: 'rest', name: 'Rest day' })
   })
 })
 
-describe('heroReading load and muscleNames', () => {
-  const bench = { ...push, ex: [{ id: '0025', sets: 3, reps: 5, weight: 60 }] }
-  const curling = active([entry('0031', set(true))])
-
-  it('loads the muscles of the Active workout over the scheduled Routine', () => {
-    expect(read(curling, bench).muscles).toContain('Biceps')
-    expect(read(null, bench).muscles).toContain('Chest')
+describe('todayReading words', () => {
+  it('names and counts the Active workout', () => {
+    expect(todayReading(profile({ active: active(set(true), set(false)) }), day({ routine: push }))).toMatchObject({ name: 'Arms', line: '1 set logged' })
+    expect(todayReading(profile({ active: active(set(false)) }), day()).line).toBe('0 sets logged')
   })
 
-  it('has no load on a day with no Routine', () => {
-    expect(read(null, null)).toMatchObject({ load: null, muscles: '' })
+  it('names the latest Workout of a trained day, and sums the whole day', () => {
+    const two = [workout({ start: 0, end: 3_000_000 }), workout({ name: 'Arms' })]
+    expect(todayReading(profile(), day({ status: 'trained', workouts: two }))).toMatchObject({ name: 'Arms', line: '2 sets, 50 min, 600\u00a0kg' })
   })
 
-  it('names the first three muscles in the order given', () => {
-    expect(muscleNames(['chest', 'triceps', 'abs', 'biceps'])).toBe('Chest · Triceps · Abs')
-  })
-})
-
-describe('weekSpan and weekLabel', () => {
-  const wednesday = new Date(2026, 6, 1, 12)
-  const sunday = new Date(2026, 6, 5, 12)
-
-  it('spans the Monday to Sunday holding today', () => {
-    expect(weekSpan(wednesday, 0)).toMatchObject({ from: '2026-06-29', to: '2026-07-05' })
-    expect(weekSpan(sunday, 0)).toMatchObject({ from: '2026-06-29', to: '2026-07-05' })
+  it('drops a duration under a minute, and names an unnamed Workout Done', () => {
+    expect(todayReading(profile(), day({ status: 'trained', workouts: [workout({ name: '', start: 0, end: 59_000 })] })))
+      .toMatchObject({ name: 'Done', line: '1 set, 300\u00a0kg' })
   })
 
-  it('shifts by whole weeks without moving the day it was given', () => {
-    expect(weekSpan(wednesday, -1)).toMatchObject({ from: '2026-06-22', to: '2026-06-28' })
-    expect(weekSpan(wednesday, 2)).toMatchObject({ from: '2026-07-13', to: '2026-07-19' })
-    expect(wednesday.getDate()).toBe(1)
-  })
-
-  it('says "This week" only for the current one and dates the others', () => {
-    expect(weekLabel(weekSpan(wednesday, 0), 0)).toBe('This week')
-    expect(weekLabel(weekSpan(wednesday, -1), -1)).toBe('22 Jun – 28 Jun')
+  it('says what comes next on a rest day', () => {
+    expect(todayReading(profile({ week: { 4: 'r1' } }), day()).line).toBe('Push is next, tomorrow')
+    expect(todayReading(profile({ week: { 1: 'r1' } }), day()).line).toBe('Push is next, on Monday')
+    expect(todayReading(profile({ week: { 3: 'r1' } }), day()).line).toBe('Push is next, on Wednesday')
+    expect(todayReading(profile({ week: {} }), day()).line).toBe('Nothing planned this week')
   })
 })
 
-describe('weekProgressText', () => {
-  it('counts against the plan when there is one', () => {
-    expect(weekProgressText(3, 1, true)).toBe('1 of 3 workouts this week')
-    expect(weekProgressText(3, 0, false)).toBe('0 of 3 workouts')
+describe('routineLine', () => {
+  const lineOf = (exercises, extra) => routineLine(profile(extra), { ...push, ex: exercises })
+
+  it('says an empty Routine has no exercises yet', () => {
+    expect(lineOf([])).toBe('No exercises yet')
   })
 
-  it('counts none, one and several without a plan', () => {
-    expect([0, 1, 2].map(n => weekProgressText(0, n, true))).toEqual(['No workouts this week', '1 workout this week', '2 workouts this week'])
-    expect([0, 1, 2].map(n => weekProgressText(0, n, false))).toEqual(['No workouts', '1 workout', '2 workouts'])
-  })
-})
-
-describe('weekBlocks', () => {
-  it('has one block per planned day, filled for each Workout trained', () => {
-    expect(weekBlocks(3, 1).map(b => b.filled)).toEqual([true, false, false])
+  it('guesses the time from sets and rests, to the nearest five minutes', () => {
+    expect(lineOf([ex(3)])).toBe('1 exercise, about 5 min')
+    expect(lineOf([ex(4), ex(4)])).toBe('2 exercises, about 20 min')
+    expect(lineOf([ex(4, 180), ex(4, 180)])).toBe('2 exercises, about 30 min')
   })
 
-  it('has one block per Workout when more were trained than planned', () => {
-    expect(weekBlocks(2, 3).map(b => b.filled)).toEqual([true, true, true])
+  it('says about an hour around sixty minutes', () => {
+    expect(lineOf(Array.from({ length: 8 }, () => ex(3)))).toBe('8 exercises, about an hour')
   })
 
-  it('has none without a plan, trained or not', () => {
-    expect(weekBlocks(0, 0)).toEqual([])
-    expect(weekBlocks(0, 2)).toEqual([])
-  })
-})
-
-describe('goalProgressText', () => {
-  it('says which way the goal lies', () => {
-    expect(goalProgressText(75, 80, 'kg')).toBe('5\u00a0kg to lose')
-    expect(goalProgressText(85, 80, 'lb')).toBe('5\u00a0lb to gain')
-  })
-
-  it('counts the goal reached only within 0.05', () => {
-    expect(goalProgressText(80.04, 80, 'kg')).toBe('reached!')
-    expect(goalProgressText(80.06, 80, 'kg')).toBe('0.1\u00a0kg to gain')
-  })
-})
-
-describe('daySummary', () => {
-  const workout = extra => ({ date: '2026-07-01', entries: [{ id: '0025', sets: [{ done: true, weight: 60, r: 5 }] }], ...extra })
-
-  it('gives duration, work sets and tonnage', () => {
-    expect(daySummary(DEF, [workout({ start: 0, end: 3_000_000 })])).toBe('50 min · 1 set · 300\u00a0kg')
-  })
-
-  it('drops a duration under a minute', () => {
-    expect(daySummary(DEF, [workout({ start: 0, end: 59_000 })])).toBe('1 set · 300\u00a0kg')
+  it('goes by how long it took last time once it has been trained', () => {
+    const last = min => ({ workouts: [workout({ routineId: 'r1', start: 0, end: min * 60_000 })] })
+    expect(lineOf([ex(3)], last(42))).toBe('1 exercise, about 40 min')
+    expect(lineOf([ex(3)], last(53))).toBe('1 exercise, about an hour')
+    expect(lineOf([ex(3)], last(70))).toBe('1 exercise, about an hour')
+    expect(lineOf([ex(3)], last(92))).toBe('1 exercise, about 1h 30m')
+    expect(lineOf([ex(3)], last(2))).toBe('1 exercise, about 5 min')
   })
 })

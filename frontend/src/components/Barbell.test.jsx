@@ -20,7 +20,7 @@ afterEach(async () => {
 async function plates(weight, unit) {
   await act(async () => { root.render(<Barbell weight={weight} unit={unit} />) })
   const side = container.querySelectorAll('.bbell-side')[1]
-  return [...side.children].map(p => [p.className.match(/pl-(\w+) /)[1], p.className.match(/pl-(\w+)$/)[1]])
+  return [...side.children].map(p => p.className.match(/pl-(\w+)$/)[1])
 }
 
 describe('loadsOnBar', () => {
@@ -34,13 +34,13 @@ describe('loadsOnBar', () => {
 })
 
 describe('Barbell plate sizes', () => {
-  it('draws each pound plate at the size of the kilo plate that shares its colour', async () => {
+  it('draws each pound plate at the size of its matching kilo plate', async () => {
     const sizes = async (unit, bar, list) => {
       const out = []
       for (const plate of list) out.push(...await plates(bar + 2 * plate, unit))
       return out
     }
-    const expected = [['blue', 'big'], ['yellow', 'mid'], ['green', 'small'], ['white', 'tiny'], ['red', 'change']]
+    const expected = ['big', 'mid', 'small', 'tiny', 'change']
     expect(await sizes('lb', 45, [45, 35, 25, 10, 5])).toEqual(expected)
     expect(await sizes('kg', 20, [20, 15, 10, 5, 2.5])).toEqual(expected)
   })

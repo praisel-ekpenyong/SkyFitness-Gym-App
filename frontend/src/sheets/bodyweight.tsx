@@ -122,7 +122,7 @@ function GoalSheet({ close }: GoalSheetProps) {
     <>
       <h3>{t('Goal weight')}</h3>
       <div className="sheet-sub">
-        {t('Your goal is drawn as a line through the weight charts, and gains/losses are colored by whether they move toward it.')}
+        {t('Your goal shows as a line on the weight chart once you are close to it, and a change toward it turns yellow.')}
       </div>
       <WeightInput value={v} setValue={setV} unit={st.unit} label={t('Goal weight')} />
       <div className="gap16" />

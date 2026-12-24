@@ -171,7 +171,7 @@ describe('stale Day override falls back without badge', () => {
     root = createRoot(container)
     await act(async () => { root.render(React.createElement(Home)) })
     expect(container.textContent).toContain('Push')
-    expect(container.querySelector('.home-badge').textContent).toBe('Scheduled today')
+    expect(container.querySelector('h1').textContent).toContain('Push')
     expect(container.textContent).not.toMatch(/\bRescheduled/i)
   })
 })

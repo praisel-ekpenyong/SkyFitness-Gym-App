@@ -5,13 +5,14 @@ export default async ({ page, go, step, check, state, expect }) => {
   await step('start-workout', () => page.getByRole('button', { name: 'Start workout' }).click())
   await step('start-without-weighing-in', () => page.getByRole('dialog', { name: 'Quick check-in' }).getByRole('button', { name: 'Start without weighing in' }).click())
   await check('lands-on-workout', () => expect(page).toHaveURL(/#\/workout$/, { timeout: 3000 }))
-  await expect(page.getByRole('heading', { level: 1, name: 'Push Day' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Exercise 1 of 6' })).toBeVisible()
   const running = await state('running')
   expect(running.storesAgree).toBe(true)
   expect(running.local.active).toMatchObject({ routineId: 'push' })
   expect(running.local.bodyweight.some(b => b.d === '2026-11-09')).toBe(false)
 
   await step('discard', async () => {
+    await page.getByRole('button', { name: 'Exercise 1 of 6' }).click()
     await page.getByRole('button', { name: 'Discard workout' }).click()
     await page.getByRole('alertdialog', { name: 'Discard workout?' }).getByRole('button', { name: 'Discard' }).click()
   })

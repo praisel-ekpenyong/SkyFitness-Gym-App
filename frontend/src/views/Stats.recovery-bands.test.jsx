@@ -4,8 +4,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import Stats from './Stats.tsx'
+import Modals from '../components/Modals.tsx'
 import { isoOf } from '../lib/dates.ts'
 import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { DEF, normalizeState } from '../lib/profile/index.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -29,16 +31,24 @@ function installWorkout(ageMs) {
   useStore.setState({ S })
 }
 
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  useUI.setState({ sheets: [] })
+})
+
+const showView = name => {
+  fireEvent.click(screen.getByRole('button', { name: /^Sets in 30 days/ }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + name) }))
+}
 
 const mapClass = muscle => muscle.getAttribute('class')
 
 describe('Stats recovery map bands', () => {
   it('shows a one-set Fatigue score in the low band instead of scaling it to the whole map', async () => {
     installWorkout(0)
-    render(<MemoryRouter><Stats /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/stats?tab=muscles']}><Stats /><Modals /></MemoryRouter>)
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Fatigue' }))
+    showView('Fatigue')
     const chest = await screen.findByRole('button', { name: 'Chest, Ready' })
 
     expect(mapClass(chest), 'the visible Fatigue level is conveyed by BodyMap color classes').toContain('l1')
@@ -46,9 +56,9 @@ describe('Stats recovery map bands', () => {
 
   it('shows retained strength in the correct fixed band after detraining', async () => {
     installWorkout(18 * DAY)
-    render(<MemoryRouter><Stats /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/stats?tab=muscles']}><Stats /><Modals /></MemoryRouter>)
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Strength' }))
+    showView('Strength')
     const chest = await screen.findByRole('button', { name: /Chest, \d+%/ })
 
     expect(mapClass(chest), 'the visible Strength level is conveyed by BodyMap color classes').toContain('l3')
@@ -56,9 +66,9 @@ describe('Stats recovery map bands', () => {
 
   it('shows a muscle trained just now in the top Strength band', async () => {
     installWorkout(0)
-    render(<MemoryRouter><Stats /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/stats?tab=muscles']}><Stats /><Modals /></MemoryRouter>)
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Strength' }))
+    showView('Strength')
     const chest = await screen.findByRole('button', { name: 'Chest, 100%' })
 
     expect(mapClass(chest), 'the visible Strength level is conveyed by BodyMap color classes').toContain('l4')

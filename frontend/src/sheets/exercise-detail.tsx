@@ -9,7 +9,13 @@ import { WEIGHT_NUDGE } from '../lib/units.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { best as bestOf, best1RM, lastExerciseWorkout } from '../lib/training-log.ts'
 import { t } from '../lib/i18n.ts'
+import { exercisePhoto } from '../lib/exercise-photo.ts'
+import { plannedMode } from '../lib/set-row.ts'
+import { selectExerciseStats } from '../lib/stats-selectors.ts'
+import LineChart from '../components/LineChart.tsx'
 import Media from '../components/Media.tsx'
+import { Heading } from '../components/PageTabs.tsx'
+import Photo from '../components/Photo.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Stepper } from '../components/ui.tsx'
 import { muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.ts'
@@ -31,7 +37,7 @@ function OneRM({ ex }: OneRMProps) {
   const est = estimate1RM(w, r)
   if (catalogueOfProfile(st).isBodyweight(ex) && !best) return null
   return <>
-    <h4 className="sec">{t('Estimated 1RM')}</h4>
+    <h2 className="subhead">{t('Estimated 1RM')}</h2>
     {best && <div className="onerm-now">
       {t('From your log:')} <b className="record">{fmtVol(best.est, st.unit)}</b>
       <span className="dim"> · {t('{0} × {1} on {2}', fmtVol(best.weight, st.unit), best.r, fmtDate(best.date, true))}</span>
@@ -50,55 +56,82 @@ function OneRM({ ex }: OneRMProps) {
   </>
 }
 
+const muscleLine = (ex: CustomExercise, cardio: boolean) => {
+  const primary = primaryMuscleOf(ex)
+  return cardio ? t('Cardio') : sentenceCase([primary, ...secondaryMusclesOf(ex)].filter(m => m != null).map(m => muscleName(m).toLowerCase()).join(', '))
+}
+
+interface HowToProps { ex: CustomExercise }
+
+export function HowTo({ ex }: HowToProps) {
+  const cardio = useCatalogue().isCardio(ex)
+  const steps = ex.st || []
+  return <>
+    <div className="sheet-top"><h3>{t('How to')}</h3><span className="grey">{muscleLine(ex, cardio)}</span></div>
+    <Media ex={ex} />
+    {ex.desc && <div className="exnote">{ex.desc}</div>}
+    {steps.length > 0 ? <ol className="steps-list">{steps.map((s, i) => <li key={i}><span>{s}</span></li>)}</ol>
+      : !ex.gif && !ex.desc && <p className="para">{t('No instructions for this exercise.')}</p>}
+  </>
+}
+export const howToSheet = (ex: CustomExercise) => useUI.getState().openSheet(() => <HowTo ex={ex} />)
+
 interface ExerciseDetailProps { ex: CustomExercise, close: () => void }
 
-export function ExerciseDetail({ ex, close }: ExerciseDetailProps) {
-  const steps = ex.st || []
+function ExerciseFacts({ ex, now, close }: ExerciseDetailProps & { now: number }) {
   const st = useStore(s => s.S)
-  const last = lastExerciseWorkout(st, ex.id)
-  const best = bestOf(st, ex.id)
-  const strength = strengthLevelOf(st, ex.id, Date.now())
-  const favs = st.favorites || []
-  const isFav = favs.includes(ex.id)
   const catalogue = useCatalogue()
-  const isCardioEx = catalogue.isCardio(ex)
-  const primary = primaryMuscleOf(ex)
-  const primaryName = primary ? muscleName(primary) : null
-  const secondaries = secondaryMusclesOf(ex)
+  const last = lastExerciseWorkout(st, ex.id)
+  const strength = strengthLevelOf(st, ex.id, now)
+  const cardio = catalogue.isCardio(ex)
   return <>
-    <div className="row between sheet-title-row">
-      <h3 className="flush">{ex.name}</h3>
-      <button
-        className={'iconbtn bare' + (isFav ? ' on-ss' : '')}
-        aria-label={isFav ? t('Remove from favorites') : t('Add to favorites')}
-        onClick={() => {
-          reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: ex.id }))
-        }}
-      >
-        <Icon name={isFav ? 'starFill' : 'star'} />
-      </button>
-    </div>
-    <Media ex={ex} />
-    <div className="row detail-tags">
-      {isCardioEx ? (
-        <span className="tag strong">{t('Cardio')}</span>
-      ) : (
-        primaryName && <span className="tag strong nocap">{t('Primary: {0}', sentenceCase(primaryName))}</span>
-      )}
-      {ex.eq && <span className="tag nocap">{sentenceCase(t(ex.eq))}</span>}
-      {!isCardioEx && secondaries.map((s, i) => <span key={i} className="tag nocap">{t('Secondary: {0}', sentenceCase(muscleName(s)))}</span>)}
-    </div>
-    {ex.desc && <div className="exnote">{ex.desc}</div>}
-    {best > 0 && <div className="small row best-line"><Icon name="trophy" /><span>{t('Best')} <b>{fmtVol(best, st.unit)}</b>{last ? ` · ${t('last {0} · {1}', fmtDate(last.date), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}` : ''}</span></div>}
+    {last && <p className="para">{t('Last on {0}: {1}', fmtDate(last.date), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}</p>}
+    {!cardio && <p className="para">{t('Works {0}.', muscleLine(ex, false).toLowerCase())}</p>}
     {strength && <ExerciseStrengthLine reading={strength} unit={st.unit} />}
-    <div className="gap8" />
-    <Button variant="primary" icon="plus" onClick={() => addToRoutineSheet(ex)}>{t('Add to a routine')}</Button>
-    {ex.custom && <div className="split">
+    {!cardio && <OneRM ex={ex} />}
+    {ex.custom && <div className="split list-head">
       <Button icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>
       <Button variant="danger" icon="trash" onClick={() => deleteCustomEx(ex, close)}>{t('Delete')}</Button>
     </div>}
-    {!isCardioEx && <OneRM ex={ex} />}
-    {steps.length > 0 && <><h4 className="sec">{t('How to')}</h4><ol className="steps-list">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol></>}
   </>
 }
-export const exerciseDetailSheet = (ex: CustomExercise) => useUI.getState().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
+
+function ExerciseBar({ id, close }: { id: string, close: () => void }) {
+  const isFav = useStore(s => (s.S.favorites || []).includes(id))
+  return <div className="ohead">
+    <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="chevronDown" /></button>
+    <span />
+    <button type="button" className="iconbtn" aria-label={isFav ? t('Unsave exercise') : t('Save exercise')} aria-pressed={isFav}
+      onClick={() => reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: id }))}><Icon name={isFav ? 'starFill' : 'star'} /></button>
+  </div>
+}
+
+export function ExerciseDetail({ ex, close }: ExerciseDetailProps) {
+  const st = useStore(s => s.S)
+  const catalogue = useCatalogue()
+  const now = Date.now()
+  const best = bestOf(st, ex.id)
+  const reading = selectExerciseStats(st, ex.id, { now })
+  const cardio = catalogue.isCardio(ex)
+  const primary = primaryMuscleOf(ex)
+  const benchPress = primary === 'chest' && ex.eq === 'barbell'
+  const photo = benchPress ? 'bench' : exercisePhoto(ex.eq, plannedMode(ex, catalogue))
+  const cropClass = benchPress ? 'exercise' : 'exercise-any log-' + photo
+  const facts = [cardio ? t('Cardio') : primary && muscleName(primary), ex.eq && t(ex.eq).toLowerCase()].filter(Boolean).join(', ')
+  return <div className="pg open ex-pg">
+    <Photo name={photo} crop={cropClass} />
+    <ExerciseBar id={ex.id} close={close} />
+    <div className="open-head">
+      {(ex.gif || ex.st?.length || ex.desc) && <button type="button" className="playkey" aria-label={t('How to do it')} onClick={() => howToSheet(ex)}><Icon name="play" /></button>}
+      <Heading size="name" lines={2}>{ex.name}</Heading>
+    </div>
+    <div className="pair open-line">
+      <span>{sentenceCase(facts)}</span>
+      {best > 0 && <span className="neon semi">{t('Best {0}', fmtVol(best, reading?.unit ?? st.unit))}</span>}
+    </div>
+    {reading && reading.points.length > 1 && <LineChart points={reading.points} h={200} unit={reading.unit} />}
+    <ExerciseFacts ex={ex} now={now} close={close} />
+    <div className="pinned"><Button className="go" onClick={() => addToRoutineSheet(ex)}>{t('Add to a routine')}</Button></div>
+  </div>
+}
+export const exerciseDetailSheet = (ex: CustomExercise) => useUI.getState().openSheet(close => <ExerciseDetail ex={ex} close={close} />, { kind: 'full' })

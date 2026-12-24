@@ -1,234 +1,76 @@
-
-import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { nav } from '../platform/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
 import { routineReading } from '../lib/schedule.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
-import { setLabel } from '../lib/set-label.ts'
-import { stepEffort, capEffort, floorEffort } from '../lib/effort.ts'
 import { activeWorkoutView, activeEntriesView, pinOf, routineAtStart } from '../lib/active-workout.ts'
-import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.ts'
-import { fmtDate, parseDay, DAYN } from '../lib/dates.ts'
+import { fmtNum, fmtSec, fmtSigned, fmtVol, exCount } from '../lib/format.ts'
+import { parseDay, DAYN } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
+import { exercisePhoto } from '../lib/exercise-photo.ts'
+import { lineEm } from '../lib/name-fit.ts'
+import { isWorkSet, isPerSide, sideReps } from '../lib/set-row.ts'
 import { useToday } from '../components/use-today.ts'
-import Media from '../components/Media.tsx'
 import { startFlow, finishWorkout, workoutCompleteSheet, exerciseNoteSheet, replaceActiveExerciseFlow, toastWorkoutChanged } from '../sheets/session.tsx'
+import { SetsSheet, OverviewSheet, beyondTarget } from '../sheets/workout-sheets.tsx'
 import { exercisePicker } from '../sheets/exercise-picker.tsx'
 import { exConfigSheet } from '../sheets/exercise-config.tsx'
-import { exerciseDetailSheet } from '../sheets/exercise-detail.tsx'
+import { howToSheet } from '../sheets/exercise-detail.tsx'
+import { logChecked } from '../sheets/weight-check.tsx'
 import { confirmSheet } from '../sheets/confirm.tsx'
 import { ReorderExercisesSheet, EditWorkoutSheet } from '../sheets/edit-workout.tsx'
 import { supersetEntryChooser } from '../sheets/superset-chooser.tsx'
-import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.tsx'
-import { Button, Check, NumberField, dotted } from '../components/ui.tsx'
-import { glyphOf } from '../lib/glyphs.ts'
-import { isWarmupRow, isPerSide, sideReps } from '../lib/set-row.ts'
-import { prescriptionIcon, progressClass } from '../components/prescription-presentation.ts'
-import { primaryMuscleName } from '../lib/muscles.ts'
+import Icon from '../components/Icon.tsx'
+import { Heading, PageTabs } from '../components/PageTabs.tsx'
+import Photo from '../components/Photo.tsx'
+import { TimerPanel } from '../components/RestTimer.tsx'
+import { BigField, setPlace } from '../components/set-fields.tsx'
+import { Button } from '../components/ui.tsx'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 import type { ActResult } from '../lib/active-act.ts'
-import type { Catalogue } from '../lib/catalogue.ts'
-import type { ActiveWorkout as ActiveWorkoutRecord, Prescription, SetField, SetRow } from '../lib/types.ts'
+import type { Column, EntryView } from '../components/set-fields.tsx'
+import type { ActiveWorkout as ActiveWorkoutRecord, Routine, SetRow } from '../lib/types.ts'
 
-type EntryView = ReturnType<typeof activeEntriesView>[number]
-type Column = EntryView['columns']['col1']
 type Send = (command: ActiveCommand) => ActResult
 
 function StartChooser() {
   const S = useStore(s => s.S)
   const today = useToday()
-  const todayReading = routineReading(S, today)
-  const todayR = todayReading.routine
-  const todayOvr = todayReading.override?.applied ?? false
-  const others = S.routines.filter(r => r !== todayR)
-  return <div className="narrow">
-    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[parseDay(today).getDay()])} · {todayR ? t('today is {0}', todayR.name) : (S.routines.length ? t('rest day on your plan') : t('no plan yet'))}</div></div></div>
-    {todayR && <section className="card start-today">
-      <h2>{t("Today's plan")}{todayOvr ? ' · ' + t('rescheduled') : ''}</h2>
-      <div className="start-today-name d">{todayR.name}</div>
-      <div className="muted small start-today-meta">{exCount(todayR.ex.length)}</div>
-      <Button variant="primary" className="go" icon="play" onClick={() => startFlow(todayR.id)}>{t('Start {0}', todayR.name)}</Button>
+  const reading = routineReading(S, today)
+  const planned = reading.routine
+  const moved = reading.override?.applied ?? false
+  const others = S.routines.filter(r => r !== planned)
+  const row = (r: Routine) => <button key={r.id} type="button" className="line" onClick={() => startFlow(r.id)}>
+    <span className="nm">{r.name}</span><span className="sm">{exCount(r.ex.length)}</span>
+  </button>
+  const why = planned ? t('today is {0}', planned.name) : S.routines.length ? t('rest day on your plan') : t('no plan yet')
+  return <div className="pg">
+    <Photo name="bench" crop="week" />
+    <PageTabs label={t('Start workout')} tabs={[{ label: t('Today'), on: false, onPick: () => nav('/home') }]} />
+    <div className="week-head"><Heading size="week" lines={2}>{t('Start workout')}</Heading></div>
+    <p className="page-line">{t('{0}, {1}', t(DAYN[parseDay(today).getDay()]), why)}</p>
+    {planned && <section>
+      <h2 className="subhead">{t("Today's plan")}</h2>
+      <div className="lines"><div className="line"><span className="nm">{planned.name}{moved && <span className="sub">{t('Rescheduled')}</span>}</span><span className="sm">{exCount(planned.ex.length)}</span></div></div>
+      <Button className="go" onClick={() => startFlow(planned.id)}>{t('Start {0}', planned.name)}</Button>
     </section>}
-    {others.length > 0 && <><h2 className="sec">{t('Other routines')}</h2>
-      <div className="list">{others.map(r => <div key={r.id} className="item pad" role="button" tabIndex={0} onClick={() => startFlow(r.id)}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startFlow(r.id) } }}>
-        <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>
-        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-        <span className="tag">{t('Start')}</span></div>)}</div></>}
-    <div className="gap12" />
-    <Button icon="shuffle" onClick={() => startFlow(null)}>{t('Freestyle workout (pick as you go)')}</Button>
-    {!S.routines.length && <><div className="gap8" /><Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button></>}
+    {others.length > 0 && <section><h2 className="subhead">{t('Other routines')}</h2><div className="lines">{others.map(row)}</div></section>}
+    <section>
+      <h2 className="subhead">{t('No plan')}</h2>
+      <Button className="tall" onClick={() => startFlow(null)}>{t('Freestyle workout')}</Button>
+      <p className="para">{t('Pick exercises as you go.')}</p>
+      {!S.routines.length && <Button variant="primary" className="tall" onClick={() => nav('/plan/routines')}>{t('Build a plan first')}</Button>}
+    </section>
   </div>
-}
-
-interface ElapsedProps { start: number }
-
-function Elapsed({ start }: ElapsedProps) {
-  const [t, setT] = useState('0:00')
-  useEffect(() => {
-    const tick = () => setT(fmtElapsed((Date.now() - start) / 1000))
-    tick(); const iv = setInterval(tick, 1000); return () => clearInterval(iv)
-  }, [start])
-  return <span>{t}</span>
-}
-
-const barWeight = (eq: string | undefined, s: SetRow) => (loadsOnBar(eq) && s.weight != null && s.weight > 0 ? s.weight : null)
-
-interface ExerciseBlockProps {
-  entryIdx: number
-  entryView: EntryView
-  catalogue: Catalogue
-  compact?: boolean
-  isCurrent?: boolean
-  arrived?: boolean
-  restKey?: ReactNode
-  send: Send
-}
-
-function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = true, arrived = false, restKey = null, send }: ExerciseBlockProps) {
-  const working = useUI(s => s.work)
-  const holding = useUI(s => !!s.work)
-  const { entry, ex, mode, columns, last, best, milestone, unit } = entryView
-  const cardio = mode === 'cardio'
-  const timed = mode === 'time'
-  const prescription = entry?.plan ?? null
-  const { why }: Partial<Prescription> = prescription ?? {}
-  const cfg = { ...(entry.target || {}), id: entry.id }
-  const { col1, col2, col3 } = columns
-
-  const firstOpen = entry.sets.findIndex(s => !s.done)
-  const place = entry.id + ':' + firstOpen
-  const [picked, setPicked] = useState<number | null>(null)
-  const [pickedAt, setPickedAt] = useState(place)
-  if (place !== pickedAt) { setPickedAt(place); setPicked(null) }
-  const openRow = picked ?? (isCurrent ? firstOpen : -1)
-  const openRef = useRef<HTMLDivElement>(null)
-  const anchor = entry.id + ':' + openRow
-  const anchorAt = useRef(arrived && !compact ? null : anchor)
-  useEffect(() => {
-    if (anchorAt.current === anchor || typeof requestAnimationFrame !== 'function') return
-    const newExercise = !anchorAt.current?.startsWith(entry.id + ':')
-    anchorAt.current = anchor
-    const raf = requestAnimationFrame(() => {
-      if (newExercise && !compact) window.scrollTo(0, 0)
-      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      openRef.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
-    })
-    return () => cancelAnimationFrame(raf)
-  }, [anchor, entry.id, compact])
-  const workTotal = entry.sets.filter(s => !isWarmupRow(s)).length
-
-  const setField = (i: number, field: SetField, value: number | null) => tapped({ type: 'editSet', entry: entryIdx, set: i, field, value })
-  const bump = (s: SetRow, i: number, col: Column, dir: -1 | 1) => {
-    if (col.eff) return setField(i, col.f, stepEffort(col.eff, s[col.f], dir))
-    setField(i, col.f, Math.max(0, Math.round(((s[col.f] || 0) + dir * col.step) * 100) / 100))
-  }
-  const settleEffort = (s: SetRow, i: number, col: Column) => {
-    if (!col.eff) return
-    const v = floorEffort(col.eff, s[col.f])
-    if (v != null && v !== s[col.f]) setField(i, col.f, v)
-  }
-  const cell = (s: SetRow, i: number, col: Column, cls: string, phaseNum: number, warm: boolean) => {
-    const phasePrefix = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0}', phaseNum)
-    const fieldLabel = t('{0} {1}', phasePrefix, col.hd)
-    return (
-      <div className={'stp ' + cls}>
-        <button className="stp-dec" aria-label={t('Decrease {0}', fieldLabel)} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>
-        <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={s[col.f] ?? ''}
-          aria-label={fieldLabel} placeholder={col.opt ? '—' : undefined}
-          onChange={(v: number | null) => setField(i, col.f, col.eff ? capEffort(col.eff, v) : v)}
-          onBlur={col.eff ? () => settleEffort(s, i, col) : undefined} /><i>{col.unit}</i></span>
-        <button className="stp-inc" aria-label={t('Increase {0}', fieldLabel)} onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>
-      </div>
-    )
-  }
-  const muscleName = cardio ? '' : primaryMuscleName(ex)
-  return <section className={'exblock' + (compact ? ' compact' : '')}>
-    <div className="exhead">
-      <div className="exhead-t">
-        <h2 className={'d' + (ex.name.length > 26 ? ' long' : '')}>{ex.name}</h2>
-        <div className="extags small muted">{dotted([
-          cardio && <span className="tag">{t('Cardio')}</span>,
-          !cardio && !timed && isPerSide(cfg) && <span className="tag nocap">{t('{0} per side', fmtNum(sideReps(entry.sets.find(s => !s.done)?.r ?? entry.sets[0]?.r)))}</span>,
-          muscleName && <span className="tag nocap">{sentenceCase(t(muscleName))}</span>,
-          ex.eq && <span className="tag nocap">{sentenceCase(t(ex.eq))}</span>,
-          best > 0 && <span className="tag nocap ex-best">{t('Best')} {fmtVol(best, unit)}</span>,
-        ])}</div>
-      </div>
-      <Media ex={ex} key={entry.id} compact={compact} minimizable />
-      <div className="extools">
-        {!entry.notes && (
-          <Button size="xs" icon="clipboard" aria-label={t('Add note')} onClick={() => exerciseNoteSheet(entryIdx)}>{t('Note')}</Button>
-        )}
-        <Button size="xs" icon="shuffle" aria-label={t('Replace exercise')} disabled={holding} onClick={() => replaceActiveExerciseFlow(entryIdx, send)}>{t('Replace')}</Button>
-        <Button size="xs" icon="info" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}>{t('Details')}</Button>
-        {restKey}
-      </div>
-    </div>
-    {last && <div className="small dim ex-last">{last.otherRoutineName ? t('Last time in {0}', last.otherRoutineName) : t('Last time')} {fmtDate(last.date)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
-    {prescription && prescription.kind !== 'off' && why && <div className={'progline' + progressClass(prescription)}>
-      <Icon name={prescriptionIcon(prescription, { workoutView: true })} />
-      <span>{t(...why)}</span>
-    </div>}
-    {entry.notes && (
-      <div className="exnote" role="button" tabIndex={0} aria-label={t('Edit note')} onClick={() => exerciseNoteSheet(entryIdx)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') exerciseNoteSheet(entryIdx) }}>
-        <Icon name="clipboard" size={16} />
-        <div className="grow">{entry.notes}</div>
-        <Icon name="pencil" size={13} />
-      </div>
-    )}
-    <div className="ladder">
-      {entry.sets.map((s, i) => {
-        const warm = isWarmupRow(s)
-        const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])
-        const isFirstWarmup = warm && !warmBefore
-        const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
-        const setMilestone = milestone(i)
-        const open = i === openRow
-        const onBar = barWeight(ex.eq, s)
-        const rowName = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0} of {1}', phaseNum, workTotal)
-        return <div key={s.id}>
-          {isFirstWarmup && <div className="setph">{t('Warm-up')}</div>}
-          {!warm && warmBefore && <div className="setph">{t('Working sets')}</div>}
-          <div ref={open ? openRef : undefined} className={'setrow' + (s.done ? ' done' : '') + (open ? ' cur' : '') + (warm ? ' warm' : '') + (col2 ? '' : ' solo') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
-            <button className="n" aria-label={rowName} aria-expanded={open} onClick={() => setPicked(open ? -1 : i)}>
-              <b>{phaseNum}</b><span className="n-l">{rowName}</span>
-            </button>
-            {cell(s, i, col1, 'w', phaseNum, warm)}
-            {col2 && cell(s, i, col2, 'r', phaseNum, warm)}
-            {col3 && cell(s, i, col3, 'eff', phaseNum, warm)}
-            {open && !cardio && onBar !== null && <Barbell weight={onBar} unit={unit} />}
-            {timed && <button className="setgo" aria-label={t('Start set')} disabled={s.done || !!working}
-              onClick={() => tapped({ type: 'startHold', entry: entryIdx, set: i })}><Icon name="play" /><span className="setgo-l">{t('Start set')}</span></button>}
-            {warm && <button className="iconbtn bare set-x" aria-label={t('Remove set')}
-              disabled={entry.sets.length <= 1 || !!working} onClick={() => tapped({ type: 'removeSet', entry: entryIdx, set: i })}><Icon name="xmark" /></button>}
-            <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', phaseNum) : t('set {0}', phaseNum))} onChange={() => tapped({ type: 'toggle', entry: entryIdx, set: i })}>
-              {open && <span className="chk-l">{s.done ? t('Logged') : t('Log set')}</span>}
-            </Check>
-            {setMilestone && (
-              <span className="milestone-badge" role="status" aria-label={t('Milestone: {0}', setMilestone.label)}>
-                {setMilestone.label}
-              </span>
-            )}
-          </div>
-        </div>
-      })}
-      <div className="ladder-tools">
-        <Button size="sm" variant="ghost" icon="flame" onClick={() => tapped({ type: 'addWarmup', entry: entryIdx })}>{t('Add warm-up set')}</Button>
-        <Button size="sm" variant="ghost" icon="minus" disabled={entry.sets.length <= 1} onClick={() => tapped({ type: 'removeSet', entry: entryIdx })}>{t('Remove set')}</Button>
-        <Button size="sm" variant="ghost" icon="plus" onClick={() => tapped({ type: 'addSet', entry: entryIdx })}>{t('Add set')}</Button>
-      </div>
-    </div>
-  </section>
 }
 
 const send: Send = command => {
   const res = useStore.getState().act(command, send)
-  if (res.effects.some(e => e.type === 'open-finish')) workoutCompleteSheet()
+  const { active } = useStore.getState().S
+  if (active && res.effects.some(e => e.type === 'open-finish') && nextEntry(active) == null) workoutCompleteSheet()
   return res
 }
 
@@ -238,151 +80,324 @@ const tapped: Send = command => {
   return res
 }
 
-interface NextLabelProps { name: string }
+const GUARD_MS = 1000
 
-function NextLabel({ name }: NextLabelProps) {
-  const [before, after = ''] = t('Next: {0}').split('{0}')
-  return <span>{before}<span className="capitalize">{name}</span>{after}</span>
+function useTapGuard(place: string) {
+  const [ready, setReady] = useState(place)
+  useEffect(() => {
+    const wake = setTimeout(() => setReady(place), GUARD_MS)
+    return () => clearTimeout(wake)
+  }, [place])
+  const paused = ready !== place
+  return { paused, tap: (fn: () => void) => () => { if (!paused) fn() } }
+}
+
+const barWeight = (eq: string | undefined, s: SetRow) => (loadsOnBar(eq) && s.weight != null && s.weight > 0 ? s.weight : null)
+
+function SinceLast({ view, i }: { view: EntryView, i: number }) {
+  const { entry, last, columns } = view
+  const { warm, n } = setPlace(entry.sets, i)
+  if (warm) return <span className="grey">{t('Warm-up')}</span>
+  if (!last) return <span className="grey">{t('First time')}</span>
+  const before = last.sets.filter(isWorkSet)
+  const then = before[n - 1] ?? before.at(-1)
+  if (!then) return null
+  const now = entry.sets[i]
+  const gap = (col: Column | null) => (col ? Math.round(((now[col.f] ?? 0) - (then[col.f] ?? 0)) * 100) / 100 : 0)
+  const col = gap(columns.col1) ? columns.col1 : gap(columns.col2) ? columns.col2 : null
+  if (!col) return <span className="grey">{t('Same as last time')}</span>
+  const d = gap(col)
+  const unit = col.f === 'r' && Math.abs(d) === 1 ? t('rep') : col.unit
+  return <span className="grey"><span className={d > 0 ? 'neon semi' : 'semi'}>{fmtSigned(d)} {unit}</span> {t('since last time')}</span>
+}
+
+function targetLine(view: EntryView): string {
+  const { entry, columns } = view
+  const sets = entry.sets.filter(isWorkSet)
+  const first = sets.at(0)
+  if (!first) return ''
+  const { col1, col2 } = columns
+  const count = t(sets.length === 1 ? '{0} set' : '{0} sets', fmtNum(sets.length))
+  const part = (col: Column) => t('{0} {1}', fmtNum(first[col.f] ?? 0), col.unit)
+  return [count, part(col1), ...(col2 ? [part(col2)] : [])].join(', ')
+}
+
+function nextTime(view: EntryView): string | null {
+  const reading = view.reading
+  if (!reading || view.entry.plan?.kind === 'off') return null
+  const { kind, weight, reps, sec } = reading.prescription
+  if (kind !== 'up') return null
+  const goal = view.mode === 'time' && sec ? t('{0} sec', fmtNum(sec)) : weight ? fmtVol(weight, view.unit) : reps ? t('{0} reps', fmtNum(reps)) : null
+  return goal && t('Every rep done: {0} next time', goal)
 }
 
 interface ActiveWorkoutProps { A: ActiveWorkoutRecord }
 
-function ActiveWorkout({ A }: ActiveWorkoutProps) {
+function useWorkoutMenus(A: ActiveWorkoutRecord) {
   const S = useStore(s => s.S)
   const catalogue = useCatalogue()
+  const resting = useUI(s => !!s.timer)
+  const openSheet = useUI(s => s.openSheet)
   const startRest = useUI(s => s.startRest)
+  const view = activeWorkoutView(A)
+  const { cur } = view
+  const step = view.step?.entries ?? []
+  const pin = pinOf(A, cur)
+  const pair = step.length > 1
+
+  const choose = (title: string, prompt: string, onPick: (idx: number) => void) => {
+    if (pair) supersetEntryChooser({ title, prompt, entryIndices: step, catalogue, onPick })
+    else onPick(cur)
+  }
+  const confirmRemove = (idx: number) => confirmSheet({
+    title: t('Remove {0}?', catalogue.name(A.entries[idx].id)),
+    message: view.hasPerformed[idx]
+      ? t('The sets you logged for this exercise in this session will be lost.')
+      : t('This removes the exercise from your current session.'),
+    confirmText: t('Remove'), danger: true, onConfirm: () => tapped({ type: 'removeExercise', entry: idx, pin }),
+  })
+  const add = () => exercisePicker(ex => {
+    const seed = A.routineId ? null : freestyleConfig(S, { id: ex.id, ...defaultConfig(ex.id, catalogue) })
+    exConfigSheet(ex, {
+      onSave: cfg => tapped({ type: 'addExercise', exId: ex.id, target: cfg }),
+      routine: routineAtStart(A, S.routines),
+      initial: seed,
+    })
+  })
+  const reorder = () => openSheet(close => <ReorderExercisesSheet close={close} send={tapped} />)
+  const discard = () => confirmSheet({
+    title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
+    onConfirm: () => { tapped({ type: 'discard' }); nav('/home') },
+  })
+  const overview = () => openSheet(close => <OverviewSheet close={close} send={tapped} onAdd={add} onReorder={reorder} onFinish={finishWorkout} onDiscard={discard} />)
+  const menu = () => openSheet(close => <EditWorkoutSheet close={close}
+    name={step.map(i => catalogue.name(A.entries[i].id)).join(' + ')}
+    restTime={fmtSec(S.restSec)} resting={resting} hasNote={!!A.entries[cur]?.notes}
+    onNote={() => exerciseNoteSheet(cur)}
+    onRest={() => startRest(S.restSec, () => useStore.getState().S.sound)}
+    onReplace={() => choose(t('Replace exercise'), t('Which exercise in this superset do you want to replace?'), idx => replaceActiveExerciseFlow(idx, send, pin))}
+    onPairPrev={!pair && cur > 0 ? () => tapped({ type: 'pair', first: cur - 1, second: cur, pin }) : null}
+    onPairNext={!pair && cur < A.entries.length - 1 ? () => tapped({ type: 'pair', first: cur, second: cur + 1, pin }) : null}
+    onUnpair={pair ? () => tapped({ type: 'unpair', entry: cur, pin }) : null}
+    onRemove={() => choose(t('Remove exercise'), t('Which exercise in this superset do you want to remove?'), confirmRemove)} />)
+  return { add, overview, menu }
+}
+
+interface HeaderProps { A: ActiveWorkoutRecord, onOverview: () => void, onMenu: (() => void) | null }
+
+function WorkoutHeader({ A, onOverview, onMenu }: HeaderProps) {
+  const catalogue = useCatalogue()
+  const { steps, stepIdx, cur } = activeWorkoutView(A)
+  return <header className="wk-head">
+    <div className="ohead">
+      <button type="button" className="iconbtn" aria-label={t('Minimize workout')} onClick={() => nav('/home')}><Icon name="chevronDown" /></button>
+      <button type="button" className="linekey" aria-haspopup="dialog" onClick={onOverview}>
+        {steps.length ? t('Exercise {0} of {1}', fmtNum(cur + 1), fmtNum(A.entries.length)) : A.name}<Icon name="chevronDown" />
+      </button>
+      {onMenu ? <button type="button" className="iconbtn" aria-label={t('Edit exercise')} aria-haspopup="dialog" onClick={onMenu}><Icon name="dots" /></button> : <span />}
+    </div>
+    {steps.length > 0 && <div className="lad" role="group" aria-label={t('Exercises in this workout')}>
+      {steps.map(({ entries, done, total }, k) => <button key={entries[0]} type="button" className="lad-s" aria-current={k === stepIdx ? 'step' : undefined}
+        aria-label={t('Go to {0}', entries.map(i => catalogue.name(A.entries[i].id)).join(' + '))}
+        onClick={() => tapped({ type: 'goTo', entry: entries[0] })}>
+        <span className="lad-b"><i style={{ transform: `scaleX(${total ? done / total : 0})` }} /></span>
+      </button>)}
+    </div>}
+  </header>
+}
+
+function nameLines(name: string): number {
+  if (lineEm(name) <= 11) return 1
+  if (lineEm(name, 2) <= 13.5) return 2
+  return 3
+}
+
+function nextEntry(A: ActiveWorkoutRecord): number | null {
+  const { steps, stepIdx, cur, step } = activeWorkoutView(A)
+  const open = (i: number) => A.entries[i].sets.some(s => isWorkSet(s) && !s.done)
+  const partner = step?.entries.find(i => i !== cur && open(i))
+  if (partner != null) return partner
+  const later = [...steps.slice(stepIdx + 1), ...steps.slice(0, Math.max(0, stepIdx))]
+  return later.find(s => !s.isDone && s.entries.some(open))?.entries.find(open) ?? null
+}
+
+type LogState = 'next' | 'hold' | 'rest' | 'edit' | 'log'
+type Logged = { entry: number, id: string | undefined } | null
+
+function logState(done: boolean | undefined, holding: boolean, resting: boolean): LogState {
+  if (done === undefined) return 'next'
+  if (holding) return 'hold'
+  if (resting) return 'rest'
+  return done ? 'edit' : 'log'
+}
+
+function useCurrentSet(view: EntryView, cur: number) {
+  const { entry } = view
+  const open = entry.sets.findIndex(s => !s.done)
+  const place = entry.id + ':' + cur + ':' + open
+  const [pick, setPick] = useState<{ place: string, id: string | undefined } | null>(null)
+  const picked = pick?.place === place ? entry.sets.findIndex(s => s.id === pick.id) : -1
+  const workDone = entry.sets.some(isWorkSet) && entry.sets.every(s => s.done || !isWorkSet(s))
+  const at = picked >= 0 ? picked : workDone ? -1 : open
+  return { at, picked: picked >= 0, choose: (i: number) => setPick({ place, id: entry.sets[i]?.id }), release: () => setPick(null) }
+}
+
+function undoTarget(A: ActiveWorkoutRecord, views: EntryView[], cur: number, logged: Logged) {
+  const fromLog = logged ? A.entries[logged.entry]?.sets.findIndex(s => s.id === logged.id && s.done) ?? -1 : -1
+  const entry = logged && fromLog >= 0 ? logged.entry : cur
+  const set = fromLog >= 0 ? fromLog : A.entries[cur].sets.findLastIndex(s => s.done)
+  if (set < 0) return null
+  const { warm, n } = setPlace(A.entries[entry].sets, set)
+  return { entry, set, label: warm ? t('Undo warm-up') : t('Undo set {0}', n), badge: beyondTarget(views[entry].milestone(set)) }
+}
+
+interface LogTopProps {
+  view: EntryView
+  cur: number
+  at: number
+  undo: ReturnType<typeof undoTarget>
+  onSets: () => void
+  onUndo: () => void
+}
+
+function LogTop({ view, cur, at, undo, onSets, onUndo }: LogTopProps) {
+  const { entry, ex, mode } = view
+  const photo = exercisePhoto(ex.eq, mode)
+  const cropClass = 'log log-' + photo
+  const badge = undo?.badge
+  return <div className="log-top">
+    <Photo name={photo} crop={cropClass} />
+    <button type="button" className="playkey" aria-label={t('How to do it')} onClick={() => howToSheet(ex)}><Icon name="play" /></button>
+    <Heading as="h2" size="name" lines={nameLines(ex.name)}>{ex.name}</Heading>
+    <div className="pair setpair">
+      <button type="button" className="linekey semi" aria-haspopup="dialog" onClick={onSets}>
+        {at < 0 ? t(entry.sets.length === 1 ? 'Set done' : 'All sets done') : setPlace(entry.sets, at).name}<Icon name="chevronDown" />
+      </button>
+      {undo ? <button type="button" className="linekey semi" onClick={onUndo}><Icon name="undo" />{undo.label}</button>
+        : at >= 0 && <SinceLast view={view} i={at} />}
+    </div>
+    {badge ? <output className="log-note neon semi" aria-label={t('Milestone: {0}', badge.label)}>{badge.label}</output>
+      : entry.notes && <button type="button" className="log-note" aria-label={t('Edit note')} onClick={() => exerciseNoteSheet(cur)}><Icon name="note" /><span>{entry.notes}</span></button>}
+  </div>
+}
+
+interface SetEntryProps { view: EntryView, cur: number, at: number, partner: EntryView | null }
+
+function SetEntry({ view, cur, at, partner }: SetEntryProps) {
+  const { entry, ex, mode, columns, unit } = view
+  const { col1, col2, col3 } = columns
+  const row = entry.sets[at]
+  const field = { entryIdx: cur, sets: entry.sets, i: at, tap: tapped }
+  const onBar = mode === 'cardio' || partner ? null : barWeight(ex.eq, row)
+  const perSide = mode === 'reps' && isPerSide({ ...(entry.target || {}), id: entry.id })
+  return <>
+    <div className={'bigfs' + (col2 ? '' : ' one')} key={row.id}>
+      <BigField {...field} col={col1} />
+      {col2 && <BigField {...field} col={col2} />}
+      {col3 && <BigField {...field} col={col3} slim />}
+    </div>
+    {perSide && <p className="log-cap">{t('{0} per side', fmtNum(sideReps(row.r)))}</p>}
+    {onBar !== null && <Barbell weight={onBar} unit={unit} />}
+    {partner && <div className="log-then"><span className="grey">{t('Then, with no rest')}</span><b>{partner.ex.name}</b></div>}
+  </>
+}
+
+interface UpNextProps { view: EntryView, nextView: EntryView | null, told: boolean }
+
+function UpNext({ view, nextView, told }: UpNextProps) {
+  const goal = told ? null : nextTime(view)
+  return <>
+    {goal && <p className="neon semi">{goal}</p>}
+    {nextView ? <div className="log-then"><span className="grey">{t('Up next')}</span><b>{nextView.ex.name}</b><span className="grey">{targetLine(nextView)}</span></div>
+      : <p className="grey">{t('That was the last exercise.')}</p>}
+  </>
+}
+
+type Guard = ReturnType<typeof useTapGuard>
+interface NextFootProps { next: number | null, resting: boolean, guard: Guard }
+
+function NextFoot({ next, resting, guard }: NextFootProps) {
+  const go = guard.tap(() => {
+    if (next == null) { finishWorkout(); return }
+    useUI.getState().stopRest()
+    tapped({ type: 'goTo', entry: next })
+  })
+  if (resting) return <TimerPanel action={<Button className="go fit" aria-disabled={guard.paused} onClick={go}>{next == null ? t('Finish') : t('Next')}</Button>} />
+  return <Button className="go" aria-disabled={guard.paused} onClick={go}>{next == null ? t('Finish workout') : t('Next exercise')}</Button>
+}
+
+interface LogFootProps extends NextFootProps { state: LogState, timed: boolean, onLog: () => void, onHold: () => void, onBack: () => void }
+
+function LogFoot({ state, timed, onLog, onHold, onBack, ...next }: LogFootProps) {
+  const { guard } = next
+  if (state === 'next') return <NextFoot {...next} />
+  if (state === 'hold') return <TimerPanel />
+  if (state === 'edit') return <Button variant="primary" className="tall" onClick={onBack}>{t('Back to the workout')}</Button>
+  if (state === 'rest') return <TimerPanel action={<Button variant="primary" className="fit skip" aria-disabled={guard.paused} onClick={guard.tap(() => useUI.getState().stopRest())}>{t('Skip rest')}</Button>} />
+  return <Button className="go" aria-disabled={guard.paused} onClick={guard.tap(timed ? onHold : onLog)}>{timed ? t('Start set') : t('Log set')}</Button>
+}
+
+function partnerOf(A: ActiveWorkoutRecord, cur: number): number {
+  const { step } = activeWorkoutView(A)
+  return step?.entries.find(i => i > cur && A.entries[i].sets.some(s => !s.done)) ?? -1
+}
+
+function ActiveExercise({ A }: ActiveWorkoutProps) {
+  const S = useStore(s => s.S)
   const resting = useUI(s => !!s.timer)
   const holding = useUI(s => !!s.work)
-  const view = activeWorkoutView(A)
-  const entryViews = activeEntriesView(S)
-  const { cur, steps, stepIdx, progress: prog } = view
-  const step = view.step?.entries ?? []
-  const isSuperset = step.length > 1
-  const stepKey = step.map(i => i + ':' + A.entries[i].id).join('+')
-  const [shown, setShown] = useState({ key: stepKey, moved: false })
-  if (shown.key !== stepKey) setShown({ key: stepKey, moved: true })
-  const exRefs = useRef<Record<number, HTMLDivElement | null>>({})
-  const pairShown = useRef<string | null>(null)
-  useEffect(() => {
-    if (!isSuperset) { pairShown.current = null; return }
-    const arrived = pairShown.current !== stepKey
-    pairShown.current = stepKey
-    if (arrived) { if (typeof window.scrollTo === 'function') window.scrollTo(0, 0); return }
-    const el = exRefs.current[cur]
-    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, [cur, isSuperset, stepKey, A.entries.length])
+  const [logged, setLogged] = useState<Logged>(null)
+  const views = activeEntriesView(S)
+  const { cur } = activeWorkoutView(A)
+  const view = views[cur]
+  const { entry } = view
+  const { at, picked, choose, release } = useCurrentSet(view, cur)
+  const state = logState(entry.sets[at]?.done ?? (at < 0 ? undefined : false), holding, resting)
+  const guard = useTapGuard([state, entry.id, cur, at].join(':'))
+  const undo = at < 0 || (resting && !picked) ? undoTarget(A, views, cur, logged) : null
+  const next = nextEntry(A)
+  useEffect(() => { window.scrollTo(0, 0) }, [cur])
 
-  const nextIdx = view.nextStep?.entries[0] ?? null
-
-  const pin = pinOf(A, cur)
-  const pairAt = (first: number, second: number) => tapped({ type: 'pair', first, second, pin })
-  const unpairAt = (idx: number) => tapped({ type: 'unpair', entry: idx })
-  const goTo = (idx: number) => tapped({ type: 'goTo', entry: idx })
-  const onPairPrev = !isSuperset && cur > 0 ? () => pairAt(cur - 1, cur) : null
-  const onPairNext = !isSuperset && cur < A.entries.length - 1 ? () => pairAt(cur, cur + 1) : null
-
-  const confirmRemoveExercise = (idx: number) => {
-    const e = A.entries[idx]
-    if (!e) return
-    confirmSheet({
-      title: t('Remove {0}?', catalogue.name(e.id)),
-      message: view.hasPerformed[idx]
-        ? t('The sets you logged for this exercise in this session will be lost.')
-        : t('This removes the exercise from your current session.'),
-      confirmText: t('Remove'), danger: true, onConfirm: () => tapped({ type: 'removeExercise', entry: idx, pin })
-    })
-  }
-  const removeExerciseSheet = () => {
-    if (step.length > 1) {
-      supersetEntryChooser({
-        title: t('Remove exercise'),
-        prompt: t('Which exercise in this superset do you want to remove?'),
-        entryIndices: step, catalogue, onPick: confirmRemoveExercise,
-      })
-    } else confirmRemoveExercise(cur)
+  const openSets = () => useUI.getState().openSheet(close => <SetsSheet close={close} entryIdx={cur} send={tapped} onPick={choose} />)
+  const checked = (onLog: () => void) => () => logChecked({
+    view, set: at, onLog, onWeight: value => tapped({ type: 'editSet', entry: cur, set: at, field: 'weight', value }),
+  })
+  const log = checked(() => {
+    if (tapped({ type: 'toggle', entry: cur, set: at }).ok) setLogged({ entry: cur, id: entry.sets[at].id })
+    release()
+  })
+  const takeBack = () => {
+    if (!undo) return
+    tapped({ type: 'toggle', entry: undo.entry, set: undo.set, undo: true })
+    useUI.getState().stopRest()
+    setLogged(null)
+    if (undo.entry !== cur) tapped({ type: 'goTo', entry: undo.entry })
   }
 
-  const replaceExerciseSheet = () => {
-    if (step.length > 1) {
-      supersetEntryChooser({
-        title: t('Replace exercise'),
-        prompt: t('Which exercise in this superset do you want to replace?'),
-        entryIndices: step, catalogue, onPick: idx => replaceActiveExerciseFlow(idx, send, pin),
-      })
-    } else replaceActiveExerciseFlow(cur, send, pin)
-  }
-
-  const reorderExerciseSheet = () => {
-    useUI.getState().openSheet(close => <ReorderExercisesSheet close={close} send={tapped} />)
-  }
-
-  const editWorkoutSheet = () => {
-    const name = step.map(i => catalogue.name(A.entries[i].id)).join(' + ')
-    useUI.getState().openSheet(close => <EditWorkoutSheet close={close} name={name} count={A.entries.length}
-      onReorder={reorderExerciseSheet} onReplace={replaceExerciseSheet} onPairPrev={onPairPrev} onPairNext={onPairNext}
-      onRemove={removeExerciseSheet} />)
-  }
-
-  const restKey = <Button size="xs" icon="timer" className="ex-rest" aria-label={t('Rest {0}', fmtSec(S.restSec))} disabled={resting || holding} onClick={() => startRest(S.restSec, () => useStore.getState().S.sound)}>
-    {fmtSec(S.restSec)}
-  </Button>
-
-  const discard = () => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { tapped({ type: 'discard' }); nav('/home') } })
-
-  return <div className="workout">
-    <header className="hdr wk-hdr">
-      <button className="iconbtn bare wk-min" aria-label={t('Minimize workout')} onClick={() => nav('/home')}><Icon name="chevronDown" /></button>
-      <div className="wk-title"><h1>{A.name}</h1><div className="sub"><Elapsed start={A.start} /> · {t('{0} sets', prog.done + '/' + prog.total)}</div></div>
-      <button className={'btn sm wk-finish ' + (prog.allDone ? 'done' : 'plain')} aria-label={t('Finish')} onClick={finishWorkout}>{t('Finish')}</button>
-      {steps.length > 0 && <div className="lad" role="group" aria-label={t('Exercises in this workout')}>
-        {steps.map(({ entries: stepEntries, done, total }, k) => {
-          return <button key={stepEntries[0]} className={'lad-s' + (k === stepIdx ? ' on' : '')} aria-current={k === stepIdx ? 'step' : undefined}
-            aria-label={t('Go to {0}', stepEntries.map(i => catalogue.name(A.entries[i].id)).join(' + '))}
-            onClick={() => goTo(stepEntries[0])}>
-            <span className="lad-b"><i style={{ transform: `scaleX(${total ? done / total : 0})` }} /></span>
-          </button>
-        })}
-      </div>}
-    </header>
-
-    {A.entries.length ? <>
-      {isSuperset ? (
-        <div className="ss-card">
-          <div className="ss-hd">
-            <span className="row"><Icon name="link" />{t('Superset · do these back-to-back, rest when done')}</span>
-            <Button size="xs" variant="ghost" icon="link" title={t('Unpair')} onClick={() => unpairAt(cur)}>{t('Unpair')}</Button>
-          </div>
-          {step.map((idx, k) => <div key={idx} ref={el => { exRefs.current[idx] = el }} className="ss-ex" data-exidx={idx}>
-            {k > 0 && <div className="ss-amp"><Icon name="plus" /></div>}
-            <ExerciseBlock entryIdx={idx} entryView={entryViews[idx]} catalogue={catalogue} compact isCurrent={idx === cur} restKey={k === 0 ? restKey : null} send={send} />
-          </div>)}
-        </div>
-      ) : (
-        <ExerciseBlock entryIdx={cur} entryView={entryViews[cur]} catalogue={catalogue} arrived={shown.moved} restKey={restKey} send={send} />
-      )}
-      {nextIdx != null && <button className="btn primary wk-next" onClick={() => goTo(nextIdx)}>
-        <NextLabel name={catalogue.name(A.entries[nextIdx].id)} /><Icon name="chevronRight" />
-      </button>}
-    </> : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout — add your first exercise.')}</div>}
-
-    <div className="wk-nav">
-      <Button icon="chevronLeft" disabled={!view.canPrev} onClick={() => tapped({ type: 'prev' })}>{t('Prev')}</Button>
-      <Button trailingIcon="chevronRight" disabled={!view.canNext} onClick={() => tapped({ type: 'next' })}>{t('Next')}</Button>
+  return <>
+    <LogTop view={view} cur={cur} at={at} undo={undo} onSets={openSets} onUndo={takeBack} />
+    <div className="log-mid">
+      {at < 0 ? <UpNext view={view} told={!!undo?.badge} nextView={next == null ? null : views[next]} /> : <SetEntry view={view} cur={cur} at={at} partner={views[partnerOf(A, cur)] ?? null} />}
     </div>
-    <div className="wk-nav">
-      <Button onClick={() => exercisePicker(ex => {
-        const routine = routineAtStart(A, S.routines)
-        const freestyle = !A.routineId
-        const seed = freestyle ? freestyleConfig(S, { id: ex.id, ...defaultConfig(ex.id, catalogue) }) : null
-        exConfigSheet(ex, {
-          onSave: cfg => tapped({ type: 'addExercise', exId: ex.id, target: cfg }),
-          routine,
-          initial: seed,
-        })
-      })} icon="plus">{t('Add exercise')}</Button>
-      {A.entries.length > 0 && <Button icon="pencil" onClick={editWorkoutSheet}>{t('Edit workout')}</Button>}
+    <div className="log-foot">
+      <LogFoot state={state} timed={view.mode === 'time'} next={next} resting={resting} guard={guard} onLog={log} onBack={release}
+        onHold={checked(() => tapped({ type: 'startHold', entry: cur, set: at }))} />
     </div>
-    <button className="btn ghost wk-discard" onClick={discard}>{t('Discard workout')}</button>
+  </>
+}
+
+function ActiveWorkout({ A }: ActiveWorkoutProps) {
+  const { add, overview, menu } = useWorkoutMenus(A)
+  return <div className="pg open log">
+    <WorkoutHeader A={A} onOverview={overview} onMenu={A.entries.length ? menu : null} />
+    {A.entries.length ? <ActiveExercise A={A} /> : <>
+      <div className="log-top">
+        <Photo name="dumbbell" crop="log log-dumbbell" />
+        <Heading as="h2" size="name" lines={2}>{t('Add your first exercise')}</Heading>
+        <p className="setpair grey">{t('Pick exercises as you go.')}</p>
+      </div>
+      <div className="log-foot"><Button className="go" onClick={add}>{t('Add exercise')}</Button></div>
+    </>}
   </div>
 }
 

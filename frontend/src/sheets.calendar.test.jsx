@@ -44,7 +44,7 @@ const render = async (start, workouts = HISTORY, extra = {}) => {
 const marks = () => within(container).getAllByRole('button', { name: /^Week of / })
 const mark = label => marks().find(b => b.getAttribute('aria-label') === label)
 const explanation = () => container.querySelector('.cal-explain')?.textContent ?? ''
-const header = () => container.querySelector('.cal-streak')?.textContent ?? ''
+const streakLine = name => within(container).getByText(name).parentElement.textContent
 const tap = async label => { await act(async () => { mark(label).click() }) }
 
 describe('Calendar week marks', () => {
@@ -129,7 +129,7 @@ describe('Calendar month from a day-only start', () => {
     process.env.TZ = 'America/New_York'
     try {
       await render('2026-06-01')
-      expect(container.querySelector('.sheet-head h3').textContent).toBe(`${MONTHS_LONG[5]} 2026`)
+      expect(within(container).getByRole('heading', { level: 3 }).textContent).toBe(`${MONTHS_LONG[5]} 2026`)
     } finally {
       if (originalTz === undefined) delete process.env.TZ
       else process.env.TZ = originalTz
@@ -140,14 +140,14 @@ describe('Calendar month from a day-only start', () => {
 describe('Calendar streak header', () => {
   it('shows the current and best weeks in a row', async () => {
     await render('2026-06-01')
-    expect(header()).toContain('Streak 0 weeks')
-    expect(header()).toContain('Best 4 weeks')
+    expect(streakLine('Streak')).toBe('Streak0 weeks')
+    expect(streakLine('Best streak')).toBe('Best streak4 weeks')
   })
 
   it('an open current week that is counted adds to the current streak', async () => {
     await render('2026-06-01', [...HISTORY, trained('2026-06-29')])
-    expect(header()).toContain('Streak 1 week')
-    expect(header()).toContain('Best 4 weeks')
+    expect(streakLine('Streak')).toBe('Streak1 week')
+    expect(streakLine('Best streak')).toBe('Best streak4 weeks')
   })
 
   it('has no freezes and no rule picker', async () => {

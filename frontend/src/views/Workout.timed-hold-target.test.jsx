@@ -3,14 +3,13 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from '../store/useStore.ts'
 import { resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
+import { tapPage } from '../test/workout-page.jsx'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const held = (sec = 30) => ({ id: '0001', target: { mode: 'time', sec, sets: 2 }, sets: [{ sec, done: false }, { sec, done: false }] })
-const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-const startButtons = () => [...document.querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Start set')
 const active = () => useStore.getState().S.active
 
 let view
@@ -20,9 +19,10 @@ afterEach(() => { cleanupViewTest(view); view = null })
 describe('a timed hold on the screen', () => {
   it('a hold that completes the last set opens the finish sheet', () => {
     view = renderWorkoutApp([held()])
-    click(startButtons()[0])
+    tapPage('Start set')
     act(() => { vi.advanceTimersByTime(31_000) })
-    click(startButtons()[1])
+    tapPage('Skip rest')
+    tapPage('Start set')
     act(() => { vi.advanceTimersByTime(31_000) })
 
     expect(active().entries[0].sets.every(s => s.done)).toBe(true)

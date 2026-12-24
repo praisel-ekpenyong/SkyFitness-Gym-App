@@ -65,6 +65,23 @@ afterEach(async () => {
   setNav(() => {})
 })
 
+describe('Settings last backup', () => {
+  const line = () => within(container).getByText(/backup (yet|today|\d+ days? ago)$/i).textContent
+  it.each([
+    [null, 'No backup yet'],
+    [0, 'Last backup today'],
+    [1, 'Last backup 1 day ago'],
+    [3, 'Last backup 3 days ago'],
+  ])('after %s days reads “%s”', async (ago, text) => {
+    const day = new Date()
+    day.setHours(12, 0, 0, 0)
+    if (ago != null) day.setDate(day.getDate() - ago)
+    setS(s => { s.lastExport = ago == null ? null : day.getTime() })
+    await renderSettings()
+    expect(line()).toBe(text)
+  })
+})
+
 describe('Settings backup banner', () => {
   it('offers a backup when there is data and the last export is old', async () => {
     setS(s => { s.bodyweight = [{ date: '2026-11-01', weight: 80 }]; s.lastExport = null })
@@ -92,19 +109,17 @@ describe('Settings backup banner', () => {
 })
 
 describe('Settings profile values', () => {
-  it('shows the display name and its greeting subtitle once set', async () => {
+  it('shows the display name once set', async () => {
     setS(s => { s.displayName = 'Sky' })
     await renderSettings()
     const row = rowByTitle('Display name')
     expect(row.textContent).toContain('Sky')
-    expect(row.textContent).toContain('Shown in the greeting on Home')
   })
 
-  it('shows no display name and the not-set subtitle while unset', async () => {
+  it('shows no display name while unset', async () => {
     await renderSettings()
     const row = rowByTitle('Display name')
-    expect(row.textContent).toContain('Not set — Home says “Hi there”')
-    expect(row.textContent).not.toContain('undefined')
+    expect(row.textContent).toBe('Display name')
   })
 
   it('shows Male for a male profile', async () => {
@@ -147,24 +162,6 @@ describe('Settings profile values', () => {
 })
 
 describe('Settings segmented controls', () => {
-  it('checks Light for a light theme and Dark otherwise, and switching updates the profile', async () => {
-    setS(s => { s.theme = 'light' })
-    await renderSettings()
-    const theme = groupOf('Theme')
-    expect(radioOf(theme, 'Light').getAttribute('aria-checked')).toBe('true')
-    expect(radioOf(theme, 'Dark').getAttribute('aria-checked')).toBe('false')
-    await act(async () => { radioOf(theme, 'Dark').click() })
-    expect(useStore.getState().S.theme).toBe('dark')
-  })
-
-  it('defaults an unset theme to Dark', async () => {
-    setS(s => { s.theme = null })
-    await renderSettings()
-    const theme = groupOf('Theme')
-    expect(radioOf(theme, 'Dark').getAttribute('aria-checked')).toBe('true')
-    expect(radioOf(theme, 'Light').getAttribute('aria-checked')).toBe('false')
-  })
-
   it('checks Female for a female body diagram and switching updates the profile', async () => {
     setS(s => { s.body = 'female' })
     await renderSettings()
@@ -239,61 +236,24 @@ describe('Settings switches', () => {
   })
 })
 
-describe('Settings accent colour', () => {
-  it('checks lime when no accent is stored', async () => {
-    setS(s => { s.accent = null })
-    await renderSettings()
-    const group = groupOf('Accent color')
-    expect(radioOf(group, 'Accent lime').getAttribute('aria-checked')).toBe('true')
-    expect(radioOf(group, 'Accent sky').getAttribute('aria-checked')).toBe('false')
-  })
-
-  it('checks the stored accent instead of lime', async () => {
-    setS(s => { s.accent = 'sky' })
-    await renderSettings()
-    const group = groupOf('Accent color')
-    expect(radioOf(group, 'Accent sky').getAttribute('aria-checked')).toBe('true')
-    expect(radioOf(group, 'Accent lime').getAttribute('aria-checked')).toBe('false')
-  })
-
-  it('picking a swatch updates the profile', async () => {
-    await renderSettings()
-    await act(async () => { radioOf(groupOf('Accent color'), 'Accent violet').click() })
-    expect(useStore.getState().S.accent).toBe('violet')
-  })
-
-  it('each swatch carries its own data-accent and no inline background', async () => {
-    setS(s => { s.accent = 'sky' })
-    await renderSettings()
-    const group = groupOf('Accent color')
-    const rendered = within(group).getAllByRole('radio').map(r => r.getAttribute('data-accent'))
-    expect([...rendered].sort(), 'the picker renders exactly the five accent swatches').toEqual(['lime', 'pink', 'sky', 'teal', 'violet'])
-    for (const k of ['lime', 'sky', 'violet', 'pink', 'teal']) {
-      const radio = radioOf(group, `Accent ${k}`)
-      expect(radio.getAttribute('data-accent'), `Accent ${k} swatch`).toBe(k)
-      expect(radio.getAttribute('style') ?? '', `Accent ${k} swatch must not paint its colour inline`).toBe('')
-    }
-  })
-})
-
 describe('Settings rest duration', () => {
   it('shows the stored rest and picking another duration updates the profile', async () => {
     await renderSettings()
-    expect(rowByTitle('Rest duration').textContent).toContain('90s')
-    await act(async () => { rowByTitle('Rest duration').click() })
+    expect(rowByTitle('Rest between sets').textContent).toContain('1:30')
+    await act(async () => { rowByTitle('Rest between sets').click() })
     const sheet = useUI.getState().sheets.at(-1)
     expect(sheet).toBeTruthy()
     const withinSheet = await renderSheet(sheet)
-    await act(async () => { withinSheet.getByRole('button', { name: '120s' }).click() })
+    await act(async () => { withinSheet.getByRole('button', { name: '2:00' }).click() })
     expect(useStore.getState().S.restSec).toBe(120)
   })
 })
 
 describe('Settings header and reset', () => {
-  it('the back button goes home', async () => {
+  it('the back button goes to the Plan it was opened from', async () => {
     await renderSettings()
-    await act(async () => { within(container).getByRole('button', { name: 'Home' }).click() })
-    expect(navs).toEqual(['/home'])
+    await act(async () => { within(container).getByRole('button', { name: 'Plan' }).click() })
+    expect(navs).toEqual(['/plan'])
   })
 
   it('resetting everything asks first, then clears the profile, confirms and goes home', async () => {

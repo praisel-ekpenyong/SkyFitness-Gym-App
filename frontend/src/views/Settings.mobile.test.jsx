@@ -45,7 +45,7 @@ describe('Settings workout-day reminder on the native build', () => {
     await act(async () => { root.render(<Settings />) })
 
     const titles = [...container.querySelectorAll('.lrow-t')].map(el => el.textContent)
-    expect(titles).toContain('Workout day reminder')
+    expect(titles).toContain('Reminders')
     expect(titles).toContain('Reminder time')
   })
 

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
 import { Window } from 'happy-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import Stats from './Stats.tsx'
 import Modals from '../components/Modals.tsx'
 import { isoOf } from '../lib/dates.ts'
@@ -19,8 +20,6 @@ const fixture = {
   unit: 'kg', body: 'male', effort: 'rir', targetW: null,
   bodyweight: [], routines: [], workouts: [],
 }
-
-vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 
 let dom
 let root
@@ -79,11 +78,12 @@ function installDom() {
   root = createRoot(container)
 }
 
-async function mountStats() {
+async function mountStats(tab = 'muscles') {
   useStore.setState({ S: normalizeState({ ...JSON.parse(JSON.stringify(DEF)), ...fixture }, Date.now()) })
   installDom()
-  await act(async () => { root.render(React.createElement(Stats)) })
+  await act(async () => { root.render(<MemoryRouter initialEntries={['/stats?tab=' + tab]}><Stats /></MemoryRouter>) })
   await act(async () => { await vi.dynamicImportSettled() })
+  await mountSheetHost()
 }
 
 async function unmountStats() {
@@ -110,22 +110,8 @@ async function unmountSheetHost() {
   modalContainer = null
 }
 
-function muscleCard() {
-  return [...container.querySelectorAll('.card')].find(card =>
-    [...card.querySelectorAll('.seg button')].some(button =>
-      ['Balance', 'Fatigue', 'Strength', 'Volume'].includes(button.textContent.trim())))
-}
-
-function buttonWithText(scope, text) {
-  return [...scope.querySelectorAll('button')].find(button => button.textContent.trim() === text)
-}
-
-function viewButton(text) {
-  return buttonWithText(muscleCard(), text)
-}
-
-function balanceRangeButton(text) {
-  return buttonWithText(muscleCard().querySelectorAll('.seg')[1], text)
+function buttonStarting(scope, text) {
+  return [...scope.querySelectorAll('button')].find(button => button.textContent.trim().startsWith(text))
 }
 
 async function click(button) {
@@ -133,12 +119,22 @@ async function click(button) {
   await act(async () => { button.dispatchEvent(new dom.MouseEvent('click', { bubbles: true })) })
 }
 
+const headline = () => container.querySelector('.page-line').textContent
+
+async function openShow() {
+  await click(container.querySelector('.page-line .linekey'))
+  return modalContainer.querySelector('[role="dialog"]')
+}
+
+async function showView(name) {
+  await click(buttonStarting(await openShow(), name))
+}
+
 async function tick(milliseconds) {
   await act(async () => { await vi.advanceTimersByTimeAsync(milliseconds) })
 }
 
-const muscle = name => within(muscleCard()).getByRole('button', { name: new RegExp(`^${name},`) })
-const expectPressed = button => expect(button?.getAttribute('aria-checked')).toBe('true')
+const muscle = name => within(container).getByRole('button', { name: new RegExp(`^${name},`) })
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -156,78 +152,45 @@ afterEach(async () => {
 })
 
 describe('Stats muscle recovery view runtime', () => {
-  it('dispatches real clicks through Balance, Fatigue, and Strength and preserves selection', async () => {
+  it('dispatches real clicks through Sets, Fatigue, Strength and Volume and preserves selection', async () => {
     await mountStats()
-    expectPressed(viewButton('Balance'))
-    expectPressed(balanceRangeButton('30d'))
-
-    await click(balanceRangeButton('30d'))
-    await click(buttonWithText(muscleCard(), 'All'))
+    expect(headline()).toContain('Sets in 30 days')
     await click(muscle('Chest'))
-    expect(buttonWithText(muscleCard(), 'Hard')).toBeTruthy()
 
-    await click(viewButton('Fatigue'))
-    expectPressed(viewButton('Fatigue'))
+    await showView('Fatigue')
     expect(container.textContent).toContain('Fatigue shows how recently each muscle was trained. High means rest.')
     expect(muscle('Chest').getAttribute('aria-pressed')).toBe('true')
 
-    await click(viewButton('Strength'))
-    expectPressed(viewButton('Strength'))
+    await showView('Strength')
     expect(container.textContent).toContain('Strength shows retained muscle strength. Train again to reset it.')
 
-    await click(viewButton('Volume'))
-    expectPressed(viewButton('Volume'))
-    expect(container.textContent).toContain("Effective sets this week against each muscle's volume range.")
-    expect(container.textContent).toContain('No volume range')
+    await showView('Volume')
+    expect(container.textContent).toContain('Effective sets this week against each muscle’s volume range.')
 
-    await click(viewButton('Balance'))
-    expectPressed(balanceRangeButton('30d'))
-    expect(buttonWithText(muscleCard(), 'Hard')).toBeTruthy()
+    await showView('Sets')
+    expect(headline()).toContain('in 30 days')
     expect(muscle('Chest').getAttribute('aria-pressed')).toBe('true')
-  })
-
-  it('labels each Strength row with the Retained strength its bar draws', async () => {
-    await mountStats()
-    await click(viewButton('Strength'))
-
-    const rows = [...muscleCard().querySelectorAll('.mrow')]
-    expect(rows.length).toBeGreaterThan(0)
-    for (const row of rows) {
-      const bar = row.querySelector('.bar i').style.width
-      expect(bar).toMatch(/^\d+%$/)
-      expect(row.querySelector('.v').textContent).toBe(bar)
-    }
   })
 
   it('updates the rendered Fatigue map on the real 60-second interval without remounting', async () => {
     await mountStats()
-    await click(viewButton('Fatigue'))
+    await showView('Fatigue')
     await click(muscle('Chest'))
 
     const chestBeforeTick = muscle('Chest')
     expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, Fatigued')
-    expect(within(muscleCard()).getByRole('status').textContent).toContain('Fatigued')
+    expect(headline()).toContain('Fatigued')
 
     await tick(60000)
 
     expect(muscle('Chest')).toBe(chestBeforeTick)
     expect(muscle('Chest').getAttribute('aria-label')).toBe('Chest, Recovering')
-    expect(within(muscleCard()).getByRole('status').textContent).toContain('Recovering')
+    expect(headline()).toContain('Recovering')
   })
 
   it('tapping This month opens the real monthly recap sheet with its rendered content', async () => {
-    await mountStats()
-    await mountSheetHost()
-
-    const monthTile = [...container.querySelectorAll('.tile')].find(tile =>
-      tile.textContent.includes('This month')
-    )
-    expect(monthTile).toBeTruthy()
-    await click(monthTile)
-
-    const sheets = useUI.getState().sheets
-    expect(sheets).toHaveLength(1)
-    expect(sheets[0].render).toBeTypeOf('function')
+    await mountStats('lifts')
+    await click(buttonStarting(container, 'This month'))
 
     const dialog = modalContainer.querySelector('[role="dialog"]')
     expect(dialog).toBeTruthy()
@@ -245,112 +208,32 @@ it('shows a Profile custom exercise and its available progress controls before g
     entry('custom-press', [set(true, { rir: 2 })]),
   ])))
   fixture.customEx = [{ id: 'custom-press', name: 'Custom press', bodyPart: 'chest', tg: 'pectorals', eq: 'barbell', sm: [] }]
-  await mountStats()
-  expect(container.textContent).toContain('Custom press')
-  expect(buttonWithText(container, 'Est. 1RM')).toBeTruthy()
-  expect(buttonWithText(container, 'Effort')).toBeTruthy()
-  expect(container.querySelectorAll('.exercise-session-item')).toHaveLength(3)
+  await mountStats('lifts')
+  expect(container.querySelector('h1').textContent).toBe('Custom press')
+  expect(container.querySelectorAll('section:first-of-type .line .day')).toHaveLength(3)
+  await click(container.querySelector('.lift-line .linekey'))
+  const choices = modalContainer.querySelector('[role="dialog"]').textContent
+  expect(choices).toContain('Est. 1RM')
+  expect(choices).toContain('Effort')
 })
 
 it('keeps the Hard-set control usable when the selected window has only easy ratings', async () => {
   resetFixture([workout('easy', BASE_NOW, [entry('1254', [set(true, { rir: 5 })])])])
   await mountStats()
-  await click(buttonWithText(muscleCard().querySelector('.card-head'), 'All'))
-  expect(muscleCard().textContent).toContain('by sets worked')
-  expect(buttonWithText(muscleCard().querySelector('.card-head'), 'All')).toBeTruthy()
+  await click(within(await openShow()).getByRole('switch', { name: 'Hard sets only' }))
+  expect(headline()).toMatch(/^Sets in 30 days/)
+  const again = within(await openShow()).getByRole('switch', { name: 'Hard sets only' })
+  expect(again.getAttribute('aria-checked')).toBe('true')
+  expect(/** @type {HTMLButtonElement} */ (again).disabled).toBe(false)
 })
 
-it('refreshes the body-weight chart on the shared minute clock without a Workout card', async () => {
+it('refreshes the body-weight chart on the shared minute clock without a Workout', async () => {
   resetFixture([])
   const edge = BASE_NOW - 90 * DAY + 30000
   fixture.bodyweight = [{ date: iso(edge), t: edge, weight: 80 }, { date: iso(BASE_NOW), t: BASE_NOW, weight: 79 }]
-  await mountStats()
-  const weightCard = [...container.querySelectorAll('.card')].find(card => card.querySelector('h2')?.textContent === 'Body weight')
-  expect(weightCard).toBeTruthy()
-  const chartLabel = () => within(weightCard).getByRole('img', { name: /^Chart of/ }).getAttribute('aria-label')
+  await mountStats('weight')
+  const chartLabel = () => within(container).getByRole('img', { name: /^Chart of/ }).getAttribute('aria-label')
   expect(chartLabel()).toMatch(/^Chart of 2 readings?, latest 79\u00a0kg$/)
   await tick(60000)
   expect(chartLabel()).toMatch(/^Chart of 1 readings?, latest 79\u00a0kg$/)
-})
-
-describe('MuscleBalance expansion and a11y', () => {
-  function multiMuscleWorkouts() {
-    return [
-      workout('w-7muscles', BASE_NOW - DAY, [
-        { id: 'ex-chest', muscleWeights: { chest: 1 }, sets: [set(true, { weight: 100, r: 8 })] },
-        { id: 'ex-quads', muscleWeights: { quadriceps: 1 }, sets: [set(true, { weight: 120, r: 8 })] },
-        { id: 'ex-hams', muscleWeights: { hamstring: 1 }, sets: [set(true, { weight: 90, r: 8 })] },
-        { id: 'ex-glutes', muscleWeights: { gluteal: 1 }, sets: [set(true, { weight: 80, r: 8 })] },
-        { id: 'ex-back', muscleWeights: { 'upper-back': 1 }, sets: [set(true, { weight: 70, r: 8 })] },
-        { id: 'ex-shoulders', muscleWeights: { deltoids: 1 }, sets: [set(true, { weight: 50, r: 8 })] },
-        { id: 'ex-biceps', muscleWeights: { biceps: 1 }, sets: [set(true, { weight: 30, r: 8 })] },
-      ]),
-    ]
-  }
-
-  it('displays top 5 muscles by default and expands to show all worked muscles on toggle', async () => {
-    resetFixture(multiMuscleWorkouts())
-    await mountStats()
-
-    const card = muscleCard()
-    expect(card).toBeTruthy()
-
-    let rows = card.querySelectorAll('.mrow')
-    expect(rows).toHaveLength(5)
-
-    const toggleBtn = buttonWithText(card, 'Show all (9)')
-    expect(toggleBtn).toBeTruthy()
-
-    await click(toggleBtn)
-    rows = card.querySelectorAll('.mrow')
-    expect(rows).toHaveLength(9)
-    expect(buttonWithText(card, 'Show top 5')).toBeTruthy()
-
-    await click(buttonWithText(card, 'Show top 5'))
-    rows = card.querySelectorAll('.mrow')
-    expect(rows).toHaveLength(5)
-    expect(buttonWithText(card, 'Show all (9)')).toBeTruthy()
-  })
-
-  it('makes missed muscle chips interactive and selects muscle in inspector with a11y attributes', async () => {
-    resetFixture(multiMuscleWorkouts())
-    await mountStats()
-
-    const card = muscleCard()
-    const missedChip = card.querySelector('.mchip.miss')
-    expect(missedChip).toBeTruthy()
-    expect(missedChip.getAttribute('role')).toBe('button')
-    expect(missedChip.getAttribute('tabindex')).toBe('0')
-
-    await click(missedChip)
-
-    const inspector = card.querySelector('.muscle-inspector')
-    expect(inspector).toBeTruthy()
-    expect(inspector.getAttribute('role')).toBe('status')
-    expect(inspector.getAttribute('aria-live')).toBe('polite')
-    expect(inspector.textContent).toContain('not trained')
-
-    await click(buttonWithText(inspector, 'Clear'))
-    expect(card.querySelector('.muscle-inspector')).toBeNull()
-
-    const chipAgain = card.querySelector('.mchip.miss')
-    await act(async () => {
-      chipAgain.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
-    })
-    expect(card.querySelector('.muscle-inspector')).toBeTruthy()
-  })
-
-  it('names each muscle on the map across Balance, Fatigue, and Strength views', async () => {
-    resetFixture(multiMuscleWorkouts())
-    await mountStats()
-
-    expect(muscle('Chest').getAttribute('aria-label')).toMatch(/Chest.*effective sets/)
-    expect(muscle('Calves').getAttribute('aria-label')).toMatch(/Calves.*not trained/)
-
-    await click(viewButton('Fatigue'))
-    expect(muscle('Chest').getAttribute('aria-label')).toMatch(/Chest.*(Fatigued|Recovering|Ready)/)
-
-    await click(viewButton('Strength'))
-    expect(muscle('Chest').getAttribute('aria-label')).toMatch(/Chest.*%/)
-  })
 })

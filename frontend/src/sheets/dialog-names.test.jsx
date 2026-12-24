@@ -9,7 +9,7 @@ import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { weighInSheet, goalSheet } from './bodyweight.tsx'
-import { dayOverrideSheet, dayAssignSheet } from './schedule.tsx'
+import { dayOverrideSheet, dayAssignSheet, weekSheet } from './schedule.tsx'
 import { glyphPicker } from './routine.tsx'
 import { planToolsSheet } from './plan-tools.tsx'
 import { workoutCompleteSheet } from './session.tsx'
@@ -17,7 +17,7 @@ import { calendarSheet, recapSheet, workoutDetailSheet } from './history.tsx'
 import { correctWorkoutSheet } from './correct-workout.tsx'
 import { displayNameSheet, sexSheet, birthYearSheet } from './profile.tsx'
 import { confirmSheet } from './confirm.tsx'
-import { exerciseDetailSheet } from './exercise-detail.tsx'
+import { exerciseDetailSheet, howToSheet } from './exercise-detail.tsx'
 import { addToRoutineSheet } from './add-to-routine.tsx'
 import { customExSheet } from './custom-exercise.tsx'
 import { exercisePicker } from './exercise-picker.tsx'
@@ -26,6 +26,7 @@ import { volumeRangesSheet, RangeEditSheet } from './volume.tsx'
 import { planImportSheet } from './plan-tools.tsx'
 import { exerciseNoteSheet, finishWorkout } from './session.tsx'
 import { ImportSummary } from './import.tsx'
+import { OverviewSheet, SetsSheet } from './workout-sheets.tsx'
 import { ReorderExercisesSheet, EditWorkoutSheet } from './edit-workout.tsx'
 import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -36,7 +37,7 @@ const ex = () => catalogueOf([]).get('0025')
 const workout = { id: 'w1', date: '2026-02-15', name: 'Push', start: 1000, end: 1000 + 40 * 60000, routineId: null, bw: null, entries: [] }
 
 const activeWorkout = () => seedProfile(s => {
-  s.active = { id: 'a1', date: '2026-02-15', start: 1000, name: 'Push', cur: 0, entries: [{ id: '0025', target: { reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: true }] }] }
+  s.active = { id: 'a1', date: '2026-02-15', start: 1000, name: 'Push', routineId: null, bw: null, cur: 0, entries: [{ id: '0025', target: { reps: 8, weight: 50 }, sets: [{ weight: 50, r: 8, done: true }] }] }
 })
 const sheetOf = Component => () => useUI.getState().openSheet(close => <Component close={close} />)
 
@@ -46,6 +47,7 @@ const OPENERS = {
   goalSheet: { renders: 'GoalSheet', open: goalSheet },
   dayOverrideSheet: { renders: 'DayOverride', open: () => dayOverrideSheet('2026-02-16') },
   dayAssignSheet: { renders: 'DayAssign', open: () => dayAssignSheet(1) },
+  weekSheet: { renders: 'WeekSheet', open: weekSheet },
   glyphPicker: { open: () => glyphPicker(null, () => {}) },
   planToolsSheet: { renders: 'PlanTools', open: planToolsSheet },
   planImportSheet: { renders: 'PlanImport', open: () => planImportSheet({ name: 'PPL', routineCount: 3, exerciseCount: 12, scheduledDays: 0, dropped: 0, unit: null, routines: [], week: {}, customEx: [] }) },
@@ -62,6 +64,7 @@ const OPENERS = {
   titledConfirm: { renders: 'ConfirmDialog', open: () => confirmSheet({ title: 'Delete workout?', message: 'Gone for good.' }) },
   untitledConfirm: { renders: 'ConfirmDialog', open: () => confirmSheet({ message: 'Gone for good.' }) },
   exerciseDetailSheet: { renders: 'ExerciseDetail', open: () => exerciseDetailSheet(ex()) },
+  howToSheet: { renders: 'HowTo', open: () => howToSheet(ex()) },
   addToRoutineSheet: { renders: 'AddToRoutine', open: () => addToRoutineSheet(ex()) },
   customExSheet: { renders: 'CustomExForm', open: () => customExSheet(null, () => {}) },
   exercisePicker: { renders: 'ExercisePicker', open: () => exercisePicker(() => {}) },
@@ -73,10 +76,18 @@ const OPENERS = {
     open: () => useUI.getState().openSheet(close => <ImportSummary close={close}
       parsed={{ kind: 'bodyweight', source: 'Test', from: '2026-02-01', to: '2026-02-02', bodyweight: [{ date: '2026-02-01', weight: 80 }], skipped: 0, fileUnit: '', mixedUnits: false, converted: false }} />),
   },
+  setsSheet: {
+    renders: 'SetsSheet',
+    open: () => { activeWorkout(); useUI.getState().openSheet(close => <SetsSheet close={close} entryIdx={0} send={() => {}} onPick={() => {}} />) },
+  },
+  overviewSheet: {
+    renders: 'OverviewSheet',
+    open: () => { activeWorkout(); useUI.getState().openSheet(close => <OverviewSheet close={close} send={() => {}} onAdd={() => {}} onReorder={() => {}} onFinish={() => {}} onDiscard={() => {}} />) },
+  },
   reorderExercisesSheet: { renders: 'ReorderExercisesSheet', open: () => { activeWorkout(); sheetOf(ReorderExercisesSheet)() } },
   editWorkoutSheet: {
     renders: 'EditWorkoutSheet',
-    open: () => { activeWorkout(); useUI.getState().openSheet(close => <EditWorkoutSheet close={close} name="Bench" count={1} onReorder={() => {}} onReplace={() => {}} onRemove={() => {}} />) },
+    open: () => { activeWorkout(); useUI.getState().openSheet(close => <EditWorkoutSheet close={close} name="Bench" restTime="1:30" resting={false} hasNote={false} onNote={() => {}} onRest={() => {}} onReplace={() => {}} onRemove={() => {}} />) },
   },
 }
 

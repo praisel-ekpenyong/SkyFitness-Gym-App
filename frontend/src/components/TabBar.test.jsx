@@ -33,104 +33,39 @@ afterEach(async () => {
   container = null
 })
 
-const render = async (onStart = vi.fn()) => { await act(async () => { root.render(<TabBar onStart={onStart} />) }); return onStart }
-const tap = async name => { await act(async () => { tab(name).dispatchEvent(new MouseEvent('click', { bubbles: true })) }) }
-const scheduleToday = ex => {
-  const routine = { id: 'r-today', name: 'Push', ex }
-  seedProfile(s => {
-    s.routines = [routine]
-    s.week = { [new Date().getDay()]: routine.id }
-    s.dayPlan = {}
-  })
-}
-const tabs = () => within(container).getByRole('navigation', { name: 'Main' })
-const tab = name => within(tabs()).getByRole('button', { name })
+const render = () => act(async () => { root.render(<TabBar />) })
+const tabs = () => within(within(container).getByRole('navigation', { name: 'Main' }))
+const tab = name => tabs().getByRole('button', { name })
+const current = () => tabs().getAllByRole('button').filter(b => b.getAttribute('aria-current') === 'page').map(b => b.textContent)
 
-describe('tab bar Start', () => {
-  it('is a tab named Start in the main navigation, beside Home', async () => {
+describe('tab bar', () => {
+  it('has four tabs, whether or not a workout runs', async () => {
     await render()
-    const names = within(tabs()).getAllByRole('button').map(b => b.textContent)
-    expect(names.indexOf('Start')).toBeGreaterThan(names.indexOf('Home'))
-    expect(tab('Start').getAttribute('aria-current')).toBeNull()
+    const names = () => tabs().getAllByRole('button').map(b => b.textContent)
+    expect(names()).toEqual(['Today', 'Plan', 'Progress', 'Exercises'])
+    await act(async () => { seedProfile(s => { s.active = { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } }) })
+    expect(names()).toEqual(['Today', 'Plan', 'Progress', 'Exercises'])
   })
 
-  it('turns to Resume, marked as running, while a workout is on', async () => {
-    seedProfile(s => { s.active = { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
+  it.each([
+    ['/', 'Today'], ['/home', 'Today'], ['/workout', 'Today'],
+    ['/plan', 'Plan'], ['/plan/routines', 'Plan'], ['/plan/r/r1', 'Plan'], ['/history', 'Plan'], ['/settings', 'Plan'],
+    ['/stats', 'Progress'], ['/library', 'Exercises'],
+  ])('marks only the right tab current on %s', async (path, name) => {
+    route.pathname = path
     await render()
-    expect(within(tabs()).queryByRole('button', { name: 'Start' })).toBeNull()
-    expect(tab('Resume').classList.contains('rec'), 'the running dot has no accessible name').toBe(true)
+    expect(current()).toEqual([name])
   })
 
-  it('marks Home and no other tab current on the home screen', async () => {
-    await render()
-    const current = within(tabs()).getAllByRole('button').filter(b => b.getAttribute('aria-current') === 'page').map(b => b.textContent)
-    expect(current).toEqual(['Home'])
-  })
-
-  it('marks Stats current from History and Home current from Settings', async () => {
-    route.pathname = '/history'
-    await render()
-    expect(tab('Stats').getAttribute('aria-current')).toBe('page')
-    expect(tab('Home').getAttribute('aria-current')).toBeNull()
-
-    route.pathname = '/settings'
-    await render()
-    expect(tab('Home').getAttribute('aria-current')).toBe('page')
-  })
-
-  it('marks Home current at the root and nothing on an unknown path', async () => {
-    route.pathname = '/'
-    await render()
-    expect(tab('Home').getAttribute('aria-current')).toBe('page')
-
+  it('marks nothing on an unknown path', async () => {
     route.pathname = '/nowhere'
     await render()
-    const current = within(tabs()).getAllByRole('button').filter(b => b.getAttribute('aria-current') === 'page')
-    expect(current).toHaveLength(0)
+    expect(current()).toEqual([])
   })
 
-  it('goes to the tapped tab', async () => {
+  it.each([['Today', '/home'], ['Plan', '/plan'], ['Progress', '/stats'], ['Exercises', '/library']])('goes to %s', async (name, path) => {
     await render()
-    await tap('Plan')
-    expect(navigate).toHaveBeenCalledWith('/plan')
-  })
-
-  it('starts today\'s scheduled Routine from Start when no workout runs', async () => {
-    scheduleToday([{ id: '0025', sets: 1, reps: 5 }])
-    const onStart = await render()
-    await tap('Start')
-    expect(onStart).toHaveBeenCalledWith('r-today')
-    expect(navigate).not.toHaveBeenCalled()
-  })
-
-  it('goes to the workout screen from Start when today has no Routine to start', async () => {
-    scheduleToday([])
-    let onStart = await render()
-    await tap('Start')
-    expect(onStart).not.toHaveBeenCalled()
-    expect(navigate).toHaveBeenCalledWith('/workout')
-
-    navigate.mockClear()
-    seedProfile(s => { s.week = {}; s.routines = [] })
-    onStart = await render()
-    await tap('Start')
-    expect(onStart).not.toHaveBeenCalled()
-    expect(navigate).toHaveBeenCalledWith('/workout')
-  })
-
-  it('resumes through the workout screen from Resume while a workout runs', async () => {
-    scheduleToday([{ id: '0025', sets: 1, reps: 5 }])
-    seedProfile(s => { s.active = { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
-    const onStart = await render()
-    await tap('Resume')
-    expect(onStart).not.toHaveBeenCalled()
-    expect(navigate).toHaveBeenCalledWith('/workout')
-  })
-
-  it('is the current tab on the workout screen', async () => {
-    route.pathname = '/workout'
-    await render()
-    expect(tab('Start').getAttribute('aria-current')).toBe('page')
-    expect(tab('Home').getAttribute('aria-current')).toBeNull()
+    await act(async () => { tab(name).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    expect(navigate).toHaveBeenCalledWith(path)
   })
 })

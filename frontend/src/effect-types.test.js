@@ -152,7 +152,7 @@ const TIMER_ALLOW = {
   'store/useUI.ts': TIMER_CONTROLS,
   'store/effects.ts': TIMER_CONTROLS,
   'components/RestTimer.tsx': new Set(['stopRest', 'stopWork', 'finishWorkEarly', 'addRest']),
-  'views/Workout.tsx': new Set(['startRest']),
+  'views/Workout.tsx': new Set(['startRest', 'stopRest']),
 }
 
 function timerNamesIn(code, file) {
@@ -180,7 +180,7 @@ describe('timer controls', () => {
       .toEqual(['lib/a.ts: stopWork touches a timer outside runEffects; return an effect from act instead'])
   })
 
-  it('are touched only by the runner, the timer store, the timer UI and Manual rest', () => {
+  it('are touched only by the runner, the timer store, the timer UI and the logging page that hosts it', () => {
     const files = sourceFiles(SRC).map(path => ({
       rel: relative(SRC, path).split('/').join('/'),
       code: readFileSync(path, 'utf8'),

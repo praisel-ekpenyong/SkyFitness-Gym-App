@@ -50,15 +50,17 @@ export default async ({ page, go, step, check, state, expect }) => {
     await page.getByRole('textbox', { name: 'Body weight (kg)' }).fill('82.4')
     await page.getByRole('button', { name: 'Save and start workout' }).click()
     await expect(page).toHaveURL(/#\/workout$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Push Day' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'barbell bench press' })).toBeVisible()
   })
 
   await step('bench-block', async () => {
     await expect(page.getByRole('heading', { level: 2, name: /barbell bench press/i })).toBeVisible()
+    await page.getByRole('button', { name: 'Set 1 of 4' }).click()
     await expect(page.getByText(/^Last time in Pull Day/)).toBeVisible()
     await expect(page.getByText(/Missed reps last time/).first()).toBeVisible()
   })
   await check('run-b-line-names-the-pull-session', () => expect(page.getByText(/^Last time in Pull Day/).first()).toContainText(/60×5, 60×5/))
+  await step('close-sets', () => page.keyboard.press('Escape'))
   await check('run-b-first-row-is-preseeded-from-the-pull-session', async () => {
     await expect(page.getByRole('textbox', { name: /Set 1 Weight/ })).toHaveValue('60')
     await expect(page.getByRole('textbox', { name: 'Set 1 Reps' })).toHaveValue('8')

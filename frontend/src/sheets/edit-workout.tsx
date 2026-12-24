@@ -76,39 +76,31 @@ export function ReorderExercisesSheet({ close, send }: ReorderExercisesSheetProp
 interface EditWorkoutSheetProps {
   close: () => void
   name: string
-  count: number
-  onReorder: () => void
+  restTime: string
+  resting: boolean
+  hasNote: boolean
+  onNote: () => void
   onReplace: () => void
+  onRest: () => void
   onPairPrev?: (() => void) | null
   onPairNext?: (() => void) | null
+  onUnpair?: (() => void) | null
   onRemove: () => void
 }
 
-export function EditWorkoutSheet({ close, name, count, onReorder, onReplace, onPairPrev, onPairNext, onRemove }: EditWorkoutSheetProps) {
+export function EditWorkoutSheet({ close, name, restTime, resting, hasNote, onNote, onReplace, onRest, onPairPrev, onPairNext, onUnpair, onRemove }: EditWorkoutSheetProps) {
   const holding = useUI(s => !!s.work)
   const run = (fn: () => void) => () => { close(); fn() }
-  return <div>
-    <div className="row between">
-      <h3 className="flush">{t('Edit workout')}</h3>
-      <button className="iconbtn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button>
+  return <>
+    <h3>{name}</h3>
+    <div className="lines menu">
+      <button type="button" className="line" onClick={run(onNote)}>{hasNote ? t('Edit note') : t('Add a note')}</button>
+      <button type="button" className="line" disabled={holding} onClick={run(onReplace)}>{t('Replace exercise')}</button>
+      <button type="button" className="line" disabled={holding || resting} onClick={run(onRest)}><span className="nm">{t('Start a rest')}</span><span className="sm">{restTime}</span></button>
+      {onPairPrev && <button type="button" className="line" onClick={run(onPairPrev)}>{t('Superset with previous exercise')}</button>}
+      {onPairNext && <button type="button" className="line" onClick={run(onPairNext)}>{t('Superset with next exercise')}</button>}
+      {onUnpair && <button type="button" className="line" onClick={run(onUnpair)}>{t('Split the superset')}</button>}
+      <button type="button" className="line red" disabled={holding} onClick={run(onRemove)}>{t('Remove exercise')}</button>
     </div>
-    <div className="sheet-sub capitalize">{name}</div>
-    <div className="sect-b">
-      <button className="lrow tap" disabled={holding || count < 2} onClick={run(onReorder)}>
-        <span className="lrow-i"><Icon name="list" /></span><span className="lrow-m"><span className="lrow-t">{t('Reorder exercises')}</span></span>
-      </button>
-      <button className="lrow tap" disabled={holding} onClick={run(onReplace)}>
-        <span className="lrow-i"><Icon name="shuffle" /></span><span className="lrow-m"><span className="lrow-t">{t('Replace exercise')}</span></span>
-      </button>
-      {onPairPrev && <button className="lrow tap" onClick={run(onPairPrev)}>
-        <span className="lrow-i"><Icon name="link" /></span><span className="lrow-m"><span className="lrow-t">{t('Make superset with previous')}</span></span>
-      </button>}
-      {onPairNext && <button className="lrow tap" onClick={run(onPairNext)}>
-        <span className="lrow-i"><Icon name="link" /></span><span className="lrow-m"><span className="lrow-t">{t('Make superset with next')}</span></span>
-      </button>}
-      <button className="lrow tap danger" disabled={holding} onClick={run(onRemove)}>
-        <span className="lrow-i"><Icon name="trash" /></span><span className="lrow-m"><span className="lrow-t">{t('Remove exercise')}</span></span>
-      </button>
-    </div>
-  </div>
+  </>
 }

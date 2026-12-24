@@ -1,4 +1,4 @@
-import { dateLocale } from './i18n.ts'
+import { dateLocale, t } from './i18n.ts'
 
 import type { Workout, ActiveWorkout, WeighIn } from './types.ts'
 
@@ -13,7 +13,7 @@ export const isoOf = (d: Date): string =>
 export const DAY_MS = 86400000
 
 export const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-export const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
 export const DAYS_MONDAY_FIRST = MONDAY_FIRST.map(i => DAYS[i])
@@ -28,6 +28,11 @@ export function parseDay(d: string): Date {
 export function fmtDate(iso: string, long?: boolean): string {
   const d = parseDay(iso)
   return d.toLocaleDateString(dateLocale(), long ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' })
+}
+
+export function sinceMonth(iso: string): string {
+  const d = parseDay(iso)
+  return monthKey(iso) === monthKey(todayISO()) ? t('since {0}', fmtDate(iso)) : t('since {0}', t(MONTHS_LONG[d.getMonth()]))
 }
 
 export const mondayIndexOf = (d: Date): number => (d.getDay() + 6) % 7

@@ -79,17 +79,6 @@ function latestOf(log: WeighIn[]): WeighIn | null {
   return best
 }
 
-export function prevWeighIn(S: Profile | null | undefined): WeighIn | null {
-  const log = weighIns(S)
-  const last = latestOf(log)
-  if (!last) return null
-  let prev: WeighIn | null = null
-  for (const b of log) {
-    if (b.date < last.date && (!prev || b.date > prev.date)) prev = b
-  }
-  return prev
-}
-
 export function latestWeighIn(S: Profile | null | undefined): WeighIn | null {
   return latestOf(weighIns(S))
 }

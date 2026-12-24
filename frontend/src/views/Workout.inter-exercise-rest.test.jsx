@@ -2,49 +2,16 @@
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogueOf } from '../lib/catalogue.ts'
+import { useUI } from '../store/useUI.ts'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
+import { openSheets } from '../test/sheet-host.jsx'
+import { clockText, exerciseKey, logSet, tapPage } from '../test/workout-page.jsx'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let view
-
-function buttonNamed(name) {
-  return [...view.container.querySelectorAll('button')]
-    .find(button => (button.getAttribute('aria-label') || button.textContent.trim()) === name)
-}
-
-function position() {
-  const segs = [...view.container.querySelectorAll('.lad-s')]
-  return `${segs.findIndex(s => s.getAttribute('aria-current') === 'step') + 1} / ${segs.length}`
-}
-
-function nextKey() {
-  return view.container.querySelector('.wk-next')
-}
-
-function timerBarText() {
-  const bar = view.container.querySelector('#timer')
-  return bar ? bar.textContent.trim() : null
-}
-
-function click(button) {
-  act(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })))
-}
-
-function setupAndCompleteFirstExercise() {
-  view = renderWorkoutApp([
-    entry('1001', [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: false }]),
-    entry('1002', [{ weight: 50, r: 5, done: false }]),
-  ])
-
-  click(view.container.querySelectorAll('[role="checkbox"]')[1])
-
-  expect(timerBarText()).toMatch(/^1:30/)
-  act(() => vi.advanceTimersByTime(3000))
-  expect(timerBarText()).toMatch(/^1:27/)
-}
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -57,52 +24,53 @@ afterEach(() => {
   view = null
 })
 
-describe('inter-exercise auto-rest for solo exercises', () => {
-  it('opens no sheet, shows the Next key, and preserves countdown when tapping it', () => {
-    setupAndCompleteFirstExercise()
-
-    expect(buttonNamed('Save and next exercise')).toBeFalsy()
-    expect(view.container.querySelector('.sheet')).toBe(null)
-    const next = nextKey()
-    expect(next).toBeTruthy()
-    expect(next.textContent).toMatch(/^Next: /)
-    const name = next.querySelector('.capitalize')
-    expect(name?.textContent).toBe(catalogueOf([]).get('1002').name)
-    expect(next.textContent).toBe(`Next: ${catalogueOf([]).get('1002').name}`)
-    expect(position()).toBe('1 / 2')
-
-    click(next)
-
-    expect(position()).toBe('2 / 2')
-
-    expect(timerBarText()).toMatch(/^1:27/)
-    act(() => vi.advanceTimersByTime(2000))
-    expect(timerBarText()).toMatch(/^1:25/)
-  })
-
-  it('performing the final set of the session last exercise suppresses rest, stops running rest, and opens workout complete sheet', () => {
+describe('the rest after the last set of an exercise', () => {
+  it('opens no sheet, keeps counting while it names the next exercise, and ends when Next is tapped', () => {
     view = renderWorkoutApp([
       entry('1001', [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: false }]),
+      entry('1002', [{ weight: 50, r: 5, done: false }]),
+    ])
+    logSet()
+
+    expect(openSheets()).toEqual([])
+    expect(clockText()).toBe('1:30')
+    act(() => vi.advanceTimersByTime(3000))
+    expect(clockText()).toBe('1:27')
+    expect(view.container.textContent).toContain('Up next' + catalogueOf([]).get('1002').name)
+    expect(exerciseKey().textContent).toBe('Exercise 1 of 2')
+
+    tapPage('Next')
+
+    expect(exerciseKey().textContent).toBe('Exercise 2 of 2')
+    expect(useUI.getState().timer).toBeNull()
+  })
+
+  it('lets the rest run out and waits for the lifter to go on', () => {
+    view = renderWorkoutApp([
+      entry('1001', [{ weight: 60, r: 5, done: false }]),
+      entry('1002', [{ weight: 50, r: 5, done: false }]),
+    ])
+    logSet()
+    act(() => vi.advanceTimersByTime(120_000))
+    expect(clockText()).toBeNull()
+    expect(exerciseKey().textContent).toBe('Exercise 1 of 2')
+    tapPage('Next exercise')
+    expect(exerciseKey().textContent).toBe('Exercise 2 of 2')
+  })
+
+  it('performing the final set of the session last exercise starts no rest and opens the workout complete sheet', () => {
+    view = renderWorkoutApp([
+      entry('1001', [{ weight: 60, r: 5, done: true }]),
       {
         ...entry('cardio-last', [{ min: 10, speed: 5, done: false }]),
         target: { mode: 'cardio', min: 10, speed: 5 },
       },
-    ])
+    ], { cur: 1 })
+    act(() => useUI.getState().startRest(90, () => false))
+    tapPage('Skip rest')
+    logSet()
 
-    click(view.container.querySelectorAll('[role="checkbox"]')[1])
-    expect(timerBarText()).toMatch(/^1:30/)
-
-    click(nextKey())
-    expect(position()).toBe('2 / 2')
-    expect(timerBarText()).toMatch(/^1:30/)
-
-    act(() => vi.advanceTimersByTime(5000))
-    expect(timerBarText()).toMatch(/^1:25/)
-
-    click(view.container.querySelector('[role="checkbox"]'))
-
-    expect(timerBarText()).toBe(null)
-
+    expect(clockText()).toBeNull()
     expect(view.container.textContent).toContain("That's the whole workout!")
   })
 })

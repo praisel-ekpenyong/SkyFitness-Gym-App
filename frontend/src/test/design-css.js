@@ -68,43 +68,11 @@ function propsOf(rules, selector) {
   return props
 }
 
-const SCOPE_PART = /^(?:\[data-theme="light"\]|:not\(\[data-theme="light"\]\)|\[data-accent="([\w-]+)"\])/
-
-function scopeOf(selector) {
-  const scope = { theme: null, accent: null, spec: 0 }
-  let rest = selector
-  if (rest.startsWith(':root')) { scope.spec++; rest = rest.slice(':root'.length) }
-  while (rest) {
-    const m = SCOPE_PART.exec(rest)
-    if (!m) throw new Error(`tokens.css: the design guard cannot read the selector "${selector}"`)
-    if (m[1]) scope.accent = m[1]
-    else scope.theme = m[0].startsWith(':not') ? 'dark' : 'light'
-    scope.spec++
-    rest = rest.slice(m[0].length)
-  }
-  if (!scope.spec) throw new Error(`tokens.css: the design guard cannot read the selector "${selector}"`)
-  return scope
-}
-
 export function readTokens() {
   const css = readFileSync(resolve(STYLES_DIR, 'tokens.css'), 'utf8')
   const rules = cssRules(css)
-  const scoped = rules.filter(r => !r.media).map((r, order) => ({ ...scopeOf(r.selector), order, props: propsOf([r], r.selector) }))
-  const base = propsOf(rules, ':root')
-  const light = propsOf(rules, ':root[data-theme="light"]')
-  const accents = {}
-  for (const s of scoped) if (s.accent && s.props['--acc']) {
-    if (s.theme) throw new Error(`tokens.css: the design guard cannot read a theme-scoped --acc definition for data-accent="${s.accent}"`)
-    if (Object.hasOwn(accents, s.accent)) throw new Error(`tokens.css: duplicate --acc definition for data-accent="${s.accent}"`)
-    accents[s.accent] = s.props['--acc']
-  }
-  const vars = (theme, accent) => Object.assign({}, ...scoped
-    .filter(s => (!s.theme || s.theme === (theme === 'light' ? 'light' : 'dark')) && (!s.accent || s.accent === accent))
-    .sort((a, b) => a.spec - b.spec || a.order - b.order)
-    .map(s => s.props))
-  return { css, rules, base, light, accents, vars }
+  return { css, rules, base: propsOf(rules, ':root'), scopes: rules.filter(r => !r.media).map(r => r.selector) }
 }
-
 
 const NAMED = { black: [0, 0, 0, 1], white: [1, 1, 1, 1], transparent: [0, 0, 0, 0] }
 

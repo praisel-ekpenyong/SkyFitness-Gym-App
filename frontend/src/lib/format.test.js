@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { barWidth, fmtDur, durPart, fmtNum, fmtVol, fmtSigned, fmtDurParts, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
+import { barWidth, fmtDur, durPart, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
 import { setLabel } from './set-label.ts'
 import { EXDB } from './exercises.ts'
@@ -104,17 +104,6 @@ describe('format utility module', () => {
       expect(fmtSigned(undefined)).toBe('0')
       expect(fmtSigned(NaN)).toBe('0')
       expect(fmtSigned(null)).toBe('0')
-    })
-  })
-
-  describe('fmtDurParts: a duration as figure and unit pairs', () => {
-    it('splits the same text fmtDur writes, so a tile can set the unit small', () => {
-      expect(fmtDurParts(120000)).toEqual([['2', ' min']])
-      expect(fmtDurParts(5400000)).toEqual([['1', 'h'], ['30', 'm']])
-      expect(fmtDurParts(45000)).toEqual([['0', ' min']])
-      for (const ms of [0, 45000, 120000, 3600000, 5400000, 7260000]) {
-        expect(fmtDurParts(ms).map(p => p.join('')).join(' ')).toBe(fmtDur(ms))
-      }
     })
   })
 

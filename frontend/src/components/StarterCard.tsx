@@ -1,15 +1,23 @@
+import { useRef } from 'react'
 import { t } from '../lib/i18n.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.tsx'
+import { restoreBackup } from '../sheets/restore-backup.tsx'
+import { Heading } from './PageTabs.tsx'
 import { Button } from './ui.tsx'
 
 interface StarterCardProps { onBuild: () => void }
 
 export default function StarterCard({ onBuild }: StarterCardProps) {
-  return <section className="home-hero welcome">
-    <div className="welcome-t d">{t('Start with a plan')}</div>
-    <div className="muted welcome-b">{t('Build your own week, or load a plan you can edit later: three-day Push / Pull / Legs, or five-day hypertrophy.')}</div>
-    <Button variant="primary" className="go" icon="calendar" onClick={loadStarterPlan}>{t('Load starter plan')}</Button>
-    <div className="gap8" /><Button icon="calendar" onClick={loadHypertrophyPlan}>{t('Load 5-day hypertrophy plan')}</Button>
-    <div className="gap8" /><Button onClick={onBuild}>{t('Build my own plan')}</Button>
+  const file = useRef<HTMLInputElement>(null)
+  return <section className="today-foot welcome">
+    <Heading as="h2" size="week" lines={2}>{t('First plan')}</Heading>
+    <p>{t('Three days a week: push, pull and legs. You can change every part of it.')}</p>
+    <Button className="go" onClick={loadStarterPlan}>{t('Load starter plan')}</Button>
+    <div className="pair">
+      <button type="button" className="textkey" onClick={loadHypertrophyPlan}>{t('Load 5-day plan')}</button>
+      <button type="button" className="textkey" onClick={onBuild}>{t('Build my own plan')}</button>
+    </div>
+    <button type="button" className="textkey" onClick={() => file.current?.click()}>{t('Restore a backup')}</button>
+    <input ref={file} type="file" accept=".json,application/json" hidden onChange={ev => { restoreBackup(ev.target.files?.[0]); ev.target.value = '' }} />
   </section>
 }

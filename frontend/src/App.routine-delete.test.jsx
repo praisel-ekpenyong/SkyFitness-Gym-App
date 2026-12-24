@@ -39,16 +39,18 @@ afterEach(async () => {
 })
 
 describe('deleting a Routine from its edit screen', () => {
-  it('waits for the confirm sheet to leave history, then replaces the deleted Routine with Plan', async () => {
+  it('waits for the confirm sheet to leave history, then replaces the deleted Routine with the list', async () => {
     await act(async () => {
       const { S, replaceState } = useStore.getState()
       replaceState({ ...S, routines: [{ id: 'r-doomed', name: 'Push Day', icon: 'barbell', ex: [] }] })
     })
     await tap('Plan')
-    await tap('Push Day, 0 exercises')
+    await tap('Routines')
+    await tap(/^Push Day/)
     expect(window.location.hash).toBe('#/plan/r/r-doomed')
 
-    await tap('Delete')
+    await tap('More')
+    await tap('Delete routine')
     const go = window.history.go.bind(window.history)
     let rewind
     vi.spyOn(window.history, 'go').mockImplementation(delta => { rewind = () => go(delta) })
@@ -62,7 +64,7 @@ describe('deleting a Routine from its edit screen', () => {
     await act(async () => { rewind() })
     await settle()
 
-    expect(window.location.hash).toBe('#/plan')
-    expect(screen().getByRole('heading', { level: 1, name: 'Plan' })).toBeTruthy()
+    expect(window.location.hash).toBe('#/plan/routines')
+    expect(screen().getByRole('heading', { level: 1, name: 'Routines' })).toBeTruthy()
   })
 })

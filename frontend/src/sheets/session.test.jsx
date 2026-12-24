@@ -410,88 +410,23 @@ describe('FinishSummary with SessionMuscleDistribution', () => {
 })
 
 describe('FinishSummary records', () => {
-  it('marks a new Record and a best estimated 1RM in the record colour, not the accent', async () => {
+  it('marks a new Record and a best estimated 1RM beside its exercise, and counts one new best', async () => {
     const w = {
       id: 'w-records', date: '2026-03-01', start: 1000, end: 4000,
       entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
     }
+    useStore.setState({ S: { ...useStore.getState().S, workouts: [w] } })
     await act(async () => {
       root.render(<FinishSummary w={w} prs={['0025']} e1prs={[{ id: '0025', est: 112.5 }]} close={vi.fn()} />)
     })
-    const lines = [...container.querySelectorAll('.finish-records > *')]
-    expect(lines.map(l => l.textContent)).toEqual([
-      'New record: barbell bench press',
-      'Best estimated 1RM: barbell bench press · 112.5 kg',
-    ])
-    for (const line of lines) {
-      expect(line.classList.contains('record')).toBe(true)
-      expect(line.classList.contains('accent')).toBe(false)
-    }
-    expect([...container.querySelectorAll('.tile .l')].map(l => l.textContent)).toContain('Records')
+    expect(screen().getByText('New record')).toBeTruthy()
+    expect(screen().getByText(/^Best estimated 1RM: 112\.5\skg$/)).toBeTruthy()
+    expect(screen().getByText('1 new best')).toBeTruthy()
     expect(container.textContent).not.toMatch(/\bPRs?\b/)
   })
 })
 
-describe('FinishSummary figures', () => {
-  const longSession = { id: 'w-long', date: '2026-03-01', start: 0, end: (2 * 60 + 25) * 60000,
-    entries: [{ id: '0025', sets: Array.from({ length: 19 }, () => ({ weight: 140, r: 12, done: true })) }] }
-  const layout = scrollWidthFor => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function () { return this.classList.contains('v') ? 130 : 0 })
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function () {
-      return this.classList.contains('v') ? scrollWidthFor(this) : 100
-    })
-  }
-  const render = async () => { await act(async () => { root.render(<FinishSummary w={longSession} prs={[]} close={vi.fn()} />) }) }
-  const isTight = () => container.querySelector('.finish-kpis').classList.contains('tight')
-
-  it('keeps the tiles two by two while every figure fits', async () => {
-    layout(() => 100)
-    await render()
-    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(false)
-  })
-
-  it('gives Duration and Volume the full width when a figure would not fit its half, so no figure breaks', async () => {
-    layout(v => (v.textContent.startsWith('31,920') && !isTight() ? 180 : 100))
-    await render()
-    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(true)
-  })
-
-  it('keeps the tiles two by two when a figure exactly fits its half', async () => {
-    layout(() => 130)
-    await render()
-    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(false)
-  })
-
-  it('restores the two-by-two tiles only when a resize actually changes the width', async () => {
-    let wide = true
-    let widthValue = 1000
-    vi.spyOn(window, 'innerWidth', 'get').mockImplementation(() => widthValue)
-    layout(() => wide ? 180 : 100)
-    await render()
-
-    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(true)
-
-    wide = false
-    await act(async () => { window.dispatchEvent(new Event('resize')) })
-    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(true)
-
-    widthValue = 1200
-    await act(async () => { window.dispatchEvent(new Event('resize')) })
-    expect(isTight(), 'the tight class is the only signal that the tiles switched to full width').toBe(false)
-  })
-
-  it('removes its resize listener when unmounted', async () => {
-    layout(() => 100)
-    await render()
-
-    const remove = vi.spyOn(window, 'removeEventListener')
-    await act(async () => { root.render(null) })
-
-    expect(remove.mock.calls.filter(call => call[0] === 'resize').length).toBeGreaterThan(0)
-  })
-})
-
-describe('FinishSummary heading and tiles', () => {
+describe('FinishSummary heading', () => {
   const workoutWithSets = sets => ({
     id: 'w-tiles', date: '2026-03-01', start: 0, end: 40 * 60000,
     entries: [{ id: '0025', sets }],
@@ -500,14 +435,16 @@ describe('FinishSummary heading and tiles', () => {
     await act(async () => { root.render(<FinishSummary w={w} prs={[]} close={vi.fn()} />) })
   }
 
-  it('names the workout and its date in the kicker', async () => {
+  it('names the finished workout, with its volume, sets and time', async () => {
     await finishRender({ ...workoutWithSets([{ weight: 80, r: 5, done: true }]), name: 'Push Day' })
-    expect(screen().getByText('Push Day · Sun 1 Mar')).toBeTruthy()
+    expect(screen().getByRole('heading', { name: /^Push Day\s*done$/ })).toBeTruthy()
+    expect(container.querySelector('.done-num').textContent).toBe('400kg')
+    expect(screen().getByText('1 set, 40 min')).toBeTruthy()
   })
 
-  it('shows only the date in the kicker when the workout has no name', async () => {
+  it('says only done when the workout has no name', async () => {
     await finishRender(workoutWithSets([{ weight: 80, r: 5, done: true }]))
-    expect(screen().getByText('Sun 1 Mar')).toBeTruthy()
+    expect(screen().getByRole('heading', { name: 'done' })).toBeTruthy()
   })
 
   it('shows no warm-up line when no warm-up was performed', async () => {
@@ -538,18 +475,19 @@ describe('FinishSummary records section', () => {
     id: 'w-records-only', date: '2026-03-01', start: 1000, end: 4000,
     entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
   }
+  beforeEach(() => { useStore.setState({ S: { ...useStore.getState().S, workouts: [w] } }) })
 
   it('shows the best estimated 1RM line on its own when there is no new Record', async () => {
     await act(async () => { root.render(<FinishSummary w={w} prs={[]} e1prs={[{ id: '0025', est: 112.5 }]} close={vi.fn()} />) })
 
-    expect(container.textContent).toContain('Best estimated 1RM: barbell bench press')
-    expect(container.textContent).not.toContain('New record:')
+    expect(container.textContent).toMatch(/Best estimated 1RM: 112\.5\skg/)
+    expect(container.textContent).not.toContain('New record')
   })
 
   it('shows no records section when there is neither a Record nor a best estimated 1RM', async () => {
     await act(async () => { root.render(<FinishSummary w={w} prs={[]} close={vi.fn()} />) })
 
-    expect(container.textContent).not.toContain('New record:')
+    expect(container.textContent).not.toContain('New record')
     expect(container.textContent).not.toContain('Best estimated 1RM:')
   })
 })
@@ -777,7 +715,7 @@ describe('workoutCompleteSheet', () => {
     fireEvent.click(screen().getByRole('button', { name: 'Continue workout' }))
 
     expect(useUI.getState().sheets).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Keep going — tap “+ Add exercise” below')
+    expect(useUI.getState().toastMsg).toBe('Keep going — tap “Exercise” at the top to add one')
   })
 
   it('finishes the workout into a locked full summary sheet when the lifter chooses to finish', async () => {
@@ -795,7 +733,7 @@ describe('workoutCompleteSheet', () => {
     const sheet = useUI.getState().sheets.at(-1)
     expect(sheet.kind).toBe('full')
     expect(sheet.locked).toBe(true)
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Workout logged')
+    expect(screen().getByRole('heading', { name: /^Push Day\s*done$/ })).toBeTruthy()
     expect(useStore.getState().S.active).toBeNull()
     expect(useStore.getState().S.workouts).toHaveLength(1)
   })
@@ -831,7 +769,7 @@ describe('finishWorkout gates', () => {
 
     expect(useStore.getState().S.active).toBeNull()
     expect(useStore.getState().S.workouts).toHaveLength(1)
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Workout logged')
+    expect(screen().getByRole('heading', { name: /^Push Day\s*done$/ })).toBeTruthy()
   })
 
   it('asks before finishing a warm-ups-only workout, and finishes when confirmed', async () => {
@@ -849,7 +787,7 @@ describe('finishWorkout gates', () => {
 
     expect(useStore.getState().S.active).toBeNull()
     expect(useStore.getState().S.workouts).toHaveLength(1)
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Workout logged')
+    expect(screen().getByRole('heading', { name: /^Push Day\s*done$/ })).toBeTruthy()
   })
 
   it('counts a single unchecked set in the singular when finishing early', async () => {
@@ -859,8 +797,8 @@ describe('finishWorkout gates', () => {
     await act(async () => { finishWorkout() })
 
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Finish early?')
-    expect(container.textContent).toContain('1 set still unchecked')
-    expect(container.textContent).not.toContain('1 sets still unchecked')
+    expect(container.textContent).toContain('1 set still to do')
+    expect(container.textContent).not.toContain('1 sets still to do')
   })
 
   it('opens no summary when the workout changed while the finish confirmation was open', async () => {

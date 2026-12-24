@@ -2,90 +2,68 @@ import { describe, expect, it } from 'vitest'
 import { colourOf, contrast, hexOf, hueGap, okHue, readTokens } from './test/design-css.js'
 
 const tokens = readTokens()
-const THEMES = ['dark', 'light']
 const SURFACES = ['--bg', '--bg-el', '--surface', '--surface-2', '--surface-3']
 const INKS = ['--label', '--label-2', '--label-3']
-const STATUS = ['--red', '--orange', '--yellow']
-const ACCENT_KEYS = Object.keys(tokens.accents)
-const EXPECTED_ACCENTS = { lime: '#a3e635', sky: '#5cb8ff', violet: '#b79cff', pink: '#ff6fa3', teal: '#3dd6c4' }
 const TEXT = 4.5
 
-const colour = (theme, name, accent = 'lime') => colourOf(`var(${name})`, tokens.vars(theme, accent))
-const ratio = (fg, bg) => contrast(fg, bg)
+const colour = name => colourOf(`var(${name})`, tokens.base)
 
-function pairFailures(theme, fgs, bgs, min, rule, accent) {
+function pairFailures(fgs, bgs, min, rule) {
   const out = []
   for (const fg of fgs) for (const bg of bgs) {
-    const f = colour(theme, fg, accent), b = colour(theme, bg, accent)
-    const r = ratio(f, b)
-    if (r < min) {
-      out.push(`${theme}${accent ? ` (${accent})` : ''}: ${fg} ${hexOf(f)} on ${bg} ${hexOf(b)} is ${r.toFixed(2)}:1, needs ${min}:1. ${rule}`)
-    }
+    const f = colour(fg), b = colour(bg)
+    const r = contrast(f, b)
+    if (r < min) out.push(`${fg} ${hexOf(f)} on ${bg} ${hexOf(b)} is ${r.toFixed(2)}:1, needs ${min}:1. ${rule}`)
   }
   return out
 }
 
 describe('G1 colour tokens (styles/tokens.css)', () => {
-  it('declares exactly the five accents of D1 and nothing else, pinning their values in tokens.css', () => {
-    const got = Object.fromEntries(Object.entries(tokens.accents).map(([k, v]) => [k, v.toLowerCase()]))
-    expect(got, 'Accents: lime, sky, violet, pink, teal. Gold, red and orange read as status colours. tokens.css [data-accent] rules are the sole definition of each accent colour: the Settings swatches paint that same --acc through their own data-accent. These pinned hex values are the test oracle.')
-      .toEqual(EXPECTED_ACCENTS)
+  it('declares one dark theme and one accent, pinning its value', () => {
+    expect(tokens.base['--acc'].toLowerCase(), 'The accent is #e4ff1a. This pinned value is the test oracle.').toBe('#e4ff1a')
+    expect(tokens.scopes, 'tokens.css holds one :root rule: no light theme and no accent choice.').toEqual([':root'])
+    expect(tokens.base['color-scheme'] ?? tokens.css.match(/color-scheme:\s*([\w ]+);/)?.[1]).toBe('dark')
   })
 
-  for (const theme of THEMES) {
-    it(`${theme}: --label, --label-2 and --label-3 hold 4.5:1 on every surface`, () => {
-      const f = pairFailures(theme, INKS, SURFACES, TEXT, 'words hold 4.5:1 on every surface they sit on.')
-      expect(f, f.join('\n')).toEqual([])
-    })
+  it('--label, --label-2 and --label-3 hold 4.5:1 on every surface', () => {
+    const f = pairFailures(INKS, SURFACES, TEXT, 'words hold 4.5:1 on every surface they sit on.')
+    expect(f, f.join('\n')).toEqual([])
+  })
 
-    it(`${theme}: --on-ink holds 4.5:1 on --ink`, () => {
-      const f = pairFailures(theme, ['--on-ink'], ['--ink'], TEXT, '--ink / --on-ink is the inverted primary.')
-      expect(f, f.join('\n')).toEqual([])
-    })
+  it('--on-ink holds 4.5:1 on --ink', () => {
+    const f = pairFailures(['--on-ink'], ['--ink'], TEXT, '--ink / --on-ink is the white key.')
+    expect(f, f.join('\n')).toEqual([])
+  })
 
-    it(`${theme}: every accent carries an --on-acc label at 4.5:1`, () => {
-      const f = ACCENT_KEYS.flatMap(a => pairFailures(theme, ['--on-acc'], ['--acc'], TEXT, 'every accent carries a black label on a filled key.', a))
-      expect(f, f.join('\n')).toEqual([])
-    })
-  }
+  it('the accent carries an --on-acc label at 4.5:1, also while pressed', () => {
+    const f = pairFailures(['--on-acc'], ['--acc', '--acc-2'], TEXT, 'the yellow key carries a black label.')
+    expect(f, f.join('\n')).toEqual([])
+  })
 
-  const WORD_TOKENS = {
-    '--acc-text': '--acc-text is the accent as words.',
-    '--goal-text': '--goal-text is the record colour as words.',
-    '--red-text': '--red-text is the destructive colour as words.',
-    '--orange-text': '--orange-text is the running-workout colour as words.',
-  }
-  for (const theme of THEMES) for (const [token, rule] of Object.entries(WORD_TOKENS)) {
-    it(`${theme}: ${token} holds 4.5:1 on every surface, for every accent`, () => {
-      const f = ACCENT_KEYS.flatMap(a => pairFailures(theme, [token], SURFACES, TEXT, rule, a))
-      expect(f, f.join('\n')).toEqual([])
-    })
-  }
+  it.each([
+    ['--acc', 'the accent is also used as words.'],
+    ['--red-text', '--red-text is the destructive colour as words.'],
+  ])('%s holds 4.5:1 on every surface', (token, rule) => {
+    const f = pairFailures([token], SURFACES, TEXT, rule)
+    expect(f, f.join('\n')).toEqual([])
+  })
 
-  for (const theme of THEMES) {
-    it(`${theme}: --data holds 3:1 on the grounds a chart sits on, for every accent`, () => {
-      const f = ACCENT_KEYS.flatMap(a => pairFailures(theme, ['--data'], ['--bg', '--surface', '--surface-2'], 3, '--data is the accent as chart ink (WCAG 1.4.11, 3:1).', a))
-      expect(f, f.join('\n')).toEqual([])
-    })
-  }
+  it('--acc holds 3:1 on the grounds a chart sits on', () => {
+    const f = pairFailures(['--acc'], ['--bg', '--surface', '--surface-2'], 3, 'chart ink holds 3:1 (WCAG 1.4.11).')
+    expect(f, f.join('\n')).toEqual([])
+  })
 
-  it('dark: each surface step is at least 1.15:1 (bg → surface → surface-2 → surface-3)', () => {
+  it('each surface step reads as a step (bg → surface → surface-2 → surface-3)', () => {
     const steps = [['--bg', '--surface'], ['--surface', '--surface-2'], ['--surface-2', '--surface-3']]
     const f = steps.flatMap(([lo, hi]) => {
-      const a = colour('dark', lo), b = colour('dark', hi)
-      const r = ratio(a, b)
-      return r < 1.15 ? [`dark: ${lo} ${hexOf(a)} → ${hi} ${hexOf(b)} is ${r.toFixed(3)}:1, needs 1.15:1. Elevation is lightness: each step must read as a step.`] : []
+      const a = colour(lo), b = colour(hi)
+      const r = contrast(a, b)
+      return r < 1.15 ? [`${lo} ${hexOf(a)} → ${hi} ${hexOf(b)} is ${r.toFixed(3)}:1, needs 1.15:1. Elevation is lightness: each step must read as a step.`] : []
     })
     expect(f, f.join('\n')).toEqual([])
   })
 
-  it('every accent stays at least 20° of hue from --red, --orange and --yellow in both themes', () => {
-    const f = []
-    for (const theme of THEMES) for (const a of ACCENT_KEYS) for (const s of STATUS) {
-      const acc = colour(theme, '--acc', a), st = colour(theme, s, a)
-      const gap = hueGap(okHue(acc), okHue(st))
-      if (gap < 20) f.push(`${theme}: accent "${a}" ${hexOf(acc)} is ${gap.toFixed(0)}° of OKLCH hue from ${s} ${hexOf(st)}, needs 20°. an accent must never read as a status colour.`)
-    }
-    expect(f, f.join('\n')).toEqual([])
+  it('the accent stays at least 20° of hue from --red', () => {
+    expect(hueGap(okHue(colour('--acc')), okHue(colour('--red'))), 'the accent must never read as a warning.').toBeGreaterThanOrEqual(20)
   })
 })

@@ -808,12 +808,12 @@ describe('ExConfig guards and field formats', () => {
 
   it('tags a cardio exercise Cardio and a loaded exercise with its primary muscle', async () => {
     await renderConfig(steps, null)
-    expect(within(container).getAllByText('Cardio')).toHaveLength(1)
+    expect(within(container).getAllByText(/^Cardio/)).toHaveLength(1)
     expect(within(container).queryByRole('radiogroup')).toBeNull()
 
     await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' })
-    expect(within(container).getByText('Chest')).toBeTruthy()
-    expect(within(container).queryAllByText('Cardio')).toHaveLength(0)
+    expect(within(container).getByText('Chest, barbell')).toBeTruthy()
+    expect(within(container).queryAllByText(/^Cardio/)).toHaveLength(0)
     expect(within(container).getByRole('radiogroup', { name: 'Log mode' })).toBeTruthy()
     expect(within(container).getByRole('radio', { name: 'Reps' })).toBeTruthy()
     expect(within(container).getByRole('radio', { name: 'Time' })).toBeTruthy()
@@ -832,10 +832,9 @@ describe('ExConfig guards and field formats', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ sets: 3, reps: 10 }))
   })
 
-  it('draws no empty tag for an exercise whose equipment is unknown', async () => {
+  it('leaves no dangling comma for an exercise whose equipment is unknown', async () => {
     await renderConfig({ id: 'gone', name: 'Unknown exercise', bodyPart: 'chest', tg: 'pectorals', eq: '' }, null)
-    const tags = within(container).getByText('Chest').parentElement?.children ?? []
-    expect([...tags].map(tag => tag.textContent)).toEqual(['Chest'])
+    expect(within(container).getByText('Chest')).toBeTruthy()
   })
 
   it('shows the exercise description when it has one', async () => {

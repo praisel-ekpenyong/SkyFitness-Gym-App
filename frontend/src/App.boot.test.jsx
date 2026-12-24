@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import { useStore } from './store/useStore.ts'
-import { seedProfile } from './test/seed-profile.js'
+import { DEF } from './lib/profile/index.ts'
 import { nav } from './platform/nav.ts'
 import { useWakeLock } from './platform/wakelock.ts'
 
@@ -30,8 +30,6 @@ async function boot() {
   await act(async () => { await new Promise(r => setTimeout(r, 50)) })
 }
 
-let metaTheme
-
 afterEach(async () => {
   if (root) await act(async () => { root.unmount() })
   if (container) container.remove()
@@ -39,8 +37,6 @@ afterEach(async () => {
   container = null
   window.location.hash = ''
   document.body.setAttribute('class', '')
-  metaTheme?.remove()
-  metaTheme = null
   useStore.setState({ ready: true, newerProfile: false, storageHealth: 'ok' })
   vi.restoreAllMocks()
 })
@@ -54,8 +50,8 @@ describe('boot lands straight in an empty Sky log', () => {
 
     expect(document.querySelector('#tabbar')).toBeTruthy()
     const text = document.body.textContent
-    expect(text).toContain('Home')
-    expect(text).toContain('Stats')
+    expect(text).toContain('Today')
+    expect(text).toContain('Progress')
 
     expect(text).not.toContain('Sign in with passkey')
     expect(text).not.toContain('Continue without account')
@@ -67,43 +63,12 @@ describe('boot lands straight in an empty Sky log', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('paints the page in the Profile\'s theme and repaints when the lifter switches it', async () => {
+  it('keeps a theme and accent saved by an older Sky, and paints the one look there is', async () => {
     await boot()
-    expect(document.documentElement.dataset.theme).toBe('dark')
-
-    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'light' }) })
-    expect(document.documentElement.dataset.theme).toBe('light')
-
-    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'dark' }) })
-    expect(document.documentElement.dataset.theme).toBe('dark')
-  })
-
-  it('paints a known accent and falls back to lime for an unknown one', async () => {
-    await boot()
-    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'accent', value: 'sky' }) })
-    expect(document.documentElement.dataset.accent).toBe('sky')
-
-    await act(async () => { seedProfile(s => { s.accent = 'bogus' }) })
-    expect(document.documentElement.dataset.accent).toBe('lime')
-
-    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'accent', value: 'lime' }) })
-    expect(document.documentElement.dataset.accent).toBe('lime')
-  })
-
-  it('sets the browser chrome colour from the theme', async () => {
-    metaTheme = document.createElement('meta')
-    metaTheme.setAttribute('name', 'theme-color')
-    document.head.appendChild(metaTheme)
-
-    await boot()
-    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'dark' }) })
-    expect(metaTheme.content).toBe('#0a0a09')
-
-    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'light' }) })
-    expect(metaTheme.content).toBe('#f3f3f0')
-
-    await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'dark' }) })
-    expect(metaTheme.content).toBe('#0a0a09')
+    await act(async () => { useStore.getState().replaceState({ ...structuredClone(DEF), theme: 'light', accent: 'sky' }) })
+    expect(useStore.getState().S).toMatchObject({ theme: 'light', accent: 'sky' })
+    expect(document.documentElement.dataset.theme).toBeUndefined()
+    expect(document.documentElement.dataset.accent).toBeUndefined()
   })
 
   it('shows a boot splash, without the main navigation, until the Profile is ready', async () => {
@@ -112,7 +77,7 @@ describe('boot lands straight in an empty Sky log', () => {
 
     await act(async () => { useStore.setState({ ready: false }) })
     expect(screen().queryByRole('navigation', { name: 'Main' })).toBeNull()
-    expect(screen().queryByRole('button', { name: 'Home' })).toBeNull()
+    expect(screen().queryByRole('button', { name: 'Today' })).toBeNull()
 
     await act(async () => { useStore.setState({ ready: true }) })
     expect(screen().getByRole('navigation', { name: 'Main' })).toBeTruthy()
@@ -152,7 +117,7 @@ describe('boot lands straight in an empty Sky log', () => {
     expect(bodyClass(), 'the running workout is shown only by this body class').toContain('active-session')
     expect(bodyClass(), 'away from the workout screen there is no focused-session class').not.toContain('focus-session')
 
-    fireEvent.click(screen().getByRole('button', { name: 'Resume' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Resume workout' }))
     await act(async () => { await new Promise(r => setTimeout(r, 50)) })
     expect(bodyClass(), 'on the workout screen the focused-session class hides the chrome').toContain('focus-session')
 
@@ -167,14 +132,14 @@ describe('boot lands straight in an empty Sky log', () => {
     expect(document.documentElement.lang).toBe('en')
 
     scrollTo.mockClear()
-    fireEvent.click(screen().getByRole('button', { name: 'Stats' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Progress' }))
     await act(async () => { await new Promise(r => setTimeout(r, 50)) })
     expect(window.location.hash).toContain('/stats')
     expect(scrollTo).toHaveBeenCalledWith(0, 0)
 
     await act(async () => { nav('/home') })
     expect(window.location.hash).toContain('/home')
-    expect(screen().getByRole('button', { name: 'Home' }).getAttribute('aria-current')).toBe('page')
+    expect(screen().getByRole('button', { name: 'Today' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('asks for the wake lock only while a workout runs and keeping awake is on', async () => {
@@ -197,7 +162,7 @@ describe('boot lands straight in an empty Sky log', () => {
   it('clears the session body classes when the app unmounts mid-workout', async () => {
     await boot()
     await act(async () => { useStore.getState().act({ type: 'begin', routineId: null, bw: null }) })
-    fireEvent.click(screen().getByRole('button', { name: 'Resume' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Resume workout' }))
     await act(async () => { await new Promise(r => setTimeout(r, 50)) })
     expect(bodyClass(), 'on the workout screen the focused-session class hides the chrome').toContain('focus-session')
 
@@ -226,6 +191,6 @@ describe('boot lands straight in an empty Sky log', () => {
     window.location.hash = '#/no-such-screen'
     await boot()
     expect(window.location.hash).toContain('/home')
-    expect(screen().getByRole('button', { name: 'Home' }).getAttribute('aria-current')).toBe('page')
+    expect(screen().getByRole('button', { name: 'Today' }).getAttribute('aria-current')).toBe('page')
   })
 })

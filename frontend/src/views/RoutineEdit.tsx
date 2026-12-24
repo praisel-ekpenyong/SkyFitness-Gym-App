@@ -1,115 +1,164 @@
+import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useEffect } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
-import { exLine } from '../lib/format.ts'
-import { t } from '../lib/i18n.ts'
-import { routineView } from '../lib/routines.ts'
-import { Thumb } from '../components/Media.tsx'
-import { glyphPicker } from '../sheets/routine.tsx'
-import { exercisePicker } from '../sheets/exercise-picker.tsx'
-import { exConfigSheet } from '../sheets/exercise-config.tsx'
-import { replaceFlow } from '../sheets/replace-flow.ts'
-import { confirmSheet } from '../sheets/confirm.tsx'
-import { nav as gatedNav } from '../platform/nav.ts'
-import Icon, { ICON_NAMES } from '../components/Icon.tsx'
+import { DAYN } from '../lib/dates.ts'
+import { exLine, fmtNum, sentenceCase } from '../lib/format.ts'
 import { glyphOf } from '../lib/glyphs.ts'
-import { Button, SelectRow } from '../components/ui.tsx'
-import { POLICIES_FOR } from '../lib/progression.ts'
-import { POLICY_NAME, POLICY_DESC } from '../components/prescription-presentation.ts'
-import BodyMap from '../components/BodyMap.tsx'
-import { muscleName } from '../lib/muscles.ts'
+import { routineLine } from '../lib/home.ts'
+import { t } from '../lib/i18n.ts'
 import { loadOfRoutine, rankOf } from '../lib/muscle-load.ts'
+import { muscleName } from '../lib/muscles.ts'
+import { lineEm } from '../lib/name-fit.ts'
+import { POLICIES_FOR } from '../lib/progression.ts'
+import { routineView } from '../lib/routines.ts'
+import { plannedMode } from '../lib/set-row.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
+import { nav as gatedNav } from '../platform/nav.ts'
+import { confirmSheet } from '../sheets/confirm.tsx'
+import { exConfigSheet } from '../sheets/exercise-config.tsx'
+import { exercisePicker } from '../sheets/exercise-picker.tsx'
+import { replaceFlow } from '../sheets/replace-flow.ts'
+import { glyphPicker } from '../sheets/routine.tsx'
+import { weekSheet } from '../sheets/schedule.tsx'
+import { startFlow } from '../sheets/session.tsx'
+import BodyMap from '../components/BodyMap.tsx'
+import Icon, { ICON_NAMES } from '../components/Icon.tsx'
+import Photo from '../components/Photo.tsx'
+import { POLICY_DESC, POLICY_NAME } from '../components/prescription-presentation.ts'
 import { reportRefusal } from '../components/refusal.ts'
+import { Button, SelectRow } from '../components/ui.tsx'
+import type { Profile, Routine } from '../lib/types.ts'
+
+type Item = ReturnType<typeof routineView>['entries'][number]
+
+function daysLine(S: Profile, id: string): string {
+  const days = [1, 2, 3, 4, 5, 6, 0].filter(d => S.week[d] === id)
+  if (days.length === 1) return t('{0}s', t(DAYN[days[0]]))
+  return days.length ? days.map(d => t(DAYN[d]).slice(0, 3)).join(', ') : t('No day yet')
+}
+
+interface NameFieldProps { routine: Routine }
+
+function NameField({ routine }: NameFieldProps) {
+  const actRoutine = useStore(s => s.actRoutine)
+  const [name, setName] = useState(routine.name)
+  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(name || t('Routine name')) * 1.02 }
+  return <input className="big big-open rename" style={fit} value={name} aria-label={t('Routine name')} placeholder={t('Routine name')}
+    onChange={e => {
+      setName(e.target.value)
+      reportRefusal(actRoutine({ type: 'rename', routineId: routine.id, name: e.target.value.trim() || t('Routine') }))
+    }} />
+}
+
+interface ExerciseLineProps { S: Profile, r: Routine, item: Item, i: number, moving: boolean }
+
+function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
+  const actRoutine = useStore(s => s.actRoutine)
+  const catalogue = catalogueOfProfile(S)
+  const ex = catalogue.getOrUnknown(item.id ?? '')
+  const at = { routineId: r.id, index: i }
+  const edit = () => exConfigSheet(ex, {
+    existing: item.entry,
+    onSave: cfg => reportRefusal(actRoutine({ type: 'replaceExercise', ...at, exId: ex.id, target: cfg })),
+    onDelete: () => reportRefusal(actRoutine({ type: 'removeExercise', ...at })),
+    routine: r,
+    onReplace: () => replaceFlow({
+      seed: newEx => seedForReplacement(S, newEx.id, r.id, item.sets, { entries: r.ex, index: i }),
+      commit: (newEx, cfg) => reportRefusal(actRoutine({ type: 'replaceExercise', ...at, exId: newEx.id, target: cfg })),
+      routine: r,
+    }),
+  })
+  const move = (dir: number) => { if (r.ex[i + dir]) reportRefusal(actRoutine({ type: 'moveExercise', ...at, dir })) }
+  const simple = plannedMode(item.entry, catalogue) === 'reps' && !!item.entry.weight
+  const detail = exLine(item, S.unit, catalogue)
+  return <div className={'line rt-line' + (item.inSuperset ? ' paired' : '')}>
+    <button type="button" className="rt-open" aria-label={ex.name} onClick={edit}>
+      <span className="nm">{ex.name}
+        {item.isFirstInSuperset && <span className="sub">{t('Superset with the next one')}</span>}
+        {item.hasNote && <span className="sub clip">{item.notes}</span>}
+      </span>
+      {!moving && (simple
+        ? <><span className="sm">{detail.split(' · ')[0]}</span><span className="amt">{fmtNum(item.entry.weight ?? 0)}</span></>
+        : <span className="sm">{detail}</span>)}
+    </button>
+    {moving && <span className="rt-tools">
+      {i > 0 && <button type="button" className={'iconbtn bare' + (item.isLinkedPrev ? ' on-ss' : '')} aria-label={t('Superset with exercise above')} aria-pressed={item.isLinkedPrev}
+        onClick={() => reportRefusal(actRoutine({ type: 'toggleSuperset', routineId: r.id, index: i - 1 }))}><Icon name="link" /></button>}
+      <button type="button" className="iconbtn bare" aria-label={t('Move up')} aria-disabled={i === 0} onClick={() => move(-1)}><Icon name="chevronUp" /></button>
+      <button type="button" className="iconbtn bare" aria-label={t('Move down')} aria-disabled={i === r.ex.length - 1} onClick={() => move(1)}><Icon name="chevronDown" /></button>
+    </span>}
+  </div>
+}
 
 export default function RoutineEdit() {
   const nav = useNavigate()
   const { id } = useParams()
   const S = useStore(s => s.S)
   const actRoutine = useStore(s => s.actRoutine)
+  const [moving, setMoving] = useState(false)
   const r = S.routines.find(x => x.id === id)
-  useEffect(() => { if (!r) gatedNav('/plan', { replace: true }) }, [!!r])
+  useEffect(() => { if (!r) gatedNav('/plan/routines', { replace: true }) }, [!!r])
   if (!r) return null
 
-  const move = (i: number, dir: number) => {
-    if (r.ex[i + dir]) reportRefusal(actRoutine({ type: 'moveExercise', routineId: id, index: i, dir }))
-  }
-  const toggleLink = (i: number) => reportRefusal(actRoutine({ type: 'toggleSuperset', routineId: id, index: i - 1 }))
-
-  const view = routineView(r)
-  const catalogue = catalogueOfProfile(S)
-
-  return <div className="narrow routine-edit">
-    <h1 className="sr-only">{r.name}</h1>
-    <div className="hdr hdr-back">
-      <button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
-      <div className="grow">
-        <input className="input rt-title d" defaultValue={r.name} aria-label={t('Routine name')} placeholder={t('Routine name')}
-          onChange={e => reportRefusal(actRoutine({ type: 'rename', routineId: id, name: e.target.value.trim() || t('Routine') }))} />
+  const { entries } = routineView(r)
+  const load = loadOfRoutine(r, catalogueOfProfile(S))
+  const { worked } = rankOf(load)
+  const add = () => exercisePicker(ex => exConfigSheet(ex, {
+    onSave: cfg => reportRefusal(actRoutine({ type: 'addExercise', routineId: r.id, exId: ex.id, target: cfg })), routine: r,
+  }))
+  const remove = () => confirmSheet({
+    title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
+    onConfirm: () => reportRefusal(actRoutine({ type: 'delete', routineId: r.id })),
+  })
+  const pickIcon = () => glyphPicker(r.icon, icon => reportRefusal(actRoutine({ type: 'setGlyph', routineId: r.id, icon })))
+  const menu = () => useUI.getState().openSheet(close => {
+    const run = (fn: () => void) => () => { close(); fn() }
+    return <>
+      <h3>{r.name}</h3>
+      <div className="lines menu">
+        <button type="button" className="line" disabled={r.ex.length < 2} onClick={run(() => setMoving(true))}>{t('Reorder and superset')}</button>
+        <button type="button" className="line" onClick={run(weekSheet)}>{t('Choose its days')}</button>
+        <button type="button" className="line" onClick={run(pickIcon)}><span className="nm">{t('Pick an icon')}</span><Icon name={glyphOf(r.icon, ICON_NAMES)} /></button>
+        <button type="button" className="line red" onClick={run(remove)}>{t('Delete routine')}</button>
       </div>
-      <button className="btn sm plain hdr-act" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.icon, g => reportRefusal(actRoutine({ type: 'setGlyph', routineId: id, icon: g })))}><Icon name={glyphOf(r.icon, ICON_NAMES)} />{t('Icon')}</button>
+    </>
+  })
+
+  return <div className="pg open">
+    <Photo name="pulldown" crop="routine" />
+    <div className="ohead">
+      <button type="button" className="iconbtn" onClick={() => { void nav('/plan/routines') }} aria-label={t('Routines')}><Icon name="chevronDown" /></button>
+      <span><h1 className="sr-only">{r.name}</h1></span>
+      <button type="button" className="iconbtn" aria-label={t('More')} aria-haspopup="dialog" onClick={menu}><Icon name="dots" /></button>
     </div>
-
-    {view.entries.length > 0 && (() => {
-      const load = loadOfRoutine(r, catalogue)
-      const { worked } = rankOf(load)
-      return <section className="card rt-cover">
-        <div className="rt-cover-text">
-          <h2>{t('What this session hits')}</h2>
-          <div className="mchips">
-            {worked.slice(0, 6).map(m => <span key={m} className="mchip">{muscleName(m)}</span>)}
-          </div>
-        </div>
-        <BodyMap load={load} body={S.body} />
-      </section>
-    })()}
-
-    <div className="sect-b rt-prog">
-      <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}
-        value={r.prog || 'linear'} onChange={v => reportRefusal(actRoutine({ type: 'setProgression', routineId: id, prog: v }))}
+    <div className="open-head"><NameField key={r.id} routine={r} /></div>
+    <div className="pair open-line">
+      <span>{routineLine(S, r)}</span>
+      <button type="button" className="linekey grey" onClick={weekSheet}>{daysLine(S, r.id)}</button>
+    </div>
+    <div className="lines">{entries.map((item, i) => <ExerciseLine key={item.rowId} S={S} r={r} item={item} i={i} moving={moving} />)}</div>
+    {!entries.length && <p className="para">{t('Add your first exercise to use this routine.')}</p>}
+    <div className="pair">
+      {entries.length > 0 && <button type="button" className="textkey" onClick={add}><Icon name="plus" />{t('Add exercise')}</button>}
+      {moving && <button type="button" className="textkey neon" onClick={() => setMoving(false)}>{t('Done moving')}</button>}
+    </div>
+    {entries.length > 0 && <section>
+      <h2 className="subhead">{t('What it trains')}</h2>
+      <BodyMap load={load} body={S.body} />
+      <p className="para">{worked.map((m, i) => (i ? muscleName(m).toLowerCase() : sentenceCase(muscleName(m)))).join(', ')}</p>
+    </section>}
+    <div className="sect-b">
+      <SelectRow title={t('Progression')} value={r.prog || 'linear'} onChange={v => reportRefusal(actRoutine({ type: 'setProgression', routineId: r.id, prog: v }))}
         options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
     </div>
-    <div className="small dim rt-prog-note">
-      {t('Applies to every exercise in this routine that does not set its own rule.')}
+    <p className="para">{t('Applies to every exercise in this routine that does not set its own rule.')}</p>
+    <div className="pinned">
+      {!entries.length ? <Button className="go" onClick={add}>{t('Add exercise')}</Button>
+        : S.active ? <Button className="go" onClick={() => { void nav('/workout') }}>{t('Resume workout')}</Button>
+          : <Button className="go" onClick={() => startFlow(r.id)}>{t('Start workout')}</Button>}
     </div>
-
-    {view.entries.length ? <div className="list">{view.entries.map((item, i) => {
-      const ex = catalogue.getOrUnknown(item.id ?? '')
-      return <div key={item.rowId}>
-        {item.isFirstInSuperset && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
-        <div className={'item rt-ex' + (item.inSuperset ? ' in-ss' : '')}>
-          <Thumb ex={ex} />
-          <div className="grow">
-            <div className="tt capitalize">
-              <button type="button" className="rt-open" onClick={() => exConfigSheet(ex, {
-                existing: item.entry,
-                onSave: cfg => reportRefusal(actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: ex.id, target: cfg })),
-                onDelete: () => reportRefusal(actRoutine({ type: 'removeExercise', routineId: id, index: i })),
-                routine: r,
-                onReplace: () => replaceFlow({
-                  seed: newEx => seedForReplacement(S, newEx.id, id, item.sets, { entries: r.ex, index: i }),
-                  commit: (newEx, cfg) => reportRefusal(actRoutine({ type: 'replaceExercise', routineId: id, index: i, exId: newEx.id, target: cfg })),
-                  routine: r,
-                }),
-              })}>{ex.name}</button>
-            </div>
-            <div className="ss">{exLine(item, S.unit, catalogue)}</div>
-            {item.hasNote && <div className="small dim rt-note"><Icon name="clipboard" size={13} /><span>{item.notes}</span></div>}
-          </div>
-          <div className="rt-tools">
-            {i > 0 && <button className={'rt-link' + (item.isLinkedPrev ? ' on-ss' : '')} aria-label={t('Superset with exercise above')} aria-pressed={item.isLinkedPrev} onClick={() => toggleLink(i)}><Icon name="link" /><span>{t('Superset with above')}</span></button>}
-            <button className="iconbtn bare" aria-label={t('Move up')} onClick={() => move(i, -1)}><Icon name="chevronUp" /></button>
-            <button className="iconbtn bare" aria-label={t('Move down')} onClick={() => move(i, 1)}><Icon name="chevronDown" /></button>
-          </div>
-        </div>
-      </div>
-    })}</div> : <div className="empty"><div className="ico"><Icon name="dumbbell" /></div>{t('No exercises yet — add your first one.')}</div>}
-
-    <Button variant="primary" onClick={() => exercisePicker(ex => exConfigSheet(ex, { onSave: cfg => reportRefusal(actRoutine({ type: 'addExercise', routineId: id, exId: ex.id, target: cfg })), routine: r }))} icon="plus">{t('Add exercise')}</Button>
-    <Button variant="ghost" className="rt-delete" onClick={() => confirmSheet({
-      title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
-      onConfirm: () => reportRefusal(actRoutine({ type: 'delete', routineId: id }))
-    })}>{t('Delete')}</Button>
   </div>
 }
