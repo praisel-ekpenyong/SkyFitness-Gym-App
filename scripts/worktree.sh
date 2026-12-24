@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 usage() {
-  echo "usage: scripts/worktree.sh <name>          makes .worktrees/<name> on ticket/<name> from origin/main, with linked dependencies" >&2
+  echo "usage: scripts/worktree.sh <name>          makes .worktrees/<name> on ticket/<name> from origin/main, with its own copy of the dependencies" >&2
   echo "       scripts/worktree.sh --done <name>   after its PR merges: updates main, removes .worktrees/<name> and ticket/<name>" >&2
   exit 2
 }
@@ -31,5 +31,7 @@ fi
 git -C "$main" config core.hooksPath .githooks
 git -C "$main" fetch --quiet origin main
 git -C "$main" worktree add "$main/.worktrees/$name" -b "ticket/$name" origin/main
-ln -s "$modules" "$main/.worktrees/$name/frontend/node_modules"
+copy=$main/.worktrees/$name/frontend/node_modules
+mkdir "$copy"
+find "$modules" -mindepth 1 -maxdepth 1 ! -name '.vite*' -exec cp -a --reflink=auto -t "$copy" {} +
 echo "$main/.worktrees/$name"
