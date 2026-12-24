@@ -407,14 +407,18 @@ Detail, target freezing, and the admission boundary:
 
 ### Completed workouts are immutable
 
-Completed workouts in `S.workouts` are an append-only historical log
+Completed workouts in `S.workouts` are a historical log
 ([ADR 0031](./docs/adr/0031-the-training-log-is-the-only-reading.md)). Finished
 sessions are never rewritten, recalculated, or mutated in place. Best records,
 e1RM, and progression history are derived by reading the log, not by updating past
 records ([ADR 0020](./docs/adr/0020-working-weight-is-read-from-the-log.md)).
 When switching units (`kg` <-> `lb`), past workouts retain their logged unit and
 are never converted in place (ADR 0031 replaced ADR 0028's rule; the log reads
-in the Profile's unit). Exception: deleting a workout, a Restore, and `admit`
+in the Profile's unit). Exception: a Correction
+the lifter saves, which changes the set values of one named workout through
+`correctWorkout` and nothing else
+([ADR 0058](./docs/adr/0058-a-lifter-can-correct-a-finished-workout.md)). Also
+deleting a workout, a Restore, and `admit`
 giving a custom exercise that clashes with a built-in id a new one. There only
 the exercise id changes, and only for a clash
 ([ADR 0027 amendment 2026-12-06](./docs/adr/0027-admit-is-the-single-way-a-profile-comes-in.md)).

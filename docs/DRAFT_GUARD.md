@@ -10,10 +10,12 @@ boundary**.
 
 ## 1. History is immutable: The Training Log is the only reading
 
-Completed workouts in `S.workouts` are an append-only historical log
+Completed workouts in `S.workouts` are a historical log
 ([ADR 0031](./adr/0031-the-training-log-is-the-only-reading.md)).
 
-- **Never rewrite a completed workout.** Finished sessions are immutable.
+- **Never rewrite a completed workout.** Finished sessions are immutable, except
+  for a Correction the lifter saves: `correctWorkout` changes the set values of
+  one named workout ([ADR 0058](./adr/0058-a-lifter-can-correct-a-finished-workout.md)).
   Estimated 1RM, best records, tonnage, and progression history are derived by
   reading the log forward, not by mutating past records
   ([ADR 0020](./adr/0020-working-weight-is-read-from-the-log.md), as amended;

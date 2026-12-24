@@ -24,14 +24,16 @@ import { Button } from '../components/ui.tsx'
 import { SessionMuscleDistribution } from '../components/SessionMuscleDistribution.tsx'
 import { t } from '../lib/i18n.ts'
 import { confirmSheet } from './confirm.tsx'
+import { correctWorkoutSheet } from './correct-workout.tsx'
 import { dayOverrideSheet } from './schedule.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 import type { Profile, SetRow, Workout } from '../lib/types.ts'
 
 interface WorkoutDetailProps { w: Workout, close: () => void }
 
-export function WorkoutDetail({ w, close }: WorkoutDetailProps) {
+export function WorkoutDetail({ w: opened, close }: WorkoutDetailProps) {
   const st = useStore(s => s.S)
+  const w = st.workouts.find(x => x.id === opened.id) ?? opened
   const catalogue = useCatalogue()
   const recordIds = loadRecords(st, w).map(r => r.id)
   const sum = workoutSummary(st, w)
@@ -78,6 +80,8 @@ export function WorkoutDetail({ w, close }: WorkoutDetailProps) {
       <div className="workout-detail-distribution detail-map">
         <SessionMuscleDistribution workout={w} body={st.body} compact />
       </div>
+      <Button icon="pencil" onClick={() => correctWorkoutSheet(w)}>{t('Correct sets')}</Button>
+      <div className="gap8" />
       <Button
         variant="danger"
         onClick={() => confirmSheet({

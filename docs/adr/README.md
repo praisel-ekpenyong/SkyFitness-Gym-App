@@ -67,3 +67,4 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0055](0055-import-parsing-catalogue-reads-and-presentation.md) | Import parsing, catalogue reads and presentation | Accepted |
 | [0056](0056-comments-are-banned-except-types-and-directives.md) | Comments are banned except type annotations and tool directives | Accepted |
 | [0057](0057-screens-change-the-profile-through-commands.md) | Screens change the Profile only through commands | Accepted |
+| [0058](0058-a-lifter-can-correct-a-finished-workout.md) | A lifter can correct a finished Workout | Accepted |

@@ -1,7 +1,9 @@
 import { PROFILE_CLEAN, isReminderPatch } from './profile/fields.ts'
-import { assertProfileInvariants } from './profile/invariants.ts'
+import { assertProfileInvariants, finishedWorkoutSnapshots } from './profile/invariants.ts'
 import { isCleanCustomExercise, isCleanRoutine, isGoodWeighIn } from './profile/normalize.ts'
 import { deleteWorkout } from './profile/workouts.ts'
+import { correctWorkout } from './correct-workout.ts'
+import type { SetCorrection } from './correct-workout.ts'
 import { setReminder } from './reminder-days.ts'
 import { round1, switchUnit } from './units.ts'
 import { deleteWeighIn, recordWeighIn } from './bodyweight.ts'
@@ -32,6 +34,7 @@ interface CommandFields {
   recordWeighIn: { date: string, weight: number, t: number }
   deleteWeighIn: { date: string }
   deleteWorkout: { id: string }
+  correctWorkout: { id: string, corrections: SetCorrection[] }
   importHistory: { parsed: Parameters<typeof mergeImport>[1] }
   toggleFavorite: { id: string }
   saveCustomExercise: { id: string | null, name: string, tg?: string, sm?: string[] | string, desc?: string }
@@ -75,6 +78,7 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
   },
   deleteWeighIn: (S, { date }) => deleteWeighIn(S, date) > 0,
   deleteWorkout: (S, { id }) => deleteWorkout(S, id),
+  correctWorkout: (S, { id, corrections }) => correctWorkout(S, id, corrections),
   importHistory: (S, { parsed }) => hasOnlyGoodRows(parsed) && { ok: true, ...mergeImport(S, parsed) },
   toggleFavorite(S, { id }) {
     if (!S.favorites?.includes(id) && !(typeof id === 'string' && catalogueOfProfile(S).has(id))) return false
@@ -129,13 +133,20 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
   },
 }
 
+function untouchedWorkouts(S: Profile, command: ProfileCommand): string[] {
+  if (command.type === 'switchUnit') return []
+  const named = command.type === 'deleteWorkout' || command.type === 'correctWorkout' ? command.id : null
+  return finishedWorkoutSnapshots({ ...S, workouts: (S.workouts || []).filter(w => w.id !== named) })
+}
+
 const run = <K extends CommandType>(S: Profile, command: CommandOf<K>, now: number): Outcome<K> => COMMANDS[command.type](S, command, now)
 
 export function actProfile<K extends CommandType>(S: Profile, command: CommandOf<K>, now: number): ProfileResult<K>
 export function actProfile(S: Profile, command: ProfileCommand, now: number): { ok: boolean } {
   if (!Object.hasOwn(COMMANDS, command?.type)) throw new Error(`Unknown Profile command: ${command?.type}`)
+  const finished = DEV ? untouchedWorkouts(S, command) : []
   const out = run(S, command, now)
   const res = typeof out === 'boolean' ? { ok: out } : out
-  if (DEV) assertProfileInvariants(S)
+  if (DEV) assertProfileInvariants(S, { finished, effects: [] })
   return res
 }

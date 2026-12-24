@@ -134,7 +134,8 @@ above 12 reps.
 ## History, calendar and recap
 
 - **History** lists every workout. Open one to see its sets, notes, records and muscles, or to
-  delete it.
+  delete it. **Correct sets** fixes a mistyped number, or a set ticked or left unticked by mistake.
+  Records, stats and the next target follow. Each exercise keeps at least one ticked set.
 - **Calendar** marks trained, planned and rescheduled days. Tap a trained day for details, or any
   other day to plan a session.
 - **Monthly recap** shows workouts, time, volume, sets and records, compared with the month
