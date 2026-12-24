@@ -129,6 +129,27 @@ describe('Library saved and own exercises', () => {
     expect(linesIn(container)).toHaveLength(1)
   })
 
+  it.each([
+    ['favorites', 'Search saved exercises', 'Nothing saved matches “curl”.', false],
+    ['own', 'Search your exercises', 'None of your exercises match “curl”.', true],
+  ])('says it searches only the %s exercises, and offers to search them all when none match', async (scope, placeholder, none, creates) => {
+    seedProfile(s => {
+      s.favorites = ['0025']
+      s.customEx = [{ id: 'c1', name: 'Mine', bodyPart: 'chest', tg: 'chest', custom: true }]
+    })
+    await render('/library?show=' + scope)
+    expect(screen().getByRole('textbox', { name: 'Search exercises' }).getAttribute('placeholder')).toBe(placeholder)
+
+    search(container, 'curl')
+    expect(screen().getByText(none)).toBeTruthy()
+    expect(!!screen().queryByRole('button', { name: 'Create exercise' })).toBe(creates)
+
+    tap('Search all exercises')
+    expect(screen().getByRole('button', { name: 'All' }).getAttribute('aria-current')).toBe('page')
+    expect(screen().getByDisplayValue('curl')).toBeTruthy()
+    expect(linesIn(container).length).toBeGreaterThan(10)
+  })
+
   it('says how to save one when none is saved', async () => {
     await render('/library?show=favorites')
     expect(screen().getByText('Tap the star on an exercise to save it here.')).toBeTruthy()

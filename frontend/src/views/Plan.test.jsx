@@ -87,7 +87,7 @@ describe('Plan week schedule', () => {
     await show()
     fireEvent.click(rowFor(other))
     const sheet = within(screen.getByRole('dialog'))
-    expect(sheet.getByRole('heading', { name: DAYN[other] })).toBeTruthy()
+    expect(sheet.getByRole('heading', { name: 'Every ' + DAYN[other] })).toBeTruthy()
     expect(sheet.getByText('Rest day')).toBeTruthy()
   })
 

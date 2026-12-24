@@ -67,7 +67,8 @@ function DayAssign({ day, close }: DayAssignProps) {
   }
   return (
     <>
-      <h3>{t(DAYN[day])}</h3>
+      <h3>{t('Every {0}', t(DAYN[day]))}</h3>
+      <div className="sheet-sub">{t('To change one date only, tap that day on Today.')}</div>
       <div className="list">
         <button type="button" className="item" onClick={() => set('')}>
           <span className="lrow-i"><Icon name="moon" /></span>

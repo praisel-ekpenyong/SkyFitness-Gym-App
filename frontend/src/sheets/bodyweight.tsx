@@ -16,22 +16,22 @@ import type { Unit } from '../lib/types.ts'
 const W_LO = 1
 const W_STEP = 0.1
 const wHi = (unit: Unit) => (unit === 'lb' ? 660 : 300)
-const clampW = (x: number, unit: Unit) => Math.max(W_LO, Math.min(wHi(unit), round1(x || 0)))
+const clampW = (x: number | null, unit: Unit) => Math.max(W_LO, Math.min(wHi(unit), round1(x || 0)))
 
-interface WeightInputProps { value: number, setValue: (value: number) => void, unit: Unit, label: string }
+interface WeightInputProps { value: number | null, setValue: (value: number | null) => void, unit: Unit, label: string }
 
 function WeightInput({ value, setValue, unit, label }: WeightInputProps) {
-  const by = (dir: number) => setValue(clampW((Number(value) || 0) + dir * W_STEP, unit))
+  const by = (dir: number) => setValue(clampW((value ?? 0) + dir * W_STEP, unit))
   return (
     <div className="bwstep">
-      <button className="bw-pm" onClick={() => by(-1)} aria-label={t('Decrease by {0} {1}', fmtNum(W_STEP), unit)}>
+      <button className="bw-pm" disabled={!value} onClick={() => by(-1)} aria-label={t('Decrease by {0} {1}', fmtNum(W_STEP), unit)}>
         {fmtSigned(-W_STEP)}
       </button>
       <label className="bw-read">
-        <NumberField className="bw-num" value={value} onChange={setValue} onBlur={() => setValue(clampW(value, unit))} aria-label={t('{0} ({1})', label, unit)} />
+        <NumberField nullable className="bw-num" placeholder={t('—')} value={value ?? ''} onChange={setValue} onBlur={() => { if (value) setValue(clampW(value, unit)) }} aria-label={t('{0} ({1})', label, unit)} />
         <span className="u">{unit}</span>
       </label>
-      <button className="bw-pm" onClick={() => by(1)} aria-label={t('Increase by {0} {1}', fmtNum(W_STEP), unit)}>
+      <button className="bw-pm" disabled={!value} onClick={() => by(1)} aria-label={t('Increase by {0} {1}', fmtNum(W_STEP), unit)}>
         {fmtSigned(W_STEP)}
       </button>
     </div>
@@ -45,7 +45,7 @@ function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
   const st = useStore(s => s.S)
   const unit = st.unit
   const latest = latestWeighIn(st)
-  const [v, setV] = useState(latest ? latest.weight : 70)
+  const [v, setV] = useState<number | null>(latest?.weight ?? null)
   const save = () => {
     if (!round1(v || 0)) { useUI.getState().toast(t('Enter a valid weight')); return }
     const n = clampW(v, unit)
@@ -117,7 +117,7 @@ interface GoalSheetProps { close: () => void }
 function GoalSheet({ close }: GoalSheetProps) {
   const st = useStore(s => s.S)
   const latest = latestWeighIn(st)
-  const [v, setV] = useState(st.targetW || (latest ? latest.weight : 70))
+  const [v, setV] = useState<number | null>(st.targetW || (latest ? latest.weight : 70))
   return (
     <>
       <h3>{t('Goal weight')}</h3>
