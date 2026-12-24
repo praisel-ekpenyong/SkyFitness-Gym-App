@@ -137,11 +137,12 @@ describe('DayOverride sheet', () => {
 })
 
 describe('DayAssign sheet', () => {
-  it('names the weekday and checks the routine already assigned to it', async () => {
+  it('says it changes that weekday every week, and checks the routine already assigned to it', async () => {
     seed()
     await openAssign()
 
-    expect(screen().getByRole('heading', { name: 'Monday' })).toBeTruthy()
+    expect(screen().getByRole('heading', { name: 'Every Monday' })).toBeTruthy()
+    expect(container.textContent).toContain('To change one date only, tap that day on Today.')
     expect(iconsIn('Rest day')).toBe(1)
     expect(iconsIn('Push Day')).toBe(2)
     expect(iconsIn('Pull Day')).toBe(1)

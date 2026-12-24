@@ -167,6 +167,7 @@ button.item > .lrow-i + .grow > span { display: block }
   transition: background var(--fast), transform var(--fast);
 }
 .bw-pm:active { background: var(--surface-3); transform: scale(.95) }
+.bw-pm:disabled { opacity: .38; pointer-events: none }
 .bw-read { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; cursor: text }
 .bw-num {
   width: 100%; min-width: 0; height: 76px; padding: 0; border: none; outline: none; background: none; border-radius: var(--r-2);
@@ -174,6 +175,7 @@ button.item > .lrow-i + .grow > span { display: block }
   transition: background var(--fast);
 }
 .bw-num:focus { background: var(--surface-2) }
+.bw-num::placeholder { color: var(--label-2) }
 .bw-read .u { margin-top: 2px }
 
 .cal-top { display: flex; align-items: flex-start; gap: 8px }

@@ -17,7 +17,8 @@ let root
 let navigated
 
 const screen = () => within(container)
-const field = name => screen().getByRole('textbox', { name })
+const field = name => /** @type {HTMLInputElement} */ (screen().getByRole('textbox', { name }))
+const button = name => /** @type {HTMLButtonElement} */ (screen().getByRole('button', { name }))
 
 const open = async opener => {
   await act(async () => { root.render(<Modals />) })
@@ -122,12 +123,49 @@ describe('weigh-in sheet', () => {
     expect(useStore.getState().S.bodyweight).toHaveLength(1)
   })
 
-  it('starts at 70 with no weigh-in yet and shows no recent list', async () => {
+  it('starts empty with no weigh-in yet, and saves nothing until a weight is typed', async () => {
+    seed([])
+    const onDone = vi.fn()
+    await open(() => weighInSheet({ required: true, onDone }))
+    const weight = field('Body weight (kg)')
+    const save = () => fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
+
+    expect(weight.value).toBe('')
+    expect(button('Decrease by 0.1 kg').disabled).toBe(true)
+    expect(button('Increase by 0.1 kg').disabled).toBe(true)
+    fireEvent.focus(weight)
+    fireEvent.blur(weight)
+    save()
+    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(onDone).not.toHaveBeenCalled()
+    expect(useStore.getState().S.bodyweight).toEqual([])
+
+    fireEvent.change(weight, { target: { value: '64.5' } })
+    fireEvent.click(screen().getByRole('button', { name: 'Increase by 0.1 kg' }))
+    save()
+    expect(onDone).toHaveBeenCalledWith(64.6)
+    expect(useStore.getState().S.bodyweight.map(b => b.weight)).toEqual([64.6])
+  })
+
+  it('shows no recent list with no weigh-in yet', async () => {
     seed([])
     await open(() => weighInSheet())
 
-    expect(field('Body weight (kg)').value).toBe('70')
     expect(screen().queryByText('Recent weigh-ins')).toBeNull()
+  })
+
+  it('keeps a cleared field empty when the lifter leaves it', async () => {
+    seed([{ date: '2026-01-01', weight: 82.8, t: 1 }])
+    await open(() => weighInSheet())
+    const weight = field('Body weight (kg)')
+
+    fireEvent.change(weight, { target: { value: '' } })
+    fireEvent.blur(weight)
+
+    expect(weight.value).toBe('')
+    fireEvent.click(screen().getByRole('button', { name: 'Save' }))
+    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(useStore.getState().S.bodyweight).toHaveLength(1)
   })
 
   it('lists only the three latest weigh-ins, newest first', async () => {

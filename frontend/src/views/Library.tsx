@@ -20,6 +20,8 @@ const PAGE = 40
 const SCOPES = ['all', 'favorites', 'own'] as const
 type Scope = typeof SCOPES[number]
 const SCOPE_NAME: Record<Scope, string> = { all: 'All', favorites: 'Saved', own: 'Yours' }
+const SEARCH_IN = { favorites: 'Search saved exercises', own: 'Search your exercises' }
+const NO_MATCH: Record<Scope, string> = { all: 'Nothing matches “{0}”.', favorites: 'Nothing saved matches “{0}”.', own: 'None of your exercises match “{0}”.' }
 
 interface ChipsProps { label: string, any: string, options: string[], value: string, name: (option: string) => string, onPick: (option: string) => void }
 
@@ -52,8 +54,25 @@ const titleOf = (scope: Scope, group: string | null, q: string) => {
 }
 
 const emptyText = (scope: Scope, q: string) => {
-  if (q) return t('Nothing matches “{0}”.', q)
+  if (q) return t(NO_MATCH[scope], q)
   return scope === 'own' ? t('Exercises you make yourself live here.') : t('Tap the star on an exercise to save it here.')
+}
+
+const searchHint = (scope: Scope, group: string | null, inPool: number) => {
+  if (scope !== 'all') return t(SEARCH_IN[scope])
+  return group ? t('Search {0}', fmtNum(inPool)) : t('Search all {0}', fmtNum(inPool))
+}
+
+interface AfterLinesProps { scope: Scope, q: string, found: number, onWiden: () => void, onCreate: () => void }
+
+function AfterLines({ scope, q, found, onWiden, onCreate }: AfterLinesProps) {
+  const canWiden = scope !== 'all' && !!q && found === 0
+  const canCreate = scope === 'own' || (found === 0 && !canWiden)
+  return <>
+    {found === 0 && <p className="para">{emptyText(scope, q)}</p>}
+    {canWiden && <Button className="tall list-head" onClick={onWiden}>{t('Search all exercises')}</Button>}
+    {canCreate && <Button className="go list-head" onClick={onCreate}>{t('Create exercise')}</Button>}
+  </>
 }
 
 const musclesIn = (S: Profile, group: BodyGroup | null) => (group
@@ -91,7 +110,6 @@ export default function Library() {
   }), [S, scope, group, muscle, q, eq])
 
   const browsing = scope === 'all' && !group && !q
-  const canCreate = scope === 'own' || rows.length === 0
   const create = () => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim())
   const search = (text: string) => { setQ(text); pick({}) }
 
@@ -99,7 +117,7 @@ export default function Library() {
     <Photo name="pullup" crop="exercises" />
     <PageTabs label={t('Exercises')} tabs={SCOPES.map(s => ({ label: t(SCOPE_NAME[s]), on: s === scope, onPick: () => { setQ(''); setParams(s === 'all' ? {} : { show: s }) } }))} />
     <div className="ex-head"><Heading>{titleOf(scope, group, q)}</Heading></div>
-    <SearchField placeholder={group ? t('Search {0}', fmtNum(pool.length)) : t('Search all {0}', fmtNum(everything.length))} aria-label={t('Search exercises')}
+    <SearchField placeholder={searchHint(scope, group, pool.length)} aria-label={t('Search exercises')}
       value={q} onChange={e => search(e.target.value)} onClear={() => search('')} />
     {browsing ? <Groups pool={everything} onPick={g => setParams({ group: g })} onCreate={create} /> : <>
       <div className="filters">
@@ -107,9 +125,8 @@ export default function Library() {
         <Chips label={t('Equipment')} any={t('Any equipment')} options={equipmentOptions} value={effectiveEquipment} name={x => sentenceCase(t(x))} onPick={x => pick({ eq: x })} />
       </div>
       <div className="lines">{rows.slice(0, shown).map(row => <ExerciseLine key={row.exercise.id} S={S} row={row} />)}</div>
-      {rows.length === 0 && <p className="para">{emptyText(scope, q)}</p>}
       {rows.length > shown && <Button className="tall list-head" onClick={() => pick({ shown: shown + PAGE })}>{t('Show more')}</Button>}
-      {canCreate && <Button className="go list-head" onClick={create}>{t('Create exercise')}</Button>}
+      <AfterLines scope={scope} q={q} found={rows.length} onWiden={() => setParams({})} onCreate={create} />
     </>}
   </div>
 }

@@ -21,13 +21,15 @@ the code under `frontend/src/lib/`, and the words Sky uses are defined in the
 
 ## Plan
 
-Tap a day to give it a routine or make it a rest day, or **Change** to see the whole week. Tap
-**New routine** under **Routines** to make one. With no routines yet, you can load a starter plan:
+Tap a day to give it a routine or make it a rest day every week, or **Change** to see the whole
+week. To change one date only, tap that day on Today. Tap **New routine** under **Routines** to make
+one. With no routines yet, you can load a starter plan:
 
 - **Push / Pull / Legs:** three days a week.
 - **5-day hypertrophy:** Upper, Lower, Push, Pull and Legs.
 
-Both are also in Settings, and you can edit them afterwards.
+Both are also in Settings, and you can edit them afterwards. If you already have routines, Sky asks
+first: the plan is added next to them and takes over its days of the week.
 
 ### Edit a routine
 

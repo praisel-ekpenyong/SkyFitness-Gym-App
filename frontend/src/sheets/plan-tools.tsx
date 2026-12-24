@@ -13,18 +13,32 @@ import { Button, Switch } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { reportImportFailure, reportRefusal, reportShareFailure } from '../components/refusal.ts'
+import { confirmSheet } from './confirm.tsx'
 
-export function loadStarterPlan() {
-  const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan: 'starter' }))
-  if (!ok) return
-  useUI.getState().toast(t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'))
+interface BuiltInPlan { plan: 'starter' | 'hypertrophy', title: string, message: string, loaded: string }
+
+function loadBuiltInPlan({ plan, title, message, loaded }: BuiltInPlan) {
+  const load = () => {
+    const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan }))
+    if (ok) useUI.getState().toast(loaded)
+  }
+  if (useStore.getState().S.routines.length === 0) { load(); return }
+  confirmSheet({ title, message, confirmText: t('Load plan'), onConfirm: load })
 }
 
-export function loadHypertrophyPlan() {
-  const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan: 'hypertrophy' }))
-  if (!ok) return
-  useUI.getState().toast(t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'))
-}
+export const loadStarterPlan = () => loadBuiltInPlan({
+  plan: 'starter',
+  title: t('Load the starter plan?'),
+  message: t('This adds Push Day, Pull Day and Leg Day, and puts them on Monday, Wednesday and Friday every week, in place of what is on those days now. The routines you have are kept.'),
+  loaded: t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'),
+})
+
+export const loadHypertrophyPlan = () => loadBuiltInPlan({
+  plan: 'hypertrophy',
+  title: t('Load the 5-day plan?'),
+  message: t('This adds Upper, Lower, Push, Pull and Legs, and puts them on Monday, Tuesday, Thursday, Friday and Saturday every week, in place of what is on those days now. The routines you have are kept.'),
+  loaded: t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'),
+})
 
 export const planToolsSheet = () => useUI.getState().openSheet(close => <PlanTools close={close} />)
 

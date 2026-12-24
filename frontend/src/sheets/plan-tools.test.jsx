@@ -86,6 +86,40 @@ describe('loading a starter plan', () => {
     expect(S.routines.flatMap(r => r.ex).every(e => e.id)).toBe(true)
     expect(useUI.getState().toastMsg).toBe('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs')
   })
+
+  describe('over routines the lifter already has', () => {
+    const plans = [
+      { plan: 'starter', load: loadStarterPlan, title: 'Load the starter plan?', names: ['Push Day', 'Pull Day', 'Leg Day'], days: 'Monday, Wednesday and Friday' },
+      { plan: '5-day', load: loadHypertrophyPlan, title: 'Load the 5-day plan?', names: ['Upper', 'Lower', 'Push', 'Pull', 'Legs'], days: 'Monday, Tuesday, Thursday, Friday and Saturday' },
+    ]
+    const seedPlan = () => seedProfile(s => { s.routines = [pushRoutine]; s.week = { 1: 'r-push' } })
+
+    it.each(plans)('the $plan plan says what it adds and which days it takes, and Cancel changes nothing', async ({ load, title, names, days }) => {
+      seedPlan()
+      await open(load)
+
+      const ask = screen().getByRole('alertdialog', { name: title })
+      for (const name of names) expect(ask.textContent).toContain(name)
+      expect(ask.textContent).toContain(days)
+      fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
+
+      const S = useStore.getState().S
+      expect(S.routines.map(r => r.id)).toEqual(['r-push'])
+      expect(S.week).toEqual({ 1: 'r-push' })
+      expect(useUI.getState().toastMsg).toBe('')
+    })
+
+    it.each(plans)('the $plan plan loads next to them once confirmed', async ({ load, title, names }) => {
+      seedPlan()
+      await open(load)
+      fireEvent.click(within(screen().getByRole('alertdialog', { name: title })).getByRole('button', { name: 'Load plan' }))
+
+      const S = useStore.getState().S
+      expect(S.routines.map(r => r.name)).toEqual(['Push Day', ...names])
+      expect(S.week[1]).toBe(S.routines[1].id)
+      expect(useUI.getState().toastMsg).toMatch(/plan loaded/)
+    })
+  })
 })
 
 describe('a refused plan import', () => {
