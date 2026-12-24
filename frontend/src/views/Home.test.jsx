@@ -191,7 +191,7 @@ describe('Home wiring to the rest of the app', () => {
   it('opens the finished Workout from the line once trained', async () => {
     scheduleToday(routineWithEx(2), s => { s.workouts = [lift(todayISO(), { routineId: 'r1' })] })
     await renderHome()
-    await click(named(/^1 set/))
+    await click(named(/^Done ?1 set/))
     expect(openSheets()).toHaveLength(1)
     expect(within(topSheet()).getByRole('heading', { name: 'Push' })).toBeTruthy()
   })
@@ -254,7 +254,7 @@ describe('Home wiring to the rest of the app', () => {
       const trained = lift(todayISO(), { start: WED.getTime() - 3600000, end: WED.getTime() - 600000 })
       seed(s => { s.routines = [routineWithEx(1)]; s.workouts = [trained] })
       await renderHome()
-      expect(todayLine()).toBe('1 set, 50 min, 300\u00a0kg')
+      expect(todayLine()).toBe('Done1 set, 50 min, 300\u00a0kg')
       expect(screen.getByRole('heading', { name: 'Push' })).toBeTruthy()
     })
   })
@@ -273,6 +273,29 @@ describe('Home week strip', () => {
       await click(strip()[0])
       expect(within(topSheet()).getByRole('heading').textContent).toBe(fmtDate(jun(29), true))
       expect(within(topSheet()).getByText(/Weekly plan:/)).toBeTruthy()
+    })
+  })
+
+  it('opens the finished Workout for a trained day, without touching the plan', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(1)]; s.week = { 1: 'r1' }; s.workouts = [lift(jun(29), { routineId: 'r1' })] })
+      await renderHome()
+      await click(strip()[0])
+      expect(within(topSheet()).getByRole('heading', { name: 'Push' })).toBeTruthy()
+      expect(within(topSheet()).queryByText(/Weekly plan:/)).toBeNull()
+    })
+  })
+
+  it('says in words whether each day is done, missed, planned or rest', async () => {
+    await atWednesday(async () => {
+      seed(s => {
+        s.routines = [routineWithEx(1)]
+        s.week = { 1: 'r1', 2: 'r1', 5: 'r1' }
+        s.workouts = [lift(jun(26), { routineId: 'r1' }), lift(jun(29), { routineId: 'r1' })]
+      })
+      await renderHome()
+      const words = strip().map(day => day.getAttribute('aria-label').split(': ')[1])
+      expect(words).toEqual(['Push done', 'Push missed', 'Rest day', 'Rest day', 'Push planned', 'Rest day', 'Rest day'])
     })
   })
 

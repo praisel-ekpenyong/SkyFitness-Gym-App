@@ -63,11 +63,12 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .wday span { padding-left: 1px }
 .wday i { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2) }
 .wday.plan i, .wday.ovr i { background: rgba(255, 255, 255, .5) }
+.wday.missed i { background: var(--red) }
 .wday.today { color: var(--label); font-weight: 700 }
 .wday.today i { background: var(--label) }
 .wday.done { color: var(--label) }
 .wday.done i { background: var(--acc) }
-.today-foot { margin-top: auto; padding-top: 120px }
+.today-foot { margin-top: auto; padding-top: 24px }
 .today-line { display: flex; align-items: center; gap: 5px; position: relative; margin: 15px 0 23px; text-align: left; line-height: 24px }
 .today-line .icn { flex: none; font-size: var(--fs-lead); --icon-stroke: 2.4 }
 .today-line::after { content: ''; position: absolute; inset: -10px 0 }

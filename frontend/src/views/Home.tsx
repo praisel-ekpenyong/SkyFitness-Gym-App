@@ -4,7 +4,8 @@ import { weekReading } from '../lib/schedule.ts'
 import { DAY_CLASS } from '../components/day-status.ts'
 import { parseDay, DAYN } from '../lib/dates.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
-import { todayReading } from '../lib/home.ts'
+import { missedDays, todayReading } from '../lib/home.ts'
+import { routinePhoto } from '../lib/routine-photo.ts'
 import { dayOverrideSheet } from '../sheets/schedule.tsx'
 import { workoutDetailSheet } from '../sheets/history.tsx'
 import { startFlow } from '../sheets/session.tsx'
@@ -15,20 +16,31 @@ import { useToday } from '../components/use-today.ts'
 import { Button } from '../components/ui.tsx'
 import StarterCard from '../components/StarterCard.tsx'
 import type { HeroStatus } from '../lib/home.ts'
+import type { PhotoName } from '../components/Photo.tsx'
+import type { Profile, Routine } from '../lib/types.ts'
 
 type WeekReading = ReturnType<typeof weekReading>
 
-interface WeekStripProps { days: WeekReading['days'], today: string }
+interface WeekStripProps { days: WeekReading['days'], today: string, missed: ReadonlySet<string> }
 
-function WeekStrip({ days, today }: WeekStripProps) {
+function dayWords(day: WeekReading['days'][number], missed: boolean): string {
+  const workout = day.workouts.at(-1)
+  if (workout) return t('{0} done', workout.name || t('Workout'))
+  if (!day.routine) return t('Rest day')
+  return t(missed ? '{0} missed' : '{0} planned', day.routine.name)
+}
+
+function WeekStrip({ days, today, missed }: WeekStripProps) {
   return <div className="week" role="group" aria-label={t('This week')}>
     {days.map(day => {
       const date = parseDay(day.iso)
       const isToday = day.iso === today
-      return <button key={day.iso} type="button" className={['wday', DAY_CLASS[day.status], isToday ? 'today' : ''].filter(Boolean).join(' ')}
+      const isMissed = missed.has(day.iso)
+      const workout = day.workouts.at(-1)
+      return <button key={day.iso} type="button" className={['wday', DAY_CLASS[day.status], isMissed ? 'missed' : '', isToday ? 'today' : ''].filter(Boolean).join(' ')}
         aria-current={isToday ? 'date' : undefined}
-        aria-label={date.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
-        onClick={() => dayOverrideSheet(day.iso)}>
+        aria-label={t('{0}: {1}', date.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), dayWords(day, isMissed))}
+        onClick={() => (workout ? workoutDetailSheet(workout) : dayOverrideSheet(day.iso))}>
         <span>{t(DAYN[date.getDay()]).charAt(0)}</span><i />
       </button>
     })}
@@ -42,7 +54,14 @@ function TodayAction({ status, routineId }: TodayActionProps) {
   const choose = () => { void nav('/workout') }
   if (status === 'active') return <Button className="go" onClick={choose}>{t('Resume workout')}</Button>
   if (status === 'scheduled') return <Button className="go" onClick={() => startFlow(routineId)}>{t('Start workout')}</Button>
-  return <Button variant="primary" className="tall" onClick={choose}>{status === 'done' ? t('Train again') : t('Train anyway')}</Button>
+  if (status === 'done') return <Button className="tall" onClick={choose}>{t('Train again')}</Button>
+  return <Button variant="primary" className="tall" onClick={choose}>{t('Train anyway')}</Button>
+}
+
+function photoOf(S: Profile, status: HeroStatus, routine: Routine | null): PhotoName {
+  if (status === 'rest') return 'rack'
+  if (status === 'done') return 'proud'
+  return routinePhoto(S, S.active ? S.active.entries.map(entry => ({ id: entry.id, sets: entry.sets.length })) : routine?.ex ?? [])
 }
 
 export default function Home() {
@@ -53,6 +72,8 @@ export default function Home() {
   const firstRun = !S.routines.length && !S.active && !S.workouts.length
   const { routine, workouts } = week.today
   const { status, name, line } = todayReading(S, week.today)
+  const photo = firstRun ? 'push' : photoOf(S, status, routine)
+  const cropClass = 'today today-' + photo
 
   const openLine = () => {
     const last = workouts.at(-1)
@@ -62,11 +83,11 @@ export default function Home() {
   }
 
   return <div className={'pg today-pg today-' + (firstRun ? 'first' : status)}>
-    <Photo name={status === 'rest' && !firstRun ? 'rack' : 'push'} crop={status === 'rest' && !firstRun ? 'rest' : 'today'} />
-    <WeekStrip days={week.days} today={todayIso} />
+    <Photo name={photo} crop={firstRun ? 'today photo-first' : status === 'rest' ? 'rest' : cropClass} />
+    <WeekStrip days={week.days} today={todayIso} missed={missedDays(S, week.days, todayIso)} />
     {firstRun ? <><h1 className="sr-only">{t('Today')}</h1><StarterCard onBuild={() => { void nav('/plan/routines') }} /></> : <div className="today-foot">
       <Heading size="hero" lines={name.length > 14 ? 3 : 2}>{name}</Heading>
-      <button type="button" className="today-line" onClick={openLine}>{line}<Icon name="chevronRight" /></button>
+      <button type="button" className="today-line" onClick={openLine}>{status === 'done' && <span className="neon semi">{t('Done')}</span>}{line}<Icon name="chevronRight" /></button>
       <TodayAction status={status} routineId={routine?.id} />
     </div>}
   </div>
