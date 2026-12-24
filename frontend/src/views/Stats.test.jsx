@@ -134,7 +134,7 @@ describe('Your training', () => {
       workout('a', 9, [entry(BENCH, [set()])], { name: 'Morning lift' }),
       workout('b', 9, [entry(BENCH, [set()])], { name: 'Evening lift' }),
     ] })
-    const heatmap = section('Last 12 months')
+    const heatmap = section('Your training')
 
     await click(heatmap.getByRole('button', { name: new RegExp('^' + dayIso(3)) }))
     expect(openDialog('Solo day')).toBeTruthy()
@@ -145,7 +145,7 @@ describe('Your training', () => {
 
   it('opens the workout from a day with Enter or Space, and not from another key', async () => {
     await mount({ workouts: [workout('solo', 3, [entry(BENCH, [set()])], { name: 'Solo day' })] })
-    const heatmap = section('Last 12 months')
+    const heatmap = section('Your training')
     const day = () => heatmap.getByRole('button', { name: new RegExp('^' + dayIso(3)) })
 
     expect(fireEvent.keyDown(day(), { key: 'a' })).toBe(true)
