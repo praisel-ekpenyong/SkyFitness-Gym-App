@@ -1,6 +1,6 @@
 # The Active workout is one module behind `act` and `activeWorkoutView`
 
-Status: Accepted, 2026-11-19. Supersedes 0006 and 0023. Amended 2026-12-07 with `activeEntriesView(S)` (below).
+Status: Accepted, 2026-11-19. Supersedes 0006 and 0023. Amended 2026-12-07 with `activeEntriesView(S)` (below), and 2026-12-25 with `nextEntry` in place of `nextStep`.
 
 ## Decision
 
@@ -15,7 +15,7 @@ The files behind it are internal: `active-act`, `active-session`, `active-sets`,
 - `begin`, `discard`, `finish`;
 - `toggle`, `editSet`, `addSet`, `removeSet`, `addWarmup`;
 - `addExercise`, `removeExercise`, `replaceExercise`, `moveExercise`, `note`, `pair`, `unpair`;
-- `goTo(entry)`, `prev`, `next`, where Prev and Next move by Step;
+- `goTo(entry)`;
 - `startHold`, `completeHold`, `stopHold`.
 
 Commands never ask for confirmation. `begin` returns `ok: false` while an Active workout with a performed Set exists. `finish` returns `{ workout, prs, e1prs, routineSync }`: the Workout, its load and Estimated 1RM Records read from the Training log before it joins the log (ADR 0031), and the Routine sync diff. `addExercise` returns the new Entry.
@@ -33,10 +33,9 @@ The Active workout carries the Profile's unit as `active.unit` (ADR 0031).
 
 `activeWorkoutView` is the one read model. It returns:
 
-- the Steps, the current Entry and Step, and `nextStep`. `nextStep` is set only once the current Step is done, and it is where the "Next" key leads (ADR 0020);
+- the Steps, the current Entry and Step, and `nextEntry`, which is where the "Next" key leads. It is the first other Entry with a Work set left, looking through the current Step, then the later Steps, then back to the earlier ones. So a skipped Entry comes round again, and `nextEntry` is null only when no other Entry has work left;
 - done and total per Step and per Entry;
 - Session progress, counting Work sets only (ADR 0007), with the remaining count;
-- whether Prev and Next are enabled;
 - `hasPerformed` for each Entry;
 - `finishGate`: `empty`, `warmups-only`, `early` or `complete`.
 
@@ -44,7 +43,7 @@ A sheet decides whether to warn "your logged sets will be lost" from `hasPerform
 
 ### Effects
 
-The module stays pure over the Profile. Timers, sound, notices and the finish sheet come back as effects: `rest:start`, `rest:stop`, `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and `open-finish`.
+The module stays pure over the Profile. Timers, sound, notices and the finish sheet come back as effects: `rest:start`, `rest:stop`, `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and `open-finish`. A `toggle` that ends the last Step returns `open-finish` only when `nextEntry` is null.
 
 - `runEffects` in `store/effects.ts` applies them to `useUI`, sound and toasts. It is the only store code that touches `useUI`. It reads `S.restSec` and `S.sound` itself; the timers read `sound` on every tick.
 - A `rest:start` carries `sec` when an Entry of the Step has its own Rest duration (ADR 0029). Then the rest is the longest Rest duration in the Step, where an Entry on Default counts as `S.restSec`. That is the only place `act` reads `S.restSec`. Without `sec`, the runner rests for `S.restSec`. A Manual rest does not go through `act`: the Workout view starts it for `S.restSec`.
@@ -62,7 +61,7 @@ The module stays pure over the Profile. Timers, sound, notices and the finish sh
 The code wins; these are the facts on `main`.
 
 - **The store's method is `act(command, send)`.** ADR 0023 wrote `act(command)`. The `send` argument is where a hold's `completeHold` goes, so its `open-finish` reaches the view.
-- **The "Next" key reads `activeWorkoutView`.** ADR 0020 names `nextUnitTarget` in `lib/active-toggle.ts` as the domain answer for that key. That function is gone; the key reads `nextStep`.
+- **The "Next" key reads `activeWorkoutView`.** ADR 0020 names `nextUnitTarget` in `lib/active-toggle.ts` as the domain answer for that key. That function is gone; the key reads `nextEntry`. ADR 0020 also has the key lead only forward, and the finish sheet open on the last Entry; both now wait for skipped Entries.
 - **`finishGate` is a word, not counts.** ADR 0023 said it comes with the remaining counts. The counts are in Session progress (`progress.remaining`).
 - **Finishing reads Records; it does not detect or remember them.** ADR 0006's `bestKnownWeight`, `mergeExWeight` and Record detection are gone (ADR 0031).
 

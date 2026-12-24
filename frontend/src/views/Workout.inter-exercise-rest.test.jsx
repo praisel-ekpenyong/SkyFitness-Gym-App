@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogueOf } from '../lib/catalogue.ts'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 import { openSheets } from '../test/sheet-host.jsx'
@@ -56,6 +57,23 @@ describe('the rest after the last set of an exercise', () => {
     expect(exerciseKey().textContent).toBe('Exercise 1 of 2')
     tapPage('Next exercise')
     expect(exerciseKey().textContent).toBe('Exercise 2 of 2')
+  })
+
+  it('goes back to a skipped exercise after the last one, and finishes only once it is done', () => {
+    view = renderWorkoutApp([
+      entry('1001', [{ weight: 60, r: 5, done: false }]),
+      entry('1002', [{ weight: 50, r: 5, done: false }]),
+    ], { cur: 1 })
+    logSet()
+    expect(view.container.textContent).not.toContain("That's the whole workout!")
+    expect(view.container.textContent).toContain('Up next' + catalogueOf([]).get('1001').name)
+
+    tapPage('Next exercise')
+    expect(exerciseKey().textContent).toBe('Exercise 1 of 2')
+    expect(useStore.getState().S.workouts).toHaveLength(0)
+    logSet()
+    tapPage('Finish')
+    expect(useStore.getState().S.workouts).toHaveLength(1)
   })
 
   it('performing the final set of the session last exercise starts no rest and opens the workout complete sheet', () => {

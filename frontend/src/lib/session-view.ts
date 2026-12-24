@@ -1,5 +1,5 @@
 import { supersetGroups } from './supersetFlow.ts'
-import { sessionProgress } from './session-progress.ts'
+import { hasWork, sessionProgress } from './session-progress.ts'
 import { isWarmupRow, workSets, doneWorkSets, isPerformed, plannedMode, columnsFor } from './set-row.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { effortOf } from './effort.ts'
@@ -17,12 +17,10 @@ export function activeWorkoutView(active: (Pick<ActiveWorkout, 'entries'> & Part
   const cur = Math.min(active?.cur ?? 0, Math.max(0, entries.length - 1))
   const stepIdx = steps.findIndex(s => s.entries.includes(cur))
   const step = steps[stepIdx] ?? null
-  const nextStep = step?.isDone ? steps[stepIdx + 1] ?? null : null
+  const nextEntry = [...steps.slice(stepIdx), ...steps].flatMap(s => s.entries).find(i => i !== cur && hasWork(entries, i)) ?? null
   const progress = sessionProgress({ entries })
-  const canPrev = stepIdx > 0
-  const canNext = stepIdx >= 0 && stepIdx < steps.length - 1
   const hasPerformed = entries.map(e => setsOf(e).some(isPerformed))
-  return { steps, cur, stepIdx, step, nextStep, canPrev, canNext, progress, entryProgress, hasPerformed, finishGate: finishGate(entries, progress) }
+  return { steps, cur, stepIdx, step, nextEntry, progress, entryProgress, hasPerformed, finishGate: finishGate(entries, progress) }
 }
 
 export function activeEntriesView(S: Profile | null | undefined) {

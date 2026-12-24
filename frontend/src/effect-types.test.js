@@ -14,8 +14,8 @@ const EFFECT_TYPES = ['rest:start', 'rest:stop', 'hold:start', 'hold:stop', 'sou
 const VIEW_TYPES = ['open-finish']
 const COMMAND_TYPES = new Set([
   'addExercise', 'addSet', 'addWarmup', 'begin', 'completeHold', 'discard',
-  'editSet', 'finish', 'goTo', 'moveExercise', 'next', 'note',
-  'pair', 'prev', 'removeExercise', 'removeSet', 'replaceExercise', 'startHold',
+  'editSet', 'finish', 'goTo', 'moveExercise', 'note',
+  'pair', 'removeExercise', 'removeSet', 'replaceExercise', 'startHold',
   'stopHold', 'toggle', 'unpair',
 ])
 
