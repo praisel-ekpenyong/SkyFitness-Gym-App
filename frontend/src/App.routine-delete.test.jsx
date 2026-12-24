@@ -13,7 +13,10 @@ vi.mock('./platform/wakelock.ts', async orig => (await import('./test/platform-m
 let root
 let container
 
-const settle = () => act(async () => { await new Promise(r => setTimeout(r, 50)) })
+const settle = () => act(async () => {
+  await vi.dynamicImportSettled()
+  await new Promise(r => setTimeout(r, 50))
+})
 const screen = () => within(container)
 const tap = async name => {
   fireEvent.click(screen().getByRole('button', { name }))
