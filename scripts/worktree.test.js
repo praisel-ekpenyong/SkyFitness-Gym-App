@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -31,6 +31,7 @@ beforeEach(() => {
   git(main, 'checkout', '-B', 'main')
   mkdirSync(join(main, 'frontend/node_modules'), { recursive: true })
   writeFileSync(join(main, 'frontend/node_modules/kept'), '')
+  for (const dir of ['.bin', '.vite', '.vite-temp', '.vitest-cache']) mkdirSync(join(main, 'frontend/node_modules', dir))
   writeFileSync(join(main, '.gitignore'), 'node_modules\n.worktrees/\n')
   git(main, 'add', '.gitignore')
   commitFile(main, 'frontend/app')
@@ -44,6 +45,17 @@ afterEach(() => rmSync(base, { recursive: true, force: true }))
 describe('worktree.sh <name>', () => {
   it('turns on the repo hooks, so a fresh clone refuses commits in the root checkout', () => {
     expect(git(main, 'config', 'core.hooksPath')).toBe('.githooks')
+  })
+
+  it('gives the worktree its own dependencies, so emptying them there leaves the root checkout alone', () => {
+    const modules = join(tree, 'frontend/node_modules')
+    expect(existsSync(join(modules, 'kept'))).toBe(true)
+    for (const name of readdirSync(modules)) rmSync(join(modules, name), { recursive: true })
+    expect(existsSync(join(main, 'frontend/node_modules/kept'))).toBe(true)
+  })
+
+  it('leaves out the Vite caches, whose files other checkouts add and delete during the copy', () => {
+    expect(readdirSync(join(tree, 'frontend/node_modules')).toSorted()).toEqual(['.bin', 'kept'])
   })
 })
 
