@@ -83,21 +83,19 @@ function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
       {!required && recent.length > 0 && (
         <>
           <h4 className="sec">{t('Recent weigh-ins')}</h4>
-          <div>
+          <div className="lines short">
             {recent.map(b => (
-              <div key={b.date} className="wi-log">
-                <span className="small muted">{fmtDate(b.date, true)}</span>
-                <span className="row">
-                  <b>{fmtNum(b.weight)} <span className="u">{unit}</span></b>
-                  <button className="iconbtn bare" aria-label={t('Delete entry for {0}', fmtDate(b.date, true))} onClick={() => confirmSheet({
-                    title: t('Delete entry for {0}?', fmtDate(b.date, true)),
-                    confirmText: t('Delete'),
-                    danger: true,
-                    onConfirm: () => delEntry(b.date),
-                  })}>
-                    <Icon name="trash" />
-                  </button>
-                </span>
+              <div key={b.date} className="line">
+                <span className="nm">{fmtDate(b.date, true)}</span>
+                <span className="amt">{fmtNum(b.weight)} <span className="u">{unit}</span></span>
+                <button className="iconbtn bare" aria-label={t('Delete entry for {0}', fmtDate(b.date, true))} onClick={() => confirmSheet({
+                  title: t('Delete entry for {0}?', fmtDate(b.date, true)),
+                  confirmText: t('Delete'),
+                  danger: true,
+                  onConfirm: () => delEntry(b.date),
+                })}>
+                  <Icon name="trash" />
+                </button>
               </div>
             ))}
           </div>

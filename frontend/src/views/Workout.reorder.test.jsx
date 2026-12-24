@@ -141,7 +141,7 @@ describe('Workout exercise reorder sheet interaction', () => {
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 
-  it('labels a superset once, above its first exercise', () => {
+  it('labels a superset once, on its first exercise', () => {
     view = renderWorkoutApp([
       { ...entry('0025'), group: 'sg-pair' },
       { ...entry('0043'), group: 'sg-pair' },
@@ -150,10 +150,8 @@ describe('Workout exercise reorder sheet interaction', () => {
 
     click(reorderButton())
 
-    const labels = [...sheet().querySelectorAll('div')].filter(el => el.children.length <= 1 && el.textContent === 'Superset')
-    expect(labels).toHaveLength(1)
-    const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(before(labels[0], jumpButton('0025'))).toBe(true)
+    const says = id => jumpButton(id).textContent.includes('Superset')
+    expect(['0025', '0043', '0116'].filter(says)).toEqual(['0025'])
   })
 
   it('dismisses sheet when clicking the close button', () => {

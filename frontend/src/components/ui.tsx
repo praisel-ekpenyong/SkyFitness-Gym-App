@@ -5,7 +5,7 @@ import Icon from './Icon.tsx'
 import type { IconName } from './Icon.tsx'
 import { t } from '../lib/i18n.ts'
 import { sliderPercent, sliderSteppedValue, sliderValueAtX } from '../lib/slider.ts'
-import { useUI } from '../store/useUI.ts'
+import { choiceSheet } from '../sheets/choice.tsx'
 
 
 export const dotted = (items: readonly ReactNode[]) => items.filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && ' · '}{x}</Fragment>)
@@ -346,25 +346,7 @@ interface SelectRowProps<Value> {
 
 export function SelectRow<Value extends string | number>({ icon, title, value, options, onChange, sheetTitle }: SelectRowProps<Value>) {
   const cur = options.find(o => o.value === value)
-  const open = () => {
-    const { openSheet } = useUI.getState()
-    const h = openSheet(close => (
-      <>
-        <h3>{sheetTitle || title}</h3>
-        <div className="sect-b">
-          {options.map(o => (
-            <button key={o.value} className="lrow tap" onClick={() => { close(); onChange(o.value) }}>
-              <span className="lrow-m"><span className="lrow-t">{o.label}</span>
-                {o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
-              {o.value === value && <Icon name="check" className="lrow-k" />}
-            </button>
-          ))}
-        </div>
-        <div className="gap8" />
-      </>
-    ))
-    return h
-  }
+  const open = () => choiceSheet(sheetTitle || title, options.map(o => ({ value: o.value, label: o.label, sub: o.subtitle })), value, onChange)
   return (
     <Row icon={icon} title={title} value={cur ? cur.label : value} accessory="chevron" onClick={open} />
   )

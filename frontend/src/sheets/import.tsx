@@ -116,21 +116,22 @@ export function ImportSummary({ parsed: asRead, close }: ImportSummaryProps) {
       <h3>{parsed.source ? t('Import from {0}', parsed.source) : t('Import history')}</h3>
       <div className="sheet-sub">{dateRange(parsed)}</div>
 
-      <div className="tiles">
+      <div className="lines short">
         {isWeighIns ? (
           <>
-            <div className="tile"><div className="l">{t('Weigh-ins')}</div><div className="v">{fmtNum(parsed.bodyweight.length)}</div></div>
-            <div className="tile"><div className="l">{t('New')}</div><div className="v">{fmtNum(fresh)}</div></div>
+            <div className="line"><span className="nm">{t('Weigh-ins')}</span><span className="amt">{fmtNum(parsed.bodyweight.length)}</span></div>
+            <div className="line"><span className="nm">{t('New')}</span><span className="amt">{fmtNum(fresh)}</span></div>
           </>
         ) : (
           <>
-            <div className="tile"><div className="l">{t('Workouts')}</div><div className="v">{fmtNum(parsed.workouts.length)}</div></div>
-            <div className="tile"><div className="l">{t('Sets')}</div><div className="v">{fmtNum(parsed.sets)}</div></div>
-            <div className="tile"><div className="l">{t('Exercises matched')}</div><div className="v">{fmtNum(parsed.matched)}</div></div>
-            <div className="tile"><div className="l">{t('Added as your own')}</div><div className="v">{fmtNum(parsed.created)}</div></div>
+            <div className="line"><span className="nm">{t('Workouts')}</span><span className="amt">{fmtNum(parsed.workouts.length)}</span></div>
+            <div className="line"><span className="nm">{t('Sets')}</span><span className="amt">{fmtNum(parsed.sets)}</span></div>
+            <div className="line"><span className="nm">{t('Exercises matched')}</span><span className="amt">{fmtNum(parsed.matched)}</span></div>
+            <div className="line"><span className="nm">{t('Added as your own')}</span><span className="amt">{fmtNum(parsed.created)}</span></div>
           </>
         )}
       </div>
+      <div className="gap12" />
 
       {parsed.converted && <div className="warn-note">{conversionNote(parsed, st.unit)}</div>}
       {asRead.readIn && <UnitChoice unit={fileUnit} choose={chooseUnit} />}

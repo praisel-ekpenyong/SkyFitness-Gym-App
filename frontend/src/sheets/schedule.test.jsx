@@ -61,6 +61,21 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
+const chosenRows = () => within(screen().getByRole('dialog')).getAllByRole('button', { pressed: true })
+
+describe('the row in force', () => {
+  it('is the one row marked chosen, for one date and for the weekday', async () => {
+    seed()
+    await openOverride()
+    expect(chosenRows()).toEqual([rowOf('Push Day')])
+    expect(within(rowOf('Push Day')).getByLabelText('Chosen')).toBeTruthy()
+
+    await act(async () => { useUI.setState({ sheets: [] }) })
+    await act(async () => { dayAssignSheet(2) })
+    expect(chosenRows()).toEqual([rowOf('Rest day')])
+  })
+})
+
 describe('DayOverride sheet', () => {
   it('shows the weekly routine unchecked-by-change, checks its row, and offers no way back', async () => {
     seed()

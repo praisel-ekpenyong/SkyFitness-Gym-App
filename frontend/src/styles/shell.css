@@ -45,10 +45,7 @@ body.focus-session #tabbar { display: none }
   line-height: .96; letter-spacing: .002em; margin-bottom: 10px; overflow-wrap: anywhere;
 }
 .sheet-sub { color: var(--label-2); font-size: var(--fs-small); line-height: 1.42; margin-bottom: 14px }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px }
-.sheet-head h3 { margin: 0; text-align: center; flex: 1; min-width: 0 }
-.recap-title { flex: 1; min-width: 0; text-align: center }
-.recap-sofar { color: var(--label-2); font-size: var(--fs-small); margin-top: 4px }
+.sheet .row > h3 { margin: 0 }
 .center {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(88vw, 340px); background: var(--bg-el); border-radius: var(--r-3); padding: 22px 18px 14px;
@@ -122,7 +119,7 @@ body.focus-session #tabbar { display: none }
 @media (hover: hover) and (pointer: fine) {
   .btn.plain:not(.go):hover, .btn.tinted:hover, .iconbtn:hover, .chip:not(.on):hover, .stp button:hover, .bw-pm:hover { background: var(--surface-3) }
   .btn.ghost:hover, .iconbtn.bare:hover { background: var(--surface-2) }
-  .item:hover, .lrow.tap:hover, .tile.tappable:hover, .card.tappable:hover, .cal-d:not(.trained):hover, .wday:not(.today):hover { background: var(--surface-2) }
+  .lrow.tap:hover, .cal-d:not(.trained):hover, .wday:not(.today):hover { background: var(--surface-2) }
   .btn.primary:hover { background: var(--label-2) }
   .btn.go:hover { background: var(--acc-2) }
 }
