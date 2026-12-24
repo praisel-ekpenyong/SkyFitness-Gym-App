@@ -5,7 +5,8 @@ import { MOBILE, nativeSink } from './platform/mobile.ts'
 import { BASE_URL } from './lib/env.ts'
 import { persistOnFirstKeep } from './platform/storage.ts'
 import { useStore, hasKeptMore, appStorage } from './store/useStore.ts'
-import '@fontsource-variable/archivo/wdth.css'
+import '@fontsource-variable/special-gothic/wght.css'
+import '@fontsource/special-gothic-expanded-one/400.css'
 import './index.css'
 
 if (MOBILE) appStorage.registerSink(nativeSink)

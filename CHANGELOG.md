@@ -6,6 +6,14 @@ The whole interface is rebuilt from scratch as a high-end training app, around t
 from the bench. Nothing about your data, the training logic or the features changed: routines,
 progression, records and backups all read exactly as they did.
 
+### The bold redesign
+
+- 📸 **Real gym photos.** They sit behind today's routine, your routines and the exercise you are on.
+- 🔠 **Big, wide lettering.** Names and numbers are set in Special Gothic Expanded One, on black with one neon yellow. Archivo and the lime green below are gone.
+- 🧘 **Less on each screen.** Boxes became plain rows with more room around them, and Home shows what is recovering as one line instead of a body map.
+- 👆 **Reach any exercise or set.** Tap "Exercise 2 of 6" for the whole workout, or "Set 2 of 4" for every set.
+- 🛡️ **Skip waits a moment.** It appears where Log set was, so it ignores a double tap.
+
 ### The new interface
 
 - 🏋️ **The set in front of you is a console.** One huge figure over two big keys and one Log key, with every other set folded to a single line. The first set is on the first screen now, not below a full-height animation.

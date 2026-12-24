@@ -35,7 +35,7 @@ function applyPrefs(theme: Profile['theme'], accent: Profile['accent']) {
   de.dataset.theme = theme === 'light' ? 'light' : 'dark'
   de.dataset.accent = ACCENT_KEYS.includes(accent) ? accent : 'lime'
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.content = de.dataset.theme === 'light' ? '#f3f3f0' : '#0a0a09'
+  if (meta) meta.content = de.dataset.theme === 'light' ? '#ffffff' : '#050505'
 }
 
 const warmExerciseArt = () => import('./platform/media-warm.ts')

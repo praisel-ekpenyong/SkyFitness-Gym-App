@@ -1,70 +1,68 @@
 :root {
   color-scheme: dark;
 
-  --bg:        #0a0a09;
-  --bg-el:     #151514;
-  --surface:   #1f1f1d;
-  --surface-2: #2e2e2b;
-  --surface-3: #3b3b37;
+  --bg:        #050505;
+  --bg-el:     #181818;
+  --surface:   #191919;
+  --surface-2: #262626;
+  --surface-3: #333333;
 
-  --label:   #f6f5f0;
-  --label-2: #cac8bf;
-  --label-3: #a8a69e;
-  --label-4: #5a5953;
+  --label:   #ffffff;
+  --label-2: #c4c4c4;
+  --label-3: #a6a6a6;
+  --label-4: #5c5c5c;
 
-  --ink:    #f6f5f0;
-  --on-ink: #0a0a09;
+  --ink:    #ffffff;
+  --on-ink: #050505;
 
-  --sep:    #2e2e2b;
-  --sep-op: #3b3b37;
+  --sep:    #242424;
+  --sep-op: #333333;
   --hair:   1px;
 
   --red:    #ff5b4f;   --red-text: #ff847b;
-  --orange: #ff9d3d;   --orange-text: var(--orange);   --on-orange: #0a0a09;
+  --orange: #ff9d3d;   --orange-text: var(--orange);   --on-orange: #050505;
   --yellow: #f2c94c;   --goal-text: var(--yellow);
 
-  --acc:      #a3e635;
-  --on-acc:   #0a0a09;
+  --acc:      #e4ff1a;
+  --on-acc:   #050505;
   --acc-2:    color-mix(in srgb, var(--acc) 82%, black);
   --acc-text: var(--acc);
   --data:     var(--acc);
   --acc-soft: color-mix(in srgb, var(--acc) 14%, transparent);
   --acc-line: color-mix(in srgb, var(--acc) 40%, transparent);
 
-  --plate-red:    #d8352b;
-  --plate-blue:   #2a6fe0;
-  --plate-yellow: #f0c02e;
-  --plate-green:  #2ea84f;
-  --plate-white:  #ece9e0;
-  --plate-steel:  #8f8f88;
-  --plate-bar:    #6f6f69;
+  --plate-big:    #f4f4f4;
+  --plate-mid:    #d6d6d6;
+  --plate-small:  #b8b8b8;
+  --plate-tiny:   #9c9c9c;
+  --plate-change: #828282;
+  --plate-bar:    #6f6f6f;
 
   --art-filter: invert(1) hue-rotate(180deg) brightness(1.14) contrast(1.04);
   --art-ground: #000000;
   --art-paper: #ffffff;
 
-  --font: 'Archivo Variable', 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-  --narrow: 62%;
-  --semi:   80%;
+  --font: 'Special Gothic Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --display: 'Special Gothic Expanded One', 'Arial Black', var(--font);
 
   --fs-micro:   11px;
   --fs-meta:    13px;
   --fs-small:   14px;
-  --fs-body:    15px;
-  --fs-field:   16px;
+  --fs-body:    16px;
   --fs-lead:    18px;
-  --fs-figure:  22px;
-  --fs-heading: 28px;
-  --fs-title:   34px;
+  --fs-figure:  20px;
+  --fs-heading: 24px;
+  --fs-title:   32px;
   --fs-display: 44px;
-  --fs-poster:  56px;
-  --fs-hero:    68px;
+  --fs-open:    56px;
+  --fs-poster:  64px;
+  --fs-hero:    88px;
 
-  --r-1: 4px;
-  --r-2: 8px;
-  --r-3: 16px;
-  --gap: 12px;
-  --pad: 16px;
+  --r-1: 6px;
+  --r-2: 14px;
+  --r-3: 28px;
+  --gap: 16px;
+  --pad: 24px;
   --icon-stroke: 1.6;
 
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -84,36 +82,42 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg:        #f3f3f0;
-  --bg-el:     #fbfbf9;
-  --surface:   #ffffff;
-  --surface-2: #ebebe7;
-  --surface-3: #deded9;
+  --bg:        #ffffff;
+  --bg-el:     #ffffff;
+  --surface:   #f4f4f4;
+  --surface-2: #ebebeb;
+  --surface-3: #dedede;
 
-  --label:   #0d0d0c;
-  --label-2: #4a4a45;
-  --label-3: #62625c;
-  --label-4: #b4b4ad;
+  --label:   #050505;
+  --label-2: #474747;
+  --label-3: #5e5e5e;
+  --label-4: #b0b0b0;
 
-  --ink:    #0d0d0c;
-  --on-ink: #fbfbf9;
+  --ink:    #050505;
+  --on-ink: #ffffff;
 
-  --sep:    #ebebe7;
-  --sep-op: #deded9;
+  --sep:    #e6e6e6;
+  --sep-op: #d4d4d4;
 
   --red:    #d92d20;   --red-text: #b4231a;
   --orange: #ef8a1d;   --orange-text: #8f4c06;
   --yellow: #e0ae12;   --goal-text: #7a5c00;
 
-  --acc-text: color-mix(in srgb, var(--acc) 45%, black);
-  --data:     color-mix(in srgb, var(--acc) 62%, black);
+  --acc-text: color-mix(in srgb, var(--acc) 39%, black);
+  --data:     color-mix(in srgb, var(--acc) 54%, black);
   --acc-soft: color-mix(in srgb, var(--acc) 26%, transparent);
 
   --art-filter: none;
   --art-ground: #ffffff;
+
+  --plate-big:    #1c1c1c;
+  --plate-mid:    #3a3a3a;
+  --plate-small:  #565656;
+  --plate-tiny:   #727272;
+  --plate-change: #8a8a8a;
 }
 
-[data-accent="lime"]   { --acc: #a3e635 }
+[data-accent="lime"]   { --acc: #e4ff1a }
 [data-accent="sky"]    { --acc: #5cb8ff }
 [data-accent="violet"] { --acc: #b79cff }
 [data-accent="pink"]   { --acc: #ff6fa3 }

@@ -26,7 +26,7 @@ import { volumeRangesSheet, RangeEditSheet } from './volume.tsx'
 import { planImportSheet } from './plan-tools.tsx'
 import { exerciseNoteSheet, finishWorkout } from './session.tsx'
 import { ImportSummary } from './import.tsx'
-import { ReorderExercisesSheet, EditWorkoutSheet } from './edit-workout.tsx'
+import { ReorderExercisesSheet, EditWorkoutSheet, WorkoutListSheet } from './edit-workout.tsx'
 import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -74,6 +74,7 @@ const OPENERS = {
       parsed={{ kind: 'bodyweight', source: 'Test', from: '2026-02-01', to: '2026-02-02', bodyweight: [{ date: '2026-02-01', weight: 80 }], skipped: 0, fileUnit: '', mixedUnits: false, converted: false }} />),
   },
   reorderExercisesSheet: { renders: 'ReorderExercisesSheet', open: () => { activeWorkout(); sheetOf(ReorderExercisesSheet)() } },
+  workoutListSheet: { renders: 'WorkoutListSheet', open: () => { activeWorkout(); sheetOf(WorkoutListSheet)() } },
   editWorkoutSheet: {
     renders: 'EditWorkoutSheet',
     open: () => { activeWorkout(); useUI.getState().openSheet(close => <EditWorkoutSheet close={close} name="Bench" count={1} onReorder={() => {}} onReplace={() => {}} onRemove={() => {}} />) },

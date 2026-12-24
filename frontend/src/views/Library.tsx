@@ -88,7 +88,7 @@ export default function Library() {
           </div>
           <div className="ex-foot">
             {best > 0 ? <span className="ex-best-v">{fmtNum(best)} <span className="u">{S.unit}</span></span> : <span />}
-            <Button size="sm" variant="ghost" icon="plus" onClick={ev => { ev.stopPropagation(); addToRoutineSheet(e) }}>{t('Add to a routine')}</Button>
+            <Button size="sm" variant="ghost" icon="plus" aria-label={t('Add to a routine')} onClick={ev => { ev.stopPropagation(); addToRoutineSheet(e) }}>{t('Add')}</Button>
           </div>
         </div>
       })}

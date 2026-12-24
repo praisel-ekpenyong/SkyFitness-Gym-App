@@ -1,4 +1,4 @@
-import { platesFor, plateCaption, plateTone, plateSize } from '../lib/plates.ts'
+import { platesFor, plateCaption, plateSize } from '../lib/plates.ts'
 import type { Unit } from '../lib/types.ts'
 
 const STRAIGHT_BARS = new Set<string | undefined>(['barbell', 'olympic barbell'])
@@ -14,7 +14,7 @@ export default function Barbell({ weight, unit }: BarbellProps) {
   const caption = plateCaption(load, unit)
   const side = load.perSide.map((plate, i) => {
     const size = plateSize(plate, unit)
-    return <i key={i} className={`pl pl-${plateTone(plate, unit)} pl-${size}`} style={{ height: HEIGHT[size] }} />
+    return <i key={i} className={`pl pl-${size}`} style={{ height: HEIGHT[size] }} />
   })
   return (
     <figure className="bbell" role="img" aria-label={caption}>

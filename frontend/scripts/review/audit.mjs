@@ -10,7 +10,7 @@ const VPS={phone:[390,844],small:[360,640],tablet:[768,1024],desktop:[1440,900]}
 const audit=()=>{
   const lum=c=>{const a=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]}
   const parse=window.__parseColor
-  const bgOf=el=>{let e=el;while(e){const s=getComputedStyle(e);const c=parse(s.backgroundColor);if(c[3]>=.99)return c;e=e.parentElement}return parse(getComputedStyle(document.body).backgroundColor)}
+  const bgOf=el=>{const r=el.getBoundingClientRect();let e=!el.closest('#tabbar,#timer')&&document.elementsFromPoint(r.left+r.width/2,r.top+r.height/2).find(x=>!el.contains(x)&&!x.contains(el)&&x.matches('.on-photo'))||el;while(e){const s=getComputedStyle(e);const c=parse(s.backgroundColor);if(c[3]>=.99)return c;e=e.parentElement}return parse(getComputedStyle(document.body).backgroundColor)}
   const out={overflow:[],tap:[],contrast:[],clipped:[]}
   const de=document.documentElement
   if(de.scrollWidth>de.clientWidth+1) out.overflow.push(`page ${de.scrollWidth}>${de.clientWidth}`)
@@ -18,7 +18,7 @@ const audit=()=>{
   for(const e of document.querySelectorAll('#app *,#tabbar *')){ if(!vis(e)) continue; const r=e.getBoundingClientRect(); if(r.right>innerWidth+1&&!e.closest('.chips,.hm-wrap')) out.overflow.push((e.className?.baseVal??e.className??e.tagName)+` right=${Math.round(r.right)}`) }
   for(const e of document.querySelectorAll('button,[role=button],[role=checkbox],[role=radio],[role=switch],input:not([hidden]),textarea')){ if(!vis(e)||e.closest('.bodymap,.hm-grid')) continue; const r=e.getBoundingClientRect(); const a=getComputedStyle(e,'::after'); const hit=a.content!=='none'&&a.position==='absolute'?{w:parseFloat(a.width)||0,h:parseFloat(a.height)||0}:{w:0,h:0}; const hh=Math.max(r.height,hit.h), hw=Math.max(r.width,hit.w); if(hh<44||hw<44) out.tap.push(`${e.getAttribute('aria-label')||e.textContent.trim().slice(0,24)||e.className} ${Math.round(r.width)}x${Math.round(r.height)} (hit ${Math.round(hw)}x${Math.round(hh)})`) }
   const w=document.createTreeWalker(document.getElementById('root'),NodeFilter.SHOW_TEXT)
-  while(w.nextNode()){ const t=w.currentNode; if(!t.textContent.trim()) continue; const e=t.parentElement; if(!vis(e)||e.closest('svg')) continue; const s=getComputedStyle(e); if(parseFloat(s.opacity)<1) continue; let dis=e.closest('button:disabled,[disabled]'); if(dis) continue
+  while(w.nextNode()){ const t=w.currentNode; if(!t.textContent.trim()) continue; const e=t.parentElement; if(!vis(e)||e.closest('svg,.sr-only')) continue; const s=getComputedStyle(e); if(parseFloat(s.opacity)<1) continue; let dis=e.closest('button:disabled,[disabled]'); if(dis) continue
     const fg=parse(s.color),bg=bgOf(e); const mix=window.__over(fg,bg); const L1=lum(mix),L2=lum(bg); const cr=(Math.max(L1,L2)+.05)/(Math.min(L1,L2)+.05); const px=parseFloat(s.fontSize); const need=(px>=24||(px>=18.66&&+s.fontWeight>=700))?3:4.5
     if(cr<need) out.contrast.push(`${cr.toFixed(2)} "${t.textContent.trim().slice(0,26)}" ${px}px`)
     if(px<11) out.contrast.push(`TOO SMALL ${px}px "${t.textContent.trim().slice(0,26)}"`)
@@ -51,7 +51,7 @@ console.log(bad?`\n${bad} findings`:'\nno findings')
 const c=await b.newContext({viewport:{width:390,height:844},timezoneId:'UTC'})
 await seedStorage(c,seed); await freezeClock(c,cfg.today)
 const p=await c.newPage(); await p.goto(base); await p.waitForTimeout(1500)
-const font=async()=>p.evaluate(async()=>{ await document.fonts.ready; const m=t=>{const s=document.createElement('span');s.style.cssText="position:absolute;font:700 40px 'Archivo Variable';font-stretch:62%;font-variant-numeric:tabular-nums";s.textContent=t;document.body.append(s);const w=s.getBoundingClientRect().width;s.remove();return w}; return {loaded:document.fonts.check("700 20px 'Archivo Variable'"),tabular:m('1111')===m('8888'),faces:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.stretch)} })
+const font=async()=>p.evaluate(async()=>{ await document.fonts.ready; const m=t=>{const s=document.createElement('span');s.style.cssText="position:absolute;font:40px 'Special Gothic Expanded One';font-variant-numeric:tabular-nums";s.textContent=t;document.body.append(s);const w=s.getBoundingClientRect().width;s.remove();return w}; return {loaded:document.fonts.check("20px 'Special Gothic Expanded One'"),tabular:m('1111')===m('8888'),faces:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.stretch)} })
 console.log('font online:',JSON.stringify(await font()))
 await p.evaluate(()=>navigator.serviceWorker.ready); await p.reload(); await p.waitForTimeout(1200)
 await c.setOffline(true); await p.reload(); await p.waitForTimeout(1500)

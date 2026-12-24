@@ -1,58 +1,61 @@
-.home-hdr { align-items: center; margin-bottom: 14px }
-.home-date { font-size: var(--fs-meta); color: var(--label-2); margin-bottom: 3px }
+body:has(.home) #app { padding-top: 0 }
+.home-hdr {
+  position: relative; z-index: 2; align-items: center; margin: 0;
+  padding-top: calc(var(--sat) + 16px); height: calc(var(--sat) + 72px); color: #ffffff;
+}
+.home-hdr h1 { font-family: var(--font); font-size: var(--fs-lead); font-weight: 700; text-transform: none; line-height: 1.2; letter-spacing: 0 }
+.home-hdr > div:first-child { display: flex; flex-direction: column-reverse }
+.home-hdr .iconbtn { background: none; color: #ffffff; margin-right: -12px; font-size: var(--fs-heading) }
+.home-date { font-size: var(--fs-small); color: #dedede }
 
-.home-hero { background: var(--surface); border-radius: var(--r-2); padding: 14px var(--pad) var(--pad); margin-bottom: var(--gap) }
-.home-hero-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin-bottom: 8px }
-.home-badge { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-meta); font-weight: 600; color: var(--label-2) }
-.home-badge .icn { font-size: var(--fs-small); --icon-stroke: 2.2 }
+.home-hero {
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
+  margin: calc((var(--sat) + 72px) * -1) calc(var(--pad) * -1) 0;
+  padding: calc(var(--sat) + 88px) var(--pad) 20px;
+  min-height: min(780px, calc(100vh - var(--tabbar-h) - var(--sab) - 44px));
+  min-height: min(780px, calc(100dvh - var(--tabbar-h) - var(--sab) - 44px));
+}
+.home-hero > .btn { margin-top: 24px }
+.home-hero > .gap8 + .btn { margin-top: 0 }
+.home-hero-head { align-self: stretch; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px }
+.home-badge { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); font-weight: 600; color: var(--label) }
+.home-badge .icn { font-size: var(--fs-body); --icon-stroke: 2.2 }
 .home-badge.done { color: var(--acc-text) }
 .home-badge.active { color: var(--orange-text) }
 .home-badge-dot { width: 8px; height: 8px; border-radius: 2px; background: currentColor; animation: livepulse 1.6s ease-in-out infinite }
 @keyframes livepulse { 50% { opacity: .35 } }
-.home-edit { font-size: var(--fs-meta); color: var(--label-2); min-height: var(--tap-target); padding: 0 0 0 12px; margin: -8px 0 }
+.home-edit { font-size: var(--fs-small); color: var(--label-2); min-height: var(--tap-target); padding: 0 0 0 12px }
 .home-edit:active { color: var(--label) }
+.home-hero-title { line-height: .9; margin-bottom: 14px }
+.home-hero-meta { font-size: var(--fs-body); font-weight: 600 }
+.home-hero-note { font-size: var(--fs-small); color: var(--label-2); margin-top: 4px; line-height: 1.34 }
 
-.home-hero-body { display: grid; grid-template-columns: minmax(0, 1fr) 47%; gap: 8px; align-items: center; margin-bottom: 14px; min-height: 172px }
-.home-hero-title { font-size: var(--fs-poster); line-height: .9 }
-.home-hero-title.s { font-size: var(--fs-display); line-height: .94 }
-.home-hero-title.xs { font-size: var(--fs-title); line-height: .96 }
-.home-hero-title.xxs { font-size: var(--fs-heading); line-height: .96 }
-@media (max-width: 699px) { .home-hero-body.name-stacked-phone { grid-template-columns: minmax(0, 1fr) } }
-@media (min-width: 700px) and (max-width: 999px) { .home-hero-body.name-stacked-tablet { grid-template-columns: minmax(0, 1fr) } }
-.home-hero-meta { font-size: var(--fs-body); font-weight: 600; margin-top: 12px }
-.home-hero-note { font-size: var(--fs-meta); color: var(--label-2); margin-top: 3px; line-height: 1.34 }
-.home-hero-note.dim { color: var(--label-3) }
-.home-hero-map .bodymap { justify-content: flex-end }
-.home-hero-map .bm-v { max-height: 210px }
-.home-hero-recovery .home-hero-note { text-align: right; margin-top: 6px }
-.home-hero.hero-rest .home-hero-body { min-height: 150px }
-
-.welcome-t { font-size: var(--fs-display); margin-bottom: 8px }
-.welcome-b { margin-bottom: 14px }
+.welcome-t { font-size: var(--fs-display); margin-bottom: 12px }
+.welcome-b { color: var(--label-2) }
+.cols > .welcome { margin-top: 0; border-radius: var(--r-2); margin-inline: 0; min-height: 520px }
 .home-more { color: var(--label-2); margin: 4px 0 0 auto; display: flex; padding-inline: 2px }
 
-.week-card { padding: 6px 8px 10px }
-.week-nav { display: flex; align-items: center; justify-content: space-between }
+.home-side { margin-top: 36px }
+.week-card { padding: 16px 0 0 }
+.week-nav { display: flex; align-items: center; margin-bottom: 12px }
+.week-title { order: -1; flex: 1 }
+.week-nav > .iconbtn:last-child { margin-right: -12px }
 .week-title { gap: 8px }
-.week-lbl { font-size: var(--fs-meta); font-weight: 600; color: var(--label-2) }
+.week-lbl { font-size: var(--fs-figure); font-family: var(--display); font-weight: 400; text-transform: uppercase }
 .week-reset-btn { min-height: var(--tap-target); font-size: var(--fs-meta); color: var(--label); padding: 0 8px; font-weight: 600 }
-.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px }
-.wday { text-align: center; padding: 7px 0 8px; border-radius: 6px; background: var(--surface-2); transition: background var(--fast); min-width: 0; position: relative }
-.wday::after { content: ''; position: absolute; inset: 0 -1.5px }
-.wday:active { background: var(--surface-3) }
-.wday .lbl { font-size: var(--fs-micro); color: var(--label-3); font-weight: 600 }
-.wday .num { font-size: var(--fs-figure); font-stretch: var(--narrow); font-weight: 700; line-height: 1.1; margin: 1px 0 4px }
-.wday .dot { width: 14px; height: 3px; margin: 0 auto; background: transparent; border-radius: 1px }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px }
+.wday { text-align: left; padding: 8px 0; min-width: 0; position: relative }
+.wday::after { content: ''; position: absolute; inset: 0 -2.5px }
+.wday .lbl { font-size: var(--fs-meta); color: var(--label-3); font-weight: 600 }
+.wday .num { font-size: var(--fs-figure); font-family: var(--display); font-weight: 400; line-height: 1.1; margin: 4px 0 10px; color: var(--label-3) }
+.wday .dot { height: 4px; background: var(--surface-2); border-radius: 2px }
 .wday .dot.plan { background: var(--label-4) }
 .wday .dot.ovr { background: var(--label-2) }
 .wday .dot.done { background: var(--data) }
-.wday.today { background: var(--ink); color: var(--on-ink) }
-.wday.today .lbl { color: var(--on-ink); opacity: .72 }
-.wday.today .dot.plan { background: var(--on-ink); opacity: .45 }
-.wday.today .dot.done { background: var(--on-ink) }
-.wday.today .dot.ovr { background: var(--on-ink) }
-.wday.today:active { background: var(--label-2) }
+.wday.today .lbl, .wday.today .num { color: var(--label) }
+.wday.today .dot.plan, .wday.today .dot.ovr { background: var(--label) }
 
+.card.week-progress { border-top: 0 }
 .week-progress .chev { align-self: center }
 .wp-t { font-size: var(--fs-body); font-weight: 600; margin-bottom: 2px }
 .wp-blocks { display: flex; gap: 3px; margin-top: 12px }
@@ -70,13 +73,10 @@
 .bw-chart { margin-top: 10px }
 
 @media (min-width: 1000px) {
-  .home-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--gap); align-items: start }
-  .home-hero { padding: 18px 24px 24px }
-  .home-hero-body { grid-template-columns: minmax(0, 1fr) 46%; min-height: 280px; margin-bottom: 18px }
-  .home-hero-body.name-stacked-desktop { grid-template-columns: minmax(0, 1fr) }
-  .home-hero-title { font-size: var(--fs-hero); line-height: .88 }
-  .home-hero-title.s { font-size: var(--fs-poster) }
-  .home-hero-title.xs { font-size: var(--fs-display) }
-  .home-hero-title.xxs { font-size: var(--fs-title) }
-  .home-hero-map .bm-v { max-height: 300px }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: start }
+  .home-hdr { height: auto; padding-top: 28px; margin-bottom: 24px; color: var(--label) }
+  .home-hdr .iconbtn { display: none }
+  .home-date { color: var(--label-2) }
+  .home-hero { margin: 0; padding: 32px; min-height: min(640px, calc(100vh - 160px)); border-radius: var(--r-3) }
+  .home-side { margin-top: 0 }
 }

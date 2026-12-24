@@ -1,12 +1,9 @@
 import { useState } from 'react'
-import type { MouseEvent } from 'react'
 import { mediaSrc } from '../lib/exercise-media.ts'
-import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import type { ExerciseArt } from '../lib/exercise-media.ts'
 import type { CustomExercise } from '../lib/types.ts'
 import Icon from './Icon.tsx'
-import { reportRefusal } from './refusal.ts'
 
 type Exercise = (ExerciseArt & Pick<CustomExercise, 'id' | 'name'>) | null | undefined
 
@@ -26,9 +23,9 @@ function useArtSource(ex: Exercise, playing: boolean): [string | undefined, () =
   return [urls[tries[format]], onError]
 }
 
-interface MediaProps { ex: Exercise, id?: string, compact?: boolean, minimizable?: boolean }
+interface MediaProps { ex: Exercise, id?: string, compact?: boolean }
 
-export default function Media({ ex, id, compact, minimizable }: MediaProps) {
+export default function Media({ ex, id, compact }: MediaProps) {
   const [playing, setPlaying] = useState(true)
   const [lastId, setLastId] = useState(ex?.id)
   if (ex?.id !== lastId) {
@@ -37,17 +34,11 @@ export default function Media({ ex, id, compact, minimizable }: MediaProps) {
   }
   const [currentSrc, handleError] = useArtSource(ex, playing)
 
-  const gifSize = useStore(s => s.S.gifSize)
-  const actProfile = useStore(s => s.actProfile)
   if (!ex?.gif) return null
-  const mini = minimizable && gifSize === 'mini'
-  const toggleSize = (e: MouseEvent) => { e.stopPropagation(); reportRefusal(actProfile({ type: 'setField', field: 'gifSize', value: mini ? 'full' : 'mini' })) }
-
-
-  const size = mini ? 84 : compact ? 120 : 320
+  const size = compact ? 120 : 320
   return (
     <div
-      className={'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '')}
+      className={'exmedia' + (compact ? ' compact' : '')}
       id={id}
       role="button"
       tabIndex={0}
@@ -58,14 +49,7 @@ export default function Media({ ex, id, compact, minimizable }: MediaProps) {
       {!currentSrc
         ? <div className="thumb-x ex-art"><Icon name="dumbbell" /></div>
         : <img className="ex-art" loading="lazy" decoding="async" crossOrigin="anonymous" width={size} height={size} src={currentSrc} onError={handleError} alt={ex.name} />}
-      {minimizable && (
-        <button className="giftoggle" onClick={toggleSize} aria-label={mini ? t('Expand') : t('Minimize')}>
-          <Icon name={mini ? 'expand' : 'minimize'} />
-        </button>
-      )}
-      {!mini && (
-        <span className="gifhint" aria-hidden="true"><Icon name={playing ? 'pause' : 'play'} /></span>
-      )}
+      <span className="gifhint" aria-hidden="true"><Icon name={playing ? 'pause' : 'play'} /></span>
     </div>
   )
 }

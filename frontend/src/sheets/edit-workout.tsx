@@ -73,6 +73,34 @@ export function ReorderExercisesSheet({ close, send }: ReorderExercisesSheetProp
   </div>
 }
 
+interface WorkoutListSheetProps { close: () => void, send: (command: ActiveCommand) => unknown }
+
+export function WorkoutListSheet({ close, send }: WorkoutListSheetProps) {
+  const active = useStore(s => s.S.active)
+  const catalogue = useCatalogue()
+  if (!active) return null
+  const view = activeWorkoutView(active)
+  const here = view.step?.entries ?? []
+  const keys = entryKeys(active.entries)
+  return <div>
+    <div className="row between">
+      <h3 className="flush">{active.name}</h3>
+      <button className="iconbtn" onClick={close} aria-label={t('Close')}><Icon name="xmark" /></button>
+    </div>
+    <div className="wk-jump">
+      {active.entries.map((entry, idx) => {
+        const { done, total } = view.entryProgress[idx]
+        const isDone = total > 0 && done === total
+        return <button key={keys[idx]} type="button" className={'lrow tap' + (here.includes(idx) ? ' on' : '')} aria-current={here.includes(idx) ? 'step' : undefined}
+          onClick={() => { send({ type: 'goTo', entry: idx }); close() }}>
+          <span className="lrow-m"><span className="lrow-t capitalize">{catalogue.name(entry.id)}</span></span>
+          <span className={'lrow-v' + (isDone ? ' is-done' : '')}>{done ? t('{0} of {1}', done, total) : t(total === 1 ? '{0} set' : '{0} sets', total)}</span>
+        </button>
+      })}
+    </div>
+  </div>
+}
+
 interface EditWorkoutSheetProps {
   close: () => void
   name: string

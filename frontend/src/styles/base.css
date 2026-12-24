@@ -1,22 +1,21 @@
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 html {
-  font-size: var(--fs-field); background: var(--bg); overscroll-behavior: none; overflow-x: clip;
+  font-size: var(--fs-body); background: var(--bg); overscroll-behavior: none; overflow-x: clip;
   -webkit-text-size-adjust: 100%; min-height: 100%; scroll-padding-bottom: var(--page-clearance);
 }
 html, body, * { scrollbar-width: none; -ms-overflow-style: none }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0 }
-html:has(body.resting) { scroll-padding-bottom: var(--timer-clearance) }
-html:has(body.focus-session) { scroll-padding-top: calc(var(--sat) + 96px); scroll-padding-bottom: calc(var(--sab) + 16px) }
-html:has(body.focus-session.resting) { scroll-padding-bottom: calc(var(--sab) + 112px) }
+html:has(body.resting:not(.focus-session)) { scroll-padding-bottom: var(--timer-clearance) }
+html:has(body.focus-session) { scroll-padding-bottom: calc(var(--sab) + 16px) }
 body {
   background: var(--bg); color: var(--label);
   font-family: var(--font); font-size: var(--fs-body); line-height: 1.4; font-weight: 400;
   min-height: 100vh; min-height: 100dvh; overscroll-behavior-y: none; overflow-x: clip;
-  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   touch-action: manipulation; font-variant-numeric: tabular-nums;
 }
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; font-variant-numeric: tabular-nums }
-input, select, textarea { font: inherit; font-size: var(--fs-field); color: var(--label); font-variant-numeric: tabular-nums }
+input, select, textarea { font: inherit; font-size: var(--fs-body); color: var(--label); font-variant-numeric: tabular-nums }
 b, strong { font-weight: 600 }
 img { max-width: 100% }
 a { color: var(--label); text-decoration: none }
@@ -35,14 +34,39 @@ button, .chip, .tile, .item, .wday, .cal-d, .swatch, .hm-c, .lrow, .seg button, 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0 }
 
 .d {
-  font-stretch: var(--narrow); font-weight: 800; text-transform: uppercase;
-  line-height: .94; letter-spacing: .002em; overflow-wrap: anywhere; text-wrap: balance;
+  font-family: var(--display); font-weight: 400; text-transform: uppercase;
+  line-height: .96; letter-spacing: -.01em; overflow-wrap: break-word;
 }
 .fig {
-  font-stretch: var(--narrow); font-weight: 700; line-height: 1;
+  font-family: var(--display); font-weight: 400; line-height: 1;
   font-variant-numeric: tabular-nums; letter-spacing: 0;
 }
-.fig .u, .u { font-stretch: 100%; font-size: var(--fs-meta); font-weight: 400; color: var(--label-2); letter-spacing: 0 }
+.fig .u, .u { font-family: var(--font); font-size: var(--fs-meta); font-weight: 400; color: var(--label-2); letter-spacing: 0 }
+
+.fit-hero { font-size: var(--fs-hero) }
+.fit-poster { font-size: var(--fs-poster) }
+.fit-open { font-size: var(--fs-open) }
+.fit-display { font-size: var(--fs-display) }
+.fit-title { font-size: var(--fs-title) }
+.fit-heading { font-size: var(--fs-heading) }
+
+.on-photo {
+  --label:     #ffffff;
+  --label-2:   #dedede;
+  --surface-2: #242424;
+  --surface-3: #333333;
+  --ink:       #ffffff;
+  --on-ink:    #050505;
+  --orange-text: #ff9d3d;
+  --acc-text:  var(--acc);
+  color: var(--label);
+  position: relative; isolation: isolate; overflow: hidden; background: #050505;
+}
+.photo { position: absolute; inset: 0; z-index: -1 }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block }
+.photo-pull img { object-position: 50% 12% }
+.photo-push img, .photo-legs img { object-position: 50% 30% }
+.photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(5, 5, 5, .74), rgba(5, 5, 5, .1) 30%, rgba(5, 5, 5, .2) 40%, rgba(5, 5, 5, .62) 56%, rgba(5, 5, 5, .9) 78%, #050505) }
 
 .muted { color: var(--label-2) }
 .dim   { color: var(--label-3) }

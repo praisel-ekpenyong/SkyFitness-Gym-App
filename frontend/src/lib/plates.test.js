@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { BAR_WEIGHT, platesFor, plateCaption, plateTone, plateSize } from './plates.ts'
+import { BAR_WEIGHT, platesFor, plateCaption, plateSize } from './plates.ts'
 
 describe('platesFor', () => {
   it('loads the heaviest calibrated plates first, per side, on a 20 kg bar', () => {
@@ -53,21 +53,6 @@ describe('plateCaption', () => {
 
   it('states the part of the load the plates cannot make', () => {
     expect(plateCaption(platesFor(101, 'kg'), 'kg')).toBe('20 kg bar + 25 + 15 per side · 1 kg not on the bar')
-  })
-})
-
-describe('plateTone', () => {
-  it('follows the competition colour code in kilograms', () => {
-    expect([25, 20, 15, 10, 5].map(p => plateTone(p, 'kg'))).toEqual(['red', 'blue', 'yellow', 'green', 'white'])
-  })
-
-  it('keeps the big-plate colours recognisable in pounds', () => {
-    expect([45, 35, 25, 10].map(p => plateTone(p, 'lb'))).toEqual(['blue', 'yellow', 'green', 'white'])
-  })
-
-  it('falls back to steel for a change plate', () => {
-    expect(plateTone(1.25, 'kg')).toBe('steel')
-    expect(plateTone(2.5, 'lb')).toBe('steel')
   })
 })
 

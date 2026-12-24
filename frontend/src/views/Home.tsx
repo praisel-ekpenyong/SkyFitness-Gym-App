@@ -14,20 +14,20 @@ import { t, dateLocale } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { heroReading, muscleNames, daySummary, weekSpan, weekLabel, weekProgressText, weekBlocks, goalProgressText } from '../lib/home.ts'
 import { selectFatigue } from '../lib/stats-selectors.ts'
-import { FATIGUE_LEVELS } from '../lib/recovery.ts'
 import { weighInSheet, goalSheet } from '../sheets/bodyweight.tsx'
 import { dayOverrideSheet } from '../sheets/schedule.tsx'
 import { calendarSheet } from '../sheets/history.tsx'
 import { startFlow } from '../sheets/session.tsx'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.tsx'
 import LineChart from '../components/LineChart.tsx'
-import BodyMap from '../components/BodyMap.tsx'
+import Photo from '../components/Photo.tsx'
+import { photoForLoad } from '../components/photo-for.ts'
 import Icon from '../components/Icon.tsx'
 import { useToday } from '../components/use-today.ts'
 import { Thumb } from '../components/Media.tsx'
 import { Button } from '../components/ui.tsx'
 import StarterCard from '../components/StarterCard.tsx'
-import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.ts'
+import { fitName, NAME_LAYOUTS } from '../lib/name-fit.ts'
 import type { Catalogue } from '../lib/catalogue.ts'
 import type { HeroStatus } from '../lib/home.ts'
 import type { Profile, Routine, Unit } from '../lib/types.ts'
@@ -35,9 +35,9 @@ import type { Profile, Routine, Unit } from '../lib/types.ts'
 type RangeReading = ReturnType<typeof rangeReading>
 type WeekReading = ReturnType<typeof weekReading>
 
-interface RecoveryMapProps { S: Profile }
+interface RecoveryNoteProps { S: Profile }
 
-function RecoveryMap({ S }: RecoveryMapProps) {
+function RecoveryNote({ S }: RecoveryNoteProps) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const refresh = () => setNow(Date.now())
@@ -53,12 +53,9 @@ function RecoveryMap({ S }: RecoveryMapProps) {
   }, [])
   const fatigue = useMemo(() => selectFatigue(S, now), [S, now])
   const tired = Object.keys(fatigue.states).filter(m => fatigue.states[m] !== 'ready')
-  return <>
-    <div className="home-hero-map"><BodyMap className="hm-fatigue" load={fatigue.values} thresholds={FATIGUE_LEVELS} body={S.body} /></div>
-    <div className="home-hero-note">{tired.length
-      ? t('Still recovering: {0}', muscleNames(tired))
-      : t('Every muscle is recovered.')}</div>
-  </>
+  return <div className="home-hero-note">{tired.length
+    ? t('Still recovering: {0}', muscleNames(tired))
+    : t('Every muscle is recovered.')}</div>
 }
 
 interface HeroBadgeProps { status: HeroStatus, rescheduled: boolean }
@@ -94,28 +91,21 @@ function HeroCard({ S, today, catalogue }: HeroCardProps) {
   const { routine, overridden, workouts } = today
   const doneToday = today.status === 'trained'
   const { status, name, meta, load, muscles } = heroReading(S.active, routine, doneToday, catalogue)
-  const fit = fitName(name, NAME_LAYOUTS.hero)
+  const step = fitName(name, NAME_LAYOUTS.hero)
   const lastSame = routine && !doneToday && !S.active ? lastWorkoutInRoutine(S, routine.id) : null
 
-  return <section className={`home-hero hero-${status}`}>
+  return <section className={`home-hero on-photo hero-${status}`}>
+    <Photo name={photoForLoad(load)} />
     <div className="home-hero-head">
       <HeroBadge status={status} rescheduled={overridden} />
       <button className="home-edit" onClick={() => dayOverrideSheet(todayISO())}>{t('Edit schedule')}</button>
     </div>
-
-    <div className={'home-hero-body' + stackClasses(fit)}>
-      <div className="home-hero-text">
-        <h2 className={'home-hero-title d' + (fit.step === 'poster' ? '' : ' ' + fit.step)}>{name}</h2>
-        <div className="home-hero-meta">{meta}</div>
-        {muscles && <div className="home-hero-note">{muscles}</div>}
-        {doneToday && !S.active && <div className="home-hero-note">{daySummary(S, workouts)}</div>}
-        {lastSame && <div className="home-hero-note dim">{t('Last time')} {fmtDate(lastSame.date)} · {fmtVol(tonnage(S, lastSame), S.unit)}</div>}
-      </div>
-      {load
-        ? <div className="home-hero-map"><BodyMap load={load} body={S.body} /></div>
-        : S.workouts.length > 0 && <div className="home-hero-recovery"><RecoveryMap S={S} /></div>}
-    </div>
-
+    <h2 className={'home-hero-title d ' + step}>{name}</h2>
+    <div className="home-hero-meta">{meta}</div>
+    {muscles && <div className="home-hero-note">{muscles}</div>}
+    {doneToday && !S.active && <div className="home-hero-note">{daySummary(S, workouts)}</div>}
+    {lastSame && <div className="home-hero-note">{t('Last time')} {fmtDate(lastSame.date)} · {fmtVol(tonnage(S, lastSame), S.unit)}</div>}
+    {!load && S.workouts.length > 0 && <RecoveryNote S={S} />}
     <HeroAction status={status} routineId={routine?.id} />
   </section>
 }

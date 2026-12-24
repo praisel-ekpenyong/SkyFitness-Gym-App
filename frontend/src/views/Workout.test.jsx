@@ -90,12 +90,13 @@ describe('workout screen hierarchy', () => {
     expect(widthOf('Go to band lying straight leg raise'), 'a segment with no work sets yet is empty, not full or NaN-scaled; the inline transform is that width in a layout-free test').toBe('scaleX(0)')
   })
 
-  it('offers Note, Replace and Details as keys named for what they do, each with a word', () => {
+  it('offers Note and Replace as keys with a word, and opens the details', () => {
     view = renderWorkoutApp([exercise('0025', [false])])
 
-    for (const [name, word] of [['Add note', 'Note'], ['Replace exercise', 'Replace'], ['Details', 'Details']]) {
+    for (const [name, word] of [['Add note', 'Note'], ['Replace exercise', 'Replace']]) {
       expect(screen().getByRole('button', { name }).textContent.trim(), name).toBe(word)
     }
+    expect(screen().getByRole('button', { name: 'Details' })).toBeTruthy()
   })
 
   it('offers Finish once, in the header, neutral while sets remain; the footer keeps Discard only', () => {

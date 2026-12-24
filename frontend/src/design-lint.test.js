@@ -59,14 +59,14 @@ describe('G2 type scale (styles/*.css)', () => {
     expect(bad, `Weights are 400 (body, meta), 600 (headings, keys), 700 (figures), 800 (display). ${READ}\n${bad.join('\n')}`).toEqual([])
   })
 
-  it('the open set’s figures stay at 64px or more, and the rest clock is the largest size there is', () => {
+  it('the open set’s figures start at 64px, and the rest clock at 56px or more', () => {
     const size = d => SIZE[tokenOf(d.value)]
     const open = declsOf('font-size').filter(d => d.selector.includes('.setrow.cur .stp .num') && !d.selector.includes('.eff'))
     expect(open.length, 'No font-size found for .setrow.cur .stp .num (the open set’s figures)').toBeGreaterThan(0)
     for (const d of open) expect(size(d), `${d.where}: the open set’s figures are read from the bench and stay ≥ 64px. ${READ}`).toBeGreaterThanOrEqual(64)
     const clock = declsOf('font-size').filter(d => d.selector === '#timer .t')
     expect(clock.length, 'No font-size found for #timer .t (the rest clock)').toBeGreaterThan(0)
-    for (const d of clock) expect(size(d), `${d.where}: the rest clock is the largest figure on the phone while it runs. ${READ}`).toBe(Math.max(...Object.values(SIZE)))
+    for (const d of clock) expect(size(d), `${d.where}: the rest clock is read from the bench and stays ≥ 56px. ${READ}`).toBeGreaterThanOrEqual(56)
   })
 
   it('no component sets font size or weight inline (JSX)', () => {
@@ -88,6 +88,8 @@ const COLOUR_READ = 'Colour is work (yellow is a Record: a Set that beat the Bes
 
 const WORK = {
   '.btn.go': 'D2 the one .go key on a screen',
+  '.on-photo': 'D2 the accent as words over a photo, which is dark in both themes',
+  '.wk-jump .is-done': 'D2 logged-set mark: an exercise whose every set is logged, in the exercise list',
   '.btn.go:active': 'D2 the .go key, pressed',
   '.btn.go:hover': 'D2 the .go key, hovered (desktop)',
   '.btn.wk-finish.done': 'D2 the workout’s action once every set is in: the header Finish, coloured only (not a second .go look)',
@@ -223,14 +225,20 @@ describe('G2 red text keys outrank the ghost key', () => {
 
 describe('surfaces stay flat (styles/*.css)', () => {
   const FLOATS = new Set(['.center', '#toast'])
-  const BANNED = [/gradient\(/, /(^|\s)(backdrop-filter|text-shadow)\s*:/, /drop-shadow\(/, /url\(\s*['"]?https?:/, /@import\s+(url\()?\s*['"]?https?:/]
+  const SCRIM = '.photo::after'
+  const BANNED = [/(^|\s)(backdrop-filter|text-shadow)\s*:/, /drop-shadow\(/, /url\(\s*['"]?https?:/, /@import\s+(url\()?\s*['"]?https?:/]
   const bannedIn = css => stripComments(css).split('\n').flatMap((line, i) => BANNED.some(b => b.test(line)) ? [`${i + 1}: ${line.trim()}`] : [])
   const blurred = value => splitShadows(value).some(s => !/\binset\b/.test(s) && (parseFloat(s.trim().split(/\s+/)[2]) || 0) > 0)
   const splitShadows = value => value.split(/,(?![^(]*\))/)
 
-  it('no gradient, glass, glow or third-party asset', () => {
+  it('no glass, glow or third-party asset', () => {
     expect(sheets.flatMap(({ name, css }) => bannedIn(css).map(l => `styles/${name}:${l}`))).toEqual([])
-    expect(bannedIn('.a { background: linear-gradient(red, blue) }\n.b { color: red }\n.c { backdrop-filter: blur(2px) }')).toHaveLength(2)
+    expect(bannedIn('.a { text-shadow: 0 0 2px red }\n.b { color: red }\n.c { backdrop-filter: blur(2px) }')).toHaveLength(2)
+  })
+
+  it('only the scrim over a photo is a gradient', () => {
+    const drawn = sheets.flatMap(({ css }) => cssRules(css).filter(r => r.decls.some(d => d.value.includes('gradient('))).map(r => r.selector))
+    expect(drawn).toEqual([SCRIM])
   })
 
   it('only a dialog or a toast casts a blurred shadow', () => {

@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 
 const RUNTIME = [
   '@capacitor/app', '@capacitor/core', '@capacitor/filesystem', '@capacitor/local-notifications', '@capacitor/share',
-  '@fontsource-variable/archivo', 'immer', 'react', 'react-dom', 'react-router-dom', 'zustand',
+  '@fontsource-variable/special-gothic', '@fontsource/special-gothic-expanded-one', 'immer', 'react', 'react-dom', 'react-router-dom', 'zustand',
 ]
 
 it('ships only the agreed runtime dependencies; a new one needs the owner\'s yes and a line here', () => {

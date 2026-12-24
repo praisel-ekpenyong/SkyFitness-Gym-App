@@ -102,23 +102,20 @@ describe('Plan with no Routines', () => {
 })
 
 describe('Plan Routine cards with long names', () => {
-  const cardFor = async name => {
+  const cardFor = async routineName => {
     seedProfile(s => {
-      s.routines = [{ id: 'r', name, icon: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }]
+      s.routines = [{ id: 'r', name: routineName, icon: 'barbell', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }]
       s.week = {}
     })
     await act(async () => { root.render(<Plan />) })
     const card = container.querySelector('.rt-card')
-    return { stacked: [...card.classList].filter(c => c.startsWith('name-stacked-')).map(c => c.slice('name-stacked-'.length)), name: card.querySelector('.rt-name').textContent, label: card.getAttribute('aria-label') }
+    const name = card.querySelector('.rt-name')
+    return { fit: [...name.classList].find(c => c.startsWith('fit-')), name: name.textContent, label: card.getAttribute('aria-label') }
   }
 
-  it('keeps a name that fits beside the map', async () => {
-    expect(await cardFor('Posterior-chain Conditioning')).toMatchObject({ stacked: [], name: 'Posterior-chain Conditioning' })
-    expect((await cardFor('Push Day')).stacked).toEqual([])
-  })
-
-  it('moves the map below a word too wide for the column, keeping the whole name', async () => {
-    expect(await cardFor('Supercompensation Block')).toEqual({ stacked: ['phone', 'desktop'], name: 'Supercompensation Block', label: 'Supercompensation Block, 1 exercise' })
+  it('sets a short name large and steps a long one down, keeping the whole name', async () => {
+    expect((await cardFor('Push Day')).fit).toBe('fit-title')
+    expect(await cardFor('Supercompensation Block')).toEqual({ fit: 'fit-heading', name: 'Supercompensation Block', label: 'Supercompensation Block, 1 exercise' })
   })
 })
 

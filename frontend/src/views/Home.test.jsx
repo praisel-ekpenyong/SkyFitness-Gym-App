@@ -434,27 +434,16 @@ describe('Home hero long Routine names', () => {
     })
     await act(async () => { root.render(<Home />) })
     const title = container.querySelector('.home-hero-title')
-    const step = ['xxs', 'xs', 's'].find(c => title.classList.contains(c)) || 'poster'
-    const stacked = [...container.querySelector('.home-hero-body').classList].filter(c => c.startsWith('name-stacked-')).map(c => c.slice('name-stacked-'.length))
-    return { step, stacked, text: title.textContent }
+    return { fit: [...title.classList].find(c => c.startsWith('fit-')), text: title.textContent }
   }
 
-  it('keeps "Push Day" on the poster step beside the map', async () => {
-    expect(await heroFor('Push Day')).toEqual({ step: 'poster', stacked: [], text: 'Push Day' })
+  it('sets "Push Day" at the largest step', async () => {
+    expect(await heroFor('Push Day')).toEqual({ fit: 'fit-hero', text: 'Push Day' })
   })
 
-  it('steps a ten-letter word down to the 28px heading step before it would break', async () => {
-    const fit = await heroFor('Hamstrings')
-    expect(fit.step).toBe('xxs')
-    expect(fit.stacked).not.toContain('phone')
-  })
-
-  it('moves the map below a word no step can fit beside it', async () => {
-    expect(await heroFor('Upper Body Hypertrophy')).toEqual({ step: 's', stacked: ['phone', 'desktop'], text: 'Upper Body Hypertrophy' })
-  })
-
-  it('treats a hyphenated word as one word', async () => {
-    expect(await heroFor('Posterior-chain Conditioning')).toMatchObject({ step: 'xs', stacked: ['phone', 'desktop'] })
+  it('steps a word down until it fits the screen without breaking', async () => {
+    expect(await heroFor('Hamstrings')).toEqual({ fit: 'fit-title', text: 'Hamstrings' })
+    expect(await heroFor('Upper Body Hypertrophy')).toEqual({ fit: 'fit-title', text: 'Upper Body Hypertrophy' })
   })
 })
 

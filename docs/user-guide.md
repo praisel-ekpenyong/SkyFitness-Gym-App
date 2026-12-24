@@ -76,7 +76,9 @@ is set in Settings (60 to 180 seconds), and each exercise can have its own.
 
 ### Change the workout
 
-- **Note** saves cues or machine settings. **Details** shows the animation and steps.
+- **Exercise 2 of 6** at the top lists every exercise. Tap one to go to it.
+- **Set 2 of 4** shows every set, so you can open or correct another one.
+- **Note** saves cues or machine settings. **Details**, on the photo, shows the animation and steps.
 - **Replace** swaps the exercise. **Add exercise** adds one.
 - **Edit workout** reorders, replaces, removes, and pairs or unpairs supersets.
 - The chevron at the top minimises the workout. Come back with **Resume**.
@@ -106,7 +108,7 @@ If the load is already as low as it goes, Sky holds the target.
 - Search by name, filter by muscle or equipment, and star favourites.
 - Tap an exercise for its animation, muscles, how-to steps, your best, and an estimated 1RM
   calculator.
-- **Add to a routine** works from the list and from the details.
+- **Add** in the list and **Add to a routine** in the details both put it in a routine.
 - **Create your own exercise** with a name and a primary muscle. Secondary muscles and a
   description are optional. You can edit or delete it later. It has no animation.
 

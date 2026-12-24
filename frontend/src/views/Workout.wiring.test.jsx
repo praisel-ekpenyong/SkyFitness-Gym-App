@@ -343,16 +343,14 @@ describe('exercise heading tags', () => {
   const tagText = () => heading().textContent.replace(/\s/g, ' ')
   const withHistory = workouts => act(() => useStore.setState(st => ({ S: { ...st.S, workouts } })))
 
-  it('names the muscle and equipment on a plain lift, with no cardio, per-side or best note', () => {
+  it('adds nothing under the name of a plain lift with no history', () => {
     view = renderWorkout([entry('0025', sets(false))])
-    expect(tagText()).toMatch(/Chest/)
-    expect(tagText()).toMatch(/Barbell/)
-    expect(tagText()).not.toMatch(/Cardio|per side|Best/)
+    expect(tagText()).toBe('barbell bench press')
   })
 
-  it('tags a cardio exercise as Cardio and gives it no muscle', () => {
+  it('tags a cardio exercise as Cardio', () => {
     view = renderWorkout([{ id: '0025', target: { mode: 'cardio', min: 10, speed: 5 }, sets: [{ min: 10, speed: 5, done: false }] }])
-    expect(tagText()).toBe('barbell bench pressCardio · Barbell')
+    expect(tagText()).toBe('barbell bench pressCardio')
   })
 
   it('says how many reps a side when the target is per side, from the first set still to do', () => {
@@ -514,5 +512,19 @@ describe('keeping the open set in view', () => {
     act(() => { useStore.getState().act({ type: 'goTo', entry: 1 }) })
     expect(scrollTo).not.toHaveBeenCalled()
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' })
+  })
+})
+
+describe('jumping between exercises', () => {
+  it('lists every exercise with its progress and goes to the one tapped', () => {
+    view = renderWorkoutApp([entry('0025', sets(true, true)), entry('0047', sets(false, false))])
+    act(() => { screen().getByRole('button', { name: 'Exercise 1 of 2' }).click() })
+    const dialog = within(within(document.body).getByRole('dialog'))
+    const done = dialog.getByRole('button', { name: /barbell bench press.*2 of 2/i })
+    const waiting = dialog.getByRole('button', { name: /barbell incline bench press.*2 sets/i })
+    expect(done.getAttribute('aria-current')).toBe('step')
+    act(() => { waiting.click() })
+    expect(within(document.body).queryByRole('dialog')).toBeNull()
+    expect(useStore.getState().S.active.cur).toBe(1)
   })
 })

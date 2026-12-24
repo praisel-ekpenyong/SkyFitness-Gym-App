@@ -4,23 +4,25 @@ import type { ReactNode } from 'react'
 import { nav } from '../platform/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
+import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { useUI } from '../store/useUI.ts'
 import { routineReading } from '../lib/schedule.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { stepEffort, capEffort, floorEffort } from '../lib/effort.ts'
 import { activeWorkoutView, activeEntriesView, pinOf, routineAtStart } from '../lib/active-workout.ts'
-import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount, sentenceCase } from '../lib/format.ts'
+import { fmtNum, fmtVol, fmtSec, fmtElapsed, exCount } from '../lib/format.ts'
 import { fmtDate, parseDay, DAYN } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
 import { useToday } from '../components/use-today.ts'
-import Media from '../components/Media.tsx'
+import Photo from '../components/Photo.tsx'
+import { photoForExercise, photoForRoutine } from '../components/photo-for.ts'
 import { startFlow, finishWorkout, workoutCompleteSheet, exerciseNoteSheet, replaceActiveExerciseFlow, toastWorkoutChanged } from '../sheets/session.tsx'
 import { exercisePicker } from '../sheets/exercise-picker.tsx'
 import { exConfigSheet } from '../sheets/exercise-config.tsx'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.tsx'
 import { confirmSheet } from '../sheets/confirm.tsx'
-import { ReorderExercisesSheet, EditWorkoutSheet } from '../sheets/edit-workout.tsx'
+import { ReorderExercisesSheet, EditWorkoutSheet, WorkoutListSheet } from '../sheets/edit-workout.tsx'
 import { supersetEntryChooser } from '../sheets/superset-chooser.tsx'
 import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.tsx'
@@ -28,7 +30,7 @@ import { Button, Check, NumberField, dotted } from '../components/ui.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
 import { isWarmupRow, isPerSide, sideReps } from '../lib/set-row.ts'
 import { prescriptionIcon, progressClass } from '../components/prescription-presentation.ts'
-import { primaryMuscleName } from '../lib/muscles.ts'
+import { fitName, NAME_LAYOUTS } from '../lib/name-fit.ts'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 import type { ActResult } from '../lib/active-act.ts'
 import type { Catalogue } from '../lib/catalogue.ts'
@@ -47,10 +49,11 @@ function StartChooser() {
   const others = S.routines.filter(r => r !== todayR)
   return <div className="narrow">
     <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[parseDay(today).getDay()])} · {todayR ? t('today is {0}', todayR.name) : (S.routines.length ? t('rest day on your plan') : t('no plan yet'))}</div></div></div>
-    {todayR && <section className="card start-today">
+    {todayR && <section className="start-today on-photo">
+      <Photo name={photoForRoutine(todayR, catalogueOfProfile(S))} />
       <h2>{t("Today's plan")}{todayOvr ? ' · ' + t('rescheduled') : ''}</h2>
-      <div className="start-today-name d">{todayR.name}</div>
-      <div className="muted small start-today-meta">{exCount(todayR.ex.length)}</div>
+      <div className={'start-today-name d ' + fitName(todayR.name, NAME_LAYOUTS.exercise)}>{todayR.name}</div>
+      <div className="start-today-meta">{exCount(todayR.ex.length)}</div>
       <Button variant="primary" className="go" icon="play" onClick={() => startFlow(todayR.id)}>{t('Start {0}', todayR.name)}</Button>
     </section>}
     {others.length > 0 && <><h2 className="sec">{t('Other routines')}</h2>
@@ -136,7 +139,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
     const phasePrefix = warm ? t('Warm-up set {0}', phaseNum) : t('Set {0}', phaseNum)
     const fieldLabel = t('{0} {1}', phasePrefix, col.hd)
     return (
-      <div className={'stp ' + cls}>
+      <div className={'stp ' + cls + ' ' + fitName(String(s[col.f] ?? ''), cls === 'w' ? NAME_LAYOUTS.load : NAME_LAYOUTS.reps)}>
         <button className="stp-dec" aria-label={t('Decrease {0}', fieldLabel)} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>
         <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={s[col.f] ?? ''}
           aria-label={fieldLabel} placeholder={col.opt ? '—' : undefined}
@@ -146,28 +149,16 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
       </div>
     )
   }
-  const muscleName = cardio ? '' : primaryMuscleName(ex)
   return <section className={'exblock' + (compact ? ' compact' : '')}>
-    <div className="exhead">
-      <div className="exhead-t">
-        <h2 className={'d' + (ex.name.length > 26 ? ' long' : '')}>{ex.name}</h2>
-        <div className="extags small muted">{dotted([
-          cardio && <span className="tag">{t('Cardio')}</span>,
-          !cardio && !timed && isPerSide(cfg) && <span className="tag nocap">{t('{0} per side', fmtNum(sideReps(entry.sets.find(s => !s.done)?.r ?? entry.sets[0]?.r)))}</span>,
-          muscleName && <span className="tag nocap">{sentenceCase(t(muscleName))}</span>,
-          ex.eq && <span className="tag nocap">{sentenceCase(t(ex.eq))}</span>,
-          best > 0 && <span className="tag nocap ex-best">{t('Best')} {fmtVol(best, unit)}</span>,
-        ])}</div>
-      </div>
-      <Media ex={ex} key={entry.id} compact={compact} minimizable />
-      <div className="extools">
-        {!entry.notes && (
-          <Button size="xs" icon="clipboard" aria-label={t('Add note')} onClick={() => exerciseNoteSheet(entryIdx)}>{t('Note')}</Button>
-        )}
-        <Button size="xs" icon="shuffle" aria-label={t('Replace exercise')} disabled={holding} onClick={() => replaceActiveExerciseFlow(entryIdx, send)}>{t('Replace')}</Button>
-        <Button size="xs" icon="info" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}>{t('Details')}</Button>
-        {restKey}
-      </div>
+    <div className="exhead on-photo">
+      <Photo name={photoForExercise(ex)} />
+      <button className="explay" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="play" /></button>
+      <h2 className={'d ' + fitName(ex.name, compact ? NAME_LAYOUTS.card : NAME_LAYOUTS.exercise)}>{ex.name}</h2>
+      <div className="extags">{dotted([
+        cardio && <span>{t('Cardio')}</span>,
+        !cardio && !timed && isPerSide(cfg) && <span>{t('{0} per side', fmtNum(sideReps(entry.sets.find(s => !s.done)?.r ?? entry.sets[0]?.r)))}</span>,
+        best > 0 && <span className="ex-best">{t('Best')} {fmtVol(best, unit)}</span>,
+      ])}</div>
     </div>
     {last && <div className="small dim ex-last">{last.otherRoutineName ? t('Last time in {0}', last.otherRoutineName) : t('Last time')} {fmtDate(last.date)} · {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</div>}
     {prescription && prescription.kind !== 'off' && why && <div className={'progline' + progressClass(prescription)}>
@@ -196,7 +187,7 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
           {!warm && warmBefore && <div className="setph">{t('Working sets')}</div>}
           <div ref={open ? openRef : undefined} className={'setrow' + (s.done ? ' done' : '') + (open ? ' cur' : '') + (warm ? ' warm' : '') + (col2 ? '' : ' solo') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
             <button className="n" aria-label={rowName} aria-expanded={open} onClick={() => setPicked(open ? -1 : i)}>
-              <b>{phaseNum}</b><span className="n-l">{rowName}</span>
+              <b>{phaseNum}</b><span className="n-l">{rowName}</span><Icon name="chevronDown" />
             </button>
             {cell(s, i, col1, 'w', phaseNum, warm)}
             {col2 && cell(s, i, col2, 'r', phaseNum, warm)}
@@ -223,6 +214,13 @@ function ExerciseBlock({ entryIdx, entryView, catalogue, compact, isCurrent = tr
         <Button size="sm" variant="ghost" icon="plus" onClick={() => tapped({ type: 'addSet', entry: entryIdx })}>{t('Add set')}</Button>
       </div>
     </div>
+    <div className="extools">
+      {!entry.notes && (
+        <Button size="xs" icon="clipboard" aria-label={t('Add note')} onClick={() => exerciseNoteSheet(entryIdx)}>{t('Note')}</Button>
+      )}
+      <Button size="xs" icon="shuffle" aria-label={t('Replace exercise')} disabled={holding} onClick={() => replaceActiveExerciseFlow(entryIdx, send)}>{t('Replace')}</Button>
+      {restKey}
+    </div>
   </section>
 }
 
@@ -243,6 +241,13 @@ interface NextLabelProps { name: string }
 function NextLabel({ name }: NextLabelProps) {
   const [before, after = ''] = t('Next: {0}').split('{0}')
   return <span>{before}<span className="capitalize">{name}</span>{after}</span>
+}
+
+interface WhereButtonProps { index: number; count: number; onOpen: () => void }
+
+function WhereButton({ index, count, onOpen }: WhereButtonProps) {
+  if (!count) return null
+  return <button className="wk-where" aria-haspopup="dialog" onClick={onOpen}>{t('Exercise {0} of {1}', index + 1, count)}<Icon name="chevronDown" /></button>
 }
 
 interface ActiveWorkoutProps { A: ActiveWorkoutRecord }
@@ -316,6 +321,10 @@ function ActiveWorkout({ A }: ActiveWorkoutProps) {
     useUI.getState().openSheet(close => <ReorderExercisesSheet close={close} send={tapped} />)
   }
 
+  const listSheet = () => {
+    useUI.getState().openSheet(close => <WorkoutListSheet close={close} send={tapped} />)
+  }
+
   const editWorkoutSheet = () => {
     const name = step.map(i => catalogue.name(A.entries[i].id)).join(' + ')
     useUI.getState().openSheet(close => <EditWorkoutSheet close={close} name={name} count={A.entries.length}
@@ -332,7 +341,11 @@ function ActiveWorkout({ A }: ActiveWorkoutProps) {
   return <div className="workout">
     <header className="hdr wk-hdr">
       <button className="iconbtn bare wk-min" aria-label={t('Minimize workout')} onClick={() => nav('/home')}><Icon name="chevronDown" /></button>
-      <div className="wk-title"><h1>{A.name}</h1><div className="sub"><Elapsed start={A.start} /> · {t('{0} sets', prog.done + '/' + prog.total)}</div></div>
+      <div className="wk-title">
+        <h1 className="sr-only">{A.name}</h1>
+        <WhereButton index={stepIdx} count={steps.length} onOpen={listSheet} />
+        <div className="sub"><Elapsed start={A.start} /> · {t('{0} sets', prog.done + '/' + prog.total)}</div>
+      </div>
       <button className={'btn sm wk-finish ' + (prog.allDone ? 'done' : 'plain')} aria-label={t('Finish')} onClick={finishWorkout}>{t('Finish')}</button>
       {steps.length > 0 && <div className="lad" role="group" aria-label={t('Exercises in this workout')}>
         {steps.map(({ entries: stepEntries, done, total }, k) => {
@@ -360,7 +373,7 @@ function ActiveWorkout({ A }: ActiveWorkoutProps) {
       ) : (
         <ExerciseBlock entryIdx={cur} entryView={entryViews[cur]} catalogue={catalogue} arrived={shown.moved} restKey={restKey} send={send} />
       )}
-      {nextIdx != null && <button className="btn primary wk-next" onClick={() => goTo(nextIdx)}>
+      {nextIdx != null && <button className="btn go wk-next" onClick={() => goTo(nextIdx)}>
         <NextLabel name={catalogue.name(A.entries[nextIdx].id)} /><Icon name="chevronRight" />
       </button>}
     </> : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout — add your first exercise.')}</div>}

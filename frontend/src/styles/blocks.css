@@ -1,30 +1,32 @@
 
-.card { background: var(--surface); border-radius: var(--r-2); padding: var(--pad); margin-bottom: var(--gap) }
-.card h2 { font-size: var(--fs-body); font-weight: 600; margin: 0 0 12px }
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; min-height: 28px }
-.card-head h2, .card-head h3 { margin: 0; font-size: var(--fs-body); font-weight: 600; text-transform: none; font-stretch: 100%; line-height: 1.3; letter-spacing: 0 }
-.card-head .card-sub, .card-sub { font-size: var(--fs-meta); font-weight: 400; color: var(--label-2) }
-.card .big { font-size: var(--fs-display); font-stretch: var(--narrow); font-weight: 700; line-height: 1 }
+.card { padding: 28px 0; border-top: 1px solid var(--sep) }
+.card h2 { font-size: var(--fs-figure); font-family: var(--display); font-weight: 400; text-transform: uppercase; line-height: 1.1; margin: 0 0 12px }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; min-height: 28px }
+.card-head h2, .card-head h3 { margin: 0 }
+.card-head .card-sub, .card-sub { display: block; font-family: var(--font); text-transform: none; margin-top: 4px; font-size: var(--fs-meta); font-weight: 400; color: var(--label-2) }
+.card .big { font-size: var(--fs-display); font-family: var(--display); font-weight: 400; line-height: 1 }
 .card.tappable { display: block; width: 100%; text-align: left; transition: background var(--fast) }
 .card.tappable:active { background: var(--surface-2) }
 
-h4.sec, .sec {
-  font-size: var(--fs-meta); font-weight: 600; color: var(--label-2);
-  margin: 22px 0 8px; display: flex; align-items: center; gap: 6px;
+h4.sec { font-size: var(--fs-small); font-weight: 600; margin: 28px 0 8px }
+h2.sec {
+  font-size: var(--fs-figure); font-family: var(--display); font-weight: 400; text-transform: uppercase; line-height: 1.1;
+  margin: 36px 0 12px; display: flex; align-items: center; gap: 6px;
 }
 .sec .icn { font-size: var(--fs-small) }
-.sec-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 8px; min-height: 36px }
-.sec-row .sec { margin: 0; font-size: var(--fs-body); font-weight: 600; color: var(--label) }
+.sec-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 36px 0 12px; min-height: 36px }
+.sec-row .sec { margin: 0 }
 
 .tiles {
   display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--sep);
-  border-radius: var(--r-2); overflow: hidden; margin-bottom: var(--gap);
+  border-block: 1px solid var(--sep); margin-bottom: 28px;
 }
-.tile { background: var(--surface); padding: 13px var(--pad) 14px; text-align: left; min-width: 0; display: block; width: 100%; transition: background var(--fast) }
+.tile { background: var(--bg); padding: 18px 0 20px; text-align: left; min-width: 0; display: block; width: 100%; transition: background var(--fast) }
+.tiles > .tile:nth-child(even) { padding-left: 20px }
 .tile.tappable { cursor: pointer }
 .tile.tappable:active { background: var(--surface-2) }
 .tile .l { color: var(--label-2); font-size: var(--fs-meta); display: flex; align-items: center; gap: 6px }
-.tile .v { font-size: var(--fs-title); font-stretch: var(--narrow); font-weight: 700; line-height: 1; margin-top: 6px; overflow-wrap: anywhere }
+.tile .v { font-size: var(--fs-title); font-family: var(--display); font-weight: 400; line-height: 1; margin-top: 10px; overflow-wrap: anywhere }
 .tile .v .u { font-size: var(--fs-small); margin-left: 3px }
 .tile .s, .stats-tile-sub { font-size: var(--fs-meta); color: var(--label-3); margin-top: 5px }
 
@@ -52,21 +54,20 @@ h4.sec, .sec {
 .lrow.danger, .lrow.danger .lrow-t, .lrow.danger .lrow-i { color: var(--red-text) }
 .lrow:disabled { opacity: .38; pointer-events: none }
 
-.list { display: flex; flex-direction: column; gap: 3px }
+.list { display: flex; flex-direction: column }
 .item {
-  display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: var(--r-2);
-  padding: 9px 12px 9px 9px; min-height: 66px; transition: background var(--fast); text-align: left; width: 100%; cursor: pointer;
+  display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--sep);
+  padding: 12px 0; min-height: 80px; transition: background var(--fast); text-align: left; width: 100%; cursor: pointer;
 }
 .item:active { background: var(--surface-2) }
 .item .tt { font-size: var(--fs-body); font-weight: 600; line-height: 1.25 }
 .item .ss { color: var(--label-2); font-size: var(--fs-meta); margin-top: 2px; line-height: 1.32 }
 .item .grow { flex: 1; min-width: 0 }
 button.item > .lrow-i + .grow > span { display: block }
-.item.pad { padding-left: 14px }
 .chev { color: var(--label-3); flex: none; font-size: var(--fs-small); --icon-stroke: 2 }
 .item > .icn:not(.chev) { font-size: var(--fs-lead) }
 .thumb {
-  width: 48px; height: 48px; border-radius: 6px; object-fit: cover; flex: none;
+  width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none;
   background: var(--art-paper); filter: var(--art-filter);
 }
 .thumb-x { display: flex; align-items: center; justify-content: center; font-size: var(--fs-figure); background: var(--surface-2); color: var(--label-2); filter: none }
@@ -87,8 +88,8 @@ button.item > .lrow-i + .grow > span { display: block }
 .mchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px }
 .missed-banner .mchips { gap: 16px 6px; margin: 10px 0 6px }
 .mchip { font-size: var(--fs-meta); padding: 4px 8px; border-radius: var(--r-1); background: var(--surface-2); color: var(--label-2) }
-.mchip.miss { background: var(--surface-3); color: var(--label); cursor: pointer; position: relative; padding: 6px 10px }
-.mchip.miss::after { content: ''; position: absolute; inset: -8px -1px }
+.mchip.miss { min-width: var(--tap-target); background: var(--surface-3); color: var(--label); cursor: pointer; position: relative; padding: 6px 10px }
+.mchip.miss::after { content: ''; position: absolute; inset: -8px 0 }
 
 .empty { text-align: center; color: var(--label-2); padding: 40px 20px; font-size: var(--fs-body); line-height: 1.45 }
 .empty .ico { font-size: var(--fs-heading); color: var(--label-3); margin-bottom: 10px; display: flex; justify-content: center }
@@ -101,14 +102,11 @@ button.item > .lrow-i + .grow > span { display: block }
 }
 .exmedia .ex-art { width: 100%; height: 240px }
 .exmedia img { object-fit: contain; display: block; filter: var(--art-filter) }
-.exmedia .gifhint, .exmedia .giftoggle {
-  position: absolute; bottom: 0; display: flex; align-items: center; justify-content: center;
+.exmedia .gifhint {
+  position: absolute; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
   width: var(--tap-target); height: var(--tap-target); color: var(--label-2); font-size: var(--fs-body);
 }
-.exmedia .gifhint { right: 0; pointer-events: none }
-.exmedia .giftoggle { left: 0 }
 .exmedia.compact .ex-art { height: 110px }
-.exmedia.mini .ex-art { height: 72px }
 
 .chart { width: 100%; overflow: hidden }
 .chart svg { display: block; width: 100% }
@@ -188,14 +186,14 @@ button.item > .lrow-i + .grow > span { display: block }
 .bw-pm {
   width: 76px; height: 76px; border-radius: var(--r-2); background: var(--surface-2); flex: none; color: var(--label);
   display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-figure); font-stretch: var(--narrow); font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: var(--fs-figure); font-family: var(--display); font-weight: 400; font-variant-numeric: tabular-nums;
   transition: background var(--fast), transform var(--fast);
 }
 .bw-pm:active { background: var(--surface-3); transform: scale(.95) }
 .bw-read { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; cursor: text }
 .bw-num {
   width: 100%; min-width: 0; height: 76px; padding: 0; border: none; outline: none; background: none; border-radius: var(--r-2);
-  text-align: center; font-size: var(--fs-hero); font-stretch: var(--narrow); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  text-align: center; font-size: var(--fs-display); font-family: var(--display); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums;
   transition: background var(--fast);
 }
 .bw-num:focus { background: var(--surface-2) }
@@ -206,7 +204,7 @@ button.item > .lrow-i + .grow > span { display: block }
 .cal-d {
   aspect-ratio: 1; border-radius: 6px; background: var(--surface); position: relative;
   display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-lead); font-stretch: var(--narrow); font-weight: 600; color: var(--label); transition: background var(--fast);
+  font-size: var(--fs-lead); font-family: var(--display); font-weight: 400; color: var(--label); transition: background var(--fast);
 }
 .cal-d:active { background: var(--surface-2) }
 .cal-d.trained { background: var(--acc); color: var(--on-acc); font-weight: 800 }
@@ -252,9 +250,9 @@ button.item > .lrow-i + .grow > span { display: block }
 .efftbl { background: var(--surface); border-radius: var(--r-2); overflow: hidden; margin: 14px 0 12px }
 .efftbl .r { display: flex; align-items: center; gap: 10px; padding: 10px 14px; position: relative }
 .efftbl .r + .r::before { content: ''; position: absolute; left: 14px; right: 0; top: 0; height: 1px; background: var(--sep) }
-.efftbl .n { width: 36px; flex: none; text-align: center; font-size: var(--fs-figure); font-stretch: var(--narrow); font-weight: 700 }
+.efftbl .n { width: 36px; flex: none; text-align: center; font-size: var(--fs-figure); font-family: var(--display); font-weight: 400 }
 .efftbl .f { flex: 1; min-width: 0; font-size: var(--fs-small); color: var(--label-2); line-height: 1.3 }
-.efftbl .hd .n, .efftbl .hd .f { font-size: var(--fs-meta); font-stretch: 100%; font-weight: 600; color: var(--label-3) }
+.efftbl .hd .n, .efftbl .hd .f { font-size: var(--fs-meta); font-weight: 600; color: var(--label-3) }
 .efftbl .hd::before { display: none }
 .efftbl .r.on { background: var(--surface-2) }
 .efftbl .r.on .n { color: var(--label) }
@@ -269,11 +267,9 @@ button.item > .lrow-i + .grow > span { display: block }
 .bbell-shaft { flex: 0 0 34%; }
 .pl { display: block; flex: none; width: 10px; border-radius: 2px }
 .pl-tiny { width: 8px } .pl-change { width: 6px }
-.pl-red { background: var(--plate-red) }
-.pl-blue { background: var(--plate-blue) }
-.pl-yellow { background: var(--plate-yellow) }
-.pl-green { background: var(--plate-green) }
-.pl-white { background: var(--plate-white) }
-.pl-steel { background: var(--plate-steel) }
-:root[data-theme="light"] .pl-white { background: #fff; box-shadow: inset 0 0 0 1px #c9c9c3 }
-.bbell figcaption { font-size: var(--fs-meta); color: var(--label-2); text-align: center; margin-top: 6px; line-height: 1.3 }
+.pl-big { background: var(--plate-big) }
+.pl-mid { background: var(--plate-mid) }
+.pl-small { background: var(--plate-small) }
+.pl-tiny { background: var(--plate-tiny) }
+.pl-change { background: var(--plate-change) }
+.bbell figcaption { font-size: var(--fs-meta); color: var(--label-2); text-align: center; margin-top: 10px; line-height: 1.3 }

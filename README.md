@@ -24,9 +24,9 @@ progress, fatigue and strength. Everything stays on your device.
 <div align="center">
 <table>
 <tr>
-<td align="center"><img src="assets/screenshots/home.png" alt="Home screen: today's routine, Push Day, beside a body map of the muscles it trains" width="145"><br><sub><b>Home</b><br>Today's routine</sub></td>
+<td align="center"><img src="assets/screenshots/home.png" alt="Home screen: today's routine, Push Day, over a photo of a loaded dumbbell" width="145"><br><sub><b>Home</b><br>Today's routine</sub></td>
 <td align="center"><img src="assets/screenshots/plan.png" alt="Plan screen: week schedule with routines and rest days" width="145"><br><sub><b>Plan</b><br>Week schedule</sub></td>
-<td align="center"><img src="assets/screenshots/workout.png" alt="Workout screen: one set of bench press at 97.5 kg for 8 reps, with the plates drawn per side" width="145"><br><sub><b>Workout</b><br>One set at a time</sub></td>
+<td align="center"><img src="assets/screenshots/workout.png" alt="Workout screen: one set of bench press at 97.5 kg for 8 reps, with the plates drawn per side, under a photo of a lifter's hand on a bar" width="145"><br><sub><b>Workout</b><br>One set at a time</sub></td>
 <td align="center"><img src="assets/screenshots/stats.png" alt="Stats screen: muscle balance body map over 30 days" width="145"><br><sub><b>Stats</b><br>Muscle maps</sub></td>
 <td align="center"><img src="assets/screenshots/library.png" alt="Exercises screen: searchable exercise grid with muscle and equipment filters" width="145"><br><sub><b>Exercises</b><br>1,324 with animations</sub></td>
 </tr>

@@ -97,13 +97,13 @@ describe('boot lands straight in an empty Sky log', () => {
 
     await boot()
     await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'dark' }) })
-    expect(metaTheme.content).toBe('#0a0a09')
+    expect(metaTheme.content).toBe('#050505')
 
     await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'light' }) })
-    expect(metaTheme.content).toBe('#f3f3f0')
+    expect(metaTheme.content).toBe('#ffffff')
 
     await act(async () => { useStore.getState().actProfile({ type: 'setField', field: 'theme', value: 'dark' }) })
-    expect(metaTheme.content).toBe('#0a0a09')
+    expect(metaTheme.content).toBe('#050505')
   })
 
   it('shows a boot splash, without the main navigation, until the Profile is ready', async () => {

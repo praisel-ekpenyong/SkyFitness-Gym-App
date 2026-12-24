@@ -107,12 +107,28 @@ They are not covered by Sky's MIT license. Each is credited in the page footer a
   [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Colorful_dumbbells_of_various_sizes.jpg).
   Altered versions must be shared under the same license.
 
+## Gym photos
+
+The photos in `frontend/src/assets/photos/` come from [Unsplash](https://unsplash.com) under the
+[Unsplash License](https://unsplash.com/license). They are cropped, and some are toned darker or
+lighter.
+
+| File | Source image | Photographer |
+| --- | --- | --- |
+| `push.webp` | `photo-1672344048213-76b6e77304bd` | Paweł Bulwan |
+| `pull.webp` | `photo-1526506118085-60ce8714f8c5` | Edgar Chaparro |
+| `bar.webp` | `photo-1722925541142-5db2668ca492` | Tyler Raye |
+| `legs.webp` | `photo-1574680096145-d05b474e2155` | not recorded |
+| `core.webp` | `photo-1605296867304-46d5465a13f1` | not recorded |
+| `rest.webp` | `photo-1590487988256-9ed24133863e` | not recorded |
+
 ## Typeface
 
-Sky's interface is set in [**Archivo**](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type,
-bundled through `@fontsource-variable/archivo` and used under the
-[**SIL Open Font License 1.1**](https://openfontlicense.org/). The licence text ships with the
-package (`node_modules/@fontsource-variable/archivo/LICENSE`).
+Sky's interface is set in [**Special Gothic**](https://github.com/AlistairMcCready/Special-Gothic)
+and Special Gothic Expanded One by the Special Gothic Project Authors, bundled through
+`@fontsource-variable/special-gothic` and `@fontsource/special-gothic-expanded-one` and used under
+the [**SIL Open Font License 1.1**](https://openfontlicense.org/). The licence text ships with each
+package (`LICENSE`).
 
 ## Exercise data & media
 

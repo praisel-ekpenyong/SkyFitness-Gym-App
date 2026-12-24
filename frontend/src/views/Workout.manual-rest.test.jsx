@@ -17,9 +17,9 @@ function restControl() {
     .find(button => /^Rest \d+:\d{2}$/.test(button.getAttribute('aria-label') || ''))
 }
 
-function keyAfterDetails() {
+function keyAfterReplace() {
   const names = [...view.container.querySelectorAll('button')].map(button => button.getAttribute('aria-label'))
-  return names[names.indexOf('Details') + 1]
+  return names[names.indexOf('Replace exercise') + 1]
 }
 
 function buttonNamed(name) {
@@ -53,7 +53,7 @@ describe('manual rest control', () => {
 
     expect(view.container.textContent).not.toMatch(/Exercise \d+ \/ \d+/)
     expect(restControl()).toBeTruthy()
-    expect(keyAfterDetails()).toBe('Rest 1:30')
+    expect(keyAfterReplace()).toBe('Rest 1:30')
     expect(restControl().disabled).toBe(false)
     expect(restControl().getAttribute('aria-label')).toBe('Rest 1:30')
     expect(restControl().textContent.trim()).toBe('1:30')
@@ -111,7 +111,7 @@ describe('manual rest control', () => {
     expect(restControl().getAttribute('aria-label')).toBe('Rest 1:30')
     const rests = [...view.container.querySelectorAll('button')].filter(b => /^Rest \d+:\d{2}$/.test(b.getAttribute('aria-label') || ''))
     expect(rests.length).toBe(1)
-    expect(keyAfterDetails()).toBe('Rest 1:30')
+    expect(keyAfterReplace()).toBe('Rest 1:30')
   })
 
   it('does not offer a rest in an empty freestyle workout', () => {

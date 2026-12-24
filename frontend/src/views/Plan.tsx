@@ -3,16 +3,16 @@ import { useStore } from '../store/useStore.ts'
 import { exCount } from '../lib/format.ts'
 import { DAYN, parseDay } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
-import { loadOfRoutine } from '../lib/muscle-load.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { dayAssignSheet } from '../sheets/schedule.tsx'
 import { planToolsSheet } from '../sheets/plan-tools.tsx'
-import BodyMap from '../components/BodyMap.tsx'
+import Photo from '../components/Photo.tsx'
+import { photoForRoutine } from '../components/photo-for.ts'
 import Icon from '../components/Icon.tsx'
 import { useToday } from '../components/use-today.ts'
 import { Button } from '../components/ui.tsx'
 import StarterCard from '../components/StarterCard.tsx'
-import { fitName, stackClasses, NAME_LAYOUTS } from '../lib/name-fit.ts'
+import { fitName, NAME_LAYOUTS } from '../lib/name-fit.ts'
 import { reportRefusal } from '../components/refusal.ts'
 
 export default function Plan() {
@@ -57,12 +57,10 @@ export default function Plan() {
           <Button size="sm" icon="plus" onClick={addRoutine}>{t('New')}</Button>
         </div>
         <div className="rt-list">{S.routines.map(r => (
-          <button key={r.id} className={'rt-card' + stackClasses(fitName(r.name, NAME_LAYOUTS.card))} aria-label={t('{0}, {1}', r.name, exCount(r.ex.length))} onClick={() => nav('/plan/r/' + r.id)}>
-            <span className="rt-text">
-              <span className="rt-name d">{r.name}</span>
-              <span className="rt-meta">{exCount(r.ex.length)}</span>
-            </span>
-            <span className="rt-map"><BodyMap load={loadOfRoutine(r, catalogueOfProfile(S))} body={S.body} /></span>
+          <button key={r.id} className="rt-card on-photo" aria-label={t('{0}, {1}', r.name, exCount(r.ex.length))} onClick={() => nav('/plan/r/' + r.id)}>
+            <Photo name={photoForRoutine(r, catalogueOfProfile(S))} lazy />
+            <span className={'rt-name d ' + fitName(r.name, NAME_LAYOUTS.card)}>{r.name}</span>
+            <span className="rt-meta">{exCount(r.ex.length)}</span>
           </button>
         ))}</div>
       </section>

@@ -19,7 +19,7 @@ page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/
 await page.goto(cfg.base + '#/home')
 await page.waitForSelector('.home-hero', { timeout: 30000 })
 await page.waitForTimeout(1200)
-console.log('SIZE', JSON.stringify(await page.evaluate(() => ({ w: innerWidth, h: innerHeight, h1: document.querySelector('h1')?.textContent, font: document.fonts.check("700 20px 'Archivo Variable'") }))))
+console.log('SIZE', JSON.stringify(await page.evaluate(() => ({ w: innerWidth, h: innerHeight, h1: document.querySelector('h1')?.textContent, font: document.fonts.check("20px 'Special Gothic Expanded One'") }))))
 await page.screenshot({ path: shot })
 console.log('READY', shot)
 await new Promise(r => ctx.on('close', r))

@@ -7,7 +7,7 @@ const SURFACES = ['--bg', '--bg-el', '--surface', '--surface-2', '--surface-3']
 const INKS = ['--label', '--label-2', '--label-3']
 const STATUS = ['--red', '--orange', '--yellow']
 const ACCENT_KEYS = Object.keys(tokens.accents)
-const EXPECTED_ACCENTS = { lime: '#a3e635', sky: '#5cb8ff', violet: '#b79cff', pink: '#ff6fa3', teal: '#3dd6c4' }
+const EXPECTED_ACCENTS = { lime: '#e4ff1a', sky: '#5cb8ff', violet: '#b79cff', pink: '#ff6fa3', teal: '#3dd6c4' }
 const TEXT = 4.5
 
 const colour = (theme, name, accent = 'lime') => colourOf(`var(${name})`, tokens.vars(theme, accent))

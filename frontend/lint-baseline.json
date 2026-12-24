@@ -57,7 +57,7 @@
   "src/components/Barbell.test.jsx": {
     "sky/patterns": {
       "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,
-      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 2
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
     }
   },
   "src/components/Barbell.tsx": {
@@ -88,14 +88,10 @@
   },
   "src/components/Media.test.jsx": {
     "sky/patterns": {
-      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 18,
-      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 16
     }
   },
   "src/components/Media.tsx": {
-    "eslint/complexity": {
-      "Media": 19
-    },
     "jsx-a11y/prefer-tag-over-role": 1
   },
   "src/components/Modals.test.jsx": {
@@ -402,8 +398,8 @@
   },
   "src/views/Home.test.jsx": {
     "sky/patterns": {
-      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 17,
-      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 2
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 16,
+      "Do not assert on a CSS class. Assert what the lifter sees; a state shown only by a class gets the reason in the assertion message.": 1
     }
   },
   "src/views/Home.tsx": {
@@ -509,7 +505,7 @@
   },
   "src/views/Workout.tsx": {
     "eslint/complexity": {
-      "ExerciseBlock": 33,
+      "ExerciseBlock": 30,
       "(unnamed)": 27,
       "ActiveWorkout": 17
     },
