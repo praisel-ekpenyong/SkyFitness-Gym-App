@@ -153,3 +153,21 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 @media (min-width: 1000px) {
   .pg { --frame: 480px }
 }
+
+.stats .line { min-height: 48px; padding: 6px 0 }
+.stats .line.tall-line { min-height: 62px }
+.stats .level-line { flex-wrap: wrap; row-gap: 0; padding: 10px 0 }
+.level-more { flex: 0 0 100% }
+.stats .list-head { margin-top: 14px }
+.stats .subhead { margin: 34px 0 10px }
+.stats .subhead-row { margin: 34px 0 10px; flex-wrap: wrap }
+.stats .subhead-row .subhead { margin: 0 }
+.stats .para { margin: 10px 0 }
+.stats .lift-line + .chart { margin-bottom: -8px }
+.stats .ask-row { border-top: 1px solid var(--sep) }
+.stats .ask-row .linekey { flex: none }
+.two-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px }
+.two-up .line { gap: 8px }
+.two-up .line .amt { min-width: 0 }
+.hm-caption { margin-right: auto }
+.stats .hm-legend { margin: 10px 0 14px; flex-wrap: wrap }

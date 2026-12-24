@@ -6,9 +6,9 @@ import { t } from '../lib/i18n.ts'
 import { useToday } from './use-today.ts'
 import type { Profile } from '../lib/types.ts'
 
-interface HeatmapProps { S: Profile, onDay: (iso: string) => void }
+interface HeatmapProps { S: Profile, caption?: string, onDay: (iso: string) => void }
 
-export default function Heatmap({ S, onDay }: HeatmapProps) {
+export default function Heatmap({ S, caption, onDay }: HeatmapProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = wrapRef.current
@@ -55,6 +55,6 @@ export default function Heatmap({ S, onDay }: HeatmapProps) {
         <div className="hm-grid">{cols}</div>
       </div>
     </div>
-    <div className="hm-legend">{t('Less time')} <div className="hm-c l0" /><div className="hm-c l1" /><div className="hm-c l2" /><div className="hm-c l3" /><div className="hm-c l4" /> {t('More time')}</div>
+    <div className="hm-legend">{caption && <span className="hm-caption">{caption}</span>}{t('Less time')} <div className="hm-c l0" /><div className="hm-c l1" /><div className="hm-c l2" /><div className="hm-c l3" /><div className="hm-c l4" /> {t('More time')}</div>
   </>
 }

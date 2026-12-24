@@ -19,7 +19,7 @@ import Icon from '../../components/Icon.tsx'
 import LineChart from '../../components/LineChart.tsx'
 import Photo from '../../components/Photo.tsx'
 import { ExerciseStrengthLine, strengthWordsOf } from '../../components/StrengthLine.tsx'
-import { Button, Segmented } from '../../components/ui.tsx'
+import { Segmented } from '../../components/ui.tsx'
 import type { ExerciseMetric, ExerciseStats } from '../../lib/stats.ts'
 import type { selectStatsOverview } from '../../lib/stats-selectors.ts'
 import type { LiftReading } from '../../lib/strength-level.ts'
@@ -65,13 +65,18 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
       {options.length > 1 && <button type="button" className="linekey grey" aria-haspopup="dialog" onClick={() => choiceSheet(t('Show'), options, metric, setChosen)}>{options.find(o => o.value === metric)?.label}<Icon name="chevronDown" /></button>}
     </div>
     <LineChart points={points} h={148} unit={unit} invert={metric === 'effort' && scale === 'rir'} />
-    <div className="lines lift-rows">
-      {others.map(ex => <button key={ex.id} type="button" className="line" onClick={() => { onPick(ex.id); window.scrollTo(0, 0) }}>
-        <span className="nm">{ex.name}</span>{ex.gain !== 0 && <span className="sm">{fmtSigned(ex.gain)}</span>}<span className="amt">{fmtNum(ex.current)}</span>
-      </button>)}
-      {exerciseIndex.length > SHOWN + 1 && <button type="button" className="line off" onClick={pickLift}><span className="nm">{t('All {0} lifts', fmtNum(exerciseIndex.length))}</span><Icon name="chevronRight" /></button>}
-    </div>
-    <LiftHistory S={S} exercise={exercise} metric={metric} scaleName={scaleName} />
+    <LiftHistory S={S} exercise={exercise} metric={metric} scaleName={scaleName} strengthBlocked={!!overview.strengthLevels.reason} />
+    {others.length > 0 && <section>
+      <div className="pair subhead-row">
+        <h2 className="subhead">{t('Other lifts')}</h2>
+        {exerciseIndex.length > SHOWN + 1 && <button type="button" className="linekey grey" aria-haspopup="dialog" onClick={pickLift}>{t('All {0} lifts', fmtNum(exerciseIndex.length))}<Icon name="chevronRight" /></button>}
+      </div>
+      <div className="lines">
+        {others.map(ex => <button key={ex.id} type="button" className="line" onClick={() => { onPick(ex.id); window.scrollTo(0, 0) }}>
+          <span className="nm">{ex.name}</span>{ex.gain !== 0 && <span className="sm">{fmtSigned(ex.gain)}</span>}<span className="amt">{fmtNum(ex.current)}</span>
+        </button>)}
+      </div>
+    </section>}
   </>
 }
 
@@ -82,9 +87,9 @@ function joinSets(labels: string[], record: number | null) {
   return <>{before.join(', ')}{before.length > 0 && ', '}<span className="neon semi">{labels[record]}</span>{after.length > 0 && ', '}{after.join(', ')}</>
 }
 
-interface LiftHistoryProps { S: Profile, exercise: ExerciseStats, metric: ExerciseMetric, scaleName: string }
+interface LiftHistoryProps { S: Profile, exercise: ExerciseStats, metric: ExerciseMetric, scaleName: string, strengthBlocked: boolean }
 
-function LiftHistory({ S, exercise, metric, scaleName }: LiftHistoryProps) {
+function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHistoryProps) {
   const catalogue = useCatalogue()
   const headline = exerciseHeadline(exercise, metric, S.unit)
   const best = exercise.e1rmBest
@@ -100,7 +105,7 @@ function LiftHistory({ S, exercise, metric, scaleName }: LiftHistoryProps) {
       ? t('Best estimate from {0} on {1} — an estimate, not a tested max.', fmtNum(best.weight) + ' ' + S.unit + ' × ' + best.r, fmtDate(best.date, true)) : headline.caption + '.'}</p> : null}
     {metric === 'effort' && <p className="para">{t('Average effort per workout')}</p>}
     {metric === 'top' && exercise.effort?.hasCurve && <p className="para">{t('A fuller dot means less left in the tank — the same weight at a lower {0} is progress the line alone does not show.', scaleName)}</p>}
-    {exercise.strength && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
+    {exercise.strength && !strengthBlocked && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
   </section>
 }
 
@@ -112,11 +117,11 @@ function StrengthLift({ lift, unit }: StrengthLiftProps) {
   const filled = levelStepOf(shown?.level)
   const head = w.currentLevel ?? w.untrained ?? (lift.peak ? '' : w.lapsed ?? '')
   const notes = [lift.peak && w.lapsed, w.needsWeighIn, w.peak, w.next].filter(Boolean).join(', ')
-  return <article className={'line tall-line' + (lift.trainedLately ? '' : ' off')} aria-label={t(lift.name)}>
-    <span className="nm">{t(lift.name)}{notes && <span className="sub">{notes}</span>}
+  return <article className={'line level-line' + (lift.trainedLately ? '' : ' off')} aria-label={t(lift.name)}>
+    <span className="nm">{t(lift.name)}</span><span className="sm">{head}</span>
+    {(notes || shown) && <span className="level-more">{notes && <span className="sub">{notes}</span>}
       {shown && <span className="levels" aria-hidden="true">{LEVELS.map((name, i) => <i key={name} className={i < filled ? 'on' : ''} />)}</span>}
-    </span>
-    <span className="sm">{head}</span>
+    </span>}
   </article>
 }
 
@@ -126,12 +131,12 @@ function StrengthLevels({ unit, reading }: StrengthLevelsProps) {
   const nav = useNavigate()
   return <section>
     <h2 className="subhead">{t('Strength levels')}</h2>
-    {reading.reason === STRENGTH_REASON.sex && <><p className="para">{t('Set your sex under Settings, Profile to see strength levels.')}</p>
-      <Button className="tall" onClick={() => { void nav('/settings') }}>{t('Open Settings')}</Button></>}
-    {reading.reason === STRENGTH_REASON.weighIn && <><p className="para">{t('Log a weigh-in to see strength levels.')}</p>
-      <Button className="tall" onClick={() => weighInSheet()}>{t('Log weight')}</Button></>}
+    {reading.reason === STRENGTH_REASON.sex && <div className="pair ask-row"><p className="para">{t('Set your sex under Settings, Profile to see strength levels.')}</p>
+      <button type="button" className="linekey semi" onClick={() => { void nav('/settings') }}>{t('Open Settings')}<Icon name="chevronRight" /></button></div>}
+    {reading.reason === STRENGTH_REASON.weighIn && <div className="pair ask-row"><p className="para">{t('Log a weigh-in to see strength levels.')}</p>
+      <button type="button" className="linekey semi" onClick={() => weighInSheet()}>{t('Log weight')}<Icon name="chevronRight" /></button></div>}
     {!reading.reason && <div className="lines">{reading.lifts.map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)}</div>}
-    <p className="para">{t('Standards from Strength Level (strengthlevel.com). Approximate.')} {t('Intermediate is about average among people who log their lifts.')}</p>
+    {!reading.reason && <p className="para">{t('Standards from Strength Level (strengthlevel.com). Approximate.')} {t('Intermediate is about average among people who log their lifts.')}</p>}
   </section>
 }
 
@@ -175,6 +180,10 @@ function Training({ S, overview }: TrainingProps) {
   </button>
   return <section>
     <h2 className="subhead">{t('Your training')}</h2>
+    <Heatmap S={S} caption={t('Last 12 months')} onDay={iso => {
+      const ws = overview.workouts.forDay(iso)
+      if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso)
+    }} />
     <div className="lines">
       {row(t('Workouts'), t('in total'), total, () => { void nav('/history') })}
       {row(t('This month'), t('active days'), month, () => recapSheet(todayISO()))}
@@ -182,11 +191,6 @@ function Training({ S, overview }: TrainingProps) {
       {row(t('Streak now'), streakUnit(streak.current), streak.current, () => calendarSheet())}
       {row(t('Best streak'), streakUnit(streak.best), streak.best, () => calendarSheet())}
     </div>
-    <h2 className="subhead">{t('Last 12 months')}</h2>
-    <Heatmap S={S} onDay={iso => {
-      const ws = overview.workouts.forDay(iso)
-      if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso)
-    }} />
   </section>
 }
 

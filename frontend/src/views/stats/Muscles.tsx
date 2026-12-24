@@ -167,7 +167,7 @@ export default function MusclesPage({ S, overview, win, setWin, hard, setHard }:
       </button>
       <span className="grey">{sel ? last ? t('Last on {0}', fmtDate(isoOf(new Date(last)))) : t('Not trained yet') : reading.side}</span>
     </div>
-    {sel ? <MuscleDetail slug={sel} view={view} overview={overview} unit={S.unit} /> : <section className="lines" aria-label={t('Muscles')}>
+    {sel ? <MuscleDetail slug={sel} view={view} overview={overview} unit={S.unit} /> : <section className={'lines' + (view === 'sets' ? ' two-up' : '')} aria-label={t('Muscles')}>
       {reading.order.map(m => <button key={m} type="button" className={'line' + (reading.off(m) ? ' off' : '')} onClick={() => pick(m)}>
         <span className="nm">{muscleName(m)}{reading.sub && <span className="sub">{reading.sub(m)}</span>}</span>
         <span className={view === 'fatigue' || (view === 'strength' && reading.off(m)) ? 'sm' : 'amt'}>{reading.value(m)}</span>
