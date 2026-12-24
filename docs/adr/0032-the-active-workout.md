@@ -1,6 +1,6 @@
 # The Active workout is one module behind `act` and `activeWorkoutView`
 
-Status: Accepted, 2026-11-19. Supersedes 0006 and 0023. Amended 2026-12-07 with `activeEntriesView(S)` (below), and 2026-12-25 with `nextEntry` in place of `nextStep`.
+Status: Accepted, 2026-11-19. Supersedes 0006 and 0023. Amended 2026-12-07 with `activeEntriesView(S)` (below), and 2026-12-25 with `nextEntry` in place of `nextStep`, and the finish read from the work left instead of the last Step.
 
 ## Decision
 
@@ -43,7 +43,7 @@ A sheet decides whether to warn "your logged sets will be lost" from `hasPerform
 
 ### Effects
 
-The module stays pure over the Profile. Timers, sound, notices and the finish sheet come back as effects: `rest:start`, `rest:stop`, `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and `open-finish`. A `toggle` that ends the last Step returns `open-finish` only when `nextEntry` is null.
+The module stays pure over the Profile. Timers, sound, notices and the finish sheet come back as effects: `rest:start`, `rest:stop`, `hold:start`, `hold:stop`, `sound:set`, `sound:finish`, `notice` and `open-finish`. The `toggle` that performs the workout's last Work set returns `open-finish` and starts no rest, whichever Step it is in. Every earlier Step ends in a rest, the bottom one included.
 
 - `runEffects` in `store/effects.ts` applies them to `useUI`, sound and toasts. It is the only store code that touches `useUI`. It reads `S.restSec` and `S.sound` itself; the timers read `sound` on every tick.
 - A `rest:start` carries `sec` when an Entry of the Step has its own Rest duration (ADR 0029). Then the rest is the longest Rest duration in the Step, where an Entry on Default counts as `S.restSec`. That is the only place `act` reads `S.restSec`. Without `sec`, the runner rests for `S.restSec`. A Manual rest does not go through `act`: the Workout view starts it for `S.restSec`.

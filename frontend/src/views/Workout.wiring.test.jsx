@@ -104,11 +104,11 @@ describe('next exercise', () => {
   it('goes back to an earlier exercise that still has sets before it offers to finish', () => {
     view = renderWorkoutApp([entry('0025', sets(false)), entry('0047', sets(false))], { cur: 1 })
     logSet()
-    tapPage('Next exercise')
+    tapPage('Next')
     expect(active().cur).toBe(0)
     logSet()
     expect(pageButtonIfAny(/^Next/)).toBeNull()
-    tapPage('Finish')
+    tapPage('Finish workout')
     expect(active()).toBeFalsy()
     expect(useStore.getState().S.workouts).toHaveLength(1)
   })

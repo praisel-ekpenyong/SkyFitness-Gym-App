@@ -130,7 +130,7 @@
   },
   "src/lib/active-toggle.ts": {
     "eslint/complexity": {
-      "toggleActiveSet": 32
+      "toggleActiveSet": 26
     }
   },
   "src/lib/bodyweight.ts": {

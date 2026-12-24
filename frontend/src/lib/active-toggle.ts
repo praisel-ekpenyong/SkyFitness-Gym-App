@@ -1,4 +1,4 @@
-import { isExerciseDone, liveActive } from './session-progress.ts'
+import { hasWork, isExerciseDone, liveActive } from './session-progress.ts'
 import { ownRest } from './target-config.ts'
 import { plannedMode, isWorkSet, doneWorkSets } from './set-row.ts'
 import { setProgressHighWater, supersetFlowStep } from './supersetFlow.ts'
@@ -36,16 +36,13 @@ export function toggleActiveSet(S: Profile, entryIdx: number, setIdx: number, un
 
   const step = stepOf(A.entries, entryIdx)
   const stepEntries = step?.entries ?? [entryIdx]
-  const isLastStep = step?.isLast ?? true
   const stepDone = !!step?.isDone
 
   let exJustDone = false
   let workoutDone = false
 
   if (checked) {
-    if (stepDone && isLastStep) {
-      workoutDone = true
-    }
+    workoutDone = stepDone && !A.entries.some(e => hasWork(e))
     const hasWorkRows = entry.sets.some(isWorkSet)
     if (isExerciseDone(entry) && hasWorkRows) exJustDone = true
   }
@@ -62,16 +59,12 @@ export function toggleActiveSet(S: Profile, entryIdx: number, setIdx: number, un
     if (progress.isNew) {
       if (stepDone) shouldStopRest = true
       if (!stepEntries || stepEntries.length <= 1) {
-        if (!stepDone || !isLastStep) {
-          shouldRest = true
-        }
+        shouldRest = !workoutDone
       } else {
         const flow = supersetFlowStep(A.entries, stepEntries, entryIdx)
         if (flow) {
           if (flow.groupDone) {
-            if (!isLastStep) {
-              shouldRest = true
-            }
+            shouldRest = !workoutDone
           } else {
             if (flow.nextIdx != null) {
               A.cur = flow.nextIdx

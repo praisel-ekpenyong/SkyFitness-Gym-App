@@ -9,7 +9,6 @@ import {
 } from './active-sets.ts'
 import { toggleActiveSet } from './active-toggle.ts'
 import { completeActiveWorkout } from './active-finish.ts'
-import { activeWorkoutView } from './session-view.ts'
 import { setsDone, isEntryIndex, liveActive } from './session-progress.ts'
 import { ROW_DEFAULTS } from './set-row.ts'
 import { catalogueOfProfile } from './catalogue.ts'
@@ -89,9 +88,8 @@ function toggle(S: Profile, { entry, set, undo }: CommandOf<'toggle'>) {
   const res = toggleActiveSet(S, entry, set, undo)
   const effects = []
   if (res.checked) effects.push(effect('sound:set', {}))
-  if (res.next.kind === 'open-finish') {
-    if (activeWorkoutView(liveActive(S)).nextEntry == null) effects.push(effect('open-finish', {}))
-  } else if (res.notice) effects.push(effect('notice', { notice: res.notice }))
+  if (res.next.kind === 'open-finish') effects.push(effect('open-finish', {}))
+  else if (res.notice) effects.push(effect('notice', { notice: res.notice }))
   if (res.rest.stop) effects.push(effect('rest:stop', {}))
   if (res.rest.start) effects.push(effect('rest:start', res.rest.sec ? { sec: res.rest.sec } : {}))
   return applied(true, effects)

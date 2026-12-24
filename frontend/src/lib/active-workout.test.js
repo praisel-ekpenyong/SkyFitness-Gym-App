@@ -551,10 +551,18 @@ describe('the next Entry (the Next key)', () => {
     ]) expect(nextOf([first, open('ex2')], 0), first.id).toBe(1)
   })
 
-  it('holds the finish sheet back while a skipped Entry has a Work set left', () => {
-    expect(log([open('a'), open('b')], 1)).toEqual(['sound:set', 'rest:stop'])
+  it('rests, and holds the finish sheet back, while a skipped Entry has a Work set left', () => {
+    expect(log([open('a'), open('b')], 1)).toEqual(['sound:set', 'rest:stop', 'rest:start'])
+    expect(log([open('a'), done('b', pair), open('c', pair)], 2)).toEqual(['sound:set', 'rest:stop', 'rest:start'])
+    expect(log([open('a'), { id: 'b', target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] }], 1))
+      .toEqual(['sound:set', 'notice', 'rest:stop', 'rest:start'])
+  })
+
+  it('asks for the finish sheet, with no rest, after the last Work set of the workout, wherever it is', () => {
     expect(log([done('a'), open('b')], 1)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
-    expect(log([loaded('a', [warm(), work(true)]), open('b')], 1)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
+    expect(log([open('a'), done('b')], 0)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
+    expect(log([done('a', pair), open('b', pair), done('c')], 1)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
+    expect(log([open('a'), loaded('b', [warm(), work(true)])], 0)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
   })
 })
 

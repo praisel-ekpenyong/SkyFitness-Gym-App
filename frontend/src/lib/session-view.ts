@@ -53,16 +53,15 @@ export function activeEntriesView(S: Profile | null | undefined) {
 
 function readSteps(entries: Entry[]) {
   const entryProgress = entries.map(e => ({ done: doneWorkSets(e).length, total: workSets(e).length }))
-  const groups = supersetGroups(entries)
-  const steps = groups.map((idxs, k) => {
+  const steps = supersetGroups(entries).map(idxs => {
     const done = idxs.reduce((n, i) => n + entryProgress[i].done, 0)
     const total = idxs.reduce((n, i) => n + entryProgress[i].total, 0)
-    return { entries: idxs, done, total, isDone: total > 0 && done === total, isLast: k === groups.length - 1 }
+    return { entries: idxs, done, total, isDone: total > 0 && done === total }
   })
   return { steps, entryProgress }
 }
 
-export function stepOf(entries: Entry[] | null | undefined, entryIdx: number): { entries: number[], done: number, total: number, isDone: boolean, isLast: boolean } | null {
+export function stepOf(entries: Entry[] | null | undefined, entryIdx: number): { entries: number[], done: number, total: number, isDone: boolean } | null {
   return readSteps(Array.isArray(entries) ? entries : []).steps.find(s => s.entries.includes(entryIdx)) ?? null
 }
 
