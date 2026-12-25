@@ -142,7 +142,7 @@ function StrengthLevels({ unit, reading }: StrengthLevelsProps) {
   return <section>
     <h2 className="subhead">{t('Strength levels')}</h2>
     {reading.reason === STRENGTH_REASON.sex && <div className="pair ask-row"><p className="para">{t('Set your sex under Settings, Profile to see strength levels.')}</p>
-      <button type="button" className="linekey semi" onClick={() => { void nav('/settings') }}>{t('Open Settings')}<Icon name="chevronRight" /></button></div>}
+      <button type="button" className="linekey semi" onClick={() => { void nav('/settings', { state: { from: '/stats' } }) }}>{t('Open Settings')}<Icon name="chevronRight" /></button></div>}
     {reading.reason === STRENGTH_REASON.weighIn && <div className="pair ask-row"><p className="para">{t('Log a weigh-in to see strength levels.')}</p>
       <button type="button" className="linekey semi" onClick={() => weighInSheet()}>{t('Log weight')}<Icon name="chevronRight" /></button></div>}
     {!reading.reason && <div className="lines">{reading.lifts.map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)}</div>}

@@ -14,7 +14,7 @@ import { exercisePhoto } from '../lib/exercise-photo.ts'
 import { lineEm } from '../lib/name-fit.ts'
 import { isWorkSet, isPerSide, sideReps } from '../lib/set-row.ts'
 import { useToday } from '../components/use-today.ts'
-import { startFlow, finishWorkout, discardWorkout, workoutCompleteSheet, exerciseNoteSheet, replaceActiveExerciseFlow, toastWorkoutChanged } from '../sheets/session.tsx'
+import { startFlow, finishWorkout, discardWorkout, sendActive, exerciseNoteSheet, replaceActiveExerciseFlow, toastWorkoutChanged } from '../sheets/session.tsx'
 import { SetsSheet, OverviewSheet, beyondTarget } from '../sheets/workout-sheets.tsx'
 import { exercisePicker } from '../sheets/exercise-picker.tsx'
 import { exConfigSheet } from '../sheets/exercise-config.tsx'
@@ -69,14 +69,8 @@ function StartChooser() {
   </div>
 }
 
-const send: Send = command => {
-  const res = useStore.getState().act(command, send)
-  if (res.effects.some(e => e.type === 'open-finish')) workoutCompleteSheet()
-  return res
-}
-
 const tapped: Send = command => {
-  const res = send(command)
+  const res = sendActive(command)
   if (!res.ok) toastWorkoutChanged()
   return res
 }
@@ -176,7 +170,7 @@ function useWorkoutMenus(A: ActiveWorkoutRecord) {
     restTime={fmtSec(S.restSec)} resting={resting} hasNote={!!A.entries[cur]?.notes}
     onNote={() => exerciseNoteSheet(cur)}
     onRest={() => startRest(S.restSec, () => useStore.getState().S.sound)}
-    onReplace={() => choose(t('Replace exercise'), t('Which exercise in this superset do you want to replace?'), idx => replaceActiveExerciseFlow(idx, send, pin))}
+    onReplace={() => choose(t('Replace exercise'), t('Which exercise in this superset do you want to replace?'), idx => replaceActiveExerciseFlow(idx, sendActive, pin))}
     onPairPrev={!pair && cur > 0 ? () => tapped({ type: 'pair', first: cur - 1, second: cur, pin }) : null}
     onPairNext={!pair && cur < A.entries.length - 1 ? () => tapped({ type: 'pair', first: cur, second: cur + 1, pin }) : null}
     onUnpair={pair ? () => tapped({ type: 'unpair', entry: cur, pin }) : null}
@@ -249,15 +243,18 @@ interface LogTopProps {
   cur: number
   at: number
   undo: ReturnType<typeof undoTarget>
+  undoNow: boolean
   onSets: () => void
   onUndo: () => void
 }
 
-function LogTop({ view, cur, at, undo, onSets, onUndo }: LogTopProps) {
+function LogTop({ view, cur, at, undo, undoNow, onSets, onUndo }: LogTopProps) {
   const { entry, ex, mode } = view
   const photo = exercisePhoto(ex, mode)
   const cropClass = 'log log-' + photo
-  const badge = undo?.badge
+  const badge = undoNow ? undo?.badge : null
+  const undoKey = undo && <button type="button" className="linekey semi" onClick={onUndo}><Icon name="undo" />{undo.label}</button>
+  const note = entry.notes && <button type="button" className="log-note" aria-label={t('Edit note')} onClick={() => exerciseNoteSheet(cur)}><Icon name="note" /><span>{entry.notes}</span></button>
   return <div className="log-top">
     <Photo name={photo} crop={cropClass} />
     <button type="button" className="playkey" aria-label={t('How to do it')} onClick={() => howToSheet(ex)}><Icon name="play" /></button>
@@ -266,11 +263,11 @@ function LogTop({ view, cur, at, undo, onSets, onUndo }: LogTopProps) {
       <button type="button" className="linekey semi" aria-haspopup="dialog" onClick={onSets}>
         {at < 0 ? t(entry.sets.length === 1 ? 'Set done' : 'All sets done') : setPlace(entry.sets, at).name}<Icon name="chevronDown" />
       </button>
-      {undo ? <button type="button" className="linekey semi" onClick={onUndo}><Icon name="undo" />{undo.label}</button>
+      {undoNow && undoKey ? undoKey
         : at >= 0 && <SinceLast view={view} i={at} />}
     </div>
     {badge ? <output className="log-note neon semi" aria-label={t('Milestone: {0}', badge.label)}>{badge.label}</output>
-      : entry.notes && <button type="button" className="log-note" aria-label={t('Edit note')} onClick={() => exerciseNoteSheet(cur)}><Icon name="note" /><span>{entry.notes}</span></button>}
+      : undoKey && !undoNow ? <div className="pair log-more">{note}{undoKey}</div> : note}
   </div>
 }
 
@@ -346,7 +343,8 @@ function ActiveExercise({ A }: ActiveWorkoutProps) {
   const { at, picked, choose, release } = useCurrentSet(view, cur)
   const state = logState(entry.sets[at]?.done ?? (at < 0 ? undefined : false), holding, resting)
   const guard = useTapGuard([state, entry.id, cur, at].join(':'))
-  const undo = at < 0 || (resting && !picked) ? undoTarget(A, views, cur, logged) : null
+  const undo = picked ? null : undoTarget(A, views, cur, logged)
+  const undoNow = at < 0 || resting
   useEffect(() => { window.scrollTo(0, 0) }, [cur])
 
   const openSets = () => useUI.getState().openSheet(close => <SetsSheet close={close} entryIdx={cur} send={tapped} onPick={choose} />)
@@ -366,7 +364,7 @@ function ActiveExercise({ A }: ActiveWorkoutProps) {
   }
 
   return <>
-    <LogTop view={view} cur={cur} at={at} undo={undo} onSets={openSets} onUndo={takeBack} />
+    <LogTop view={view} cur={cur} at={at} undo={undo} undoNow={undoNow} onSets={openSets} onUndo={takeBack} />
     <div className="log-mid">
       {at < 0 ? <UpNext view={view} told={!!undo?.badge} nextView={next == null ? null : views[next]} /> : <SetEntry view={view} cur={cur} at={at} partner={views[partnerOf(A, cur)] ?? null} />}
     </div>
@@ -378,6 +376,7 @@ function ActiveExercise({ A }: ActiveWorkoutProps) {
 }
 
 function ActiveWorkout({ A }: ActiveWorkoutProps) {
+  useEffect(() => { window.scrollTo(0, 0) }, [])
   const { add, overview, menu } = useWorkoutMenus(A)
   return <div className="pg open log">
     <WorkoutHeader A={A} onOverview={overview} onMenu={A.entries.length ? menu : null} />

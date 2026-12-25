@@ -6,6 +6,8 @@ import { BODY_GROUPS, inBodyGroup, queryCatalogue } from '../lib/catalogue-query
 import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { best as bestOf } from '../lib/training-log.ts'
+import { selectExerciseStats } from '../lib/stats-selectors.ts'
+import { bestUnweighted } from '../lib/stats.ts'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.tsx'
 import { customExSheet } from '../sheets/custom-exercise.tsx'
 import ClosestNote from '../components/ClosestNote.tsx'
@@ -34,17 +36,19 @@ function Chips({ label, any, options, value, name, onPick }: ChipsProps) {
 }
 
 type FoundRow = ReturnType<typeof queryCatalogue>['rows'][number]
-interface ExerciseLineProps { S: Profile, row: FoundRow }
+interface ExerciseLineProps { S: Profile, row: FoundRow, now: number }
 
-function ExerciseLine({ S, row }: ExerciseLineProps) {
-  const { exercise: e, favorite, primaryMuscle, secondaryMatch } = row
+function ExerciseLine({ S, row, now }: ExerciseLineProps) {
+  const { exercise: e, favorite, primaryMuscle, secondaryMatch, usageCount } = row
   const best = bestOf(S, e.id)
+  const other = best > 0 || !usageCount ? null : bestUnweighted(selectExerciseStats(S, e.id, { now }))
   const main = (primaryMuscle && muscleName(primaryMuscle)) || e.tg || e.bodyPart
   return <button type="button" className="line ex-line" aria-label={e.name} onClick={() => exerciseDetailSheet(e)}>
     <Thumb ex={e} />
     <span className="nm">{sentenceCase(e.name)}<span className="sub">{[sentenceCase(t(main)), secondaryMatch && t('also {0}', muscleName(secondaryMatch).toLowerCase())].filter(Boolean).join(', ')}</span></span>
     {favorite && <Icon name="starFill" className="saved" aria-label={t('Saved')} aria-hidden={false} />}
     {best > 0 && <span className="amt">{fmtNum(best)}</span>}
+    {other && <span className="amt">{fmtNum(other.value)}<i>{other.unit}</i></span>}
   </button>
 }
 
@@ -133,6 +137,7 @@ function BackToGroups({ onReplace }: BackToGroupsProps) {
 }
 
 export default function Library() {
+  const [now] = useState(() => Date.now())
   const S = useStore(s => s.S)
   const { q, searching, params, setParams, type, clear } = useSearchText()
   const scope = SCOPES.find(s => s === params.get('show')) ?? 'all'
@@ -162,12 +167,12 @@ export default function Library() {
     <SearchField placeholder={searchHint(scope, group, pool.length)} aria-label={t('Search exercises')}
       value={q} onChange={e => { type(e.target.value); pick({}) }} onClear={() => { clear(); pick({}) }} />
     {browsing ? <Groups pool={everything} onPick={g => setParams({ group: g }, { state: { fromGroups: true } })} onCreate={create} /> : <>
-      <div className="filters">
+      {kept && <div className="filters">
         <Chips label={t('Muscle')} any={t('All muscles')} options={muscles} value={muscle} name={m => sentenceCase(muscleName(m))} onPick={m => pick({ muscle: m, eq: '' })} />
         <Chips label={t('Equipment')} any={t('Any equipment')} options={equipmentOptions} value={effectiveEquipment} name={x => sentenceCase(t(x))} onPick={x => pick({ eq: x })} />
-      </div>
+      </div>}
       <ClosestNote on={closest} />
-      <div className="lines">{closest && <CreateLine onCreate={create} />}{rows.slice(0, shown).map(row => <ExerciseLine key={row.exercise.id} S={S} row={row} />)}</div>
+      <div className="lines">{closest && <CreateLine onCreate={create} />}{rows.slice(0, shown).map(row => <ExerciseLine key={row.exercise.id} S={S} row={row} now={now} />)}</div>
       {rows.length > shown && <Button className="tall list-head" onClick={() => pick({ shown: shown + PAGE })}>{t('Show more')}</Button>}
       <AfterLines scope={scope} q={q} muscle={kept ? muscle : ''} found={rows.length} onWiden={() => setParams({ find: '1' })} onClear={() => pick({ muscle: '' })} onCreate={create} />
     </>}

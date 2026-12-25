@@ -53,6 +53,8 @@
 .subhead button { text-transform: inherit; letter-spacing: inherit }
 .subhead { font-family: var(--wide); font-weight: 400; font-size: var(--fs-figure); line-height: 1; text-transform: uppercase; margin: 44px 0 14px }
 .para { font-size: var(--fs-small); color: var(--label-2); line-height: 23px; margin: 12px 0 }
+.last-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--tap-target); text-align: left }
+.last-line .icn { flex: none }
 .btn.tall, .btn.go { min-height: 64px; border-radius: var(--r-2); font-size: var(--fs-lead) }
 .pinned { position: sticky; bottom: calc(var(--tabbar-h) + var(--sab)); z-index: 5; padding: 18px 0 10px; margin-top: 8px; background: var(--bg) }
 .pg.open .pinned { bottom: 0; padding-bottom: calc(var(--sab) + 13px); margin-bottom: calc(-28px - var(--sab)) }

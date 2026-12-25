@@ -157,6 +157,12 @@ function useOpenMuscle() {
   return { sel, open, close }
 }
 
+function readingTail(view: View, reading: Reading, slug: string, win: number): string {
+  if (view === 'sets') return t(WINDOWS.find(w => w.days === win)?.text ?? '')
+  if (view === 'fatigue') return t('now')
+  return view === 'strength' && reading.off(slug) ? '' : reading.title.toLowerCase()
+}
+
 interface MusclesPageProps { S: Profile, overview: Overview, win: number, setWin: SetState<number>, hard: boolean, setHard: SetState<boolean> }
 
 export default function MusclesPage({ S, overview, win, setWin, hard, setHard }: MusclesPageProps) {
@@ -176,7 +182,7 @@ export default function MusclesPage({ S, overview, win, setWin, hard, setHard }:
     </div>
     <div className="pair page-line" aria-live="polite">
       <button type="button" className="linekey" aria-haspopup="dialog" onClick={show}>
-        {sel ? <span><span className="neon semi">{view === 'sets' ? setCount(Number(wholeSets(overview.muscles.load[sel]))) : reading.value(sel)}</span> {view === 'sets' ? t(WINDOWS.find(w => w.days === win)?.text ?? '') : reading.title.toLowerCase()}</span>
+        {sel ? <span><span className="neon semi">{view === 'sets' ? setCount(Number(wholeSets(overview.muscles.load[sel]))) : reading.value(sel)}</span> {readingTail(view, reading, sel, win)}</span>
           : <span className="semi">{reading.title}</span>}<Icon name="chevronDown" />
       </button>
       <span className="grey">{sel ? last ? t('Last on {0}', fmtDate(isoOf(new Date(last)))) : t('Not trained yet') : reading.side}</span>

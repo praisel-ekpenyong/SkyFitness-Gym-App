@@ -33,12 +33,17 @@ export function exerciseMetrics(exercise: ExerciseStats, chosen: string) {
 
 export function exerciseHeadline(exercise: ExerciseStats, metric: ExerciseMetric, profileUnit: string) {
   if (metric === 'effort') return null
-  if (metric === 'e1rm') return { label: t('Best estimate'), value: exercise.e1rmBest?.est, unit: profileUnit, caption: t('Estimated 1RM per workout') }
-  const read = (label: string, value: number | null, caption = t('per workout')) => ({ label, value, unit: exercise.unit, caption })
-  if (exercise.mode === 'cardio') return read(t('Top speed'), exercise.peak)
-  if (exercise.mode === 'time') return read(t('Longest hold'), exercise.peak)
-  if (exercise.unweighted) return read(t('Best'), exercise.peak, t('Most reps in one set, per workout'))
-  return read(t('Best'), exercise.best, t('Best set weight per workout'))
+  if (metric === 'e1rm') return { label: t('Best estimate'), value: exercise.e1rmBest?.est, unit: profileUnit, caption: t('The chart shows your estimated 1RM in each workout') }
+  const read = (label: string, value: number | null, caption: string) => ({ label, value, unit: exercise.unit, caption })
+  if (exercise.mode === 'cardio') return read(t('Top speed'), exercise.peak, t('The chart shows your top speed in each workout'))
+  if (exercise.mode === 'time') return read(t('Longest hold'), exercise.peak, t('The chart shows your longest hold in each workout'))
+  if (exercise.unweighted) return read(t('Best'), exercise.peak, t('The chart shows your most reps in one set in each workout'))
+  return read(t('Best'), exercise.best, t('The chart shows your heaviest set in each workout'))
+}
+
+export function bestUnweighted(exercise: ExerciseStats | null) {
+  if (!exercise || (exercise.mode === 'reps' && !exercise.unweighted)) return null
+  return exercise.peak > 0 ? { value: exercise.peak, unit: exercise.unit } : null
 }
 
 export function topSetPoints(points: ExerciseStats['points'], scaleName: string) {

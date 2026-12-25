@@ -75,7 +75,7 @@ export default function Weight({ unit, trend, range, setRange }: WeightProps) {
       </button>
       <button type="button" className="linekey grey" onClick={goalSheet}>{goal ? t('Goal {0}', fmtVol(goal, unit)) : t('Set a goal')}</button>
     </div>
-    <LineChart points={points} h={168} unit={unit} goal={goal} />
+    {latest && !points.length ? <div className="chart-nodata">{t('No weigh-ins in this period')}</div> : <LineChart points={points} h={168} unit={unit} goal={goal} />}
     <Button className="go chart-go" onClick={() => weighInSheet()}>{t('Log weight')}</Button>
     <WeighInMonths />
   </>

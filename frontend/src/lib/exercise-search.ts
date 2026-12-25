@@ -16,6 +16,10 @@ const SEARCH_STOP_WORDS = new Set(['with', 'on', 'in', 'for', 'the', 'to', 'at',
 const GYM_WORDS = new Map([
   ['rdl', 'romanian deadlift'], ['rdls', 'romanian deadlift'], ['ohp', 'overhead press'],
   ['bb', 'barbell'], ['db', 'dumbbell'], ['kb', 'kettlebell'],
+  ['running', 'run'], ['jog', 'run'], ['jogging', 'run'], ['rowing', 'row'], ['cycling', 'bike'], ['biking', 'bike'],
+])
+const WHOLE_WORDS = new Map([
+  ['run', /\b(runs?|running|jog|jogging)\b/], ['row', /\brow(s|ing)?\b/], ['bike', /\b(bikes?|biking|cycling)\b/],
 ])
 const JOINED_WORD = 6
 
@@ -44,6 +48,8 @@ function stringIncludesToken(str: unknown, token: string | null | undefined): bo
   if (!str || !token) return false
   const s = String(str).toLowerCase()
   const t = String(token).toLowerCase()
+  const whole = WHOLE_WORDS.get(t)
+  if (whole) return whole.test(s)
   if (/^\d+$/.test(t)) {
     return new RegExp(`(?<!\\d)${t}(?!\\d)`).test(s)
   }

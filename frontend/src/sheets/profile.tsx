@@ -5,6 +5,7 @@ import { cleanBirthYear } from '../lib/birth-year.ts'
 import { Button } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { reportRefusal } from '../components/refusal.ts'
+import { ChosenTick } from './choice.tsx'
 import type { FieldChange } from '../lib/profile-commands.ts'
 import type { Profile } from '../lib/types.ts'
 
@@ -23,6 +24,8 @@ function ClearFieldButton({ show, label, onClick }: ClearFieldButtonProps) {
   return !!show && <><div className="gap8" /><Button variant="ghost" onClick={onClick}>{label}</Button></>
 }
 
+const SEXES = [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] as const
+
 function SexSheet({ close }: ProfileSheetProps) {
   const st = useStore(s => s.S)
   const choose = (value: Profile['sex']) => setProfileField(close, { field: 'sex', value }, value ? t('Sex saved') : t('Sex cleared'))
@@ -30,10 +33,11 @@ function SexSheet({ close }: ProfileSheetProps) {
     <>
       <h3>{t('Sex')}</h3>
       <div className="sheet-sub">{t('Only used to pick the strength standards. Stays on this device.')}</div>
-      <div className="gap16" />
-      <Button variant="primary" onClick={() => choose('male')}>{t('Male')}</Button>
-      <div className="gap8" />
-      <Button variant="primary" onClick={() => choose('female')}>{t('Female')}</Button>
+      <div className="lines">
+        {SEXES.map(({ value, label }) => <button key={value} type="button" className="line" aria-pressed={st.sex === value} onClick={() => choose(value)}>
+          <span className="nm">{t(label)}</span>{st.sex === value && <ChosenTick />}
+        </button>)}
+      </div>
       <ClearFieldButton show={st.sex} label={t('Clear')} onClick={() => choose(null)} />
     </>
   )

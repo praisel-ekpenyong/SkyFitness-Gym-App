@@ -85,7 +85,7 @@ const readingOf = name => muscle(name).getAttribute('aria-label')
 const listLines = () => within(screen.getByRole('region', { name: 'Muscles' })).getAllByRole('button')
 const nameOn = line => line.firstChild.firstChild.textContent
 const lineOf = name => listLines().find(line => nameOn(line) === name)
-const showKey = () => button(/^(\S+ sets? |Sets |Hard sets |Fatigue |Strength |.* (fatigue now|strength kept|sets this week)$)/)
+const showKey = () => button(/^(\S+ sets? |Sets |Hard sets |Fatigue |Strength |(Ready|Recovering|Fatigued) now|Not trained |.* (strength kept|sets this week)$)/)
 const bigNumber = text => screen.getAllByText(text)[0].parentElement.textContent
 const openShow = async () => { await click(showKey()); return within(openDialog('Show')) }
 const showView = async name => { await click(button(new RegExp('^' + name), await openShow())) }
@@ -180,7 +180,7 @@ describe('A lift over time', () => {
     await mount({ workouts: benchHistory() })
     expect(bigNumber('80')).toBe('80kg')
     expect(screen.getByText('+5 kg')).toBeTruthy()
-    expect(sessions().getByText(/^Best 80\skg\. Best set weight per workout\.$/)).toBeTruthy()
+    expect(sessions().getByText(/^Best 80\skg\. The chart shows your heaviest set in each workout\.$/)).toBeTruthy()
     const rows = ['19 Jan', '12 Jan'].map(day => sessions().getByText(day).parentElement.textContent)
     expect(rows).toEqual([expect.stringMatching(/^19 Jan80×8 \(RIR 1\), 60×10/), expect.stringMatching(/^12 Jan70×8 \(RIR 3\), 75×8/)])
   })
@@ -226,7 +226,7 @@ describe('A lift over time', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Run')
     expect(bigNumber('9')).toBe('9km/h')
     expect(sessions().getByText('20 min @ 9 km/h')).toBeTruthy()
-    expect(note(/Best set weight per workout/)).toBeNull()
+    expect(note(/your heaviest set in each workout/)).toBeNull()
     await click(button(/^Barbell bench press/))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('barbell bench press')
   })
@@ -234,7 +234,7 @@ describe('A lift over time', () => {
   it('reads a timed exercise as its longest hold, in seconds, with no metric choice', async () => {
     await mount({ customEx: [HOLD], workouts: [workout('h', 3, [entry('hold', [{ done: true, sec: 60 }])])] })
     expect(bigNumber('60')).toBe('60s')
-    expect(sessions().getByText(/^Longest hold 60\ss\. per workout\.$/)).toBeTruthy()
+    expect(sessions().getByText(/^Longest hold 60\ss\. The chart shows your longest hold in each workout\.$/)).toBeTruthy()
     expect(metricKey()).toBeNull()
     expect(sessions().queryByText(/^Strength/)).toBeNull()
   })
@@ -246,7 +246,7 @@ describe('A lift over time', () => {
     cleanup()
     await mount({ workouts: [workout('y', 9, [entry(BENCH, [set({ weight: 0, r: 10 })])]), workout('z', 3, [entry(BENCH, [set({ weight: 0, r: 11 })])])] })
     expect(screen.getByText('+1 rep')).toBeTruthy()
-    expect(sessions().getByText(/^Best 11\sreps\. Most reps in one set, per workout\.$/)).toBeTruthy()
+    expect(sessions().getByText(/^Best 11\sreps\. The chart shows your most reps in one set in each workout\.$/)).toBeTruthy()
   })
 
   it('opens the workout behind a row of Last workouts', async () => {
@@ -279,7 +279,7 @@ describe('A lift over time', () => {
       workout('h', 5, [entry('hold', [{ done: true, sec: 30, weight: 100, unit: 'kg' }])]),
       workout('r', 3, [entry('hold', [set({ weight: 90 })])]),
     ] })
-    expect(sessions().getByText(/^Best 100\skg\. Best set weight per workout\.$/)).toBeTruthy()
+    expect(sessions().getByText(/^Best 100\skg\. The chart shows your heaviest set in each workout\.$/)).toBeTruthy()
   })
 
   it('shows Top set for a lift without an estimate and returns to Est. 1RM on one with it', async () => {
@@ -420,7 +420,7 @@ describe('Muscles by fatigue', () => {
     await muscles({ workouts: benchHistory() })
     await showView('Fatigue')
     await click(muscle('Calves'))
-    expect(showKey().textContent).toMatch(/^Ready fatigue now/)
+    expect(showKey().textContent).toMatch(/^Ready now/)
   })
 })
 

@@ -65,6 +65,16 @@ afterEach(async () => {
 
 const chosenRows = () => within(screen().getByRole('dialog')).getAllByRole('button', { pressed: true })
 
+describe('a day with no routines yet', () => {
+  it('offers a plan instead of a rest day', async () => {
+    await openOverride()
+    const names = within(screen().getByRole('dialog')).getAllByRole('button').map(b => b.textContent)
+    expect(names.some(name => name.startsWith('Load starter plan'))).toBe(true)
+    expect(names).toContain('Build my own plan')
+    expect(screen().queryByRole('button', { name: /^Rest/ })).toBeNull()
+  })
+})
+
 describe('the row in force', () => {
   it('is the one row marked chosen, for one date and for the weekday', async () => {
     seed()

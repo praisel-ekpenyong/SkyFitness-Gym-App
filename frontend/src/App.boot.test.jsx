@@ -89,6 +89,40 @@ describe('boot lands straight in an empty Sky log', () => {
     expect(localStorage.getItem('sky_rest')).toBeNull()
   })
 
+  describe('a hold that outlives a reload', () => {
+    const ref = { workout: 'a1', layout: 0, entryIdx: 0, entryId: 'plank', warm: false, nth: 0 }
+    const keepHold = (/** @type {number} */ endsIn, more = {}) => localStorage.setItem('sky_hold', JSON.stringify({ endsAt: Date.now() + endsIn, total: 60, label: 'plank', ref: { ...ref, ...more } }))
+    const begin = () => useStore.getState().replaceState(/** @type {any} */ ({ ...structuredClone(DEF), active: { id: 'a1', name: 'Core', start: Date.now(), cur: 0, routineId: null, bw: null, entries: [{ id: 'plank', target: { sets: 2, mode: 'time', sec: 60 }, sets: [{ id: 's1', sec: 60, done: false }, { id: 's2', sec: 60, done: false }] }] } }))
+    const first = () => /** @type {any} */ (useStore.getState().S.active).entries[0].sets[0]
+
+    it('carries on with the time left', async () => {
+      begin()
+      keepHold(30_000)
+      await boot()
+      expect(useUI.getState().work).toMatchObject({ total: 60, left: 30 })
+      expect(first().done).toBe(false)
+      await act(async () => { useStore.getState().act({ type: 'discard' }) })
+      expect(localStorage.getItem('sky_hold')).toBeNull()
+    })
+
+    it('logs a hold that ran out while Sky was closed', async () => {
+      begin()
+      keepHold(-5_000)
+      await boot()
+      expect(first()).toMatchObject({ done: true, sec: 60 })
+      expect(localStorage.getItem('sky_hold')).toBeNull()
+    })
+
+    it.each([['long ago', -2 * 60 * 60 * 1000, {}], ['for another workout', -5_000, { workout: 'old' }], ['still running for another workout', 30_000, { workout: 'old' }]])('drops one %s', async (_, endsIn, more) => {
+      begin()
+      keepHold(/** @type {number} */ (endsIn), more)
+      await boot()
+      expect(first().done).toBe(false)
+      expect(useUI.getState().work).toBeNull()
+      expect(localStorage.getItem('sky_hold')).toBeNull()
+    })
+  })
+
   it('shows a boot splash, without the main navigation, until the Profile is ready', async () => {
     await boot()
     expect(screen().getByRole('navigation', { name: 'Main' })).toBeTruthy()

@@ -3,6 +3,7 @@ import { isRecord } from '../lib/profile/plain.ts'
 import { DAY_MS, parseDay } from '../lib/dates.ts'
 import { profileText } from '../lib/profile/text.ts'
 import { isDayKey } from '../lib/schedule.ts'
+import type { HoldRef } from '../lib/active-sets.ts'
 import type { Profile } from '../lib/types.ts'
 
 interface Sink {
@@ -310,5 +311,28 @@ export function keptRest(): KeptRest | null {
     if (!isRecord(kept)) return null
     const { endsAt, total } = kept
     return typeof endsAt === 'number' && typeof total === 'number' && Number.isFinite(endsAt) && total > 0 ? { endsAt, total } : null
+  } catch { return null }
+}
+
+interface KeptHold extends KeptRest { label: string, ref: HoldRef }
+
+const KEPT_HOLD_KEY = 'sky_hold'
+
+export function keepHold(hold: KeptHold | null): void {
+  try {
+    if (hold) localStorage.setItem(KEPT_HOLD_KEY, JSON.stringify(hold))
+    else localStorage.removeItem(KEPT_HOLD_KEY)
+  } catch {}
+}
+
+const isHoldRef = (ref: unknown): ref is HoldRef => isRecord(ref) && typeof ref.workout === 'string' && typeof ref.entryId === 'string'
+  && typeof ref.layout === 'number' && typeof ref.entryIdx === 'number' && typeof ref.warm === 'boolean' && typeof ref.nth === 'number'
+
+export function keptHold(): KeptHold | null {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(KEPT_HOLD_KEY) ?? 'null')
+    if (!isRecord(kept) || !isHoldRef(kept.ref)) return null
+    const { endsAt, total, label, ref } = kept
+    return typeof endsAt === 'number' && Number.isFinite(endsAt) && typeof total === 'number' && total > 0 && typeof label === 'string' ? { endsAt, total, label, ref } : null
   } catch { return null }
 }

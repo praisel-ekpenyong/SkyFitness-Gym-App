@@ -69,6 +69,13 @@ describe('SexSheet', () => {
     expect(useUI.getState().toastMsg).toBe('Sex saved')
   })
 
+  it('marks the sex already chosen', async () => {
+    seedProfile(s => { s.sex = 'male' })
+    await open(sexSheet)
+    expect(screen().getByRole('button', { name: /^Male/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen().getByRole('button', { name: 'Female' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('offers Clear once a sex is set, and clearing unsets it with its own toast', async () => {
     seedProfile(s => { s.sex = 'male' })
     await open(sexSheet)

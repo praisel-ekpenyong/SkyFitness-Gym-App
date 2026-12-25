@@ -10,3 +10,8 @@ export const setNavGate = (gate: (run: () => void) => void): (() => void) => {
   _gate = gate
   return () => { if (_gate === gate) _gate = passThrough }
 }
+
+export function cameFrom(state: unknown, fallback: string): string {
+  const from = state && typeof state === 'object' && 'from' in state ? state.from : null
+  return typeof from === 'string' ? from : fallback
+}

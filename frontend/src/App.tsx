@@ -2,12 +2,14 @@ import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
+import { resumeHold } from './store/effects.ts'
 import { todayISO } from './lib/dates.ts'
 import { catalogueOfProfile } from './lib/catalogue.ts'
 import { t } from './lib/i18n.ts'
-import { setNav } from './platform/nav.ts'
+import { cameFrom, setNav } from './platform/nav.ts'
 import { useWakeLock } from './platform/wakelock.ts'
 import { confirmSheet } from './sheets/confirm.tsx'
+import { sendActive } from './sheets/session.tsx'
 import Icon from './components/Icon.tsx'
 import { Button } from './components/ui.tsx'
 import Mark from './components/Mark.tsx'
@@ -127,7 +129,7 @@ function Shell() {
               <Route path="/stats" element={<Stats />} />
               <Route path="/history" element={<History />} />
               <Route path="/library" element={<Library />} />
-              <Route path="/settings" element={<Settings />} />
+              <Route path="/settings" element={<Settings back={cameFrom(loc.state, '/plan')} />} />
               <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>
           </Suspense>
@@ -145,7 +147,10 @@ export default function App() {
   const boot = useStore(s => s.boot)
   useEffect(() => {
     void boot().then(() => {
-      if (useStore.getState().S.active) useUI.getState().resumeRest(() => useStore.getState().S.sound)
+      const getS = () => useStore.getState().S
+      if (!getS().active) return
+      useUI.getState().resumeRest(() => getS().sound)
+      resumeHold(getS, sendActive)
     })
   }, [boot])
   return <HashRouter><Shell /></HashRouter>

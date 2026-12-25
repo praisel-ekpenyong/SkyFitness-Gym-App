@@ -90,7 +90,7 @@ function commandProblems(commands, closed) {
 const current = () => ({
   producer: producedTypes(read(ACT), ACT),
   runner: branchTypes(read('store/effects.ts'), 'runEffects', 'store/effects.ts'),
-  view: branchTypes(read('views/Workout.tsx'), 'send', 'views/Workout.tsx'),
+  view: branchTypes(read('sheets/session.tsx'), 'sendActive', 'sheets/session.tsx'),
 })
 
 describe('effect types', () => {

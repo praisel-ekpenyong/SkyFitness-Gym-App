@@ -246,6 +246,16 @@ describe('the sets of an exercise', () => {
     expect(setKey().textContent).toBe('Set 1 of 2')
   })
 
+  it('still offers Undo once the rest is over, until the next set is logged', () => {
+    view = renderWorkoutApp([entry('0025', sets(false, false))])
+    expect(pageButtonIfAny(/^Undo/)).toBeNull()
+    logSet()
+    act(() => { useUI.getState().stopRest() })
+    expect(setKey().textContent).toBe('Set 2 of 2')
+    click(button('Undo set 1'))
+    expect(active().entries[0].sets.map(s => s.done)).toEqual([false, false])
+  })
+
   it('starts the rest again when a set taken back is logged again', () => {
     view = renderWorkoutApp([entry('0025', sets(false, false))])
     logSet()
