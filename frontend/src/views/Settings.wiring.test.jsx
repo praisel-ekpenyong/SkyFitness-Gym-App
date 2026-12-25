@@ -108,6 +108,24 @@ describe('Settings backup banner', () => {
   })
 })
 
+describe('Settings backup buttons', () => {
+  const backups = () => within(container).getAllByRole('button', { name: 'Back up now' }).length
+  const weighed = { bodyweight: [{ date: '2026-11-01', weight: 80 }] }
+
+  it.each([
+    ['only the row after a recent backup', { ...weighed, lastExport: Date.now() }, false, 1],
+    ['the row and the large button when a backup is due', { ...weighed, lastExport: null }, false, 2],
+    ['only the row when there is nothing to back up', { lastExport: null }, false, 1],
+    ['both when a saved copy is failing, however recent the backup', { ...weighed, lastExport: Date.now() }, true, 2],
+  ])('shows %s', async (_, profile, copyFailing, count) => {
+    setS(s => { Object.assign(s, profile) })
+    useStore.setState({ storageHealth: copyFailing ? 'degraded' : 'ok' })
+    await renderSettings()
+    expect(backups()).toBe(count)
+    await act(async () => { useStore.setState({ storageHealth: 'ok' }) })
+  })
+})
+
 describe('Settings profile values', () => {
   it('shows Male for a male profile', async () => {
     setS(s => { s.sex = 'male' })

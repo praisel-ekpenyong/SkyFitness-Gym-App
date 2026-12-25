@@ -64,10 +64,12 @@ function resetSheet(backUp?: BackUp) {
   })
 }
 
-interface BackupNotesProps { S: Profile, copyFailing: boolean, onExport: () => void }
+const isBackupDue = (S: Profile) => hasData(S) && backupDue(S.lastExport, Date.now())
 
-function BackupNotes({ S, copyFailing, onExport }: BackupNotesProps) {
-  const due = hasData(S) && backupDue(S.lastExport, Date.now())
+interface BackupProps { S: Profile, copyFailing: boolean, onExport: () => void }
+
+function BackupNotes({ S, copyFailing, onExport }: BackupProps) {
+  const due = isBackupDue(S)
   if (!copyFailing && !due) return null
   return <Section>
     {copyFailing && <Row title={t('A saved copy is failing')} accessory="chevron" onClick={onExport}
@@ -75,6 +77,11 @@ function BackupNotes({ S, copyFailing, onExport }: BackupNotesProps) {
     {due && <Row title={t('Time for a backup?')} accessory="chevron" onClick={onExport}
       subtitle={t("It's been a while since your last export — take one so a lost phone can't take your log with it.")} />}
   </Section>
+}
+
+function BackupButton({ S, copyFailing, onExport }: BackupProps) {
+  if (!copyFailing && !isBackupDue(S)) return null
+  return <div className="pinned"><Button className="go" onClick={onExport}>{t('Back up now')}</Button></div>
 }
 
 function InstallTip() {
@@ -186,7 +193,8 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
 
     <Section title={t('Your data')}>
       <Row title={t('All data stays on this device')}
-        subtitle={t('No account, no cloud — back it up anytime with the yellow button.')} />
+        subtitle={t('No account, no cloud. A backup is your only other copy.')} />
+      <Row title={t('Back up now')} accessory="chevron" onClick={() => { void doExport() }} />
       <Row title={t('Import from another app')}
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current?.click()} />
@@ -200,7 +208,7 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
     <InstallTip />
 
     <div className="dim small settings-about"><Mark size={12} /> Sky · {t('free and open source (MIT)')}</div>
-    <div className="pinned"><Button className="go" onClick={() => { void doExport() }}>{t('Back up now')}</Button></div>
+    <BackupButton S={S} copyFailing={copyFailing} onExport={() => { void doExport() }} />
   </div>
 }
 

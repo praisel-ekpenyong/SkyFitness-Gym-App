@@ -47,7 +47,7 @@ React discarded dropped the lifter's half-typed draft (#135, fixed).
 `react/set-state-in-render`, `react/immutability`,
 `react/preserve-manual-memoization`, `react/globals`. At error with
 `frontend/lint-baseline.json`: `static-components` (<!-- ratchet: lint-baseline.json#react/static-components -->4 hits in 1 files<!-- /ratchet -->) and
-`purity` (<!-- ratchet: lint-baseline.json#react/purity -->4 hits in 3 files<!-- /ratchet -->); `refs` and `memo-dependencies` have no hits left (#122).
+`purity` (<!-- ratchet: lint-baseline.json#react/purity -->3 hits in 2 files<!-- /ratchet -->); `refs` and `memo-dependencies` have no hits left (#122).
 **Runs:** `babel-plugin-react-compiler` through `@rolldown/plugin-babel` and
 `reactCompilerPreset` in `frontend/vite.config.js`, so `vite build` and Vitest
 both compile components (`src/lib/` and test files are excluded). It does not

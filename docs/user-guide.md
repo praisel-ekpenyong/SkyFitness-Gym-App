@@ -176,8 +176,8 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 
 ## Your data
 
-- **Back up now** saves your whole profile to one file. Settings reminds you if you have not
-  exported in the last 14 days.
+- **Back up now** saves your whole profile to one file. When you have not exported in the last 14
+  days, Settings reminds you and shows a large button for it as well.
 - **Import backup** replaces everything with the file's contents. It first shows how many workouts
   are on this device and in the file, and the date of the last one in each.
 - **If Sky can't read your log** when it opens, it says so and changes nothing. Reload to try again,
