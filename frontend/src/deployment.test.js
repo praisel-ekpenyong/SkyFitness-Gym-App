@@ -77,6 +77,11 @@ describe('Cloudflare Pages deployment configuration', () => {
     const rules = readFileSync(resolve(publicDir, '_redirects'), 'utf-8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))
     expect(rules).toContain('/* /index.html 200')
   })
+
+  it('answers a missing asset as missing, so the app page is never cached for good under its name', () => {
+    expect(existsSync(resolve(publicDir, 'assets', '404.html'))).toBe(true)
+    expect(existsSync(resolve(publicDir, '404.html')), 'a root 404 page would turn off the app fallback').toBe(false)
+  })
 })
 
 describe('PWA install metadata', () => {
