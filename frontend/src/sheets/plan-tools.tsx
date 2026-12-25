@@ -14,29 +14,43 @@ import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { reportImportFailure, reportRefusal, reportShareFailure } from '../components/refusal.ts'
 import { confirmSheet } from './confirm.tsx'
+import { starterPlanMissing } from '../lib/starter.ts'
+import { hypertrophyPlanMissing } from '../lib/plans/hypertrophy-5day.ts'
+import type { Profile } from '../lib/types.ts'
 
-interface BuiltInPlan { plan: 'starter' | 'hypertrophy', title: string, message: string, loaded: string }
+interface BuiltInPlan { plan: 'starter' | 'hypertrophy', title: string, missing: (S: Profile) => number, count: number, all: string, some: string, none: string, loaded: string }
 
-function loadBuiltInPlan({ plan, title, message, loaded }: BuiltInPlan) {
+function loadBuiltInPlan({ plan, title, missing, count, all, some, none, loaded }: BuiltInPlan) {
   const load = () => {
     const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan }))
     if (ok) useUI.getState().toast(loaded)
   }
-  if (useStore.getState().S.routines.length === 0) { load(); return }
+  const { S } = useStore.getState()
+  if (S.routines.length === 0) { load(); return }
+  const toAdd = missing(S)
+  const message = toAdd === count ? all : toAdd ? some : none
   confirmSheet({ title, message, confirmText: t('Load plan'), onConfirm: load })
 }
 
 export const loadStarterPlan = () => loadBuiltInPlan({
   plan: 'starter',
   title: t('Load the starter plan?'),
-  message: t('This adds Push Day, Pull Day and Leg Day, and puts them on Monday, Wednesday and Friday every week, in place of what is on those days now. The routines you have are kept.'),
+  missing: starterPlanMissing,
+  count: 3,
+  all: t('This adds Push Day, Pull Day and Leg Day, and puts them on Monday, Wednesday and Friday every week, in place of what is on those days now. The routines you have are kept.'),
+  some: t('You already have some of these routines. This adds the ones you don’t have, and puts all three on Monday, Wednesday and Friday every week, in place of what is on those days now.'),
+  none: t('You already have these routines, so nothing is added. This puts them back on Monday, Wednesday and Friday every week, in place of what is on those days now.'),
   loaded: t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'),
 })
 
 export const loadHypertrophyPlan = () => loadBuiltInPlan({
   plan: 'hypertrophy',
   title: t('Load the 5-day plan?'),
-  message: t('This adds Upper, Lower, Push, Pull and Legs, and puts them on Monday, Tuesday, Thursday, Friday and Saturday every week, in place of what is on those days now. The routines you have are kept.'),
+  missing: hypertrophyPlanMissing,
+  count: 5,
+  all: t('This adds Upper, Lower, Push, Pull and Legs, and puts them on Monday, Tuesday, Thursday, Friday and Saturday every week, in place of what is on those days now. The routines you have are kept.'),
+  some: t('You already have some of these routines. This adds the ones you don’t have, and puts all five on Monday, Tuesday, Thursday, Friday and Saturday every week, in place of what is on those days now.'),
+  none: t('You already have these routines, so nothing is added. This puts them back on Monday, Tuesday, Thursday, Friday and Saturday every week, in place of what is on those days now.'),
   loaded: t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'),
 })
 

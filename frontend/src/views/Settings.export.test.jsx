@@ -72,7 +72,8 @@ describe('Backup export', () => {
     await act(async () => { button.click() })
 
     const file = JSON.parse(saveJsonFile.mock.calls.at(-1)[1])
-    expect(file).toEqual({ ...golden(`backup-v${DEF.schemaVersion}.json`), _ts: expect.any(Number) })
+    expect(file).toEqual({ ...golden(`backup-v${DEF.schemaVersion}.json`), _ts: expect.any(Number), lastExport: expect.any(Number) })
+    expect(file.lastExport).toBe(useStore.getState().S.lastExport)
     expect(file._ts).toBeGreaterThanOrEqual(before)
   })
 

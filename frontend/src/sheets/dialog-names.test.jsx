@@ -18,7 +18,7 @@ import { planToolsSheet } from './plan-tools.tsx'
 import { workoutCompleteSheet } from './session.tsx'
 import { calendarSheet, recapSheet, workoutDetailSheet } from './history.tsx'
 import { correctWorkoutSheet } from './correct-workout.tsx'
-import { displayNameSheet, sexSheet, birthYearSheet } from './profile.tsx'
+import { sexSheet, birthYearSheet } from './profile.tsx'
 import { confirmSheet } from './confirm.tsx'
 import { exerciseDetailSheet, howToSheet } from './exercise-detail.tsx'
 import { addToRoutineSheet } from './add-to-routine.tsx'
@@ -65,7 +65,6 @@ const OPENERS = {
   recapSheet: { renders: 'RecapSheet', open: () => recapSheet('2026-02-01') },
   workoutDetailSheet: { renders: 'WorkoutDetail', open: () => workoutDetailSheet(workout) },
   correctWorkoutSheet: { renders: 'CorrectWorkout', open: () => correctWorkoutSheet(workout) },
-  displayNameSheet: { renders: 'DisplayNameSheet', open: displayNameSheet },
   sexSheet: { renders: 'SexSheet', open: sexSheet },
   birthYearSheet: { renders: 'BirthYearSheet', open: birthYearSheet },
   titledConfirm: { renders: 'ConfirmDialog', open: () => confirmSheet({ title: 'Delete workout?', message: 'Gone for good.' }) },

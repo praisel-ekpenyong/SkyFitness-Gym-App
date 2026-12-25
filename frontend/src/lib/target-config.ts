@@ -3,6 +3,7 @@ import { best } from './training-log.ts'
 import type { RoutinePolicy } from './progression.ts'
 import { policyFor, policyHasRepRange, defaultBottomReps } from './progression.ts'
 import { prefillOf, previousWorkoutOf, replacementOf, targetInStream } from './progression-stream.ts'
+import { nearestLoad, entryUnit, profileUnit, resolveSetWeight } from './units.ts'
 import { isEntryIndex } from './session-progress.ts'
 import {
   plannedMode,
@@ -35,6 +36,7 @@ const FIELD_MODES: Readonly<Record<keyof Target, readonly LoggingMode[]>> = {
   sec: ['time'],
   min: ['cardio'],
   speed: ['cardio'],
+  switchedFrom: [],
   rowId: [],
   name: [],
 }
@@ -105,6 +107,14 @@ export function freestyleConfig(S: Profile, cfg: Target): Target {
   }
 }
 
+function workingBest(S: Profile, exId: string | undefined): number {
+  const unit = profileUnit(S)
+  const heaviest = best(S, exId)
+  const loggedHere = (S.workouts || []).some(workout => (workout.entries || []).some(entry => entry.id === exId
+    && (entry.sets || []).some(set => (set.unit ?? entryUnit(entry, workout, unit)) === unit && resolveSetWeight(set, entry, workout, unit) >= heaviest)))
+  return loggedHere ? heaviest : nearestLoad(heaviest, unit)
+}
+
 function replacementSlot(position: Position | null | undefined): Position | undefined {
   if (!position || typeof position !== 'object' || !Array.isArray(position.entries)) return undefined
   return isEntryIndex(position.entries, position.index)
@@ -120,7 +130,7 @@ export function seedForReplacement(S: Profile, exId: string, routineId: string |
     ? replacementOf(S, { exId, routineId, at })
     : prefillOf(S, { target: { ...base, id: exId }, routineId: routineId ?? null })
   const duplicate = !!at && at.entries.some((entry, i) => i !== at.index && entry?.id === exId)
-  const bestWeight = routineId || duplicate ? 0 : best(S, exId)
+  const bestWeight = routineId || duplicate ? 0 : workingBest(S, exId)
   const seed = {
     ...base,
     ...(last?.target || {}),
@@ -174,7 +184,7 @@ function seedWorkoutOf(S: Profile, cfg: Target, routineId: string | null, at: Po
 
 function workingHintWeight(S: Profile, cfg: Target, routineId: string | null, duplicate: boolean, last: { sets: SetRow[] } | null, at: Position | null | undefined): number {
   if (routineId || duplicate) return 0
-  return last || !previousWorkoutOf(S, { target: cfg, routineId: null, at }) ? best(S, cfg.id) : 0
+  return last || !previousWorkoutOf(S, { target: cfg, routineId: null, at }) ? workingBest(S, cfg.id) : 0
 }
 
 export function buildSets(S: Profile, cfg: Target, options: { routineId?: string | null, preferLast?: boolean, seedWeightOnly?: boolean, at?: Position | null, last?: StreamWorkout | null } = {}): SetRow[] {

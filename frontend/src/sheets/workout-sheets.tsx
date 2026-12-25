@@ -114,7 +114,7 @@ export function SetsPanel({ S, title, entryIdx, send, onPick, close }: SetsPanel
   return <>
     <div className="sheet-top"><h3 tabIndex={-1} data-sheet-focus={live ? undefined : ''}>{title ?? t('Sets')}</h3>{best > 0 && <span className="grey">{t('Best')} {fmtVol(best, unit)}</span>}</div>
     <div className="sheet-sub">
-      {last && <p>{last.otherRoutineName ? t('Last time in {0}', last.otherRoutineName) : t('Last time')} {fmtDate(last.date)}: {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</p>}
+      {last && <p>{last.otherRoutineName ? t('Last time in {0}', last.otherRoutineName) : t('Last time')} {fmtDate(last.date)}: {last.logged.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</p>}
       {live && <LiftFacts view={view} />}
     </div>
     <div className={'setlist' + (columns.col3 ? ' three' : '')}>

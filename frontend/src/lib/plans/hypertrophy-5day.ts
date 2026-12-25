@@ -1,5 +1,6 @@
 import { mergePlan } from '../plan-share.ts'
 import { assignWeekday } from '../schedule.ts'
+import { ownCopy } from './own-copy.ts'
 import type { Profile, Routine, Target, CustomExercise, ProgressionPolicy, Unit } from '../types.ts'
 
 export const REST_COMPOUND = 180
@@ -86,13 +87,20 @@ function hypertrophyPlanBundle(): { sky_plan: number, name: string, unit: Unit, 
   return structuredClone({ sky_plan: 1, name: '5-day hypertrophy', unit: 'kg' as Unit, week: WEEK, routines: ROUTINES, customEx: CUSTOM })
 }
 
+const ownHypertrophyCopy = (S: Profile, { name, ex }: Routine) => ownCopy(S, name, ex.map(row => row.id ?? ''))
+
+export const hypertrophyPlanMissing = (S: Profile): number => ROUTINES.filter(r => !ownHypertrophyCopy(S, r)).length
+
 export function applyHypertrophyPlan(S: Profile): { routineIds: string[] } {
   S.routines ??= []
   S.week ??= {}
   S.customEx ??= []
+  const owned = ROUTINES.map(r => ownHypertrophyCopy(S, r)?.id)
   const before = new Set(S.routines.map(r => r.id))
-  mergePlan(S, hypertrophyPlanBundle())
-  const routineIds = S.routines.filter(r => !before.has(r.id)).map(r => r.id)
+  const bundle = hypertrophyPlanBundle()
+  mergePlan(S, { ...bundle, routines: bundle.routines.filter((_, i) => !owned[i]) })
+  const added = S.routines.filter(r => !before.has(r.id)).map(r => r.id)
+  const routineIds = owned.map(id => id ?? added.shift() ?? '')
   const idOf = Object.fromEntries(ROUTINES.map((r, i) => [r.id, routineIds[i]]))
   Object.entries(WEEK).forEach(([day, rid]) => assignWeekday(S, Number(day), idOf[rid]))
   return { routineIds }

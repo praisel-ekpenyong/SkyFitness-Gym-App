@@ -1,9 +1,16 @@
 import { freshProfile, prepareBackup } from '../lib/profile/index.ts'
 import { useStore } from './useStore.ts'
+import { runEffects } from './effects.ts'
 import type { PreparedBackup } from '../lib/profile/backup.ts'
+import type { Profile } from '../lib/types.ts'
+
+function replaceProfile(profile: Profile): void {
+  runEffects([{ type: 'rest:stop' }, { type: 'hold:stop' }], () => useStore.getState().S)
+  useStore.getState().replaceState(profile)
+}
 
 export function commitBackup(prepared: PreparedBackup): number {
-  useStore.getState().replaceState(prepared.profile)
+  replaceProfile(prepared.profile)
   return prepared.skipped
 }
 
@@ -12,5 +19,5 @@ export function restoreFromBackup(data: unknown): number {
 }
 
 export function resetProfile(): void {
-  useStore.getState().replaceState(freshProfile())
+  replaceProfile(freshProfile())
 }

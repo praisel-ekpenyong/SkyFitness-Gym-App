@@ -162,9 +162,10 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 
 ## Settings
 
-- **Profile:** display name, sex and birth year. Sex and birth year are used only
+- **Profile:** sex and birth year. Sex and birth year are used only
   for strength levels, and stay on your device.
-- **Weight unit:** kg or lb. Routines and the goal weight are converted. Logged workouts and
+- **Weight unit:** kg or lb. Routines and the goal weight are converted, and
+  routine weights are rounded to ones you can load. Switching back restores any you have not changed. Logged workouts and
   weigh-ins keep the numbers you entered and are shown in the new unit. Finish the workout in
   progress first.
 - **During a workout:** rest length, keep the screen awake, sounds, whether to ask for your body weight,
@@ -189,6 +190,6 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
   when the file marks them, and a workout you already have is skipped. A weigh-in you already
   have for a day is kept.
 - **Reset everything** deletes your plan, workouts and body weight on this device. It cannot be
-  undone, so export a backup first.
+  undone, so it shows when you last backed up and offers a backup first.
 
 Clearing your browser's site data also deletes your log.

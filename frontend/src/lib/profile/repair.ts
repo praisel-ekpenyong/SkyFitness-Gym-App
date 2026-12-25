@@ -58,7 +58,7 @@ export const TARGET_KINDS: Record<keyof Target, 'kept' | 'text' | 'flag' | 'amou
   id: 'kept', rowId: 'kept',
   name: 'text', group: 'text', prog: 'text', mode: 'text', notes: 'text',
   side: 'flag', bodyweight: 'flag',
-  sets: 'amount', reps: 'amount', repsMin: 'amount', repsMax: 'amount', weight: 'amount',
+  sets: 'amount', reps: 'amount', repsMin: 'amount', repsMax: 'amount', weight: 'amount', switchedFrom: 'amount',
   sec: 'amount', min: 'amount', speed: 'amount', inc: 'amount', rest: 'amount',
 }
 

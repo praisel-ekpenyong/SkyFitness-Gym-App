@@ -119,6 +119,25 @@ describe('loading a starter plan', () => {
       expect(S.week[1]).toBe(S.routines[1].id)
       expect(useUI.getState().toastMsg).toMatch(/plan loaded/)
     })
+    it.each(plans)('the $plan plan adds nothing when its routines are already here, and says so', async ({ load, title, names }) => {
+      load()
+      const before = useStore.getState().S.routines.map(r => r.id)
+      seedProfile(s => { s.week = {} })
+      await open(load)
+      const ask = screen().getByRole('alertdialog', { name: title })
+      expect(ask.textContent).toContain('You already have these routines, so nothing is added.')
+      fireEvent.click(within(ask).getByRole('button', { name: 'Load plan' }))
+      const S = useStore.getState().S
+      expect(S.routines.map(r => r.id)).toEqual(before)
+      expect(Object.keys(S.week)).toHaveLength(names.length)
+    })
+
+    it.each(plans)('the $plan plan says it adds only what is missing', async ({ load, title }) => {
+      load()
+      seedProfile(s => { s.routines = s.routines.slice(1) })
+      await open(load)
+      expect(screen().getByRole('alertdialog', { name: title }).textContent).toContain('This adds the ones you don’t have')
+    })
   })
 })
 

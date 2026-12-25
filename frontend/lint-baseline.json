@@ -331,7 +331,7 @@
     "react/static-components": 4
   },
   "src/sheets/profile.tsx": {
-    "jsx-a11y/no-autofocus": 2,
+    "jsx-a11y/no-autofocus": 1,
     "react/purity": 2
   },
   "src/sheets/session.progression-summary.test.jsx": {

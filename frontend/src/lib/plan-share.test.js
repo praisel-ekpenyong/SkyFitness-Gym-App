@@ -434,8 +434,8 @@ describe('plan-share engine', () => {
       const state = { schemaVersion: SCHEMA_VERSION, unit: 'kg', routines: [], customEx: [], week: {} }
       mergePlan(state, lbPlan)
       expect(state.routines[0].ex.map(({ rowId, ...rest }) => rest)).toEqual([
-        { id: BARBELL_BENCH, sets: 3, reps: 5, weight: 61.2, inc: 2.5, mode: 'reps' },
-        { id: 'plank', sets: 3, mode: 'time', sec: 45, weight: 4.5, inc: 5 },
+        { id: BARBELL_BENCH, sets: 3, reps: 5, weight: 60, inc: 2.5, mode: 'reps' },
+        { id: 'plank', sets: 3, mode: 'time', sec: 45, weight: 5, inc: 5 },
       ])
       expect(state.routines[0].ex.every(e => typeof e.rowId === 'string' && e.rowId)).toBe(true)
     })

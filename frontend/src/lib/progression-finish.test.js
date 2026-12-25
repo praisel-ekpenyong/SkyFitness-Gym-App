@@ -217,7 +217,7 @@ describe('Workouts logged before Entries kept what they were prescribed', () => 
 
     expect(nextStart(S)).toMatchObject({ kind: 'hold' })
     act(S, { type: 'begin', routineId: 'r1' })
-    expect(S.active.entries[0].plan.weight).toBe(137.8)
+    expect(S.active.entries[0].plan.weight).toBe(140)
   })
 
   it('ignores the confirm-weight flag old Entries carry as asked', () => {

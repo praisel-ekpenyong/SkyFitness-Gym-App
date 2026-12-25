@@ -83,6 +83,7 @@ export type Target = {
   repsMin?: number
   repsMax?: number
   weight?: number
+  switchedFrom?: number
   sec?: number
   min?: number
   speed?: number

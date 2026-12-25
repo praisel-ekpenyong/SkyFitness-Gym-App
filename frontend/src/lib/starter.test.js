@@ -32,11 +32,32 @@ describe('applyStarterPlan — the write seam', () => {
     })
   })
 
-  it('gives every application fresh Routine ids', () => {
-    const S = { schemaVersion: SCHEMA_VERSION, routines: [], week: {} }
+  it('puts the routines back on their days when loaded again, and adds no copies', () => {
+    const S = /** @type {any} */ ({ schemaVersion: SCHEMA_VERSION, routines: [], week: {} })
     const first = applyStarterPlan(S)
-    const second = applyStarterPlan(S)
-    expect(new Set([...first, ...second]).size).toBe(6)
+    S.routines[0].ex.pop()
+    S.week = { 2: first[0] }
+    expect(applyStarterPlan(S)).toEqual(first)
+    expect(S.routines).toHaveLength(3)
+    expect(S.week).toMatchObject({ 1: first[0], 3: first[1], 5: first[2] })
+  })
+
+  it('adds only the routine that is gone, and never takes another routine of the same name', () => {
+    const S = /** @type {any} */ ({ schemaVersion: SCHEMA_VERSION, routines: [], week: {} })
+    const [push, , legs] = applyStarterPlan(S)
+    S.routines[1].ex = [{ id: '0025', sets: 3, reps: 5 }]
+    const mine = S.routines[1].id
+    const [pushAgain, pull, legsAgain] = applyStarterPlan(S)
+    expect([pushAgain, legsAgain]).toEqual([push, legs])
+    expect(pull).not.toBe(mine)
+    expect(S.routines).toHaveLength(4)
+  })
+
+  it('prefers the copy that is on the week when there are several', () => {
+    const S = /** @type {any} */ ({ schemaVersion: SCHEMA_VERSION, routines: [], week: {} })
+    const [push] = applyStarterPlan(S)
+    S.routines.unshift({ ...structuredClone(S.routines[0]), id: 'old-push' })
+    expect(applyStarterPlan(S)[0]).toBe(push)
   })
 
   it('builds every row the way a hand-built Routine row is built', () => {

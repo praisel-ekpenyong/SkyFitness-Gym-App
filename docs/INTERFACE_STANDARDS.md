@@ -9,7 +9,7 @@ Every `lib/` module is a **deep module**: a small **interface** over a hidden im
 
 **Why:** `lib/active-workout.ts` was a middle man before ADR 0023: five re-exports, 17 store wrappers, and about 95 render tests checking domain rules through React. It is now one deep module, `act` and `activeWorkoutView`.
 
-**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` and `platform/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->8 hits in 7 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-module coupling, and public object/type properties remain a **judgement call, no tooth**.
+**Runs:** `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` (failing fixture: `check-test-only-exports.test.mjs`), flags `lib/` and `platform/` module exports imported only from test files (`*.test.*`, `*.spec.*`, `src/test/**`) and exports no file imports. Its <!-- ratchet: test-only-exports-baseline.json#* -->7 hits in 6 files<!-- /ratchet --> sit in the `testOnly` section of `frontend/test-only-exports-baseline.json`, the unimported ones in its `unimported` section, and both may only shrink (`npm run lint:exports:baseline`). Module depth, sibling-module coupling, and public object/type properties remain a **judgement call, no tooth**.
 
 ### Pure training logic boundary
 
@@ -49,8 +49,7 @@ App code reads the Catalogue through `useCatalogue()` (React) or `catalogueOfPro
 
 A display name is cleaned by `sanitizeDisplayName` in `lib/profile/display-name.ts`,
 applied on the way in by the `displayName` cleaner in `PROFILE_CLEAN`
-(`lib/profile/fields.ts`), which `normalizeState` runs, and by the Profile sheet on
-save. No other code trims or normalises a name itself. Exception: none.
+(`lib/profile/fields.ts`), which `normalizeState` runs. No screen shows or edits it. No other code trims or normalises a name itself. Exception: none.
 **Runs:** `frontend/src/lib/profile/display-name.test.js` asserts the sanitiser and
 `frontend/src/lib/profile/fields.test.js` that the field cleaner and `normalizeState` apply it.
 
