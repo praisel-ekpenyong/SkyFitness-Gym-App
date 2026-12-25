@@ -55,7 +55,7 @@ Tap **Share or import** under Plan, Routines.
 
 ### Start
 
-Before the first workout of the day, Sky asks for your body weight. You can skip it. Then start
+Before the first workout of the day, Sky asks for your body weight. You can skip it, or turn the question off in Settings. Then start
 today's routine, another routine, or a **freestyle workout** where you add exercises as you go.
 
 ### Log sets
@@ -167,8 +167,9 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 - **Weight unit:** kg or lb. Routines and the goal weight are converted. Logged workouts and
   weigh-ins keep the numbers you entered and are shown in the new unit. Finish the workout in
   progress first.
-- **During a workout:** rest length, keep the screen awake, sounds, and effort per set. Effort can
-  be RIR (reps left in reserve) or RPE (a 10-point scale). Progression ignores it.
+- **During a workout:** rest length, keep the screen awake, sounds, whether to ask for your body weight,
+  and effort per set. Effort can be RIR (reps left in reserve) or RPE (a 10-point scale).
+  Progression ignores it.
 - **Notifications** (native apps only): a reminder on days with a routine planned.
 - **Appearance:** male or female body diagram.
 

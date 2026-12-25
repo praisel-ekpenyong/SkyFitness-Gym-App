@@ -104,10 +104,12 @@ function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
   }
   return (
     <>
-      <h3>{required ? t('Quick check-in') : t('Log body weight')}</h3>
+      {required
+        ? <div className="sheet-top"><h3>{t('Quick check-in')}</h3><button type="button" className="iconbtn bare sheet-x" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button></div>
+        : <h3>{t('Log body weight')}</h3>}
       <div className="sheet-sub">
         {required
-          ? t('Asked once a day, before your first workout, so the curve has a point for every training day.')
+          ? t('Asked once a day, before your first workout, so the curve has a point for every training day. You can turn this off in Settings.')
           : (
             <button type="button" className="linekey" aria-haspopup="dialog" onClick={() => weighInCalendarSheet(date, pick)}>
               {date === today ? t('{0}, {1}', t('Today'), dayName(date)) : dayName(date)}<Icon name="chevronDown" />
@@ -137,8 +139,7 @@ function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
 }
 
 export function weighInSheet(opts: WeighInOptions = {}) {
-  const h = useUI.getState().openSheet(close => <WeighInSheet {...opts} close={close} />, { locked: !!opts.required })
-  return h
+  return useUI.getState().openSheet(close => <WeighInSheet {...opts} close={close} />)
 }
 
 interface ChangeWeighInProps { date: string, close: () => void }

@@ -109,6 +109,9 @@ export default function Settings() {
       <Row title={t('Sounds')}>
         <Switch checked={!!S.sound} label={t('Sounds')} onChange={v => setField({ field: 'sound', value: v })} />
       </Row>
+      <Row title={t('Ask for body weight')} subtitle={t('Once a day, before your first workout.')}>
+        <Switch checked={S.askWeighIn !== false} label={t('Ask for body weight')} onChange={v => setField({ field: 'askWeighIn', value: v })} />
+      </Row>
       <Row title={t('Effort per set')}>
         <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
         <Segmented className="seg-inline" label={t('Effort per set')}

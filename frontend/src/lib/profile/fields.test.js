@@ -131,6 +131,10 @@ describe('the rules for fields that screens set', () => {
     expect(comeInField('sound', value)).toBe(true)
   })
 
+  it.each([[true, true], [false, false], [undefined, true], ['false', true], [0, true], [null, true]])('reads askWeighIn %s as %s', (value, kept) => {
+    expect(comeInField('askWeighIn', value)).toBe(kept)
+  })
+
   it.each([true, false])('keeps keepAwake %s', value => {
     expect(comeInField('keepAwake', value)).toBe(value)
   })

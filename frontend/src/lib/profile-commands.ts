@@ -20,7 +20,7 @@ import { DEV } from './env.ts'
 import type { ActiveWorkout, Profile, Reminder, TrainingStyle, Unit } from './types.ts'
 
 const SETTABLE = [
-  'restSec', 'keepAwake', 'sound', 'effort', 'theme', 'body', 'accent', 'gifSize',
+  'restSec', 'keepAwake', 'askWeighIn', 'sound', 'effort', 'theme', 'body', 'accent', 'gifSize',
   'displayName', 'sex', 'birthYear', 'targetW', 'lastExport',
 ] as const
 type SettableField = typeof SETTABLE[number]

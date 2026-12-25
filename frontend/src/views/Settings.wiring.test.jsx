@@ -216,6 +216,14 @@ describe('Settings switches', () => {
     expect(useStore.getState().S.sound).toBe(false)
   })
 
+  it('asks for body weight by default, and turning it off updates the profile', async () => {
+    await renderSettings()
+    const sw = within(container).getByRole('switch', { name: 'Ask for body weight' })
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    await act(async () => { sw.click() })
+    expect(useStore.getState().S.askWeighIn).toBe(false)
+  })
+
   it('reflects keep-awake off, and turning it on updates the profile', async () => {
     setS(s => { s.keepAwake = false })
     await renderSettings()

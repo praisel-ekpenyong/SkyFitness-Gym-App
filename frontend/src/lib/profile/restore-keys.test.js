@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEF, RESTORE_TOP_KEYS } from './index.ts'
 
 const EXPECTED_RESTORE_KEYS = [
-  'accent', 'birthYear', 'body', 'bodyweight', 'customEx', 'dayPlan',
+  'accent', 'askWeighIn', 'birthYear', 'body', 'bodyweight', 'customEx', 'dayPlan',
   'displayName', 'effort', 'favorites', 'gifSize', 'keepAwake',
   'lastExport', 'reminder', 'restSec', 'routines', 'schemaVersion', 'sex',
   'showRir', 'sound', 'streakRule', 'targetW', 'theme', 'trainingStyle',

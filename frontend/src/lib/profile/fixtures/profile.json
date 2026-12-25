@@ -4,6 +4,7 @@
   "restSec": 120,
   "sound": false,
   "keepAwake": false,
+  "askWeighIn": false,
   "theme": "light",
   "accent": "teal",
   "body": "female",

@@ -33,7 +33,10 @@ const withoutRowIds = profile => ({
 function expectedFrom(version) {
   const profile = expectedProfile()
   const entries = profile.workouts.flatMap(workout => workout.entries)
-  if (version < 3) for (const entry of entries) delete entry.group
+  if (version < 3) {
+    profile.askWeighIn = true
+    for (const entry of entries) delete entry.group
+  }
   if (version > 0) return profile
   for (const entry of entries) {
     entry.sets = entry.sets.map(set => dropKeys(set, ['id']))

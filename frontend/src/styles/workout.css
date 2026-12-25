@@ -58,6 +58,7 @@
 .sheet-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 10px }
 .sheet .sheet-top h3 { margin: 0 }
 .sheet-top .grey { flex: none }
+.sheet-x { flex: none; margin: -10px -14px; align-self: center }
 .sheet-foot { margin-top: 20px }
 .sheet-keys { margin-top: 6px; border-top: 1px solid var(--sep); padding-top: 6px }
 .sheet .bigf-step { background: var(--surface-2); margin: 0 }

@@ -85,6 +85,8 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 
 .lift-head { padding-top: 28px; min-height: calc(324 * var(--u)); display: flex; flex-direction: column }
 .lift-name { font-family: var(--wide); font-weight: 400; font-size: var(--fs-figure); line-height: 1.04; text-transform: uppercase; text-align: left; width: 62%; position: relative; overflow-wrap: anywhere }
+.lift-end { white-space: nowrap }
+.lift-end .icn { display: inline-block; font-size: var(--fs-lead); --icon-stroke: 2.4; margin-left: 5px; vertical-align: -3px }
 .lift-name.narrow { width: calc(var(--frame) * .43); font-size: min(var(--fs-figure), calc(var(--frame) * .425 / var(--em))) }
 .lift-num { margin-top: auto; display: flex; align-items: flex-end; gap: 8px; font-family: var(--wide); line-height: .78; letter-spacing: -.005em; margin-left: -6px; padding-top: 44px }
 .lift-num b { font-weight: 400; font-size: min(var(--fs-giant), calc((var(--frame) - 88px) / var(--em))) }
@@ -95,6 +97,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .ex-head { margin: calc(178 * var(--u)) 0 17px }
 .search-page.finding .ex-head { margin-top: 26px }
 .search-page.finding .photo { display: none }
+.groups-key { margin: 26px 0 0 -6px }
 .search-page .filters { margin-top: 12px }
 .search-page .lines { margin-top: 20px }
 
@@ -144,6 +147,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .done-name { font-family: var(--wide); font-weight: 400; text-transform: uppercase; font-size: var(--fs-figure); line-height: 1.12; width: 62% }
 .fullsheet h2.done-name { margin-top: 4px }
 .done-num { margin-top: calc(116 * var(--u)); display: flex; align-items: flex-end; gap: 8px; font-family: var(--wide); line-height: .83; margin-left: -3px }
+.done-cap { margin-top: 14px }
 .done-num b { font-weight: 400; font-size: min(var(--fs-poster), calc((var(--frame) - 84px) / var(--em))) }
 .done-num i { font-family: var(--font); font-style: normal; font-weight: 600; font-size: var(--fs-figure); line-height: 1 }
 .ex-pg .open-head { margin-top: calc(176 * var(--u)); display: flex; flex-direction: column }
