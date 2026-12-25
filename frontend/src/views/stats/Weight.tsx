@@ -67,7 +67,7 @@ export default function Weight({ unit, trend, range, setRange }: WeightProps) {
   return <>
     <Photo name="back" crop="weight" />
     <BigReading value={latest?.weight ?? null} unit={unit}>
-      <h1 className="lift-name">{day ? <>{t(DAYN[day.getDay()])}<br />{day.getDate()} {t(MONTHS[day.getMonth()])}</> : t('Body weight')}</h1>
+      <h1 className={day ? 'lift-name lift-day' : 'lift-name'}>{day ? <>{t(DAYN[day.getDay()])}<br />{day.getDate()} {t(MONTHS[day.getMonth()])}</> : t('Body weight')}</h1>
     </BigReading>
     <div className="pair lift-line">
       <button type="button" className="linekey" aria-haspopup="dialog" onClick={pickRange}>
