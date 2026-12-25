@@ -77,7 +77,7 @@ export const useUI = create<UIState>((set, get) => ({
   toast(msg) {
     set({ toastMsg: msg })
     clearTimeout(toastTm)
-    toastTm = setTimeout(() => set({ toastMsg: '' }), 2200)
+    toastTm = setTimeout(() => set({ toastMsg: '' }), Math.max(2200, msg.length * 60))
   },
 
   startRest(sec, soundOn) {

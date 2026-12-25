@@ -178,7 +178,7 @@ describe('Home wiring to the rest of the app', () => {
     scheduleToday(routineWithEx(2))
     await renderHome()
     await click(named(/^2 exercises/))
-    expect(navigate).toHaveBeenCalledWith('/plan/r/r1')
+    expect(navigate).toHaveBeenCalledWith('/plan/r/r1', { state: { from: '/home' } })
   })
 
   it('opens the Plan from the line on a rest day', async () => {

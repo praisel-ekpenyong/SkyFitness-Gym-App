@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-import { act } from 'react'
+import { act, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.tsx'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
+import { DEFAULT_GLYPH } from '../lib/glyphs.ts'
 import { useUI } from '../store/useUI.ts'
 import Modals from '../components/Modals.tsx'
 import { setNav } from '../platform/nav.ts'
@@ -14,11 +15,13 @@ import { buttonNamed, leafTexts, openSheets, pick, pickExercise, sheetField, tap
 
 const mocks = vi.hoisted(() => ({
   nav: vi.fn(),
+  route: { state: null },
 }))
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mocks.nav,
   useParams: () => ({ id: 'r-test-1' }),
+  useLocation: () => mocks.route,
 }))
 
 
@@ -76,6 +79,7 @@ beforeEach(() => {
   document.body.appendChild(container)
   root = createRoot(container)
   mocks.nav.mockReset()
+  mocks.route = { state: null }
   setNav(mocks.nav)
 })
 
@@ -497,6 +501,44 @@ describe('RoutineEdit header, cover and rename', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Routines' }))
 
     expect(mocks.nav).toHaveBeenCalledWith('/plan/routines')
+  })
+
+  it('the back key returns to the screen that opened the routine', async () => {
+    mocks.route = { state: { from: '/plan' } }
+    await renderEditor()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(mocks.nav).toHaveBeenCalledWith('/plan')
+  })
+
+  it.each([
+    [{}, 'Push Day will be removed. Workouts you’ve logged are kept.'],
+    [{ 1: 'r-test-1' }, 'Push Day will be removed, and Monday becomes a rest day. Workouts you’ve logged are kept.'],
+    [{ 0: 'r-test-1', 1: 'r-test-1', 4: 'r-test-1' }, 'Push Day will be removed, and Monday, Thursday and Sunday become rest days. Workouts you’ve logged are kept.'],
+  ])('the delete warning names the days that become rest: %j', async (week, warning) => {
+    seedProfile(s => { s.week = week })
+    await renderEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    tapInSheet('Delete routine')
+
+    expect(topSheet().textContent).toContain(warning)
+  })
+
+  it.each([
+    ['untouched', {}, s => s, false],
+    ['given an exercise', { ex: [{ id: '0001', sets: 3, reps: 8 }] }, s => s, true],
+    ['named', { name: 'Arms' }, s => s, true],
+    ['given a day', {}, s => { s.week = { 2: 'r-test-1' } }, true],
+    ['given one date', {}, s => { s.dayPlan = { '2026-02-16': 'r-test-1' } }, true],
+  ])('a new routine left %s', async (_, over, mutate, kept) => {
+    seedProfile(s => { s.workouts = []; s.routines = [{ id: 'r-test-1', name: 'New routine', icon: DEFAULT_GLYPH, ex: [], ...over }]; mutate(s) })
+    await act(async () => { root.render(<StrictMode><RoutineEdit /></StrictMode>) })
+    expect(routine(), 'still there while open').toBeDefined()
+
+    await act(async () => { root.render(null) })
+
+    expect(!!routine()).toBe(kept)
   })
 
   it('a name of only spaces falls back to Routine', async () => {

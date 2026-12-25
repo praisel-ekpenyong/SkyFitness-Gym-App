@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
@@ -13,7 +13,7 @@ import { loadOfRoutine, rankOf } from '../lib/muscle-load.ts'
 import { muscleName } from '../lib/muscles.ts'
 import { lineEm } from '../lib/name-fit.ts'
 import { POLICIES_FOR } from '../lib/progression.ts'
-import { routineView } from '../lib/routines.ts'
+import { isUntouched, routineView } from '../lib/routines.ts'
 import { plannedMode } from '../lib/set-row.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
 import { nav as gatedNav } from '../platform/nav.ts'
@@ -38,6 +38,36 @@ function daysLine(S: Profile, id: string): string {
   const days = [1, 2, 3, 4, 5, 6, 0].filter(d => S.week[d] === id)
   if (days.length === 1) return t('{0}s', t(DAYN[days[0]]))
   return days.length ? days.map(d => t(DAYN[d]).slice(0, 3)).join(', ') : t('No day yet')
+}
+
+function deleteWarning(S: Profile, r: Routine): string {
+  const days = [1, 2, 3, 4, 5, 6, 0].filter(d => S.week[d] === r.id).map(d => t(DAYN[d]))
+  const last = days.at(-1)
+  if (!last) return t('{0} will be removed. Workouts you’ve logged are kept.', r.name)
+  if (days.length === 1) return t('{0} will be removed, and {1} becomes a rest day. Workouts you’ve logged are kept.', r.name, last)
+  return t('{0} will be removed, and {1} become rest days. Workouts you’ve logged are kept.', r.name, t('{0} and {1}', days.slice(0, -1).join(', '), last))
+}
+
+function cameFrom(state: unknown): string {
+  const from = state && typeof state === 'object' && 'from' in state ? state.from : null
+  return typeof from === 'string' ? from : '/plan/routines'
+}
+
+function discardUntouched(id: string | undefined) {
+  const { S, actRoutine } = useStore.getState()
+  const r = S.routines.find(x => x.id === id)
+  if (r && isUntouched(S, r)) reportRefusal(actRoutine({ type: 'delete', routineId: r.id }))
+}
+
+function useDiscardUntouched(id: string | undefined) {
+  const open = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    open.current = id
+    return () => {
+      open.current = undefined
+      queueMicrotask(() => { if (open.current !== id) discardUntouched(id) })
+    }
+  }, [id])
 }
 
 interface NameFieldProps { routine: Routine }
@@ -96,10 +126,12 @@ function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
 export default function RoutineEdit() {
   const nav = useNavigate()
   const { id } = useParams()
+  const back = cameFrom(useLocation().state)
   const S = useStore(s => s.S)
   const actRoutine = useStore(s => s.actRoutine)
   const [moving, setMoving] = useState(false)
   const r = S.routines.find(x => x.id === id)
+  useDiscardUntouched(id)
   useEffect(() => { if (!r) gatedNav('/plan/routines', { replace: true }) }, [!!r])
   if (!r) return null
 
@@ -110,7 +142,7 @@ export default function RoutineEdit() {
     onSave: cfg => reportRefusal(actRoutine({ type: 'addExercise', routineId: r.id, exId: ex.id, target: cfg })), routine: r,
   }))
   const remove = () => confirmSheet({
-    title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', r.name), confirmText: t('Delete'), danger: true,
+    title: t('Delete routine?'), message: deleteWarning(S, r), confirmText: t('Delete'), danger: true,
     onConfirm: () => reportRefusal(actRoutine({ type: 'delete', routineId: r.id })),
   })
   const pickIcon = () => glyphPicker(r.icon, icon => reportRefusal(actRoutine({ type: 'setGlyph', routineId: r.id, icon })))
@@ -130,7 +162,7 @@ export default function RoutineEdit() {
   return <div className="pg open">
     <Photo name="pulldown" crop="routine" />
     <div className="ohead">
-      <button type="button" className="iconbtn" onClick={() => { void nav('/plan/routines') }} aria-label={t('Routines')}><Icon name="chevronDown" /></button>
+      <button type="button" className="iconbtn" onClick={() => { void nav(back) }} aria-label={t(back === '/plan/routines' ? 'Routines' : 'Back')}><Icon name="chevronDown" /></button>
       <span><h1 className="sr-only">{r.name}</h1></span>
       <button type="button" className="iconbtn" aria-label={t('More')} aria-haspopup="dialog" onClick={menu}><Icon name="dots" /></button>
     </div>

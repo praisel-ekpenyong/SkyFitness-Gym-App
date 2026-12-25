@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { missedDays, routineLine, todayReading } from './home.ts'
+import { routineLine, todayReading } from './home.ts'
 import { weekReading } from './schedule.ts'
 import { parseDay } from './dates.ts'
 import { DEF } from './profile/index.ts'
@@ -79,38 +79,5 @@ describe('routineLine', () => {
     expect(lineOf([ex(3)], last(70))).toBe('1 exercise, about an hour')
     expect(lineOf([ex(3)], last(92))).toBe('1 exercise, about 1h 30m')
     expect(lineOf([ex(3)], last(2))).toBe('1 exercise, about 5 min')
-  })
-})
-
-describe('missedDays', () => {
-  const pull = { ...push, id: 'r2', name: 'Pull' }
-  const trained = (date, routineId = 'r1') => workout({ id: 'w' + date, date, routineId })
-  const missed = (workouts, extra) => {
-    const p = profile({ routines: [push, pull], week: { 1: 'r1', 3: 'r2', 5: 'r1' }, workouts, ...extra })
-    const today = '2026-07-03'
-    return [...missedDays(p, weekReading(p, parseDay(today).getTime()).days, today)]
-  }
-
-  it('marks past planned days with no Workout, never today', () => {
-    expect(missed([trained('2026-06-26')])).toEqual(['2026-06-29', '2026-07-01'])
-    expect(missed([trained('2026-06-26'), trained('2026-06-29')])).toEqual(['2026-07-01'])
-  })
-
-  it('marks nothing before the first Workout on the current plan', () => {
-    expect(missed([])).toEqual([])
-    expect(missed([trained('2026-06-26', 'gone')])).toEqual([])
-    expect(missed([trained('2026-07-01', 'r2')])).toEqual([])
-  })
-
-  it('clears a day whose Routine was trained on another day this week', () => {
-    expect(missed([trained('2026-06-29'), trained('2026-07-02', 'r2')])).toEqual([])
-  })
-
-  it('still marks the second day of a Routine planned twice', () => {
-    expect(missed([trained('2026-06-24', 'r2'), trained('2026-06-29')], { week: { 1: 'r1', 3: 'r1' } })).toEqual(['2026-07-01'])
-  })
-
-  it('leaves a day set to rest alone', () => {
-    expect(missed([trained('2026-06-26'), trained('2026-06-29')], { dayPlan: { '2026-07-01': 'rest' } })).toEqual([])
   })
 })

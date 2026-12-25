@@ -8,6 +8,7 @@ import Modals from '../components/Modals.tsx'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.ts'
+import { setNav } from '../platform/nav.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { DAYN, todayISO } from '../lib/dates.ts'
 import { fireEvent, screen, within } from '@testing-library/react'
@@ -82,22 +83,72 @@ describe('Plan week schedule', () => {
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Push Day' })).toBeTruthy()
   })
 
-  it('opens the day sheet when a planned day is tapped', async () => {
+  it('changes only the date tapped, and leaves every other week alone', async () => {
     seed()
     await show()
     fireEvent.click(rowFor(other))
-    const sheet = within(screen.getByRole('dialog'))
-    expect(sheet.getByRole('heading', { name: 'Every ' + DAYN[other] })).toBeTruthy()
-    expect(sheet.getByText('Rest day')).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Push Day/ }))
+    const { week, dayPlan } = useStore.getState().S
+    expect(week).toEqual({ [today]: 'push', [other]: 'pull' })
+    expect(Object.values(dayPlan)).toEqual(['push'])
+    expect(rowFor(other).textContent).toContain('Push Dayinstead of Pull Day')
+  })
+
+  it('opens the exercises of a day and says where to come back to', async () => {
+    window.location.hash = '#/plan'
+    setNav(mocks.nav)
+    seed()
+    await show()
+    fireEvent.click(rowFor(other))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'See exercises' }))
+    await act(async () => { await new Promise(r => setTimeout(r, 600)) })
+    expect(mocks.nav).toHaveBeenCalledWith('/plan/r/pull', { state: { from: '/plan' } })
   })
 
   it('names the rest days on one line, which opens the whole week', async () => {
     seed()
     await show()
-    const rest = within(container).getByRole('button', { name: /^Rest .*Change$/ })
+    const rest = within(container).getByRole('button', { name: /^Rest .*Edit every week$/ })
     for (const d of [0, 1, 2, 3, 4, 5, 6]) expect(rest.textContent.includes(DAYN[d].slice(0, 3))).toBe(d !== today && d !== other)
     fireEvent.click(rest)
     expect(screen.getByRole('dialog').textContent).toContain('Every week')
+  })
+})
+
+describe('Plan on a Wednesday', () => {
+  const entries = [{ id: '0025', target: { reps: 8 }, sets: [{ weight: 60, r: 8, done: true }] }]
+  const did = (date, routineId, name) => ({ id: 'w' + date + routineId, date, start: 1, end: 2, bw: null, routineId, name, entries })
+  const before = did('2026-02-09', 'push', 'Push Day')
+  const wednesday = mutate => seedProfile(s => {
+    s.routines = [routine('push', 'Push Day'), routine('pull', 'Pull Day')]
+    s.week = { 1: 'push', 5: 'pull' }
+    s.workouts = [before]
+    mutate(s)
+  })
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 1, 18, 12) }) })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('says Missed on a missed day, and Today among the rest days', async () => {
+    wednesday(() => {})
+    await show()
+    expect(rowFor(1).textContent).toContain('Missed')
+    expect(within(container).getByRole('button', { name: /^Rest/ }).textContent).toBe('RestTue, Today, Thu, Sat, SunEdit every week')
+  })
+
+  it('shows a late workout once, and an extra one apart from the target', async () => {
+    wednesday(s => { s.workouts = [before, did('2026-02-17', 'push', 'Push Day'), did('2026-02-18', null, 'Freestyle')] })
+    await show()
+    expect(container.textContent).toContain('1 of 2 workouts done, plus 1 extra')
+    expect(lines().map(l => l.textContent)).toEqual(['TuePush Day', 'WedFreestyle', 'FriPull Day1 exercise'])
+  })
+
+  it('shows this week’s workouts with no Routines, above the starter plans', async () => {
+    wednesday(s => { s.routines = []; s.week = {}; s.workouts = [did('2026-02-17', null, 'Freestyle')] })
+    await show()
+    expect(container.textContent).toContain('1 workout done')
+    expect(lines()).toHaveLength(1)
+    expect(within(container).queryByRole('button', { name: /Edit every week/ })).toBeNull()
+    expect(within(container).getByRole('button', { name: 'Load starter plan' })).toBeTruthy()
   })
 })
 

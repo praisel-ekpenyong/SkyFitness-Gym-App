@@ -1,4 +1,4 @@
-type Navigate = (to: string, options?: { replace?: boolean }) => unknown
+type Navigate = (to: string, options?: { replace?: boolean, state?: unknown }) => unknown
 
 let _nav: Navigate = () => {}
 export const setNav = (fn: Navigate): void => { _nav = fn }
