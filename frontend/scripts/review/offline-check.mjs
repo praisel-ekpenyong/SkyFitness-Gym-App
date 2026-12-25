@@ -67,7 +67,7 @@ try {
   await page.waitForTimeout(1200)
   const text = await bodyText(page)
   check('app renders offline after reload', !text.includes('Something went wrong') && text.length > 40, `${text.length} chars`)
-  check('offline badge is shown', text.includes('Offline · serving locally'))
+  check('offline badge is shown', /^Offline$/m.test(text))
 
   for (const route of ['#/home', '#/plan', '#/stats', '#/history', '#/library', '#/settings']) {
     await page.goto(base + route, { waitUntil: 'load' }).catch(() => {})
