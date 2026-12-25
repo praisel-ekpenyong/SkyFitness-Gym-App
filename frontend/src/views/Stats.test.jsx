@@ -40,6 +40,8 @@ async function mount(patch, tab = '') {
   await act(async () => { render(<MemoryRouter initialEntries={['/stats' + (tab && '?tab=' + tab)]}><Stats /><Where /><Modals /></MemoryRouter>) })
 }
 
+const openPart = (patch, part) => mount(patch, 'lifts&show=' + part)
+
 const click = async el => { await act(async () => { fireEvent.click(el) }) }
 const button = (name, scope = screen) => scope.getByRole('button', { name })
 const section = name => within(screen.getByRole('heading', { name }).closest('section'))
@@ -111,13 +113,13 @@ describe('Progress tabs', () => {
 
 describe('Your training', () => {
   it('opens History from the Workouts row', async () => {
-    await mount({ workouts: [workout('w1', 1, [entry(BENCH, [set()])])] })
+    await openPart({ workouts: [workout('w1', 1, [entry(BENCH, [set()])])] }, 'training')
     await click(button(/^Workouts/))
     expect(where.path).toBe('/history')
   })
 
   it('opens the month recap and the calendar from their rows', async () => {
-    await mount({ workouts: [workout('w1', 1, [entry(BENCH, [set()])])] })
+    await openPart({ workouts: [workout('w1', 1, [entry(BENCH, [set()])])] }, 'training')
     for (const row of [/^This month/, /^Weeks trained/, /^Streak now/, /^Best streak/]) {
       await click(button(row))
       expect(openDialog('January 2026')).toBeTruthy()
@@ -126,17 +128,17 @@ describe('Your training', () => {
   })
 
   it('reads a single week as 1 week for both streaks', async () => {
-    await mount({ workouts: [workout('w', 0, [entry(BENCH, [set()])])] })
+    await openPart({ workouts: [workout('w', 0, [entry(BENCH, [set()])])] }, 'training')
     expect(button(/^Streak now/).textContent).toBe('Streak nowweek1')
     expect(button(/^Best streak/).textContent).toBe('Best streakweek1')
   })
 
   it('opens the workout from a day with one workout, and the calendar from a day with several', async () => {
-    await mount({ workouts: [
+    await openPart({ workouts: [
       workout('solo', 3, [entry(BENCH, [set()])], { name: 'Solo day' }),
       workout('a', 9, [entry(BENCH, [set()])], { name: 'Morning lift' }),
       workout('b', 9, [entry(BENCH, [set()])], { name: 'Evening lift' }),
-    ] })
+    ] }, 'training')
     const heatmap = section('Your training')
 
     await click(heatmap.getByRole('button', { name: new RegExp('^' + dayIso(3)) }))
@@ -147,7 +149,7 @@ describe('Your training', () => {
   })
 
   it('opens the workout from a day with Enter or Space, and not from another key', async () => {
-    await mount({ workouts: [workout('solo', 3, [entry(BENCH, [set()])], { name: 'Solo day' })] })
+    await openPart({ workouts: [workout('solo', 3, [entry(BENCH, [set()])], { name: 'Solo day' })] }, 'training')
     const heatmap = section('Your training')
     const day = () => heatmap.getByRole('button', { name: new RegExp('^' + dayIso(3)) })
 
@@ -169,7 +171,58 @@ describe('Your training', () => {
   })
 })
 
-const metricKey = () => screen.queryByRole('button', { name: /^(Top set|Est\. 1RM|Volume|Effort)/ })
+describe('All training', () => {
+  const page = () => screen.getByRole('heading', { level: 1 }).textContent
+  const rated = { sex: 'male', effort: 'rir', bodyweight: [{ date: dayIso(2), weight: 80 }] }
+  const twoLifts = () => [...ratedWeeks(), workout('w3', 1, [entry('0043', [set({ weight: 100, rir: 2 })])])]
+  const rows = () => section('All training').getAllByRole('button').map(b => b.textContent)
+
+  it('sums up each part of training in one row', async () => {
+    await mount({ ...rated, workouts: twoLifts() })
+    expect(rows()).toEqual(['Other lifts1', 'Strength levelslifts rated2', 'Effortaverage RIR2.2', 'Your trainingweeks in a row2'])
+  })
+
+  it('says what strength levels still need', async () => {
+    await mount({ workouts: aWorkout() })
+    expect(rows()).toEqual(['Strength levelsSet your sex', 'Your trainingweek in a row1'])
+    cleanup()
+    await mount({ sex: 'male', workouts: aWorkout() })
+    expect(rows()[0]).toBe('Strength levelsLog a weigh-in')
+  })
+
+  it.each([['Other lifts', /^Barbell/], ['Strength levels', /^Bench press/], ['Effort', /^average effort/], ['Your training', /^Workouts/]])('opens %s, and returns with Close and with Back', async (name, inside) => {
+    await mount({ ...rated, workouts: twoLifts() })
+    const lift = page()
+    for (const leave of [() => click(button('Close')), () => act(async () => { goBack() })]) {
+      await click(button(new RegExp('^' + name)))
+      expect(page()).toBe(name)
+      expect(screen.getAllByText(inside).length).toBeGreaterThan(0)
+      expect(screen.queryByRole('heading', { name: 'Last workouts' })).toBeNull()
+      await leave()
+      expect(page()).toBe(lift)
+    }
+  })
+
+  it('returns to where the page was scrolled', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo')
+    await mount({ workouts: aWorkout() })
+    const scrolled = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(500)
+    await click(button(/^Your training/))
+    expect(scroll).toHaveBeenLastCalledWith(0, 0)
+    await click(button('Close'))
+    expect(scroll).toHaveBeenLastCalledWith(0, 500)
+    scrolled.mockRestore()
+    scroll.mockRestore()
+  })
+
+  it('closes a part opened from its address', async () => {
+    await openPart({ workouts: aWorkout() }, 'training')
+    await click(button('Close'))
+    expect(page()).toBe('barbell bench press')
+  })
+})
+
+const metricKey = () => screen.queryAllByRole('button', { name: /^(Top set|Est\. 1RM|Volume|Effort)/ }).find(b => b.getAttribute('aria-haspopup') === 'dialog') ?? null
 const pickMetric = async name => { await click(metricKey()); await click(button(new RegExp('^' + name), within(openDialog('Show')))) }
 const pickLift = async name => { await click(screen.getByRole('heading', { level: 1 }).querySelector('button')); await click(button(name, within(openDialog('Lifts')))) }
 const sessions = () => section('Last workouts')
@@ -180,7 +233,7 @@ describe('A lift over time', () => {
     await mount({ workouts: benchHistory() })
     expect(bigNumber('80')).toBe('80kg')
     expect(screen.getByText('+5 kg')).toBeTruthy()
-    expect(sessions().getByText(/^Best 80\skg\. The chart shows your heaviest set in each workout\.$/)).toBeTruthy()
+    expect(sessions().getByText(/^Best 80\skg\.$/)).toBeTruthy()
     const rows = ['19 Jan', '12 Jan'].map(day => sessions().getByText(day).parentElement.textContent)
     expect(rows).toEqual([expect.stringMatching(/^19 Jan80×8 \(RIR 1\), 60×10/), expect.stringMatching(/^12 Jan70×8 \(RIR 3\), 75×8/)])
   })
@@ -195,15 +248,15 @@ describe('A lift over time', () => {
 
   it('charts effort per workout when Effort is chosen, and hides the weight headline', async () => {
     await mount({ effort: 'rir', workouts: [...benchHistory(), workout('w3', 1, [entry(BENCH, [set({ weight: 82, rir: 1 })])])] })
-    expect(note(/^A fuller dot means a harder set/)).toBeTruthy()
-    expect(note('Average effort per workout')).toBeNull()
+    expect(note(/A fuller dot means a harder set/)).toBeTruthy()
+    expect(note('Average effort per workout.')).toBeNull()
     await pickMetric('Effort')
-    expect(note('Average effort per workout')).toBeTruthy()
+    expect(note('Average effort per workout.')).toBeTruthy()
     expect(sessions().queryByText(/^Best /)).toBeNull()
-    expect(note(/^A fuller dot/)).toBeNull()
+    expect(note(/A fuller dot/)).toBeNull()
     expect(screen.getAllByRole('img', { name: /^Chart of 3 readings, latest 1\sRIR$/ }).length).toBeGreaterThan(0)
     await pickMetric('Est. 1RM')
-    expect(note('Average effort per workout')).toBeNull()
+    expect(note('Average effort per workout.')).toBeNull()
   })
 
   it('offers only Top set and Est. 1RM when effort is rated too rarely to draw', async () => {
@@ -217,7 +270,7 @@ describe('A lift over time', () => {
     expect(sessions().getByText(/^Strength/).parentElement.textContent).toMatch(/Intermediate · Peak Intermediate · Next: Advanced at 120/)
   })
 
-  it('switches to another lift from its name and from the rows under the chart', async () => {
+  it('switches to another lift from its name and from Other lifts', async () => {
     await mount({ customEx: [RUN], workouts: [
       workout('b', 3, [entry(BENCH, [set({ weight: 80 })])]),
       workout('r', 5, [entry('run', [{ done: true, min: 20, speed: 9 }])]),
@@ -226,7 +279,7 @@ describe('A lift over time', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Run')
     expect(bigNumber('9')).toBe('9km/h')
     expect(sessions().getByText('20 min @ 9 km/h')).toBeTruthy()
-    expect(note(/your heaviest set in each workout/)).toBeNull()
+    await click(button(/^Other lifts/))
     await click(button(/^Barbell bench press/))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('barbell bench press')
   })
@@ -234,7 +287,7 @@ describe('A lift over time', () => {
   it('reads a timed exercise as its longest hold, in seconds, with no metric choice', async () => {
     await mount({ customEx: [HOLD], workouts: [workout('h', 3, [entry('hold', [{ done: true, sec: 60 }])])] })
     expect(bigNumber('60')).toBe('60s')
-    expect(sessions().getByText(/^Longest hold 60\ss\. The chart shows your longest hold in each workout\.$/)).toBeTruthy()
+    expect(sessions().getByText(/^Longest hold 60\ss\.$/)).toBeTruthy()
     expect(metricKey()).toBeNull()
     expect(sessions().queryByText(/^Strength/)).toBeNull()
   })
@@ -246,7 +299,7 @@ describe('A lift over time', () => {
     cleanup()
     await mount({ workouts: [workout('y', 9, [entry(BENCH, [set({ weight: 0, r: 10 })])]), workout('z', 3, [entry(BENCH, [set({ weight: 0, r: 11 })])])] })
     expect(screen.getByText('+1 rep')).toBeTruthy()
-    expect(sessions().getByText(/^Best 11\sreps\. The chart shows your most reps in one set in each workout\.$/)).toBeTruthy()
+    expect(sessions().getByText(/^Best 11\sreps\.$/)).toBeTruthy()
   })
 
   it('opens the workout behind a row of Last workouts', async () => {
@@ -279,7 +332,7 @@ describe('A lift over time', () => {
       workout('h', 5, [entry('hold', [{ done: true, sec: 30, weight: 100, unit: 'kg' }])]),
       workout('r', 3, [entry('hold', [set({ weight: 90 })])]),
     ] })
-    expect(sessions().getByText(/^Best 100\skg\. The chart shows your heaviest set in each workout\.$/)).toBeTruthy()
+    expect(sessions().getByText(/^Best 100\skg\.$/)).toBeTruthy()
   })
 
   it('shows Top set for a lift without an estimate and returns to Est. 1RM on one with it', async () => {
@@ -554,7 +607,7 @@ const liftRow = name => levelsCard().getByRole('article', { name })
 
 describe('Stats strength levels', () => {
   it('asks for the lifter\'s sex first and opens that choice on the spot', async () => {
-    await mount({ workouts: aWorkout() })
+    await openPart({ workouts: aWorkout() }, 'strength')
 
     expect(levelsCard().getByText('Set your sex to see strength levels.')).toBeTruthy()
     expect(levelsCard().queryByText('Bench press')).toBeNull()
@@ -563,7 +616,7 @@ describe('Stats strength levels', () => {
   })
 
   it('asks for a weigh-in next and opens the weigh-in sheet', async () => {
-    await mount({ sex: 'male', workouts: aWorkout() })
+    await openPart({ sex: 'male', workouts: aWorkout() }, 'strength')
 
     expect(levelsCard().getByText('Log a weigh-in to see strength levels.')).toBeTruthy()
     expect(levelsCard().queryByText('Set your sex to see strength levels.')).toBeNull()
@@ -572,12 +625,12 @@ describe('Stats strength levels', () => {
     expect(openDialog('Log body weight')).toBeTruthy()
   })
 
-  it('grades a lift trained lately, with its peak and the next level', async () => {
-    await mount({ sex: 'male', bodyweight: [{ date: dayIso(2), weight: 80 }], workouts: [workout('w', 3, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] })
+  it('grades a lift trained lately, with the next level, and leaves out a peak it is still at', async () => {
+    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(2), weight: 80 }], workouts: [workout('w', 3, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] }, 'strength')
 
     const text = liftRow('Bench press').textContent
     expect(text).toContain('Intermediate')
-    expect(text).toContain('Peak Intermediate')
+    expect(text).not.toContain('Peak')
     expect(text).toMatch(/Next: Advanced at 120\s+kg/)
     expect(levelsCard().queryByText('Set your sex to see strength levels.')).toBeNull()
     expect(levelsCard().queryByText('Log a weigh-in to see strength levels.')).toBeNull()
@@ -585,7 +638,7 @@ describe('Stats strength levels', () => {
   })
 
   it('says a lift has lapsed and keeps its peak', async () => {
-    await mount({ sex: 'male', bodyweight: [{ date: dayIso(100), weight: 80 }], workouts: [workout('w', 100, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] })
+    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(100), weight: 80 }], workouts: [workout('w', 100, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] }, 'strength')
 
     const text = liftRow('Bench press').textContent
     expect(text).toContain('not trained lately')
@@ -593,13 +646,13 @@ describe('Stats strength levels', () => {
   })
 
   it('says a lift lapsed even when it never reached a level', async () => {
-    await mount({ sex: 'male', bodyweight: [{ date: dayIso(100), weight: 80 }], workouts: [workout('w', 100, [entry(BENCH, [set({ weight: 0, r: 5, rir: 1 })])])] })
+    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(100), weight: 80 }], workouts: [workout('w', 100, [entry(BENCH, [set({ weight: 0, r: 5, rir: 1 })])])] }, 'strength')
 
     expect(liftRow('Bench press').textContent).toBe('Bench pressnot trained lately')
   })
 
   it('asks for a weigh-in near a lift that was trained without one', async () => {
-    await mount({ sex: 'male', bodyweight: [{ date: dayIso(400), weight: 80 }], workouts: [workout('w', 3, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] })
+    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(400), weight: 80 }], workouts: [workout('w', 3, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] }, 'strength')
 
     expect(liftRow('Bench press').textContent).toBe('Bench pressNeeds a weigh-in near this lift')
   })
@@ -615,11 +668,11 @@ describe('Stats effort card', () => {
   it('is absent until a set has been rated', async () => {
     await mount({ workouts: [workout('w', 3, [entry(BENCH, [set({ rir: undefined })])])] })
 
-    expect(screen.queryByRole('heading', { name: /^Effort/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Effort/ })).toBeNull()
   })
 
   it('summarises average effort, hard share and how many sets were rated', async () => {
-    await mount({ effort: 'rir', workouts: ratedWeeks() })
+    await openPart({ effort: 'rir', workouts: ratedWeeks() }, 'effort')
 
     expect(effortCard().getByText('average effort').parentElement.textContent).toBe('average effortRIR2.2')
     expect(effortCard().getByText('at RIR 3 or harder').nextElementSibling.textContent).toBe('80%')
@@ -631,7 +684,7 @@ describe('Stats effort card', () => {
   })
 
   it('counts effort in RPE when the lifter rates that way, with the easy tail as a ceiling', async () => {
-    await mount({ effort: 'rpe', workouts: ratedWeeks() })
+    await openPart({ effort: 'rpe', workouts: ratedWeeks() }, 'effort')
 
     expect(effortCard().getByText('average effort').parentElement.textContent).toBe('average effortRPE7.8')
     expect(effortCard().getByText('RPE ≤ 6')).toBeTruthy()
@@ -639,19 +692,19 @@ describe('Stats effort card', () => {
   })
 
   it('tells the lifter effort rating is switched off while keeping the history', async () => {
-    await mount({ effort: 'none', workouts: ratedWeeks() })
+    await openPart({ effort: 'none', workouts: ratedWeeks() }, 'effort')
 
     expect(effortCard().getByText(/Effort per set is off/)).toBeTruthy()
   })
 
   it('leaves out the weekly chart when the sets come from one week', async () => {
-    await mount({ effort: 'rir', workouts: [ratedWeeks()[1]] })
+    await openPart({ effort: 'rir', workouts: [ratedWeeks()[1]] }, 'effort')
 
     expect(effortCard().queryByRole('img', { name: /^Chart of/ })).toBeNull()
   })
 
   it('says so when the window holds no rated sets', async () => {
-    await mount({ effort: 'rir', workouts: [workout('old', 60, [entry(BENCH, [set({ rir: 2 })])])] })
+    await openPart({ effort: 'rir', workouts: [workout('old', 60, [entry(BENCH, [set({ rir: 2 })])])] }, 'effort')
 
     await click(radio('30d', effortCard()))
     expect(effortCard().getByText('No rated sets in this period.')).toBeTruthy()
@@ -660,7 +713,7 @@ describe('Stats effort card', () => {
   })
 
   it('lets the lifter pick every effort window', async () => {
-    await mount({ effort: 'rir', workouts: ratedWeeks() })
+    await openPart({ effort: 'rir', workouts: ratedWeeks() }, 'effort')
     for (const name of ['30d', '90d', '1Y', 'All']) {
       await click(radio(name, effortCard()))
       expect(radio(name, effortCard()).getAttribute('aria-checked')).toBe('true')
@@ -668,7 +721,7 @@ describe('Stats effort card', () => {
   })
 
   it('shows dashes until enough sets are rated to average', async () => {
-    await mount({ effort: 'rir', workouts: [workout('w', 3, [entry(BENCH, [set({ rir: 2 })])])] })
+    await openPart({ effort: 'rir', workouts: [workout('w', 3, [entry(BENCH, [set({ rir: 2 })])])] }, 'effort')
 
     expect(effortCard().getByText('average effort').parentElement.textContent).toBe('average effortRIR—')
     expect(effortCard().getByText('at RIR 3 or harder').nextElementSibling.textContent).toBe('—')
