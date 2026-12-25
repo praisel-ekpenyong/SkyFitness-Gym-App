@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { barWidth, fmtDur, durPart, fmtLoad, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
-import { setLabel, setsLabel } from './set-label.ts'
+import { setLabel, setReading, setsLabel } from './set-label.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'
 
@@ -229,7 +229,7 @@ describe('format utility module', () => {
 
     it('lists every set as soon as one differs, in weight, reps or effort', () => {
       expect(setsLabel(BARBELL_BENCH, sets(BENCH, { ...BENCH, r: 8 }), builtIns, 'kg')).toBe('62.5×10, 62.5×8')
-      expect(setsLabel(BARBELL_BENCH, sets(BENCH, { ...BENCH, rir: 1 }), builtIns, 'kg', null, ' · ')).toBe('62.5×10 · 62.5×10 (RIR 1)')
+      expect(setsLabel(BARBELL_BENCH, sets(BENCH, { ...BENCH, rir: 1 }), builtIns, 'kg')).toBe('62.5×10, 62.5×10 (RIR 1)')
     })
 
     it('leaves a single set as it was', () => {
@@ -253,6 +253,17 @@ describe('format utility module', () => {
       expect(setLabel(BW, { weight: 10, r: 12 }, builtIns, { bodyweight: true })).toBe('+10 × 12')
       expect(setLabel(BARBELL_BENCH, { sec: 45, weight: 0 }, builtIns, { mode: 'time' })).toBe('0:45')
       expect(setLabel(CARDIO, { min: 20, speed: 10 }, builtIns)).toBe('20 min @ 10 km/h')
+    })
+
+    it('setReading spells the unit out for reps, bodyweight, timed and cardio sets', () => {
+      const read = (id, set, cfg = null) => setReading(id, set, builtIns, 'kg', cfg).replaceAll('\u00a0', ' ')
+      expect(read(BARBELL_BENCH, { weight: 80, r: 10, rir: 2 })).toBe('80 kg × 10')
+      expect(read(BW, { weight: 0, r: 15 })).toBe('15 reps')
+      expect(read(BW, { weight: 0, r: 1 })).toBe('1 rep')
+      expect(read(BW, { weight: 10, r: 12 })).toBe('+10 kg × 12')
+      expect(read(BARBELL_BENCH, { sec: 45, weight: 0 }, { mode: 'time' })).toBe('0:45')
+      expect(read(BARBELL_BENCH, { sec: 45, weight: 10 }, { mode: 'time' })).toBe('0:45 · 10 kg')
+      expect(read(CARDIO, { min: 20, speed: 10 })).toBe('20 min @ 10 km/h')
     })
 
     it('setLabel reads bodyweight from the Target it is given, not the catalogue', () => {

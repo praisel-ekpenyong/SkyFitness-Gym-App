@@ -127,6 +127,6 @@ describe('History view', () => {
     expect(useUI.getState().sheets).toHaveLength(1)
     const sheet = useUI.getState().sheets.at(-1)
     await act(async () => { root.render(sheet.render(vi.fn())) })
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('New Day')
+    expect(screen().getByRole('heading', { level: 1 }).textContent).toBe('New Day')
   })
 })

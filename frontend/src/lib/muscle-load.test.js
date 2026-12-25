@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadOfWorkouts, loadOfRoutine, lastTrainedByMuscle, levelsOf, rankOf, sessionMuscleDistribution } from './muscle-load.ts'
+import { loadOfWorkouts, loadOfRoutine, lastTrainedByMuscle, levelsOf, muscleSplit, rankOf, sessionMuscleDistribution } from './muscle-load.ts'
 import { catalogueOf } from './catalogue.ts'
 
 const builtIns = catalogueOf([])
@@ -494,5 +494,32 @@ describe('sessionMuscleDistribution: exercise names and order', () => {
       ['triceps', 0.4, 0.4],
       ['biceps', 0.4, 0],
     ])
+  })
+})
+
+describe('muscleSplit', () => {
+  const customs = catalogueOf([
+    { id: 'c-chest', name: 'Press', tg: 'chest', bodyPart: '' },
+    { id: 'c-bi', name: 'Curl', tg: 'biceps', bodyPart: '' },
+    { id: 'c-fo', name: 'Wrist Curl', tg: 'forearm', bodyPart: '' },
+    { id: 'c-trap', name: 'Shrug', tg: 'trapezius', bodyPart: '' },
+    { id: 'c-abs', name: 'Crunch', tg: 'abs', bodyPart: '' },
+  ])
+  const sets = n => Array.from({ length: n }, () => ({ weight: 10, r: 10, done: true }))
+  const workout = entries => ({ id: 'w', name: 'Mix', date: '2026-03-01', start: 0, end: 1, routineId: null, bw: null, entries })
+  const split = counts => muscleSplit(workout(Object.entries(counts).map(([id, n]) => ({ id, target: null, sets: sets(n) }))), customs)
+
+  it('adds the muscles of one region together, largest region first', () => {
+    expect(split({ 'c-chest': 1, 'c-bi': 1, 'c-fo': 2 })).toEqual([{ region: 'Arms', percent: 75 }, { region: 'Chest', percent: 25 }])
+  })
+
+  it('always adds up to 100', () => {
+    const thirds = split({ 'c-chest': 1, 'c-trap': 1, 'c-abs': 1 })
+    expect(thirds.map(p => p.region).toSorted()).toEqual(['Back', 'Chest', 'Core'])
+    expect(thirds.map(p => p.percent)).toEqual([34, 33, 33])
+  })
+
+  it('is empty when no work set was performed', () => {
+    expect(muscleSplit(workout([{ id: 'c-chest', target: null, sets: [{ weight: 10, r: 10, done: false }] }]), customs)).toEqual([])
   })
 })

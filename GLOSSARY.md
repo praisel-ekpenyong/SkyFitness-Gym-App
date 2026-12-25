@@ -322,8 +322,12 @@ The section on the workout complete sheet presenting the next Prescription (load
 _Avoid_: session verdict, workout recap
 
 **Session muscle distribution**:
-The section on the workout complete sheet and workout detail sheet presenting the training load per muscle in effective sets, distinguishing direct primary work from compound assistance.
+The section on the workout complete sheet presenting the training load per muscle in effective sets, distinguishing direct primary work from compound assistance.
 _Avoid_: muscle recap, workout split
+
+**Muscle split**:
+The section on the workout detail page giving each body region (Chest, Back, Shoulders, Arms, Core, Legs) its share of the workout's effective sets, as whole percentages that add up to 100. Traps count as Back.
+_Avoid_: muscle distribution
 
 ### Strength & recovery
 

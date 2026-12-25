@@ -3,6 +3,7 @@ import { exerciseFor } from './catalogue.ts'
 import { workoutTimestamp } from './dates.ts'
 import { round1 } from './units.ts'
 import {
+  bodypartForMuscle,
   MUSCLES,
   muscleName,
   canonicalMuscle,
@@ -165,4 +166,23 @@ export function sessionMuscleDistribution(workout: Workout | ActiveWorkout | nul
     if (b.primarySets !== a.primarySets) return b.primarySets - a.primarySets
     return String(a.name).localeCompare(String(b.name)) || String(a.slug).localeCompare(String(b.slug))
   })
+}
+
+const REGIONS: Record<string, string> = {
+  neck: 'Back', back: 'Back', chest: 'Chest', shoulders: 'Shoulders', 'upper arms': 'Arms', 'lower arms': 'Arms',
+  waist: 'Core', 'upper legs': 'Legs', 'lower legs': 'Legs',
+}
+
+export function muscleSplit(workout: Workout, catalogue: Catalogue): Array<{ region: string, percent: number }> {
+  const sets = new Map<string, number>()
+  for (const m of sessionMuscleDistribution(workout, catalogue)) {
+    const region = REGIONS[bodypartForMuscle(m.slug)]
+    if (region) sets.set(region, (sets.get(region) ?? 0) + m.effectiveSets)
+  }
+  const total = [...sets.values()].reduce((a, b) => a + b, 0)
+  const parts = [...sets].map(([region, n]) => ({ region, exact: n / total * 100 })).toSorted((a, b) => b.exact - a.exact)
+  const spare = 100 - parts.reduce((a, p) => a + Math.floor(p.exact), 0)
+  const roundedUp = new Set(parts.toSorted((a, b) => b.exact % 1 - a.exact % 1).slice(0, spare))
+  return parts.map(p => ({ region: p.region, percent: Math.floor(p.exact) + (roundedUp.has(p) ? 1 : 0) }))
+    .filter(p => p.percent > 0).toSorted((a, b) => b.percent - a.percent)
 }

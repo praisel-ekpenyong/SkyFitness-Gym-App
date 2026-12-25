@@ -34,7 +34,7 @@ beforeEach(async () => {
   root = createRoot(container)
   await act(async () => { root.render(<Modals />) })
   await act(async () => { workoutDetailSheet(useStore.getState().S.workouts[0]) })
-  await click(screen().getByRole('button', { name: 'Correct sets' }))
+  await click(screen().getByRole('button', { name: 'Edit workout' }))
 })
 
 afterEach(async () => {
@@ -50,7 +50,7 @@ describe('correct workout sheet', () => {
     await click(sheet().getByRole('button', { name: 'Save corrections' }))
     expect(logged()[0]).toEqual({ id: 'a', done: true, weight: 100, r: 5, rir: 2 })
     expect(screen().queryByRole('dialog', { name: 'Correct workout' })).toBeNull()
-    expect(screen().getByRole('dialog', { name: 'Push' }).textContent).toContain('220.5×5')
+    expect(screen().getByRole('dialog', { name: 'Push' }).textContent).toContain('220.5\u00a0lb × 5')
   })
 
   it('marks a forgotten set performed, and never lets the last performed set go', async () => {
