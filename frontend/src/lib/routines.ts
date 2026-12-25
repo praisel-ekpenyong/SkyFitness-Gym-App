@@ -72,6 +72,11 @@ function deleteRoutine(S: Profile, command: RoutineCommand) {
   return applied()
 }
 
+export function isUntouched(S: Profile, r: Routine): boolean {
+  if (r.ex?.length || r.name !== t('New routine') || r.icon !== DEFAULT_GLYPH || r.prog) return false
+  return ![...Object.values(S.week ?? {}), ...Object.values(S.dayPlan ?? {}), ...(S.workouts ?? []).map(w => w.routineId)].includes(r.id)
+}
+
 function rename(S: Profile, command: RoutineCommand) {
   const r = findRoutine(S, command.routineId)
   if (!r) return refused()

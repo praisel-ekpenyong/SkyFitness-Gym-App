@@ -42,6 +42,7 @@
 .line .nm { flex: 1; min-width: 0 }
 .line .nm::first-letter { text-transform: uppercase }
 .line .sm { font-size: var(--fs-small); color: var(--label-2); white-space: nowrap; flex: none }
+.line .sm.red { color: var(--red-text) }
 .line .amt { font-family: var(--wide); font-size: var(--fs-figure); min-width: 52px; text-align: right; flex: none }
 .line .day { width: 78px; flex: none; color: var(--label-2) }
 .line.off .nm { color: var(--label-3) }

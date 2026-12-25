@@ -43,15 +43,6 @@ function dayLine(S: Profile, day: DayReading): string {
   return [setCount(sum.workSets), ...durPart(sum.durationMs), fmtVol(sum.tonnage, S.unit)].join(', ')
 }
 
-export function missedDays(S: Profile, days: DayReading[], today: string): ReadonlySet<string> {
-  const planned = new Set(S.routines.map(r => r.id))
-  const started = S.workouts.filter(w => w.routineId && planned.has(w.routineId)).map(w => w.date).toSorted()[0]
-  const madeUp = new Set(days.flatMap(day => day.workouts.flatMap(w => (w.routineId && w.routineId !== day.routine?.id ? [w.routineId] : []))))
-  return new Set(days
-    .filter(day => day.routine && !day.workouts.length && day.iso < today && started && started < day.iso && !madeUp.has(day.routine.id))
-    .map(day => day.iso))
-}
-
 export function todayReading(S: Profile, today: DayReading): { status: HeroStatus, name: string, line: string } {
   if (S.active) {
     const { done } = activeWorkoutView(S.active).progress

@@ -151,6 +151,89 @@ describe('DayOverride sheet', () => {
   })
 })
 
+describe('a missed day', () => {
+  const did = (date, routineId) => ({ id: 'w' + date, date, start: 1, end: 2, bw: null, routineId, name: 'Done', entries: [{ id: '0025', target: { reps: 8 }, sets: [{ weight: 60, r: 8, done: true }] }] })
+  const missMonday = async mutate => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 1, 18, 12) })
+    seed(s => { s.workouts = [did('2026-02-09', 'r-push')]; if (mutate) mutate(s) })
+    await openOverride()
+  }
+  const tap = async name => { await act(async () => { fireEvent.click(rowOf(name)) }) }
+  const TODAY = '2026-02-18'
+  afterEach(() => { vi.useRealTimers() })
+
+  it('offers three ways on and no list of routines', async () => {
+    await missMonday()
+    expect(container.textContent).toContain('You missed Push Day.')
+    expect(within(screen().getByRole('dialog')).getAllByRole('button').map(b => b.textContent)).toEqual(['Do it today', 'Skip it', 'See exercises'])
+  })
+
+  it('Skip it sets the day to rest', async () => {
+    await missMonday()
+    await tap('Skip it')
+    expect(useStore.getState().S.dayPlan).toEqual({ [ISO]: 'rest' })
+  })
+
+  it('Do it today plans it at once on a rest day', async () => {
+    await missMonday()
+    await tap('Do it today')
+    expect(useStore.getState().S.dayPlan).toEqual({ [TODAY]: 'r-push' })
+    expect(useUI.getState().toastMsg).toBe('Push Day planned for 18 Feb')
+  })
+
+  it('Do it today asks before it replaces today’s Routine', async () => {
+    await missMonday(s => { s.week[3] = 'r-pull' })
+    await tap('Do it today')
+    expect(useStore.getState().S.dayPlan).toEqual({})
+    const ask = within(screen().getByRole('alertdialog'))
+    expect(ask.getByRole('heading', { name: 'Do Push Day today instead of Pull Day?' })).toBeTruthy()
+    await act(async () => { fireEvent.click(ask.getByRole('button', { name: 'Do it today' })) })
+    expect(useStore.getState().S.dayPlan).toEqual({ [TODAY]: 'r-push' })
+  })
+
+  it('Do it today starts the workout when today is already trained', async () => {
+    await missMonday(s => { s.workouts.push(did(TODAY, 'r-pull')); s.bodyweight = [{ date: TODAY, weight: 80, t: 1 }] })
+    await tap('Do it today')
+    expect(useStore.getState().S.active?.routineId).toBe('r-push')
+    expect(useStore.getState().S.dayPlan).toEqual({})
+  })
+
+  it('hides Do it today while a workout runs', async () => {
+    await missMonday()
+    await act(async () => { useStore.getState().act({ type: 'begin', routineId: 'r-pull', bw: 80 }) })
+    expect(within(screen().getByRole('dialog')).queryByRole('button', { name: 'Do it today' })).toBeNull()
+  })
+
+  it('offers the usual choices for a missed day of an earlier week', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 1, 25, 12) })
+    seed(s => { s.workouts = [did('2026-02-09', 'r-push')] })
+    await openOverride()
+    expect(rowOf('Rest / skip this day')).toBeTruthy()
+  })
+})
+
+describe('changing every week while this week has a swap', () => {
+  const assign = async (dayPlan, row, now = new Date(2026, 1, 16, 12)) => {
+    vi.useFakeTimers({ toFake: ['Date'], now })
+    seed(s => { s.dayPlan = dayPlan })
+    await openAssign()
+    fireEvent.click(rowOf(row))
+    expect(useStore.getState().S.dayPlan).toEqual(dayPlan)
+    return useUI.getState().toastMsg
+  }
+  afterEach(() => { vi.useRealTimers() })
+
+  it('keeps the swap and says so', async () => {
+    expect(await assign({ [ISO]: 'rest' }, 'Pull Day')).toBe('Every Monday is now Pull Day. This Monday stays a rest day.')
+    expect(await assign({ [ISO]: 'r-pull' }, 'Rest day')).toBe('Every Monday is now a rest day. This Monday stays Pull Day.')
+  })
+
+  it('says nothing when the swap matches, or the day has passed', async () => {
+    expect(await assign({ [ISO]: 'r-pull' }, 'Pull Day')).toBe('')
+    expect(await assign({ [ISO]: 'rest' }, 'Pull Day', new Date(2026, 1, 18, 12))).toBe('')
+  })
+})
+
 describe('DayAssign sheet', () => {
   it('says it changes that weekday every week, and checks the routine already assigned to it', async () => {
     seed()

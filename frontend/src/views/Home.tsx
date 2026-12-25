@@ -4,8 +4,9 @@ import { weekReading } from '../lib/schedule.ts'
 import { DAY_CLASS } from '../components/day-status.ts'
 import { parseDay, DAYN } from '../lib/dates.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
-import { missedDays, todayReading } from '../lib/home.ts'
+import { todayReading } from '../lib/home.ts'
 import { routinePhoto } from '../lib/routine-photo.ts'
+import { weekPlan } from '../lib/week-plan.ts'
 import { dayOverrideSheet } from '../sheets/schedule.tsx'
 import { workoutDetailSheet } from '../sheets/history.tsx'
 import { startFlow } from '../sheets/session.tsx'
@@ -79,12 +80,13 @@ export default function Home() {
     const last = workouts.at(-1)
     if (status === 'active') { void nav('/workout'); return }
     if (status === 'done' && last) { workoutDetailSheet(last); return }
-    void nav(status === 'scheduled' && routine ? '/plan/r/' + routine.id : '/plan')
+    if (status === 'scheduled' && routine) void nav('/plan/r/' + routine.id, { state: { from: '/home' } })
+    else void nav('/plan')
   }
 
   return <div className={'pg today-pg today-' + (firstRun ? 'first' : status)}>
     <Photo name={photo} crop={firstRun ? 'today photo-first' : status === 'rest' ? 'rest' : cropClass} />
-    <WeekStrip days={week.days} today={todayIso} missed={missedDays(S, week.days, todayIso)} />
+    <WeekStrip days={week.days} today={todayIso} missed={weekPlan(S, week.days, todayIso).missed} />
     {firstRun ? <><h1 className="sr-only">{t('Today')}</h1><StarterCard onBuild={() => { void nav('/plan/routines') }} /></> : <div className="today-foot">
       <Heading size="hero" lines={name.length > 14 ? 3 : 2}>{name}</Heading>
       <button type="button" className="today-line" onClick={openLine}>{status === 'done' && <span className="neon semi">{t('Done')}</span>}{line}<Icon name="chevronRight" /></button>
