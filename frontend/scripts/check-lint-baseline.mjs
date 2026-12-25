@@ -86,7 +86,7 @@ function sourceFiles(root, ignored, dir = root) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(d => {
     const full = join(dir, d.name)
     const rel = relative(root, full).split(sep).join('/')
-    if (SKIP.has(d.name) || ignored(rel) || ignored(rel + '/')) return []
+    if (SKIP.has(d.name) || d.name.startsWith('.stryker-tmp') || ignored(rel) || ignored(rel + '/')) return []
     if (d.isDirectory()) return sourceFiles(root, ignored, full)
     return SOURCE.test(d.name) ? [rel] : []
   })

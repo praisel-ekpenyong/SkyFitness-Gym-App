@@ -14,7 +14,7 @@ function option(name) {
 
 function sourceFiles(root, dir = root) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    if (SKIP.has(entry.name)) return []
+    if (SKIP.has(entry.name) || entry.name.startsWith('.stryker-tmp')) return []
     const full = join(dir, entry.name)
     if (entry.isDirectory()) return sourceFiles(root, full)
     return SOURCE.test(entry.name) ? [relative(root, full)] : []
