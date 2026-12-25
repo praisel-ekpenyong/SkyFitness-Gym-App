@@ -355,7 +355,7 @@ describe('muscle attribution prefers the logged snapshot', () => {
 
     const fatigue = selectStatsOverview(S, { now: NOW }).fatigue
 
-    expect(Object.keys(fatigue)).toEqual(['values', 'states'])
+    expect(fatigue.exercisesOf('quadriceps')).toEqual([{ id: 'deleted', name: 'Old bench', sets: 1 }])
     expect(fatigue.values.quadriceps).toBeGreaterThan(0)
     expect(fatigue.values.chest).toBe(0)
   })
@@ -391,7 +391,7 @@ describe('catalogue snapshot', () => {
 })
 
 describe('exercise index and sessions', () => {
-  it('sorts named exercises by latest positive metric and keeps recent session rows and targets', () => {
+  it('puts the lift trained last first and keeps recent session rows and targets', () => {
     const target = { mode: 'reps', reps: 5, weight: 60 }
     const latest = workoutAt(LIFT.id, 1, [doneSet(60, 5, { rir: 2 })])
     latest.entries[0].target = target
@@ -401,13 +401,35 @@ describe('exercise index and sessions', () => {
     ] }
     const over = selectStatsOverview(S, { now: NOW })
     expect(over.exerciseIndex).toEqual([
-      { id: 'hold', name: 'Hold', current: 75, mode: 'time', unit: 's' },
       { id: 'lift', name: 'Bench', current: 60, mode: 'reps', unit: 'kg' },
+      { id: 'hold', name: 'Hold', current: 75, mode: 'time', unit: 's' },
     ])
     const st = selectExerciseStats(S, 'lift', { now: NOW })
     expect(st.best).toBe(100)
     expect(st.recent[0]).toMatchObject({ y: 60, sets: [doneSet(60, 5, { rir: 2 })], targets: [target] })
     expect(st.points[1]).toMatchObject({ effort: 2, m: 0.5 })
+  })
+
+  it('opens a workout’s lifts ahead of its holds, in the order they were done', () => {
+    const w = workoutAt(KNOWN.id, 1, [{ done: true, sec: 180 }])
+    w.entries.push(workoutAt('light', 1, [doneSet(10, 5)]).entries[0], workoutAt(LIFT.id, 1, [doneSet(60, 5)]).entries[0])
+    /** @type {any} */
+    const S = { unit: 'kg', customEx: [LIFT, KNOWN, { ...LIFT, id: 'light', name: 'Light' }], workouts: [w] }
+    expect(selectStatsOverview(S, { now: NOW }).exerciseIndex.map(ex => ex.id)).toEqual(['light', LIFT.id, KNOWN.id])
+  })
+
+  it('reads a lift never loaded by its most reps, and keeps an unloaded Workout of a loaded one in its history', () => {
+    /** @type {any} */
+    const none = { unit: 'kg', workouts: [workoutAt(LIFT.id, 9, [doneSet(0, 8), doneSet(0, 6)]), workoutAt(LIFT.id, 1, [doneSet(0, 11)])] }
+    const st = selectExerciseStats(none, LIFT.id, { now: NOW, catalogue })
+    expect(st).toMatchObject({ unweighted: true, unit: 'reps', peak: 11 })
+    expect(st.points.map(p => p.y)).toEqual([8, 11])
+    /** @type {any} */
+    const mixed = { unit: 'kg', workouts: [workoutAt(LIFT.id, 9, [doneSet(5, 8)]), none.workouts[1]] }
+    const some = selectExerciseStats(mixed, LIFT.id, { now: NOW, catalogue })
+    expect(some).toMatchObject({ unweighted: false, unit: 'kg' })
+    expect(some.points.map(p => p.y)).toEqual([5])
+    expect(some.recent.map(p => p.sets[0].r)).toEqual([11, 8])
   })
 
   it('marks only the Set that made a Record, read from the Training log: the heaviest Set of a Workout that beat every earlier one', () => {

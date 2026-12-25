@@ -37,6 +37,7 @@ export function exerciseHeadline(exercise: ExerciseStats, metric: ExerciseMetric
   const read = (label: string, value: number | null, caption = t('per workout')) => ({ label, value, unit: exercise.unit, caption })
   if (exercise.mode === 'cardio') return read(t('Top speed'), exercise.peak)
   if (exercise.mode === 'time') return read(t('Longest hold'), exercise.peak)
+  if (exercise.unweighted) return read(t('Best'), exercise.peak, t('Most reps in one set, per workout'))
   return read(t('Best'), exercise.best, t('Best set weight per workout'))
 }
 

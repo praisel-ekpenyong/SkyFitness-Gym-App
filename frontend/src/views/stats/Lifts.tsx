@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import type { CSSProperties, Dispatch, SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useUI } from '../../store/useUI.ts'
 import { useCatalogue } from '../../store/useCatalogue.ts'
 import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
 import { fmtNum, fmtSigned, fmtVol, setCount } from '../../lib/format.ts'
@@ -38,13 +39,16 @@ function metricPoints(exercise: ExerciseStats, metric: ExerciseMetric, overview:
   return { points: topSetPoints(exercise.points, overview.scaleName), unit: exercise.unit }
 }
 
+const gainUnit = (gain: number, unit: string) => (unit === t('reps') && Math.abs(gain) === 1 ? t('rep') : unit)
+const liftNote = (gain: number, unit: string) => [gain ? fmtSigned(gain) : '', gainUnit(gain, unit)].filter(Boolean).join(' ')
+
 interface GainLineProps { points: { y: number, date: string }[], unit: string, good: boolean }
 
 function GainLine({ points, unit, good }: GainLineProps) {
   if (points.length < 2) return <span>{t('First time logged')}</span>
   const gain = gainOf(points)
   if (!gain) return <span>{t('No change {0}', sinceMonth(points[0].date))}</span>
-  return <span><span className={good && gain > 0 ? 'neon semi' : 'semi'}>{fmtSigned(gain)} {unit}</span> {sinceMonth(points[0].date)}</span>
+  return <span><span className={good && gain > 0 ? 'neon semi' : 'semi'}>{fmtSigned(gain)} {gainUnit(gain, unit)}</span> {sinceMonth(points[0].date)}</span>
 }
 
 interface LiftPageProps { S: Profile, exercise: ExerciseStats, overview: Overview, onPick: (id: string) => void }
@@ -76,7 +80,7 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
       </div>
       <div className="lines">
         {others.map(ex => <button key={ex.id} type="button" className="line" onClick={() => { onPick(ex.id); window.scrollTo(0, 0) }}>
-          <span className="nm">{ex.name}</span>{ex.gain !== 0 && <span className="sm">{fmtSigned(ex.gain)}</span>}<span className="amt">{fmtNum(ex.current)}</span>
+          <span className="nm">{ex.name}</span>{(ex.gain !== 0 || ex.unit !== S.unit) && <span className="sm">{liftNote(ex.gain, ex.unit === S.unit ? '' : ex.unit)}</span>}<span className="amt">{fmtNum(ex.current)}</span>
         </button>)}
       </div>
     </section>}
@@ -99,10 +103,10 @@ function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHi
   return <section>
     <h2 className="subhead">{t('Last workouts')}</h2>
     <div className="lines">
-      {exercise.recent.map(p => <div key={p.t} className="line">
+      {exercise.recent.map(p => <button key={p.t} type="button" className="line" onClick={() => workoutDetailSheet(p.workout)}>
         <span className="day">{fmtDate(p.date)}</span>
         <span className="nm">{joinSets(p.sets.map((s, k) => setLabel(exercise.id, s, catalogue, p.targets[k])), p.record)}</span>
-      </div>)}
+      </button>)}
     </div>
     {headline?.value ? <p className="para">{headline.label} {fmtVol(headline.value, headline.unit)}. {metric === 'e1rm' && best
       ? t('Best estimate from {0} on {1} — an estimate, not a tested max.', fmtNum(best.weight) + ' ' + S.unit + ' × ' + best.r, fmtDate(best.date, true)) : headline.caption + '.'}</p> : null}
@@ -200,12 +204,12 @@ function Training({ S, overview }: TrainingProps) {
 interface LiftsProps extends EffortWindow, TrainingProps { now: number }
 
 export default function Lifts({ S, overview, now, effortWin, setEffortWin }: LiftsProps) {
-  const [exId, setExId] = useState<string | null>(null)
+  const exId = useUI(s => s.lift)
   const index = overview.exerciseIndex
   const current = index.some(ex => ex.id === exId) ? exId : index[0]?.id ?? null
   const exercise = useMemo(() => (current ? selectExerciseStats(S, current, { now }) : null), [S, current, now])
   return <>
-    {exercise ? <LiftPage S={S} exercise={exercise} overview={overview} onPick={setExId} /> : <>
+    {exercise ? <LiftPage S={S} exercise={exercise} overview={overview} onPick={id => useUI.setState({ lift: id })} /> : <>
       <Photo name="proud" crop="lifts" />
       <BigReading value={null} unit={S.unit}><h1 className="lift-name">{t('No lifts yet')}</h1></BigReading>
       <p className="lift-line">{t('Finish your first workout to see progress curves here.')}</p>

@@ -2,8 +2,9 @@ import { activeWorkoutView } from './active-workout.ts'
 import { DAYN, isoOf, parseDay } from './dates.ts'
 import { durPart, fmtDur, exCount, fmtNum, fmtVol, setCount } from './format.ts'
 import { t } from './i18n.ts'
-import { rangeReading } from './schedule.ts'
+import { rangeReading, weekReading } from './schedule.ts'
 import { lastWorkoutInRoutine } from './training-log.ts'
+import { withoutMoved } from './week-plan.ts'
 import { summarizeWorkouts, workoutSummary } from './workout-summary.ts'
 
 import type { Profile, Routine } from './types.ts'
@@ -32,7 +33,8 @@ function nextLine(S: Profile, today: string): string {
   from.setDate(from.getDate() + 1)
   const to = parseDay(today)
   to.setDate(to.getDate() + 7)
-  const next = rangeReading(S, isoOf(from), isoOf(to)).days.find(day => day.routine)
+  const thisWeek = withoutMoved(weekReading(S, parseDay(today).getTime()).days, today)
+  const next = rangeReading(S, isoOf(from), isoOf(to)).days.map(day => thisWeek.find(d => d.iso === day.iso) ?? day).find(day => day.routine)
   if (!next?.routine) return t('Nothing planned this week')
   if (next.iso === isoOf(from)) return t('{0} is next, tomorrow', next.routine.name)
   return t('{0} is next, on {1}', next.routine.name, t(DAYN[parseDay(next.iso).getDay()]))

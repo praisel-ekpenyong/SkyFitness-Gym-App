@@ -30,7 +30,7 @@ function settle(days: DayReading[], today: string): { claimed: Set<Workout>, ope
   const slots = days.filter(day => day.routine && !moved.has(day.iso))
   const open = slots
     .filter(day => !claim(day.workouts, inRoutine(day)))
-    .filter(day => !claim(all, inRoutine(day)))
+    .filter(day => !claim(day.overridden ? all.filter(w => w.date > day.iso) : all, inRoutine(day)))
     .filter(day => !claim(day.workouts) && !day.workouts.length)
   return { claimed, open }
 }
@@ -39,6 +39,11 @@ function insteadOf(S: Profile, day: DayReading, workout: Workout | null): string
   if (!day.overridden || !day.routine || (workout && !inRoutine(day)(workout))) return null
   const { weeklyRoutine } = routineReading(S, day.iso)
   return weeklyRoutine && weeklyRoutine.id !== day.routine.id ? weeklyRoutine.name : null
+}
+
+export function withoutMoved(days: DayReading[], today: string): DayReading[] {
+  const { open } = settle(days, today)
+  return days.map(day => (day.routine && !day.workouts.length && !open.includes(day) ? { ...day, routine: null, status: 'none', overridden: false } : day))
 }
 
 export function weekPlan(S: Profile, days: DayReading[], today: string): WeekPlan {

@@ -126,7 +126,8 @@ function FinishLifts({ w, prs, e1prs }: FinishLiftsProps) {
   const st = useStore(s => s.S)
   const catalogue = useCatalogue()
   const lifts = [...new Set(w.entries.map(e => e.id))].flatMap(id => {
-    const points = selectExerciseStats(st, id, { now: w.end ?? w.start })?.points ?? []
+    const stats = selectExerciseStats(st, id, { now: w.end ?? w.start })
+    const points = stats && !stats.unweighted ? stats.points : []
     const at = points.findIndex(p => p.t === workoutTimestamp(w))
     return at < 0 ? [] : [{ id, name: catalogue.name(w.entries.find(e => e.id === id) ?? { id }), y: points[at].y, gain: at > 0 ? round1(points[at].y - points[at - 1].y) : 0 }]
   })

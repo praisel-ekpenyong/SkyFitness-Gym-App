@@ -125,6 +125,16 @@ describe('Home today line', () => {
     expect(screen.queryByText('Rest day')).toBeNull()
   })
 
+  it('rests on a day whose Routine was trained earlier in the week, and does not call it next', async () => {
+    await atWednesday(async () => {
+      seed(s => { s.routines = [routineWithEx(2)]; s.week = { 3: 'r1' }; s.workouts = [lift('2026-06-29', { routineId: 'r1' })] })
+      await renderHome()
+      expect(screen.getByRole('heading', { name: 'Rest day' })).toBeTruthy()
+      expect(todayLine()).toBe('Push is next, on Wednesday')
+      expect(named(/^Wednesday .*: Rest day$/)).toBeTruthy()
+    })
+  })
+
   it('names the next Routine on a rest day', async () => {
     await atWednesday(async () => {
       seed(s => { s.routines = [routineWithEx(2)]; s.week = { 5: 'r1' } })

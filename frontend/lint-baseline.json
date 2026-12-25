@@ -238,9 +238,8 @@
   },
   "src/lib/stats-selectors.ts": {
     "eslint/complexity": {
-      "selectStatsOverview": 26,
-      "muscleLookupOf": 21,
-      "plannedLoadOf": 16
+      "selectStatsOverview": 21,
+      "muscleLookupOf": 21
     },
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-array-reverse": 2,

@@ -13,9 +13,11 @@ import { plannedMode, loggedMode, isPerformed, isWorkSet, metricRowsForEntry } f
 import { workoutTimestamp, isoOf, weekKey, DAY_MS, parseDay } from './dates.ts'
 import { strengthExerciseRowsForMuscle } from './strength-exercises.ts'
 import { volumeRangeOf, verdictOf } from './volume-ranges.ts'
-import { REST, rangeReading, routineReading, streakReading } from './schedule.ts'
+import { REST, rangeReading, streakReading, weekReading } from './schedule.ts'
+import { withoutMoved } from './week-plan.ts'
 import { strengthLevelsOf, strengthLevelOf } from './strength-level.ts'
-import type { Profile, Workout, ActiveWorkout, Entry, SetRow, Target, CustomExercise, WeighIn, LoggingMode } from './types.ts'
+import { t } from './i18n.ts'
+import type { Profile, Routine, Workout, ActiveWorkout, Entry, SetRow, Target, CustomExercise, WeighIn, LoggingMode } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 
 type RecordLookup = (id: string) => CustomExercise | null
@@ -112,17 +114,18 @@ function activeDayOf(active: ActiveWorkout | null | undefined): string | null {
   return active && Number.isFinite(active.start) ? isoOf(new Date(active.start)) : null
 }
 
+function routinesLeftOf(S: Profile | null | undefined, today: string): Routine[] {
+  const trainedToday = activeDayOf(S?.active) === today || (S?.workouts || []).some(w => w.date === today)
+  return withoutMoved(weekReading(S, parseDay(today).getTime()).days, today)
+    .filter(day => (trainedToday ? day.iso > today : day.iso >= today))
+    .flatMap(day => day.routine ?? [])
+}
+
 function plannedLoadOf(S: Profile | null | undefined, today: string, muscleLookup: RecordLookup, catalogue: Catalogue): Record<string, number> | null {
   const routineIds = new Set((S?.routines || []).map(r => r?.id))
   if (!Object.values(S?.week || {}).some(id => id && id !== REST && routineIds.has(id))) return null
-  const week = weekKey(today)
-  const trainedToday = activeDayOf(S?.active) === today || (S?.workouts || []).some(w => w.date === today)
   const planned: Record<string, number> = {}
-  const day = parseDay(today)
-  if (trainedToday) day.setDate(day.getDate() + 1)
-  for (let iso = isoOf(day); weekKey(iso) === week; day.setDate(day.getDate() + 1), iso = isoOf(day)) {
-    const routine = routineReading(S, iso).routine
-    if (!routine) continue
+  for (const routine of routinesLeftOf(S, today)) {
     const ex = (routine.ex || []).map(c => withCatalogueEntry(c, muscleLookup))
     const load = loadOfRoutine({ ...routine, ex }, catalogue)
     for (const slug in load) planned[slug] = (planned[slug] || 0) + load[slug]
@@ -130,12 +133,30 @@ function plannedLoadOf(S: Profile | null | undefined, today: string, muscleLooku
   return planned
 }
 
-function weeklyVolumeOf(S: Profile | null | undefined, today: string, muscleLookup: RecordLookup, catalogue: Catalogue) {
+function workoutsOnDayOf(workouts: Workout[], ts: number | null): Workout[] {
+  if (ts == null) return []
+  const day = isoOf(new Date(ts))
+  return workouts.filter(w => isoOf(new Date(workoutTimestamp(w))) === day)
+}
+
+function exerciseSetsOf(workouts: Workout[], slug: string, lookup: RecordLookup, catalogue: Catalogue, counts?: (set: SetRow) => boolean) {
+  const sets: Map<string, number> = new Map()
+  for (const workout of workouts) {
+    for (const entry of workout.entries) {
+      const part = loadOfWorkouts([{ ...workout, entries: [entry] }], catalogue, counts)[slug]
+      if (part) sets.set(entry.id, (sets.get(entry.id) ?? 0) + part)
+    }
+  }
+  return [...sets].map(([id, n]) => ({ id, name: lookup(id)?.name ?? id, sets: round1(n) })).toSorted((a, b) => b.sets - a.sets || a.name.localeCompare(b.name))
+}
+
+function weeklyVolumeOf(S: Profile | null | undefined, today: string, lookup: RecordLookup, muscleLookup: RecordLookup, catalogue: Catalogue) {
   const week = weekKey(today)
   const thisWeek = (S?.workouts || []).filter(w => weekKey(w.date) === week)
   const activeDay = activeDayOf(S?.active)
   const sources = S?.active && activeDay && weekKey(activeDay) === week ? [...thisWeek, S.active] : thisWeek
-  const raw = loadOfWorkouts(projectWorkouts(sources, muscleLookup), catalogue)
+  const projectedSources = projectWorkouts(sources, muscleLookup)
+  const raw = loadOfWorkouts(projectedSources, catalogue)
   const planned = plannedLoadOf(S, today, muscleLookup, catalogue)
   const muscles = Object.fromEntries(MUSCLES.map(slug => {
     const done = round1(raw[slug] || 0)
@@ -145,7 +166,7 @@ function weeklyVolumeOf(S: Profile | null | undefined, today: string, muscleLook
     return [slug, { done, projected, planned: plannedSets, range, verdict: verdictOf(projected ?? done, range, slug), edited }]
   }))
   const scale = Math.max(1, ...Object.values(muscles).map(m => Math.max(m.projected ?? m.done, m.range?.[1] ?? 0)))
-  return { week, muscles, scale }
+  return { week, muscles, scale, exercisesOf: (slug: string) => exerciseSetsOf(projectedSources, slug, lookup, catalogue) }
 }
 
 export function selectStatsOverview(S: Profile | null | undefined, opts: { now: number, catalogue?: Catalogue, muscleDays?: number, effortDays?: number, bodyweightDays?: number, hardOnly?: boolean, bodyweightKg?: number | null }) {
@@ -181,16 +202,7 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
   const rawLoad = loadOfWorkouts(projectWorkouts(muscleWin, muscleLookup), catalogue, hardActive ? isHardSet : undefined)
   const load: Record<string, number> = Object.fromEntries(MUSCLES.map(slug => [slug, round1(rawLoad[slug] || 0)]))
   const { worked, missed } = rankOf(load)
-  const exercisesOf = (slug: string) => {
-    const sets: Map<string, number> = new Map()
-    for (const workout of projectWorkouts(muscleWin, muscleLookup)) {
-      for (const entry of workout.entries) {
-        const part = loadOfWorkouts([{ ...workout, entries: [entry] }], catalogue, hardActive ? isHardSet : undefined)[slug]
-        if (part) sets.set(entry.id, (sets.get(entry.id) ?? 0) + part)
-      }
-    }
-    return [...sets].map(([id, n]) => ({ id, name: lookup(id)?.name ?? id, sets: round1(n) })).toSorted((a, b) => b.sets - a.sets || a.name.localeCompare(b.name))
-  }
+  const exercisesOf = (slug: string) => exerciseSetsOf(projectWorkouts(muscleWin, muscleLookup), slug, lookup, catalogue, hardActive ? isHardSet : undefined)
 
   const scale = displayScale(S)
   const effortWin = inWindow(workouts, now, effortDays)
@@ -216,16 +228,6 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
     goal: S?.targetW != null && Number.isFinite(S.targetW) && S.targetW > 0 ? S.targetW : null,
   }
 
-  const index: Array<{ id: string, name: string, current: number, mode: LoggingMode, unit: string }> = []
-  for (const [id, pairs] of entriesByExercise(S)) {
-    const record = lookup(id)
-    if (!record) continue
-    const mode = resolveMode(pairs, record, catalogue)
-    const current = chartPointsOf(S, pairs, mode).at(-1)?.y ?? 0
-    index.push({ id, name: record.name || id, current, mode, unit: unitFor(mode, S) })
-  }
-  const exerciseIndex = index.toSorted((a, b) => b.current - a.current || a.name.localeCompare(b.name))
-
   const streak = streakReading(S, now)
   const todayDay = parseDay(today)
   const month = rangeReading(
@@ -236,7 +238,7 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
 
   return {
     now,
-    exerciseIndex,
+    exerciseIndex: exerciseIndexOf(S, lookup, catalogue),
     bodyweightKg,
     bodyweight,
     counts: { total: workouts.length, month: month.trained, streak: { current: streak.current, best: streak.best }, weeks12: streak.weeks.slice(-12).filter(w => w.state === 'counted').length },
@@ -256,8 +258,8 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
       top: worked.slice(0, 5),
       exercisesOf,
     },
-    fatigue,
-    weeklyVolume: weeklyVolumeOf(S, today, muscleLookup, catalogue),
+    fatigue: { ...fatigue, exercisesOf: (slug: string) => exerciseSetsOf(workoutsOnDayOf(attributed, latest[slug]), slug, lookup, catalogue) },
+    weeklyVolume: weeklyVolumeOf(S, today, lookup, muscleLookup, catalogue),
     strengthLevels: strengthLevelsOf(S, now),
     strength: {
       values: strengthValues,
@@ -283,6 +285,24 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
   }
 }
 
+function exerciseIndexOf(S: Profile | null | undefined, lookup: RecordLookup, catalogue: Catalogue) {
+  const index: Array<{ lift: { id: string, name: string, current: number, mode: LoggingMode, unit: string }, last: number, place: number }> = []
+  for (const [id, pairs] of entriesByExercise(S)) {
+    const record = lookup(id)
+    if (!record) continue
+    const mode = resolveMode(pairs, record, catalogue)
+    const { readings, unit } = readingsOf(S, pairs, mode)
+    const latestReading = readings.at(-1)
+    index.push({
+      lift: { id, name: record.name || id, current: readings.findLast(p => p.y > 0)?.y ?? 0, mode, unit },
+      last: latestReading ? workoutTimestamp(latestReading.workout) : 0,
+      place: latestReading ? latestReading.workout.entries.indexOf(latestReading.entries[0]) : 0,
+    })
+  }
+  return index.toSorted((a, b) => b.last - a.last || Number(a.lift.mode !== 'reps') - Number(b.lift.mode !== 'reps')
+    || a.place - b.place || a.lift.name.localeCompare(b.lift.name)).map(({ lift }) => lift)
+}
+
 function entriesByExercise(S: Profile | null | undefined): Map<string, Array<{ workout: Workout, entry: Entry }>> {
   const out: Map<string, Array<{ workout: Workout, entry: Entry }>> = new Map()
   for (const workout of S?.workouts || []) {
@@ -306,15 +326,22 @@ function resolveMode(pairs: Array<{ workout: Workout, entry: Entry }>, catalogue
 
 const unitFor = (mode: LoggingMode, S: Profile | null | undefined): string => mode === 'cardio' ? 'km/h' : mode === 'time' ? 's' : profileUnit(S)
 
-function chartPointsOf(S: Profile | null | undefined, pairs: Array<{ workout: Workout, entry: Entry }>, mode: LoggingMode): Array<{ workout: Workout, entries: Entry[], y: number }> {
+const mostReps = (entries: Entry[]): number => Math.max(0, ...entries.flatMap(entry => metricRowsForEntry(entry, 'reps').map(row => Number(row.r) || 0)))
+
+function readingsOf(S: Profile | null | undefined, pairs: Array<{ workout: Workout, entry: Entry }>, mode: LoggingMode): { readings: Array<{ workout: Workout, entries: Entry[], y: number }>, unweighted: boolean, unit: string } {
   const byWorkout: Map<Workout, Entry[]> = new Map()
   for (const { workout, entry } of pairs) {
     if (loggedMode(entry, { metric: true }) !== mode) continue
     byWorkout.set(workout, [...byWorkout.get(workout) || [], entry])
   }
-  return [...byWorkout]
-    .map(([workout, entries]) => ({ workout, entries, y: round1(Math.max(...entries.map(entry => metric(S, workout, entry)))) }))
-    .filter(point => point.y > 0)
+  const read = [...byWorkout].map(([workout, entries]) => ({ workout, entries, y: round1(Math.max(...entries.map(entry => metric(S, workout, entry)))) }))
+  const unweighted = mode === 'reps' && !read.some(reading => reading.y > 0) && read.some(({ entries }) => mostReps(entries) > 0)
+  return {
+    readings: (unweighted ? read.map(reading => ({ ...reading, y: mostReps(reading.entries) })) : read)
+      .filter(({ y, entries }) => y > 0 || entries.some(entry => metricRowsForEntry(entry, mode).length > 0)),
+    unweighted,
+    unit: unweighted ? t('reps') : unitFor(mode, S),
+  }
 }
 
 function recordIndexOf(S: Profile | null | undefined, workout: Workout, exId: string, rows: SetRow[], mode: LoggingMode): number | null {
@@ -332,20 +359,22 @@ export function selectExerciseStats(S: Profile | null | undefined, exId: string,
 
   const pairs = entriesByExercise(S).get(exId) || []
   const mode = resolveMode(pairs, catalogueRecord, catalogue)
-  const unit = unitFor(mode, S)
+  const { readings, unweighted, unit } = readingsOf(S, pairs, mode)
   const scale = displayScale(S)
 
-  const points = chartPointsOf(S, pairs, mode).map(({ workout, entries, y }) => {
+  const history = readings.map(({ workout, entries, y }) => {
     const logged = entries.flatMap(entry => metricRowsForEntry(entry, mode).map(row => ({ entry, row })))
     return {
       t: workoutTimestamp(workout),
       date: workout?.date,
+      workout,
       y,
       sets: logged.map(({ entry, row }) => readSet(row, entry, workout, profileUnit(S))),
       targets: logged.map(({ entry }) => entry.target || null),
       record: recordIndexOf(S, workout, exId, logged.map(({ row }) => row), mode),
     }
   })
+  const points = history.filter(point => point.y > 0)
   const peak = points.reduce((m, p) => Math.max(m, p.y), 0)
 
   const rirs = points.map(p => avgRir(p.sets))
@@ -371,9 +400,10 @@ export function selectExerciseStats(S: Profile | null | undefined, exId: string,
     id: exId,
     name: catalogueRecord?.name ?? exId,
     mode,
+    unweighted,
     unit,
     points: dots,
-    recent: points.slice(-5).reverse(),
+    recent: history.slice(-5).reverse(),
     best: best(S, exId),
     peak,
     e1rmPoints,
