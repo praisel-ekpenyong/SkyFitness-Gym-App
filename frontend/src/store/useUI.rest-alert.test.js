@@ -74,7 +74,7 @@ describe('native rest alert', () => {
     await rest(90)
     expect(alerts()).toEqual([90])
     const [alert] = plugin.pending.values()
-    expect(alert.title).toBe('Rest over — next set!')
+    expect(alert.title).toBe('Time for your next set')
     expect(alert.schedule.allowWhileIdle).toBe(true)
     expect([100, 101, 102, 103, 104, 105, 106]).not.toContain(alert.id)
   })

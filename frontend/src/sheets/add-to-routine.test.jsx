@@ -78,7 +78,7 @@ describe('AddToRoutine sheet', () => {
     await open()
 
     expect(screen().getByRole('heading', { name: 'Add “barbell bench press”' })).toBeTruthy()
-    expect(container.textContent).toContain('Pick a routine — sets, reps and weight come next.')
+    expect(container.textContent).toContain('Pick a routine. Sets, reps and weight come next.')
     expect(rowOf('Push Day').textContent).toContain('1 exercise')
     expect(within(rowOf('Push Day')).queryByText('Already in')).toBeNull()
     expect(rowOf('Pull Day').textContent).toContain('2 exercises')

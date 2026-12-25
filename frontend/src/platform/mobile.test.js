@@ -103,8 +103,8 @@ describe('syncReminder', () => {
     ])
     expect(plugin.scheduled[0].map(n => n.title)).toEqual(['Workout day', 'Workout day'])
     expect(plugin.scheduled[0].map(n => n.body)).toEqual([
-      'Push is on the plan today — let’s go!',
-      'Push is on the plan today — let’s go!',
+      'Push is on the plan today.',
+      'Push is on the plan today.',
     ])
     expect(plugin.scheduled[0].map(n => n.id)).toEqual([101, 104])
     expect(plugin.scheduled[0].map(n => n.schedule.allowWhileIdle)).toEqual([true, true])

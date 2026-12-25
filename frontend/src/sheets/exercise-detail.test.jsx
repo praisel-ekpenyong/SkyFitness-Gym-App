@@ -242,7 +242,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('90')
     expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('8')
     expect(within(container).queryByText('—')).toBeNull()
-    expect(container.textContent).toContain('Epley formula — a calculation from one set, not a tested max.')
+    expect(container.textContent).toContain('Worked out from one set with the Epley formula. It is not a tested max.')
     expect(container.textContent).not.toContain('beyond that an estimate is guesswork')
     expect(container.textContent).toMatch(/Best 100\s*kg/)
     expect(container.textContent).toContain('Last on 15 Feb: 90×8, 85×6')
@@ -296,7 +296,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     fireEvent.change(reps, { target: { value: '13' } })
 
     expect(within(container).getByText('—')).toBeTruthy()
-    expect(container.textContent).toContain('Enter a weight and 1–12 reps — beyond that an estimate is guesswork.')
+    expect(container.textContent).toContain('Enter a weight and 1–12 reps. Above that, the estimate is a guess.')
     expect(container.textContent).not.toContain('Epley formula')
 
     fireEvent.change(reps, { target: { value: '2.5' } })
@@ -304,7 +304,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(reps.value).toBe('2')
     expect(within(container).queryByText('—')).toBeNull()
     expect(within(container).getAllByText(/21\.3\s*kg/)).toHaveLength(1)
-    expect(container.textContent).toContain('Epley formula — a calculation from one set, not a tested max.')
+    expect(container.textContent).toContain('Worked out from one set with the Epley formula. It is not a tested max.')
   })
 
   it('hides the estimator for a bodyweight exercise with nothing logged', async () => {

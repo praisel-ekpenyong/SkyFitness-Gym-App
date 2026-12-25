@@ -165,7 +165,7 @@ function countRest(rest: Countdown, soundOn: () => boolean) {
     if (endingOnScreen(timer.left)) cancelRestAlert()
   }
   timerTick = countdownTick(() => useUI.getState().timer, write, soundOn, snd => {
-    playTimerComplete(snd); maybeRestNotification(); useUI.getState().toast(t('Rest over — next set!'))
+    playTimerComplete(snd); maybeRestNotification(); useUI.getState().toast(t('Time for your next set'))
     if (!document.hidden) cancelRestAlert()
     clearRestTimer()
     keepRest(null)

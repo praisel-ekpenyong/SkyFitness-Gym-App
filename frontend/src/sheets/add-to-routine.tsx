@@ -43,7 +43,7 @@ function AddToRoutine({ ex, close }: AddToRoutineProps) {
   }
   return <>
     <h3>{t('Add “{0}”', ex.name)}</h3>
-    <div className="sheet-sub">{t('Pick a routine — sets, reps and weight come next.')}</div>
+    <div className="sheet-sub">{t('Pick a routine. Sets, reps and weight come next.')}</div>
     <div className="lines">
       {st.routines.map(r => <button type="button" key={r.id} className="line" onClick={() => pick(r.id)}>
         <span className="lrow-i"><Icon name={glyphOf(r.icon, ICON_NAMES)} /></span>

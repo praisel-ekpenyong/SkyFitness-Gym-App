@@ -112,9 +112,9 @@ function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHi
       </button>)}
     </div>
     {headline?.value ? <p className="para">{headline.label} {fmtVol(headline.value, headline.unit)}. {metric === 'e1rm' && best
-      ? t('Best estimate from {0} on {1} — an estimate, not a tested max.', fmtNum(best.weight) + ' ' + S.unit + ' × ' + best.r, fmtDate(best.date, true)) : headline.caption + '.'}</p> : null}
+      ? t('Best estimate from {0} on {1}. This is an estimate, not a tested max.', fmtNum(best.weight) + ' ' + S.unit + ' × ' + best.r, fmtDate(best.date, true)) : headline.caption + '.'}</p> : null}
     {metric === 'effort' && <p className="para">{t('Average effort per workout')}</p>}
-    {metric === 'top' && exercise.effort?.hasCurve && <p className="para">{t('A fuller dot means less left in the tank — the same weight at a lower {0} is progress the line alone does not show.', scaleName)}</p>}
+    {metric === 'top' && exercise.effort?.hasCurve && <p className="para">{t('A fuller dot means a harder set.')}</p>}
     {exercise.strength && !strengthBlocked && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
   </section>
 }
@@ -168,14 +168,14 @@ function Effort({ overview, effortWin, setEffortWin }: EffortProps) {
         <div className="line"><span className="nm">{t('at {0} {1} or harder', hd, fmtNum(sum.hardThreshold))}</span><span className="amt">{sum.hardPct == null ? '—' : Math.round(sum.hardPct * 100) + '%'}</span></div>
       </div>
       <p className="para">{t('{0} of {1} finished sets rated', fmtNum(sum.rated), fmtNum(sum.done))}</p>
-      {!overview.effortEnabled && <p className="para">{t('Effort per set is switched off — turn it on in Settings to keep rating.')}</p>}
+      {!overview.effortEnabled && <p className="para">{t('Effort per set is off. Turn it on in Settings to keep rating.')}</p>}
       {points.length > 1 && <LineChart points={points} h={148} unit={hd} invert={scale === 'rir'} />}
       <div className="lines list-head">
         {sum.histogram.map(b => <div key={b.rir} className="line"><span className="day">{hd} {binLabel(b)}</span>
           <span className="meter"><i className={b.hard ? '' : 'quiet'} style={{ width: b.width + '%' }} /></span>
           <span className="sm">{b.n ? t('{0} ({1}%)', fmtNum(b.n), b.percent) : '—'}</span></div>)}
       </div>
-      <p className="para">{t('Most working sets belong close to failure without living there — half at the floor and half at the top average out to a healthy-looking middle.')}</p>
+      <p className="para">{t('Aim for most sets close to failure, but not at it.')}</p>
     </>}
   </section>
 }

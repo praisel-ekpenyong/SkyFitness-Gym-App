@@ -41,7 +41,7 @@ describe('a finished Entry with zero performed Work sets is a Miss', () => {
     const p = nextPrescription(fallenApart, LINEAR)
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(60)
-    expect(p.why[0]).toMatch(/Missed reps last time|same weight/)
+    expect(p.why[0]).toMatch(/^Stay at .*every rep this time/)
   })
 
   it('earns a Deload Prescription after three fallen-apart Workouts in a row', () => {
@@ -52,8 +52,8 @@ describe('a finished Entry with zero performed Work sets is a Miss', () => {
     const p = nextPrescription(S, LINEAR)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(55)
-    expect(p.why[0]).toMatch(/reset/i)
-    expect(p.why[0]).toMatch(/Workouts/)
+    expect(p.why[0]).toMatch(/Drop to/)
+    expect(p.why[0]).toMatch(/tough workouts in a row/)
   })
 })
 
@@ -100,7 +100,7 @@ describe('bonus Work sets never flip a Hit to a Miss', () => {
     const p = nextPrescription(cleanPlusBonus, LINEAR)
     expect(p.kind).toBe('up')
     expect(p.weight).toBe(62.5)
-    expect(p.why[0]).toMatch(/Every rep/)
+    expect(p.why[0]).toMatch(/every rep/)
   })
 
   it('still counts the bonus Work set toward volume and fatigue', () => {
@@ -146,7 +146,7 @@ describe('a Deload that cannot reduce reads as a hold', () => {
     const p = nextPrescription(S, { id: LIFT, sets: 3, reps: 5, weight: 2.5, prog: 'linear' })
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(2.5)
-    expect(p.why[0]).toMatch(/same weight/)
+    expect(p.why[0]).toMatch(/lightest weight/)
   })
 
   it('already-minimum time holds instead of a same-seconds Deload', () => {

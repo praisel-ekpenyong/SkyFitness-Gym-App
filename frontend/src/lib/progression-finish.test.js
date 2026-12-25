@@ -68,7 +68,7 @@ describe('a completed session reads the same before and after Finish', () => {
 
     expect(rounds.map(r => [r.during.kind, r.during.sec])).toEqual([['up', 50], ['up', 55], ['up', 60], ['up', 65], ['up', 70], ['up', 75]])
     for (const { during, summary, start } of rounds) {
-      expect(during.why).toEqual(['Held every set for the full time — target up by {0}s.', 5])
+      expect(during.why).toEqual(['Add {0}s. You held every set for the full time.', 5])
       expect(shown(summary)).toEqual(during)
       expect(start).toEqual(during)
     }
@@ -96,7 +96,7 @@ describe('a completed session reads the same before and after Finish', () => {
     train(S, 1)
     const { during, summary, start } = train(S, 2, (set, i) => { if (i === 2) set.sec = 45 })
 
-    expect(during).toMatchObject({ kind: 'hold', sec: 50, why: ['Last time came up short — aim for {0}s and build from there.', 50] })
+    expect(during).toMatchObject({ kind: 'hold', sec: 50, why: ['Aim for {0}s. Last time came up short.', 50] })
     expect(shown(summary)).toEqual(during)
     expect(start).toEqual(during)
   })
@@ -106,7 +106,7 @@ describe('a completed session reads the same before and after Finish', () => {
     train(S, 1)
     const { during, summary, start } = train(S, 2, (set, i) => { if (i === 2) set.r = 10 })
 
-    expect(during).toMatchObject({ kind: 'hold', reps: 11, why: ['Bodyweight — same target again until every set is clean.'] })
+    expect(during).toMatchObject({ kind: 'hold', reps: 11, why: ['Same target again. Go for every rep in every set.'] })
     expect(shown(summary)).toEqual(during)
     expect(start).toEqual(during)
   })
@@ -178,7 +178,7 @@ describe('Workouts logged before Entries kept what they were prescribed', () => 
     expect(S.workouts[3].entries[0].plan).toEqual({ kind: 'deload', sec: 35 })
     S.workouts[4].entries[0].plan = { kind: 'hold', sec: 45 }
 
-    expect(nextStart(S)).toMatchObject({ kind: 'deload', sec: 35, why: ['No progress in {0} Workouts — back off to {1}s and build up again.', 4, 35] })
+    expect(nextStart(S)).toMatchObject({ kind: 'deload', sec: 35, why: ['Drop to {1}s. No progress in {0} workouts, so build back up.', 4, 35] })
   })
 
   it.each([

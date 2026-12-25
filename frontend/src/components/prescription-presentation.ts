@@ -12,8 +12,8 @@ export const POLICY_NAME: Record<ProgressionPolicy, string> = {
 }
 export const POLICY_DESC: Record<ProgressionPolicy, string> = {
   off: 'Targets stay where you set them.',
-  linear: 'Hit every rep in every set and the weight goes up. Repeated misses trigger a deload.',
-  greyskull: 'Two straight sets plus a final set taken to failure. Beat the target on that set and the weight goes up — double if you double the reps. One failure resets 10 %.',
+  linear: 'Hit every rep in every set and the weight goes up. Miss reps too many times in a row and it drops.',
+  greyskull: 'Two straight sets plus a final set taken to failure. Beat the target on that set and the weight goes up, or up twice as much if you double the reps. Miss once and it drops 10 %.',
   double: 'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom. Fall below the bottom on your first set and it drops.',
   time: 'Hold every set for the full duration and the target goes up.'
 }

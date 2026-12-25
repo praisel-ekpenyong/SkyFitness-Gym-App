@@ -96,8 +96,8 @@ changed the routine during the workout, you can choose to update the saved routi
 
 | Rule | How it moves |
 | --- | --- |
-| **Linear** | Hit every rep in every set and the weight goes up. Three misses in a row bring a deload. |
-| **Greyskull LP** | Two straight sets, then a last set to failure. Beat the target on that set and the weight goes up, twice as much if you double the reps. One failure resets the weight by 10 %. |
+| **Linear** | Hit every rep in every set and the weight goes up. Three misses in a row and it drops. |
+| **Greyskull LP** | Two straight sets, then a last set to failure. Beat the target on that set and the weight goes up, twice as much if you double the reps. Miss once and it drops 10 %. |
 | **Double progression** | Work up a rep range at one weight. Reach the top in every set and the weight goes up. A first set below the range, or a long stall, brings it down. |
 | **Add time** | Hold every set for the full time and the target gets longer. |
 | **Bodyweight** | Add reps after each clean workout. At the top of the range, add a set and start again. |

@@ -33,7 +33,7 @@ const LOADED = '0025'
 const BODYWEIGHT = '0259'
 const TIMED = '3544'
 
-const FALL_SHORT = /came up short|same target again|Same weight — aim|Missed reps/
+const FALL_SHORT = /came up short|same target again|at the same weight|every rep this time|miss once more|tough workouts/i
 
 /** @param {number | undefined} value */
 const positiveOf = value => (typeof value === 'number' && value > 0 ? value : null)

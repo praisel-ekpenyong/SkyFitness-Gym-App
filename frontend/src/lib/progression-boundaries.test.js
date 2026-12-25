@@ -106,10 +106,10 @@ describe('Progression summary text', () => {
     expect(summaryOf({ ...LP, prog: 'off' }, reps(60, 5)).text).toBe('Targets stay where you set them')
   })
   it('names the weight held after a miss', () => {
-    expect(summaryOf(LP, missed, past(LP, missed)).text).toBe('Hold at 60 kg to solidify volume')
+    expect(summaryOf(LP, missed, past(LP, missed)).text).toBe('Stay at 60 kg')
   })
   it('names the weight deloaded to', () => {
-    expect(summaryOf(LP, missed, past(LP, missed, 3)).text).toBe('Deload to 55 kg')
+    expect(summaryOf(LP, missed, past(LP, missed, 3)).text).toBe('Drop to 55 kg')
   })
   it('shows the weight step with its delta on a rep-policy advance', () => {
     expect(summaryOf(LP, reps(60, 5), past(LP, reps(60, 5))).text).toBe('60 kg → 62.5 kg (+2.5 kg)')
@@ -136,7 +136,7 @@ describe('Progression summary text by policy', () => {
     expect(text(D, reps(40, 10), 1)).toBe('Aim for 11 reps at 40 kg')
   })
   it('double: names the weight deloaded to and the reps to rebuild', () => {
-    expect(text(D, reps(40, 10), 4)).toBe('Deload to 35 kg, back to 10 reps')
+    expect(text(D, reps(40, 10), 4)).toBe('Drop to 35 kg, back to 10 reps')
   })
   it('double: names the drop after a first set below the range', () => {
     expect(text(D, reps(40, 5), 1)).toBe('Drop 2.5 kg, back to 10 reps')
@@ -148,10 +148,10 @@ describe('Progression summary text by policy', () => {
     expect(text(BWD, reps(0, 8), 1)).toBe('Aim for 10 reps')
   })
   it('greyskull: deloads like linear', () => {
-    expect(text(GS, reps(60, 3), 1)).toBe('Deload to 55 kg')
+    expect(text(GS, reps(60, 3), 1)).toBe('Drop to 55 kg')
   })
   it('bodyweight linear: holds on reps, then aims for one more', () => {
-    expect(text(BW, reps(0, 5), 1)).toBe('Hold at 10 reps to solidify volume')
+    expect(text(BW, reps(0, 5), 1)).toBe('Stay at 10 reps')
     expect(text(BW, reps(0, 10), 1)).toBe('Aim for 11 reps')
   })
   it('bodyweight linear: a rep advance carrying the recorded set count aims for reps, not an added set', () => {
@@ -185,8 +185,8 @@ describe('Progression summary text by policy', () => {
     expect(text(TT, holds(50), 1)).toBe('45s → 55s (+10s)')
   })
   it('time: names the hold to aim for and the deload', () => {
-    expect(text(TT, holds(30), 1)).toBe('Hold at 35s to solidify volume')
-    expect(text(TT, holds(30), 4)).toBe('Deload to 25s')
+    expect(text(TT, holds(30), 1)).toBe('Stay at 35s')
+    expect(text(TT, holds(30), 4)).toBe('Drop to 25s')
   })
 })
 
@@ -228,11 +228,11 @@ describe('Milestone cue boundaries', () => {
     expect(cue({ id: 'plank', target: timed, sets: held(50, 50) }, 0)).toMatchObject({ kind: 'hit', label: '50s hold' })
   })
   it('time: the last set of an unlocking session names the gain', () => {
-    expect(cue({ id: 'plank', target: timed, sets: held(50, 50) }, 1)).toMatchObject({ kind: 'unlocked', label: 'All sets hit! +5s unlocked next session' })
+    expect(cue({ id: 'plank', target: timed, sets: held(50, 50) }, 1)).toMatchObject({ kind: 'unlocked', label: 'All sets done. 55s next time.' })
   })
   it('time: a short last set that gained on the last session shows hold progress', () => {
     const past = [{ date: '2026-06-01', routineId: null, entries: [{ id: 'plank', target: timed, sets: held(30, 30) }] }]
-    expect(cue({ id: 'plank', target: timed, sets: held(35, 35) }, 1, past)).toMatchObject({ kind: 'progress', label: 'Hold progress (+5s)', step: 5 })
+    expect(cue({ id: 'plank', target: timed, sets: held(35, 35) }, 1, past)).toMatchObject({ kind: 'progress', label: 'Aim for 40s next time.', step: 5 })
   })
   it('time: a short last set with no gain has no cue', () => {
     expect(cue({ id: 'plank', target: timed, sets: held(30, 30) }, 1)).toBeNull()
@@ -280,9 +280,14 @@ describe('stall wording and thresholds', () => {
   const GS = { ...LP, prog: 'greyskull' }
   const misses = n => state(Array.from({ length: n }, (_, i) => sessionOf(i, T, reps(60, 3))))
 
-  it('linear counts down the misses left before a deload', () => {
-    expect(nextPrescription(misses(1), LP)).toMatchObject({ kind: 'hold', why: [expect.any(String), 2, 3] })
-    expect(nextPrescription(misses(2), LP)).toMatchObject({ kind: 'hold', why: [expect.any(String), 1, 3] })
+  it('linear warns that the weight drops only when the next miss would drop it', () => {
+    expect(nextPrescription(misses(1), LP)).toMatchObject({ kind: 'hold', why: ['Stay at {0} {1}. Go for every rep this time.', 60, 'kg'] })
+    expect(nextPrescription(misses(2), LP)).toMatchObject({ kind: 'hold', why: ['Stay at {0} {1}. Miss once more and the weight drops.', 60, 'kg'] })
+  })
+  it('linear promises no drop when the weight is already the lightest', () => {
+    const light = { ...T, weight: 2.5 }
+    const S = state([0, 1].map(n => sessionOf(n, light, reps(2.5, 3))))
+    expect(nextPrescription({ ...S, unit: 'kg' }, { ...LP, prog: 'linear', weight: 2.5 })).toMatchObject({ kind: 'hold', weight: 2.5, why: ['Stay at {0} {1}. Go for every rep this time.', 2.5, 'kg'] })
   })
   it('linear deloads on the third miss and reports the run length', () => {
     expect(nextPrescription(misses(3), LP)).toMatchObject({ kind: 'deload', weight: 55, why: [expect.any(String), 3, 55, 'kg'] })
@@ -317,7 +322,7 @@ describe('where a Prescription comes from', () => {
     expect(policyFor({ id: LIFT }, null, 'time')).toBe('off')
   })
   it('says nothing is logged yet before any history', () => {
-    expect(nextPrescription(state([]), LP).why[0]).toMatch(/^Nothing logged yet/)
+    expect(nextPrescription(state([]), LP).why[0]).toMatch(/^Pick a weight you can control/)
   })
   it('says the target is new when the exercise was logged with another shape', () => {
     const logged = { date: day(0), routineId: null, entries: [{ id: OTHER, target: T, sets: reps(60, 5) }, { id: LIFT, target: { sets: 3, reps: 8, weight: 60 }, sets: reps(60, 8) }] }
@@ -385,7 +390,7 @@ describe('rep progress cue on the last set', () => {
 
   it('shows the reps gained over the last session at the same weight', () => {
     const out = cueAfter([sessionOf(0, T, reps(40, 10))], reps(40, 11))
-    expect(out).toMatchObject({ kind: 'progress', label: 'Rep progress (+1)', step: 1 })
+    expect(out).toMatchObject({ kind: 'progress', label: 'Aim for 12 reps next time.', step: 1 })
   })
   it('shows no progress when the last session was at another weight', () => {
     expect(cueAfter([sessionOf(0, T, reps(35, 10))], reps(40, 11))).toBeNull()
@@ -423,7 +428,7 @@ describe('timed holds: what the next aim is built from', () => {
   it('holds at the shortest time instead of deloading below it', () => {
     const T10 = { ...T, sec: 10 }
     const S = state([0, 1, 2, 3].map(i => sessionOf(i, T10, holds(5))))
-    expect(nextPrescription(S, { ...TIME, sec: 10 })).toMatchObject({ kind: 'hold', sec: MIN_TIME_SEC, why: [expect.stringMatching(/^Already at the shortest hold/)] })
+    expect(nextPrescription(S, { ...TIME, sec: 10 })).toMatchObject({ kind: 'hold', sec: MIN_TIME_SEC, why: ['Aim for {0}s. That is already the shortest hold.', MIN_TIME_SEC] })
   })
   it('reads the time from the exercise when a logged hold carries no Target', () => {
     expect(next([{ date: day(0), routineId: null, entries: [{ id: LIFT, sets: holds(50) }] }])).toMatchObject({ kind: 'up', sec: 55 })
@@ -489,10 +494,10 @@ describe('the first session of an exercise', () => {
   const firstWhy = entries => nextPrescription(state([{ date: day(0), routineId: null, entries }]), LP).why[0]
 
   it('says nothing is logged yet when only another exercise was trained', () => {
-    expect(firstWhy([{ id: OTHER, target: T, sets: reps(60, 5) }])).toMatch(/^Nothing logged yet/)
+    expect(firstWhy([{ id: OTHER, target: T, sets: reps(60, 5) }])).toMatch(/^Pick a weight you can control/)
   })
   it('says nothing is logged yet when the exercise had only warm-up sets', () => {
-    expect(firstWhy([{ id: LIFT, target: T, sets: [{ weight: 30, r: 5, done: true, phase: 'warmup' }] }])).toMatch(/^Nothing logged yet/)
+    expect(firstWhy([{ id: LIFT, target: T, sets: [{ weight: 30, r: 5, done: true, phase: 'warmup' }] }])).toMatch(/^Pick a weight you can control/)
   })
 })
 
@@ -513,7 +518,7 @@ describe('Milestone cue: missing reps, bonus sets, bodyweight and warm-ups', () 
   })
   it('greyskull: a bodyweight session over the target unlocks the next target, with no AMRAP bonus', () => {
     const bw = { mode: 'reps', reps: 10, weight: 0, prog: 'greyskull', sets: 3, bodyweight: true }
-    expect(cue({ id: '0025', target: bw, sets: [r(10, 0), r(10, 0), r(13, 0)] }, 2)).toMatchObject({ kind: 'unlocked', label: 'All sets hit! Next target unlocked' })
+    expect(cue({ id: '0025', target: bw, sets: [r(10, 0), r(10, 0), r(13, 0)] }, 2)).toMatchObject({ kind: 'unlocked', label: 'All sets done. 11 reps next time.' })
   })
   it('counts the last planned Work set past any warm-up rows', () => {
     const warm = { r: 5, weight: 20, done: true, phase: 'warmup' }

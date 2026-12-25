@@ -57,14 +57,14 @@ describe('Workout milestone badges', () => {
     expect(milestoneText()).toBeNull()
     tapPage('Skip rest')
     logSet()
-    expect(milestoneText()).toBe('All sets hit! +2.5 kg unlocked next session')
+    expect(milestoneText()).toBe('All sets done. 62.5 kg next time.')
     fireEvent.click(within(view.container).getByRole('button', { name: 'Undo set 2' }))
     expect(milestoneText()).toBeNull()
   })
 
   it.each([
-    [0, 'All sets hit! +2.5 kg unlocked next session'],
-    [1, 'All sets hit! +5 kg unlocked next session'],
+    [0, 'All sets done. 102.5 kg next time.'],
+    [1, 'All sets done. 65 kg next time.'],
   ])('cues Entry %i from its own Prescription when an exercise is in the workout twice', (cur, label) => {
     const slot = (reps, w, inc) => ({
       id: 'barbell-bench-press',
@@ -113,7 +113,7 @@ describe('Workout milestone badges', () => {
 
     toggleSet(0)
 
-    expect(labelOf(0)).toBe('All sets hit! +5s unlocked next session')
+    expect(labelOf(0)).toBe('All sets done. 50s next time.')
   })
 
   it('does not display a milestone badge for warm-up sets', () => {
@@ -151,7 +151,7 @@ describe('Workout milestone badges', () => {
     expect(badgeOf(0)).toBeNull()
 
     toggleSet(1)
-    expect(labelOf(1)).toBe('All sets hit! +2.5 kg unlocked next session')
+    expect(labelOf(1)).toBe('All sets done. 62.5 kg next time.')
   })
 
   it('quietly logs sets that fall short of target with neutral styling and no milestone badge', () => {
@@ -187,7 +187,7 @@ describe('Workout milestone badges', () => {
     toggleSet(0)
     toggleSet(1)
 
-    expect(labelOf(1)).toBe('All sets hit! +5 lb unlocked next session')
+    expect(labelOf(1)).toBe('All sets done. 140 lb next time.')
   })
 
   it('immediately and reactively removes the badge when a set is unchecked', () => {
@@ -249,7 +249,7 @@ describe('Workout milestone badges', () => {
       expect(badgeOf(2)).toBeNull()
 
       toggleSet(2)
-      expect(labelOf(2)).toBe('All sets hit! +2.5 kg unlocked next session')
+      expect(labelOf(2)).toBe('All sets done. 16.5 kg next time.')
 
       bumpReps(1, -1)
       expect(useStore.getState().S.active.entries[0].sets[0].r).toBe(11)
@@ -259,7 +259,7 @@ describe('Workout milestone badges', () => {
 
       bumpReps(1, 1)
       expect(badgeOf(0)).toBeNull()
-      expect(labelOf(2)).toBe('All sets hit! +2.5 kg unlocked next session')
+      expect(labelOf(2)).toBe('All sets done. 16.5 kg next time.')
 
       toggleSet(0)
       expect(badgeOf(0)).toBeNull()
@@ -302,7 +302,7 @@ describe('Workout milestone badges', () => {
       expect(badgeOf(0)).toBeNull()
 
       toggleSet(1)
-      expect(labelOf(1)).toBe('Rep progress (+1)')
+      expect(labelOf(1)).toBe('Aim for 10 reps next time.')
     })
 
     it('excludes warm-up sets from double progression milestone cues', () => {
@@ -324,7 +324,7 @@ describe('Workout milestone badges', () => {
       expect(badgeOf(1)).toBeNull()
 
       toggleSet(2)
-      expect(labelOf(2)).toBe('All sets hit! +2.5 kg unlocked next session')
+      expect(labelOf(2)).toBe('All sets done. 16.5 kg next time.')
     })
   })
 
@@ -348,12 +348,12 @@ describe('Workout milestone badges', () => {
       expect(badgeOf(1)).toBeNull()
 
       toggleSet(2)
-      expect(labelOf(2)).toBe('AMRAP +3 · +2.5 kg unlocked next session')
+      expect(labelOf(2)).toBe('3 over target. 62.5 kg next time.')
 
       bumpReps(3, 1)
       bumpReps(3, 1)
       expect(useStore.getState().S.active.entries[0].sets[2].r).toBe(10)
-      expect(labelOf(2)).toBe('AMRAP +5 · +5 kg unlocked next session')
+      expect(labelOf(2)).toBe('5 over target. 65 kg next time.')
 
       for (let k = 0; k < 6; k++) bumpReps(3, -1)
       expect(useStore.getState().S.active.entries[0].sets[2].r).toBe(4)
@@ -382,7 +382,7 @@ describe('Workout milestone badges', () => {
       expect(badgeOf(1)).toBeNull()
 
       toggleSet(2)
-      expect(labelOf(2)).toBe('AMRAP +3 · +2.5 kg unlocked next session')
+      expect(labelOf(2)).toBe('3 over target. 62.5 kg next time.')
     })
   })
 
@@ -391,17 +391,17 @@ describe('Workout milestone badges', () => {
       const entry = {
         id: 'barbell-bench-press',
         target: { mode: 'reps', reps: 5, weight: 60, prog: 'linear' },
-        plan: { kind: 'up', why: ['Every rep last time — 2.5 kg more.', 2.5, 'kg'] },
+        plan: { kind: 'up', why: ['Add 2.5 kg. You got every rep last time.', 2.5, 'kg'] },
         sets: [{ r: 5, weight: 62.5, done: false }]
       }
       view = renderWithSets([entry])
-      expect(screen().getByText(/Every rep last time/)).toBeTruthy()
+      expect(screen().getByText(/every rep last time/)).toBeTruthy()
     })
 
     it.each([
-      ['deload', ['Missed reps — reset to 54 kg and work back up.', 54, 'kg'], /Missed reps — reset/],
-      ['down', ['First set 6 reps, below the 8–10 range. 2.5 kg less, back to 8 reps.', 6, 8, 10, 2.5, 'kg'], /First set 6 reps/],
-      ['hold', ['Missed reps last time — same weight again (1 of 3 to go).', 1, 3], /Missed reps last time/],
+      ['deload', ['Drop to 54 kg. Last time came up short, so build back up.', 54, 'kg'], /^Drop to 54 kg/],
+      ['down', ['Drop 2.5 kg, back to 8 reps. Your first set stopped at 6, below the 8–10 range.', 6, 8, 10, 2.5, 'kg'], /first set stopped at 6/],
+      ['hold', ['Stay at 60 kg. Miss once more and the weight drops.', 60, 'kg'], /^Stay at 60 kg/],
     ])('shows the reason when plan.kind is %s', (kind, why, text) => {
       view = renderWithSets([{
         id: 'barbell-bench-press',
@@ -421,7 +421,7 @@ describe('Workout milestone badges', () => {
       }
       view = renderWithSets([entry])
       expect(screen().getByRole('checkbox', { name: 'Complete set 1' })).toBeTruthy()
-      expect(screen().queryByText(/Every rep last time/)).toBeNull()
+      expect(screen().queryByText(/every rep last time/)).toBeNull()
       expect(view.container.textContent).not.toContain('62.5 kg more')
     })
 

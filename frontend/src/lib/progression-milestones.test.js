@@ -146,7 +146,7 @@ describe('evaluateSetMilestone', () => {
       const milestone = cue(entry, 2, { unit: 'kg', inc: 2.5 })
       expect(milestone).toEqual({
         kind: 'unlocked',
-        label: 'All sets hit! +2.5 kg unlocked next session',
+        label: 'All sets done. 62.5 kg next time.',
         inc: 2.5,
         unit: 'kg',
         reps: 5,
@@ -164,7 +164,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'lb' } })
-      expect(milestone.label).toBe('All sets hit! +5 lb unlocked next session')
+      expect(milestone.label).toBe('All sets done. 140 lb next time.')
     })
 
     it('shows the set hit when bodyweight work has run out of sets to add', () => {
@@ -189,7 +189,7 @@ describe('evaluateSetMilestone', () => {
       const milestone = cue(entry, 1)
       expect(milestone).toEqual({
         kind: 'unlocked',
-        label: 'All sets hit! Next target unlocked',
+        label: 'All sets done. 11 reps next time.',
         reps: 10,
         targetReps: 10
       })
@@ -224,7 +224,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'kg' } })
-      expect(milestone.label).toBe('All sets hit! +2.5 kg unlocked next session')
+      expect(milestone.label).toBe('All sets done. 62.5 kg next time.')
     })
 
     it('returns null when progression policy is explicitly off', () => {
@@ -261,7 +261,7 @@ describe('evaluateSetMilestone', () => {
       }
       expect(cue(entry, 0)).toEqual({
         kind: 'unlocked',
-        label: 'All sets hit! +2.5 kg unlocked next session',
+        label: 'All sets done. 52.5 kg next time.',
         inc: 2.5,
         unit: 'kg',
         reps: 8,
@@ -280,7 +280,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg' } })
-      expect(milestone.label).toBe('All sets hit! +5s unlocked next session')
+      expect(milestone.label).toBe('All sets done. 50s next time.')
     })
 
     it('shows the held seconds on an earlier set that reached the target', () => {
@@ -344,7 +344,7 @@ describe('evaluateSetMilestone', () => {
         routines: [{ id: 'r1', prog: 'time' }]
       }
       const milestone = cue(entry, 0, { state })
-      expect(milestone.label).toBe('All sets hit! +5s unlocked next session')
+      expect(milestone.label).toBe('All sets done. 65s next time.')
     })
 
     it('returns null when timed exercise progression is explicitly off', () => {
@@ -410,7 +410,7 @@ describe('evaluateSetMilestone', () => {
       const milestone = cue(entry, 2, { unit: 'kg', inc: 2.5 })
       expect(milestone).toEqual({
         kind: 'unlocked',
-        label: 'All sets hit! +2.5 kg unlocked next session',
+        label: 'All sets done. 16.5 kg next time.',
         inc: 2.5,
         unit: 'kg',
         reps: 12,
@@ -430,7 +430,7 @@ describe('evaluateSetMilestone', () => {
       const milestone = cue(entry, 1)
       expect(milestone).toEqual({
         kind: 'unlocked',
-        label: 'All sets hit! Next target unlocked',
+        label: 'All sets done. 9 reps next time.',
         reps: 8,
         targetReps: 8
       })
@@ -446,7 +446,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'lb' } })
-      expect(milestone.label).toBe('All sets hit! +5 lb unlocked next session')
+      expect(milestone.label).toBe('All sets done. 35 lb next time.')
     })
 
     it('returns hit milestone (not unlocked) on final set if an earlier work set missed the rep ceiling', () => {
@@ -478,7 +478,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'kg' } })
-      expect(milestone.label).toBe('All sets hit! +2.5 kg unlocked next session')
+      expect(milestone.label).toBe('All sets done. 16.5 kg next time.')
     })
 
     it('returns hit milestone (not unlocked) on final set if an earlier work set is uncompleted', () => {
@@ -559,7 +559,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 1, { state: { unit: 'kg', workouts: [prior] } })
-      expect(milestone.label).toBe('Rep progress (+1)')
+      expect(milestone.label).toBe('Aim for 10 reps next time.')
     })
 
     it('badges rep progress on the last planned set when the stream aim moved', () => {
@@ -578,7 +578,7 @@ describe('evaluateSetMilestone', () => {
         sets: [{ r: 9, weight: 14, done: true }]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg', workouts: [prior] } })
-      expect(milestone.label).toBe('Rep progress (+1)')
+      expect(milestone.label).toBe('Aim for 10 reps next time.')
     })
 
     it('shows the plain hit, not rep progress against the heavier session, when the bounce guard holds', () => {
@@ -621,7 +621,7 @@ describe('evaluateSetMilestone', () => {
         sets: [{ r: 18, weight: 10, done: true }]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg', workouts: [prior] } })
-      expect(milestone.label).toBe('Rep progress (+2)')
+      expect(milestone.label).toBe('Aim for 20 reps next time.')
     })
 
     it('returns null when a set falls short of rep progress aim', () => {
@@ -658,7 +658,7 @@ describe('evaluateSetMilestone', () => {
       const milestone = cue(entry, 0, { unit: 'kg', inc: 2.5 })
       expect(milestone).toEqual({
         kind: 'unlocked',
-        label: 'All sets hit! +2.5 kg unlocked next session',
+        label: 'All sets done. 16.5 kg next time.',
         inc: 2.5,
         unit: 'kg',
         reps: 12,
@@ -708,7 +708,7 @@ describe('evaluateSetMilestone', () => {
         sets: [{ sec: 40, done: true }]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg', workouts: [prior] } })
-      expect(milestone.label).toBe('Hold progress (+5s)')
+      expect(milestone.label).toBe('Aim for 45s next time.')
     })
   })
 
@@ -754,7 +754,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 2, { state: { unit: 'kg' } })
-      expect(milestone.label).toBe('AMRAP +3 · +2.5 kg unlocked next session')
+      expect(milestone.label).toBe('3 over target. 62.5 kg next time.')
     })
 
     it('returns double increment unlocked milestone cue when final AMRAP set doubles target reps', () => {
@@ -768,7 +768,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 2, { state: { unit: 'kg' } })
-      expect(milestone.label).toBe('AMRAP +5 · +5 kg unlocked next session')
+      expect(milestone.label).toBe('5 over target. 65 kg next time.')
     })
 
     it('names the doubled pound Increment on a Greyskull AMRAP that clears twice the target', () => {
@@ -782,7 +782,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 2, { state: { unit: 'lb' } })
-      expect(milestone.label).toBe('AMRAP +6 · +10 lb unlocked next session')
+      expect(milestone.label).toBe('6 over target. 145 lb next time.')
     })
 
     it('returns standard hit milestone when final AMRAP set matches target reps exactly', () => {
@@ -796,7 +796,7 @@ describe('evaluateSetMilestone', () => {
         ]
       }
       const milestone = cue(entry, 2, { state: { unit: 'kg' } })
-      expect(milestone.label).toBe('All sets hit! +2.5 kg unlocked next session')
+      expect(milestone.label).toBe('All sets done. 62.5 kg next time.')
     })
 
     it('unlocks the next bodyweight target when a Greyskull session is a loadless hit', () => {
@@ -806,7 +806,7 @@ describe('evaluateSetMilestone', () => {
         sets: [{ r: 10, done: true }]
       }
       const milestone = cue(entry, 0, { state: { unit: 'kg' } })
-      expect(milestone.label).toBe('All sets hit! Next target unlocked')
+      expect(milestone.label).toBe('All sets done. 11 reps next time.')
     })
 
     it('shows a set-level hit when a bodyweight Greyskull session is at the set ceiling', () => {
@@ -904,7 +904,7 @@ describe('evaluateSetMilestone', () => {
       const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).items[0]
 
       const milestone = cue(entry, 1, { state: { unit: 'kg' }, reading })
-      expect(milestone.label).toBe('All sets hit! +5 lb unlocked next session')
+      expect(milestone.label).toBe('All sets done. 140 lb next time.')
     })
 
     it('reads Rep progress from the Prospective Prescription seam', () => {
@@ -930,7 +930,7 @@ describe('evaluateSetMilestone', () => {
       const bare = { unit: 'kg', workouts: [] }
 
       expect(cue(entry, 0, { state: bare })).toBeNull()
-      expect(cue(entry, 0, { state: bare, reading }).label).toBe('Rep progress (+1)')
+      expect(cue(entry, 0, { state: bare, reading }).label).toBe('Aim for 10 reps next time.')
     })
 
     it('reads the Greyskull AMRAP bonus from the Prospective Prescription seam', () => {
@@ -950,7 +950,7 @@ describe('evaluateSetMilestone', () => {
       const reading = readProspectivePrescription(active, { unit: 'kg', workouts: [] }).items[0]
 
       const milestone = cue(entry, 2, { state: { unit: 'kg' }, reading })
-      expect(milestone.label).toBe('AMRAP +6 · +10 lb unlocked next session')
+      expect(milestone.label).toBe('6 over target. 145 lb next time.')
     })
 
     it('resolves the cue policy from the reading routine, not the Active stub', () => {
@@ -975,7 +975,7 @@ describe('evaluateSetMilestone', () => {
       const reading = readProspectivePrescription(state.active, state).items[0]
 
       const milestone = cue(entry, 2, { state, reading })
-      expect(milestone.label).toBe('AMRAP +3 · +2.5 kg unlocked next session')
+      expect(milestone.label).toBe('3 over target. 62.5 kg next time.')
     })
 
     it('keeps Warm-ups and sub-target sets neutral with a Prospective Prescription reading', () => {
@@ -1160,7 +1160,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     expect(item).not.toBeNull()
     expect(item.kind).toBe('hold')
     expect(item.kind === 'up').toBe(false)
-    expect(item.label).toBe('Hold at 10 reps to solidify volume')
+    expect(item.label).toBe('Stay at 10 reps')
     expect(item.label).not.toContain('0 kg')
   })
 
@@ -1203,7 +1203,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     expect(item).not.toBeNull()
     expect(item.kind).toBe('deload')
     expect(item.kind === 'up').toBe(false)
-    expect(item.label).toBe('Deload to 90 kg')
+    expect(item.label).toBe('Drop to 90 kg')
   })
 
   it('evaluates a double-progression deload with destination weight and reps bottom', () => {
@@ -1227,7 +1227,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const item = summary(entry, state)
     expect(item).not.toBeNull()
     expect(item.kind).toBe('deload')
-    expect(item.label).toBe('Deload to 35 kg, back to 8 reps')
+    expect(item.label).toBe('Drop to 35 kg, back to 8 reps')
   })
 
   it('evaluates a double-progression deload at the floor with destination weight and reps bottom', () => {
@@ -1251,7 +1251,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const item = summary(entry, state)
     expect(item).not.toBeNull()
     expect(item.kind).toBe('deload')
-    expect(item.label).toBe('Deload to 2.5 kg, back to 8 reps')
+    expect(item.label).toBe('Drop to 2.5 kg, back to 8 reps')
   })
 
   it('evaluates a time-mode deload with destination seconds', () => {
@@ -1275,7 +1275,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     const item = summary(entry, state)
     expect(item).not.toBeNull()
     expect(item.kind).toBe('deload')
-    expect(item.label).toBe('Deload to 45s')
+    expect(item.label).toBe('Drop to 45s')
   })
 
   it('evaluates a double-progression drop with a down arrow', () => {
@@ -1331,7 +1331,7 @@ describe('evaluateWorkoutProgression and workoutProgressionItems', () => {
     expect(item).not.toBeNull()
     expect(item.kind).toBe('hold')
     expect(item.kind === 'up').toBe(false)
-    expect(item.label).toBe('Hold at 60 kg to solidify volume')
+    expect(item.label).toBe('Stay at 60 kg')
   })
 
   it('returns null for entries with zero performed work sets', () => {

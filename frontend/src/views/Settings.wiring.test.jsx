@@ -145,7 +145,7 @@ describe('Settings profile values', () => {
   it('shows no sex value while unset', async () => {
     await renderSettings()
     const row = rowByTitle('Sex')
-    expect(row.textContent).toContain('Not set — strength levels ask for it')
+    expect(row.textContent).toContain('Not set. Needed for strength levels.')
     expect(row.textContent).not.toContain('Male')
     expect(row.textContent).not.toContain('Female')
   })
@@ -161,7 +161,7 @@ describe('Settings profile values', () => {
   it('shows no birth year while unset', async () => {
     await renderSettings()
     const row = rowByTitle('Birth year')
-    expect(row.textContent).toContain('Not set — strength levels are not age-adjusted')
+    expect(row.textContent).toContain('Not set. Strength levels ignore your age.')
     expect(row.textContent).not.toContain('Stryker was here!')
   })
 })
@@ -354,9 +354,9 @@ describe('Settings effort help', () => {
     expect(sheet).toBeTruthy()
     const withinSheet = await renderSheet(sheet)
     expect(withinSheet.getByRole('heading', { name: 'Effort per set' })).toBeTruthy()
-    expect(withinSheet.getByText('Nothing left — went to failure')).toBeTruthy()
+    expect(withinSheet.getByText('Nothing left, went to failure')).toBeTruthy()
     expect(withinSheet.getByText('Two more reps')).toBeTruthy()
-    expect(withinSheet.getByText('Easy — warm-up territory')).toBeTruthy()
+    expect(withinSheet.getByText('Easy, like a warm-up')).toBeTruthy()
   })
 })
 

@@ -43,7 +43,7 @@ The default build sends no analytics. Apart from loading the app itself, the onl
 requests are for exercise images and animations from a public CDN, and each one is cached once
 you have seen it.
 
-Targets come from your log, and each one says why: "Every rep last time — 2.5 kg more."
+Targets come from your log, and each one says why: "Add 2.5 kg. You got every rep last time."
 
 ## Features
 

@@ -18,7 +18,7 @@ async function apply(): Promise<void> {
     return
   }
   if (wanted <= Date.now()) return
-  const title = t('Rest over — next set!')
+  const title = t('Time for your next set')
   await LocalNotifications.schedule({
     notifications: [{ id: ALERT_ID, title, body: title, schedule: { at: new Date(wanted), allowWhileIdle: true } }],
   })

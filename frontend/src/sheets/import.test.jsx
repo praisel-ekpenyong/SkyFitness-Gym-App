@@ -175,13 +175,13 @@ describe('import file preview flow', () => {
 
   it('says weights will be converted when the file unit differs from the profile', async () => {
     await preview('Date,Exercise,Weight,Weight Unit,Reps\n2026-01-05,Bench Press,176,lb,5')
-    expect(within(container).getByText('The file is in lb and your profile is in kg — weights will be converted.')).toBeTruthy()
+    expect(within(container).getByText('The file is in lb and your profile is in kg, so weights will be converted.')).toBeTruthy()
     expect(within(container).queryByText(/does not say which unit/)).toBeNull()
   })
 
   it('says the file mixes units when it holds both kg and lb', async () => {
     await preview('Date,Exercise,Weight,Weight Unit,Reps\n2026-01-05,Bench Press,80,kg,5\n2026-01-06,Bench Press,176,lb,5')
-    expect(within(container).getByText('The file mixes kg and lb — each set is converted to kg.')).toBeTruthy()
+    expect(within(container).getByText('The file mixes kg and lb. Each set is converted to kg.')).toBeTruthy()
     expect(within(container).queryByText(/does not say which unit/)).toBeNull()
   })
 
@@ -189,7 +189,7 @@ describe('import file preview flow', () => {
     const weighIn = (day, unit, value) => `<Record type="HKQuantityTypeIdentifierBodyMass" unit="${unit}" startDate="${day} 07:00:00 +0000" value="${value}"/>`
     await preview(`<HealthData>${weighIn('2026-01-05', 'kg', 80)}${weighIn('2026-01-06', 'lb', 180)}</HealthData>`)
     expect(within(container).getByRole('heading', { name: 'Import from Apple Health' })).toBeTruthy()
-    expect(within(container).getByText('The file mixes kg and lb — each weigh-in is converted to kg.')).toBeTruthy()
+    expect(within(container).getByText('The file mixes kg and lb. Each weigh-in is converted to kg.')).toBeTruthy()
   })
 
   it('shows no unit note when the file unit already matches the profile', async () => {
@@ -208,10 +208,10 @@ describe('import file preview flow', () => {
   })
 
   it.each([
-    ['one workout row', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5', '1 row will be left out — no usable date, exercise or numbers, or a row type Sky does not know.'],
-    ['several workout rows', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5\n,Bench Press,80,5', '2 rows will be left out — no usable date, exercise or numbers, or a row type Sky does not know.'],
-    ['one weigh-in row', 'Date,Weight\n2026-01-05,80\n2026-01-06,-80', '1 row will be left out — no usable date or weight.'],
-    ['several weigh-in rows', 'Date,Weight\n2026-01-05,80\n2026-01-06,\nlater,81', '2 rows will be left out — no usable date or weight.'],
+    ['one workout row', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5', '1 row will be left out: no usable date, exercise or numbers, or a row type Sky does not know.'],
+    ['several workout rows', 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-05,Bench Press,-60,5\n,Bench Press,80,5', '2 rows will be left out: no usable date, exercise or numbers, or a row type Sky does not know.'],
+    ['one weigh-in row', 'Date,Weight\n2026-01-05,80\n2026-01-06,-80', '1 row will be left out: no usable date or weight.'],
+    ['several weigh-in rows', 'Date,Weight\n2026-01-05,80\n2026-01-06,\nlater,81', '2 rows will be left out: no usable date or weight.'],
   ])('says %s will be left out', async (_, text, note) => {
     await preview(text)
     expect(within(container).getByText(note)).toBeTruthy()
@@ -246,7 +246,7 @@ describe('import file preview flow', () => {
   })
 
   it.each(/** @type {const} */ ([
-    ['none', '1 set brings an RIR with it — switch on Effort per set in Settings to see it.'],
+    ['none', '1 set has an RIR. Turn on Effort per set in Settings to see it.'],
     ['rir', '1 set brings an RIR with it.']
   ]))('words one imported effort rating in the singular with Effort %s', async (effort, note) => {
     seedProfile(s => { s.effort = effort })
@@ -256,7 +256,7 @@ describe('import file preview flow', () => {
 
   it('tells a lifter with Effort off that imported sets bring RIR they will not see', async () => {
     await preview('Date,Exercise,Weight,Reps,RIR\n2026-01-05,Bench Press,80,5,2\n2026-01-05,Squat,100,5,1')
-    expect(within(container).getByText('2 sets bring an RIR with them — switch on Effort per set in Settings to see it.')).toBeTruthy()
+    expect(within(container).getByText('2 sets have an RIR. Turn on Effort per set in Settings to see it.')).toBeTruthy()
   })
 
   it('tells a lifter with Effort on that imported sets bring RPE', async () => {
@@ -268,7 +268,7 @@ describe('import file preview flow', () => {
 
   it('lists exercises that are not in the library as added as your own', async () => {
     await preview('Date,Exercise,Weight,Reps\n2026-01-05,Zorb Press,40,8\n2026-01-05,Alpha Move,10,8\n2026-01-05,Bench Press,80,5')
-    expect(within(container).getByText('Not in the library — added as your own exercises')).toBeTruthy()
+    expect(within(container).getByText('Not in the library, so added as your own exercises')).toBeTruthy()
     expect(within(container).getByText('Zorb Press')).toBeTruthy()
     expect(within(container).getByText('Alpha Move')).toBeTruthy()
     expect(within(container).queryByText(/^\+\d+$/)).toBeNull()
@@ -364,7 +364,7 @@ describe('import file preview flow', () => {
     const before = useStore.getState().S
     let done = false
     await act(async () => { await importFromApp(fileWithText('Foo,Bar\n1,2'), () => { done = true }) })
-    expect(useUI.getState().toastMsg).toBe("That file's columns aren't recognised — see the docs for supported apps.")
+    expect(useUI.getState().toastMsg).toBe("That file's columns aren't recognised. The docs list the supported apps.")
     expect(useUI.getState().sheets).toEqual([])
     expect(useStore.getState().S).toBe(before)
     expect(done).toBe(false)
@@ -402,7 +402,7 @@ describe('a file that names no unit', () => {
     await preview('Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,100,5')
     expect(within(container).getByRole('radio', { name: 'kg' }).getAttribute('aria-checked')).toBe('true')
     await pick('lb')
-    expect(within(container).getByText('The file is in lb and your profile is in kg — weights will be converted.')).toBeTruthy()
+    expect(within(container).getByText('The file is in lb and your profile is in kg, so weights will be converted.')).toBeTruthy()
     await importIt()
     expect(useStore.getState().S.workouts[0].entries[0].sets[0].weight).toBe(45.4)
   })
@@ -437,7 +437,7 @@ describe('a history file holding one bad row', () => {
   it('leaves it out of the preview, the result and the Training log alike', async () => {
     await preview('Date,Exercise Name,Weight,Reps\n2026-02-01,Bench Press,80,5\n2026-02-02,Bench Press,,')
 
-    expect(within(container).getByText('1 row will be left out — no usable date, exercise or numbers, or a row type Sky does not know.')).toBeTruthy()
+    expect(within(container).getByText('1 row will be left out: no usable date, exercise or numbers, or a row type Sky does not know.')).toBeTruthy()
 
     await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })
 
@@ -448,7 +448,7 @@ describe('a history file holding one bad row', () => {
   it('leaves out a weigh-in too large to store', async () => {
     await preview('Date,Weight\n2026-02-01,80\n2026-02-02,1e308')
 
-    expect(within(container).getByText('1 row will be left out — no usable date or weight.')).toBeTruthy()
+    expect(within(container).getByText('1 row will be left out: no usable date or weight.')).toBeTruthy()
     await act(async () => { fireEvent.click(within(container).getByRole('button', { name: 'Import' })) })
 
     expect(useUI.getState().toastMsg).toBe('1 weigh-in imported')

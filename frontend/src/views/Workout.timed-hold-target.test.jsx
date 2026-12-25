@@ -26,6 +26,6 @@ describe('a timed hold on the screen', () => {
     act(() => { vi.advanceTimersByTime(31_000) })
 
     expect(active().entries[0].sets.every(s => s.done)).toBe(true)
-    expect(document.body.textContent).toContain("That's the whole workout!")
+    expect(document.body.textContent).toContain("That's everything")
   })
 })

@@ -769,12 +769,12 @@ describe('workoutCompleteSheet', () => {
     await act(async () => { workoutCompleteSheet() })
 
     expect(useUI.getState().sheets.at(-1).kind).toBe('center')
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe("That's the whole workout!")
-    expect(container.textContent).toContain('Every exercise done — great work. Finish up, or keep going and add another exercise.')
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe("That's everything")
+    expect(container.textContent).toContain('Finish, or add another exercise.')
     fireEvent.click(screen().getByRole('button', { name: 'Continue workout' }))
 
     expect(useUI.getState().sheets).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Keep going — tap “Exercise” at the top to add one')
+    expect(useUI.getState().toastMsg).toBe('Tap “Exercise” at the top to add one')
   })
 
   it('finishes the workout into a locked full summary sheet when the lifter chooses to finish', async () => {

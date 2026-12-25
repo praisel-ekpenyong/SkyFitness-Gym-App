@@ -92,11 +92,11 @@ interface WorkoutCompleteProps { close: () => void }
 
 function WorkoutComplete({ close }: WorkoutCompleteProps) {
   return <div className="confirm">
-    <h3>{t("That's the whole workout!")}</h3>
-    <div className="confirm-msg">{t('Every exercise done — great work. Finish up, or keep going and add another exercise.')}</div>
+    <h3>{t("That's everything")}</h3>
+    <div className="confirm-msg">{t('Finish, or add another exercise.')}</div>
     <Button variant="primary" className="go" icon="flag" onClick={() => { close(); finishWorkout() }}>{t('Finish workout')}</Button>
     <div className="gap8" />
-    <Button onClick={() => { close(); useUI.getState().toast(t('Keep going — tap “Exercise” at the top to add one')) }}>{t('Continue workout')}</Button>
+    <Button onClick={() => { close(); useUI.getState().toast(t('Tap “Exercise” at the top to add one')) }}>{t('Continue workout')}</Button>
   </div>
 }
 export const workoutCompleteSheet = () => useUI.getState().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
@@ -268,7 +268,7 @@ export function finishWorkout() {
   const { finishGate, progress: prog } = activeWorkoutView(A)
   if (finishGate === 'empty' || finishGate === 'warmups-only') {
     confirmSheet(finishGate === 'warmups-only'
-      ? { title: t('Only warm-ups logged so far'), message: t('Only warm-up sets are ticked — finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: doFinishWorkout }
+      ? { title: t('Only warm-ups logged so far'), message: t('Only warm-up sets are ticked. Finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: doFinishWorkout }
       : { title: t('Nothing logged yet'), message: t('There are no sets to save. Discard this workout, or keep going?'), confirmText: t('Discard workout'), cancelText: t('Keep going'), danger: true, onConfirm: discardWorkout })
     return
   }

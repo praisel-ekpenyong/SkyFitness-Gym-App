@@ -137,19 +137,25 @@ describe('linear progression', () => {
     const p = nextPrescription({ unit: 'kg', workouts: [] }, cfg)
     expect(p.kind).toBe('first')
     expect(p.weight).toBeUndefined()
-    expect(p.why).toEqual(['Nothing logged yet — this session sets the baseline.'])
+    expect(p.why).toEqual(['Pick a weight you can control. Next time builds on it.'])
   })
 
   it('reads a Target with no exercise id as a first session, never against a phantom one', () => {
     const p = nextPrescription(hist(LIFT, [[60, 5, 5, 5]]), { sets: 3, reps: 5, weight: 60, prog: 'linear' })
     expect(p.kind).toBe('first')
-    expect(p.why).toEqual(['Nothing logged yet — this session sets the baseline.'])
+    expect(p.why).toEqual(['Pick a weight you can control. Next time builds on it.'])
+  })
+
+  it('asks for a hold or reps, not a weight, on a first session with no load', () => {
+    expect(nextPrescription({ unit: 'kg', workouts: [] }, { id: LIFT, sets: 3, mode: 'time', sec: 30, prog: 'time' }).why).toEqual(['Start with a hold you can control. Next time builds on it.'])
+    expect(nextPrescription({ unit: 'kg', workouts: [] }, { id: LIFT, sets: 3, reps: 5, prog: 'linear', bodyweight: true, weight: 0 }).why).toEqual(['Start with reps you can control. Next time builds on them.'])
+    expect(nextPrescription({ unit: 'kg', workouts: [] }, { id: LIFT, sets: 3, reps: 5, prog: 'linear', bodyweight: true, weight: 10 }).why).toEqual(['Pick a weight you can control. Next time builds on it.'])
   })
 
   it('says a changed Target starts a new baseline when the exercise has history', () => {
     const p = nextPrescription(hist(LIFT, [[60, 8, 8, 8]], { sets: 3, reps: 8, weight: 60 }), cfg)
     expect(p.kind).toBe('first')
-    expect(p.why).toEqual(['New target. This session sets the baseline.'])
+    expect(p.why).toEqual(['New target. Next time builds on what you do today.'])
   })
 
   it('adds the increment after a clean session', () => {
@@ -333,7 +339,7 @@ describe('Greyskull LP', () => {
     const p = nextPrescription(hist(LIFT, [[60, 5, 5, 10]]), cfg)
     expect(p.kind).toBe('up')
     expect(p.weight).toBe(65)
-    expect(p.why[0]).toContain('double')
+    expect(p.why[0]).toContain('at least twice the target')
   })
 
   it('resets 10 % on the very first failure, unlike plain linear', () => {
@@ -385,7 +391,7 @@ describe('double progression', () => {
     expect(p.kind).toBe('down')
     expect(p.weight).toBe(37.5)
     expect(p.reps).toBe(8)
-    expect(p.why).toEqual(['First set {0} reps, below the {1}–{2} range. {3} {4} less, back to {1} reps.', 6, 8, 12, 2.5, 'kg'])
+    expect(p.why).toEqual(['Drop {3} {4}, back to {1} reps. Your first set stopped at {0}, below the {1}–{2} range.', 6, 8, 12, 2.5, 'kg'])
   })
 
   it('drops on the baseline session of a new weight', () => {
@@ -420,20 +426,20 @@ describe('double progression', () => {
     expect(p.weight).toBe(2.5)
     expect(p.reps).toBe(8)
     expect(p.why).toEqual([
-      'First set {0} reps, below the {1}–{2} range. Already at the lightest load — same weight again.',
-      6, 8, 12
+      'Stay at {3} {4}, the lightest weight. Your first set stopped at {0}, below the {1}–{2} range.',
+      6, 8, 12, 2.5, 'kg'
     ])
   })
 
-  it('uses singular rep when the first set was 1 rep below the range at the lightest load', () => {
+  it('reads correctly when the first set was 1 rep below the range at the lightest load', () => {
     const light = { ...cfg, weight: 2.5, inc: 2.5 }
     const p = nextPrescription(hist(LIFT, [[2.5, 1, 0, 0]], { sets: 3, reps: 12 }), light)
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(2.5)
     expect(p.reps).toBe(8)
     expect(p.why).toEqual([
-      'First set {0} rep, below the {1}–{2} range. Already at the lightest load — same weight again.',
-      1, 8, 12
+      'Stay at {3} {4}, the lightest weight. Your first set stopped at {0}, below the {1}–{2} range.',
+      1, 8, 12, 2.5, 'kg'
     ])
   })
 
@@ -445,8 +451,8 @@ describe('double progression', () => {
     expect(p.weight).toBe(2.5)
     expect(p.reps).toBe(8)
     expect(p.why).toEqual([
-      'No progress in {0} Workouts. Already at the lightest load — build reps.',
-      4
+      'Stay at {1} {2}, the lightest weight, and add reps. No progress in {0} workouts.',
+      4, 2.5, 'kg'
     ])
   })
 
@@ -457,7 +463,7 @@ describe('double progression', () => {
     expect(p.weight).toBe(35)
     expect(p.reps).toBe(8)
     expect(p.why).toEqual([
-      'No progress in {0} Workouts — deload to {1} {2}, back to {3} reps.',
+      'Drop to {1} {2}, back to {3} reps. No progress in {0} workouts.',
       4, 35, 'kg', 8
     ])
   })
@@ -478,7 +484,7 @@ describe('double progression', () => {
 
   it('says what a Drop to one Increment takes off', () => {
     const p = nextPrescription(hist(LIFT, [[4, 6, 6, 6]], { sets: 3, reps: 12 }), { ...cfg, weight: 4, inc: 2.5 })
-    expect(p.why).toEqual(['First set {0} reps, below the {1}–{2} range. {3} {4} less, back to {1} reps.', 6, 8, 12, 1.5, 'kg'])
+    expect(p.why).toEqual(['Drop {3} {4}, back to {1} reps. Your first set stopped at {0}, below the {1}–{2} range.', 6, 8, 12, 1.5, 'kg'])
   })
 
   it('says what comes off a load logged in lb in round figures', () => {
@@ -495,7 +501,7 @@ describe('double progression', () => {
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(40)
     expect(p.reps).toBe(12)
-    expect(p.why).toEqual(['Top again: one more time at this weight before adding {0} {1}, since the last jump was too big.', 2.5, 'kg'])
+    expect(p.why).toEqual(['Stay at {2} {1} once more before adding {0} {1}. The last jump was too big.', 2.5, 'kg', 40])
   })
 
   it('goes up after the second Hit at a dropped-to weight', () => {

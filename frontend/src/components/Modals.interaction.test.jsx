@@ -292,6 +292,60 @@ describe('Modals roles', () => {
   })
 })
 
+describe('Modals leaving picture', () => {
+  const pictures = () => [...document.body.children].filter(el => el !== container && el.getAttribute('aria-hidden') === 'true')
+  let finish
+  beforeEach(() => {
+    const finished = new Promise(resolve => { finish = resolve })
+    vi.spyOn(window.HTMLElement.prototype, 'getAnimations').mockImplementation(() => /** @type {any} */ ([{ finished }]))
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    pictures().forEach(el => el.remove())
+  })
+
+  it('closes at once and leaves a picture nobody can touch or hear until the motion ends', async () => {
+    await setSheets([sheet('a', { render: () => h('input', { defaultValue: '60' }) })])
+    const field = /** @type {HTMLInputElement} */ (screen.getByRole('textbox'))
+    field.value = '62.5'
+    await setSheets([])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(pictures()).toHaveLength(1)
+    expect(pictures()[0].hasAttribute('inert')).toBe(true)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.getByDisplayValue('62.5')).toBeTruthy()
+    await act(async () => { finish() })
+    expect(pictures()).toHaveLength(0)
+  })
+
+  it('leaves no picture when another sheet takes its place', async () => {
+    await setSheets([sheet('a')])
+    await setSheets([sheet('b')])
+    expect(pictures()).toHaveLength(0)
+  })
+
+  it('sits over the sheet that stays open, and under one opened after the last has closed', async () => {
+    await setSheets([sheet('a'), sheet('b', { kind: 'center' })])
+    await setSheets([sheet('a')])
+    expect(document.body.lastElementChild).toBe(pictures()[0])
+    await setSheets([])
+    expect(document.body.firstElementChild).toBe(pictures()[0])
+  })
+
+  it('leaves no picture of a full screen, which would blur into the page behind it', async () => {
+    await setSheets([sheet('a', { kind: 'full' })])
+    await setSheets([])
+    expect(pictures()).toHaveLength(0)
+  })
+
+  it('leaves no picture where nothing can animate', async () => {
+    vi.mocked(window.HTMLElement.prototype.getAnimations).mockImplementation(() => [])
+    await setSheets([sheet('a')])
+    await setSheets([])
+    expect(pictures()).toHaveLength(0)
+  })
+})
+
 describe('Modals swipe to close', () => {
   const open = async (opts = {}) => {
     vi.useFakeTimers({ toFake: ['setTimeout'] })
@@ -316,9 +370,6 @@ describe('Modals swipe to close', () => {
     expect(el.style.translate).toBe('0 110px')
     expect(el.style.transition).toBe('none')
     touch(el, 'touchend', 0)
-    expect(el.style.translate).toBe('0 110%')
-    expect(ids()).toEqual(['a'])
-    await act(async () => { vi.advanceTimersByTime(200) })
     expect(ids()).toEqual([])
   })
 
@@ -470,8 +521,6 @@ describe('Modals mouse drag to close', () => {
     expect(mouseMove(el, 120).defaultPrevented).toBe(true)
     expect(el.style.translate).toBe('0 110px')
     act(() => { window.dispatchEvent(new window.Event('mouseup')) })
-    expect(el.style.translate).toBe('0 110%')
-    await act(async () => { vi.advanceTimersByTime(200) })
     expect(ids()).toEqual([])
   })
 

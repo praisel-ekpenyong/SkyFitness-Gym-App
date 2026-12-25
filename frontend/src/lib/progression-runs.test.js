@@ -206,7 +206,7 @@ describe('double progression runs', () => {
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(2.5)
     expect(p.reps).toBe(3)
-    expect(p.why[0]).toMatch(/lightest load/i)
+    expect(p.why[0]).toMatch(/lightest weight/)
   })
 
   it('keeps readWorkout.hit as "reached the Target top"', () => {

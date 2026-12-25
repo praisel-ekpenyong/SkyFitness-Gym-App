@@ -54,8 +54,8 @@ function OneRM({ ex }: OneRMProps) {
       <b className="onerm-est">{est === null ? '—' : fmtVol(est, st.unit)}</b>
     </div>
     <div className="small dim">{est === null
-      ? t('Enter a weight and 1–{0} reps — beyond that an estimate is guesswork.', REP_CAP)
-      : t('Epley formula — a calculation from one set, not a tested max.')}</div>
+      ? t('Enter a weight and 1–{0} reps. Above that, the estimate is a guess.', REP_CAP)
+      : t('Worked out from one set with the Epley formula. It is not a tested max.')}</div>
   </>
 }
 

@@ -6,6 +6,7 @@ import { createSheetHistory } from '../platform/sheet-history.ts'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 import { createHardwareBackAdapter } from '../platform/back.ts'
 import { setNavGate } from '../platform/nav.ts'
+import { playSheetExit } from '../platform/sheet-exit.ts'
 import { isDownwardFlick, recentSamples } from '../lib/flick.ts'
 import type { DragSample } from '../lib/flick.ts'
 
@@ -58,6 +59,17 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (import.meta.env.DEV) throw new Error(msg)
     console.error(msg)
   })
+
+  useLayoutEffect(() => {
+    const dialog = ref.current || centerRef.current
+    const layer = dialog?.parentElement, root = layer?.parentElement
+    if (sheet.kind === 'full' || !root || !layer) return
+    return () => {
+      const left = useUI.getState().sheets.length
+      const replaced = left >= root.childElementCount
+      if (!replaced) playSheetExit(layer, { under: left === 0 })
+    }
+  }, [sheet.kind])
 
   useEffect(() => {
     previousFocus.current = typeof document !== 'undefined' ? document.activeElement : null
@@ -132,7 +144,7 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (!el || d.startY === null) return
     const past = flicked || d.delta > 90
     el.style.transition = 'translate var(--med) var(--ease)'
-    if (past && !sheet.locked) { el.style.translate = '0 110%'; setTimeout(() => closeSheet(sheet.id), 180) }
+    if (past && !sheet.locked) closeSheet(sheet.id)
     else {
       el.style.translate = ''
       if (past) dismissSheet(sheet.id)

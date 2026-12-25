@@ -17,10 +17,10 @@ type ParsedImport = ParsedWorkoutsImport | ParsedBodyweightImport
 interface ReadProgress { loaded: number, total: number }
 
 const conversionNote = (parsed: ParsedImport, unit: Unit): string => {
-  if (!parsed.mixedUnits) return t('The file is in {0} and your profile is in {1} — weights will be converted.', parsed.fileUnit, unit)
+  if (!parsed.mixedUnits) return t('The file is in {0} and your profile is in {1}, so weights will be converted.', parsed.fileUnit, unit)
   return parsed.kind === 'bodyweight'
-    ? t('The file mixes kg and lb — each weigh-in is converted to {0}.', unit)
-    : t('The file mixes kg and lb — each set is converted to {0}.', unit)
+    ? t('The file mixes kg and lb. Each weigh-in is converted to {0}.', unit)
+    : t('The file mixes kg and lb. Each set is converted to {0}.', unit)
 }
 
 const effortNote = ({ rirSets, rpeSets }: ParsedWorkoutsImport, hidden: boolean): string => {
@@ -28,23 +28,23 @@ const effortNote = ({ rirSets, rpeSets }: ParsedWorkoutsImport, hidden: boolean)
   const scale = rirSets ? 'RIR' : 'RPE'
   if (count === 1) {
     return t(hidden
-      ? '{0} set brings an {1} with it — switch on Effort per set in Settings to see it.'
+      ? '{0} set has an {1}. Turn on Effort per set in Settings to see it.'
       : '{0} set brings an {1} with it.', count, scale)
   }
   return t(hidden
-    ? '{0} sets bring an {1} with them — switch on Effort per set in Settings to see it.'
+    ? '{0} sets have an {1}. Turn on Effort per set in Settings to see it.'
     : '{0} sets bring an {1} with them.', count, scale)
 }
 
 const leftOutNote = ({ kind, skipped }: ParsedImport): string => {
   if (kind === 'bodyweight') {
     return skipped === 1
-      ? t('1 row will be left out — no usable date or weight.')
-      : t('{0} rows will be left out — no usable date or weight.', fmtNum(skipped))
+      ? t('1 row will be left out: no usable date or weight.')
+      : t('{0} rows will be left out: no usable date or weight.', fmtNum(skipped))
   }
   return skipped === 1
-    ? t('1 row will be left out — no usable date, exercise or numbers, or a row type Sky does not know.')
-    : t('{0} rows will be left out — no usable date, exercise or numbers, or a row type Sky does not know.', fmtNum(skipped))
+    ? t('1 row will be left out: no usable date, exercise or numbers, or a row type Sky does not know.')
+    : t('{0} rows will be left out: no usable date, exercise or numbers, or a row type Sky does not know.', fmtNum(skipped))
 }
 
 interface LeftOutNotesProps { parsed: ParsedImport & { unreadable?: number } }
@@ -151,7 +151,7 @@ export function ImportSummary({ parsed: asRead, close }: ImportSummaryProps) {
       )}
       {!isWeighIns && parsed.unmatchedNames.length > 0 && (
         <>
-          <h4 className="sec">{t('Not in the library — added as your own exercises')}</h4>
+          <h4 className="sec">{t('Not in the library, so added as your own exercises')}</h4>
           <div className="mchips import-names">
             {parsed.unmatchedNames.slice(0, 12).map(n => <span key={n} className="mchip capitalize">{n}</span>)}
             {parsed.unmatchedNames.length > 12 && <span className="mchip">+{parsed.unmatchedNames.length - 12}</span>}
@@ -227,7 +227,7 @@ function openReading(parsed: ImportReading, onDone?: () => void) {
   const { toast, openSheet } = useUI.getState()
   if (parsed.error === 'empty') { toast(t('That file is empty')); return }
   if (parsed.error === 'unreadable') { toast(t('No weigh-in in that file could be read')); return }
-  if (parsed.error) { toast(t("That file's columns aren't recognised — see the docs for supported apps.")); return }
+  if (parsed.error) { toast(t("That file's columns aren't recognised. The docs list the supported apps.")); return }
   if (parsed.kind === 'dateOrder') {
     openSheet(close => (
       <DateOrderSheet question={parsed} close={close} answer={order => { close(); openReading(parsed.readAs(order), onDone) }} />

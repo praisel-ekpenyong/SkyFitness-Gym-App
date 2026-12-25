@@ -951,7 +951,7 @@ describe('ExConfig guards and field formats', () => {
     expect(within(container).getByText('Ask for a weight on every set.')).toBeTruthy()
 
     await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 0, mode: 'reps', bodyweight: true })
-    expect(within(container).getByText('No weight to enter — just log the reps.')).toBeTruthy()
+    expect(within(container).getByText('No weight to enter. You only log reps.')).toBeTruthy()
   })
 
   it('shows Reps per side only for reps work, with the split spelled out when on', async () => {

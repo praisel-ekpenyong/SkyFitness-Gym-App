@@ -188,14 +188,14 @@ describe('A lift over time', () => {
   it('switches to estimated 1RM and explains where the estimate comes from', async () => {
     await mount({ workouts: benchHistory() })
     await pickMetric('Est. 1RM')
-    expect(note(/Best estimate from 80 kg × 8 on Mon 19 Jan — an estimate, not a tested max\.$/)).toBeTruthy()
+    expect(note(/Best estimate from 80 kg × 8 on Mon 19 Jan\. This is an estimate, not a tested max\.$/)).toBeTruthy()
     await pickMetric('Top set')
     expect(note(/an estimate, not a tested max/)).toBeNull()
   })
 
   it('charts effort per workout when Effort is chosen, and hides the weight headline', async () => {
     await mount({ effort: 'rir', workouts: [...benchHistory(), workout('w3', 1, [entry(BENCH, [set({ weight: 82, rir: 1 })])])] })
-    expect(note(/^A fuller dot means less left in the tank/)).toBeTruthy()
+    expect(note(/^A fuller dot means a harder set/)).toBeTruthy()
     expect(note('Average effort per workout')).toBeNull()
     await pickMetric('Effort')
     expect(note('Average effort per workout')).toBeTruthy()
@@ -626,7 +626,7 @@ describe('Stats effort card', () => {
     expect(effortCard().getByText('5 of 6 finished sets rated')).toBeTruthy()
     expect(effortCard().getByText('RIR 0').parentElement.textContent).toContain('1 (20%)')
     expect(effortCard().getByText('RIR 4+')).toBeTruthy()
-    expect(effortCard().queryByText(/switched off/)).toBeNull()
+    expect(effortCard().queryByText(/Effort per set is off/)).toBeNull()
     expect(chart(effortCard())).toMatch(/^Chart of 2 readings/)
   })
 
@@ -641,7 +641,7 @@ describe('Stats effort card', () => {
   it('tells the lifter effort rating is switched off while keeping the history', async () => {
     await mount({ effort: 'none', workouts: ratedWeeks() })
 
-    expect(effortCard().getByText(/Effort per set is switched off/)).toBeTruthy()
+    expect(effortCard().getByText(/Effort per set is off/)).toBeTruthy()
   })
 
   it('leaves out the weekly chart when the sets come from one week', async () => {
