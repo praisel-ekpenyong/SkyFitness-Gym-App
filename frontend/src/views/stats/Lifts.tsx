@@ -1,6 +1,6 @@
-import { useId, useMemo, useState } from 'react'
-import type { CSSProperties, Dispatch, SetStateAction } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, Dispatch, ReactNode, SetStateAction } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { useCatalogue } from '../../store/useCatalogue.ts'
 import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
@@ -20,6 +20,7 @@ import { BigReading } from '../../components/BigReading.tsx'
 import Heatmap from '../../components/Heatmap.tsx'
 import Icon from '../../components/Icon.tsx'
 import LineChart from '../../components/LineChart.tsx'
+import { Heading } from '../../components/PageTabs.tsx'
 import Photo from '../../components/Photo.tsx'
 import { ExerciseStrengthLine, strengthWordsOf } from '../../components/StrengthLine.tsx'
 import { Segmented } from '../../components/ui.tsx'
@@ -29,7 +30,9 @@ import type { LiftReading } from '../../lib/strength-level.ts'
 import type { Profile, Unit } from '../../lib/types.ts'
 
 type Overview = ReturnType<typeof selectStatsOverview>
-const SHOWN = 5
+type Part = 'lifts' | 'strength' | 'effort' | 'training'
+const PARTS: Record<Part, string> = { lifts: 'Other lifts', strength: 'Strength levels', effort: 'Effort', training: 'Your training' }
+const isPart = (key: string | null): key is Part => !!key && key in PARTS
 const NAME_LINES = 5
 const ARROW_ROOM = 'W'
 
@@ -63,8 +66,6 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
   const lastWord = exercise.name.lastIndexOf(' ') + 1
   const [start, end] = [exercise.name.slice(0, lastWord), exercise.name.slice(lastWord)]
   const pickLift = () => choiceSheet(t('Lifts'), exerciseIndex.map(ex => ({ value: ex.id, label: sentenceCase(ex.name), note: ex.current ? fmtVol(ex.current, ex.unit) : undefined })), exercise.id, onPick)
-  const others = useMemo(() => exerciseIndex.filter(ex => ex.id !== exercise.id).slice(0, SHOWN)
-    .map(ex => ({ ...ex, gain: gainOf(selectExerciseStats(S, ex.id, { now: exercise.now })?.points ?? []) })), [exerciseIndex, exercise.id, exercise.now, S])
   return <>
     <Photo name="proud" crop="lifts" />
     <BigReading value={points.at(-1)?.y ?? null} unit={unit}>
@@ -76,18 +77,17 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
     </div>
     <LineChart points={points} h={148} unit={unit} invert={metric === 'effort' && scale === 'rir'} />
     <LiftHistory S={S} exercise={exercise} metric={metric} scaleName={scaleName} strengthBlocked={!!overview.strengthLevels.reason} />
-    {others.length > 0 && <section>
-      <div className="pair subhead-row">
-        <h2 className="subhead">{t('Other lifts')}</h2>
-        {exerciseIndex.length > SHOWN + 1 && <button type="button" className="linekey grey" aria-haspopup="dialog" onClick={pickLift}>{t('All {0} lifts', fmtNum(exerciseIndex.length))}<Icon name="chevronRight" /></button>}
-      </div>
-      <div className="lines">
-        {others.map(ex => <button key={ex.id} type="button" className="line" onClick={() => { onPick(ex.id); window.scrollTo(0, 0) }}>
-          <span className="nm">{sentenceCase(ex.name)}</span>{(ex.gain !== 0 || ex.unit !== S.unit) && <span className="sm">{liftNote(ex.gain, ex.unit === S.unit ? '' : ex.unit)}</span>}<span className="amt">{fmtLoad(ex.current)}</span>
-        </button>)}
-      </div>
-    </section>}
   </>
+}
+
+function OtherLifts({ S, exercise, overview, onPick }: LiftPageProps) {
+  const others = useMemo(() => overview.exerciseIndex.filter(ex => ex.id !== exercise.id)
+    .map(ex => ({ ...ex, gain: gainOf(selectExerciseStats(S, ex.id, { now: exercise.now })?.points ?? []) })), [overview.exerciseIndex, exercise.id, exercise.now, S])
+  return <div className="lines">
+    {others.map(ex => <button key={ex.id} type="button" className="line" onClick={() => onPick(ex.id)}>
+      <span className="nm">{sentenceCase(ex.name)}</span>{(ex.gain !== 0 || ex.unit !== S.unit) && <span className="sm">{liftNote(ex.gain, ex.unit === S.unit ? '' : ex.unit)}</span>}<span className="amt">{fmtLoad(ex.current)}</span>
+    </button>)}
+  </div>
 }
 
 interface LoggedSetsProps { exercise: ExerciseStats, point: ExerciseStats['recent'][number], unit: Unit }
@@ -111,6 +111,12 @@ interface LiftHistoryProps { S: Profile, exercise: ExerciseStats, metric: Exerci
 function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHistoryProps) {
   const headline = exerciseHeadline(exercise, metric, S.unit)
   const best = exercise.e1rmBest
+  const notes = [
+    headline?.value ? t('{0} {1}.', headline.label, fmtVol(headline.value, headline.unit)) : '',
+    metric === 'e1rm' && best ? t('Best estimate from {0} on {1}. This is an estimate, not a tested max.', fmtLoad(best.weight) + ' ' + S.unit + ' × ' + best.r, fmtDate(best.date, true)) : '',
+    metric === 'effort' ? t('Average effort per workout.') : '',
+    metric === 'top' && exercise.effort?.hasCurve ? t('A fuller dot means a harder set.') : '',
+  ].filter(Boolean)
   return <section>
     <h2 className="subhead">{t('Last workouts')}</h2>
     <div className="lines">
@@ -119,13 +125,12 @@ function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHi
         <span className="nm"><LoggedSets exercise={exercise} point={p} unit={S.unit} /></span>
       </button>)}
     </div>
-    {headline?.value ? <p className="para">{headline.label} {fmtVol(headline.value, headline.unit)}. {metric === 'e1rm' && best
-      ? t('Best estimate from {0} on {1}. This is an estimate, not a tested max.', fmtLoad(best.weight) + ' ' + S.unit + ' × ' + best.r, fmtDate(best.date, true)) : headline.caption + '.'}</p> : null}
-    {metric === 'effort' && <p className="para">{t('Average effort per workout')}</p>}
-    {metric === 'top' && exercise.effort?.hasCurve && <p className="para">{t('A fuller dot means a harder set.')}</p>}
+    {notes.length > 0 && <p className="para">{notes.join(' ')}</p>}
     {exercise.strength && !strengthBlocked && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}
   </section>
 }
+
+const peakNote = (lift: LiftReading, unit: Unit) => (lift.peak?.level === lift.current?.level ? null : strengthWordsOf(lift, unit).peak)
 
 interface StrengthLiftProps { lift: LiftReading, unit: Unit }
 
@@ -134,7 +139,7 @@ function StrengthLift({ lift, unit }: StrengthLiftProps) {
   const shown = lift.current ?? lift.peak
   const filled = levelStepOf(shown?.level)
   const head = w.currentLevel ?? w.untrained ?? (lift.peak ? '' : w.lapsed ?? '')
-  const notes = [lift.peak && w.lapsed, w.needsWeighIn, w.peak, w.next].filter(Boolean).join(', ')
+  const notes = [lift.peak && w.lapsed, w.needsWeighIn, peakNote(lift, unit), w.next].filter(Boolean).join(', ')
   return <article className={'line level-line' + (lift.trainedLately ? '' : ' off')} aria-label={t(lift.name)}>
     <span className="nm">{t(lift.name)}</span><span className="sm">{head}</span>
     {(notes || shown) && <span className="level-more">{notes && <span className="sub">{notes}</span>}
@@ -146,15 +151,14 @@ function StrengthLift({ lift, unit }: StrengthLiftProps) {
 interface StrengthLevelsProps { unit: Unit, reading: Overview['strengthLevels'] }
 
 function StrengthLevels({ unit, reading }: StrengthLevelsProps) {
-  return <section>
-    <h2 className="subhead">{t('Strength levels')}</h2>
+  return <>
     {reading.reason === STRENGTH_REASON.sex && <div className="pair ask-row"><p className="para">{t('Set your sex to see strength levels.')}</p>
       <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>}
     {reading.reason === STRENGTH_REASON.weighIn && <div className="pair ask-row"><p className="para">{t('Log a weigh-in to see strength levels.')}</p>
       <button type="button" className="linekey semi" onClick={() => weighInSheet()}>{t('Log weight')}<Icon name="chevronRight" /></button></div>}
     {!reading.reason && <div className="lines">{reading.lifts.map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)}</div>}
     {!reading.reason && <p className="para">{t('Standards from Strength Level (strengthlevel.com). Approximate.')} {t('Intermediate is about average among people who log their lifts.')}</p>}
-  </section>
+  </>
 }
 
 interface EffortWindow { effortWin: number, setEffortWin: Dispatch<SetStateAction<number>> }
@@ -162,11 +166,9 @@ interface EffortProps extends EffortWindow { overview: Overview }
 
 function Effort({ overview, effortWin, setEffortWin }: EffortProps) {
   const { scale, scaleName: hd, effort: sum } = overview
-  const headingId = useId()
   const points = sum ? sum.weeks.map(w => ({ ...w, note: setCount(w.sets) })) : []
   const binLabel = (b: NonNullable<Overview['effort']>['histogram'][number]) => (b.tail ? (scale === 'rpe' ? '≤ ' + fmtNum(b.value) : fmtNum(b.value) + '+') : fmtNum(b.value))
-  return <section aria-labelledby={headingId}>
-    <h2 id={headingId} className="subhead">{t('Effort')}</h2>
+  return <>
     <Segmented className="seg-range" label={t('Time window')} value={effortWin} onChange={setEffortWin}
       options={[{ value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
     {sum == null ? <p className="para">{t('No rated sets in this period.')}</p> : <>
@@ -184,7 +186,7 @@ function Effort({ overview, effortWin, setEffortWin }: EffortProps) {
       </div>
       <p className="para">{t('Aim for most sets close to failure, but not at it.')}</p>
     </>}
-  </section>
+  </>
 }
 
 interface TrainingProps { S: Profile, overview: Overview }
@@ -195,8 +197,7 @@ function Training({ S, overview }: TrainingProps) {
   const row = (label: string, note: string, value: number, open: () => void) => <button type="button" className="line" onClick={open}>
     <span className="nm">{label}</span><span className="sm">{note}</span><span className="amt">{fmtNum(value)}</span>
   </button>
-  return <section>
-    <h2 className="subhead">{t('Your training')}</h2>
+  return <>
     <Heatmap S={S} caption={t('Last 12 months')} onDay={iso => {
       const ws = overview.workouts.forDay(iso)
       if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso)
@@ -208,6 +209,41 @@ function Training({ S, overview }: TrainingProps) {
       {row(t('Streak now'), streakUnit(streak.current), streak.current, () => calendarSheet())}
       {row(t('Best streak'), streakUnit(streak.best), streak.best, () => calendarSheet())}
     </div>
+  </>
+}
+
+function useOpenPart() {
+  const nav = useNavigate()
+  const state: unknown = useLocation().state
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('show')
+  const part = isPart(asked) ? asked : null
+  const from = useRef(0)
+  useEffect(() => { window.scrollTo(0, part ? 0 : from.current) }, [part])
+  const opened = !!state && typeof state === 'object' && 'fromList' in state
+  const open = (next: Part) => { from.current = window.scrollY; setParams({ show: next }, { state: { fromList: true } }) }
+  const close = () => { if (opened) void nav(-1); else setParams({}, { replace: true }) }
+  const closeToTop = () => { from.current = 0; close() }
+  return { part, open, close, closeToTop }
+}
+
+interface MoreRowsProps { overview: Overview, others: number, onOpen: (part: Part) => void }
+
+function MoreRows({ overview, others, onOpen }: MoreRowsProps) {
+  const { strengthLevels, effort, scaleName, counts } = overview
+  const row = (part: Part, note: string, value: ReactNode) => <button type="button" className="line" onClick={() => onOpen(part)}>
+    <span className="nm">{t(PARTS[part])}</span><span className="sm">{note}</span>{value != null && <span className="amt">{value}</span>}<Icon name="chevronRight" />
+  </button>
+  const rated = strengthLevels.lifts.filter(lift => lift.current?.level).length
+  const ask = strengthLevels.reason === STRENGTH_REASON.sex ? t('Set your sex') : t('Log a weigh-in')
+  return <section>
+    <h2 className="subhead">{t('All training')}</h2>
+    <div className="lines roomy">
+      {others > 0 && row('lifts', '', fmtNum(others))}
+      {strengthLevels.reason ? row('strength', ask, null) : row('strength', t('lifts rated'), fmtNum(rated))}
+      {overview.hasEffort && row('effort', t('average {0}', scaleName), effort?.avg == null ? '—' : fmtNum(effort.avg))}
+      {row('training', t('{0} in a row', streakUnit(counts.streak.current)), fmtNum(counts.streak.current))}
+    </div>
   </section>
 }
 
@@ -218,14 +254,24 @@ export default function Lifts({ S, overview, now, effortWin, setEffortWin }: Lif
   const index = overview.exerciseIndex
   const current = index.some(ex => ex.id === exId) ? exId : index[0]?.id ?? null
   const exercise = useMemo(() => (current ? selectExerciseStats(S, current, { now }) : null), [S, current, now])
+  const { part, open, close, closeToTop } = useOpenPart()
+  const pick = (id: string) => useUI.setState({ lift: id })
+  if (part) return <section aria-label={t(PARTS[part])}>
+    <div className="muscle-head part-head">
+      <Heading>{t(PARTS[part])}</Heading>
+      <button type="button" className="iconbtn bare" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
+    </div>
+    {part === 'lifts' && exercise && <OtherLifts S={S} exercise={exercise} overview={overview} onPick={id => { pick(id); closeToTop() }} />}
+    {part === 'strength' && <StrengthLevels unit={S.unit} reading={overview.strengthLevels} />}
+    {part === 'effort' && <Effort overview={overview} effortWin={effortWin} setEffortWin={setEffortWin} />}
+    {part === 'training' && <Training S={S} overview={overview} />}
+  </section>
   return <>
-    {exercise ? <LiftPage S={S} exercise={exercise} overview={overview} onPick={id => useUI.setState({ lift: id })} /> : <>
+    {exercise ? <LiftPage S={S} exercise={exercise} overview={overview} onPick={pick} /> : <>
       <Photo name="proud" crop="lifts" />
       <BigReading value={null} unit={S.unit}><h1 className="lift-name">{t('No lifts yet')}</h1></BigReading>
       <p className="lift-line">{t('Finish your first workout to see progress curves here.')}</p>
     </>}
-    <StrengthLevels unit={S.unit} reading={overview.strengthLevels} />
-    {overview.hasEffort && <Effort overview={overview} effortWin={effortWin} setEffortWin={setEffortWin} />}
-    <Training S={S} overview={overview} />
+    <MoreRows overview={overview} others={index.length - (exercise ? 1 : 0)} onOpen={open} />
   </>
 }

@@ -42,7 +42,7 @@ describe('Stats counts row streak', () => {
   it('shows the current and best week streak from the overview', async () => {
     seedProfile(s => { s.workouts = [trainedWeeksAgo(1), trainedWeeksAgo(0)] })
 
-    await act(async () => { root.render(<MemoryRouter><Stats /></MemoryRouter>) })
+    await act(async () => { root.render(<MemoryRouter initialEntries={['/stats?show=training']}><Stats /></MemoryRouter>) })
 
     expect(row('Streak now')).toBe('Streak nowweeks2')
     expect(row('Best streak')).toBe('Best streakweeks2')
@@ -51,7 +51,7 @@ describe('Stats counts row streak', () => {
   it('keeps best above current once a missed week breaks the run', async () => {
     seedProfile(s => { s.workouts = [trainedWeeksAgo(3), trainedWeeksAgo(2), trainedWeeksAgo(0)] })
 
-    await act(async () => { root.render(<MemoryRouter><Stats /></MemoryRouter>) })
+    await act(async () => { root.render(<MemoryRouter initialEntries={['/stats?show=training']}><Stats /></MemoryRouter>) })
 
     expect(row('Streak now')).toBe('Streak nowweek1')
     expect(row('Best streak')).toBe('Best streakweeks2')

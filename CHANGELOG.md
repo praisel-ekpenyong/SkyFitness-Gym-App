@@ -11,6 +11,8 @@ training logic, progression, records and backups read exactly as they did.
   Log set, a logged set has an Undo, and Next leads to the next exercise.
 - **Body weight, goal, streak and recovery** moved from the home screen to Progress, and the calendar to
   Plan, History.
+- **Progress, Lifts** is about one lift. Other lifts, strength levels, effort and your training each open
+  from one row below it.
 - **Removed:** the light theme, the accent colours and the greeting.
 - **Two typefaces**, Special Gothic and Special Gothic Expanded One, are bundled, so they work offline.
 

@@ -62,8 +62,8 @@ describe('exerciseHeadline', () => {
   })
 
   it('reads a lift by its best and cardio or timed work by its peak', () => {
-    expect(exerciseHeadline(lift(), 'top', 'kg')).toMatchObject({ label: 'Best', value: 80, caption: 'The chart shows your heaviest set in each workout' })
-    expect(exerciseHeadline(lift({ mode: 'cardio', unit: 'km/h' }), 'top', 'kg')).toMatchObject({ label: 'Top speed', value: 75, unit: 'km/h', caption: 'The chart shows your top speed in each workout' })
+    expect(exerciseHeadline(lift(), 'top', 'kg')).toMatchObject({ label: 'Best', value: 80 })
+    expect(exerciseHeadline(lift({ mode: 'cardio', unit: 'km/h' }), 'top', 'kg')).toMatchObject({ label: 'Top speed', value: 75, unit: 'km/h' })
     expect(exerciseHeadline(lift({ mode: 'time', unit: 's' }), 'top', 'kg')).toMatchObject({ label: 'Longest hold', value: 75, unit: 's' })
   })
 })

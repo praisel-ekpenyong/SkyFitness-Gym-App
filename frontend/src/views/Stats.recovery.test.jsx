@@ -189,7 +189,7 @@ describe('Stats muscle recovery view runtime', () => {
   })
 
   it('tapping This month opens the real monthly recap sheet with its rendered content', async () => {
-    await mountStats('lifts')
+    await mountStats('lifts&show=training')
     await click(buttonStarting(container, 'This month'))
 
     const dialog = modalContainer.querySelector('[role="dialog"]')

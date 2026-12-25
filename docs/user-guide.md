@@ -118,19 +118,22 @@ If the load is already as low as it goes, Sky holds the target.
 
 - **Lifts:** pick a lift to see its curve: one point per workout for the top set, estimated 1RM or
   effort.
-- **Your training**, further down: total workouts, active days this month (opens the monthly recap),
-  weeks trained, current and best streak (open the calendar). A streak is the number of weeks in a
-  row with a workout.
+- **All training**, under the lift: one row each for **Other lifts**, **Strength levels**, **Effort** and
+  **Your training**. Tap a row to open its page, and the cross or Back to return.
+  - **Other lifts:** every other lift you have logged, with its latest weight and its change. Tap one to
+    see its curve.
+  - **Strength levels:** an approximate level, from Beginner to Elite, for the main lifts. It needs
+    your sex in Settings and a weigh-in. Birth year is optional and adjusts levels from age 40.
+  - **Effort:** how close to failure your sets were. It appears once you rate sets.
+  - **Your training:** the last 12 months, every day shaded by time trained, then total workouts, active
+    days this month (opens the monthly recap), weeks trained, current and best streak (open the
+    calendar). A streak is the number of weeks in a row with a workout.
 - **Muscles:** a front and back body. **Show** switches what it shows:
   - **Sets:** sets per muscle over a week, 30 days, 90 days or all time.
   - **Fatigue:** how recently each muscle was trained.
   - **Strength:** how much strength Sky estimates you have kept. Tap a muscle for its exercises.
   - **Volume:** this week's sets against a range per muscle. **Edit ranges** picks a training
     style (low, standard or high) or sets your own range for a muscle.
-- **Last 12 months:** every day, shaded by time trained.
-- **Strength levels:** an approximate level, from Beginner to Elite, for the main lifts. It needs
-  your sex in Settings and a weigh-in. Birth year is optional and adjusts levels from age 40.
-- **Effort:** how close to failure your sets were. It appears once you rate sets.
 - **Body weight:** your weigh-ins and goal.
 
 An estimated 1RM is a calculation from one set, not a tested max. Sky does not estimate from sets
