@@ -77,10 +77,11 @@ describe('streamOf', () => {
       }],
     }
     const { latest } = streamOf(S, { target: { ...CFG_TOP, weight: 99.8 } })
-    expect(latest.sets[0].weight).toBeCloseTo(99.8, 1)
-    expect(latest.target.weight).toBeCloseTo(99.8, 1)
-    expect(latest.prescribed.weight).toBeCloseTo(99.8, 1)
-    expect(latest.reading.weight).toBeCloseTo(99.8, 1)
+    expect(latest.sets[0].weight).toBe(100)
+    expect(latest.logged[0].weight).toBe(99.8)
+    expect(latest.target.weight).toBe(100)
+    expect(latest.prescribed.weight).toBe(100)
+    expect(latest.reading.weight).toBe(100)
   })
 })
 const solo = { id: 'r-solo', name: 'Solo', ex: [{ id: LIFT, sets: 3, reps: 12, weight: 60, mode: 'reps' }] }
@@ -467,8 +468,9 @@ describe('previousWorkoutOf', () => {
       }],
     }
     const previous = previousWorkoutOf(S, { target: benchSlot, routineId: 'push', at: { entries: pushDay.ex, index: 0 } })
-    expect(previous.sets[0].weight).toBeCloseTo(99.79, 1)
-    expect(previous.target.weight).toBeCloseTo(99.79, 1)
+    expect(previous.sets[0].weight).toBe(100)
+    expect(previous.logged[0].weight).toBe(99.8)
+    expect(previous.target.weight).toBe(100)
   })
 
   it('keeps the lone-slot row merge for rows while the line shows only one Entry', () => {

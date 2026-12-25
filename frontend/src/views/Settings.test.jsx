@@ -66,9 +66,9 @@ describe('Settings weight unit (ADR 0031)', () => {
     const S = useStore.getState().S
     expect(S.unit).toBe('lb')
     expect(S.targetW).toBe(165.3)
-    expect(S.routines[0].ex[0].weight).toBe(132.3)
+    expect(S.routines[0].ex[0].weight).toBe(130)
     const footers = [...container.querySelectorAll('.sect-f')].map(f => f.textContent)
-    expect(footers).toContain('Switching converts your routines and goal weight. Logged workouts and weigh-ins keep what you entered and show in the new unit.')
+    expect(footers).toContain('Switching converts your routines and goal weight, and rounds routine weights to ones you can load. Logged workouts and weigh-ins keep what you entered and show in the new unit.')
   })
 
   it('refuses to switch during a workout and says why', async () => {

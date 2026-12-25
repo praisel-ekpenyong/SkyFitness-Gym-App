@@ -13,9 +13,6 @@
     "src/lib/plans/hypertrophy-5day.ts": [
       "REST_COMPOUND"
     ],
-    "src/lib/plates.ts": [
-      "BAR_WEIGHT"
-    ],
     "src/lib/profile/index.ts": [
       "RESTORE_TOP_KEYS"
     ],

@@ -2,7 +2,7 @@ import { catalogueOfProfile } from './catalogue.ts'
 import {
   plannedMode, isBodyweight, isPerformed, workSets, doneWorkSets, hasWorkSet,
 } from './set-row.ts'
-import { round1, resolveSetWeight, targetIn, entryUnit, normalizeWeight, setIn, profileUnit } from './units.ts'
+import { round1, targetIn, entryUnit, loadIn, loadableSet, setIn, profileUnit } from './units.ts'
 import { compareWorkouts } from './dates.ts'
 import { t } from './i18n.ts'
 import type { Profile, Workout, ActiveWorkout, Entry, SetRow, Target, Unit, LoggingMode, Prescription, PrescriptionKind, PrescriptionRecord } from './types.ts'
@@ -42,6 +42,7 @@ export interface Position {
 export interface StreamWorkout {
   date: string
   sets: SetRow[]
+  logged: SetRow[]
   target: Partial<Target> | null
   prescribed: PrescriptionRecord | Prescription | null
   reading: WorkoutReading
@@ -134,7 +135,7 @@ export function readWorkout(entry: Entry, fallback: Partial<Target> | null | und
   const allPlannedLogged = sets.length >= planned
   const performed = plannedSets.filter(isPerformed)
   const performedWeight = performed.length
-    ? Math.max(0, ...performed.map(s => resolveSetWeight(s, entry, workout, targetUnit)))
+    ? Math.max(0, ...performed.map(s => Number(loadableSet(s, entryUnit(entry, workout, targetUnit), targetUnit).weight) || 0))
     : null
   const reading = mode === 'time'
     ? timeReading(mode, target, plannedSets, performedWeight, allPlannedLogged)
@@ -144,7 +145,7 @@ export function readWorkout(entry: Entry, fallback: Partial<Target> | null | und
 
 function recordIn(record: PrescriptionRecord | Prescription | null, from: Unit, to: Unit): PrescriptionRecord | Prescription | null {
   if (typeof record?.weight !== 'number') return record
-  return { ...record, weight: normalizeWeight(record.weight, from, to) }
+  return { ...record, weight: loadIn(record.weight, from, to) }
 }
 
 function inStream(reading: Pick<WorkoutReading, 'mode' | 'target'>, cfg: Partial<Target>, mode: LoggingMode, catalogue: Catalogue): boolean {
@@ -270,7 +271,8 @@ function streamWorkoutOf(workout: Workout, entry: Entry, reading: WorkoutReading
 function streamWorkout(date: string, sets: SetRow[], reading: WorkoutReading, from: Unit, unit: Unit): StreamWorkout {
   return {
     date,
-    sets: sets.map(set => setIn(set, from, unit)),
+    sets: sets.map(set => loadableSet(set, from, unit)),
+    logged: sets.map(set => setIn(set, from, unit)),
     target: reading.target ?? null,
     prescribed: reading.prescribed ?? null,
     reading,

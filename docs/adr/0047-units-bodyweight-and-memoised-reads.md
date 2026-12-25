@@ -14,6 +14,14 @@ A Profile is read in one unit, and the lifter can switch it. Plate steps, Routin
 - The latest weigh-in with a usable weight, in kg, skips a broken entry. It is not read as no body weight.
 - The weigh-in sheet holds a typed figure to the range when the field is left. The sheet clamps again on save, so pressing Save without leaving the field is held too.
 
+## Amendment 2026-12-25: a planned load snaps to a weight that can be loaded
+
+An exact conversion told a pound lifter to squat 253.5 lb, and each step up kept the odd half pound. A load Sky plans now converts, then rounds with `nearestLoad` in `lib/units.ts`: to one plate step below the empty bar (20 kg, 45 lb), and to two at or above it, because plates go on in pairs.
+
+- It applies to a Routine's `weight`, a frozen Target, a frozen Prescription, and the earlier Sets that seed the next Workout. A weight logged in the Profile's own unit is never rounded.
+- The unit switch keeps the weight it replaced in the row's `switchedFrom`. Switching back restores it while the converted weight is unchanged.
+- Logs, Best, Records, Tonnage, weigh-ins and the Goal weight still convert exactly.
+
 ## Consequences
 
 - Unit tests use literal expectations, so a wrong factor in the module cannot pass its own test.

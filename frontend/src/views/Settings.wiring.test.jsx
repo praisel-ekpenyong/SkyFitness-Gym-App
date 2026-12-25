@@ -109,19 +109,6 @@ describe('Settings backup banner', () => {
 })
 
 describe('Settings profile values', () => {
-  it('shows the display name once set', async () => {
-    setS(s => { s.displayName = 'Sky' })
-    await renderSettings()
-    const row = rowByTitle('Display name')
-    expect(row.textContent).toContain('Sky')
-  })
-
-  it('shows no display name while unset', async () => {
-    await renderSettings()
-    const row = rowByTitle('Display name')
-    expect(row.textContent).toBe('Display name')
-  })
-
   it('shows Male for a male profile', async () => {
     setS(s => { s.sex = 'male' })
     await renderSettings()
@@ -285,6 +272,53 @@ describe('Settings header and reset', () => {
   })
 })
 
+describe('Reset everything', () => {
+  const ask = async () => {
+    await renderSettings()
+    await act(async () => { rowByTitle('Reset everything').click() })
+    return renderSheet(useUI.getState().sheets.at(-1))
+  }
+  const trained = s => { s.workouts = [{ id: 'w1', date: '2026-11-01', entries: [] }]; s.lastExport = null }
+
+  it('says there is no backup, saves one first, then asks again with the new date', async () => {
+    setS(trained)
+    const sheet = await ask()
+    expect(sheet.getByText(/No backup yet\./)).toBeTruthy()
+    useUI.setState({ sheets: [] })
+    await act(async () => { sheet.getByRole('button', { name: 'Back up first' }).click() })
+    expect(mocks.saveJsonFile).toHaveBeenCalledOnce()
+    expect(useStore.getState().S.workouts).toHaveLength(1)
+    const again = await renderSheet(useUI.getState().sheets.at(-1))
+    expect(again.getByText(/Last backup today\./)).toBeTruthy()
+    expect(again.queryByRole('button', { name: 'Back up first' })).toBeNull()
+  })
+
+  it('does not ask again when the backup was not saved', async () => {
+    setS(trained)
+    mocks.saveJsonFile.mockResolvedValueOnce('cancelled')
+    const sheet = await ask()
+    useUI.setState({ sheets: [] })
+    await act(async () => { sheet.getByRole('button', { name: 'Back up first' }).click() })
+    expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('offers no backup when there is nothing to save', async () => {
+    const sheet = await ask()
+    expect(sheet.queryByRole('button', { name: 'Back up first' })).toBeNull()
+    expect(sheet.queryByText(/No backup yet/)).toBeNull()
+  })
+
+  it('names a running workout and stops its rest', async () => {
+    setS(s => { trained(s); s.active = { id: 'a', date: '2026-11-18', unit: 'kg', cur: 0, entries: [] } })
+    useUI.getState().startRest(90, () => false)
+    const sheet = await ask()
+    expect(sheet.getByText(/The workout you have running is deleted too\./)).toBeTruthy()
+    await act(async () => { sheet.getByRole('button', { name: 'Delete everything' }).click() })
+    expect(useUI.getState().timer).toBeNull()
+    expect(localStorage.getItem('sky_rest')).toBeNull()
+  })
+})
+
 describe('Settings effort help', () => {
   it('opens the RIR/RPE table with every row', async () => {
     await renderSettings()
@@ -397,7 +431,6 @@ describe('Settings rows that open a sheet or load a plan', () => {
   const routineNames = () => useStore.getState().S.routines.map(r => r.name)
 
   it.each([
-    ['Display name', 'Your name'],
     ['Sex', 'Sex'],
     ['Birth year', 'Birth year'],
   ])('tapping %s opens its sheet', async (row, heading) => {

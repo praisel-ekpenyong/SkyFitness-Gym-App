@@ -1,5 +1,6 @@
 import { assignWeekday } from './schedule.ts'
 import { actRoutine } from './routines.ts'
+import { ownCopy } from './plans/own-copy.ts'
 import type { Profile, Routine } from './types.ts'
 
 const SPEC: [string, string, [string, number, number][]][] = [
@@ -11,9 +12,13 @@ const SPEC: [string, string, [string, number, number][]][] = [
 const starterRoutines = (): Partial<Routine>[] =>
   SPEC.map(([name, icon, list]) => ({ name, icon, ex: list.map(([id, sets, reps]) => ({ id, sets, reps, weight: 0 })) }))
 
+const ownStarterCopy = (S: Profile, [name, , list]: typeof SPEC[number]) => ownCopy(S, name, list.map(([id]) => id))
+
+export const starterPlanMissing = (S: Profile): number => SPEC.filter(spec => !ownStarterCopy(S, spec)).length
+
 export function applyStarterPlan(S: Profile): [string, string, string] {
   S.routines ??= []
-  const [push, pull, legs] = starterRoutines().map(routine => actRoutine(S, { type: 'import', routine }).result?.id ?? '')
+  const [push, pull, legs] = starterRoutines().map((routine, i) => ownStarterCopy(S, SPEC[i])?.id ?? actRoutine(S, { type: 'import', routine }).result?.id ?? '')
   assignWeekday(S, 1, push)
   assignWeekday(S, 3, pull)
   assignWeekday(S, 5, legs)

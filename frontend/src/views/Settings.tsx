@@ -19,7 +19,7 @@ import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.tsx'
 import { confirmSheet } from '../sheets/confirm.tsx'
 import { restoreBackup } from '../sheets/restore-backup.tsx'
 import { importFromApp } from '../sheets/import.tsx'
-import { displayNameSheet, sexSheet, birthYearSheet } from '../sheets/profile.tsx'
+import { sexSheet, birthYearSheet } from '../sheets/profile.tsx'
 import Icon from '../components/Icon.tsx'
 import { Heading } from '../components/PageTabs.tsx'
 import Photo from '../components/Photo.tsx'
@@ -34,6 +34,34 @@ function backupLine(lastExport: number | string | null): string {
   const day = typeof lastExport === 'number' ? isoOf(new Date(lastExport)) : lastExport
   const days = Math.max(0, Math.round((parseDay(todayISO()).getTime() - parseDay(day).getTime()) / DAY_MS))
   return days === 0 ? t('Last backup today') : t(days === 1 ? 'Last backup {0} day ago' : 'Last backup {0} days ago', days)
+}
+
+function resetMessage(S: Profile): string {
+  return [
+    t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'),
+    ...(S.active ? [t('The workout you have running is deleted too.')] : []),
+    ...(hasData(S) ? [`${backupLine(S.lastExport)}.`] : []),
+  ].join('\n\n')
+}
+
+type BackUp = () => Promise<boolean>
+
+function backUpFirst(backUp: BackUp) {
+  if (!hasData(useStore.getState().S)) return undefined
+  return { text: t('Back up first'), onClick: () => { void backUp().then(saved => { if (saved) resetSheet() }) } }
+}
+
+function resetEverything() {
+  resetProfile()
+  void nav('/home')
+  useUI.getState().toast(t('All data reset'))
+}
+
+function resetSheet(backUp?: BackUp) {
+  return confirmSheet({
+    title: t('Reset everything?'), message: resetMessage(useStore.getState().S), confirmText: t('Delete everything'), danger: true,
+    first: backUp && backUpFirst(backUp), onConfirm: resetEverything,
+  })
 }
 
 interface BackupNotesProps { S: Profile, copyFailing: boolean, onExport: () => void }
@@ -60,7 +88,7 @@ export default function Settings() {
   const wakeOK = wakeLockSupported()
   const IS_ANDROID = /android/i.test(navigator.userAgent)
 
-  const stampExported = () => setField({ field: 'lastExport', value: Date.now() })
+  const stampExported = (at: number) => setField({ field: 'lastExport', value: at })
   const previewReminder = () => {
     const candidate = { ...S }
     setReminder(candidate, { on: true }, localTZ())
@@ -71,13 +99,15 @@ export default function Settings() {
     if (S.active) { toast(t('Finish or discard the workout in progress to switch units.')); return }
     reportRefusal(actProfile({ type: 'switchUnit', unit: v }))
   }
-  const doExport = async () => {
+  const doExport = async (): Promise<boolean> => {
+    const at = Date.now()
     const name = 'sky-backup-' + todayISO() + '.json'
-    const saved = await saveJsonFile(name, backupJson(S))
-    if (saved === 'failed') { reportShareFailure(); return }
-    if (saved === 'cancelled') return
+    const saved = await saveJsonFile(name, backupJson({ ...S, lastExport: at }))
+    if (saved === 'failed') { reportShareFailure(); return false }
+    if (saved === 'cancelled') return false
     toast(t('Backup exported'))
-    stampExported()
+    stampExported(at)
+    return true
   }
   const doImport = (ev: ChangeEvent<HTMLInputElement>) => restoreBackup(ev.target.files?.[0])
 
@@ -87,7 +117,7 @@ export default function Settings() {
     <div className="open-head"><Heading size="open">{t('Settings')}</Heading></div>
     <p className="open-line">{backupLine(S.lastExport)}</p>
     <BackupNotes S={S} copyFailing={copyFailing} onExport={() => { void doExport() }} />
-    <Section footer={t('Switching converts your routines and goal weight. Logged workouts and weigh-ins keep what you entered and show in the new unit.')}>
+    <Section footer={t('Switching converts your routines and goal weight, and rounds routine weights to ones you can load. Logged workouts and weigh-ins keep what you entered and show in the new unit.')}>
       <Row title={t('Units')}>
         <Segmented className="seg-inline" label={t('Weight unit')}
           options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
@@ -123,8 +153,6 @@ export default function Settings() {
     {MOBILE && <NotificationsCard reminder={S.reminder} actProfile={actProfile} toast={toast} previewReminder={previewReminder} />}
 
     <Section title={t('Profile')}>
-      <Row title={t('Display name')}
-        value={S.displayName || ''} accessory="chevron" onClick={displayNameSheet} />
       <Row title={t('Sex')}
         subtitle={S.sex ? t('Used only for strength levels') : t('Not set — strength levels ask for it')}
         value={S.sex === 'male' ? t('Male') : S.sex === 'female' ? t('Female') : ''} accessory="chevron" onClick={sexSheet} />
@@ -155,7 +183,7 @@ export default function Settings() {
         subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current?.click()} />
       <Row title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current?.click()} />
-      <Row title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { resetProfile(); nav('/home'); toast(t('All data reset')) } })} />
+      <Row title={t('Reset everything')} danger onClick={() => resetSheet(doExport)} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={doImport} />
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" hidden

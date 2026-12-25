@@ -106,12 +106,12 @@ describe('applyHypertrophyPlan', () => {
     expect(S.dayPlan).toEqual({ '2026-11-18': 'rest' })
   })
 
-  it('reuses custom exercises already in the profile when loaded twice', () => {
+  it('reuses its custom exercises and routines when loaded twice', () => {
     const S = fresh()
     applyHypertrophyPlan(S)
     applyHypertrophyPlan(S)
     expect(S.customEx).toHaveLength(5)
-    expect(S.routines).toHaveLength(10)
+    expect(S.routines).toHaveLength(5)
   })
 
   it('sets every exercise its own policy: linear for squat and RDL, double for the rest', () => {

@@ -64,16 +64,16 @@ describe('readWorkout', () => {
 
   it('normalizes set weight against target unit (ADR 0031)', () => {
     const s1 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true, unit: 'lb' }] }, null, null, 'kg', builtIns, null)
-    expect(s1.weight).toBe(45.4)
+    expect(s1.weight).toBe(45)
 
     const s2 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 100, r: 5, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns, null)
-    expect(s2.weight).toBe(45.4)
+    expect(s2.weight).toBe(45)
 
-    const s3 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 45.4, r: 5, done: true }] }, null, { unit: 'kg' }, 'lb', builtIns, null)
-    expect(s3.weight).toBe(100.1)
+    const s3 = readWorkout({ id: LIFT, target: T, sets: [{ weight: 45, r: 5, done: true }] }, null, { unit: 'kg' }, 'lb', builtIns, null)
+    expect(s3.weight).toBe(100)
 
     const s5 = readWorkout({ id: LIFT, target: { sets: 2, sec: 45, mode: 'time' }, sets: [{ sec: 45, weight: 100, done: true }] }, null, { unit: 'lb' }, 'kg', builtIns, null)
-    expect(s5.weight).toBe(45.4)
+    expect(s5.weight).toBe(45)
   })
 })
 
@@ -486,7 +486,7 @@ describe('double progression', () => {
     const S = { ...logged, workouts: logged.workouts.map(w => ({ ...w, unit: 'lb' })) }
     const p = nextPrescription(S, { ...cfg, weight: 4.1, inc: 2.5 })
     expect(p.weight).toBe(2.5)
-    expect(p.why[4]).toBe(1.6)
+    expect(p.why[4]).toBe(1.25)
   })
 
   it('a dropped-to weight needs the top twice before going up again', () => {
@@ -627,7 +627,7 @@ describe('history lookup through nextPrescription', () => {
         { date: '2026-01-01', unit: 'lb', entries: [{ id: LIFT, target: { sets: 1, reps: 5 }, sets: [{ weight: 100, r: 5, done: true }] }] },
       ]
     }
-    expect(nextPrescription(S, { ...cfg, weight: 45, inc: 2.5 })).toMatchObject({ kind: 'up', weight: 47.9 })
+    expect(nextPrescription(S, { ...cfg, weight: 45, inc: 2.5 })).toMatchObject({ kind: 'up', weight: 47.5 })
 
     const Slb = { ...S, unit: 'lb' }
     expect(nextPrescription(Slb, { ...cfg, weight: 100, inc: 5 })).toMatchObject({ kind: 'up', weight: 105 })
@@ -643,7 +643,7 @@ describe('history lookup through nextPrescription', () => {
     const cfg = { id: LIFT, sets: 3, reps: 5, weight: 45, prog: 'linear', inc: 2.5 }
     const prescription = nextPrescription(S, cfg)
     expect(prescription.kind).toBe('up')
-    expect(prescription.weight).toBe(47.9)
+    expect(prescription.weight).toBe(47.5)
   })
 })
 

@@ -10,6 +10,8 @@ import {
   readSet,
   entryUnit,
   switchUnit,
+  loadIn,
+  loadableSet,
   profileUnit,
 } from './units.ts'
 
@@ -139,19 +141,19 @@ describe('targetIn increment conversion: a plate step, not a measured load (ADR 
 })
 
 describe('targetIn: a Target (ExCfg) in another unit', () => {
-  it('converts weight and the load step, rounded like normalizeWeight', () => {
+  it('converts weight and the load step, rounded to one the bar can hold', () => {
     const cfg = { id: 'bench', sets: 3, reps: 5, weight: 60, inc: 2.5 }
-    expect(targetIn(cfg, 'kg', 'lb')).toEqual({ id: 'bench', sets: 3, reps: 5, weight: 132.3, inc: 5 })
+    expect(targetIn(cfg, 'kg', 'lb')).toEqual({ id: 'bench', sets: 3, reps: 5, weight: 130, inc: 5 })
     expect(cfg.weight).toBe(60)
   })
 
   it('keeps a time-Mode step, which is seconds, and converts its weight', () => {
     const cfg = { id: 'plank', mode: 'time', sec: 45, weight: 10, inc: 5 }
-    expect(targetIn(cfg, 'kg', 'lb')).toEqual({ id: 'plank', mode: 'time', sec: 45, weight: 22, inc: 5 })
+    expect(targetIn(cfg, 'kg', 'lb')).toEqual({ id: 'plank', mode: 'time', sec: 45, weight: 22.5, inc: 5 })
   })
 
   it('converts a negative (assisted) weight and leaves absent or zero loads alone', () => {
-    expect(targetIn({ id: 'dip', weight: -20 }, 'kg', 'lb').weight).toBe(-44.1)
+    expect(targetIn({ id: 'dip', weight: -20 }, 'kg', 'lb').weight).toBe(-45)
     expect(targetIn({ id: 'dip', weight: 0 }, 'kg', 'lb')).toEqual({ id: 'dip', weight: 0 })
     expect(targetIn({ id: 'row', reps: 8 }, 'kg', 'lb')).toEqual({ id: 'row', reps: 8 })
   })
@@ -163,6 +165,21 @@ describe('targetIn: a Target (ExCfg) in another unit', () => {
     expect(targetIn(null, 'kg', 'lb')).toBe(null)
     const unloaded = { id: 'dip', weight: 0 }
     expect(targetIn(unloaded, 'kg', 'lb')).toBe(unloaded)
+  })
+})
+
+describe('loadIn: a planned load in another unit, one the lifter can put on', () => {
+  it.each([
+    [115, 'kg', 'lb', 255], [60, 'kg', 'lb', 130], [20, 'kg', 'lb', 45], [14, 'kg', 'lb', 30], [1, 'kg', 'lb', 2.5], [-20, 'kg', 'lb', -45],
+    [135, 'lb', 'kg', 60], [225, 'lb', 'kg', 102.5], [25, 'lb', 'kg', 11.25], [0, 'kg', 'lb', 0], [253.5, 'lb', 'lb', 253.5],
+  ])('%s %s -> %s is %s', (/** @type {any} */ weight, /** @type {any} */ from, /** @type {any} */ to, want) => expect(loadIn(weight, from, to)).toBe(want))
+
+  it('rounds a row logged in the other unit, by its own stamp, and leaves the rest alone', () => {
+    expect(loadableSet({ done: true, weight: 115, r: 8 }, 'kg', 'lb')).toEqual({ done: true, weight: 255, r: 8 })
+    const own = /** @type {any} */ ({ weight: 253.5, r: 8, unit: 'lb' })
+    expect(loadableSet(own, 'kg', 'lb')).toBe(own)
+    const empty = { done: true, weight: 0, r: 8 }
+    expect(loadableSet(empty, 'kg', 'lb')).toBe(empty)
   })
 })
 
@@ -239,9 +256,9 @@ describe('switchUnit: the Settings switch (ADR 0031)', () => {
     expect(S.unit).toBe('lb')
     expect(S.targetW).toBe(165.3)
     expect(S.routines[0].ex).toEqual([
-      { id: 'bench', sets: 3, reps: 5, weight: 132.3, inc: 5 },
+      { id: 'bench', sets: 3, reps: 5, weight: 130, switchedFrom: 60, inc: 5 },
       { id: 'plank', mode: 'time', sets: 3, sec: 45, inc: 5 },
-      { id: 'dip', sets: 3, reps: 8, weight: -44.1, bodyweight: true },
+      { id: 'dip', sets: 3, reps: 8, weight: -45, switchedFrom: -20, bodyweight: true },
     ])
   })
 
@@ -260,7 +277,16 @@ describe('switchUnit: the Settings switch (ADR 0031)', () => {
     switchUnit(S, 'kg')
     expect(S.unit).toBe('kg')
     expect(S.targetW).toBe(75)
-    expect(S.routines).toEqual(profile().routines)
+    expect(S.routines[0].ex.map((/** @type {any} */ { switchedFrom, ...row }) => row)).toEqual(profile().routines[0].ex)
+  })
+
+  it('gives back a weight that does not convert evenly, unless the lifter changed it', () => {
+    const S = /** @type {any} */ ({ unit: 'kg', routines: [{ id: 'r', ex: [{ id: 'fly', weight: 39 }, { id: 'curl', weight: 14 }] }], workouts: [], bodyweight: [] })
+    switchUnit(S, 'lb')
+    expect(S.routines[0].ex.map(e => e.weight)).toEqual([85, 30])
+    S.routines[0].ex[1].weight = 35
+    switchUnit(S, 'kg')
+    expect(S.routines[0].ex.map(e => e.weight)).toEqual([39, 16.25])
   })
 
   it('leaves a missing Goal weight missing', () => {
@@ -287,14 +313,14 @@ describe('switchUnit: the Settings switch (ADR 0031)', () => {
     const S = { unit: 'kg', routines: [null, { id: 'r', ex: [{ id: 'bench', weight: 100 }] }, {}], workouts: [], bodyweight: [] }
     expect(switchUnit(S, 'lb')).toBe(true)
     expect(S.routines[0]).toBeNull()
-    expect(S.routines[1].ex[0].weight).toBe(220.5)
+    expect(S.routines[1].ex[0].weight).toBe(220)
     expect(S.unit).toBe('lb')
   })
 
   it('reads a Profile with no unit as kg and tolerates missing collections', () => {
     const S = { routines: [{ id: 'r', ex: [{ id: 'bench', weight: 100 }] }] }
     expect(switchUnit(S, 'lb')).toBe(true)
-    expect(S.routines[0].ex[0].weight).toBe(220.5)
+    expect(S.routines[0].ex[0].weight).toBe(220)
     expect(S.unit).toBe('lb')
   })
 
@@ -303,7 +329,7 @@ describe('switchUnit: the Settings switch (ADR 0031)', () => {
     base.workouts[1].unit = 'kg'
     const next = produce(base, d => { switchUnit(d, 'lb') })
     expect(next.unit).toBe('lb')
-    expect(next.routines[0].ex[0].weight).toBe(132.3)
+    expect(next.routines[0].ex[0].weight).toBe(130)
     expect(next.workouts).toBe(base.workouts)
     expect(base.routines[0].ex[0].weight).toBe(60)
   })

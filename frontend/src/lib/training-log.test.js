@@ -480,7 +480,7 @@ describe('Training log: last session', () => {
     expect(lastExerciseWorkout({ unit: 'lb', workouts }, 'bench')).toEqual({
       date: '2026-11-08',
       sets: [work(220.5), { ...work(135), unit: 'lb' }],
-      target: { reps: 5, weight: 220.5, inc: 5 },
+      target: { reps: 5, weight: 220, inc: 5 },
     })
   })
 

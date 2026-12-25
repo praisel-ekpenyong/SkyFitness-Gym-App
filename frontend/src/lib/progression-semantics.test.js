@@ -66,7 +66,7 @@ describe('a frozen Target and Prescription read in the Profile unit after a swit
   it('holds a fallen-apart Entry at its converted Prescription, in pounds', () => {
     const p = nextPrescription(S, LINEAR_LB)
     expect(p.kind).toBe('hold')
-    expect(p.weight).toBe(137.8)
+    expect(p.weight).toBe(140)
   })
 })
 
@@ -195,8 +195,8 @@ describe('a Set stamped in another unit from its Entry', () => {
     const w = { ...finishedWorkout('2026-04-01', TARGET_3X5, [work(100, 5), work(100, 5), work(100, 5)].map(s => ({ ...s, unit: 'lb' }))), unit: 'lb' }
     w.entries[0].unit = 'kg'
     const session = readWorkout(w.entries[0], null, w, 'kg', builtIns, null)
-    expect(session.weight).toBe(45.4)
-    expect(nextPrescription({ unit: 'kg', workouts: [w] }, LINEAR)).toMatchObject({ kind: 'up', weight: 47.9 })
+    expect(session.weight).toBe(45)
+    expect(nextPrescription({ unit: 'kg', workouts: [w] }, LINEAR)).toMatchObject({ kind: 'up', weight: 47.5 })
 
     const missed = { ...finishedWorkout('2026-04-01', TARGET_3X5, [unticked(100, 5), unticked(100, 5), unticked(100, 5)].map(s => ({ ...s, unit: 'lb' }))), unit: 'lb' }
     missed.entries[0].unit = 'kg'

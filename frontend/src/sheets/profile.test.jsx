@@ -8,13 +8,12 @@ import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { useUI } from '../store/useUI.ts'
 import { DEF } from '../lib/profile/index.ts'
-import { birthYearSheet, displayNameSheet, sexSheet } from './profile.tsx'
+import { birthYearSheet, sexSheet } from './profile.tsx'
 
 let container
 let root
 
 const screen = () => within(container)
-const nameInput = () => screen().getByRole('textbox', { name: 'Your name' })
 const birthYearInput = () => screen().getByRole('textbox', { name: 'Birth year' })
 const saveButton = () => screen().getByRole('button', { name: 'Save' })
 
@@ -44,91 +43,6 @@ afterEach(async () => {
   root = null
   container = null
   vi.restoreAllMocks()
-})
-
-describe('DisplayNameSheet', () => {
-  it('shows the saved name, says where it is kept, counts its characters, and offers Save and Clear', async () => {
-    seedProfile(s => { s.displayName = 'Sky' })
-    await open(displayNameSheet)
-
-    expect(screen().getByRole('heading', { name: 'Your name' })).toBeTruthy()
-    expect(nameInput().value).toBe('Sky')
-    expect(container.textContent).toContain('Kept only on this device and in your backups.')
-    expect(screen().getByText('3/24')).toBeTruthy()
-    expect(saveButton().disabled).toBe(false)
-    expect(screen().getByRole('button', { name: 'Clear' })).toBeTruthy()
-  })
-
-  it('disables Save and hides Clear when no name is saved', async () => {
-    await open(displayNameSheet)
-
-    expect(nameInput().value).toBe('')
-    expect(nameInput().getAttribute('placeholder')).toBe('Enter your name')
-    expect(screen().getByText('0/24')).toBeTruthy()
-    expect(saveButton().disabled).toBe(true)
-    expect(screen().queryByRole('button', { name: 'Clear' })).toBeNull()
-  })
-
-  it('updates the count as the name is typed', async () => {
-    await open(displayNameSheet)
-
-    fireEvent.change(nameInput(), { target: { value: '  Ada  Lovelace ' } })
-
-    expect(screen().getByText('13/24')).toBeTruthy()
-    expect(saveButton().disabled).toBe(false)
-  })
-
-  it('disables Save for a whitespace-only name', async () => {
-    await open(displayNameSheet)
-
-    fireEvent.change(nameInput(), { target: { value: '   ' } })
-
-    expect(saveButton().disabled).toBe(true)
-  })
-
-  it('saves the cleaned name, closes the sheet and toasts on Save', async () => {
-    await open(displayNameSheet)
-    fireEvent.change(nameInput(), { target: { value: '  Ada  ' } })
-    fireEvent.click(saveButton())
-
-    expect(useStore.getState().S.displayName).toBe('Ada')
-    expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Name saved')
-  })
-
-  it('saves on Enter but not on other keys', async () => {
-    await open(displayNameSheet)
-    fireEvent.change(nameInput(), { target: { value: 'Ada' } })
-
-    fireEvent.keyDown(nameInput(), { key: 'a' })
-    expect(useStore.getState().S.displayName).toBeNull()
-    expect(useUI.getState().sheets).toHaveLength(1)
-
-    fireEvent.keyDown(nameInput(), { key: 'Enter' })
-    expect(useStore.getState().S.displayName).toBe('Ada')
-    expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Name saved')
-  })
-
-  it('refuses to save an empty name on Enter, toasting the lifter instead', async () => {
-    await open(displayNameSheet)
-
-    fireEvent.keyDown(nameInput(), { key: 'Enter' })
-
-    expect(useStore.getState().S.displayName).toBeNull()
-    expect(useUI.getState().sheets).toHaveLength(1)
-    expect(useUI.getState().toastMsg).toBe('Enter a name')
-  })
-
-  it('clears the saved name, closes the sheet and toasts on Clear', async () => {
-    seedProfile(s => { s.displayName = 'Sky' })
-    await open(displayNameSheet)
-    fireEvent.click(screen().getByRole('button', { name: 'Clear' }))
-
-    expect(useStore.getState().S.displayName).toBeNull()
-    expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Name cleared')
-  })
 })
 
 describe('SexSheet', () => {
