@@ -282,7 +282,7 @@ describe('Home week strip', () => {
       expect(strip()[6].getAttribute('aria-label')).toMatch(/Sunday.*5/)
       await click(strip()[0])
       expect(within(topSheet()).getByRole('heading').textContent).toBe(fmtDate(jun(29), true))
-      expect(within(topSheet()).getByText(/Weekly plan:/)).toBeTruthy()
+      expect(within(topSheet()).getByText('What did you train?')).toBeTruthy()
     })
   })
 

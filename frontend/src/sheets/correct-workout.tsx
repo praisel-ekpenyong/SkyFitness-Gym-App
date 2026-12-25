@@ -9,6 +9,7 @@ import { fmtDate } from '../lib/dates.ts'
 import { isPerformed, isWarmupRow } from '../lib/set-row.ts'
 import { t } from '../lib/i18n.ts'
 import { Button, Check, NumberField } from '../components/ui.tsx'
+import { FitNumber } from '../components/set-fields.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 import type { Entry, SetRow, Workout } from '../lib/types.ts'
 
@@ -28,20 +29,16 @@ function CorrectedSet({ stored, set, columns, num, last, onChange }: CorrectedSe
   const warm = isWarmupRow(stored)
   const name = warm ? t('Warm-up set {0}', num) : t('Set {0}', num)
   const { col1, col2, col3 } = columns
-  const cell = (col: Column, cls: string) => {
+  const cell = (col: Column) => {
     const { eff } = col
-    return <div className={'stp ' + cls}>
-      <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={set[col.f] ?? ''}
+    return <span key={col.f}><FitNumber value={set[col.f]}><NumberField decimal={col.dec} nullable={col.opt} value={set[col.f] ?? ''}
         aria-label={t('{0} {1}', name, col.hd)} placeholder={col.opt ? '—' : undefined}
         onChange={(v: number | null) => onChange({ field: col.f, value: eff ? capEffort(eff, v) : v })}
-        onBlur={eff ? () => onChange({ field: col.f, value: floorEffort(eff, set[col.f]) ?? null }) : undefined} /><i>{col.unit}</i></span>
-    </div>
+        onBlur={eff ? () => onChange({ field: col.f, value: floorEffort(eff, set[col.f]) ?? null }) : undefined} /></FitNumber><i>{col.unit}</i></span>
   }
-  return <div className={'setrow' + (set.done ? ' done' : '') + (col2 ? '' : ' solo') + (col3 ? ' eff3' : '')}>
-    <span className="n"><b>{num}</b></span>
-    {cell(col1, 'w')}
-    {col2 && cell(col2, 'r')}
-    {col3 && cell(col3, 'eff')}
+  return <div className={'setline' + (set.done ? ' done' : '')}>
+    <span className="setline-n">{warm ? t('W{0}', num) : num}</span>
+    <div className="setline-v">{[col1, col2, col3].filter(c => c != null).map(cell)}</div>
     <Check checked={set.done} disabled={last} aria-label={t('{0} performed', name)} onChange={() => onChange({ field: 'done', value: !set.done })} />
   </div>
 }
@@ -68,24 +65,21 @@ function CorrectWorkout({ w, close }: CorrectWorkoutProps) {
   const block = (e: Entry, ei: number) => {
     const sets = e.sets.map((s, si) => draft.filter(c => c.entry === ei && c.set === si).reduce(applyCorrection, s))
     const performed = sets.filter(isPerformed).length
+    const columnsAt = (stored: SetRow) => correctionColumns(S, w, e, stored, catalogue)
     const rows = e.sets.map((stored, si) => {
       const warm = isWarmupRow(stored)
-      const first = si === 0 || isWarmupRow(e.sets[si - 1]) !== warm
       const num = e.sets.slice(0, si + 1).filter(s => isWarmupRow(s) === warm).length
-      return <div key={stored.id ?? `${ei}:${si}`}>
-        {first && (warm || si > 0) && <div className="setph">{warm ? t('Warm-up') : t('Working sets')}</div>}
-        <CorrectedSet stored={stored} set={sets[si]} columns={correctionColumns(S, w, e, stored, catalogue)} num={num}
+      return <CorrectedSet key={stored.id ?? `${ei}:${si}`} stored={stored} set={sets[si]} columns={columnsAt(stored)} num={num}
           last={performed === 1 && isPerformed(sets[si])} onChange={c => change(ei, si, c)} />
-      </div>
     })
     return <section key={e.target?.rowId ?? `${e.id}:${ei}`} aria-label={catalogue.name(e)}>
       <h4 className="sec capitalize">{catalogue.name(e)}</h4>
-      <div className="ladder">{rows}</div>
+      <div className={'setlist' + (e.sets.some(s => columnsAt(s).col3) ? ' three' : '')}>{rows}</div>
     </section>
   }
 
   return <>
-    <h3>{t('Correct workout')}</h3>
+    <h3 tabIndex={-1} data-sheet-focus="">{t('Correct workout')}</h3>
     <div className="sheet-sub">{[w.name, fmtDate(w.date, true)].join(' · ')}</div>
     {w.entries.map(block)}
     <div className="gap12" />

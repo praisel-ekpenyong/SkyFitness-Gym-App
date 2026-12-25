@@ -5,6 +5,7 @@ interface SheetsAdapter {
   subscribe: (handler: (sheets: SheetDescriptor[]) => void) => () => void
   getSheets: () => SheetDescriptor[]
   closeSheet: (id: string) => void
+  dismissSheet?: (id: string) => void
 }
 interface BrowserHistoryAdapter {
   href: () => string
@@ -57,6 +58,7 @@ export function createSheetHistory(host: SheetHistoryHost): () => void {
     if (effect.type === 'push') host.history.push()
     else if (effect.type === 'rewind') { rewindInFlight = true; host.history.rewind(effect.count) }
     else if (effect.type === 'close') host.sheets.closeSheet(effect.id)
+    else if (effect.type === 'ask') host.sheets.dismissSheet?.(effect.id)
     else throw new TypeError('Unknown sheet history effect')
   }
   const flushHeldEffects = () => {

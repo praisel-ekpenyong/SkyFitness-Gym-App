@@ -29,6 +29,7 @@ const seed = mutate => seedProfile(s => {
 })
 
 const openOverride = async () => {
+  if (!vi.isFakeTimers()) vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 1, 15, 12) })
   await act(async () => { root.render(<Modals />) })
   await act(async () => { dayOverrideSheet(ISO) })
 }
@@ -58,6 +59,7 @@ afterEach(async () => {
   container?.remove()
   root = null
   container = null
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -162,10 +164,10 @@ describe('a missed day', () => {
   const TODAY = '2026-02-18'
   afterEach(() => { vi.useRealTimers() })
 
-  it('offers three ways on and no list of routines', async () => {
+  it('offers its ways on and no list of routines', async () => {
     await missMonday()
     expect(container.textContent).toContain('You missed Push Day.')
-    expect(within(screen().getByRole('dialog')).getAllByRole('button').map(b => b.textContent)).toEqual(['Do it today', 'Skip it', 'See exercises'])
+    expect(within(screen().getByRole('dialog')).getAllByRole('button').map(b => b.textContent)).toEqual(['I did it, log it', 'I did something else', 'Do it today', 'Skip it', 'See exercises'])
   })
 
   it('Skip it sets the day to rest', async () => {

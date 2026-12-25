@@ -9,8 +9,8 @@ import type { ReactNode } from 'react'
 interface Countdown { left: number, total: number, endsAt: number, label?: string }
 type SheetKind = 'sheet' | 'center' | 'full'
 type SheetRender = (close: () => void) => ReactNode
-interface SheetOptions { kind?: SheetKind, locked?: boolean, label?: string }
-export interface OpenSheet { id: string, render: SheetRender, kind: SheetKind, locked: boolean, label?: string }
+interface SheetOptions { kind?: SheetKind, locked?: boolean, label?: string, onBlocked?: () => void }
+export interface OpenSheet { id: string, render: SheetRender, kind: SheetKind, locked: boolean, label?: string, asks?: boolean, onBlocked?: () => void }
 interface SheetHandle { id: string, close: () => void, lock: (locked: boolean) => void }
 
 interface UIState {
@@ -21,6 +21,7 @@ interface UIState {
   work: Countdown | null
   openSheet: (render: SheetRender, options?: SheetOptions) => SheetHandle
   closeSheet: (id: string) => void
+  dismissSheet: (id: string) => void
   closeAll: () => void
   toast: (msg: string) => void
   startRest: (sec: number, soundOn: () => boolean) => void
@@ -67,13 +68,18 @@ export const useUI = create<UIState>((set, get) => ({
   timer: null,
   work: null,
 
-  openSheet(render, { kind = 'sheet', locked = false, label } = {}) {
+  openSheet(render, { kind = 'sheet', locked = false, label, onBlocked } = {}) {
     const id = uid()
-    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, label }] }))
+    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, label, asks: !!onBlocked, onBlocked }] }))
     const close = () => get().closeSheet(id)
     return { id, close, lock: v => set(s => ({ sheets: s.sheets.map(x => x.id === id ? { ...x, locked: v } : x) })) }
   },
   closeSheet(id) { set(s => ({ sheets: s.sheets.filter(x => x.id !== id) })) },
+  dismissSheet(id) {
+    const sheet = get().sheets.find(x => x.id === id)
+    if (sheet?.locked) sheet.onBlocked?.()
+    else get().closeSheet(id)
+  },
   closeAll() { set({ sheets: [] }) },
 
   toast(msg) {

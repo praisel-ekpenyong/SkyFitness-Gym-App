@@ -148,6 +148,14 @@ describe('sheet history transitions', () => {
     expect(result.effects).toEqual([{ type: 'push' }])
   })
 
+  it('also reports the pop when the locked top sheet asks to be told', () => {
+    const asking = [{ ...sheet('a', true), asks: true }]
+    const opened = open(createSheetHistoryState(), asking)
+    const result = pop(opened.state, asking)
+    expect(result.state).toEqual(opened.state)
+    expect(result.effects).toEqual([{ type: 'push' }, { type: 'ask', id: 'a' }])
+  })
+
   it('treats a pop with no entries as a no-op', () => {
     const state = createSheetHistoryState()
     const result = pop(state, [sheet('a')])

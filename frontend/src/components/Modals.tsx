@@ -21,6 +21,7 @@ export function createModalsHost() {
       subscribe: subscribeSheets,
       getSheets: () => useUI.getState().sheets,
       closeSheet: (id: string) => useUI.getState().closeSheet(id),
+      dismissSheet: (id: string) => useUI.getState().dismissSheet(id),
     },
     history: createBrowserHistoryAdapter(),
     back: createHardwareBackAdapter({ toast: msg => useUI.getState().toast(msg) }),
@@ -32,6 +33,7 @@ interface SheetProps { sheet: OpenSheet, covered: boolean }
 
 function Sheet({ sheet, covered }: SheetProps) {
   const closeSheet = useUI(s => s.closeSheet)
+  const dismissSheet = useUI(s => s.dismissSheet)
   const ref = useRef<HTMLDivElement>(null)
   const centerRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ startY: number | null, delta: number }>({ startY: null, delta: 0 })
@@ -61,7 +63,9 @@ function Sheet({ sheet, covered }: SheetProps) {
       const focusable = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
       if (focusable.length > 0 && typeof focusable[0]?.focus === 'function') {
         if (typeof document !== 'undefined' && !container.contains(document.activeElement)) {
-          focusable[0].focus({ preventScroll: true })
+          const chosen = container.querySelector<HTMLElement>('[data-sheet-focus]')
+          const target = chosen ?? focusable[0]
+          target.focus({ preventScroll: true })
         }
       } else if (typeof container.focus === 'function') {
         container.focus()
@@ -120,7 +124,10 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (!el || d.startY === null) return
     el.style.transition = 'transform .2s'
     if (d.delta > 90 && !sheet.locked) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
-    else el.style.transform = ''
+    else {
+      el.style.transform = ''
+      if (d.delta > 90) dismissSheet(sheet.id)
+    }
     d.startY = null
   }
   const onMouseDown = (e: ReactMouseEvent) => {
@@ -157,7 +164,7 @@ function Sheet({ sheet, covered }: SheetProps) {
   }, [])
 
   const close = () => closeSheet(sheet.id)
-  const backdrop = <div className="mback" role="presentation" aria-hidden="true" onClick={() => { if (!sheet.locked) close() }} />
+  const backdrop = <div className="mback" role="presentation" aria-hidden="true" onClick={() => dismissSheet(sheet.id)} />
   const role = sheet.kind === 'center' ? 'alertdialog' : 'dialog'
   if (sheet.kind === 'full') {
     return (
@@ -229,7 +236,7 @@ export default function Modals({ host }: ModalsProps = {}) {
 
   useEffect(() => {
     if (!sheets.length) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) useUI.getState().closeSheet(top.id) } }
+    const onKey = (e: KeyboardEvent) => { const top = useUI.getState().sheets.at(-1); if (e.key === 'Escape' && top) useUI.getState().dismissSheet(top.id) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sheets.length])

@@ -150,7 +150,7 @@ describe('Calendar day taps', () => {
     await render(<Calendar start="2026-06-01" close={close} />)
   }
 
-  it('opens the day plan for a day with no workout', async () => {
+  it('asks what was trained on a past day with no workout', async () => {
     const close = vi.fn()
     await renderCalendar([], close)
     fireEvent.click(screen().getByRole('button', { name: '10' }))
@@ -159,7 +159,7 @@ describe('Calendar day taps', () => {
     expect(useUI.getState().sheets).toHaveLength(1)
     await render(sheet.render(vi.fn()))
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Wed 10 Jun')
-    expect(container.textContent).toContain('Weekly plan:')
+    expect(container.textContent).toContain('What did you train?')
   })
 
   it('opens the workout for a day with exactly one workout', async () => {
