@@ -7,6 +7,11 @@ type Side = 'front' | 'back'
 interface BodyView { vb: string, p: Record<string, string[]> }
 type BodyPaths = Record<string, Record<Side, BodyView>>
 
+export const FRAMES: Record<string, Record<Side, string>> = {
+  male: { front: '0 95 727 1280', back: '718 95 727 1280' },
+  female: { front: '0 0 650 1450', back: '823 0 650 1450' },
+}
+
 let CACHE: BodyPaths | null = null
 let PENDING: Promise<BodyPaths> | null = null
 
@@ -78,6 +83,7 @@ interface BodyMapProps extends MuscleSelection {
 export default function BodyMap({ load = {}, thresholds, body = 'male', onMuscle, selected, className = '', getA11yLabel }: BodyMapProps) {
   const paths = useBodyPaths()
   const levels = levelsOf(load, thresholds)
+  const frames = FRAMES[body] || FRAMES.male
   const g = paths && (paths[body] || paths.male)
   const primaryOf = (slug: string): Side => (g?.front.p[slug] ? 'front' : 'back')
   const trainedCount = !onMuscle ? Object.keys(load || {}).filter(k => (load[k] || 0) > 0).length : 0
@@ -89,7 +95,10 @@ export default function BodyMap({ load = {}, thresholds, body = 'male', onMuscle
       {g ? <>
         <View view={g.front} viewKey="front" levels={levels} onMuscle={onMuscle} selected={selected} primaryOf={primaryOf} getA11yLabel={getA11yLabel} />
         <View view={g.back} viewKey="back" levels={levels} onMuscle={onMuscle} selected={selected} primaryOf={primaryOf} getA11yLabel={getA11yLabel} />
-      </> : <div className="bm-ph" aria-hidden="true" />}
+      </> : <>
+        <svg className="bm-v" viewBox={frames.front} aria-hidden="true" />
+        <svg className="bm-v" viewBox={frames.back} aria-hidden="true" />
+      </>}
     </div>
   )
 }

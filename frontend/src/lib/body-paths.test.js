@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import bodyPaths from './body-paths.js'
 import { MUSCLES, INERT } from './muscles.ts'
+import { FRAMES } from '../components/BodyMap.tsx'
 
 const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz][MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/
 
@@ -23,6 +24,11 @@ describe('body-paths SVG geometry', () => {
         expect(typeof entry.p).toBe('object')
       })
     })
+  })
+
+  it('keeps the space held while the map loads the same shape as the map', () => {
+    const frames = models.map(model => [model, Object.fromEntries(views.map(view => [view, bodyPaths[model][view].vb]))])
+    expect(FRAMES).toEqual(Object.fromEntries(frames))
   })
 
   it('contains valid SVG path command strings for every part', () => {

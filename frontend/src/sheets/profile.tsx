@@ -70,7 +70,7 @@ function BirthYearSheet({ close }: ProfileSheetProps) {
         onChange={e => setV(e.target.value.replace(/\D/g, ''))}
         onKeyDown={e => { if (e.key === 'Enter') save() }}
       />
-      {hint && <div className="small dim" role="alert">{hint}</div>}
+      <div className="small dim hint-line">{hint && <div role="alert">{hint}</div>}</div>
       <div className="gap16" />
       <Button variant="primary" onClick={save} disabled={clean === null}>{t('Save')}</Button>
       <ClearFieldButton show={st.birthYear} label={t('Clear')} onClick={clear} />

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -74,7 +74,7 @@ function Shell() {
   useEffect(() => { document.documentElement.lang = 'en' }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   useWakeLock(!!S.active && S.keepAwake !== false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.classList.toggle('active-session', !!S.active)
     return () => document.body.classList.remove('active-session')
   }, [!!S.active])
@@ -86,7 +86,7 @@ function Shell() {
   const logging = !!S.active && loc.pathname === '/workout'
   const onToday = loc.pathname === '/home'
   const focused = logging || loc.pathname === '/settings' || loc.pathname.startsWith('/plan/r/')
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.classList.toggle('focus-session', focused)
     return () => document.body.classList.remove('focus-session')
   }, [focused])

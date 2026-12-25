@@ -39,8 +39,8 @@
 
   --art-paper: #ffffff;
 
-  --font: 'Special Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-  --wide: 'Special Gothic Expanded One', 'Special Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font: 'Special Gothic', 'Special Gothic Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --wide: 'Special Gothic Expanded One', 'Special Gothic Expanded One Fallback', 'Special Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
 
   --fs-micro:   12.5px;
   --fs-meta:    15px;

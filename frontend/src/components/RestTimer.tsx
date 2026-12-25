@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { nav } from '../platform/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtSec, fmtSigned } from '../lib/format.ts'
+import { lineEm } from '../lib/name-fit.ts'
 import { timerFraction } from '../lib/timer-scale.ts'
 import { t } from '../lib/i18n.ts'
 import { Button } from './ui.tsx'
@@ -19,6 +20,7 @@ export function TimerPanel({ action }: TimerPanelProps) {
   const stopWork = useUI(s => s.stopWork)
   const on = work || timer
   if (!on) return null
+  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(fmtSec(on.left).replace(/\d/g, '0').replace(':', '.')) }
   return <div className="tpanel" role="timer">
     <div className="tpanel-line">
       {work ? <button type="button" onClick={stopWork}>{t('Cancel')}</button>
@@ -27,7 +29,7 @@ export function TimerPanel({ action }: TimerPanelProps) {
       {!work && <button type="button" onClick={() => addRest(15)} aria-label={t('{0} seconds', fmtSigned(15))}>{t('{0} s', fmtSigned(15))}</button>}
     </div>
     <div className="tpanel-row">
-      <div className="t">{fmtSec(on.left)}</div>
+      <div className="t" style={fit}>{fmtSec(on.left)}</div>
       {work ? <Button variant="primary" className="fit" onClick={finishWorkEarly}>{t('Done')}</Button>
         : action ?? <Button variant="primary" className="fit skip" onClick={stopRest}>{t('Skip rest')}</Button>}
     </div>
@@ -39,7 +41,7 @@ interface RestTimerProps { resume?: boolean }
 export default function RestTimer({ resume = false }: RestTimerProps) {
   const timing = useUI(s => !!(s.work || s.timer))
   const name = useStore(s => s.S.active?.name)
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.classList.toggle('resting', timing)
     return () => document.body.classList.remove('resting')
   }, [timing])
