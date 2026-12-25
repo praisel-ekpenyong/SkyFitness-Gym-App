@@ -64,7 +64,7 @@ export function CustomExForm({ existing, prefill, onDone, onDeleted, close }: Cu
 
   return <>
     <h3>{existing ? t('Edit custom exercise') : t('Create your own exercise')}</h3>
-    <div className="sheet-sub">{t('Name it and pick its primary and secondary muscles — it behaves like any other exercise, just without an animation.')}</div>
+    <div className="sheet-sub">{t('Name it and pick its main and helping muscles. It works like any other exercise but has no animation.')}</div>
     <input className="input" placeholder={t('Exercise name')} aria-label={t('Exercise name')} value={name} onChange={e => setName(e.target.value)} />
 
     <div className="field-l">{t('Primary muscle')}</div>
@@ -107,7 +107,7 @@ export function CustomExForm({ existing, prefill, onDone, onDeleted, close }: Cu
     ) : null}
 
     <div className="gap12" />
-    <textarea className="input" rows={4} maxLength={1000} aria-label={t('Description')} placeholder={t('Description (optional) — setup, cues, anything you want to remember')}
+    <textarea className="input" rows={4} maxLength={1000} aria-label={t('Description')} placeholder={t('Description (optional), such as setup and cues')}
       value={desc} onChange={e => setDesc(e.target.value)} />
     <div className="gap16" />
     <Button variant="primary" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>

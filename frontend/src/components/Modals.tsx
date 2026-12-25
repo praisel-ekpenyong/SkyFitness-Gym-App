@@ -6,6 +6,7 @@ import { createSheetHistory } from '../platform/sheet-history.ts'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 import { createHardwareBackAdapter } from '../platform/back.ts'
 import { setNavGate } from '../platform/nav.ts'
+import { playSheetExit } from '../platform/sheet-exit.ts'
 
 const subscribeSheets = (handler: (sheets: OpenSheet[]) => void): (() => void) => useUI.subscribe((state, prev) => {
   if (state.sheets !== prev.sheets) handler(state.sheets)
@@ -55,6 +56,17 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (import.meta.env.DEV) throw new Error(msg)
     console.error(msg)
   })
+
+  useLayoutEffect(() => {
+    const dialog = ref.current || centerRef.current
+    const layer = dialog?.parentElement, root = layer?.parentElement
+    if (sheet.kind === 'full' || !root || !layer) return
+    return () => {
+      const left = useUI.getState().sheets.length
+      const replaced = left >= root.childElementCount
+      if (!replaced) playSheetExit(layer, { under: left === 0 })
+    }
+  }, [sheet.kind])
 
   useEffect(() => {
     previousFocus.current = typeof document !== 'undefined' ? document.activeElement : null
@@ -116,16 +128,16 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
       el.style.transition = 'none'
-      el.style.transform = `translateY(${d.delta}px)`
+      el.style.translate = `0 ${d.delta}px`
     } else d.delta = 0
   }
   const onTouchEnd = () => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
-    el.style.transition = 'transform .2s'
-    if (d.delta > 90 && !sheet.locked) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
+    el.style.transition = 'translate var(--med) var(--ease)'
+    if (d.delta > 90 && !sheet.locked) closeSheet(sheet.id)
     else {
-      el.style.transform = ''
+      el.style.translate = ''
       if (d.delta > 90) dismissSheet(sheet.id)
     }
     d.startY = null
@@ -147,7 +159,7 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
       el.style.transition = 'none'
-      el.style.transform = `translateY(${d.delta}px)`
+      el.style.translate = `0 ${d.delta}px`
     } else d.delta = 0
   }
   const onMouseUp = () => onTouchEnd()

@@ -258,9 +258,9 @@ describe('the Session boundary and the summary read the one Prospective Prescrip
       { r: 6, weight: 24, done: true }, { r: 6, weight: 24, done: true }, { r: 5, weight: 24, done: true },
     ], { target: { mode: 'reps', reps: 12, repsMin: 8, weight: 24, prog: 'double', sets: 3, inc: 2 } })
     const cases = [
-      { entry: bench([{ r: 4, weight: 60, done: true }, { r: 4, weight: 60, done: true }, { r: 4, weight: 60, done: true }]), kind: 'hold', text: 'Hold at 60 kg to solidify volume' },
+      { entry: bench([{ r: 4, weight: 60, done: true }, { r: 4, weight: 60, done: true }, { r: 4, weight: 60, done: true }]), kind: 'hold', text: 'Stay at 60 kg' },
       { entry: drop, kind: 'down', text: 'Drop 2 kg, back to 8 reps' },
-      { entry: bench([{ r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }]), kind: 'deload', stalls: 3, text: 'Deload to 55 kg' },
+      { entry: bench([{ r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }, { r: 2, weight: 60, done: true }]), kind: 'deload', stalls: 3, text: 'Drop to 55 kg' },
     ]
     for (const { entry, kind, text, stalls = 0 } of cases) {
       const history = Array.from({ length: stalls }, (_, i) => ({
@@ -312,7 +312,7 @@ describe('the same exercise twice in one workout (#273)', () => {
     const items = readProspectivePrescription(logged, S).progressionItems()
 
     expect(items.map(i => i.text)).toEqual([
-      'Hold at 100 kg to solidify volume',
+      'Stay at 100 kg',
       '60 kg → 62.5 kg (+2.5 kg)',
     ])
   })
@@ -441,6 +441,6 @@ describe('readProspectivePrescription edge inputs', () => {
   it('summarises a legacy Entry with no Target and no Prescription record', () => {
     const legacy = { id: 'barbell-bench-press', sets: [{ weight: 0, r: 10, done: true }] }
     const result = readProspectivePrescription(activeOf([legacy]), profileOf())
-    expect(result.progressionItems()[0].text).toBe('Hold at 10 reps to solidify volume')
+    expect(result.progressionItems()[0].text).toBe('Stay at 10 reps')
   })
 })

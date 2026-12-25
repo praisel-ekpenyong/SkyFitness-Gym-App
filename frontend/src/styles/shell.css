@@ -3,7 +3,6 @@
 body.resting:not(.focus-session) #app { padding-bottom: 120px }
 body.active-session:not(.focus-session, .resting) #app:has(~ .resumable) { padding-bottom: 76px }
 body.active-session.resting:not(.focus-session) #app:has(~ .resumable) { padding-bottom: 188px }
-#app.vfade { animation: fadein var(--fast) linear }
 .boot { padding-top: 44vh; display: flex; justify-content: center; color: var(--label-4) }
 
 #tabbar {
@@ -62,6 +61,13 @@ body.focus-session #tabbar { display: none }
 }
 .fullsheet-in { max-width: 640px; margin: 0 auto; padding: calc(var(--sat) + 24px) var(--pad) calc(var(--sab) + 24px) }
 
+.sheet-exit { position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none }
+.sheet-exit .mback { animation: fadeout var(--med) linear forwards }
+.sheet-exit .sheet { animation: sheetdown var(--med) var(--ease) forwards }
+.sheet-exit .center { animation: unpop var(--fast) var(--ease) forwards }
+@keyframes sheetdown { to { transform: translateY(100%) } }
+@keyframes unpop { to { transform: translate(-50%, -50%) scale(.97); opacity: 0 } }
+
 #toast {
   position: fixed; left: 50%; transform: translateX(-50%) translateY(-6px);
   top: calc(var(--sat) + 12px); z-index: 200;
@@ -114,6 +120,8 @@ body.focus-session #tabbar { display: none }
   }
   .sheet .grab { display: none }
   .sheet { padding-top: 22px }
+  .sheet-exit .sheet { animation: popout var(--fast) var(--ease) forwards }
+  @keyframes popout { to { transform: translateY(-48%); opacity: 0 } }
   @keyframes popin { from { transform: translateY(-48%); opacity: 0 } to { transform: translateY(-50%); opacity: 1 } }
   .center { width: 380px }
   #timer { left: 232px; bottom: 0; padding: 8px 40px 20px }

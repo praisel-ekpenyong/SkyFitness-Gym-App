@@ -74,7 +74,7 @@ describe('loading a starter plan', () => {
     expect(S.routines.map(r => r.name)).toEqual(['Push Day', 'Pull Day', 'Leg Day'])
     const nameOn = day => S.routines.find(r => r.id === S.week[day])?.name
     expect([nameOn(1), nameOn(3), nameOn(5)]).toEqual(['Push Day', 'Pull Day', 'Leg Day'])
-    expect(useUI.getState().toastMsg).toBe('Starter plan loaded — Mon Push · Wed Pull · Fri Legs')
+    expect(useUI.getState().toastMsg).toBe('Starter plan loaded: Mon Push · Wed Pull · Fri Legs')
   })
 
   it('loadHypertrophyPlan adds five routines on five days and toasts', () => {
@@ -84,7 +84,7 @@ describe('loading a starter plan', () => {
     expect(S.routines).toHaveLength(5)
     expect(Object.keys(S.week)).toHaveLength(5)
     expect(S.routines.flatMap(r => r.ex).every(e => e.id)).toBe(true)
-    expect(useUI.getState().toastMsg).toBe('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs')
+    expect(useUI.getState().toastMsg).toBe('5-day plan loaded: Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs')
   })
 
   describe('over routines the lifter already has', () => {
@@ -162,7 +162,7 @@ describe('PlanTools sheet', () => {
     expect(screen().getByRole('heading', { name: 'Share your plan' })).toBeTruthy()
     expect(screen().getByRole('button', { name: 'Export plan file' }).disabled).toBe(true)
     expect(screen().getByRole('button', { name: 'Print / Save as PDF' }).disabled).toBe(true)
-    expect(container.textContent).toContain('Add an exercise to a routine first — an empty plan has nothing to share.')
+    expect(container.textContent).toContain('Add an exercise to a routine first. An empty plan has nothing to share.')
   })
 
   it('enables Export and Print once any routine has an exercise, and drops the note', async () => {
@@ -173,8 +173,8 @@ describe('PlanTools sheet', () => {
     expect(screen().getByRole('button', { name: 'Print / Save as PDF' }).disabled).toBe(false)
     expect(container.textContent).not.toContain('Add an exercise to a routine first')
     expect(container.textContent).toContain('Send your routines to a friend, or put your week on paper.')
-    expect(container.textContent).toContain('A small file a friend imports into their own Sky — routines only, none of your workouts or weigh-ins.')
-    expect(container.textContent).toContain('A clean one-page-per-plan printout — no exercise ever splits across a page.')
+    expect(container.textContent).toContain('A small file a friend can import into their own Sky. It holds your routines, not your workouts or weigh-ins.')
+    expect(container.textContent).toContain('A printout that never splits an exercise across two pages.')
     expect(screen().getByRole('heading', { name: 'Got a plan from a friend?' })).toBeTruthy()
   })
 
@@ -190,7 +190,7 @@ describe('PlanTools sheet', () => {
     expect(JSON.parse(json).sky_plan).toBe(1)
     expect(json).toContain('Push Day')
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Plan file saved — send it to a friend')
+    expect(useUI.getState().toastMsg).toBe('Plan file saved. You can send it to a friend.')
   })
 
   it('closes without the saved toast when the save is shared instead of downloaded', async () => {
@@ -300,7 +300,7 @@ describe('PlanImport sheet', () => {
     expect(screen().getByRole('heading', { name: 'Import “PPL”' })).toBeTruthy()
     expect(container.textContent).toContain('1 routine · 1 exercise · scheduled on 1 day')
     expect(container.textContent).not.toContain('scheduled on 1 days')
-    expect(container.textContent).toContain('These are added as new routines — nothing you already have is changed.')
+    expect(container.textContent).toContain('These are added as new routines. Nothing you already have is changed.')
     expect(container.textContent).toContain('1 item in the file couldn’t be used and was left out.')
     expect(screen().getByText('Use this weekly schedule')).toBeTruthy()
     expect(container.textContent).toContain('Replaces your current Mon–Sun assignments.')

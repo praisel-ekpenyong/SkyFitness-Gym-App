@@ -69,7 +69,7 @@ describe('the rest after the last set of an exercise', () => {
     ], { cur: 1 })
     logSet()
     expect(clockText()).toBe('1:30')
-    expect(view.container.textContent).not.toContain("That's the whole workout!")
+    expect(view.container.textContent).not.toContain("That's everything")
     expect(view.container.textContent).toContain('Up next' + catalogueOf([]).get('1001').name)
 
     tapPage('Next')
@@ -77,7 +77,7 @@ describe('the rest after the last set of an exercise', () => {
     tapPage('Skip rest')
     logSet()
     expect(clockText()).toBeNull()
-    expect(view.container.textContent).toContain("That's the whole workout!")
+    expect(view.container.textContent).toContain("That's everything")
   })
 
   it('performing the final set of the session last exercise starts no rest and opens the workout complete sheet', () => {
@@ -93,6 +93,6 @@ describe('the rest after the last set of an exercise', () => {
     logSet()
 
     expect(clockText()).toBeNull()
-    expect(view.container.textContent).toContain("That's the whole workout!")
+    expect(view.container.textContent).toContain("That's everything")
   })
 })

@@ -53,9 +53,10 @@ button, .chip, .wday, .cal-d, .hm-c, .lrow, .seg button, .stp button, .sld {
 .gap8 { height: 8px } .gap12 { height: 12px } .gap16 { height: 16px }
 
 @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fadeout { to { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important }
-  .sheet, .center, .fullsheet, #timer, #app.vfade { animation: fadein var(--fast) linear !important }
-  .chk.on { animation: none !important }
+  .sheet, .center, .fullsheet, #timer { animation: fadein var(--fast) linear !important }
+  .sheet-exit .sheet, .sheet-exit .center { animation: fadeout var(--fast) linear forwards !important }
   .sld-knob, .seg-sel, .sw .knob { transition: none !important }
 }

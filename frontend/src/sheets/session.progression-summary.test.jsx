@@ -311,7 +311,7 @@ describe('FinishSummary Progression Summary', () => {
 
     const card = container.querySelector('.progression-summary')
     expect(card).not.toBeNull()
-    expect(card.textContent).toContain('Deload to 90 kg')
+    expect(card.textContent).toContain('Drop to 90 kg')
     expect(card.textContent).not.toContain('to reset and rebuild')
 
     const piBody = card.querySelector('.pi-body')
@@ -383,7 +383,7 @@ describe('FinishSummary Progression Summary', () => {
 
     const card = container.querySelector('.progression-summary')
     expect(card).not.toBeNull()
-    expect(card.textContent).toContain('Hold at 60 kg to solidify volume')
+    expect(card.textContent).toContain('Stay at 60 kg')
   })
 
   it('renders multiple trained exercises with clean accessible labels and badges', async () => {

@@ -74,6 +74,6 @@ describe('Milestone cues from old reps/seconds sets', () => {
     expect(fromOld[1][0]).toMatchObject({ kind: 'hit', label: '12/12 reps · On track' })
     expect(fromOld[1][1]).toMatchObject({ kind: 'unlocked', inc: 2.5, unit: 'kg' })
     expect(fromOld[2][0]).toMatchObject({ label: '50s hold' })
-    expect(fromOld[2][1]).toMatchObject({ label: expect.stringContaining('+5s unlocked next session') })
+    expect(fromOld[2][1]).toMatchObject({ label: expect.stringContaining('50s next time') })
   })
 })

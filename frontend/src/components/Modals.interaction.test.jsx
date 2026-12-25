@@ -290,6 +290,60 @@ describe('Modals roles', () => {
   })
 })
 
+describe('Modals leaving picture', () => {
+  const pictures = () => [...document.body.children].filter(el => el !== container && el.getAttribute('aria-hidden') === 'true')
+  let finish
+  beforeEach(() => {
+    const finished = new Promise(resolve => { finish = resolve })
+    vi.spyOn(window.HTMLElement.prototype, 'getAnimations').mockImplementation(() => /** @type {any} */ ([{ finished }]))
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    pictures().forEach(el => el.remove())
+  })
+
+  it('closes at once and leaves a picture nobody can touch or hear until the motion ends', async () => {
+    await setSheets([sheet('a', { render: () => h('input', { defaultValue: '60' }) })])
+    const field = /** @type {HTMLInputElement} */ (screen.getByRole('textbox'))
+    field.value = '62.5'
+    await setSheets([])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(pictures()).toHaveLength(1)
+    expect(pictures()[0].hasAttribute('inert')).toBe(true)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.getByDisplayValue('62.5')).toBeTruthy()
+    await act(async () => { finish() })
+    expect(pictures()).toHaveLength(0)
+  })
+
+  it('leaves no picture when another sheet takes its place', async () => {
+    await setSheets([sheet('a')])
+    await setSheets([sheet('b')])
+    expect(pictures()).toHaveLength(0)
+  })
+
+  it('sits over the sheet that stays open, and under one opened after the last has closed', async () => {
+    await setSheets([sheet('a'), sheet('b', { kind: 'center' })])
+    await setSheets([sheet('a')])
+    expect(document.body.lastElementChild).toBe(pictures()[0])
+    await setSheets([])
+    expect(document.body.firstElementChild).toBe(pictures()[0])
+  })
+
+  it('leaves no picture of a full screen, which would blur into the page behind it', async () => {
+    await setSheets([sheet('a', { kind: 'full' })])
+    await setSheets([])
+    expect(pictures()).toHaveLength(0)
+  })
+
+  it('leaves no picture where nothing can animate', async () => {
+    vi.mocked(window.HTMLElement.prototype.getAnimations).mockImplementation(() => [])
+    await setSheets([sheet('a')])
+    await setSheets([])
+    expect(pictures()).toHaveLength(0)
+  })
+})
+
 describe('Modals swipe to close', () => {
   const open = async (opts = {}) => {
     vi.useFakeTimers({ toFake: ['setTimeout'] })
@@ -311,12 +365,9 @@ describe('Modals swipe to close', () => {
     const el = await open()
     const move = swipe(el, 10, 120)
     expect(move.defaultPrevented).toBe(true)
-    expect(el.style.transform).toBe('translateY(110px)')
+    expect(el.style.translate).toBe('0 110px')
     expect(el.style.transition).toBe('none')
     touch(el, 'touchend', 0)
-    expect(el.style.transform).toBe('translateY(110%)')
-    expect(ids()).toEqual(['a'])
-    await act(async () => { vi.advanceTimersByTime(200) })
     expect(ids()).toEqual([])
   })
 
@@ -324,7 +375,7 @@ describe('Modals swipe to close', () => {
     const el = await open()
     swipe(el, 10, 100)
     await release(el)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
     expect(ids()).toEqual(['a'])
   })
 
@@ -332,7 +383,7 @@ describe('Modals swipe to close', () => {
     const el = await open({ locked: true })
     swipe(el, 10, 200)
     await release(el)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
     expect(ids()).toEqual(['a'])
   })
 
@@ -340,14 +391,14 @@ describe('Modals swipe to close', () => {
     const el = await open()
     const move = swipe(el, 100, 50)
     expect(move.defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 
   it('does not hijack a touch that has not moved down', async () => {
     const el = await open()
     const move = swipe(el, 100, 100)
     expect(move.defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 
   it('does not drag a sheet that is scrolled down', async () => {
@@ -380,7 +431,7 @@ describe('Modals swipe to close', () => {
     el.scrollTop = 0
     const move = swipe(el, 10, 200)
     expect(move.defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
     await release(el)
     expect(ids()).toEqual(['a'])
   })
@@ -425,18 +476,24 @@ describe('Modals mouse drag to close', () => {
     const el = await open()
     mouseDown(el, 10)
     expect(mouseMove(el, 120).defaultPrevented).toBe(true)
-    expect(el.style.transform).toBe('translateY(110px)')
+    expect(el.style.translate).toBe('0 110px')
     act(() => { window.dispatchEvent(new window.Event('mouseup')) })
-    expect(el.style.transform).toBe('translateY(110%)')
-    await act(async () => { vi.advanceTimersByTime(200) })
     expect(ids()).toEqual([])
+  })
+
+  it('leaves transform to the stylesheet, which centres a wide-screen sheet with it', async () => {
+    const el = await open()
+    mouseDown(el, 10)
+    mouseMove(el, 50)
+    expect(el.style.translate).toBe('0 40px')
+    expect(el.style.transform).toBe('')
   })
 
   it('ignores a drag started with another mouse button', async () => {
     const el = await open()
     mouseDown(el, 10, 2)
     expect(mouseMove(el, 120).defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 
   it('does not drag a sheet that is scrolled down', async () => {
@@ -456,16 +513,16 @@ describe('Modals mouse drag to close', () => {
     const el = await open()
     mouseDown(el, 100)
     expect(mouseMove(el, 100).defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 
   it('releases the drag when the pointer leaves the sheet', async () => {
     const el = await open()
     mouseDown(el, 10)
     mouseMove(el, 50)
-    expect(el.style.transform).toBe('translateY(40px)')
+    expect(el.style.translate).toBe('0 40px')
     act(() => { fireEvent.mouseOut(el) })
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 })
 

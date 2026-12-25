@@ -1539,7 +1539,7 @@ describe('activeEntriesView', () => {
     })
     expect(v.milestone(1)).toEqual({
       kind: 'unlocked',
-      label: 'All sets hit! +2.5 kg unlocked next session',
+      label: 'All sets done. 62.5 kg next time.',
       reps: 8,
       targetReps: 8,
       inc: 2.5,
@@ -1662,7 +1662,7 @@ describe('activeEntriesView', () => {
     ]
     act(S, { type: 'begin', routineId: 'push' })
     expect(S.active.entries[0].sets[0]).toMatchObject({ weight: 97.5, r: 8 })
-    expect(S.active.entries[0].plan?.why?.join(' ')).toMatch(/Every rep last time/)
+    expect(S.active.entries[0].plan?.why?.join(' ')).toMatch(/every rep last time/)
     const [v] = activeEntriesView(S)
     expect(v.last?.date).toBe('2026-11-02')
     expect(v.last?.otherRoutineName).toBeNull()
@@ -1682,7 +1682,7 @@ describe('activeEntriesView', () => {
     ]
     act(S, { type: 'begin', routineId: 'push' })
     expect(S.active.entries[0].sets[0]).toMatchObject({ weight: 60, r: 8 })
-    expect(S.active.entries[0].plan?.why?.join(' ')).toMatch(/Missed reps/)
+    expect(S.active.entries[0].plan?.why?.join(' ')).toMatch(/Stay at .*every rep this time/)
     const [v] = activeEntriesView(S)
     expect(v.last?.date).toBe('2026-11-04')
     expect(v.last?.otherRoutineName).toBe('Pull Day')

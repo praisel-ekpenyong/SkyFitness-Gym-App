@@ -171,6 +171,5 @@
   transition: background var(--fast), color var(--fast), transform var(--fast);
 }
 .chk .icn { font-size: var(--fs-lead); --icon-stroke: 2.4 }
-@keyframes checkpop { 0% { transform: scale(.9) } 60% { transform: scale(1.04) } 100% { transform: scale(1) } }
-.chk.on { background: var(--acc); color: var(--on-acc); animation: checkpop var(--med) var(--ease) }
+.chk.on { background: var(--acc); color: var(--on-acc) }
 .chk:active { transform: scale(.94) }

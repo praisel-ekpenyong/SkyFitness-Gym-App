@@ -54,7 +54,7 @@ describe('useUI rest timer', () => {
 
     vi.advanceTimersByTime(3000)
     expect(playTimerComplete).toHaveBeenCalledWith(false)
-    expect(useUI.getState().toastMsg).toBe('Rest over — next set!')
+    expect(useUI.getState().toastMsg).toBe('Time for your next set')
     expect(useUI.getState().timer).toBeNull()
   })
 

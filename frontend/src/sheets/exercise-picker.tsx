@@ -77,7 +77,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
       <ClosestNote on={closest} />
       {f.slice(0, shown).map(row => <PickLine key={row.exercise.id} row={row} onPick={onPick} />)}
       {f.length === 0 && filter === 'favorites' && favCount === 0 && <div className="empty">{t('Tap the star on an exercise to save it here.')}</div>}
-      {f.length === 0 && filter === '★' && chosenCount === 0 && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}
+      {f.length === 0 && filter === '★' && chosenCount === 0 && <div className="empty">{t('Nothing chosen yet. Exercises you add show up here.')}</div>}
       {f.length === 0 && (filter !== 'favorites' || favCount > 0) && (filter !== '★' || chosenCount > 0) && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
     </div>
     {f.length > shown && <><div className="gap8" /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}

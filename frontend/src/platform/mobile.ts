@@ -40,7 +40,7 @@ function reminderNotifications(S: Profile) {
   return reminderDays(S).map(({ day, routine }) => ({
     id: 100 + day,
     title: t('Workout day'),
-    body: t('{0} is on the plan today — let’s go!', routine.name),
+    body: t('{0} is on the plan today.', routine.name),
     schedule: { on: { weekday: day + 1, hour, minute }, allowWhileIdle: true },
   }))
 }

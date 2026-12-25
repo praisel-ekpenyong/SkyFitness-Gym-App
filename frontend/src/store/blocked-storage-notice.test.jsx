@@ -40,7 +40,7 @@ describe('blocked storage shows a visible notice', () => {
     root = createRoot(container)
     await act(async () => { root.render(React.createElement(App)) })
     await waitFor(() => {
-      expect(within(container).getByRole('alert').textContent).toMatch(/persist/i)
+      expect(within(container).getByRole('alert').textContent).toMatch(/may not be able to save/i)
     }, { timeout: 5000 })
   })
 

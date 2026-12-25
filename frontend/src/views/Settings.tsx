@@ -75,7 +75,7 @@ function BackupNotes({ S, copyFailing, onExport }: BackupProps) {
     {copyFailing && <Row title={t('A saved copy is failing')} accessory="chevron" onClick={onExport}
       subtitle={t('Sky keeps more than one copy of your data on this device, and another is still saving. Export a backup to be safe.')} />}
     {due && <Row title={t('Time for a backup?')} accessory="chevron" onClick={onExport}
-      subtitle={t("It's been a while since your last export — take one so a lost phone can't take your log with it.")} />}
+      subtitle={t("It's been a while since your last backup. If you lose this phone without one, you lose your log.")} />}
   </Section>
 }
 
@@ -169,10 +169,10 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
 
     <Section title={t('Profile')}>
       <Row title={t('Sex')}
-        subtitle={S.sex ? t('Used only for strength levels') : t('Not set — strength levels ask for it')}
+        subtitle={S.sex ? t('Used only for strength levels') : t('Not set. Needed for strength levels.')}
         value={S.sex === 'male' ? t('Male') : S.sex === 'female' ? t('Female') : ''} accessory="chevron" onClick={sexSheet} />
       <Row title={t('Birth year')}
-        subtitle={S.birthYear ? t('Used only for strength levels from age 40') : t('Not set — strength levels are not age-adjusted')}
+        subtitle={S.birthYear ? t('Used only for strength levels from age 40') : t('Not set. Strength levels ignore your age.')}
         value={S.birthYear ? String(S.birthYear) : ''} accessory="chevron" onClick={birthYearSheet} />
     </Section>
     <Section title={t('Appearance')}>
@@ -196,7 +196,7 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
         subtitle={t('No account, no cloud. A backup is your only other copy.')} />
       <Row title={t('Back up now')} accessory="chevron" onClick={() => { void doExport() }} />
       <Row title={t('Import from another app')}
-        subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
+        subtitle={t('FitNotes, Strong or Hevy, or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current?.click()} />
       <Row title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current?.click()} />
       <Row title={t('Reset everything')} danger onClick={() => resetSheet(doExport)} />
@@ -213,11 +213,11 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
 }
 
 const EFFORT_ROWS = [
-  ['0', '10', 'Nothing left — went to failure'],
-  ['1', '9', 'One more rep in the tank'],
+  ['0', '10', 'Nothing left, went to failure'],
+  ['1', '9', 'One more rep left'],
   ['2', '8', 'Two more reps'],
   ['3', '7', 'Three more reps'],
-  ['4+', '≤6', 'Easy — warm-up territory'],
+  ['4+', '≤6', 'Easy, like a warm-up'],
 ]
 const EFFORT_TYPICAL = 2
 
@@ -236,8 +236,8 @@ function effortHelpSheet() {
       ))}
     </div>
     <div className="dim small eff-notes">
-      <div>{t('RIR counts the reps you left; RPE reads the same effort off a 10-point scale — so RPE ≈ 10 − RIR. Pick the one you already think in.')}</div>
-      <div>{t('The highlighted row is where most working sets land. Sets you have already logged keep their own scale, and nothing else reads the value — progression and estimated 1RM are unaffected.')}</div>
+      <div>{t('RIR counts the reps you had left. RPE rates the same effort out of 10, so RPE ≈ 10 − RIR. Pick the one you already use.')}</div>
+      <div>{t('The highlighted row is where most working sets land. Sets you have already logged keep their own scale. Effort does not change your progression or estimated 1RM.')}</div>
     </div>
     <div className="gap8" />
   </>)

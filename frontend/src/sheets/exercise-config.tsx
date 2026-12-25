@@ -127,7 +127,7 @@ export function ExConfig({ ex, existing, onSave, onDelete, close, routine, initi
     <div className="sect-b cfg-note-sm">
       <RestRow c={c} setC={setC} profileRest={st.restSec} />
       {!cardio && <Row title={t('Bodyweight')}
-        subtitle={bodyweight ? t('No weight to enter — just log the reps.') : t('Ask for a weight on every set.')}>
+        subtitle={bodyweight ? t('No weight to enter. You only log reps.') : t('Ask for a weight on every set.')}>
         <Switch checked={bodyweight} label={t('Bodyweight')} onChange={v => setC(x => ({ ...x, bodyweight: v, weight: v ? 0 : x.weight }))} />
       </Row>}
       {!cardio && mode === 'reps' && <Row title={t('Reps per side')}

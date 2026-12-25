@@ -50,7 +50,7 @@ describe('rest notifications', () => {
     setServiceWorker({ getRegistration: vi.fn(async () => ({ showNotification })) })
     setHidden(true)
     await maybeRestNotification()
-    expect(showNotification).toHaveBeenCalledWith('Rest over — next set!', { body: 'Rest over — next set!' })
+    expect(showNotification).toHaveBeenCalledWith('Time for your next set', { body: 'Rest is over' })
     expect(made).toEqual([])
   })
 
@@ -58,7 +58,7 @@ describe('rest notifications', () => {
     const { made } = fakeNotification('granted')
     setHidden(true)
     await maybeRestNotification()
-    expect(made).toEqual([{ title: 'Rest over — next set!', opts: { body: 'Rest over — next set!' } }])
+    expect(made).toEqual([{ title: 'Time for your next set', opts: { body: 'Rest is over' } }])
   })
 
   it('falls back to a Notification when the registration has no showNotification', async () => {

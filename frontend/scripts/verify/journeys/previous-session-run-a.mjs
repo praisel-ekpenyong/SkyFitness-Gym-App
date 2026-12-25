@@ -57,7 +57,7 @@ export default async ({ page, go, step, check, state, expect }) => {
     await expect(page.getByRole('heading', { level: 2, name: /barbell bench press/i })).toBeVisible()
     await page.getByRole('button', { name: 'Set 1 of 4' }).click()
     await expect(page.getByText(/^Last time 2 Nov/)).toBeVisible()
-    await expect(page.getByText(/Every rep last time/)).toBeVisible()
+    await expect(page.getByText(/every rep last time/)).toBeVisible()
   })
   await check('run-a-line-has-no-routine-label', () => expect(page.getByText(/^Last time in /)).toHaveCount(0))
   await step('close-sets', () => page.keyboard.press('Escape'))

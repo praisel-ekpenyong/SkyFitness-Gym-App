@@ -25,10 +25,10 @@ export const maybeRestNotification = async () => {
   try {
     const reg = await navigator.serviceWorker?.getRegistration?.()
     if (reg?.showNotification) {
-      await reg.showNotification(t('Rest over — next set!'), { body: t('Rest over — next set!') })
+      await reg.showNotification(t('Time for your next set'), { body: t('Rest is over') })
       return
     }
-    new Notification(t('Rest over — next set!'), { body: t('Rest over — next set!') })
+    new Notification(t('Time for your next set'), { body: t('Rest is over') })
   } catch {
   }
 }

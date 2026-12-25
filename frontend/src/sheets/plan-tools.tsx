@@ -40,7 +40,7 @@ export const loadStarterPlan = () => loadBuiltInPlan({
   all: t('This adds Push Day, Pull Day and Leg Day, and puts them on Monday, Wednesday and Friday every week, in place of what is on those days now. The routines you have are kept.'),
   some: t('You already have some of these routines. This adds the ones you don’t have, and puts all three on Monday, Wednesday and Friday every week, in place of what is on those days now.'),
   none: t('You already have these routines, so nothing is added. This puts them back on Monday, Wednesday and Friday every week, in place of what is on those days now.'),
-  loaded: t('Starter plan loaded — Mon Push · Wed Pull · Fri Legs'),
+  loaded: t('Starter plan loaded: Mon Push · Wed Pull · Fri Legs'),
 })
 
 export const loadHypertrophyPlan = () => loadBuiltInPlan({
@@ -51,7 +51,7 @@ export const loadHypertrophyPlan = () => loadBuiltInPlan({
   all: t('This adds Upper, Lower, Push, Pull and Legs, and puts them on Monday, Tuesday, Thursday, Friday and Saturday every week, in place of what is on those days now. The routines you have are kept.'),
   some: t('You already have some of these routines. This adds the ones you don’t have, and puts all five on Monday, Tuesday, Thursday, Friday and Saturday every week, in place of what is on those days now.'),
   none: t('You already have these routines, so nothing is added. This puts them back on Monday, Tuesday, Thursday, Friday and Saturday every week, in place of what is on those days now.'),
-  loaded: t('5-day plan loaded — Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'),
+  loaded: t('5-day plan loaded: Mon Upper · Tue Lower · Thu Push · Fri Pull · Sat Legs'),
 })
 
 export const planToolsSheet = () => useUI.getState().openSheet(close => <PlanTools close={close} />)
@@ -70,7 +70,7 @@ function PlanTools({ close }: PlanToolsProps) {
     const saved = await saveJsonFile(name, json)
     if (saved === 'failed') { reportShareFailure(); return }
     close()
-    if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved — send it to a friend'))
+    if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved. You can send it to a friend.'))
   }
   const pickFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return
@@ -83,15 +83,15 @@ function PlanTools({ close }: PlanToolsProps) {
       <h3>{t('Share your plan')}</h3>
       <div className="sheet-sub">{t('Send your routines to a friend, or put your week on paper.')}</div>
       <Button variant="primary" icon="upload" onClick={() => { void exportFile() }} disabled={!hasRoutines}>{t('Export plan file')}</Button>
-      <div className="sheet-note">{t('A small file a friend imports into their own Sky — routines only, none of your workouts or weigh-ins.')}</div>
+      <div className="sheet-note">{t('A small file a friend can import into their own Sky. It holds your routines, not your workouts or weigh-ins.')}</div>
       {!MOBILE && (
         <>
           <div className="gap12" />
           <Button variant="tinted" icon="download" onClick={() => { close(); printPlan(st, '') }} disabled={!hasRoutines}>{t('Print / Save as PDF')}</Button>
-          <div className="sheet-note">{t('A clean one-page-per-plan printout — no exercise ever splits across a page.')}</div>
+          <div className="sheet-note">{t('A printout that never splits an exercise across two pages.')}</div>
         </>
       )}
-      {!hasRoutines && <div className="sheet-note">{t('Add an exercise to a routine first — an empty plan has nothing to share.')}</div>}
+      {!hasRoutines && <div className="sheet-note">{t('Add an exercise to a routine first. An empty plan has nothing to share.')}</div>}
       <h4 className="sec">{t('Got a plan from a friend?')}</h4>
       <Button variant="ghost" icon="folder" onClick={() => fileRef.current?.click()}>{t('Import a plan file')}</Button>
       <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
@@ -123,7 +123,7 @@ function PlanImport({ bundle, close }: PlanImportProps) {
           ? ' · ' + t(bundle.scheduledDays === 1 ? 'scheduled on {0} day' : 'scheduled on {0} days', bundle.scheduledDays)
           : ''}
       </div>
-      <div className="dim-note small dim">{t('These are added as new routines — nothing you already have is changed.')}</div>
+      <div className="dim-note small dim">{t('These are added as new routines. Nothing you already have is changed.')}</div>
       {bundle.dropped > 0 && (
         <div className="warn-note">
           {t(bundle.dropped === 1
