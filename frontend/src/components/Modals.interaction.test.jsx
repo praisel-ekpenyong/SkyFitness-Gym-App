@@ -25,10 +25,10 @@ const ids = () => useUI.getState().sheets.map(s => s.id)
 const buttons = (...names) => () => h('div', null, ...names.map(n => h('button', { key: n }, n)))
 
 let clock = 0
-const touch = (target, type, clientY, after = 1000, clientX = 0) => {
+const touch = (target, type, clientY, after = 1000, clientX = 0, others = []) => {
   clock += after
   const event = new window.Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(event, { touches: { value: [{ clientX, clientY }] }, timeStamp: { value: clock } })
+  Object.defineProperties(event, { touches: { value: [...(type === 'touchend' ? [] : [{ identifier: 1, clientX, clientY }]), ...others] }, timeStamp: { value: clock } })
   act(() => { target.dispatchEvent(event) })
   return event
 }
@@ -487,6 +487,37 @@ describe('Modals swipe to close', () => {
     expect(el.style.translate).toBe('')
     await release(el)
     expect(ids()).toEqual(['a'])
+  })
+
+  it('follows the finger back up past where it started, and down again', async () => {
+    const el = await open()
+    swipe(el, 100, 172)
+    touch(el, 'touchmove', 80, 16)
+    expect(el.style.translate).toBe('')
+    touch(el, 'touchmove', 130, 16)
+    expect(el.style.translate).toBe('0 30px')
+    await release(el)
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('keeps to the first finger when a second one lands and lifts', async () => {
+    const el = await open()
+    const thumb = { identifier: 2, clientX: 300, clientY: 400 }
+    swipe(el, 10, 60)
+    touch(el, 'touchstart', 60, 16, 0, [thumb])
+    touch(el, 'touchmove', 64, 16, 0, [thumb])
+    expect(el.style.translate).toBe('0 54px')
+    touch(el, 'touchend', 0, 1000, 0, [{ identifier: 1, clientX: 0, clientY: 64 }])
+    expect(el.style.translate).toBe('0 54px')
+    await release(el)
+    expect(el.style.translate).toBe('')
+  })
+
+  it('picks a settling sheet up from where it is', async () => {
+    const el = await open()
+    el.style.translate = '0 40px'
+    swipe(el, 200, 205)
+    expect(el.style.translate).toBe('0 45px')
   })
 
   it('ignores a touch end that follows no drag', async () => {

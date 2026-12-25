@@ -24,7 +24,7 @@ body.focus-session #tabbar { display: none }
 #tabbar button {
   flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 5px; color: var(--label-3); font-size: var(--fs-micro); font-weight: 600; line-height: 15px;
-  transition: color var(--fast);
+  transition: color var(--fast), opacity var(--fast) var(--ease);
 }
 #tabbar button .icn { font-size: var(--icon-tab) }
 #tabbar button.on { color: var(--label) }

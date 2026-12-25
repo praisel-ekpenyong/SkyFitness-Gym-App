@@ -20,6 +20,7 @@ function installDom() {
   dom.scrollTo = vi.fn()
   globalThis.window = dom
   globalThis.document = dom.document
+  globalThis.getComputedStyle = (/** @type {any} */ el) => el.style
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
   for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'MutationObserver']) globalThis[key] = dom[key]
   globalThis.IS_REACT_ACT_ENVIRONMENT = true

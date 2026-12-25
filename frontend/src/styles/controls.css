@@ -92,7 +92,7 @@
 .sw {
   width: 46px; height: 28px; border-radius: 6px; background: var(--surface-3); position: relative;
   flex: none; padding: 3px; display: flex; align-items: center;
-  transition: background var(--med) var(--ease);
+  transition: background var(--med) var(--ease), opacity var(--fast) var(--ease);
 }
 .sw::after { content: ''; position: absolute; inset: -8px -4px }
 .sw .knob {

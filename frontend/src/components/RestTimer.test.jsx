@@ -47,6 +47,17 @@ describe('RestTimer', () => {
     expect(timer()).toBeNull()
   })
 
+  it('answers a tap on the bar at once, then counts down evenly again', async () => {
+    useUI.setState({ timer: rest() })
+    await show()
+    const quick = () => container.innerHTML.includes('class="moved"')
+    expect(quick()).toBe(false)
+    await tap('+15 seconds')
+    expect(quick()).toBe(true)
+    await act(async () => { useUI.setState(s => ({ timer: s.timer && { ...s.timer, left: s.timer.left - 1 } })) })
+    expect(quick()).toBe(false)
+  })
+
   it('shows the rest time and adjusts it by fifteen seconds from its buttons', async () => {
     useUI.setState({ timer: rest() })
     await show()

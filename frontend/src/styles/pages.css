@@ -162,7 +162,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .steps-list li { counter-increment: step; display: flex; gap: 22px; padding: 16px 0; border-top: 1px solid var(--sep); font-size: var(--fs-body); line-height: 25px }
 .steps-list li::before { content: counter(step); flex: none; min-width: 11px }
 
-button.line, .linekey, .textkey, .today-line, .pick, .rt-open { transition: opacity var(--fast) var(--ease) }
+button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .wday, .seg button, .log-note, .lift-name, .setline-n { transition: opacity var(--fast) var(--ease) }
 :is(button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, #tabbar button, .wday, .seg button, .sw, .log-note, .lift-name, .setline-n, .cal-mark):active:not(:disabled) { opacity: .6; transition-duration: 0s }
 .playkey { transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease) }
 .playkey:active { transform: scale(.94) }

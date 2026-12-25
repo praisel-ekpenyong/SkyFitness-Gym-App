@@ -49,19 +49,19 @@ button.log-note::after { content: ''; position: absolute; inset: -7px 0 }
 .tpanel-line button:last-child { text-align: right }
 .tpanel .bar { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden }
 .tpanel .bar i { display: block; height: 100%; background: var(--acc); transform-origin: left; transition: transform 1s linear }
+.tpanel .bar i.moved { transition: transform var(--med) var(--ease) }
 .tpanel-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px }
 .tpanel .t { font-family: var(--wide); font-size: min(var(--fs-display), calc((var(--frame) - 182px) / var(--em))); line-height: 1; margin-left: -2px }
 .btn.fit { width: auto; min-width: 118px; min-height: 52px; padding: 0 20px; white-space: nowrap }
 #timer {
   position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--sab)); z-index: 60; background: var(--bg-el);
-  padding: 8px max(var(--pad), calc((100vw - 480px) / 2)) 14px; animation: dockup var(--med) var(--ease);
+  padding: 8px max(var(--pad), calc((100vw - 480px) / 2)) 14px;
 }
 #timer.resumable { padding-top: 12px }
 body.focus-session #timer { bottom: 0; padding-bottom: calc(var(--sab) + 14px) }
 body.focus-session.resting #app .pinned { bottom: calc(var(--sab) + 116px) }
 .resume-line { align-items: center }
 .resume-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-@keyframes dockup { from { transform: translateY(100%) } to { transform: none } }
 
 .sheet-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 10px }
 .sheet .sheet-top h3 { margin: 0 }
