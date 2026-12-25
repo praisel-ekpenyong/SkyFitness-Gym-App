@@ -117,3 +117,34 @@ body.focus-session.resting #app .pinned { bottom: calc(var(--sab) + 116px) }
   .bigf-step { grid-template-columns: 44px 1fr 44px }
   .setpair { font-size: var(--fs-meta) }
 }
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 999px) {
+  .pg.log {
+    --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --frame: calc((100vw - 2 * var(--side) - 40px) / 2 + 48px);
+    display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px;
+    max-width: none; padding-left: var(--side); padding-right: var(--side);
+  }
+  .pg.log .wk-head { grid-area: 1 / 1; position: sticky; top: calc(var(--sat) + 9px) }
+  .pg.log .log-top {
+    grid-area: 2 / 1 / 4 / 2; position: sticky; top: calc(var(--sat) + 75px); align-self: start;
+    min-height: 0; height: calc(100dvh - var(--sat) - 75px); padding: 0 0 calc(var(--sab) + 17px);
+  }
+  .pg.log .log-top .photo { bottom: 0; left: calc(-1 * var(--side)); right: -20px; --edge-shade: 60% }
+  .pg.log .log-mid { grid-area: 1 / 2 / 3 / 3; align-content: center; padding-top: 4px; gap: 12px }
+  .pg.log .log-foot { grid-area: 3 / 2; margin-top: 0; padding: 8px 0 calc(var(--sab) + 9px) }
+  .pg.log .log-foot .btn { min-height: 52px }
+  .pg.log .tpanel-row { min-height: 52px }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 700px) {
+  .pg.log { grid-template-columns: minmax(0, 1fr) 288px; column-gap: 24px }
+  .pg.log .log-top { --frame: calc(100vw - 2 * var(--side) - 264px) }
+  .pg.log .log-top .playkey { margin-bottom: 8px }
+  .pg.log .log-top .setpair { flex-wrap: wrap; gap: 0 12px; margin-top: 8px; white-space: nowrap }
+  .pg.log .log-top .log-note, .pg.log .log-top .log-more { margin-top: 4px }
+  .pg.log .log-mid { --frame: 336px }
+  .pg.log .bigfs { gap: 12px }
+  .pg.log .bigf { min-width: 0 }
+  .pg.log .bigf-step { grid-template-columns: 44px 1fr 44px }
+  .pg.log .tpanel .t { font-size: var(--fs-title) }
+}
