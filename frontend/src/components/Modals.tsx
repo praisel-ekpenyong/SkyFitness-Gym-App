@@ -6,6 +6,7 @@ import { createSheetHistory } from '../platform/sheet-history.ts'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 import { createHardwareBackAdapter } from '../platform/back.ts'
 import { setNavGate } from '../platform/nav.ts'
+import { liftAboveKeyboard } from '../platform/keyboard.ts'
 import { playSheetExit } from '../platform/sheet-exit.ts'
 import { isDownwardFlick, recentSamples } from '../lib/flick.ts'
 import type { DragSample } from '../lib/flick.ts'
@@ -41,6 +42,7 @@ function Sheet({ sheet, covered }: SheetProps) {
   const centerRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ startY: number | null, delta: number }>({ startY: null, delta: 0 })
   const samples = useRef<DragSample[]>([])
+  const startX = useRef<number | null>(null)
   const previousFocus = useRef<Element | null>(null)
   const titleId = useId()
 
@@ -124,11 +126,17 @@ function Sheet({ sheet, covered }: SheetProps) {
       return
     }
     drag.current = { startY: el.scrollTop <= 0 ? e.touches[0].clientY : null, delta: 0 }
+    startX.current = e.touches[0].clientX
   }
   const onTouchMove = (e: TouchEvent) => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
     d.delta = e.touches[0].clientY - d.startY
+    if (startX.current !== null && d.delta !== 0) {
+      const sideways = Math.abs(e.touches[0].clientX - startX.current) > Math.abs(d.delta)
+      startX.current = null
+      if (sideways) { d.startY = null; return }
+    }
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
       el.style.transition = 'none'
@@ -254,6 +262,8 @@ export default function Modals({ host }: ModalsProps = {}) {
       made.forEach(el => el.removeAttribute('inert'))
     }
   }, [open])
+
+  useEffect(() => (open && modalRoot.current ? liftAboveKeyboard(modalRoot.current) : undefined), [open])
 
   useEffect(() => {
     const dispose = createSheetHistory(host ?? createModalsHost())

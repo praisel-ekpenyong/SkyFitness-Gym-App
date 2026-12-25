@@ -36,6 +36,12 @@ describe('LineChart reading', () => {
     expect(screen.getByText(/first/).textContent).toContain('80')
   })
 
+  it.each(['touchEnd', 'touchCancel'])('takes the reading away on %s, so scrolling past leaves nothing behind', async event => {
+    await act(async () => { fireEvent.touchStart(chart(), { touches: [{ clientX: 330 }] }) })
+    await act(async () => { fireEvent[event](chart()) })
+    expect(screen.queryByText(/last/)).toBeNull()
+  })
+
   it('shows the reading nearest the mouse and hides it when the mouse leaves', async () => {
     await act(async () => { fireEvent.mouseMove(chart(), { clientX: 330 }) })
     expect(screen.getByText(/last/).textContent).toContain('90')

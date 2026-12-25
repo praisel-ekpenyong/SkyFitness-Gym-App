@@ -12,6 +12,8 @@
 .setpair { margin-top: 14px }
 .setpair .grey { text-align: right }
 .log-note { display: flex; align-items: center; gap: 10px; margin-top: 14px; width: 100%; min-height: 30px; color: var(--label-2); text-align: left }
+.log-note { position: relative }
+button.log-note::after { content: ''; position: absolute; inset: -7px 0 }
 .log-note span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
 .log-note.neon { color: var(--acc) }
 .log-more { align-items: center; justify-content: flex-end; margin-top: 14px; min-height: 30px }

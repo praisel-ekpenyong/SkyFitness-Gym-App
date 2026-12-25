@@ -41,6 +41,8 @@ export function NumberField({ value, onChange, onBlur, decimal = true, nullable,
     <input
       type="text"
       inputMode={decimal ? 'decimal' : 'numeric'}
+      enterKeyHint="done"
+      autoComplete="off"
       className={'num ' + className}
       value={draft?.text ?? (value ?? '')}
       onFocus={e => e.target.select()}
@@ -69,7 +71,8 @@ export function SearchField({ value, onChange, onClear, className = '', style, '
   return (
     <div className={'search searchf ' + className} style={style}>
       <Icon name="magnifier" className="lead" />
-      <input className="field input" value={value} onChange={onChange} aria-label={label} {...rest} />
+      <input className="field input" value={value} onChange={onChange} aria-label={label} enterKeyHint="search"
+        autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} {...rest} />
       {!!value && (
         <button type="button" className="clear" onClick={onClear} aria-label={t('Clear')}>
           <Icon name="xmark" />

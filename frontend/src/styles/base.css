@@ -18,13 +18,13 @@ body {
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer }
 input, select, textarea { font: inherit; font-size: var(--fs-body); color: var(--label) }
 b, strong { font-weight: 600 }
-img { max-width: 100% }
+img { max-width: 100%; -webkit-touch-callout: none }
 a { color: var(--label); text-decoration: none }
 ol, ul { list-style-position: outside }
 :focus { outline: none }
 :focus-visible { outline: 2px solid var(--label); outline-offset: 2px; border-radius: var(--r-1) }
-button, .chip, .wday, .cal-d, .hm-c, .lrow, .seg button, .stp button, .sld {
-  -webkit-user-select: none; user-select: none;
+button, [role='button'], .chart-i, .tpanel, .chip, .wday, .cal-d, .hm-c, .lrow, .seg button, .stp button, .sld {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 
 .icn {

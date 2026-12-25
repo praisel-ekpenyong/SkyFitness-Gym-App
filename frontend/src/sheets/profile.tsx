@@ -62,6 +62,8 @@ function BirthYearSheet({ close }: ProfileSheetProps) {
       <input
         className="input"
         inputMode="numeric"
+        enterKeyHint="done"
+        autoComplete="off"
         placeholder="1990"
         aria-label={t('Birth year')}
         value={v}

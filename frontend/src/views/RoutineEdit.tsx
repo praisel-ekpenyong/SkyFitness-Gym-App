@@ -77,7 +77,7 @@ function NameField({ routine }: NameFieldProps) {
   const lines = [1, 2].find(n => lineEm(shown, n) <= WIDEST_LINE) ?? 3
   const fit: CSSProperties & Record<'--em', number> = { '--em': headingEm(shown, lines) * 1.02 }
   return <div className="big big-open rename" style={fit} data-name={shown}>
-    <textarea rows={1} value={name} maxLength={NAME_MAX} aria-label={t('Routine name')} placeholder={t('Routine name')}
+    <textarea rows={1} autoCapitalize="words" enterKeyHint="done" value={name} maxLength={NAME_MAX} aria-label={t('Routine name')} placeholder={t('Routine name')}
       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }}
       onChange={e => {
         const typed = e.target.value.replace(/\s*\n\s*/g, ' ')

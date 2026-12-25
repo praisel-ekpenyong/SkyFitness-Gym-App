@@ -59,7 +59,7 @@
 }
 
 .field-l { font-size: var(--fs-meta); font-weight: 600; color: var(--label-2); margin: 12px 0 2px }
-.sheet:has(.picker-chips) { height: 92vh; height: 92dvh }
+.sheet:has(.picker-chips) { height: calc(92vh - var(--kb, 0px)); height: calc(92dvh - var(--kb, 0px)) }
 .picker-chips { margin: 8px calc(var(--pad) * -1) 2px }
 .glyph-group { margin-bottom: 14px }
 .import-names { margin-bottom: 12px }

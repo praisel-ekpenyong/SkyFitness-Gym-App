@@ -161,7 +161,9 @@ h4.sec, .sec {
 .cal-d i { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%) }
 .cal-d i.plan, .cal-legend i.plan { width: 14px; height: 3px; border-radius: 2px; background: var(--label-3) }
 .cal-d i.ovr, .cal-legend i.ovr { width: 6px; height: 6px; border-radius: 50%; background: var(--label) }
+.cal-mark::after { content: ''; position: absolute; inset: -10.5px -7px }
 .cal-mark {
+  position: relative;
   width: 26px; height: 26px; border-radius: 50%; align-self: center; justify-self: center;
   display: flex; align-items: center; justify-content: center; color: var(--label);
   border: 1.5px solid transparent; font-size: var(--fs-meta); transition: box-shadow var(--fast);
