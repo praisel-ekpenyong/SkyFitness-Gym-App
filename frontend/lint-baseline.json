@@ -305,9 +305,6 @@
       "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1
     }
   },
-  "src/sheets/bodyweight.tsx": {
-    "unicorn/no-array-reverse": 1
-  },
   "src/sheets/exercise-config.tsx": {
     "eslint/complexity": {
       "ExConfig": 36

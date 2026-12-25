@@ -166,5 +166,5 @@ selector. Exception: an array built in the same function.
 (line 15) sort in place.
 **Runs:** oxlint `unicorn/no-array-sort` and `unicorn/no-array-reverse` at error.
 <!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->14 hits in 9 files<!-- /ratchet --> and
-<!-- ratchet: lint-baseline.json#unicorn/no-array-reverse -->5 hits in 4 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may
+<!-- ratchet: lint-baseline.json#unicorn/no-array-reverse -->4 hits in 3 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may
 only fall. None were autofixed.

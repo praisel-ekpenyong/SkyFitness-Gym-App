@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEF } from './profile/index.ts'
 import { normalizeWeight } from './units.ts'
 import {
   currentBodyweightKg,
@@ -8,7 +9,10 @@ import {
   mergeWeighIns,
   recordWeighIn,
   sessionBodyweight,
+  startingWeight,
+  weighInOn,
   weighIns,
+  weighInsNewestFirst,
   weighInsPreview,
 } from './bodyweight.ts'
 
@@ -346,5 +350,40 @@ describe('bodyweight reads and merges with no entries to add', () => {
   it('reads the first row when a stored log repeats the latest day', () => {
     const S = { bodyweight: [kg('2026-01-10', 80), kg('2026-01-10', 85), kg('2026-01-05', 81), kg('2026-01-05', 82), kg('2026-01-01', 83)] }
     expect(latestWeighIn(S)).toEqual(kg('2026-01-10', 80))
+  })
+})
+
+describe('reading one day of the log', () => {
+  /** @param {import('./types.ts').WeighIn[]} bodyweight */
+  const inKg = bodyweight => ({ ...DEF, unit: /** @type {const} */ ('kg'), bodyweight })
+  const S = inKg([
+    { date: '2026-01-10', weight: 80 },
+    { date: '2026-01-04', weight: 82 },
+    { date: '2026-01-07', weight: 200, unit: 'lb' },
+  ])
+
+  it('finds the weigh-in of a day in the unit of the profile, and nothing on a day without one', () => {
+    expect(weighInOn(S, '2026-01-10')?.weight).toBe(80)
+    expect(weighInOn(S, '2026-01-07')?.weight).toBeCloseTo(90.7, 1)
+    expect(weighInOn(S, '2026-01-08')).toBeNull()
+    expect(weighInOn(null, '2026-01-08')).toBeNull()
+  })
+
+  it('lists the log newest first, whatever order it was stored in, and leaves the log alone', () => {
+    expect(weighInsNewestFirst(S).map(b => b.date)).toEqual(['2026-01-10', '2026-01-07', '2026-01-04'])
+    expect(S.bodyweight.map(b => b.date)).toEqual(['2026-01-10', '2026-01-04', '2026-01-07'])
+  })
+
+  it.each([
+    ['the same day', '2026-01-10', 80],
+    ['the last one before it', '2026-01-09', 90.7],
+    ['the last one of all for a later day', '2026-02-01', 80],
+    ['the first one after it when none came before', '2026-01-01', 82],
+  ])('starts a day from the weight of %s', (_, date, weight) => {
+    expect(startingWeight(S, date)).toBe(weight)
+  })
+
+  it('has no weight to start from with an empty log', () => {
+    expect(startingWeight(inKg([]), '2026-01-10')).toBeNull()
   })
 })

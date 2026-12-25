@@ -647,6 +647,33 @@ describe('Body weight', () => {
     expect(screen.getByText('−2 kg').style.color).toBe('var(--red-text)')
   })
 
+  it('lists every weigh-in by month, newest first, whatever window the chart shows', async () => {
+    await weights({ bodyweight: threeWeighIns })
+    const months = screen.getAllByRole('heading', { level: 2 })
+    expect(months.map(h => h.textContent)).toEqual(['January', 'November 2025', 'July 2025'])
+    expect(months.map(h => within(h.closest('section')).getAllByRole('button').map(b => b.textContent))).toEqual([['Mon 1280 kg'], ['Sun 2382 kg'], ['Sun 685 kg']])
+  })
+
+  it('opens a weigh-in from the list to change it, and the list follows', async () => {
+    await weights({ bodyweight: threeWeighIns })
+    await click(button('Sun 23 82 kg'))
+    const sheet = within(openDialog('Sun 23 Nov 2025'))
+    await click(sheet.getByRole('button', { name: 'Increase by 0.1 kg' }))
+    await click(sheet.getByRole('button', { name: 'Save' }))
+    expect(button('Sun 23 82.1 kg')).toBeTruthy()
+  })
+
+  it('shows a long log a page at a time', async () => {
+    await weights({ bodyweight: Array.from({ length: 130 }, (_, i) => ({ date: dayIso(129 - i), weight: 80 })) })
+    const rows = () => screen.getAllByRole('button', { name: /80 kg$/ }).length
+    expect(rows()).toBe(60)
+    await click(button('Show more'))
+    expect(rows()).toBe(120)
+    await click(button('Show more'))
+    expect(rows()).toBe(130)
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+  })
+
   it('narrows the chart to the chosen window', async () => {
     await weights({ bodyweight: threeWeighIns })
     const readings = () => chart().match(/of (\d+) readings?/)[1]

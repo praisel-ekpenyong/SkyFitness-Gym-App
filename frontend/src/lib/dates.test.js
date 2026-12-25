@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { workoutTimestamp, parseDay, compareWorkouts, monthKey, assertClock, localTZ, todayISO, isoOf } from './dates.ts'
+import { workoutTimestamp, parseDay, compareWorkouts, monthKey, monthName, byMonth, assertClock, localTZ, todayISO, isoOf } from './dates.ts'
 
 describe('dates: date-only workoutTimestamp and parseDay', () => {
   const origTZ = process.env.TZ
@@ -79,5 +79,22 @@ describe('dates: date-only workoutTimestamp and parseDay', () => {
     const after = isoOf(new Date())
     expect([before, after]).toContain(today)
     expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})
+
+describe('months of a log', () => {
+  it('names a month, with its year only when it is another year', () => {
+    expect(monthName('2026-11', '2026')).toBe('November')
+    expect(monthName('2025-11', '2026')).toBe('November 2025')
+  })
+
+  it('groups dated rows by month and keeps their order', () => {
+    const rows = ['2026-02-03', '2026-02-01', '2026-01-30', '2025-02-10'].map(date => ({ date }))
+    expect(byMonth(rows).map(([key, days]) => [key, days.map(d => d.date)])).toEqual([
+      ['2026-02', ['2026-02-03', '2026-02-01']],
+      ['2026-01', ['2026-01-30']],
+      ['2025-02', ['2025-02-10']],
+    ])
+    expect(byMonth([])).toEqual([])
   })
 })
