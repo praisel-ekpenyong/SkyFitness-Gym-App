@@ -3,11 +3,11 @@ import type { CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
-import { durPart, fmtNum, fmtSigned, fmtVol, sentenceCase, setCount } from '../lib/format.ts'
+import { countUnit, durPart, fmtLoad, fmtNum, fmtSigned, fmtVol, sentenceCase, setCount } from '../lib/format.ts'
 import { todayISO, workoutTimestamp } from '../lib/dates.ts'
 import { lineEm } from '../lib/name-fit.ts'
 import { mostReps, selectExerciseStats } from '../lib/stats-selectors.ts'
-import { round1 } from '../lib/units.ts'
+import { round2 } from '../lib/units.ts'
 import { latestWeighIn } from '../lib/bodyweight.ts'
 import { activeWorkoutView, pinHolds, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
@@ -128,7 +128,7 @@ function finishedLift(S: Profile, w: Workout, id: string): { y: number, unit: st
   const stats = selectExerciseStats(S, id, { now: w.end ?? w.start })
   const points = stats?.points ?? []
   const at = points.findIndex(p => p.t === workoutTimestamp(w))
-  if (stats && at >= 0) return { y: points[at].y, unit: stats.unit, gain: at > 0 ? round1(points[at].y - points[at - 1].y) : 0 }
+  if (stats && at >= 0) return { y: points[at].y, unit: stats.unit, gain: at > 0 ? round2(points[at].y - points[at - 1].y) : 0 }
   const reps = mostReps(w.entries.filter(e => e.id === id))
   return reps > 0 ? { y: reps, unit: t('reps'), gain: 0 } : null
 }
@@ -144,7 +144,7 @@ function FinishLifts({ w, prs, e1prs }: FinishLiftsProps) {
     {lifts.map(l => <div key={l.id} className="line"><span className="nm">{sentenceCase(l.name)}
       {prs.includes(l.id) && <span className="sub neon">{t('New record')}</span>}
       {e1prs.filter(p => p.id === l.id).map(p => <span key={p.id} className="sub">{t('Best estimated 1RM: {0}', fmtVol(p.est, st.unit))}</span>)}</span>
-      {l.gain !== 0 && <span className="sm">{fmtSigned(l.gain)}</span>}<span className="amt">{fmtNum(l.y)}<i>{l.unit === t('reps') && l.y === 1 ? t('rep') : l.unit}</i></span></div>)}
+      {l.gain !== 0 && <span className="sm">{fmtSigned(l.gain, fmtLoad)}</span>}<span className="amt">{fmtLoad(l.y)}<i>{countUnit(l.y, l.unit)}</i></span></div>)}
   </div>
 }
 

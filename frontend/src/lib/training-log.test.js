@@ -82,7 +82,7 @@ describe('Training log: chart metric', () => {
 
   it('scores a reps Entry as the heaviest performed reps Work set, in the Profile unit', () => {
     const entry = lift([work(80), work(100.06), { weight: 120, r: 3, done: false }])
-    expect(score(entry)).toBe(100.1)
+    expect(score(entry)).toBe(100.06)
     expect(score(lift([{ ...work(200), unit: 'lb' }]))).toBe(90.7)
     expect(score(lift([{ ...work(200), unit: 'lb' }]), 'lb')).toBe(200)
   })

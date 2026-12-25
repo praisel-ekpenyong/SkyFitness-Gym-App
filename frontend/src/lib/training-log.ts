@@ -1,5 +1,5 @@
 import { isWarmupRow, doneWorkSets, loggedMode, metricRowsForEntry } from './set-row.ts'
-import { resolveSetWeight, normalizeWeight, entryUnit, round1, setIn, targetIn, profileUnit } from './units.ts'
+import { resolveSetWeight, normalizeWeight, entryUnit, round1, round2, setIn, targetIn, profileUnit } from './units.ts'
 import { estimate1RM } from './onerm.ts'
 import { workoutTimestamp, compareWorkouts } from './dates.ts'
 
@@ -57,7 +57,7 @@ const logOf = (S: Profile | null | undefined): Workout[] | null => (Array.isArra
 export function best(S: Profile | null | undefined, exId: string | null | undefined): number {
   const workouts = logOf(S)
   if (!workouts || !exId) return 0
-  return round1(indexFor(workouts, profileUnit(S)).get(exId) || 0)
+  return round2(indexFor(workouts, profileUnit(S)).get(exId) || 0)
 }
 
 const roundedOrZero = (value: number): number => (Number.isFinite(value) && value > 0 ? round1(value) : 0)
@@ -90,7 +90,7 @@ export function metric(S: Profile | null | undefined, workout: Workout | ActiveW
   }
   const remembered = legacyTop(entry, workout, unit)
   if (rows.length && remembered != null && remembered > top && isPlainRepsEntry(entry)) top = remembered
-  return roundedOrZero(top)
+  return round2(top)
 }
 
 const workoutIndexes: WeakMap<Workout[], Map<string, ExWorkoutSlots>> = new WeakMap()
@@ -203,8 +203,8 @@ function summarize(workout: Workout, unit: Unit): Map<string, ExWorkoutSummary> 
       const est = estimate1RM(w, set.r)
       if (est != null && round1(est) > cur.est) { cur.est = round1(est); cur.estSet = { set, weight: w } }
     }
-    const load = round1(bestOfEntry(entry, workout, unit))
-    if (load > cur.load) { cur.load = load; cur.loadSet = load > round1(setTop) ? null : topSet }
+    const load = round2(bestOfEntry(entry, workout, unit))
+    if (load > cur.load) { cur.load = load; cur.loadSet = load > round2(setTop) ? null : topSet }
     byEx.set(entry.id, cur)
   }
   return byEx
@@ -271,10 +271,10 @@ function records(S: Profile | null | undefined, workout: Workout | null | undefi
     if (!seen) continue
     if (now.load > load) {
       const set = now.loadSet
-      out.push({ id, kind: 'load', set, weight: set ? round1(resolveSetWeight(set, workoutEntryOf(workout, id, set), workout, unit)) : now.load, r: set ? Math.round(Number(set.r) || 0) : 0, est: 0, prev: load })
+      out.push({ id, kind: 'load', set, weight: set ? round2(resolveSetWeight(set, workoutEntryOf(workout, id, set), workout, unit)) : now.load, r: set ? Math.round(Number(set.r) || 0) : 0, est: 0, prev: load })
     } else if (now.est > est && now.estSet) {
       const { set, weight: w } = now.estSet
-      out.push({ id, kind: 'e1rm', set, weight: round1(w), r: Math.round(Number(set.r)), est: now.est, prev: est })
+      out.push({ id, kind: 'e1rm', set, weight: round2(w), r: Math.round(Number(set.r)), est: now.est, prev: est })
     }
   }
   return out
@@ -293,7 +293,7 @@ export function e1rmByWorkout(S: Profile | null | undefined, exId: string | null
       t: workoutTimestamp(workout),
       date: workout.date,
       y: top.est,
-      weight: round1(top.estSet.weight),
+      weight: round2(top.estSet.weight),
       r: Math.round(Number(top.estSet.set.r)),
     })
   })

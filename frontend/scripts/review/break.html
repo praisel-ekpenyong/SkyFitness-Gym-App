@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sky, worst case</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #8a8a8a; overflow: hidden }
+  iframe { display: block; border: 0; height: calc(100% - 54px); margin: 0 auto; background: #050505; max-width: 100% }
+  nav { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; font: 13px system-ui, sans-serif; max-width: calc(100vw - 16px); overflow-x: auto }
+  nav div { display: flex; background: #d9d9d9; border-radius: 9px; padding: 2px; box-shadow: 0 1px 6px #0006 }
+  button { border: 0; background: none; color: #222; font: inherit; padding: 6px 10px; border-radius: 7px; white-space: nowrap; cursor: pointer }
+  button[aria-pressed=true] { background: #fff }
+</style>
+<iframe title="Sky"></iframe>
+<nav><div id="data"></div><div id="width"></div></nav>
+<script type="module">
+  const KEY = 'gym_state_v1', OWNED = 'break-ui-owned'
+  const url = new URL(location.href)
+  const pick = { data: url.searchParams.get('data') || 'demo', width: url.searchParams.get('width') || '390' }
+  const frame = document.querySelector('iframe')
+  const states = await (await fetch('/fixtures.json')).json()
+  const widths = [['320', '320'], ['390', '390'], ['768', '768'], ['full', 'Full']]
+  const draw = (id, options) => document.getElementById(id).replaceChildren(...options.map(([value, label]) => {
+    const b = document.createElement('button')
+    b.textContent = label
+    b.ariaPressed = String(pick[id] === value)
+    b.onclick = () => { url.searchParams.set(id, value); url.hash = frame.contentWindow.location.hash; location.href === url.href ? location.reload() : (history.replaceState(null, '', url), location.reload()) }
+    return b
+  }))
+  draw('data', states)
+  draw('width', widths)
+  if (localStorage.getItem(KEY) && !localStorage.getItem(OWNED)) document.body.textContent = 'This address already holds a real Sky log, so the test data was not loaded. Use another --port.'
+  else {
+    const profile = await (await fetch(`/fixtures/${pick.data}.json`)).text()
+    localStorage.setItem(OWNED, '1')
+    localStorage.setItem(KEY, profile)
+    frame.style.width = pick.width === 'full' ? '100%' : pick.width + 'px'
+    frame.src = '/app/' + (location.hash || '#/home')
+  }
+</script>
+</html>

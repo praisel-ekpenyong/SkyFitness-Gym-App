@@ -3,7 +3,7 @@ import { fatigueOf, strengthOf, fatigueStateOf } from './recovery.ts'
 import { MUSCLES } from './muscles.ts'
 import { loadOfWorkouts, loadOfRoutine, rankOf, lastTrainedByMuscle } from './muscle-load.ts'
 import { currentBodyweightKg, weighIns } from './bodyweight.ts'
-import { readSet, round1, profileUnit } from './units.ts'
+import { readSet, round1, round2, profileUnit } from './units.ts'
 import { best, best1RM, e1rmSeries, loadRecords, metric } from './training-log.ts'
 import {
   displayScale, scaleName, toScale, avgRir,
@@ -334,7 +334,7 @@ function readingsOf(S: Profile | null | undefined, pairs: Array<{ workout: Worko
     if (loggedMode(entry, { metric: true }) !== mode) continue
     byWorkout.set(workout, [...byWorkout.get(workout) || [], entry])
   }
-  const read = [...byWorkout].map(([workout, entries]) => ({ workout, entries, y: round1(Math.max(...entries.map(entry => metric(S, workout, entry)))) }))
+  const read = [...byWorkout].map(([workout, entries]) => ({ workout, entries, y: round2(Math.max(...entries.map(entry => metric(S, workout, entry)))) }))
   const unweighted = mode === 'reps' && !read.some(reading => reading.y > 0) && read.some(({ entries }) => mostReps(entries) > 0)
   return {
     readings: (unweighted ? read.map(reading => ({ ...reading, y: mostReps(reading.entries) })) : read)
@@ -390,7 +390,7 @@ export function selectExerciseStats(S: Profile | null | undefined, exId: string,
   const effortPoints: Array<{ t: number, date: string, y: number }> = []
   points.forEach((p, i) => {
     const rir = rirs[i]
-    if (rir != null) effortPoints.push({ t: p.t, date: p.date, y: toScale(scale, rir) })
+    if (rir != null) effortPoints.push({ t: p.t, date: p.date, y: round1(toScale(scale, rir)) })
   })
 
   const e1rmPoints = mode === 'reps' ? e1rmSeries(S, exId) : []

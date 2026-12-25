@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
 import { BODY_GROUPS, inBodyGroup, queryCatalogue } from '../lib/catalogue-query.ts'
-import { fmtNum, sentenceCase } from '../lib/format.ts'
+import { countUnit, fmtLoad, fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { best as bestOf } from '../lib/training-log.ts'
 import { selectExerciseStats } from '../lib/stats-selectors.ts'
@@ -47,8 +47,8 @@ function ExerciseLine({ S, row, now }: ExerciseLineProps) {
     <Thumb ex={e} />
     <span className="nm">{sentenceCase(e.name)}<span className="sub">{[sentenceCase(t(main)), secondaryMatch && t('also {0}', muscleName(secondaryMatch).toLowerCase())].filter(Boolean).join(', ')}</span></span>
     {favorite && <Icon name="starFill" className="saved" aria-label={t('Saved')} aria-hidden={false} />}
-    {best > 0 && <span className="amt">{fmtNum(best)}</span>}
-    {other && <span className="amt">{fmtNum(other.value)}<i>{other.unit}</i></span>}
+    {best > 0 && <span className="amt">{fmtLoad(best)}</span>}
+    {other && <span className="amt">{fmtNum(other.value)}<i>{countUnit(other.value, other.unit)}</i></span>}
   </button>
 }
 

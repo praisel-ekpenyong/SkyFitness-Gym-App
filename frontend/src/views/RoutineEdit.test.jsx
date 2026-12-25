@@ -412,10 +412,7 @@ describe('RoutineEdit metadata changes', () => {
 
     const input = screen.getByRole('textbox', { name: 'Routine name' })
     await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
-      setter.call(input, 'Chest & Triceps')
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-      input.dispatchEvent(new Event('change', { bubbles: true }))
+      fireEvent.change(input, { target: { value: 'Chest &\nTriceps' } })
     })
 
     const r = useStore.getState().S.routines.find(x => x.id === 'r-test-1')

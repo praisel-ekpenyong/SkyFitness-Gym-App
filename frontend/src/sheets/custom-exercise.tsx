@@ -5,6 +5,7 @@ import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { sentenceCase } from '../lib/format.ts'
 import * as catalogueWrites from '../lib/catalogue-writes.ts'
 import { t } from '../lib/i18n.ts'
+import { NAME_MAX } from '../lib/name-fit.ts'
 import { Button } from '../components/ui.tsx'
 import { PICKABLE_MUSCLES, MUSCLES, muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.ts'
 import { confirmSheet } from './confirm.tsx'
@@ -65,7 +66,7 @@ export function CustomExForm({ existing, prefill, onDone, onDeleted, close }: Cu
   return <>
     <h3>{existing ? t('Edit custom exercise') : t('Create your own exercise')}</h3>
     <div className="sheet-sub">{t('Name it and pick its main and helping muscles. It works like any other exercise but has no animation.')}</div>
-    <input className="input" placeholder={t('Exercise name')} aria-label={t('Exercise name')} value={name} onChange={e => setName(e.target.value)} />
+    <input className="input" placeholder={t('Exercise name')} aria-label={t('Exercise name')} maxLength={NAME_MAX} value={name} onChange={e => setName(e.target.value)} />
 
     <div className="field-l">{t('Primary muscle')}</div>
     <div className="chips">

@@ -77,6 +77,12 @@ describe('History view', () => {
     expect(rows.map(r => r.textContent)).toEqual(['Sun 1New Day60 min', 'Sun 1Old Day60 min'])
   })
 
+  it('shows hours for a workout left running overnight', async () => {
+    const start = Date.parse('2026-03-01T10:00:00')
+    await renderHistory([{ ...workout('w1', 'Push Day', '2026-03-01'), start, end: start + 1871 * 60000 }])
+    expect(screen().getByRole('button', { name: /Push Day/ }).textContent).toContain('31h 11m')
+  })
+
   it('goes back to the week from its tab', async () => {
     await renderHistory([workout('w1', 'Push Day', '2026-03-01')])
     fireEvent.click(screen().getByRole('button', { name: 'Week' }))

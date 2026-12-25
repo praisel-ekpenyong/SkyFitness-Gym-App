@@ -4,14 +4,14 @@ import { useNavigate } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { useCatalogue } from '../../store/useCatalogue.ts'
 import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
-import { fmtNum, fmtSigned, fmtVol, sentenceCase, setCount } from '../../lib/format.ts'
+import { fmtLoad, fmtNum, fmtSigned, fmtVol, sentenceCase, setCount, countUnit } from '../../lib/format.ts'
 import { t } from '../../lib/i18n.ts'
 import { lineEm } from '../../lib/name-fit.ts'
 import { setLabel } from '../../lib/set-label.ts'
 import { selectExerciseStats } from '../../lib/stats-selectors.ts'
 import { exerciseHeadline, exerciseMetrics, streakUnit, topSetPoints } from '../../lib/stats.ts'
 import { LEVELS, STRENGTH_REASON, levelStepOf } from '../../lib/strength-level.ts'
-import { round1 } from '../../lib/units.ts'
+import { round2 } from '../../lib/units.ts'
 import { weighInSheet } from '../../sheets/bodyweight.tsx'
 import { choiceSheet } from '../../sheets/choice.tsx'
 import { calendarSheet, recapSheet, workoutDetailSheet } from '../../sheets/history.tsx'
@@ -32,7 +32,7 @@ const SHOWN = 5
 const NAME_LINES = 5
 const ARROW_ROOM = 'W'
 
-const gainOf = (points: { y: number }[]) => (points.length > 1 ? round1((points.at(-1)?.y ?? 0) - points[0].y) : 0)
+const gainOf = (points: { y: number }[]) => (points.length > 1 ? round2((points.at(-1)?.y ?? 0) - points[0].y) : 0)
 
 function metricPoints(exercise: ExerciseStats, metric: ExerciseMetric, overview: Overview, unit: Unit) {
   if (metric === 'effort') return { points: exercise.effort?.points ?? [], unit: overview.scaleName }
@@ -40,8 +40,7 @@ function metricPoints(exercise: ExerciseStats, metric: ExerciseMetric, overview:
   return { points: topSetPoints(exercise.points, overview.scaleName), unit: exercise.unit }
 }
 
-const gainUnit = (gain: number, unit: string) => (unit === t('reps') && Math.abs(gain) === 1 ? t('rep') : unit)
-const liftNote = (gain: number, unit: string) => [gain ? fmtSigned(gain) : '', gainUnit(gain, unit)].filter(Boolean).join(' ')
+const liftNote = (gain: number, unit: string) => [gain ? fmtSigned(gain, fmtLoad) : '', countUnit(gain, unit)].filter(Boolean).join(' ')
 
 interface GainLineProps { points: { y: number, date: string }[], unit: string, good: boolean }
 
@@ -49,7 +48,7 @@ function GainLine({ points, unit, good }: GainLineProps) {
   if (points.length < 2) return <span>{t('First time logged')}</span>
   const gain = gainOf(points)
   if (!gain) return <span>{t('No change {0}', sinceMonth(points[0].date))}</span>
-  return <span><span className={good && gain > 0 ? 'neon semi' : 'semi'}>{fmtSigned(gain)} {gainUnit(gain, unit)}</span> {sinceMonth(points[0].date)}</span>
+  return <span><span className={good && gain > 0 ? 'neon semi' : 'semi'}>{fmtSigned(gain, fmtLoad)} {countUnit(gain, unit)}</span> {sinceMonth(points[0].date)}</span>
 }
 
 interface LiftPageProps { S: Profile, exercise: ExerciseStats, overview: Overview, onPick: (id: string) => void }
@@ -83,7 +82,7 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
       </div>
       <div className="lines">
         {others.map(ex => <button key={ex.id} type="button" className="line" onClick={() => { onPick(ex.id); window.scrollTo(0, 0) }}>
-          <span className="nm">{sentenceCase(ex.name)}</span>{(ex.gain !== 0 || ex.unit !== S.unit) && <span className="sm">{liftNote(ex.gain, ex.unit === S.unit ? '' : ex.unit)}</span>}<span className="amt">{fmtNum(ex.current)}</span>
+          <span className="nm">{sentenceCase(ex.name)}</span>{(ex.gain !== 0 || ex.unit !== S.unit) && <span className="sm">{liftNote(ex.gain, ex.unit === S.unit ? '' : ex.unit)}</span>}<span className="amt">{fmtLoad(ex.current)}</span>
         </button>)}
       </div>
     </section>}
@@ -112,7 +111,7 @@ function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHi
       </button>)}
     </div>
     {headline?.value ? <p className="para">{headline.label} {fmtVol(headline.value, headline.unit)}. {metric === 'e1rm' && best
-      ? t('Best estimate from {0} on {1}. This is an estimate, not a tested max.', fmtNum(best.weight) + ' ' + S.unit + ' × ' + best.r, fmtDate(best.date, true)) : headline.caption + '.'}</p> : null}
+      ? t('Best estimate from {0} on {1}. This is an estimate, not a tested max.', fmtLoad(best.weight) + ' ' + S.unit + ' × ' + best.r, fmtDate(best.date, true)) : headline.caption + '.'}</p> : null}
     {metric === 'effort' && <p className="para">{t('Average effort per workout')}</p>}
     {metric === 'top' && exercise.effort?.hasCurve && <p className="para">{t('A fuller dot means a harder set.')}</p>}
     {exercise.strength && !strengthBlocked && <ExerciseStrengthLine reading={exercise.strength} unit={S.unit} />}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { barWidth, fmtDur, durPart, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
+import { barWidth, fmtDur, durPart, fmtLoad, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
 import { setLabel } from './set-label.ts'
 import { EXDB } from './exercises.ts'
@@ -193,6 +193,28 @@ describe('format utility module', () => {
       expect(fmtElapsed(59.5)).toBe('0:59')
       expect(fmtElapsed(60.4)).toBe('1:00')
       expect(fmtElapsed(-1)).toBe('0:00')
+    })
+
+    it('shows hours once a workout passes an hour', () => {
+      expect(fmtElapsed(3599)).toBe('59:59')
+      expect(fmtElapsed(3600)).toBe('1:00:00')
+      expect(fmtElapsed(98645)).toBe('27:24:05')
+    })
+  })
+
+  describe('loads', () => {
+    it('keeps the quarter kilo in a weight', () => {
+      expect(fmtLoad(81.25)).toBe('81.25')
+      expect(fmtLoad(1002.5)).toBe('1,002.5')
+      expect(fmtLoad(80)).toBe('80')
+      expect(fmtVol(81.25, 'kg')).toBe('81.25\u00a0kg')
+      expect(setLabel(BARBELL_BENCH, { weight: 81.25, r: 5, done: true }, builtIns)).toBe('81.25×5')
+    })
+
+    it('counts one rep in the singular', () => {
+      expect(fmtVol(1, 'reps')).toBe('1\u00a0rep')
+      expect(fmtVol(2, 'reps')).toBe('2\u00a0reps')
+      expect(fmtVol(1, 'kg')).toBe('1\u00a0kg')
     })
   })
 

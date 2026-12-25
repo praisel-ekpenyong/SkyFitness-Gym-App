@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { activeEntriesView } from '../lib/active-workout.ts'
 import { capEffort, floorEffort, stepEffort } from '../lib/effort.ts'
-import { fmtNum } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { lineEm } from '../lib/name-fit.ts'
 import { isWarmupRow } from '../lib/set-row.ts'
@@ -43,7 +42,7 @@ function useField({ entryIdx, sets, i, col, tap }: SetFieldProps) {
 interface FitNumberProps { value: number | null | undefined, children: ReactNode }
 
 export function FitNumber({ value, children }: FitNumberProps) {
-  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(value == null ? '-' : fmtNum(value)) }
+  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(value == null ? '-' : String(value)) }
   return <span className="numfit" style={fit}>{children}</span>
 }
 
