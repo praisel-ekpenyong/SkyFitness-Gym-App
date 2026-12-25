@@ -12,7 +12,8 @@ import Icon from '../components/Icon.tsx'
 import { Button, Check } from '../components/ui.tsx'
 import { logChecked } from './weight-check.tsx'
 import { SetNumber, setPlace } from '../components/set-fields.tsx'
-import type { Prescription } from '../lib/types.ts'
+import type { EntryView } from '../components/set-fields.tsx'
+import type { Prescription, Profile } from '../lib/types.ts'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 
 type Send = (command: ActiveCommand) => unknown
@@ -35,47 +36,65 @@ export const beyondTarget = (badge: Milestone): Milestone =>
 
 interface SetsSheetProps { entryIdx: number, send: Send, onPick: (set: number) => void, close: () => void }
 
-export function SetsSheet({ entryIdx, send, onPick, close }: SetsSheetProps) {
-  const S = useStore(s => s.S)
-  const catalogue = useCatalogue()
-  const holding = useUI(s => !!s.work)
-  const view = activeEntriesView(S)[entryIdx]
-  const gone = !view
-  useEffect(() => { if (gone) close() }, [gone, close])
-  if (!view) return null
-  const { entry, ex, columns, last, best, milestone, unit, mode } = view
-  const { col1, col2, col3 } = columns
-  const firstOpen = entry.sets.findIndex(s => !s.done)
+export const SetsSheet = (props: SetsSheetProps) => <SetsPanel S={useStore(s => s.S)} {...props} />
+
+interface LiftFactsProps { view: EntryView }
+
+function LiftFacts({ view: { entry, ex, mode } }: LiftFactsProps) {
   const plan: Partial<Prescription> = entry.plan ?? {}
   const why = plan.kind === 'off' ? null : plan.why
   const muscle = mode === 'cardio' ? t('Cardio') : primaryMuscleName(ex)
   const facts = [muscle && sentenceCase(t(muscle)), ex.eq && sentenceCase(t(ex.eq))].filter(Boolean).join(', ')
   return <>
-    <div className="sheet-top"><h3>{t('Sets')}</h3>{best > 0 && <span className="grey">{t('Best')} {fmtVol(best, unit)}</span>}</div>
+    {why && <p>{t(...why)}</p>}
+    {facts && <p>{facts}</p>}
+  </>
+}
+
+interface SetLineProps { view: EntryView, entryIdx: number, i: number, cur: boolean, live: boolean, holding: boolean, send: Send, onPick: () => void }
+
+function SetLine({ view, entryIdx, i, cur, live, holding, send, onPick }: SetLineProps) {
+  const { entry, columns: { col1, col2, col3 }, milestone } = view
+  const s = entry.sets[i]
+  const { warm, n, name } = setPlace(entry.sets, i)
+  const badge = live ? beyondTarget(milestone(i)) : null
+  const field = { entryIdx, sets: entry.sets, i, tap: send }
+  const cols = [col1, col2, col3].filter(c => c != null)
+  return <div className={'setline' + (s.done ? ' done' : '') + (cur ? ' cur' : '')}>
+    <button type="button" className="setline-n" aria-label={name} disabled={!live} onClick={onPick}>{warm ? t('W{0}', n) : n}</button>
+    <div className="setline-v">{cols.map(col => <span key={col.f}><SetNumber {...field} col={col} /><i>{col.unit}</i></span>)}</div>
+    {warm && <button type="button" className="iconbtn bare" aria-label={t('Remove set')} disabled={entry.sets.length <= 1 || holding}
+      onClick={() => send({ type: 'removeSet', entry: entryIdx, set: i })}><Icon name="xmark" /></button>}
+    <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', n) : t('set {0}', n))}
+      onChange={() => logChecked({
+        view, set: i, onLog: () => send({ type: 'toggle', entry: entryIdx, set: i }),
+        onWeight: value => send({ type: 'editSet', entry: entryIdx, set: i, field: 'weight', value }),
+      })} />
+    {badge && <output className="setline-badge neon" aria-label={t('Milestone: {0}', badge.label)}>{badge.label}</output>}
+  </div>
+}
+
+interface SetsPanelProps extends Omit<SetsSheetProps, 'onPick'> { S: Profile, title?: string, onPick?: (set: number) => void }
+
+export function SetsPanel({ S, title, entryIdx, send, onPick, close }: SetsPanelProps) {
+  const catalogue = useCatalogue()
+  const live = !!onPick
+  const holding = useUI(s => !!s.work) && live
+  const view = activeEntriesView(S)[entryIdx]
+  const gone = !view
+  useEffect(() => { if (gone) close() }, [gone, close])
+  if (!view) return null
+  const { entry, columns, last, best, unit } = view
+  const firstOpen = entry.sets.findIndex(s => !s.done)
+  return <>
+    <div className="sheet-top"><h3 tabIndex={-1} data-sheet-focus={live ? undefined : ''}>{title ?? t('Sets')}</h3>{best > 0 && <span className="grey">{t('Best')} {fmtVol(best, unit)}</span>}</div>
     <div className="sheet-sub">
       {last && <p>{last.otherRoutineName ? t('Last time in {0}', last.otherRoutineName) : t('Last time')} {fmtDate(last.date)}: {last.sets.map(s => setLabel(entry.id, s, catalogue, last.target)).join(', ')}</p>}
-      {why && <p>{t(...why)}</p>}
-      {facts && <p>{facts}</p>}
+      {live && <LiftFacts view={view} />}
     </div>
-    <div className={'setlist' + (col3 ? ' three' : '')}>
-      {entry.sets.map((s, i) => {
-        const { warm, n, name } = setPlace(entry.sets, i)
-        const badge = beyondTarget(milestone(i))
-        const field = { entryIdx, sets: entry.sets, i, tap: send }
-        const cols = [col1, col2, col3].filter(c => c != null)
-        return <div key={s.id} className={'setline' + (s.done ? ' done' : '') + (i === firstOpen ? ' cur' : '')}>
-          <button type="button" className="setline-n" aria-label={name} onClick={() => { close(); onPick(i) }}>{warm ? t('W{0}', n) : n}</button>
-          <div className="setline-v">{cols.map(col => <span key={col.f}><SetNumber {...field} col={col} /><i>{col.unit}</i></span>)}</div>
-          {warm && <button type="button" className="iconbtn bare" aria-label={t('Remove set')} disabled={entry.sets.length <= 1 || holding}
-            onClick={() => send({ type: 'removeSet', entry: entryIdx, set: i })}><Icon name="xmark" /></button>}
-          <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', n) : t('set {0}', n))}
-            onChange={() => logChecked({
-              view, set: i, onLog: () => send({ type: 'toggle', entry: entryIdx, set: i }),
-              onWeight: value => send({ type: 'editSet', entry: entryIdx, set: i, field: 'weight', value }),
-            })} />
-          {badge && <output className="setline-badge neon" aria-label={t('Milestone: {0}', badge.label)}>{badge.label}</output>}
-        </div>
-      })}
+    <div className={'setlist' + (columns.col3 ? ' three' : '')}>
+      {entry.sets.map((s, i) => <SetLine key={s.id} view={view} entryIdx={entryIdx} i={i} cur={live && i === firstOpen} live={live} holding={holding} send={send}
+        onPick={() => { close(); onPick?.(i) }} />)}
     </div>
     <div className="pair sheet-foot">
       <div className="bigf-step narrow">

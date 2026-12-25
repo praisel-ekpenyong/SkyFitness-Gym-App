@@ -32,7 +32,13 @@ export function MissingWeight({ name, unit, onSave, onNone, close }: MissingWeig
   </>
 }
 
-interface CheckedLog { view: ReturnType<typeof activeEntriesView>[number], set: number, onWeight: (weight: number) => void, onLog: () => void }
+type CheckedView = ReturnType<typeof activeEntriesView>[number]
+
+export const missingWeightSheet = (view: CheckedView, onWeight: (weight: number) => void, onLog: () => void) =>
+  useUI.getState().openSheet(close => <MissingWeight name={sentenceCase(view.ex.name)} unit={view.unit} close={close} onNone={onLog}
+    onSave={weight => { onWeight(weight); onLog() }} />, { label: t('How much weight?') })
+
+interface CheckedLog { view: CheckedView, set: number, onWeight: (weight: number) => void, onLog: () => void }
 
 export function logChecked({ view, set, onWeight, onLog }: CheckedLog) {
   const doubt = weightDoubt(view, set)
@@ -45,6 +51,5 @@ export function logChecked({ view, set, onWeight, onLog }: CheckedLog) {
     })
     return
   }
-  useUI.getState().openSheet(close => <MissingWeight name={sentenceCase(view.ex.name)} unit={view.unit} close={close} onNone={onLog}
-    onSave={weight => { onWeight(weight); onLog() }} />, { label: t('How much weight?') })
+  missingWeightSheet(view, onWeight, onLog)
 }

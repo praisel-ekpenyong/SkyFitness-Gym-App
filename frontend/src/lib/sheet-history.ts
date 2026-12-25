@@ -1,8 +1,8 @@
 interface SheetHistoryEntry { sheetId: string, openedHref: string, backEligible: boolean, locked: boolean }
-export interface SheetDescriptor { id: string, locked?: boolean }
+export interface SheetDescriptor { id: string, locked?: boolean, asks?: boolean }
 interface SheetHistoryState { sheetIds: string[], entries: SheetHistoryEntry[], pendingProgrammaticPops: number }
 export type SheetHistoryAction = { type: 'sheets-changed', sheets: SheetDescriptor[], href: string } | { type: 'pop', sheets: SheetDescriptor[], href: string } | { type: 'rewind-timeout' }
-export type SheetHistoryEffect = { type: 'push' } | { type: 'rewind', count: number } | { type: 'close', id: string }
+export type SheetHistoryEffect = { type: 'push' } | { type: 'rewind', count: number } | { type: 'close', id: string } | { type: 'ask', id: string }
 
 export function createSheetHistoryState(): SheetHistoryState {
   return {
@@ -36,6 +36,9 @@ export function backRewindsHistory(state: SheetHistoryState): boolean {
   const top = state.entries[state.entries.length - 1]
   return !!top && !top.locked
 }
+
+const heldOpen = (top: SheetDescriptor): SheetHistoryEffect[] =>
+  (top.asks ? [{ type: 'push' }, { type: 'ask', id: top.id }] : [{ type: 'push' }])
 
 function popIsTopSheet(popped: SheetHistoryEntry | undefined, top: SheetDescriptor | undefined): boolean {
   return !!popped?.backEligible && top?.id === popped.sheetId
@@ -83,7 +86,7 @@ export function transitionSheetHistory(state: SheetHistoryState, action: SheetHi
     const entries = state.entries.slice(0, -1)
     const effects: SheetHistoryEffect[] = []
     if (popIsTopSheet(popped, top)) {
-      if (top.locked) return { state, effects: [{ type: 'push' }] }
+      if (top.locked) return { state, effects: heldOpen(top) }
       effects.push({ type: 'close', id: top.id })
     }
     const rewind = drainTombstones(entries, action.href)

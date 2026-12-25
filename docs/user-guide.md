@@ -134,6 +134,13 @@ If the load is already as low as it goes, Sky holds the target.
 An estimated 1RM is a calculation from one set, not a tested max. Sky does not estimate from sets
 above 12 reps.
 
+## A workout you forgot to log
+
+Tap a day you missed and choose **I did it, log it**. The workout opens as a list, filled in with what
+Sky would have suggested that day. Untick what you skipped, tap an exercise to change its sets, then
+save. It counts like any other workout, but has no length because nobody timed it. For an older day,
+open History, then Calendar, and tap the day. For today, tap today on the week.
+
 ## History, calendar and recap
 
 - **History** lists every workout. Open one to see its sets, notes, records and muscles, or to

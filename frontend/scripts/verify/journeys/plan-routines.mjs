@@ -91,7 +91,7 @@ export default async ({ page, go, step, state, expect }) => {
 
   await step('schedule-tuesday', async () => {
     await go('/plan')
-    await page.getByRole('button', { name: /^Rest .*Change$/ }).click()
+    await page.getByRole('button', { name: /^Rest .*Edit every week$/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: /^Tue/ }).click()
     await tabTo(page.getByRole('dialog', { name: 'Every Tuesday' }).getByRole('button', { name: /^Goblet Day/ }))
     await page.keyboard.press('Enter')

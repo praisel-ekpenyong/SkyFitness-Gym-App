@@ -46,6 +46,7 @@ body.focus-session #tabbar { display: none }
 }
 .sheet-sub { color: var(--label-2); font-size: var(--fs-small); line-height: 1.42; margin-bottom: 14px }
 .sheet .row > h3 { margin: 0 }
+.sheet h3:focus { outline: none }
 .center {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(88vw, 340px); background: var(--bg-el); border-radius: var(--r-3); padding: 22px 18px 14px;

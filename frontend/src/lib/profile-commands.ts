@@ -4,6 +4,7 @@ import { isCleanCustomExercise, isCleanRoutine, isGoodWeighIn } from './profile/
 import { deleteWorkout } from './profile/workouts.ts'
 import { correctWorkout } from './correct-workout.ts'
 import type { SetCorrection } from './correct-workout.ts'
+import { logPastWorkout } from './past-workout.ts'
 import { setReminder } from './reminder-days.ts'
 import { round1, switchUnit } from './units.ts'
 import { deleteWeighIn, recordWeighIn } from './bodyweight.ts'
@@ -16,7 +17,7 @@ import { applyHypertrophyPlan } from './plans/hypertrophy-5day.ts'
 import { mergePlan } from './plan-share.ts'
 import { clearVolumeRanges, setVolumeRange, switchTrainingStyle, TRAINING_STYLES, isExactRangeEdit } from './volume-ranges.ts'
 import { DEV } from './env.ts'
-import type { Profile, Reminder, TrainingStyle, Unit } from './types.ts'
+import type { ActiveWorkout, Profile, Reminder, TrainingStyle, Unit } from './types.ts'
 
 const SETTABLE = [
   'restSec', 'keepAwake', 'sound', 'effort', 'theme', 'body', 'accent', 'gifSize',
@@ -35,6 +36,7 @@ interface CommandFields {
   deleteWeighIn: { date: string }
   deleteWorkout: { id: string }
   correctWorkout: { id: string, corrections: SetCorrection[] }
+  logPastWorkout: { workout: ActiveWorkout }
   importHistory: { parsed: Parameters<typeof mergeImport>[1] }
   toggleFavorite: { id: string }
   saveCustomExercise: { id: string | null, name: string, tg?: string, sm?: string[] | string, desc?: string }
@@ -79,6 +81,7 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
   deleteWeighIn: (S, { date }) => deleteWeighIn(S, date) > 0,
   deleteWorkout: (S, { id }) => deleteWorkout(S, id),
   correctWorkout: (S, { id, corrections }) => correctWorkout(S, id, corrections),
+  logPastWorkout: (S, { workout }, now) => logPastWorkout(S, workout, now),
   importHistory: (S, { parsed }) => hasOnlyGoodRows(parsed) && { ok: true, ...mergeImport(S, parsed) },
   toggleFavorite(S, { id }) {
     if (!S.favorites?.includes(id) && !(typeof id === 'string' && catalogueOfProfile(S).has(id))) return false

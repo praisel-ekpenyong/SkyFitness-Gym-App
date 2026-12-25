@@ -13,8 +13,8 @@ import type { Profile, Workout, ActiveWorkout, Entry, Unit, MuscleSnapshot } fro
 
 export type RoutineSync = ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string, workoutId: string }
 
-function buildCompletedWorkout(active: ActiveWorkout, { end, unit, profile, snapshotFor }: { end: number, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }): Workout {
-  assertClock(end, 'end')
+export function buildCompletedWorkout(active: ActiveWorkout, { end, unit, profile, snapshotFor }: { end: number | null, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }): Workout {
+  if (end !== null) assertClock(end, 'end')
   const prospective = readProspectivePrescription(active, profile)
   const entries = (active?.entries || []).map((entry, i) => {
     const completed: Entry = {

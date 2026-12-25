@@ -98,6 +98,7 @@ const LOG_WRITERS = [
   'src/lib/active-finish.ts',
   'src/lib/correct-workout.ts',
   'src/lib/import-csv.ts',
+  'src/lib/past-workout.ts',
   'src/lib/profile/admit.ts',
   'src/lib/profile/normalize.ts',
   'src/lib/profile/upgrades.ts',
@@ -112,7 +113,7 @@ const LOG_WRITE = [
   },
 ]
 const LOCKED_SHEET_MESSAGE = 'A sheet closes by drag, backdrop and Escape: do not lock it. If it must hold the lifter, list its file in LOCKED_SHEETS.'
-const LOCKED_SHEETS = ['src/sheets/bodyweight.tsx', 'src/sheets/import.tsx', 'src/sheets/session.tsx']
+const LOCKED_SHEETS = ['src/sheets/bodyweight.tsx', 'src/sheets/import.tsx', 'src/sheets/past-workout.tsx', 'src/sheets/session.tsx']
 const LOCKED_SHEET = [
   {
     selector: "CallExpression:matches([callee.name='openSheet'], [callee.property.name='openSheet']) > ObjectExpression > Property[key.name='locked']:not([value.value=false])",

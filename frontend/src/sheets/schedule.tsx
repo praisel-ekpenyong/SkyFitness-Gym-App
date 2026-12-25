@@ -2,36 +2,18 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { routineReading, weekReading } from '../lib/schedule.ts'
 import { weekPlan } from '../lib/week-plan.ts'
-import { exCount } from '../lib/format.ts'
 import { fmtDate, DAYN, mondayOf, parseDay, todayISO } from '../lib/dates.ts'
-import { glyphOf } from '../lib/glyphs.ts'
-import Icon, { ICON_NAMES } from '../components/Icon.tsx'
+import Icon from '../components/Icon.tsx'
 import { useToday } from '../components/use-today.ts'
 import { nav } from '../platform/nav.ts'
-import { ChosenTick } from './choice.tsx'
 import { confirmSheet } from './confirm.tsx'
+import { DayLine, RoutineLines, TrainedLines, whatTrainedSheet } from './day-lines.tsx'
+import { pastWorkoutSheet } from './past-workout.tsx'
 import { startFlow } from './session.tsx'
 import { t } from '../lib/i18n.ts'
-import type { IconName } from '../components/Icon.tsx'
 import type { Profile, Routine } from '../lib/types.ts'
 
 const sayRoutineGone = () => useUI.getState().toast(t('That routine no longer exists'))
-
-interface DayLineProps { icon: IconName, name: string, sub?: string, chosen?: boolean, onPick: () => void }
-
-const DayLine = ({ icon, name, sub, chosen, onPick }: DayLineProps) => (
-  <button type="button" className="line" aria-pressed={chosen} onClick={onPick}>
-    <span className="lrow-i"><Icon name={icon} /></span>
-    <span className="nm">{name}{sub && <span className="sub">{sub}</span>}</span>
-    {chosen && <ChosenTick />}
-  </button>
-)
-
-interface RoutineLinesProps { routines: Routine[], chosen: string | null | undefined, onPick: (id: string) => void }
-
-const RoutineLines = ({ routines, chosen, onPick }: RoutineLinesProps) => routines.map(r => (
-  <DayLine key={r.id} icon={glyphOf(r.icon, ICON_NAMES)} name={r.name} sub={exCount(r.ex.length)} chosen={chosen === r.id} onPick={() => onPick(r.id)} />
-))
 
 function planDay(iso: string, value: string) {
   const { actProfile, S } = useStore.getState()
@@ -71,6 +53,8 @@ function MissedDay({ iso, routine, close }: MissedDayProps) {
       <h3>{fmtDate(iso, true)}</h3>
       <div className="sheet-sub">{t('You missed {0}.', routine.name)}</div>
       <div className="lines">
+        <DayLine icon="check" name={t('I did it, log it')} onPick={then(() => pastWorkoutSheet(iso, routine.id))} />
+        <DayLine icon="plus" name={t('I did something else')} onPick={then(() => whatTrainedSheet(iso))} />
         {!training && <DayLine icon="play" name={t('Do it today')} onPick={then(() => doToday(routine))} />}
         <DayLine icon="moon" name={t('Skip it')} onPick={then(() => planDay(iso, 'rest'))} />
         <DayLine icon="list" name={t('See exercises')} onPick={then(() => seeExercises(routine))} />
@@ -90,17 +74,21 @@ function DayOverride({ iso, close }: DayOverrideProps) {
   const effId = routine?.id ?? null
   if (routine && isMissed(st, iso, today)) return <MissedDay iso={iso} routine={routine} close={close} />
   const set = (v: string) => { close(); planDay(iso, v) }
+  const past = iso < today
   return (
     <>
       <h3>{fmtDate(iso, true)}</h3>
-      <div className="sheet-sub">
+      {past ? <div className="sheet-sub">{t('What did you train?')}</div> : <div className="sheet-sub">
         {t('Weekly plan:')} {weeklyRoutine ? weeklyRoutine.name : t('Rest')}{changed && <span className="changed-day"> · {t('changed for this day')}</span>}
         <br />
         {t('Sick, missed a day or want a different session? Pick what to train instead.')}
-      </div>
+      </div>}
       <div className="lines">
+        {iso === today && (routine
+          ? <DayLine icon="check" name={t('I did it, log it')} onPick={() => { close(); pastWorkoutSheet(iso, routine.id) }} />
+          : <DayLine icon="check" name={t('I trained, log it')} onPick={() => { close(); whatTrainedSheet(iso) }} />)}
         {routine && <DayLine icon="list" name={t('See exercises')} onPick={() => { close(); seeExercises(routine) }} />}
-        <RoutineLines routines={st.routines} chosen={effId} onPick={set} />
+        {past ? <TrainedLines iso={iso} close={close} /> : <RoutineLines routines={st.routines} chosen={effId} onPick={set} />}
         <DayLine icon="moon" name={t('Rest / skip this day')} chosen={effId === null} onPick={() => set('rest')} />
         {hasOvr && <DayLine icon="reset" name={t('Back to weekly plan')} onPick={() => set('')} />}
       </div>

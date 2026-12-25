@@ -29,6 +29,7 @@ const host = {
     }),
     getSheets: () => useUI.getState().sheets,
     closeSheet: id => useUI.getState().closeSheet(id),
+    dismissSheet: id => useUI.getState().dismissSheet(id),
   },
   history: createBrowserHistoryAdapter({ history: window.history, location: window.location, win: window }),
   back: {

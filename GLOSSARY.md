@@ -136,6 +136,10 @@ The one session currently in progress. At most one exists; it survives closing t
 A finished, dated training session in the Training log: entries and a Session body weight.
 _Avoid_: session (fine in prose, never as the noun for the record). In code, "session" appears only inside GLOSSARY terms that contain it (Session progress, Session body weight, Session boundary, Session muscle distribution); elsewhere code says Workout or Active workout. A ratchet counts the rest (`frontend/scripts/check-session-names.mjs`).
 
+**Past workout**:
+A Workout the lifter enters after training, on that day or an earlier one, without an Active workout. It is filled in from the Training log before that day, has an unknown duration, and counts like any other Workout once saved.
+_Avoid_: backdated workout, manual entry
+
 **Correction**:
 A change the lifter saves to the set values or performed marks of one finished Workout, to put right what was logged wrong. It adds, removes and reorders nothing.
 _Avoid_: edit workout (that changes the Active workout)

@@ -201,7 +201,7 @@ export function Calendar({ start, close }: MonthSheetProps) {
         <div className="line"><span className="nm">{t('Streak')}</span><span className="sm">{t(streak.current === 1 ? '{0} week' : '{0} weeks', fmtNum(streak.current))}</span></div>
         <div className="line"><span className="nm">{t('Best streak')}</span><span className="sm">{t(streak.best === 1 ? '{0} week' : '{0} weeks', fmtNum(streak.best))}</span></div>
       </div>
-      <p className="para">{t('Tap a yellow day to see the workout, or any other day to plan one.')}</p>
+      <p className="para">{t('Tap a yellow day to see the workout, or any other day to log or plan one.')}</p>
     </>
   )
 }

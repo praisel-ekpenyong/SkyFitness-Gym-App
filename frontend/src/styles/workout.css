@@ -64,7 +64,7 @@
 .bigf-step.narrow { width: 162px }
 .setline { display: grid; grid-template-columns: 44px 1fr auto auto; align-items: center; min-height: 70px; border-top: 1px solid var(--sep) }
 .setline:first-child { border-top: 0 }
-.setline-n { min-height: 44px; text-align: left; font-weight: 600 }
+.setline-n { min-height: 44px; align-content: center; text-align: left; font-weight: 600 }
 .setline-v { display: flex; gap: 10px; min-width: 0 }
 .setline-v > span { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 4px }
 .setline-v i { font-style: normal; font-size: var(--fs-small); color: var(--label-2) }
@@ -80,6 +80,21 @@
 .setline .chk.on .icn { background: var(--acc); border-color: var(--acc); stroke: var(--on-acc) }
 .menu .line.red { color: var(--red-text) }
 .line:disabled { opacity: .38 }
+
+@media (max-width: 389px) {
+  .setlist.three .setline { grid-template-columns: 26px 1fr auto auto }
+  .setlist.three .setline-v { gap: 6px }
+  .setlist.three .setline-v > span { flex: 1 0 auto }
+}
+
+@media (max-width: 350px) {
+  .setlist .setline { grid-template-columns: 26px 1fr auto auto }
+  .setlist.three .setline { grid-template-columns: 18px 1fr auto auto }
+  .setlist.three .setline-v { gap: 4px }
+  .setlist.three .setline-v > span { gap: 1px }
+  .setlist.three .num { width: calc(var(--em) * 1em + 2px); min-width: 20px }
+  .setlist.three .chk { min-width: 36px }
+}
 
 @media (max-height: 700px) {
   .log-top { min-height: 150px }

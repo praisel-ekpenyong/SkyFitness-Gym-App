@@ -24,9 +24,6 @@
     ]
   },
   "unimported": {
-    "src/lib/active-session.ts": [
-      "buildActiveEntry"
-    ],
     "src/lib/effort.ts": [
       "BUCKETS"
     ],

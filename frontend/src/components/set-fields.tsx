@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { activeEntriesView } from '../lib/active-workout.ts'
 import { capEffort, floorEffort, stepEffort } from '../lib/effort.ts'
 import { fmtNum } from '../lib/format.ts'
@@ -40,12 +40,18 @@ function useField({ entryIdx, sets, i, col, tap }: SetFieldProps) {
   return { value, label, bump, settle, change }
 }
 
+interface FitNumberProps { value: number | null | undefined, children: ReactNode }
+
+export function FitNumber({ value, children }: FitNumberProps) {
+  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(value == null ? '-' : fmtNum(value)) }
+  return <span className="numfit" style={fit}>{children}</span>
+}
+
 export function SetNumber(props: SetFieldProps) {
   const { col } = props
   const { value, label, settle, change } = useField(props)
-  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(value == null ? '-' : fmtNum(value)) }
-  return <span className="numfit" style={fit}><NumberField decimal={col.dec} nullable={col.opt} value={value ?? ''} aria-label={label}
-    placeholder={col.opt ? '—' : undefined} onChange={change} onBlur={settle} /></span>
+  return <FitNumber value={value}><NumberField decimal={col.dec} nullable={col.opt} value={value ?? ''} aria-label={label}
+    placeholder={col.opt ? '—' : undefined} onChange={change} onBlur={settle} /></FitNumber>
 }
 
 export function BigField(props: SetFieldProps & { slim?: boolean }) {

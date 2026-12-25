@@ -55,7 +55,7 @@ beforeEach(async () => {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  await act(async () => { root.render(h(Modals, { host: { sheets: { subscribe: () => () => {}, getSheets: () => [], closeSheet() {} }, history: { href: () => '', push() {}, rewind() {}, onPop: () => () => {} }, back: { install: () => () => {} }, nav: { install: () => () => {} } } })) })
+  await act(async () => { root.render(h(Modals, { host: { sheets: { subscribe: () => () => {}, getSheets: () => [], closeSheet() {}, dismissSheet() {} }, history: { href: () => '', push() {}, rewind() {}, onPop: () => () => {} }, back: { install: () => () => {} }, nav: { install: () => () => {} } } })) })
 })
 
 afterEach(async () => {
@@ -88,6 +88,11 @@ describe('Modals focus', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'First' }))
     await setSheets([])
     expect(document.activeElement).toBe(muscle)
+  })
+
+  it('starts on the element the sheet names, so a number box does not open the keyboard', async () => {
+    await setSheets([sheet('a', { render: () => h('div', null, h('h3', { tabIndex: -1, 'data-sheet-focus': '' }, 'Title'), h('input')) })])
+    expect(document.activeElement?.textContent).toBe('Title')
   })
 
   it('leaves focus on a control the sheet already focused itself', async () => {

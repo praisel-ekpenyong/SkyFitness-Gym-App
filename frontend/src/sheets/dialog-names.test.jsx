@@ -12,6 +12,8 @@ import { changeWeighInSheet, weighInSheet, goalSheet } from './bodyweight.tsx'
 import { weighInCalendarSheet } from './weigh-in-calendar.tsx'
 import { dayOverrideSheet, dayAssignSheet, weekSheet } from './schedule.tsx'
 import { glyphPicker } from './routine.tsx'
+import { whatTrainedSheet } from './day-lines.tsx'
+import { pastWorkoutSheet } from './past-workout.tsx'
 import { planToolsSheet } from './plan-tools.tsx'
 import { workoutCompleteSheet } from './session.tsx'
 import { calendarSheet, recapSheet, workoutDetailSheet } from './history.tsx'
@@ -49,6 +51,8 @@ const OPENERS = {
   weighInCalendarSheet: { renders: 'WeighInCalendar', open: () => weighInCalendarSheet('2026-02-15', () => {}) },
   goalSheet: { renders: 'GoalSheet', open: goalSheet },
   dayOverrideSheet: { renders: 'DayOverride', open: () => dayOverrideSheet('2026-02-16') },
+  whatTrainedSheet: { renders: 'WhatTrained', open: () => whatTrainedSheet('2026-02-15') },
+  pastWorkoutSheet: { renders: 'PastWorkout', open: () => pastWorkoutSheet('2026-02-15', null) },
   dayAssignSheet: { renders: 'DayAssign', open: () => dayAssignSheet(1) },
   weekSheet: { renders: 'WeekSheet', open: weekSheet },
   glyphPicker: { open: () => glyphPicker(null, () => {}) },
