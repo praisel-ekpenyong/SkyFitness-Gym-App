@@ -8,7 +8,8 @@ import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
-import { weighInSheet, goalSheet } from './bodyweight.tsx'
+import { changeWeighInSheet, weighInSheet, goalSheet } from './bodyweight.tsx'
+import { weighInCalendarSheet } from './weigh-in-calendar.tsx'
 import { dayOverrideSheet, dayAssignSheet, weekSheet } from './schedule.tsx'
 import { glyphPicker } from './routine.tsx'
 import { planToolsSheet } from './plan-tools.tsx'
@@ -44,6 +45,8 @@ const sheetOf = Component => () => useUI.getState().openSheet(close => <Componen
 const OPENERS = {
   weighInSheet: { renders: 'WeighInSheet', open: () => weighInSheet() },
   requiredWeighInSheet: { renders: 'WeighInSheet', open: () => weighInSheet({ required: true }) },
+  changeWeighInSheet: { renders: 'ChangeWeighInSheet', open: () => changeWeighInSheet('2026-02-15') },
+  weighInCalendarSheet: { renders: 'WeighInCalendar', open: () => weighInCalendarSheet('2026-02-15', () => {}) },
   goalSheet: { renders: 'GoalSheet', open: goalSheet },
   dayOverrideSheet: { renders: 'DayOverride', open: () => dayOverrideSheet('2026-02-16') },
   dayAssignSheet: { renders: 'DayAssign', open: () => dayAssignSheet(1) },

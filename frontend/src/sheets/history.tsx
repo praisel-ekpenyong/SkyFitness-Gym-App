@@ -20,6 +20,7 @@ import { glyphOf, GLYPH_LABELS } from '../lib/glyphs.ts'
 import { Thumb } from '../components/Media.tsx'
 import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { useToday } from '../components/use-today.ts'
+import { calendarDayProps, MonthHead } from '../components/MonthHead.tsx'
 import { Button } from '../components/ui.tsx'
 import { SessionMuscleDistribution } from '../components/SessionMuscleDistribution.tsx'
 import { t } from '../lib/i18n.ts'
@@ -105,11 +106,6 @@ export const workoutDetailSheet = (w: Workout) => useUI.getState().openSheet(clo
 
 interface MonthSheetProps { start?: string, close: () => void }
 
-const calendarDayProps = (trained: boolean, isToday: boolean) => ({
-  className: 'cal-d' + (trained ? ' trained' : '') + (isToday ? ' today' : ''),
-  'aria-current': isToday ? 'date' as const : undefined,
-})
-
 export function Calendar({ start, close }: MonthSheetProps) {
   const st = useStore(s => s.S)
   const [cur, setCur] = useState(() => { const d = start ? parseDay(start) : new Date(); d.setDate(1); return d })
@@ -184,11 +180,7 @@ export function Calendar({ start, close }: MonthSheetProps) {
   const selected = sel ? marks.get(sel) : null
   return (
     <>
-      <div className="cal-top">
-        <h3>{t(MONTHS_LONG[mo])} <span>{y}</span></h3>
-        <button className="iconbtn" onClick={() => goMonth(new Date(y, mo - 1, 1))} aria-label={t('Previous month')}><Icon name="chevronLeft" /></button>
-        <button className="iconbtn" onClick={() => goMonth(new Date(y, mo + 1, 1))} aria-label={t('Next month')}><Icon name="chevronRight" /></button>
-      </div>
+      <MonthHead month={cur} onMonth={goMonth} />
       <p className="para cal-sum">
         {monthWs.length
           ? t('{0}, {1}, {2}', t(monthWs.length === 1 ? '{0} workout' : '{0} workouts', fmtNum(monthWs.length)), fmtDur(month.durationMs), fmtVol(month.tonnage, st.unit))
@@ -245,11 +237,7 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
 
   return (
     <>
-      <div className="cal-top">
-        <h3>{t(MONTHS_LONG[mo])} <span>{y}</span></h3>
-        <button className="iconbtn" onClick={() => setCur(new Date(y, mo - 1, 1))} aria-label={t('Previous month')}><Icon name="chevronLeft" /></button>
-        <button className="iconbtn" onClick={() => setCur(new Date(y, mo + 1, 1))} aria-label={t('Next month')}><Icon name="chevronRight" /></button>
-      </div>
+      <MonthHead month={cur} onMonth={setCur} />
       {isCurrent && <p className="para cal-sum">{t('So far')}</p>}
       {viewedEmpty && <p className="para cal-sum">{t('No workouts in {0}', `${t(MONTHS_LONG[mo])} ${y}`)}</p>}
       <div className="lines short list-top">

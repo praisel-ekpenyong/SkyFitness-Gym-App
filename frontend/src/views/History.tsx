@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { DAYN, MONTHS_LONG, monthKey, parseDay } from '../lib/dates.ts'
+import { byMonth, DAYN, monthKey, monthName, parseDay } from '../lib/dates.ts'
 import { fmtNum, setCount } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { workoutSummary } from '../lib/workout-summary.ts'
@@ -12,12 +12,6 @@ import { useToday } from '../components/use-today.ts'
 import type { Workout } from '../lib/types.ts'
 
 const PAGE = 60
-
-function monthName(key: string, thisYear: string): string {
-  const [year, month] = key.split('-')
-  const name = t(MONTHS_LONG[Number(month) - 1])
-  return year === thisYear ? name : t('{0} {1}', name, year)
-}
 
 interface WorkoutLinesProps { workouts: Workout[] }
 
@@ -40,14 +34,7 @@ export default function History() {
   const S = useStore(s => s.S)
   const today = useToday()
   const [shown, setShown] = useState(PAGE)
-  const months = useMemo(() => {
-    const map = new Map<string, Workout[]>()
-    for (const w of [...S.workouts].reverse().slice(0, shown)) {
-      const key = monthKey(w.date)
-      map.set(key, [...map.get(key) ?? [], w])
-    }
-    return [...map]
-  }, [S.workouts, shown])
+  const months = useMemo(() => byMonth([...S.workouts].reverse().slice(0, shown)), [S.workouts, shown])
   const year = today.slice(0, 4)
   const top = months.at(0)
   const older = months.slice(1)

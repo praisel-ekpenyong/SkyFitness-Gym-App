@@ -10,7 +10,7 @@ import { useUI } from '../store/useUI.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { setNav } from '../platform/nav.ts'
 import { fmtDate, todayISO } from '../lib/dates.ts'
-import { weighInSheet, goalSheet } from './bodyweight.tsx'
+import { changeWeighInSheet, weighInSheet, goalSheet } from './bodyweight.tsx'
 
 let container
 let root
@@ -50,6 +50,7 @@ afterEach(async () => {
   container = null
   setNav(() => {})
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe('weigh-in sheet', () => {
@@ -183,6 +184,178 @@ describe('weigh-in sheet', () => {
     expect(text.indexOf('94')).toBeLessThan(text.indexOf('93'))
     expect(text.indexOf('93')).toBeLessThan(text.indexOf('92'))
     expect(text).not.toContain('91')
+  })
+})
+
+const MONDAY = new Date(2026, 10, 9, 18, 30).getTime()
+const setToday = () => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(MONDAY) }
+const noon = (year, month, day) => new Date(year, month - 1, day, 12).getTime()
+const log = () => useStore.getState().S.bodyweight
+const click = async el => { await act(async () => { fireEvent.click(el) }) }
+const top = () => within(screen().getAllByRole('dialog').at(-1))
+const week = () => [
+  { date: '2026-11-03', weight: 83, t: 3 },
+  { date: '2026-11-05', weight: 83.4, t: 5 },
+  { date: '2026-11-07', weight: 82.8, t: 7 },
+]
+
+describe('logging for another day', () => {
+  const openDays = () => click(screen().getByRole('button', { name: /^(Today, )?\w{3} \d+ \w{3}( \d{4})?$/ }))
+  const pick = name => click(top().getByRole('button', { name }))
+
+  beforeEach(setToday)
+
+  it('saves on the earlier day that was picked, and leaves the other days alone', async () => {
+    seed(week())
+    await open(() => weighInSheet())
+    await openDays()
+    await pick('Sun 8 Nov')
+
+    expect(screen().getByRole('button', { name: 'Sun 8 Nov' })).toBeTruthy()
+    await click(button('Increase by 0.1 kg'))
+    await click(button('Save'))
+
+    expect(log()).toEqual([...week(), { date: '2026-11-08', weight: 82.9, t: noon(2026, 11, 8) }])
+    expect(useUI.getState().toastMsg).toBe('Weight saved')
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('starts an empty day from the weigh-in before it, unless a weight was already typed', async () => {
+    seed(week())
+    await open(() => weighInSheet())
+    await openDays()
+    await pick('Wed 4 Nov')
+    expect(field('Body weight (kg)').value).toBe('83')
+
+    fireEvent.change(field('Body weight (kg)'), { target: { value: '84.2' } })
+    await openDays()
+    await pick('Fri 6 Nov')
+    expect(field('Body weight (kg)').value).toBe('84.2')
+  })
+
+  it('shows what a weighed day already holds, over anything typed, and saving replaces only that day', async () => {
+    seed(week())
+    await open(() => weighInSheet())
+    fireEvent.change(field('Body weight (kg)'), { target: { value: '90' } })
+    await openDays()
+    await pick(/^Thu 5 Nov, 83\.4\skg$/)
+    expect(field('Body weight (kg)').value).toBe('83.4')
+
+    fireEvent.change(field('Body weight (kg)'), { target: { value: '83.6' } })
+    await click(button('Save'))
+
+    expect(log()).toEqual([week()[0], { date: '2026-11-05', weight: 83.6, t: 5 }, week()[2]])
+  })
+
+  it('goes back to today from the calendar', async () => {
+    seed(week())
+    await open(() => weighInSheet())
+    await openDays()
+    await pick('Sun 8 Nov')
+    await openDays()
+    await pick('Mon 9 Nov')
+
+    expect(screen().getByRole('button', { name: 'Today, Mon 9 Nov' })).toBeTruthy()
+    await click(button('Save'))
+    expect(log().at(-1)).toEqual({ date: '2026-11-09', weight: 82.8, t: MONDAY })
+  })
+
+  it('offers no day still to come, and no month after this one', async () => {
+    seed(week())
+    await open(() => weighInSheet())
+    await openDays()
+
+    expect(top().getByRole('button', { name: 'Tue 10 Nov' })).toHaveProperty('disabled', true)
+    expect(top().getByRole('button', { name: 'Mon 9 Nov' })).toHaveProperty('disabled', false)
+    expect(top().getByRole('button', { name: 'Next month' })).toHaveProperty('disabled', true)
+    await click(top().getByRole('button', { name: 'Previous month' }))
+    expect(top().getByRole('button', { name: 'Sat 31 Oct' })).toHaveProperty('disabled', false)
+    expect(top().getByRole('button', { name: 'Next month' })).toHaveProperty('disabled', false)
+  })
+
+  it.each([
+    ['no weigh-ins', [], 'No weigh-ins this month'],
+    ['one', week().slice(0, 1), '1 weigh-in, 83\u00a0kg'],
+    ['several at one weight', week().slice(0, 2).map(b => ({ ...b, weight: 83 })), '2 weigh-ins, 83\u00a0kg'],
+    ['several', week(), '3 weigh-ins, 82.8 to 83.4\u00a0kg'],
+  ])('sums up a month with %s', async (_, entries, summary) => {
+    seed(entries)
+    await open(() => weighInSheet())
+    await openDays()
+    expect(top().getByText(summary, { normalizer: s => s })).toBeTruthy()
+  })
+
+  it('names the year of a day in another year', async () => {
+    seed(week())
+    await open(() => weighInSheet())
+    await openDays()
+    for (let i = 0; i < 11; i++) await click(top().getByRole('button', { name: 'Previous month' }))
+    await pick('Thu 4 Dec')
+    expect(screen().getByRole('button', { name: 'Thu 4 Dec 2025' })).toBeTruthy()
+  })
+
+  it('keeps the check-in before a workout on today', async () => {
+    seed(week())
+    await open(() => weighInSheet({ required: true }))
+    expect(screen().queryByRole('button', { name: /Nov/ })).toBeNull()
+  })
+})
+
+describe('changing a weigh-in', () => {
+  beforeEach(setToday)
+
+  it('saves the new weight on its own day and keeps its time', async () => {
+    seed(week())
+    await open(() => changeWeighInSheet('2026-11-05'))
+
+    expect(screen().getByRole('dialog', { name: 'Thu 5 Nov' })).toBeTruthy()
+    await click(button('Decrease by 0.1 kg'))
+    await click(button('Save'))
+
+    expect(log()).toEqual([week()[0], { date: '2026-11-05', weight: 83.3, t: 5 }, week()[2]])
+    expect(useUI.getState().toastMsg).toBe('Weight saved')
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('rewrites nothing when the weight was not changed, so one logged in pounds stays as it was logged', async () => {
+    const inPounds = { date: '2026-11-05', weight: 183.7, t: 5, unit: /** @type {const} */ ('lb') }
+    seed([inPounds])
+    await open(() => changeWeighInSheet('2026-11-05'))
+
+    expect(field('Body weight (kg)').value).toBe('83.3')
+    fireEvent.focus(field('Body weight (kg)'))
+    fireEvent.blur(field('Body weight (kg)'))
+    await click(button('Save'))
+
+    expect(log()).toEqual([inPounds])
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('refuses a cleared weight and stays open', async () => {
+    seed(week())
+    await open(() => changeWeighInSheet('2026-11-05'))
+    fireEvent.change(field('Body weight (kg)'), { target: { value: '' } })
+    await click(button('Save'))
+
+    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(log()).toEqual(week())
+  })
+
+  it('deletes only after a yes', async () => {
+    seed(week())
+    await open(() => changeWeighInSheet('2026-11-05'))
+    const ask = async answer => {
+      await click(button('Delete weigh-in'))
+      await click(within(screen().getByRole('alertdialog', { name: 'Delete entry for Thu 5 Nov?' })).getByRole('button', { name: answer }))
+    }
+
+    await ask('Cancel')
+    expect(log()).toEqual(week())
+    await ask('Delete')
+    expect(log()).toEqual([week()[0], week()[2]])
+    expect(useUI.getState().toastMsg).toBe('Weigh-in deleted')
+    expect(useUI.getState().sheets).toHaveLength(0)
   })
 })
 

@@ -128,7 +128,7 @@ h4.sec, .sec {
 
 .bwstep { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 6px }
 .bw-pm {
-  width: 76px; height: 76px; border-radius: var(--r-2); background: var(--surface-2); flex: none; color: var(--label);
+  width: clamp(58px, (100% - 154px) / 2, 76px); height: 76px; border-radius: var(--r-2); background: var(--surface-2); flex: none; color: var(--label);
   display: flex; align-items: center; justify-content: center;
   font-size: var(--fs-figure); font-family: var(--wide); font-weight: 400;
   transition: background var(--fast), transform var(--fast);
@@ -149,12 +149,14 @@ h4.sec, .sec {
 .cal-top h3 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-figure); line-height: 1.1 }
 .cal-top h3 span { display: block; color: var(--label-3) }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr) 26px; gap: 6px 4px; align-items: center; margin-top: 22px }
+.cal-grid.days-only { grid-template-columns: repeat(7, 1fr) }
 .cal-h { text-align: center; font-size: var(--fs-meta); color: var(--label-2); padding: 0 0 6px }
 .cal-d {
   position: relative; min-height: var(--tap-target); display: grid; place-items: center; border-radius: var(--r-2);
   font-family: var(--wide); font-size: var(--fs-small); color: var(--label);
 }
 .cal-d:active { background: var(--surface-2) }
+.cal-d:disabled { opacity: .38; pointer-events: none }
 .cal-d.trained { background: var(--acc); color: var(--on-acc) }
 .cal-d.today { box-shadow: inset 0 0 0 2px var(--label) }
 .cal-d i { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%) }

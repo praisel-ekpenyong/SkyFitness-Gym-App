@@ -61,6 +61,21 @@ export function monthKey(value: string | Workout | ActiveWorkout | WeighIn | nul
   return String(raw || '').slice(0, 7)
 }
 
+export function monthName(key: string, thisYear: string): string {
+  const [year, month] = key.split('-')
+  const name = t(MONTHS_LONG[Number(month) - 1])
+  return year === thisYear ? name : t('{0} {1}', name, year)
+}
+
+export function byMonth<Row extends { date: string }>(rows: readonly Row[]): [string, Row[]][] {
+  const months = new Map<string, Row[]>()
+  for (const row of rows) {
+    const key = monthKey(row.date)
+    months.set(key, [...months.get(key) ?? [], row])
+  }
+  return [...months]
+}
+
 export const localTZ = (): string => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' } catch { return 'UTC' } }
 
 export function workoutTimestamp(w: Workout | ActiveWorkout | WeighIn | null | undefined): number {

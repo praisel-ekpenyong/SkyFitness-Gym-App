@@ -146,9 +146,10 @@ above 12 reps.
 
 ## Body weight
 
-Log a weigh-in from Progress, Body weight. A second entry on the same day replaces the first. The log
-sheet lists recent weigh-ins, where you can delete one. A goal weight is drawn on the chart, and
-a change towards it turns yellow.
+Log a weigh-in from Progress, Body weight. To log one for an earlier day, tap the date and pick the
+day. A second entry on the same day replaces the first. Every weigh-in is listed by month under the
+chart: tap one to correct its weight or delete it. Workouts keep the body weight they were logged
+with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 
 ## Settings
 

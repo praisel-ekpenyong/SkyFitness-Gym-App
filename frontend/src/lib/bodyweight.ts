@@ -72,6 +72,16 @@ export function weighIns(S: Profile | null | undefined): WeighIn[] {
   return byUnit.get(unit) ?? log
 }
 
+export const weighInsNewestFirst = (S: Profile | null | undefined): WeighIn[] => weighIns(S).toSorted((a, b) => byDay(b, a))
+
+export const weighInOn = (S: Profile | null | undefined, date: string): WeighIn | null => weighIns(S).find(b => b.date === date) ?? null
+
+export function startingWeight(S: Profile | null | undefined, date: string): number | null {
+  const log = weighInsNewestFirst(S)
+  const near = log.find(b => b.date <= date) ?? log.at(-1)
+  return near ? round1(near.weight) : null
+}
+
 function latestOf(log: WeighIn[]): WeighIn | null {
   if (!log.length) return null
   let best = log[0]
