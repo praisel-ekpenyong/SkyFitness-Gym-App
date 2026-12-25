@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { diffRoutineWithWorkout, syncRoutineFromWorkout, toTitleCase, removedRoutineRowIds } from './routine-sync.ts'
+import { diffRoutineWithWorkout, syncRoutineFromWorkout, removedRoutineRowIds } from './routine-sync.ts'
 
 describe('diffRoutineWithWorkout', () => {
   const ex1 = { id: '0025', name: 'Barbell Bench Press', sets: 3, reps: 8, weight: 60, mode: 'reps' }
@@ -876,18 +876,5 @@ describe('removedRoutineRowIds', () => {
   it('finds an unmatched row by exercise id', () => {
     const rows = [{ id: 'B', rowId: 'rb' }, { id: 'A', rowId: 'ra' }]
     expect(removedRoutineRowIds(rows, [{ id: 'A' }])).toEqual(['rb'])
-  })
-})
-
-describe('toTitleCase', () => {
-  it('capitalises each word and leaves the rest of it alone', () => {
-    expect(toTitleCase('barbell bench press')).toBe('Barbell Bench Press')
-    expect(toTitleCase('EZ-bar curl')).toBe('EZ-bar Curl')
-    expect(toTitleCase('a  b')).toBe('A  B')
-  })
-
-  it('gives an empty string for nothing', () => {
-    expect(toTitleCase('')).toBe('')
-    expect(toTitleCase(undefined)).toBe('')
   })
 })

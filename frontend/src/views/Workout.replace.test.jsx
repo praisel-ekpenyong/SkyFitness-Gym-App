@@ -303,7 +303,7 @@ describe('Superset replacement flow', () => {
     expect(view.container.textContent).toContain('Replace exercise')
     expect(view.container.textContent).toContain('Which exercise in this superset do you want to replace?')
 
-    tapInSheet('band lying straight leg raise')
+    tapInSheet('Band lying straight leg raise')
 
     pickExercise('band squat row')
     tapInSheet('Replace')

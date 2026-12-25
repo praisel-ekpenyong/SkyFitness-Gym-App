@@ -121,6 +121,8 @@ describe('format utility module', () => {
       expect(sentenceCase('ez barbell')).toBe('EZ barbell')
       expect(sentenceCase('bosu ball')).toBe('BOSU ball')
       expect(sentenceCase('skierg machine')).toBe('SkiErg machine')
+      expect(sentenceCase('cable side bend crunch (bosu ball)')).toBe('Cable side bend crunch (BOSU ball)')
+      expect(sentenceCase('ez-bar curl')).toBe('EZ-bar curl')
     })
 
     it('never capitalises a unit', () => {

@@ -53,7 +53,7 @@ describe('the list and the finish button share one progress reading', () => {
     }])
 
     expect(screen().queryByRole('button', { name: 'Log set' })).toBeNull()
-    const line = openOverview().getByRole('button', { name: /^barbell bench press/ })
+    const line = openOverview().getByRole('button', { name: /^Barbell bench press/ })
     expect(within(line).getByLabelText('Done')).toBeTruthy()
     closeTop()
 
@@ -76,8 +76,8 @@ describe('workout screen hierarchy', () => {
     expect(screen().getByRole('button', { name: 'Go to barbell bench press' })).toBeTruthy()
     expect(screen().getByRole('button', { name: 'Go to barbell incline bench press' })).toBeTruthy()
     const list = openOverview()
-    expect(list.getByRole('button', { name: /^barbell bench press/ }).textContent).toContain('0 of 2')
-    expect(list.getByRole('button', { name: /^barbell incline bench press/ }).textContent).toContain('1 set')
+    expect(list.getByRole('button', { name: /^Barbell bench press/ }).textContent).toContain('0 of 2')
+    expect(list.getByRole('button', { name: /^Barbell incline bench press/ }).textContent).toContain('1 set')
   })
 
   it('shows each segment\'s progress as its filled width', () => {

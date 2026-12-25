@@ -28,7 +28,7 @@ const PROPER: Record<string, string> = { ez: 'EZ', bosu: 'BOSU', skierg: 'SkiErg
 const UNIT = /^(kg|lb|lbs|km\/h|min|s|h|m)$/
 export function sentenceCase(s: unknown) {
   const words = String(s ?? '').split(' ')
-  const fixed = words.map(w => PROPER[w.toLowerCase()] || w)
+  const fixed = words.map(w => w.replace(/[a-z]+/gi, part => PROPER[part.toLowerCase()] || part))
   const [first = ''] = fixed
   if (!UNIT.test(first) && first === words[0]) fixed[0] = first.charAt(0).toUpperCase() + first.slice(1)
   return fixed.join(' ')

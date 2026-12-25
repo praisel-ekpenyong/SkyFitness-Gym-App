@@ -3,7 +3,7 @@ import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { fmtDate, isoOf } from '../../lib/dates.ts'
-import { barWidth, fmtNum, fmtVol, setCount } from '../../lib/format.ts'
+import { barWidth, fmtNum, fmtVol, sentenceCase, setCount } from '../../lib/format.ts'
 import { t } from '../../lib/i18n.ts'
 import { MUSCLES, muscleName } from '../../lib/muscles.ts'
 import { FATIGUE_LEVELS, STRENGTH_LEVELS } from '../../lib/recovery.ts'
@@ -131,7 +131,7 @@ function MuscleDetail({ slug, view, overview, unit }: MuscleDetailProps) {
     const rows = overview.exercisesFor(slug)
     return <div className="lines">
       {rows.map(row => <div key={row.id} className="line tall-line">
-        <span className="nm">{row.name}<span className="sub">{t('Est. 1RM {0}, {1}', fmtVol(row.est, unit), fmtDate(row.estDate, true))}</span><span className="sub">{t(row.primary === slug ? 'Main muscle' : 'Helping muscle')}, {Math.round(row.decay * 100)}%</span></span>
+        <span className="nm">{sentenceCase(row.name)}<span className="sub">{t('Est. 1RM {0}, {1}', fmtVol(row.est, unit), fmtDate(row.estDate, true))}</span><span className="sub">{t(row.primary === slug ? 'Main muscle' : 'Helping muscle')}, {Math.round(row.decay * 100)}%</span></span>
         <span className="amt">{fmtNum(row.current)}</span>
       </div>)}
       {!rows.length && <p className="para">{t('No exercises with an estimated 1RM yet.')}</p>}
@@ -139,7 +139,7 @@ function MuscleDetail({ slug, view, overview, unit }: MuscleDetailProps) {
   }
   const rows = { sets: overview.muscles, fatigue: overview.fatigue, volume: overview.weeklyVolume }[view].exercisesOf(slug)
   return <div className="lines">
-    {rows.map(row => <div key={row.id} className="line"><span className="nm">{row.name}</span><span className="amt">{wholeSets(row.sets)}</span></div>)}
+    {rows.map(row => <div key={row.id} className="line"><span className="nm">{sentenceCase(row.name)}</span><span className="amt">{wholeSets(row.sets)}</span></div>)}
     {!rows.length && <p className="para">{t('Nothing trained this muscle in this period.')}</p>}
     {view === 'fatigue' && rows.length > 0 && <p className="para">{t('Sets from the last day you trained it.')}</p>}
   </div>

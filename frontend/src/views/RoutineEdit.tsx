@@ -106,7 +106,7 @@ function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
   const detail = exLine(item, S.unit, catalogue)
   return <div className={'line rt-line' + (item.inSuperset ? ' paired' : '')}>
     <button type="button" className="rt-open" aria-label={ex.name} onClick={edit}>
-      <span className="nm">{ex.name}
+      <span className="nm">{sentenceCase(ex.name)}
         {item.isFirstInSuperset && <span className="sub">{t('Superset with the next one')}</span>}
         {item.hasNote && <span className="sub clip">{item.notes}</span>}
       </span>

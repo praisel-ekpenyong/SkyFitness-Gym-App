@@ -7,6 +7,7 @@ import { Thumb } from '../components/Media.tsx'
 import Icon from '../components/Icon.tsx'
 import type { Entry } from '../lib/types.ts'
 import type { ActiveCommand } from '../lib/active-workout.ts'
+import { sentenceCase } from '../lib/format.ts'
 
 const NO_ENTRIES: Entry[] = []
 
@@ -52,7 +53,7 @@ export function ReorderExercisesSheet({ close, send }: ReorderExercisesSheetProp
         return <div key={keys[idx]} className={'line ex-line' + (inSuperset.has(idx) ? ' paired' : '')}>
           <button type="button" className="pick" onClick={() => select(idx)}>
             <Thumb ex={ex} />
-            <span className="nm">{ex.name}
+            <span className="nm">{sentenceCase(ex.name)}
               {facts && <span className="sub">{facts}</span>}
             </span>
           </button>

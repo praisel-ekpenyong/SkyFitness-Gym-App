@@ -158,7 +158,7 @@ export function OverviewSheet({ close, send, onAdd, onReorder, onFinish, onDisca
         const complete = total > 0 && done === total
         return <button key={A.entries[idx].id + idx} type="button" className={'line' + (idx === view.cur ? ' semi' : complete ? '' : ' off')}
           aria-current={idx === view.cur ? 'step' : undefined} onClick={run(() => send({ type: 'goTo', entry: idx }))}>
-          <span className="nm">{catalogue.name(A.entries[idx].id)}{step.entries.length > 1 && k === 0 && <span className="sub">{t('Superset with the next one')}</span>}</span>
+          <span className="nm">{sentenceCase(catalogue.name(A.entries[idx].id))}{step.entries.length > 1 && k === 0 && <span className="sub">{t('Superset with the next one')}</span>}</span>
           {complete ? <span className="tick"><Icon name="check" aria-label={t('Done')} aria-hidden={false} /></span>
             : idx === view.cur || done > 0 ? <span className="neon semi">{t('{0} of {1}', fmtNum(done), fmtNum(total))}</span>
               : <span className="sm">{setCount(total)}</span>}

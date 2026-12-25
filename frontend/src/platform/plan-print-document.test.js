@@ -1,3 +1,4 @@
+import { sentenceCase } from '../lib/format.ts'
 import { describe, it, expect } from 'vitest'
 import { planPrintHTML } from './plan-print-document.ts'
 import { EXDB } from '../lib/exercises.ts'
@@ -110,7 +111,7 @@ describe('planPrintHTML', () => {
     expect(html.match(/Superset/g)).toHaveLength(1)
     expect(html).toContain('<span class="part">chest</span>')
     expect(html.match(/class="part"/g)).toHaveLength(2)
-    const nameOf = id => EXDB.find(e => e.id === id)?.name
+    const nameOf = id => sentenceCase(EXDB.find(e => e.id === id)?.name)
     expect(html.indexOf('Superset')).toBeLessThan(html.indexOf(nameOf(BARBELL_BENCH)))
     expect(html).toContain(`${nameOf(CARDIO)}</div>`)
     expect(html).toContain('</div><div class="ex">')

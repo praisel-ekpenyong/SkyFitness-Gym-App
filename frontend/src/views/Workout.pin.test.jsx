@@ -80,7 +80,7 @@ describe('sheet-launched commands after the layout moves', () => {
     openMenu()
     tapInSheet('Remove exercise')
     moveLayout()
-    tapInSheet('band single leg split squat')
+    tapInSheet('Band single leg split squat')
     tapInSheet('Remove')
 
     expect(ids()).toEqual(['1002', '1001'])
@@ -117,7 +117,7 @@ describe('sheet-launched commands after the layout moves', () => {
     openMenu()
     tapInSheet('Replace exercise')
     moveLayout()
-    tapInSheet('band single leg split squat')
+    tapInSheet('Band single leg split squat')
 
     expect(ids()).toEqual(['1002', '1001'])
     expect(openSheets()).toEqual([])

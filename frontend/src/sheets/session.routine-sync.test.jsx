@@ -97,8 +97,8 @@ describe('FinishSummary Routine Sync UI Integration', () => {
 
     const badges = Array.from(card.querySelectorAll('.tag'))
     expect(badges.length).toBe(2)
-    expect(badges[0].textContent).toBe('+ Barbell Bench Squat')
-    expect(badges[1].textContent).toBe('Barbell Bench Press: 3 → 4 sets')
+    expect(badges[0].textContent).toBe('+ Barbell bench squat')
+    expect(badges[1].textContent).toBe('Barbell bench press: 3 → 4 sets')
 
     const niceBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent.includes('Done'))
     expect(niceBtn).not.toBeNull()
@@ -324,7 +324,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
 
     const badge = container.querySelector('.sync-card .tag')
     expect(badge).not.toBeNull()
-    expect(badge.textContent).toBe('Barbell Bench Press: note updated')
+    expect(badge.textContent).toBe('Barbell bench press: note updated')
 
     const toggle = container.querySelector('button[role="switch"]')
     await act(async () => {
@@ -395,7 +395,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
 
     const badge = container.querySelector('.sync-card .tag')
     expect(badge).not.toBeNull()
-    expect(badge.textContent).toBe('Barbell Bench Press: note removed')
+    expect(badge.textContent).toBe('Barbell bench press: note removed')
 
     const toggle = container.querySelector('button[role="switch"]')
     await act(async () => {
@@ -417,7 +417,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
       root.render(<FinishSummary w={dummyWorkout} prs={[]} routineSync={dropped} close={vi.fn()} />)
     })
 
-    expect(container.textContent).toContain('Barbell Bench Press: 3 → 1 set')
+    expect(container.textContent).toContain('Barbell bench press: 3 → 1 set')
     expect(container.textContent).not.toContain('→ 1 sets')
   })
 })

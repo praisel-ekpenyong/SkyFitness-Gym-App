@@ -555,11 +555,11 @@ describe('FinishSummary routine sync labels', () => {
     })
 
     for (const label of [
-      '⇄ Replaced Barbell Bench Press → Barbell Bench Squat',
-      '− Barbell Bent Over Row',
+      '⇄ Replaced Barbell bench press → Barbell bench squat',
+      '− Barbell bent over row',
       '⇅ Reordered',
-      'Superset: Barbell Bench Press + Barbell Bench Squat',
-      'Unlinked superset: Barbell Bench Press + Barbell Bent Over Row',
+      'Superset: Barbell bench press + Barbell bench squat',
+      'Unlinked superset: Barbell bench press + Barbell bent over row',
     ]) expect(screen().getByText(label), label).toBeTruthy()
   })
 

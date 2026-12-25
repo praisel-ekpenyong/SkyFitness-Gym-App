@@ -12,6 +12,7 @@ import { Button, Check, NumberField } from '../components/ui.tsx'
 import { FitNumber } from '../components/set-fields.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 import type { Entry, SetRow, Workout } from '../lib/types.ts'
+import { sentenceCase } from '../lib/format.ts'
 
 type Column = ReturnType<typeof correctionColumns>['col1']
 type Change = SetCorrection extends infer C ? C extends SetCorrection ? Omit<C, 'entry' | 'set'> : never : never
@@ -73,7 +74,7 @@ function CorrectWorkout({ w, close }: CorrectWorkoutProps) {
           last={performed === 1 && isPerformed(sets[si])} onChange={c => change(ei, si, c)} />
     })
     return <section key={e.target?.rowId ?? `${e.id}:${ei}`} aria-label={catalogue.name(e)}>
-      <h4 className="sec capitalize">{catalogue.name(e)}</h4>
+      <h4 className="sec">{sentenceCase(catalogue.name(e))}</h4>
       <div className={'setlist' + (e.sets.some(s => columnsAt(s).col3) ? ' three' : '')}>{rows}</div>
     </section>
   }

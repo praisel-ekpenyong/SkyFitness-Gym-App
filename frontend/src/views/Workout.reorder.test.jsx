@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sentenceCase } from '../lib/format.ts'
 import { act, Profiler } from 'react'
 import { within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
@@ -20,7 +21,7 @@ let view
 const sheet = () => document.querySelector('[role="dialog"]')
 
 function jumpButton(exId) {
-  return buttonNamed(sheet(), catalogueOf([]).get(exId).name)
+  return buttonNamed(sheet(), sentenceCase(catalogueOf([]).get(exId).name))
 }
 
 function moveButton(exId, dir) {

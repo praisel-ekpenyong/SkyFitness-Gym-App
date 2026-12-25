@@ -1,6 +1,6 @@
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { exCount } from '../lib/format.ts'
+import { exCount, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.ts'
 import Icon, { ICON_NAMES } from '../components/Icon.tsx'
@@ -37,7 +37,7 @@ function AddToRoutine({ ex, close }: AddToRoutineProps) {
         target: cfg,
       }))
       if (!added.ok) return
-      useUI.getState().toast(t('“{0}” added to {1}', ex.name, routineName))
+      useUI.getState().toast(t('“{0}” added to {1}', sentenceCase(ex.name), routineName))
       if (isNew && targetRoutineId) nav('/plan/r/' + targetRoutineId)
     }, routine: isNew ? null : st.routines.find(x => x.id === rid) })
   }

@@ -81,14 +81,14 @@ describe('WorkoutDetail', () => {
     seedProfile(s => { s.workouts = [earlier, w] })
     await render(<WorkoutDetail w={w} close={vi.fn()} />)
 
-    const bench = entryBlockOf('barbell bench press')
+    const bench = entryBlockOf('Barbell bench press')
     expect(bench.textContent).not.toContain('Record')
     expect(bench.querySelector('img, svg')).toBeTruthy()
 
     const incline = entryBlockOf(/incline bench press/)
     expect(incline.textContent).toContain('Record')
 
-    const gone = entryBlockOf(/gone-exercise/)
+    const gone = entryBlockOf(/Gone-exercise/)
     expect(gone.textContent).toContain('10×10')
     expect(gone.querySelector('img, svg')).toBeNull()
   })
@@ -325,7 +325,7 @@ describe('RecapSheet records', () => {
   it('lists load Records and no estimated 1RM section when only a load record was set', async () => {
     await renderRecap(loadOnly)
     expect(recordHeadings()).toEqual(['Records'])
-    expect(container.textContent).toContain('barbell bench press')
+    expect(container.textContent).toContain('Barbell bench press')
     expect(container.textContent).not.toContain('No workouts in February 2026')
     expect(container.textContent).not.toContain('No records this month')
   })

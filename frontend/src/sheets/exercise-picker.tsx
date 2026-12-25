@@ -22,7 +22,7 @@ function PickLine({ row, onPick }: PickLineProps) {
   return <div className="line ex-line">
     <button type="button" className="pick" aria-label={e.name} onClick={() => onPick(e)}>
       <Thumb ex={e} />
-      <span className="nm">{e.name}<span className="sub">{[sentenceCase(t(main)), e.eq && t(e.eq), secondaryMatch && t('also {0}', muscleName(secondaryMatch).toLowerCase())].filter(Boolean).join(', ')}</span></span>
+      <span className="nm">{sentenceCase(e.name)}<span className="sub">{[sentenceCase(t(main)), e.eq && t(e.eq), secondaryMatch && t('also {0}', muscleName(secondaryMatch).toLowerCase())].filter(Boolean).join(', ')}</span></span>
     </button>
     <button type="button" className={'iconbtn bare' + (favorite ? ' saved' : '')} aria-label={favorite ? t('Unsave exercise') : t('Save exercise')}
       onClick={() => reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: e.id }))}><Icon name={favorite ? 'starFill' : 'star'} /></button>

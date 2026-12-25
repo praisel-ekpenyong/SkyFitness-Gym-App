@@ -120,7 +120,7 @@ describe('ReorderExercisesSheet', () => {
       root.render(<ReorderExercisesSheet close={vi.fn()} send={vi.fn()} />)
     })
 
-    const rows = screen().getAllByRole('button', { name: /^barbell bench press/ })
+    const rows = screen().getAllByRole('button', { name: /^Barbell bench press/ })
     expect(rows).toHaveLength(2)
     expect(rows[0].textContent).toContain('0/1 sets')
     expect(rows[1].textContent).not.toContain('sets')
