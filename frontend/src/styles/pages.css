@@ -87,7 +87,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 
 .lift-head { padding-top: 28px; min-height: calc(324 * var(--u)); display: flex; flex-direction: column }
 .lift-name { font-family: var(--wide); font-weight: 400; font-size: var(--fs-figure); line-height: 1.04; text-transform: uppercase; text-align: left; width: 62%; position: relative; overflow-wrap: anywhere }
-.lift-end { white-space: nowrap }
+.lift-end, .lift-day { white-space: nowrap }
 .lift-end .icn { display: inline-block; font-size: var(--fs-lead); --icon-stroke: 2.4; margin-left: 5px; vertical-align: -3px }
 .lift-name.narrow { width: calc(var(--frame) * .43); font-size: min(var(--fs-figure), calc(var(--frame) * .425 / var(--em))) }
 .lift-num { margin-top: auto; display: flex; align-items: flex-end; gap: 8px; font-family: var(--wide); line-height: .78; letter-spacing: -.005em; margin-left: -6px; padding-top: 44px }
