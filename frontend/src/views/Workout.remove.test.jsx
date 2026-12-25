@@ -78,10 +78,10 @@ describe('removing an exercise from the screen', () => {
     const chooser = topSheet()
     expect(chooser.textContent).toContain('Remove exercise')
     expect(chooser.textContent).toContain('Which exercise in this superset do you want to remove?')
-    expect(within(chooser).getByRole('button', { name: 'band single leg split squat' })).toBeTruthy()
-    expect(within(chooser).getByRole('button', { name: 'band lying straight leg raise' })).toBeTruthy()
+    expect(within(chooser).getByRole('button', { name: 'Band single leg split squat' })).toBeTruthy()
+    expect(within(chooser).getByRole('button', { name: 'Band lying straight leg raise' })).toBeTruthy()
 
-    act(() => { within(chooser).getByRole('button', { name: 'band single leg split squat' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    act(() => { within(chooser).getByRole('button', { name: 'Band single leg split squat' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 
     const dialog = document.querySelector('[role="alertdialog"]')
     expect(dialog.textContent).toContain('The sets you logged for this exercise in this session will be lost.')

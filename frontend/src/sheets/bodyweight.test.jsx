@@ -389,16 +389,21 @@ describe('goal weight sheet', () => {
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 
-  it('starts at 70 with no goal and no weigh-in, offers no delete, and saving sets it with no distance to report', async () => {
+  it('starts empty with no goal and no weigh-in, sets nothing until a weight is typed, and then has no distance to report', async () => {
     seed([])
     await open(goalSheet)
 
-    expect(field('Goal weight (kg)').value).toBe('70')
+    expect(field('Goal weight (kg)').value).toBe('')
     expect(screen().queryByRole('button', { name: 'Delete goal' })).toBeNull()
 
     fireEvent.click(screen().getByRole('button', { name: 'Save goal' }))
+    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(useStore.getState().S.targetW).toBeNull()
 
-    expect(useStore.getState().S.targetW).toBe(70)
-    expect(useUI.getState().toastMsg).toBe('Goal set: 70\u00a0kg')
+    fireEvent.change(field('Goal weight (kg)'), { target: { value: '72' } })
+    fireEvent.click(screen().getByRole('button', { name: 'Save goal' }))
+
+    expect(useStore.getState().S.targetW).toBe(72)
+    expect(useUI.getState().toastMsg).toBe('Goal set: 72\u00a0kg')
   })
 })

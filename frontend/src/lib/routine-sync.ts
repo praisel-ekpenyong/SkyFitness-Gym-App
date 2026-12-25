@@ -11,14 +11,6 @@ interface SyncChange {
   to?: number
 }
 
-export function toTitleCase(str: string | undefined): string {
-  if (!str) return ''
-  return String(str)
-    .split(' ')
-    .map(word => (word ? word[0].toUpperCase() + word.slice(1) : ''))
-    .join(' ')
-}
-
 export function detectStructuralChanges(routineExercises: Target[], workoutEntries: Entry[]) {
   const rIds = routineExercises.map(e => e.id ?? '')
   const wIds = workoutEntries.map(e => e.id)

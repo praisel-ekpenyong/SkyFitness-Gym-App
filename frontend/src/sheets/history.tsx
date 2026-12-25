@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
-import { fmtNum, fmtVol, fmtDur, durPart, setCount } from '../lib/format.ts'
+import { durPart, fmtDur, fmtNum, fmtVol, sentenceCase, setCount } from '../lib/format.ts'
 import { fmtDate, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { readSet } from '../lib/units.ts'
@@ -55,8 +55,8 @@ export function WorkoutDetail({ w: opened, close }: WorkoutDetailProps) {
           <div key={i} className="row ex-entry">
             {ex && <Thumb ex={ex} />}
             <div className="grow">
-              <div className="tt capitalize">
-                {catalogue.name(e)} {recordIds.includes(e.id) && <span className="pr"><Icon name="trophy" />{t('Record')}</span>}
+              <div className="tt">
+                {sentenceCase(catalogue.name(e))} {recordIds.includes(e.id) && <span className="pr"><Icon name="trophy" />{t('Record')}</span>}
               </div>
               {warmups.length > 0 && (
                 <div className="ss-warm">
@@ -252,7 +252,7 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
             <>
               <h4 className="sec"><Icon name="trophy" />{t('Records')}</h4>
               <div className="lines short">
-                {rec.prs.map(id => <div key={id} className="line"><span className="nm">{catalogue.name({ id })}</span></div>)}
+                {rec.prs.map(id => <div key={id} className="line"><span className="nm">{sentenceCase(catalogue.name({ id }))}</span></div>)}
               </div>
             </>
           )}
@@ -261,7 +261,7 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
               <h4 className="sec"><Icon name="chartLine" />{t('Estimated 1RM records')}</h4>
               <div className="lines">
                 {rec.e1prs.map((p, i) => <div key={p.id + '-' + i} className="line">
-                  <span className="nm">{catalogue.name({ id: p.id })}<span className="sub">{fmtVol(p.est, st.unit)} · {fmtNum(p.weight)} × {p.r}</span></span>
+                  <span className="nm">{sentenceCase(catalogue.name({ id: p.id }))}<span className="sub">{fmtVol(p.est, st.unit)} · {fmtNum(p.weight)} × {p.r}</span></span>
                   <span className="sm">{fmtDate(p.date, true)}</span>
                 </div>)}
               </div>

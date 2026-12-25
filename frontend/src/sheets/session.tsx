@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
-import { durPart, fmtNum, fmtSigned, fmtVol, setCount } from '../lib/format.ts'
+import { durPart, fmtNum, fmtSigned, fmtVol, sentenceCase, setCount } from '../lib/format.ts'
 import { todayISO, workoutTimestamp } from '../lib/dates.ts'
 import { lineEm } from '../lib/name-fit.ts'
 import { mostReps, selectExerciseStats } from '../lib/stats-selectors.ts'
@@ -11,7 +11,6 @@ import { round1 } from '../lib/units.ts'
 import { latestWeighIn } from '../lib/bodyweight.ts'
 import { activeWorkoutView, pinHolds, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
-import { toTitleCase } from '../lib/routine-sync.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { metricRowsForEntry, workSets } from '../lib/set-row.ts'
 import { workoutSummary } from '../lib/workout-summary.ts'
@@ -141,7 +140,7 @@ function FinishLifts({ w, prs, e1prs }: FinishLiftsProps) {
     return lift ? [{ id, name: catalogue.name(w.entries.find(e => e.id === id) ?? { id }), ...lift }] : []
   })
   return <div className="lines">
-    {lifts.map(l => <div key={l.id} className="line"><span className="nm">{l.name}
+    {lifts.map(l => <div key={l.id} className="line"><span className="nm">{sentenceCase(l.name)}
       {prs.includes(l.id) && <span className="sub neon">{t('New record')}</span>}
       {e1prs.filter(p => p.id === l.id).map(p => <span key={p.id} className="sub">{t('Best estimated 1RM: {0}', fmtVol(p.est, st.unit))}</span>)}</span>
       {l.gain !== 0 && <span className="sm">{fmtSigned(l.gain)}</span>}<span className="amt">{fmtNum(l.y)}<i>{l.unit === t('reps') && l.y === 1 ? t('rep') : l.unit}</i></span></div>)}
@@ -169,7 +168,7 @@ function NextTime({ w }: { w: Workout }) {
             aria-label={ariaLabel}
           >
             <div className="row between pi-head">
-              <span className="capitalize pi-n">{item.exName}</span>
+              <span className="pi-n">{sentenceCase(item.exName)}</span>
               <span className="tag nocap" aria-label={t('Progression policy: {0}', policyName)}>
                 {policyName}
               </span>
@@ -204,7 +203,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
   const bests = new Set([...prs, ...e1prs.map(p => p.id)]).size
   const facts = [setCount(sum.workSets), ...durPart(sum.durationMs ?? 0)].join(', ')
   const syncRoutine = st.routines?.find(r => r.id === routineSync?.routineId)
-  const syncName = (id: string): string => toTitleCase(catalogue.name(w.entries.find(e => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
+  const syncName = (id: string): string => sentenceCase(catalogue.name(w.entries.find(e => e.id === id) ?? syncRoutine?.ex.find(e => e.id === id) ?? { id }))
 
   const onDismiss = () => {
     if (syncChecked && routineSync?.workoutId) {

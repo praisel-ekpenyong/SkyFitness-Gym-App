@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { useCatalogue } from '../../store/useCatalogue.ts'
 import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
-import { fmtNum, fmtSigned, fmtVol, setCount } from '../../lib/format.ts'
+import { fmtNum, fmtSigned, fmtVol, sentenceCase, setCount } from '../../lib/format.ts'
 import { t } from '../../lib/i18n.ts'
 import { lineEm } from '../../lib/name-fit.ts'
 import { setLabel } from '../../lib/set-label.ts'
@@ -62,7 +62,7 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
   const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(exercise.name + ARROW_ROOM, NAME_LINES) }
   const lastWord = exercise.name.lastIndexOf(' ') + 1
   const [start, end] = [exercise.name.slice(0, lastWord), exercise.name.slice(lastWord)]
-  const pickLift = () => choiceSheet(t('Lifts'), exerciseIndex.map(ex => ({ value: ex.id, label: ex.name, note: ex.current ? fmtVol(ex.current, ex.unit) : undefined })), exercise.id, onPick)
+  const pickLift = () => choiceSheet(t('Lifts'), exerciseIndex.map(ex => ({ value: ex.id, label: sentenceCase(ex.name), note: ex.current ? fmtVol(ex.current, ex.unit) : undefined })), exercise.id, onPick)
   const others = useMemo(() => exerciseIndex.filter(ex => ex.id !== exercise.id).slice(0, SHOWN)
     .map(ex => ({ ...ex, gain: gainOf(selectExerciseStats(S, ex.id, { now: exercise.now })?.points ?? []) })), [exerciseIndex, exercise.id, exercise.now, S])
   return <>
@@ -83,7 +83,7 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
       </div>
       <div className="lines">
         {others.map(ex => <button key={ex.id} type="button" className="line" onClick={() => { onPick(ex.id); window.scrollTo(0, 0) }}>
-          <span className="nm">{ex.name}</span>{(ex.gain !== 0 || ex.unit !== S.unit) && <span className="sm">{liftNote(ex.gain, ex.unit === S.unit ? '' : ex.unit)}</span>}<span className="amt">{fmtNum(ex.current)}</span>
+          <span className="nm">{sentenceCase(ex.name)}</span>{(ex.gain !== 0 || ex.unit !== S.unit) && <span className="sm">{liftNote(ex.gain, ex.unit === S.unit ? '' : ex.unit)}</span>}<span className="amt">{fmtNum(ex.current)}</span>
         </button>)}
       </div>
     </section>}

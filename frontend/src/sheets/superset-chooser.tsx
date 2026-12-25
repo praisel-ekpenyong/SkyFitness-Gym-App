@@ -2,6 +2,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import Icon from '../components/Icon.tsx'
 import type { Catalogue } from '../lib/catalogue.ts'
+import { sentenceCase } from '../lib/format.ts'
 
 interface SupersetEntryChooserOptions {
   title: string
@@ -20,7 +21,7 @@ function SupersetEntryChooser({ title, prompt, entryIndices, catalogue, onPick, 
     <div className="sheet-sub">{prompt}</div>
     <div className="lines">
       {entryIndices.map(idx => <button type="button" key={idx} className="line" onClick={() => pick(idx)}>
-        <span className="nm">{catalogue.name(A?.entries[idx]?.id)}</span>
+        <span className="nm">{sentenceCase(catalogue.name(A?.entries[idx]?.id))}</span>
         <Icon name="chevronRight" className="chev" />
       </button>)}
     </div>

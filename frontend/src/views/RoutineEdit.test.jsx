@@ -179,7 +179,7 @@ describe('RoutineEdit exercise replacement', () => {
     expect(routine().ex[2].id).toBe('0003')
     expect(routine().ex[2]).not.toHaveProperty('sg')
     expect(openSheets()).toEqual([])
-    expect(screen.getByText('barbell clean and press')).toBeTruthy()
+    expect(screen.getByText('Barbell clean and press')).toBeTruthy()
     expect(screen.queryByText('3/4 sit-up')).toBeNull()
   })
 
@@ -265,7 +265,7 @@ describe('RoutineEdit exercise replacement', () => {
     })
     await renderEditor()
 
-    fireEvent.click(screen.getAllByText('barbell bench press')[1])
+    fireEvent.click(screen.getAllByText('Barbell bench press')[1])
     tapInSheet('Replace exercise')
     pickExercise('barbell bench press')
 

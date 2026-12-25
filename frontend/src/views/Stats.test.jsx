@@ -227,7 +227,7 @@ describe('A lift over time', () => {
     expect(bigNumber('9')).toBe('9km/h')
     expect(sessions().getByText('20 min @ 9 km/h')).toBeTruthy()
     expect(note(/Best set weight per workout/)).toBeNull()
-    await click(button(/^barbell bench press/))
+    await click(button(/^Barbell bench press/))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('barbell bench press')
   })
 
@@ -259,7 +259,7 @@ describe('A lift over time', () => {
     const both = { workouts: [workout('b', 3, [entry(BENCH, [set()]), entry('0043', [set({ weight: 100 })])])] }
     await mount(both)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('barbell bench press')
-    await pickLift(/^barbell full squat/)
+    await pickLift(/^Barbell full squat/)
     cleanup()
     await mount(both)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('barbell full squat')
@@ -318,7 +318,7 @@ describe('Muscles by sets', () => {
     await click(muscle('Chest'))
     expect(screen.getByRole('heading', { level: 1, name: 'Chest' })).toBeTruthy()
     expect(showKey().textContent).toMatch(/^4 sets in 30 days/)
-    expect(screen.getByText('barbell bench press').parentElement.textContent).toBe('barbell bench press4')
+    expect(screen.getByText('Barbell bench press').parentElement.textContent).toBe('Barbell bench press4')
     await click(muscle('Chest'))
     expect(screen.getByRole('heading', { level: 1, name: 'Muscles' })).toBeTruthy()
     await click(muscle('Chest'))
@@ -425,17 +425,17 @@ describe('Muscles by fatigue', () => {
 })
 
 describe('One muscle', () => {
-  const benchRow = () => screen.getByText('barbell bench press').parentElement.textContent
+  const benchRow = () => screen.getByText('Barbell bench press').parentElement.textContent
 
   it('lists the sets its view counts: the window, this week, or the last day it was trained', async () => {
     await muscles({ workouts: [workout('w0', 4, [entry(BENCH, [set()])]), ...benchHistory(), workout('w3', 1, [entry(BENCH, [set()])])] })
     await click(muscle('Chest'))
-    expect(benchRow()).toBe('barbell bench press6')
+    expect(benchRow()).toBe('Barbell bench press6')
     await showView('Volume')
     expect(showKey().textContent).toBe('3 sets this week')
-    expect(benchRow()).toBe('barbell bench press3')
+    expect(benchRow()).toBe('Barbell bench press3')
     await showView('Fatigue')
-    expect(benchRow()).toBe('barbell bench press1')
+    expect(benchRow()).toBe('Barbell bench press1')
     expect(screen.getByText('Sets from the last day you trained it.')).toBeTruthy()
   })
 

@@ -42,7 +42,7 @@ function ExerciseLine({ S, row }: ExerciseLineProps) {
   const main = (primaryMuscle && muscleName(primaryMuscle)) || e.tg || e.bodyPart
   return <button type="button" className="line ex-line" aria-label={e.name} onClick={() => exerciseDetailSheet(e)}>
     <Thumb ex={e} />
-    <span className="nm">{e.name}<span className="sub">{[sentenceCase(t(main)), secondaryMatch && t('also {0}', muscleName(secondaryMatch).toLowerCase())].filter(Boolean).join(', ')}</span></span>
+    <span className="nm">{sentenceCase(e.name)}<span className="sub">{[sentenceCase(t(main)), secondaryMatch && t('also {0}', muscleName(secondaryMatch).toLowerCase())].filter(Boolean).join(', ')}</span></span>
     {favorite && <Icon name="starFill" className="saved" aria-label={t('Saved')} aria-hidden={false} />}
     {best > 0 && <span className="amt">{fmtNum(best)}</span>}
   </button>

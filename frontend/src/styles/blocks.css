@@ -29,7 +29,7 @@ h4.sec, .sec {
 .chev { color: var(--label-3); flex: none; font-size: var(--fs-small); --icon-stroke: 2 }
 .thumb {
   width: 48px; height: 48px; border-radius: 6px; object-fit: cover; flex: none;
-  background: var(--surface); filter: url(#art);
+  filter: url(#art);
 }
 .thumb-x { display: flex; align-items: center; justify-content: center; font-size: var(--fs-figure); background: var(--surface-2); color: var(--label-2); filter: none }
 

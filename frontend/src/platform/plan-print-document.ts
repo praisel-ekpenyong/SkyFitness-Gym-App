@@ -2,6 +2,7 @@ import { t } from '../lib/i18n.ts'
 import { planPrintData } from '../lib/plan-share.ts'
 import type { PlanPrintData, PrintedRoutine } from '../lib/plan-share.ts'
 import type { Profile } from '../lib/types.ts'
+import { sentenceCase } from '../lib/format.ts'
 
 const esc = (str: unknown): string => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -37,7 +38,7 @@ const STYLE = `  @page { margin: 16mm 15mm; }
   .ex-list { display: flex; flex-direction: column; }
   .ex { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 0; break-inside: avoid; page-break-inside: avoid; }
   .ex + .ex, .ss + .ex, .ex + .ss { border-top: 1px solid #f2f3f6; }
-  .ex-n { text-transform: capitalize; font-weight: 500; }
+  .ex-n { font-weight: 500; }
   .ex-n .part { text-transform: capitalize; color: #5a6272; font-weight: 400; font-size: 12px; margin-left: 8px; }
   .ex-s { color: #3d424e; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ex.empty, .none { color: #5a6272; }
@@ -53,7 +54,7 @@ function routineHTML(r: PrintedRoutine): string {
   const rows = r.groups.map(group => {
     const items = group.map(e => {
       const part = e.part ? `<span class="part">${esc(e.part)}</span>` : ''
-      return `<div class="ex"><div class="ex-n">${esc(e.name)}${part}</div><div class="ex-s">${esc(e.line)}</div></div>`
+      return `<div class="ex"><div class="ex-n">${esc(sentenceCase(e.name))}${part}</div><div class="ex-s">${esc(e.line)}</div></div>`
     }).join('')
     return group.length > 1
       ? `<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div><div class="ss-items">${items}</div></div>`

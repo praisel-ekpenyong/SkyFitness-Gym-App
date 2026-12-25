@@ -100,7 +100,7 @@ describe('AddToRoutine sheet', () => {
     const S = useStore.getState().S
     expect(S.routines).toHaveLength(2)
     expect(S.routines.find(r => r.id === 'r-push').ex.map(e => e.id)).toEqual(['0001', '0025'])
-    expect(useUI.getState().toastMsg).toBe('“barbell bench press” added to Push Day')
+    expect(useUI.getState().toastMsg).toBe('“Barbell bench press” added to Push Day')
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(navigated).toEqual([])
   })
@@ -121,7 +121,7 @@ describe('AddToRoutine sheet', () => {
     expect(created).toBeTruthy()
     expect(created.name).toBe('New routine')
     expect(created.ex.map(e => e.id)).toEqual(['0025'])
-    expect(useUI.getState().toastMsg).toBe('“barbell bench press” added to New routine')
+    expect(useUI.getState().toastMsg).toBe('“Barbell bench press” added to New routine')
     expect(navigated).toEqual([`/plan/r/${created.id}`])
     expect(useUI.getState().sheets).toHaveLength(0)
   })
