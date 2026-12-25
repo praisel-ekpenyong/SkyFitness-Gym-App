@@ -5,13 +5,13 @@ import { restoreBackup } from '../sheets/restore-backup.tsx'
 import { Heading } from './PageTabs.tsx'
 import { Button } from './ui.tsx'
 
-interface StarterCardProps { onBuild: () => void }
+interface StarterCardProps { onBuild: () => void, intro?: boolean }
 
-export default function StarterCard({ onBuild }: StarterCardProps) {
+export default function StarterCard({ onBuild, intro = false }: StarterCardProps) {
   const file = useRef<HTMLInputElement>(null)
   return <section className="today-foot welcome">
     <Heading as="h2" size="week" lines={2}>{t('First plan')}</Heading>
-    <p>{t('Three days a week: push, pull and legs. You can change every part of it.')}</p>
+    <p>{intro ? t('Sky logs your workouts on this device, with no account. Start with push, pull and legs.') : t('Three days a week: push, pull and legs. You can change every part of it.')}</p>
     <Button className="go" onClick={loadStarterPlan}>{t('Load starter plan')}</Button>
     <div className="pair">
       <button type="button" className="textkey" onClick={loadHypertrophyPlan}>{t('Load 5-day plan')}</button>

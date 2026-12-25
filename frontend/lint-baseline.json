@@ -311,9 +311,6 @@
     "unicorn/no-array-sort": 1
   },
   "src/sheets/exercise-detail.tsx": {
-    "eslint/complexity": {
-      "ExerciseDetail": 16
-    },
     "react/no-array-index-key": 1,
     "react/purity": 1
   },

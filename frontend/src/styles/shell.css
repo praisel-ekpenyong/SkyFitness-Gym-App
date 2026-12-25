@@ -70,6 +70,7 @@ body.focus-session #tabbar { display: none }
   opacity: 0; pointer-events: none; transition: opacity var(--med), transform var(--med) var(--ease);
   width: max-content; max-width: 88vw; text-align: center;
 }
+#app:has(.today-pg) ~ #toast { top: calc(var(--sat) + 62px) }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0) }
 .offline-badge {
   position: fixed; top: calc(8px + var(--sat)); left: 50%; transform: translateX(-50%); z-index: 200;

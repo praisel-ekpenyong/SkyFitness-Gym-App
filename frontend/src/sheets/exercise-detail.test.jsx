@@ -431,7 +431,8 @@ describe('ExerciseDetail sheet actions', () => {
     await unmountSheet(sheet)
   })
 
-  it('Edit closes this sheet and opens the custom exercise form', async () => {
+  it('Edit opens the custom exercise form over this sheet, and saving opens the exercise again', async () => {
+    seedProfile(s => { s.customEx = [custom] })
     const close = vi.fn()
     await act(async () => {
       root.render(<ExerciseDetail ex={custom} close={close} />)
@@ -439,10 +440,14 @@ describe('ExerciseDetail sheet actions', () => {
 
     fireEvent.click(within(container).getByRole('button', { name: 'Edit' }))
 
-    expect(close).toHaveBeenCalledTimes(1)
-    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(close).not.toHaveBeenCalled()
     const sheet = await renderOpenSheet()
     expect(within(sheet.sheetHost).getByRole('heading', { name: 'Edit custom exercise' })).toBeTruthy()
+    const before = useUI.getState().sheets.length
+    await act(async () => { fireEvent.click(within(sheet.sheetHost).getByRole('button', { name: 'Save' })) })
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(useUI.getState().sheets.length).toBeGreaterThanOrEqual(before)
+    expect(useUI.getState().sheets.at(-1).kind).toBe('full')
     await unmountSheet(sheet)
   })
 

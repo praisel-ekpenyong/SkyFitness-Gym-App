@@ -8,6 +8,7 @@ import { useToday } from '../components/use-today.ts'
 import { nav } from '../platform/nav.ts'
 import { confirmSheet } from './confirm.tsx'
 import { DayLine, RoutineLines, TrainedLines, whatTrainedSheet } from './day-lines.tsx'
+import { loadStarterPlan } from './plan-tools.tsx'
 import { pastWorkoutSheet } from './past-workout.tsx'
 import { startFlow } from './session.tsx'
 import { t } from '../lib/i18n.ts'
@@ -63,6 +64,19 @@ function MissedDay({ iso, routine, close }: MissedDayProps) {
   )
 }
 
+function NoRoutines({ iso, today, close }: { iso: string, today: string, close: () => void }) {
+  const then = (run: () => void) => () => { close(); run() }
+  return <>
+    <h3>{fmtDate(iso, true)}</h3>
+    <div className="sheet-sub">{t('You have no routines yet. Once you do, you can pick one for this day.')}</div>
+    <div className="lines">
+      {iso === today && <DayLine icon="check" name={t('I trained, log it')} onPick={then(() => whatTrainedSheet(iso))} />}
+      <DayLine icon="calendar" name={t('Load starter plan')} sub={t('Push / Pull / Legs, three days a week')} onPick={then(loadStarterPlan)} />
+      <DayLine icon="plus" name={t('Build my own plan')} onPick={then(() => nav('/plan/routines'))} />
+    </div>
+  </>
+}
+
 interface DayOverrideProps { iso: string, close: () => void }
 
 function DayOverride({ iso, close }: DayOverrideProps) {
@@ -73,8 +87,8 @@ function DayOverride({ iso, close }: DayOverrideProps) {
   const changed = override?.applied ?? false
   const effId = routine?.id ?? null
   if (routine && isMissed(st, iso, today)) return <MissedDay iso={iso} routine={routine} close={close} />
-  const set = (v: string) => { close(); planDay(iso, v) }
   const past = iso < today
+  const set = (v: string) => { close(); planDay(iso, v) }
   return (
     <>
       <h3>{fmtDate(iso, true)}</h3>
@@ -95,7 +109,13 @@ function DayOverride({ iso, close }: DayOverrideProps) {
     </>
   )
 }
-export const dayOverrideSheet = (iso: string) => useUI.getState().openSheet(close => <DayOverride iso={iso} close={close} />)
+
+function DaySheet({ iso, close }: DayOverrideProps) {
+  const planless = useStore(s => !s.S.routines.length)
+  const today = useToday()
+  return planless && iso >= today ? <NoRoutines iso={iso} today={today} close={close} /> : <DayOverride iso={iso} close={close} />
+}
+export const dayOverrideSheet = (iso: string) => useUI.getState().openSheet(close => <DaySheet iso={iso} close={close} />)
 
 function keptSwap(S: Profile, day: number, value: string): string | null {
   const today = todayISO()

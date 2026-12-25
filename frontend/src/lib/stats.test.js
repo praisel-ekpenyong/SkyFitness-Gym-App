@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveSetsText, exerciseHeadline, exerciseMetrics, fatigueLabel, streakUnit, topSetPoints, untrainedText } from './stats.ts'
+import { bestUnweighted, effectiveSetsText, exerciseHeadline, exerciseMetrics, fatigueLabel, streakUnit, topSetPoints, untrainedText } from './stats.ts'
 
 /** @returns {import('./stats.ts').ExerciseStats} */
 const lift = (patch = {}) => /** @type {any} */ ({ mode: 'reps', unit: 'kg', best: 80, peak: 75, e1rmPoints: [], e1rmBest: null, effort: null, points: [], ...patch })
@@ -42,6 +42,16 @@ describe('exerciseMetrics', () => {
   })
 })
 
+describe('bestUnweighted', () => {
+  it('reads reps, holds and cardio by their peak, and leaves a loaded lift to its Best', () => {
+    expect(bestUnweighted(lift({ mode: 'time', unit: 's' }))).toEqual({ value: 75, unit: 's' })
+    expect(bestUnweighted(lift({ unweighted: true, unit: 'reps' }))).toEqual({ value: 75, unit: 'reps' })
+    expect(bestUnweighted(lift())).toBeNull()
+    expect(bestUnweighted(lift({ mode: 'time', unit: 's', peak: 0 }))).toBeNull()
+    expect(bestUnweighted(null)).toBeNull()
+  })
+})
+
 describe('exerciseHeadline', () => {
   it('has none for the effort chart', () => {
     expect(exerciseHeadline(lift(), 'effort', 'kg')).toBeNull()
@@ -52,8 +62,8 @@ describe('exerciseHeadline', () => {
   })
 
   it('reads a lift by its best and cardio or timed work by its peak', () => {
-    expect(exerciseHeadline(lift(), 'top', 'kg')).toMatchObject({ label: 'Best', value: 80, caption: 'Best set weight per workout' })
-    expect(exerciseHeadline(lift({ mode: 'cardio', unit: 'km/h' }), 'top', 'kg')).toMatchObject({ label: 'Top speed', value: 75, unit: 'km/h', caption: 'per workout' })
+    expect(exerciseHeadline(lift(), 'top', 'kg')).toMatchObject({ label: 'Best', value: 80, caption: 'The chart shows your heaviest set in each workout' })
+    expect(exerciseHeadline(lift({ mode: 'cardio', unit: 'km/h' }), 'top', 'kg')).toMatchObject({ label: 'Top speed', value: 75, unit: 'km/h', caption: 'The chart shows your top speed in each workout' })
     expect(exerciseHeadline(lift({ mode: 'time', unit: 's' }), 'top', 'kg')).toMatchObject({ label: 'Longest hold', value: 75, unit: 's' })
   })
 })

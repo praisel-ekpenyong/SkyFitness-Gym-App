@@ -245,10 +245,19 @@ describe('Settings rest duration', () => {
 })
 
 describe('Settings header and reset', () => {
-  it('the back button goes to the Plan it was opened from', async () => {
+  it('the back button goes to Plan, or to the page it was opened from', async () => {
     await renderSettings()
-    await act(async () => { within(container).getByRole('button', { name: 'Plan' }).click() })
-    expect(navs).toEqual(['/plan'])
+    await act(async () => { within(container).getByRole('button', { name: 'Back' }).click() })
+    await act(async () => { root.render(<Settings back="/stats" />) })
+    await act(async () => { within(container).getByRole('button', { name: 'Back' }).click() })
+    expect(navs).toEqual(['/plan', '/stats'])
+  })
+
+  it('shows no install tip once Sky is installed', async () => {
+    vi.stubGlobal('matchMedia', query => ({ matches: query === '(display-mode: standalone)' }))
+    await renderSettings()
+    expect(within(container).queryByText('Tip')).toBeNull()
+    vi.unstubAllGlobals()
   })
 
   it('resetting everything asks first, then clears the profile, confirms and goes home', async () => {

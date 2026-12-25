@@ -196,8 +196,7 @@ describe('finishWorkout confirmation', () => {
     const sheet = useUI.getState().sheets.at(-1)
     await act(async () => { root.render(sheet.render(vi.fn())) })
     expect(container.textContent).toContain('Finish early?')
-    expect(container.textContent).toContain('1 of 3 exercises done')
-    expect(container.textContent).toContain('3 sets still to do')
+    expect(container.textContent).toContain('1 set logged, 3 still to do')
   })
 })
 

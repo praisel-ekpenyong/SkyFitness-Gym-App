@@ -14,6 +14,9 @@
 .log-note { display: flex; align-items: center; gap: 10px; margin-top: 14px; width: 100%; min-height: 30px; color: var(--label-2); text-align: left }
 .log-note span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
 .log-note.neon { color: var(--acc) }
+.log-more { align-items: center; justify-content: flex-end; margin-top: 14px; min-height: 30px }
+.log-more .log-note { flex: 1; min-width: 0; margin-top: 0 }
+.log-more .linekey { flex: none }
 
 .log-mid { position: relative; padding-top: clamp(20px, 5.4dvh, 48px); display: grid; gap: clamp(16px, 3.6dvh, 32px) }
 .bigfs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px }
@@ -51,6 +54,8 @@
   padding: 8px max(var(--pad), calc((100vw - 480px) / 2)) 14px; animation: dockup var(--med) var(--ease);
 }
 #timer.resumable { padding-top: 12px }
+body.focus-session #timer { bottom: 0; padding-bottom: calc(var(--sab) + 14px) }
+body.focus-session.resting #app .pinned { bottom: calc(var(--sab) + 116px) }
 .resume-line { align-items: center }
 .resume-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 @keyframes dockup { from { transform: translateY(100%) } to { transform: none } }

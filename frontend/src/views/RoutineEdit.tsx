@@ -16,7 +16,7 @@ import { POLICIES_FOR } from '../lib/progression.ts'
 import { isUntouched, routineView } from '../lib/routines.ts'
 import { plannedMode } from '../lib/set-row.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
-import { nav as gatedNav } from '../platform/nav.ts'
+import { cameFrom, nav as gatedNav } from '../platform/nav.ts'
 import { confirmSheet } from '../sheets/confirm.tsx'
 import { exConfigSheet } from '../sheets/exercise-config.tsx'
 import { exercisePicker } from '../sheets/exercise-picker.tsx'
@@ -46,11 +46,6 @@ function deleteWarning(S: Profile, r: Routine): string {
   if (!last) return t('{0} will be removed. Workouts you’ve logged are kept.', r.name)
   if (days.length === 1) return t('{0} will be removed, and {1} becomes a rest day. Workouts you’ve logged are kept.', r.name, last)
   return t('{0} will be removed, and {1} become rest days. Workouts you’ve logged are kept.', r.name, t('{0} and {1}', days.slice(0, -1).join(', '), last))
-}
-
-function cameFrom(state: unknown): string {
-  const from = state && typeof state === 'object' && 'from' in state ? state.from : null
-  return typeof from === 'string' ? from : '/plan/routines'
 }
 
 function discardUntouched(id: string | undefined) {
@@ -126,7 +121,7 @@ function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
 export default function RoutineEdit() {
   const nav = useNavigate()
   const { id } = useParams()
-  const back = cameFrom(useLocation().state)
+  const back = cameFrom(useLocation().state, '/plan/routines')
   const S = useStore(s => s.S)
   const actRoutine = useStore(s => s.actRoutine)
   const [moving, setMoving] = useState(false)

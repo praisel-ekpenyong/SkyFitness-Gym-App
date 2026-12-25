@@ -16,13 +16,15 @@ export function PageTabs({ label, tabs, children }: PageTabsProps) {
 
 export type PlanTab = 'week' | 'routines' | 'history'
 
+const PLAN_PATHS: Record<PlanTab, string> = { week: '/plan', routines: '/plan/routines', history: '/history' }
+
 export function PlanTabs({ on }: { on: PlanTab }) {
   const nav = useNavigate()
-  const tab = (key: PlanTab, label: string, to: string) => ({ label, on: on === key, onPick: () => { void nav(to) } })
+  const tab = (key: PlanTab, label: string) => ({ label, on: on === key, onPick: () => { void nav(PLAN_PATHS[key]) } })
   return <PageTabs label={t('Plan')} tabs={[
-    tab('week', t('Week'), '/plan'), tab('routines', t('Routines'), '/plan/routines'), tab('history', t('History'), '/history'),
+    tab('week', t('Week')), tab('routines', t('Routines')), tab('history', t('History')),
   ]}>
-    <button type="button" className="ptabs-key" onClick={() => { void nav('/settings') }} aria-label={t('Settings')}><Icon name="gear" /></button>
+    <button type="button" className="ptabs-key" onClick={() => { void nav('/settings', { state: { from: PLAN_PATHS[on] } }) }} aria-label={t('Settings')}><Icon name="gear" /></button>
   </PageTabs>
 }
 

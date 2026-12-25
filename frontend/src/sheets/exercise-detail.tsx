@@ -12,6 +12,7 @@ import { t } from '../lib/i18n.ts'
 import { exercisePhoto } from '../lib/exercise-photo.ts'
 import { plannedMode } from '../lib/set-row.ts'
 import { selectExerciseStats } from '../lib/stats-selectors.ts'
+import { bestUnweighted } from '../lib/stats.ts'
 import LineChart from '../components/LineChart.tsx'
 import Media from '../components/Media.tsx'
 import { Heading } from '../components/PageTabs.tsx'
@@ -22,6 +23,7 @@ import { muscleName, primaryMuscleOf, secondaryMusclesOf } from '../lib/muscles.
 import { estimate1RM, REP_CAP } from '../lib/onerm.ts'
 import { strengthLevelOf } from '../lib/strength-level.ts'
 import { ExerciseStrengthLine } from '../components/StrengthLine.tsx'
+import { workoutDetailSheet } from './history.tsx'
 import { addToRoutineSheet } from './add-to-routine.tsx'
 import { customExSheet, deleteCustomEx } from './custom-exercise.tsx'
 import { reportRefusal } from '../components/refusal.ts'
@@ -83,16 +85,19 @@ function ExerciseFacts({ ex, reading, now, close }: ExerciseDetailProps & { read
   const st = useStore(s => s.S)
   const catalogue = useCatalogue()
   const last = lastExerciseWorkout(st, ex.id)
+  const latest = reading?.recent.at(0)?.workout
   const mode = reading?.points.length ? reading.mode : plannedMode(ex, catalogue)
   const strength = strengthLevelOf(st, ex.id, now)
   const cardio = catalogue.isCardio(ex)
   return <>
-    {last && <p className="para">{t('Last on {0}: {1}', fmtDate(last.date), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}</p>}
+    {last && latest && <button type="button" className="para last-line" onClick={() => workoutDetailSheet(latest)}>
+      <span>{t('Last on {0}: {1}', fmtDate(last.date), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}</span><Icon name="chevronRight" />
+    </button>}
     {!cardio && <p className="para">{t('Works {0}.', muscleLine(ex, false).toLowerCase())}</p>}
     {strength && <ExerciseStrengthLine reading={strength} unit={st.unit} />}
     {mode === 'reps' && <OneRM ex={ex} />}
     {ex.custom && <div className="split list-head">
-      <Button icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>
+      <Button icon="pencil" onClick={() => customExSheet(ex, saved => { close(); exerciseDetailSheet(saved) }, undefined, close)}>{t('Edit')}</Button>
       <Button variant="danger" icon="trash" onClick={() => deleteCustomEx(ex, close)}>{t('Delete')}</Button>
     </div>}
   </>
@@ -106,6 +111,13 @@ function ExerciseBar({ id, close }: { id: string, close: () => void }) {
     <button type="button" className="iconbtn" aria-label={isFav ? t('Unsave exercise') : t('Save exercise')} aria-pressed={isFav}
       onClick={() => reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: id }))}><Icon name={isFav ? 'starFill' : 'star'} /></button>
   </div>
+}
+
+interface BestLineProps { best: number, reading: ReturnType<typeof selectExerciseStats>, unit: string }
+
+function BestLine({ best, reading, unit }: BestLineProps) {
+  const shown = best > 0 ? { value: best, unit: reading?.unit ?? unit } : bestUnweighted(reading)
+  return shown && <span className="neon semi">{t('Best {0}', fmtVol(shown.value, shown.unit))}</span>
 }
 
 export function ExerciseDetail({ ex, close }: ExerciseDetailProps) {
@@ -129,7 +141,7 @@ export function ExerciseDetail({ ex, close }: ExerciseDetailProps) {
     </div>
     <div className="pair open-line">
       <span>{sentenceCase(facts)}</span>
-      {best > 0 && <span className="neon semi">{t('Best {0}', fmtVol(best, reading?.unit ?? st.unit))}</span>}
+      <BestLine best={best} reading={reading} unit={st.unit} />
     </div>
     {reading && reading.points.length > 1 && <LineChart points={reading.points} h={200} unit={reading.unit} />}
     <ExerciseFacts ex={ex} reading={reading} now={now} close={close} />

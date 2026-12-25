@@ -50,7 +50,7 @@ const OPENERS = {
   changeWeighInSheet: { renders: 'ChangeWeighInSheet', open: () => changeWeighInSheet('2026-02-15') },
   weighInCalendarSheet: { renders: 'WeighInCalendar', open: () => weighInCalendarSheet('2026-02-15', () => {}) },
   goalSheet: { renders: 'GoalSheet', open: goalSheet },
-  dayOverrideSheet: { renders: 'DayOverride', open: () => dayOverrideSheet('2026-02-16') },
+  dayOverrideSheet: { renders: 'DaySheet', open: () => dayOverrideSheet('2026-02-16') },
   whatTrainedSheet: { renders: 'WhatTrained', open: () => whatTrainedSheet('2026-02-15') },
   pastWorkoutSheet: { renders: 'PastWorkout', open: () => pastWorkoutSheet('2026-02-15', null) },
   dayAssignSheet: { renders: 'DayAssign', open: () => dayAssignSheet(1) },

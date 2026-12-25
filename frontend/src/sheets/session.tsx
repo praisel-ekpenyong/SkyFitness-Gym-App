@@ -27,6 +27,7 @@ import { weighInSheet } from './bodyweight.tsx'
 import { replaceFlow } from './replace-flow.ts'
 import type { CustomExercise, Profile, Workout } from '../lib/types.ts'
 import type { RoutineSync } from '../lib/active-finish.ts'
+import type { ActResult } from '../lib/active-act.ts'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 
 type Pin = ReturnType<typeof pinOf>
@@ -256,6 +257,11 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
     <div className="pinned finish-cta"><Button className="go" onClick={onDismiss}>{t('Done')}</Button></div>
   </div>
 }
+export function sendActive(command: ActiveCommand): ActResult {
+  const res = useStore.getState().act(command, sendActive)
+  if (res.effects.some(e => e.type === 'open-finish')) workoutCompleteSheet()
+  return res
+}
 export function finishWorkout() {
   const A = useStore.getState().S.active
   if (!A) return
@@ -267,8 +273,7 @@ export function finishWorkout() {
     return
   }
   if (finishGate === 'early') {
-    const sets = t(prog.remaining === 1 ? '{0} set still to do' : '{0} sets still to do', fmtNum(prog.remaining))
-    confirmSheet({ title: t('Finish early?'), message: t('{0} of {1} exercises done, {2}. Finish the workout now?', fmtNum(prog.exDone), fmtNum(prog.exTotal), sets), confirmText: t('Finish workout'), onConfirm: doFinishWorkout })
+    confirmSheet({ title: t('Finish early?'), message: t('{0} logged, {1}. Finish the workout now?', setCount(prog.done), t('{0} still to do', fmtNum(prog.remaining))), confirmText: t('Finish workout'), onConfirm: doFinishWorkout })
     return
   }
   doFinishWorkout()

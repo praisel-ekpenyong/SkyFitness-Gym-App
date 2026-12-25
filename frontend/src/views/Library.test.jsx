@@ -325,6 +325,18 @@ describe('Library filter chips', () => {
 })
 
 describe('Library exercise lines and sheets', () => {
+  it('shows the most reps done without added weight, with its unit', async () => {
+    const workouts = [{ id: 'w', date: '2026-01-01', start: 1, entries: [{ id: '0251', target: { sets: 1, reps: 12 }, sets: [{ weight: 0, r: 14, done: true }] }] }]
+    useStore.getState().replaceState(/** @type {any} */ ({ ...structuredClone(DEF), workouts, favorites: ['0251'] }))
+    await render('/library?show=favorites')
+    expect(screen().getAllByRole('button').map(b => b.textContent).filter(text => text?.includes('14reps'))).toHaveLength(1)
+  })
+
+  it('shows no muscle filters over an empty Yours page', async () => {
+    await render('/library?show=own')
+    expect(screen().queryByRole('group', { name: 'Muscle' })).toBeNull()
+  })
+
   it('makes every line a real button that opens the exercise', async () => {
     await render()
     search(container, 'bench press')

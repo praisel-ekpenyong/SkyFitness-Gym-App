@@ -11,7 +11,7 @@ import { setReminder } from '../lib/reminder-days.ts'
 import { REST_CHOICES } from '../lib/target-config.ts'
 import { wakeLockSupported } from '../platform/wakelock.ts'
 import { t } from '../lib/i18n.ts'
-import { MOBILE, syncReminder } from '../platform/mobile.ts'
+import { installed, MOBILE, syncReminder } from '../platform/mobile.ts'
 import { saveJsonFile } from '../platform/json-file.ts'
 import { backupDue } from '../platform/storage.ts'
 import { resetProfile } from '../store/restore.ts'
@@ -77,7 +77,16 @@ function BackupNotes({ S, copyFailing, onExport }: BackupNotesProps) {
   </Section>
 }
 
-export default function Settings() {
+function InstallTip() {
+  if (MOBILE || installed()) return null
+  const IS_ANDROID = /android/i.test(navigator.userAgent)
+  return <Section title={t('Tip')}>
+    <Row title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
+      subtitle={t('to install Sky as a full-screen app. Your data never leaves this device, so export a backup now and then.')} />
+  </Section>
+}
+
+export default function Settings({ back = '/plan' }: { back?: string }) {
   const S = useStore(s => s.S)
   const actProfile = useStore(s => s.actProfile)
   const setField = (change: FieldChange) => reportRefusal(actProfile({ type: 'setField', ...change }))
@@ -86,7 +95,6 @@ export default function Settings() {
   const fileRef = useRef<HTMLInputElement>(null)
   const importRef = useRef<HTMLInputElement>(null)
   const wakeOK = wakeLockSupported()
-  const IS_ANDROID = /android/i.test(navigator.userAgent)
 
   const stampExported = (at: number) => setField({ field: 'lastExport', value: at })
   const previewReminder = () => {
@@ -109,11 +117,11 @@ export default function Settings() {
     stampExported(at)
     return true
   }
-  const doImport = (ev: ChangeEvent<HTMLInputElement>) => restoreBackup(ev.target.files?.[0])
+  const doImport = (ev: ChangeEvent<HTMLInputElement>) => { restoreBackup(ev.target.files?.[0]); ev.target.value = '' }
 
   return <div className="pg open settings">
     <Photo name="dumbbell" crop="settings" />
-    <div className="ohead"><button type="button" className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronDown" /></button></div>
+    <div className="ohead"><button type="button" className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronDown" /></button></div>
     <div className="open-head"><Heading size="open">{t('Settings')}</Heading></div>
     <p className="open-line">{backupLine(S.lastExport)}</p>
     <BackupNotes S={S} copyFailing={copyFailing} onExport={() => { void doExport() }} />
@@ -189,10 +197,7 @@ export default function Settings() {
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" hidden
       onChange={ev => { const f = ev.target.files?.[0]; if (f) void importFromApp(f); ev.target.value = '' }} />
 
-    {!MOBILE && <Section title={t('Tip')}>
-      <Row title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
-        subtitle={t('to install Sky as a full-screen app. Your data never leaves this device, so export a backup now and then.')} />
-    </Section>}
+    <InstallTip />
 
     <div className="dim small settings-about"><Mark size={12} /> Sky · {t('free and open source (MIT)')}</div>
     <div className="pinned"><Button className="go" onClick={() => { void doExport() }}>{t('Back up now')}</Button></div>

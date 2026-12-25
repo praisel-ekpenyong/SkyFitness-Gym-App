@@ -15,10 +15,11 @@ interface CustomExFormProps {
   existing?: CustomExercise | null
   prefill?: string
   onDone?: (ex: CustomExercise) => void
+  onDeleted?: () => void
   close: () => void
 }
 
-export function CustomExForm({ existing, prefill, onDone, close }: CustomExFormProps) {
+export function CustomExForm({ existing, prefill, onDone, onDeleted, close }: CustomExFormProps) {
   const [name, setName] = useState(existing ? existing.name : (prefill || ''))
   const [initialPick] = useState(() => ({
     primary: existing ? (primaryMuscleOf(existing) || '') : '',
@@ -110,10 +111,10 @@ export function CustomExForm({ existing, prefill, onDone, close }: CustomExFormP
       value={desc} onChange={e => setDesc(e.target.value)} />
     <div className="gap16" />
     <Button variant="primary" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>
-    {existing && <><div className="gap8" /><Button variant="danger" icon="trash" onClick={() => { close(); deleteCustomEx(existing) }}>{t('Delete')}</Button></>}
+    {existing && <><div className="gap8" /><Button variant="danger" icon="trash" onClick={() => { close(); deleteCustomEx(existing, onDeleted) }}>{t('Delete')}</Button></>}
   </>
 }
-export const customExSheet = (existing: CustomExercise | null | undefined, onDone?: (ex: CustomExercise) => void, prefill?: string) => useUI.getState().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)
+export const customExSheet = (existing: CustomExercise | null | undefined, onDone?: (ex: CustomExercise) => void, prefill?: string, onDeleted?: () => void) => useUI.getState().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} onDeleted={onDeleted} close={close} />)
 export function deleteCustomEx(ex: CustomExercise, afterDelete?: () => void) {
   if (catalogueWrites.isUsedByActiveWorkout(useStore.getState().S, ex.id)) { useUI.getState().toast(t('Finish your current workout first')); return }
   confirmSheet({

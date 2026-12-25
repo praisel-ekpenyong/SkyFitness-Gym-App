@@ -851,15 +851,14 @@ describe('finishWorkout gates', () => {
     expect(screen().getByRole('heading', { name: /^Push Day\s*done$/ })).toBeTruthy()
   })
 
-  it('counts a single unchecked set in the singular when finishing early', async () => {
+  it('counts a single logged set in the singular when finishing early', async () => {
     setActiveEntries([{ id: '0025', target: { mode: 'reps', reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: true }, { weight: 100, r: 5, done: false }] }])
     await act(async () => { root.render(<Modals />) })
 
     await act(async () => { finishWorkout() })
 
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Finish early?')
-    expect(container.textContent).toContain('1 set still to do')
-    expect(container.textContent).not.toContain('1 sets still to do')
+    expect(container.textContent).toContain('1 set logged, 1 still to do')
   })
 
   it('opens no summary when the workout changed while the finish confirmation was open', async () => {

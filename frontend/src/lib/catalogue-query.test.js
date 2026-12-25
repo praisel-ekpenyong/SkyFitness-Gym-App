@@ -404,6 +404,21 @@ describe('Catalogue query', () => {
 })
 
 
+describe('Catalogue query everyday words', () => {
+  const named = search => queryCatalogue({ search }).rows.map(row => row.exercise.name)
+
+  it.each([['running', /\brun\b/], ['jogging', /\brun\b/], ['run', /\brun\b/], ['rowing', /\brows?\b/], ['cycling', /\bbike\b/]])('finds %s as a whole word', (search, word) => {
+    const names = named(search)
+    expect(names.length).toBeGreaterThan(1)
+    expect(names.filter(name => !word.test(name))).toEqual([])
+  })
+
+  it('still finds an exercise the lifter named with the everyday word', () => {
+    const customEx = [{ id: 'c1', name: 'Morning jogging', custom: true, tg: 'cardio', sm: [], bodyPart: 'cardio' }]
+    expect(queryCatalogue({ profile: /** @type {any} */ ({ customEx }), search: 'jogging' }).rows.map(row => row.exercise.id)).toContain('c1')
+  })
+})
+
 describe('Catalogue query usage count', () => {
   const countingWorkout = (counter, ids) => ({
     get entries() {

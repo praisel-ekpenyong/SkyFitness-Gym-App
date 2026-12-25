@@ -89,7 +89,7 @@ export default function Home() {
   return <div className={'pg today-pg today-' + (firstRun ? 'first' : status)}>
     <Photo name={photo} crop={firstRun ? 'today photo-first' : status === 'rest' ? 'rest' : cropClass} />
     <WeekStrip days={days} today={todayIso} missed={weekPlan(S, week.days, todayIso).missed} />
-    {firstRun ? <><h1 className="sr-only">{t('Today')}</h1><StarterCard onBuild={() => { void nav('/plan/routines') }} /></> : <div className="today-foot">
+    {firstRun ? <><h1 className="sr-only">{t('Today')}</h1><StarterCard intro onBuild={() => { void nav('/plan/routines') }} /></> : <div className="today-foot">
       <Heading size="hero" lines={name.length > 14 ? 3 : 2}>{name}</Heading>
       <button type="button" className="today-line" onClick={openLine}>{status === 'done' && <span className="neon semi">{t('Done')}</span>}{line}<Icon name="chevronRight" /></button>
       <TodayAction status={status} routineId={routine?.id} />

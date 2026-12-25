@@ -3,7 +3,7 @@ import { uid } from '../lib/format.ts'
 import { playTimerComplete, playTimerWarning, vibrate } from '../platform/sound.ts'
 import { maybeRestNotification, requestRestNotificationPermission } from '../platform/rest-notifications.ts'
 import { cancelRestAlert, scheduleRestAlert } from '../platform/rest-alert.ts'
-import { keepRest, keptRest } from '../platform/storage.ts'
+import { keepHold, keepRest, keptRest } from '../platform/storage.ts'
 import { t } from '../lib/i18n.ts'
 import type { ReactNode } from 'react'
 
@@ -29,7 +29,7 @@ interface UIState {
   resumeRest: (soundOn: () => boolean) => void
   addRest: (sec: number) => void
   stopRest: () => void
-  startWork: (sec: number, label: string, onDone: (elapsed: number) => void, soundOn: () => boolean) => void
+  startWork: (sec: number, label: string, onDone: (elapsed: number) => void, soundOn: () => boolean, until?: number) => void
   finishWorkEarly: () => void
   stopWork: () => void
 }
@@ -120,14 +120,14 @@ export const useUI = create<UIState>((set, get) => ({
     set({ timer: null })
   },
 
-  startWork(sec, label, onDone, soundOn) {
+  startWork(sec, label, onDone, soundOn, until) {
     mustRead(soundOn)
     get().stopWork()
     get().stopRest()
     const total = Math.max(1, Math.round(sec) || 1)
-    const endsAt = Date.now() + total * 1000
+    const endsAt = Math.min(until ?? Infinity, Date.now() + total * 1000)
     workDone = onDone
-    set({ work: { left: total, total, endsAt, label } })
+    set({ work: { left: Math.max(1, Math.round((endsAt - Date.now()) / 1000)), total, endsAt, label } })
     workTick = countdownTick(() => get().work, work => set({ work }), soundOn, (snd, wk) => {
       playTimerComplete(snd)
       const done = workDone
@@ -150,6 +150,7 @@ export const useUI = create<UIState>((set, get) => ({
     if (workInt) clearInterval(workInt); workInt = null
     if (workTick) document.removeEventListener('visibilitychange', workTick); workTick = null
     workDone = null
+    keepHold(null)
     set({ work: null })
   }
 }))

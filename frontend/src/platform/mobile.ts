@@ -6,6 +6,8 @@ import type { Profile } from '../lib/types.ts'
 
 export const MOBILE = ENV_MOBILE
 
+export const installed = () => ('standalone' in navigator && navigator.standalone === true) || !!window.matchMedia?.('(display-mode: standalone)').matches
+
 const FILE = 'sky-state.json'
 
 const NO_FILE = 'OS-PLUG-FILE-0008'
