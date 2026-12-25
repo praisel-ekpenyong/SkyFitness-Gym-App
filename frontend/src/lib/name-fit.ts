@@ -4,6 +4,9 @@ const EM: Record<string, number> = {
   0: .912, 1: .479, 2: .787, 3: .825, 4: .857, 5: .812, 6: .834, 7: .722, 8: .867, 9: .835,
   '-': .484, '/': .591, '&': .897, "'": .25, '.': .285, ',': .286,
 }
+export const NAME_MAX = 80
+const WIDEST_EM = 20
+
 const SPACE = .23
 const OTHER = 1
 
@@ -12,6 +15,8 @@ function wordEm(word: string): number {
   for (const ch of word.toUpperCase()) em += EM[ch.normalize('NFD')[0]] ?? OTHER
   return em
 }
+
+export const headingEm = (name: string, lines?: number): number => Math.min(WIDEST_EM, lineEm(name, lines))
 
 export function lineEm(name: string, lines = 1): number {
   const words = String(name || '').trim().split(/\s+/).map(wordEm)

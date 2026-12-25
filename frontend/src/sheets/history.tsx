@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
-import { durPart, fmtDur, fmtNum, fmtVol, sentenceCase, setCount } from '../lib/format.ts'
+import { durPart, fmtDur, fmtLoad, fmtNum, fmtVol, sentenceCase, setCount } from '../lib/format.ts'
 import { fmtDate, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.ts'
 import { setLabel } from '../lib/set-label.ts'
 import { readSet } from '../lib/units.ts'
@@ -261,7 +261,7 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
               <h4 className="sec"><Icon name="chartLine" />{t('Estimated 1RM records')}</h4>
               <div className="lines">
                 {rec.e1prs.map((p, i) => <div key={p.id + '-' + i} className="line">
-                  <span className="nm">{sentenceCase(catalogue.name({ id: p.id }))}<span className="sub">{fmtVol(p.est, st.unit)} · {fmtNum(p.weight)} × {p.r}</span></span>
+                  <span className="nm">{sentenceCase(catalogue.name({ id: p.id }))}<span className="sub">{fmtVol(p.est, st.unit)} · {fmtLoad(p.weight)} × {p.r}</span></span>
                   <span className="sm">{fmtDate(p.date, true)}</span>
                 </div>)}
               </div>

@@ -5,6 +5,8 @@ export const LB_TO_KG = 0.45359237
 
 export const round1 = (w: number): number => Math.round(Number(w) * 10) / 10
 
+export const round2 = (w: number): number => Math.round(Number(w) * 100) / 100
+
 export function sanitizeUnit(unit: unknown): Unit {
   if (!unit || typeof unit !== 'string') return 'kg'
   const u = unit.trim().toLowerCase()

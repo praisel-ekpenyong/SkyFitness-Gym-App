@@ -12,9 +12,11 @@ function fmtDurParts(ms: number): [string, string][] {
 export const fmtDur = (ms: number): string => fmtDurParts(ms).map(p => p.join('')).join(' ')
 export const durPart = (ms: number) => (ms >= 60000 ? [fmtDur(ms)] : [])
 export const fmtNum = (n: number) => (Math.round(n * 10) / 10).toLocaleString(dateLocale())
+export const fmtLoad = (n: number) => (Math.round(n * 100) / 100).toLocaleString(dateLocale())
 export const NBSP = '\u00a0'
 export const barWidth = (value: number, whole: number): string => Math.round(Math.min(1, value / whole) * 100) + '%'
-export const fmtVol = (v: number, unit: string): string => fmtNum(v) + NBSP + unit
+export const countUnit = (n: number, unit: string): string => (unit === t('reps') && Math.abs(n) === 1 ? t('rep') : unit)
+export const fmtVol = (v: number, unit: string): string => fmtLoad(v) + NBSP + countUnit(v, unit)
 
 export const MINUS = '\u2212'
 export function fmtSigned(n: number | null | undefined, fmt: (v: number) => string = fmtNum): string {
@@ -47,13 +49,15 @@ export function fmtSec(sec: number): string {
 }
 
 export function fmtElapsed(sec: number) {
-  return clockText(Math.max(0, Math.floor(Number(sec) || 0)))
+  const s = Math.max(0, Math.floor(Number(sec) || 0))
+  const hours = Math.floor(s / 3600)
+  return hours ? hours + ':' + clockText(s % 3600).padStart(5, '0') : clockText(s)
 }
 
 export function exLine(cfg: Target, unit: Unit | string, catalogue: Catalogue): string {
   const mode = plannedMode(cfg, catalogue)
   const n = cfg.sets || 1
-  const load = cfg.weight ? ' · ' + (isBodyweight(cfg, catalogue) ? fmtSigned(cfg.weight) : fmtNum(cfg.weight)) + ' ' + unit : ''
+  const load = cfg.weight ? ' · ' + (isBodyweight(cfg, catalogue) ? fmtSigned(cfg.weight, fmtLoad) : fmtLoad(cfg.weight)) + ' ' + unit : ''
   if (mode === 'cardio') {
     const body = `${cfg.min || ROW_DEFAULTS.cardio.min} min @ ${fmtNum(cfg.speed ?? ROW_DEFAULTS.cardio.speed)} km/h`
     return n > 1 ? `${n} × ${body}` : body

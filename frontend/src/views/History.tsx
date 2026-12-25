@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { byMonth, DAYN, monthKey, monthName, parseDay } from '../lib/dates.ts'
-import { fmtNum, setCount } from '../lib/format.ts'
+import { fmtDur, fmtNum, setCount } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { workoutSummary } from '../lib/workout-summary.ts'
 import { calendarSheet, recapSheet, workoutDetailSheet } from '../sheets/history.tsx'
@@ -12,6 +12,9 @@ import { useToday } from '../components/use-today.ts'
 import type { Workout } from '../lib/types.ts'
 
 const PAGE = 60
+const LONG_MS = 3 * 60 * 60000
+
+const timeOf = (ms: number) => (ms < LONG_MS ? t('{0} min', Math.round(ms / 60000)) : fmtDur(ms))
 
 interface WorkoutLinesProps { workouts: Workout[] }
 
@@ -24,7 +27,7 @@ function WorkoutLines({ workouts }: WorkoutLinesProps) {
       return <button key={w.id} type="button" className="line" onClick={() => workoutDetailSheet(w)}>
         <span className="day">{t(DAYN[date.getDay()]).slice(0, 3)} {date.getDate()}</span>
         <span className="nm">{w.name}</span>
-        <span className="sm">{sum.durationMs ? t('{0} min', Math.round(sum.durationMs / 60000)) : setCount(sum.workSets)}</span>
+        <span className="sm">{sum.durationMs ? timeOf(sum.durationMs) : setCount(sum.workSets)}</span>
       </button>
     })}
   </div>

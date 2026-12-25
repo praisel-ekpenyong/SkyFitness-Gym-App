@@ -7,7 +7,7 @@ import { isTrainedWorkout, weekReading } from '../lib/schedule.ts'
 import { withoutMoved } from '../lib/week-plan.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
 import { activeWorkoutView, activeEntriesView, pinOf, routineAtStart } from '../lib/active-workout.ts'
-import { fmtNum, fmtSec, fmtSigned, fmtVol, exCount } from '../lib/format.ts'
+import { fmtLoad, fmtNum, fmtSec, fmtSigned, fmtVol, exCount, countUnit } from '../lib/format.ts'
 import { parseDay, DAYN } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
 import { exercisePhoto } from '../lib/exercise-photo.ts'
@@ -102,8 +102,8 @@ function SinceLast({ view, i }: { view: EntryView, i: number }) {
   const col = gap(columns.col1) ? columns.col1 : gap(columns.col2) ? columns.col2 : null
   if (!col) return <span className="grey">{t('Same as last time')}</span>
   const d = gap(col)
-  const unit = col.f === 'r' && Math.abs(d) === 1 ? t('rep') : col.unit
-  return <span className="grey"><span className={d > 0 ? 'neon semi' : 'semi'}>{fmtSigned(d)} {unit}</span> {t('since last time')}</span>
+  const unit = countUnit(d, col.unit)
+  return <span className="grey"><span className={d > 0 ? 'neon semi' : 'semi'}>{fmtSigned(d, fmtLoad)} {unit}</span> {t('since last time')}</span>
 }
 
 function targetLine(view: EntryView): string {
@@ -113,7 +113,7 @@ function targetLine(view: EntryView): string {
   if (!first) return ''
   const { col1, col2 } = columns
   const count = t(sets.length === 1 ? '{0} set' : '{0} sets', fmtNum(sets.length))
-  const part = (col: Column) => t('{0} {1}', fmtNum(first[col.f] ?? 0), col.unit)
+  const part = (col: Column) => t('{0} {1}', fmtLoad(first[col.f] ?? 0), countUnit(first[col.f] ?? 0, col.unit))
   return [count, part(col1), ...(col2 ? [part(col2)] : [])].join(', ')
 }
 

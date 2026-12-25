@@ -13,7 +13,7 @@ body {
   font-family: var(--font); font-size: var(--fs-body); line-height: 1.4; font-weight: 500;
   min-height: 100vh; min-height: 100dvh; overscroll-behavior-y: none; overflow-x: clip;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
-  touch-action: manipulation;
+  touch-action: manipulation; overflow-wrap: break-word;
 }
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer }
 input, select, textarea { font: inherit; font-size: var(--fs-body); color: var(--label) }

@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, RefObject, TouchEvent } from 'react'
-import { fmtNum, NBSP } from '../lib/format.ts'
+import { fmtNum, fmtVol } from '../lib/format.ts'
 import { fmtDate, MONTHS, isoOf } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
 import { chartDomain, chartScaleX, chartScaleY, chartTimeRange, nearestPoint, thinXTicks, tooltipPosition, xTicks } from '../lib/chart-scale.ts'
@@ -32,6 +32,11 @@ interface LineChartProps {
   goal?: number | null
   invert?: boolean
 }
+const reading = (v: number, unit: string) => (unit ? fmtVol(v, unit) : fmtNum(v))
+const goalSpot = (goal: number, first: number, last: number, left: number, right: number) => (Math.abs(last - goal) < Math.abs(first - goal)
+  ? { x: left, textAnchor: 'start' as const }
+  : { x: right, textAnchor: 'end' as const })
+
 interface HoverPoint { x: number, y: number, iso: string, v: number, note?: string }
 
 export default function LineChart({ points, h = 150, unit = '', goal = null, invert = false }: LineChartProps) {
@@ -81,12 +86,12 @@ export default function LineChart({ points, h = 150, unit = '', goal = null, inv
       onMouseMove={onMove} onMouseDown={onMove}
       onMouseLeave={() => setHover(null)}
       onTouchStart={onMove} onTouchMove={onMove}>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Chart of {0} readings, latest {1}', points.length, fmtNum(last.y) + (unit ? NBSP + unit : ''))}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Chart of {0} readings, latest {1}', points.length, reading(last.y, unit))}>
         <defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--acc)" stopOpacity=".26" /><stop offset="1" stopColor="var(--acc)" stopOpacity="0" /></linearGradient></defs>
         {labels}
         {goal != null && goal > ymin && goal < ymax && <>
           <line x1={P.l} y1={Y(goal)} x2={W - P.r} y2={Y(goal)} stroke="var(--label-2)" strokeWidth="1" strokeDasharray="3 3" />
-          <text className="chart-goal" x={W - P.r} y={Y(goal) - 5} textAnchor="end" fill="var(--label-2)">{t('Goal')} {fmtNum(goal)}</text>
+          <text className="chart-goal" {...goalSpot(goal, pts[0].y, last.y, P.l, W - P.r)} y={Y(goal) - 5} fill="var(--label-2)">{t('Goal')} {fmtNum(goal)}</text>
         </>}
         <polygon points={`${X(pts[0].t).toFixed(1)},${H - P.b} ${poly} ${X(last.t).toFixed(1)},${H - P.b}`} fill={`url(#${fillId})`} />
         <polyline points={poly} fill="none" stroke="var(--acc)" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
@@ -99,7 +104,7 @@ export default function LineChart({ points, h = 150, unit = '', goal = null, inv
         </g>}
       </svg>
       {hover && <div className="ctip" ref={tipRef}>
-        {fmtDate(hover.iso, true)} · {fmtNum(hover.v)}{unit ? NBSP + unit : ''}{hover.note ? ' · ' + hover.note : ''}
+        {fmtDate(hover.iso, true)} · {reading(hover.v, unit)}{hover.note ? ' · ' + hover.note : ''}
       </div>}
     </div>
   )

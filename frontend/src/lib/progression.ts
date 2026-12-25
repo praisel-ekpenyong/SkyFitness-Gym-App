@@ -4,8 +4,8 @@ import {
   plannedMode, loggedMode, makeRow, isWarmupRow, isWorkSet, isPerformed,
   workSets, doneWorkSets,
 } from './set-row.ts'
-import { round1, profileUnit } from './units.ts'
-import { fmtNum, fmtSigned } from './format.ts'
+import { round1, round2, profileUnit } from './units.ts'
+import { fmtLoad, fmtSigned } from './format.ts'
 import { t } from './i18n.ts'
 import { BODY_PARTS } from './body-parts.ts'
 import {
@@ -60,8 +60,7 @@ export function policyFor(cfg: Partial<Target> | null | undefined, routine: Rout
   return policyAllowed(mode, pick) ? pick : 'off'
 }
 
-const round2 = (v: number): number => Math.round(v * 100) / 100
-const snap = (v: number, step: number): number => round1(Math.round(v / step) * step)
+const snap = (v: number, step: number): number => round2(Math.round(v / step) * step)
 function deloadTo(cur: number, step: number): number {
   const next = snap(cur * DELOAD_FACTOR, step)
   return next < cur ? next : snap(cur - step, step)
@@ -221,7 +220,7 @@ function bouncedBack(readings: WorkoutReading[], start: number, load: (s: Workou
 }
 
 function doubleReduced({ policy, drop, noProgress, w, inc, unit, bottom, top, last }: { policy: ProgressionPolicy, drop: boolean, noProgress: number, w: number, inc: number, unit: Unit, bottom: number, top: number, last: WorkoutReading }): Judgement {
-  const next = drop ? round1(w - inc) : deloadTo(w, inc)
+  const next = drop ? round2(w - inc) : deloadTo(w, inc)
   const at = lowerTo(w, next, inc)
   const first = last.reps?.[0] || 0
   if (at == null) {
@@ -249,8 +248,8 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
     if (bouncedBack(readings, start, load, bottom) && readings.slice(start).filter(s => s.hit).length < 2) {
       return judgement({ policy, kind: 'hold', weight: w, reps: top, why: ['Stay at {2} {1} once more before adding {0} {1}. The last jump was too big.', inc, unit, w] })
     }
-    const nextW = round1(w + inc)
-    return judgement({ policy, kind: 'up', weight: nextW, reps: bottom, why: ['Add {0} {1}, back to {2} reps. You hit the top of your range.', inc, unit, bottom] }, { step: round1(nextW - w) })
+    const nextW = round2(w + inc)
+    return judgement({ policy, kind: 'up', weight: nextW, reps: bottom, why: ['Add {0} {1}, back to {2} reps. You hit the top of your range.', inc, unit, bottom] }, { step: round2(nextW - w) })
   }
 
   const drop = belowRange(last, bottom)
@@ -268,8 +267,8 @@ function doublePrescription({ policy, cfg, inc, unit, readings, last, deloadAt, 
 function linearPrescription({ policy, inc, unit, cfg, readings, last, deloadAt, w }: { policy: ProgressionPolicy, inc: number, unit: Unit, cfg: Partial<Target>, readings: WorkoutReading[], last: WorkoutReading, deloadAt: number, w: number }): Judgement {
   const stalls = stallCount(linearRun(readings, last, cfg))
   if (last.hit) {
-    const weight = round1(w + inc)
-    return judgement({ policy, kind: 'up', weight, why: ['Add {0} {1}. You got every rep last time.', inc, unit] }, { step: round1(weight - w) })
+    const weight = round2(w + inc)
+    return judgement({ policy, kind: 'up', weight, why: ['Add {0} {1}. You got every rep last time.', inc, unit] }, { step: round2(weight - w) })
   }
   if (stalls >= deloadAt) {
     const stalled = reduceLoad(w, inc)
@@ -289,13 +288,13 @@ function greyskullPrescription({ policy, inc, unit, readings, last, w }: { polic
   if (last.hit) {
     const dbl = (last.amrap ?? 0) >= last.top * 2
     const step = dbl ? inc * 2 : inc
-    const weight = round1(w + step)
+    const weight = round2(w + step)
     return judgement({
       policy, kind: 'up', weight,
       why: dbl
         ? ['Add {1} {2}. You got {0} reps in the last set, at least twice the target.', last.amrap ?? 0, step, unit]
         : ['Add {0} {1}. You got every rep last time.', step, unit]
-    }, { step: round1(weight - w) })
+    }, { step: round2(weight - w) })
   }
   const stalled = reduceLoad(w, inc)
   if (stalled.tag === 'hold') {
@@ -367,7 +366,7 @@ function unlockedCue(verdict: PolicyReading, plannedCount: number, extra: { reps
   if ((p.weight ?? 0) > 0) {
     return {
       kind: 'unlocked',
-      label: t('All sets done. {0} {1} next time.', fmtNum(Number(p.weight)), verdict.unit),
+      label: t('All sets done. {0} {1} next time.', fmtLoad(Number(p.weight)), verdict.unit),
       inc: verdict.step,
       unit: verdict.unit,
       ...extra
@@ -504,7 +503,7 @@ function greyskullMilestone(ctx: MilestoneContext) {
       if (Number(p.weight) > 0 && bonus > 0) {
         return {
           kind: 'bonus',
-          label: t('{0} over target. {1} {2} next time.', bonus, fmtNum(Number(p.weight)), verdict.unit),
+          label: t('{0} over target. {1} {2} next time.', bonus, fmtLoad(Number(p.weight)), verdict.unit),
           reps,
           targetReps,
           bonusReps: bonus,
@@ -523,8 +522,8 @@ function greyskullMilestone(ctx: MilestoneContext) {
 function repUpSummaryText({ p, plannedCount, unit, oldWeight, isLoadless }: SummaryContext): string {
   if (!isLoadless) {
     const weight = Number(p.weight)
-    const delta = Math.round((weight - oldWeight) * 10) / 10
-    return `${fmtNum(oldWeight)} ${unit} → ${fmtNum(weight)} ${unit} (${fmtSigned(delta)} ${unit})`
+    const delta = round2(weight - oldWeight)
+    return `${fmtLoad(oldWeight)} ${unit} → ${fmtLoad(weight)} ${unit} (${fmtSigned(delta, fmtLoad)} ${unit})`
   }
   if (p.sets != null && p.sets > plannedCount) return t('{0} sets ({1} set)', p.sets, fmtSigned(p.sets - plannedCount))
   return t('Aim for {0} reps', p.reps)
@@ -533,17 +532,17 @@ function repUpSummaryText({ p, plannedCount, unit, oldWeight, isLoadless }: Summ
 function repSummaryText(ctx: SummaryContext): string {
   const { p, unit } = ctx
   if (p.kind === 'up') return repUpSummaryText(ctx)
-  if (p.kind === 'deload') return t('Drop to {0} {1}', fmtNum(Number(p.weight)), unit)
+  if (p.kind === 'deload') return t('Drop to {0} {1}', fmtLoad(Number(p.weight)), unit)
   if (p.reps != null) return t('Stay at {0} reps', p.reps)
-  return t('Stay at {0} {1}', fmtNum(Number(p.weight)), unit)
+  return t('Stay at {0} {1}', fmtLoad(Number(p.weight)), unit)
 }
 
 function doubleSummaryText(ctx: SummaryContext): string {
   const { p, unit, isLoadless } = ctx
-  if (p.kind === 'deload') return t('Drop to {0} {1}, back to {2} reps', fmtNum(Number(p.weight)), unit, p.reps)
+  if (p.kind === 'deload') return t('Drop to {0} {1}, back to {2} reps', fmtLoad(Number(p.weight)), unit, p.reps)
   if (p.kind === 'down') return t('Drop {0} {1}, back to {2} reps', p.by, unit, p.reps)
   if (p.kind !== 'hold') return repUpSummaryText(ctx)
-  return isLoadless ? t('Aim for {0} reps', p.reps) : t('Aim for {0} reps at {1} {2}', p.reps, fmtNum(Number(p.weight)), unit)
+  return isLoadless ? t('Aim for {0} reps', p.reps) : t('Aim for {0} reps at {1} {2}', p.reps, fmtLoad(Number(p.weight)), unit)
 }
 
 function timeSummaryText({ p, oldSec }: SummaryContext): string {

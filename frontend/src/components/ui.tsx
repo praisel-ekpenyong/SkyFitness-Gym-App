@@ -4,6 +4,7 @@ import type { CSSProperties, ComponentProps, ComponentPropsWithoutRef, KeyboardE
 import Icon from './Icon.tsx'
 import type { IconName } from './Icon.tsx'
 import { t } from '../lib/i18n.ts'
+import { lineEm } from '../lib/name-fit.ts'
 import { sliderPercent, sliderSteppedValue, sliderValueAtX } from '../lib/slider.ts'
 import { choiceSheet } from '../sheets/choice.tsx'
 
@@ -179,10 +180,11 @@ export function Stepper({ value, step = 1, onChange, decimal = true, className =
   const name = ariaLabel || label
   const decLabel = name ? t('Decrease {0}', name) : t('Decrease')
   const incLabel = name ? t('Increase {0}', name) : t('Increase')
+  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(String(value ?? 0)) }
   const inner = (
     <div className={'stp ' + className}>
       <button type="button" onClick={() => set((Number(value) || 0) - step)} aria-label={decLabel}><Icon name="minus" /></button>
-      <span className="val">
+      <span className="val" style={fit}>
         <NumberField value={value} decimal={decimal} onChange={onChange} aria-label={name} />
         {unit && <i>{unit}</i>}
       </span>

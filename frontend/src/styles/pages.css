@@ -9,7 +9,7 @@
   font-family: var(--wide); font-weight: 400; text-transform: uppercase; letter-spacing: -.005em; line-height: .83;
   font-size: min(var(--big-max), calc((var(--frame) - 38px) / var(--em))); margin-left: -3px; overflow-wrap: anywhere;
 }
-.big-hero { --big-max: var(--fs-hero) }
+.big-hero { --big-max: var(--fs-hero); line-height: max(.83em, calc(.7em + 5px)) }
 .big-week { --big-max: var(--fs-hero) }
 .big-page { --big-max: var(--fs-display); line-height: 1 }
 .big-open { --big-max: var(--fs-display); line-height: 1; margin-left: -2px; font-size: min(var(--big-max), calc((var(--frame) - 48px) / var(--em))) }
@@ -111,7 +111,10 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .open-line { margin: 14px 0 20px }
 .playkey { width: 44px; height: 44px; border-radius: 50%; background: var(--glass); display: grid; place-items: center; font-size: var(--fs-heading); flex: none }
 .playkey .icn { fill: currentColor }
-.rename { width: 100%; background: none; border: 0; padding: 0; color: var(--label); text-overflow: ellipsis }
+.rename { display: grid; padding: .15em 0 }
+.rename::after { content: attr(data-name) ' '; visibility: hidden; white-space: pre-wrap }
+.rename::after, .rename textarea { grid-area: 1 / 1; min-width: 0 }
+.rename textarea { font: inherit; letter-spacing: inherit; text-transform: inherit; overflow-wrap: inherit; background: none; border: 0; border-radius: 0; padding: 0; color: var(--label); resize: none; overflow: hidden }
 .settings .lrow, .pg .lrow { min-height: 62px; font-size: var(--fs-lead) }
 .settings .lrow-t, .settings .lrow-v { font-size: var(--fs-lead) }
 .settings .sect-t { font-family: var(--wide); font-weight: 400; font-size: var(--fs-figure); line-height: 1; text-transform: uppercase; color: var(--label); margin: 44px 0 0; padding: 0 0 14px }

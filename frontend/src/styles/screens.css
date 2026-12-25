@@ -38,7 +38,7 @@
 .progression-card { margin-bottom: 14px }
 .progression-item { padding: 10px 0; box-shadow: inset 0 1px 0 var(--sep) }
 .progression-item:first-child { box-shadow: none }
-.progression-item .pi-n { font-size: var(--fs-body); font-weight: 600 }
+.progression-item .pi-n { min-width: 0; font-size: var(--fs-body); font-weight: 600 }
 .pi-head { gap: 8px; margin-bottom: 4px }
 .pi-body { gap: 6px; align-items: flex-start; font-size: var(--fs-small); line-height: 1.32; color: var(--label-2) }
 .pi-body .icn { font-size: var(--fs-body); margin-top: 2px; flex: none }
@@ -48,6 +48,7 @@
 .finish-map .bm-v { max-height: 240px }
 .sync-card { padding: 14px 0; margin-bottom: 14px; border-top: 1px solid var(--sep) }
 .sync-title { font-size: var(--fs-body); font-weight: 600 }
+.sync-tags .tag { white-space: normal }
 .sync-tags { flex-wrap: wrap; gap: 5px; margin-top: 10px }
 .detail-map { margin-bottom: 16px }
 
@@ -82,7 +83,7 @@
 .setup .stp-l { font-size: var(--fs-lead); color: var(--label) }
 .setup .stp { flex: none; width: 178px; min-height: 52px; background: var(--surface-2); border-radius: var(--r-2) }
 .setup .stp button { width: 54px; min-width: 54px; height: 52px; font-size: var(--fs-lead) }
-.setup .stp .num { font-size: var(--fs-figure) }
+.setup .stp .num { font-size: min(var(--fs-figure), calc(min(var(--frame), 390px) * .168 / var(--em))) }
 .setup .seg-range { margin-bottom: 18px }
 .setup .sect-b { margin: 0 }
 .setup .lrow { min-height: 76px; padding: 12px 0; font-size: var(--fs-lead) }

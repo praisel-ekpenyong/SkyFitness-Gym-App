@@ -34,6 +34,7 @@
     "review:audit": "node scripts/review/audit.mjs",
     "review:offline": "node scripts/review/offline.mjs",
     "review:offline-check": "node scripts/review/offline-check.mjs",
+    "review:break": "node scripts/review/break.ts",
     "review:open": "node scripts/review/open.mjs",
     "review:compare": "python3 scripts/review/compare.py",
     "mutate:lib": "stryker run stryker/lib.config.mjs",

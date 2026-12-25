@@ -43,3 +43,19 @@ describe('LineChart reading', () => {
     expect(screen.queryByText(/last/)).toBeNull()
   })
 })
+
+describe('LineChart goal label', () => {
+  const goalAnchor = async goal => {
+    const points = [
+      { t: Date.UTC(2026, 0, 5, 12), date: '2026-01-05', y: 80 },
+      { t: Date.UTC(2026, 0, 25, 12), date: '2026-01-25', y: 90 },
+    ]
+    await act(async () => { root.render(<LineChart points={points} unit="kg" goal={goal} />) })
+    return screen.getByText(`Goal ${goal}`).getAttribute('text-anchor')
+  }
+
+  it('sits at the end of the line that is further from the goal', async () => {
+    expect(await goalAnchor(89)).toBe('start')
+    expect(await goalAnchor(81)).toBe('end')
+  })
+})

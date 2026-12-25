@@ -76,7 +76,7 @@
   },
   "src/components/LineChart.tsx": {
     "eslint/complexity": {
-      "LineChart": 21
+      "LineChart": 19
     },
     "jsx-a11y/no-static-element-interactions": 1,
     "react/no-array-index-key": 2
@@ -215,9 +215,6 @@
     "unicorn/no-array-sort": 1
   },
   "src/lib/progression.ts": {
-    "sky/patterns": {
-      "Round to one decimal with round1 from lib/units.ts, not Math.round(x * 10) / 10.": 1
-    },
     "typescript/no-unsafe-type-assertion": 3
   },
   "src/lib/recovery.ts": {

@@ -5,13 +5,13 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { DAYN } from '../lib/dates.ts'
-import { exLine, fmtNum, sentenceCase } from '../lib/format.ts'
+import { exLine, fmtLoad, sentenceCase } from '../lib/format.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import { routineLine } from '../lib/home.ts'
 import { t } from '../lib/i18n.ts'
 import { loadOfRoutine, rankOf } from '../lib/muscle-load.ts'
 import { muscleName } from '../lib/muscles.ts'
-import { lineEm } from '../lib/name-fit.ts'
+import { headingEm, lineEm, NAME_MAX } from '../lib/name-fit.ts'
 import { POLICIES_FOR } from '../lib/progression.ts'
 import { isUntouched, routineView } from '../lib/routines.ts'
 import { plannedMode } from '../lib/set-row.ts'
@@ -66,17 +66,25 @@ function useDiscardUntouched(id: string | undefined) {
   }, [id])
 }
 
+const WIDEST_LINE = 14
+
 interface NameFieldProps { routine: Routine }
 
 function NameField({ routine }: NameFieldProps) {
   const actRoutine = useStore(s => s.actRoutine)
   const [name, setName] = useState(routine.name)
-  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(name || t('Routine name')) * 1.02 }
-  return <input className="big big-open rename" style={fit} value={name} aria-label={t('Routine name')} placeholder={t('Routine name')}
-    onChange={e => {
-      setName(e.target.value)
-      reportRefusal(actRoutine({ type: 'rename', routineId: routine.id, name: e.target.value.trim() || t('Routine') }))
-    }} />
+  const shown = name || t('Routine name')
+  const lines = [1, 2].find(n => lineEm(shown, n) <= WIDEST_LINE) ?? 3
+  const fit: CSSProperties & Record<'--em', number> = { '--em': headingEm(shown, lines) * 1.02 }
+  return <div className="big big-open rename" style={fit} data-name={shown}>
+    <textarea rows={1} value={name} maxLength={NAME_MAX} aria-label={t('Routine name')} placeholder={t('Routine name')}
+      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }}
+      onChange={e => {
+        const typed = e.target.value.replace(/\s*\n\s*/g, ' ')
+        setName(typed)
+        reportRefusal(actRoutine({ type: 'rename', routineId: routine.id, name: typed.trim() || t('Routine') }))
+      }} />
+  </div>
 }
 
 interface ExerciseLineProps { S: Profile, r: Routine, item: Item, i: number, moving: boolean }
@@ -109,7 +117,7 @@ function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
         {item.hasNote && <span className="sub clip">{item.notes}</span>}
       </span>
       {!moving && (simple
-        ? <><span className="sm">{detail.split(' · ')[0]}</span><span className="amt">{fmtNum(item.entry.weight ?? 0)}</span></>
+        ? <><span className="sm">{detail.split(' · ')[0]}</span><span className="amt">{fmtLoad(item.entry.weight ?? 0)}</span></>
         : <span className="sm">{detail}</span>)}
     </button>
     {moving && <span className="rt-tools">

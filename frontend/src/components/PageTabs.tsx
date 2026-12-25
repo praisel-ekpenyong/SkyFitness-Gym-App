@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { lineEm } from '../lib/name-fit.ts'
+import { headingEm } from '../lib/name-fit.ts'
 import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
 
@@ -31,6 +31,6 @@ export function PlanTabs({ on }: { on: PlanTab }) {
 interface HeadingProps { children: string, lines?: number, size?: 'hero' | 'week' | 'page' | 'name' | 'open', as?: 'h1' | 'h2' }
 
 export function Heading({ children, lines = 1, size = 'page', as: Tag = 'h1' }: HeadingProps) {
-  const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(children, lines) }
+  const fit: CSSProperties & Record<'--em', number> = { '--em': headingEm(children, lines) }
   return <Tag className={'big big-' + size} style={fit}>{children}</Tag>
 }
