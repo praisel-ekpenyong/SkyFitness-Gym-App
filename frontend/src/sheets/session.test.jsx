@@ -409,6 +409,39 @@ describe('FinishSummary with SessionMuscleDistribution', () => {
   })
 })
 
+describe('FinishSummary lifts', () => {
+  const finish = async (entries, before = []) => {
+    /** @type {any} */
+    const w = { id: 'w-lifts', date: '2026-03-01', start: 5000, end: 9000, entries }
+    useStore.setState({ S: { ...useStore.getState().S, workouts: [...before, w] } })
+    await act(async () => { root.render(<FinishSummary w={w} prs={[]} close={vi.fn()} />) })
+    return container.textContent
+  }
+  const dips = sets => ({ id: '0251', target: { sets: 2, reps: 10 }, sets })
+  const plank = { id: '2135', target: { mode: 'time', sets: 1, sec: 45 }, sets: [{ sec: 45, weight: 0, done: true }] }
+
+  it('lists lifts without added weight by their reps, and gives every lift its unit', async () => {
+    const text = await finish([
+      { id: '0025', target: { sets: 1, reps: 5 }, sets: [{ weight: 100, r: 5, done: true }] },
+      dips([{ weight: 0, r: 10, done: true }, { weight: 0, r: 12, done: true }]), plank,
+    ])
+    expect(text).toContain('500kg')
+    expect(text).toMatch(/barbell bench press100kg/i)
+    expect(text).toMatch(/chest dip12reps/i)
+    expect(text).toMatch(/weighted front plank45s/i)
+  })
+
+  it('lists a lift done without weight today though it was loaded before', async () => {
+    const loaded = { id: 'w-old', date: '2026-02-01', start: 1000, end: 2000, entries: [dips([{ weight: 10, r: 6, done: true }])] }
+    expect(await finish([dips([{ weight: 0, r: 9, done: true }])], [loaded])).toMatch(/chest dip9reps/i)
+  })
+
+  it('totals reps when no weight was lifted, and sets when there were no reps', async () => {
+    expect(await finish([dips([{ weight: 0, r: 10, done: true }, { weight: 0, r: 8, done: true }])])).toContain('done18reps')
+    expect(await finish([plank])).toContain('done1set')
+  })
+})
+
 describe('FinishSummary records', () => {
   it('marks a new Record and a best estimated 1RM beside its exercise, and counts one new best', async () => {
     const w = {
@@ -755,7 +788,7 @@ describe('finishWorkout gates', () => {
     expect(useStore.getState().S.workouts).toEqual([])
   })
 
-  it('asks before finishing a workout with nothing checked off, and finishes when confirmed', async () => {
+  it('saves no workout with nothing checked off, and discards it only when asked', async () => {
     setActiveEntries([{ id: '0025', target: { mode: 'reps', reps: 5, weight: 100 }, sets: [{ weight: 100, r: 5, done: false }] }])
     await act(async () => { root.render(<Modals />) })
 
@@ -763,13 +796,15 @@ describe('finishWorkout gates', () => {
 
     expect(useStore.getState().S.active).not.toBeNull()
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Nothing logged yet')
-    expect(container.textContent).toContain('checked off any sets')
+    fireEvent.click(screen().getByRole('button', { name: 'Keep going' }))
+    expect(useStore.getState().S.active).not.toBeNull()
 
-    fireEvent.click(screen().getByRole('button', { name: 'Finish anyway' }))
+    await act(async () => { finishWorkout() })
+    fireEvent.click(screen().getByRole('button', { name: 'Discard workout' }))
 
     expect(useStore.getState().S.active).toBeNull()
-    expect(useStore.getState().S.workouts).toHaveLength(1)
-    expect(screen().getByRole('heading', { name: /^Push Day\s*done$/ })).toBeTruthy()
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(navTarget).toBe('/home')
   })
 
   it('asks before finishing a warm-ups-only workout, and finishes when confirmed', async () => {

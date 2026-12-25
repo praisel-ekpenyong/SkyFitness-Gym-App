@@ -5,7 +5,7 @@ import { catalogueOf } from '../lib/catalogue.ts'
 import { useUI } from '../store/useUI.ts'
 import { entry, resetViewTestState, renderWorkoutApp, cleanupViewTest } from '../test/view-harness.jsx'
 import { openSheets } from '../test/sheet-host.jsx'
-import { clockText, exerciseKey, logSet, tapPage } from '../test/workout-page.jsx'
+import { clockText, exerciseKey, logSet, pageButton, pageButtonIfAny, tapPage } from '../test/workout-page.jsx'
 
 vi.mock('../platform/sound.ts', async orig => (await import('../test/platform-mocks.js')).mockSound(await orig()))
 
@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 describe('the rest after the last set of an exercise', () => {
-  it('opens no sheet, keeps counting while it names the next exercise, and ends when Next is tapped', () => {
+  it('opens no sheet, keeps counting while it names the next exercise, and goes on after Next', () => {
     view = renderWorkoutApp([
       entry('1001', [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: false }]),
       entry('1002', [{ weight: 50, r: 5, done: false }]),
@@ -42,7 +42,11 @@ describe('the rest after the last set of an exercise', () => {
     tapPage('Next')
 
     expect(exerciseKey().textContent).toBe('Exercise 2 of 2')
-    expect(useUI.getState().timer).toBeNull()
+    expect(clockText()).toBe('1:26')
+    expect(pageButtonIfAny(/^Undo/)).toBeNull()
+    tapPage('Skip rest')
+    expect(clockText()).toBeNull()
+    expect(pageButton('Log set')).toBeTruthy()
   })
 
   it('lets the rest run out and waits for the lifter to go on', () => {
@@ -70,6 +74,7 @@ describe('the rest after the last set of an exercise', () => {
 
     tapPage('Next')
     expect(exerciseKey().textContent).toBe('Exercise 1 of 2')
+    tapPage('Skip rest')
     logSet()
     expect(clockText()).toBeNull()
     expect(view.container.textContent).toContain("That's the whole workout!")

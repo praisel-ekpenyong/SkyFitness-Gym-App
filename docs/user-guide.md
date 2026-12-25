@@ -63,7 +63,7 @@ today's routine, another routine, or a **freestyle workout** where you add exerc
 - Change weight and reps with the step keys, or type them. Tap **Log set** when the set is done.
   A set you leave unticked counts as a miss.
 - Tap **Set 1 of 4** to see every set, what you did last time, your best and the reason for the
-  target. You can change, add or remove any set there.
+  target. You can change, add or remove any set there. Sky asks before it removes a logged set.
 - Barbell lifts show the plates per side.
 - **Undo** takes back the set you just logged.
 - Warm-up sets, added from the same list, never count towards progression or fatigue.
@@ -73,7 +73,8 @@ today's routine, another routine, or a **freestyle workout** where you add exerc
 ### Rest
 
 Logging a set starts the rest timer. Add or take off 15 seconds, or skip it. The default length
-is set in Settings (60 to 180 seconds), and each exercise can have its own.
+is set in Settings (60 to 180 seconds), and each exercise can have its own. The rest keeps counting
+when you go to the next exercise, and when Sky reloads.
 
 ### Change the workout
 
@@ -86,7 +87,8 @@ is set in Settings (60 to 180 seconds), and each exercise can have its own.
 
 ### Finish
 
-Tap **Finish workout** after the last exercise. Sky asks first if sets are still open or only warm-ups are ticked. The summary
+Tap **Finish workout** after the last exercise. Sky asks first if sets are still open or only warm-ups are ticked. With nothing
+logged there is nothing to save, so it offers to discard the workout. The summary
 shows duration, volume, sets, records, what changes next time and the muscles you trained. If you
 changed the routine during the workout, you can choose to update the saved routine.
 

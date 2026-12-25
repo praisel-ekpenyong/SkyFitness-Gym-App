@@ -1,4 +1,4 @@
-import { routineReading, weekReading } from './schedule.ts'
+import { isTrainedWorkout, routineReading, weekReading } from './schedule.ts'
 
 import type { Profile, Workout } from './types.ts'
 
@@ -7,6 +7,11 @@ interface WeekLine { day: DayReading, workout: Workout | null, insteadOf: string
 interface WeekPlan { lines: WeekLine[], rest: string[], done: number, target: number, extra: number, missed: ReadonlySet<string> }
 
 const inRoutine = (day: DayReading) => (w: Workout) => w.routineId === day.routine?.id
+
+const trainedOnly = (days: DayReading[]): DayReading[] => days.map(day => {
+  const workouts = day.workouts.filter(isTrainedWorkout)
+  return workouts.length === day.workouts.length ? day : { ...day, workouts }
+})
 
 function movedByOverride(days: DayReading[], today: string): Set<string> {
   const moved = new Set<string>()
@@ -41,12 +46,14 @@ function insteadOf(S: Profile, day: DayReading, workout: Workout | null): string
   return weeklyRoutine && weeklyRoutine.id !== day.routine.id ? weeklyRoutine.name : null
 }
 
-export function withoutMoved(days: DayReading[], today: string): DayReading[] {
+export function withoutMoved(week: DayReading[], today: string): DayReading[] {
+  const days = trainedOnly(week)
   const { open } = settle(days, today)
   return days.map(day => (day.routine && !day.workouts.length && !open.includes(day) ? { ...day, routine: null, status: 'none', overridden: false } : day))
 }
 
-export function weekPlan(S: Profile, days: DayReading[], today: string): WeekPlan {
+export function weekPlan(S: Profile, week: DayReading[], today: string): WeekPlan {
+  const days = trainedOnly(week)
   const { claimed, open } = settle(days, today)
   const planned = new Set(S.routines.map(r => r.id))
   const started = S.workouts.filter(w => w.routineId && planned.has(w.routineId)).map(w => w.date).toSorted()[0]

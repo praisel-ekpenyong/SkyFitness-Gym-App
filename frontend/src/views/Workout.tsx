@@ -3,7 +3,8 @@ import { nav } from '../platform/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
-import { routineReading } from '../lib/schedule.ts'
+import { isTrainedWorkout, weekReading } from '../lib/schedule.ts'
+import { withoutMoved } from '../lib/week-plan.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
 import { activeWorkoutView, activeEntriesView, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { fmtNum, fmtSec, fmtSigned, fmtVol, exCount } from '../lib/format.ts'
@@ -13,7 +14,7 @@ import { exercisePhoto } from '../lib/exercise-photo.ts'
 import { lineEm } from '../lib/name-fit.ts'
 import { isWorkSet, isPerSide, sideReps } from '../lib/set-row.ts'
 import { useToday } from '../components/use-today.ts'
-import { startFlow, finishWorkout, workoutCompleteSheet, exerciseNoteSheet, replaceActiveExerciseFlow, toastWorkoutChanged } from '../sheets/session.tsx'
+import { startFlow, finishWorkout, discardWorkout, workoutCompleteSheet, exerciseNoteSheet, replaceActiveExerciseFlow, toastWorkoutChanged } from '../sheets/session.tsx'
 import { SetsSheet, OverviewSheet, beyondTarget } from '../sheets/workout-sheets.tsx'
 import { exercisePicker } from '../sheets/exercise-picker.tsx'
 import { exConfigSheet } from '../sheets/exercise-config.tsx'
@@ -39,14 +40,15 @@ type Send = (command: ActiveCommand) => ActResult
 function StartChooser() {
   const S = useStore(s => s.S)
   const today = useToday()
-  const reading = routineReading(S, today)
-  const planned = reading.routine
-  const moved = reading.override?.applied ?? false
+  const day = withoutMoved(weekReading(S, parseDay(today).getTime()).days, today).find(d => d.iso === today)
+  const routine = day?.routine ?? null
+  const trained = !!routine && !!day?.workouts.some(w => w.routineId === routine.id && isTrainedWorkout(w))
+  const planned = trained ? null : routine
   const others = S.routines.filter(r => r !== planned)
   const row = (r: Routine) => <button key={r.id} type="button" className="line" onClick={() => startFlow(r.id)}>
     <span className="nm">{r.name}</span><span className="sm">{exCount(r.ex.length)}</span>
   </button>
-  const why = planned ? t('today is {0}', planned.name) : S.routines.length ? t('rest day on your plan') : t('no plan yet')
+  const why = trained ? t('{0} is done', routine.name) : planned ? t('today is {0}', planned.name) : S.routines.length ? t('rest day on your plan') : t('no plan yet')
   return <div className="pg">
     <Photo name="bench" crop="week" />
     <PageTabs label={t('Start workout')} tabs={[{ label: t('Today'), on: false, onPick: () => nav('/home') }]} />
@@ -54,10 +56,10 @@ function StartChooser() {
     <p className="page-line">{t('{0}, {1}', t(DAYN[parseDay(today).getDay()]), why)}</p>
     {planned && <section>
       <h2 className="subhead">{t("Today's plan")}</h2>
-      <div className="lines"><div className="line"><span className="nm">{planned.name}{moved && <span className="sub">{t('Rescheduled')}</span>}</span><span className="sm">{exCount(planned.ex.length)}</span></div></div>
+      <div className="lines"><div className="line"><span className="nm">{planned.name}{day?.overridden && <span className="sub">{t('Rescheduled')}</span>}</span><span className="sm">{exCount(planned.ex.length)}</span></div></div>
       <Button className="go" onClick={() => startFlow(planned.id)}>{t('Start {0}', planned.name)}</Button>
     </section>}
-    {others.length > 0 && <section><h2 className="subhead">{t('Other routines')}</h2><div className="lines">{others.map(row)}</div></section>}
+    {others.length > 0 && <section><h2 className="subhead">{trained ? t('Your routines') : t('Other routines')}</h2><div className="lines">{others.map(row)}</div></section>}
     <section>
       <h2 className="subhead">{t('No plan')}</h2>
       <Button className="tall" onClick={() => startFlow(null)}>{t('Freestyle workout')}</Button>
@@ -166,7 +168,7 @@ function useWorkoutMenus(A: ActiveWorkoutRecord) {
   const reorder = () => openSheet(close => <ReorderExercisesSheet close={close} send={tapped} />)
   const discard = () => confirmSheet({
     title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
-    onConfirm: () => { tapped({ type: 'discard' }); nav('/home') },
+    onConfirm: discardWorkout,
   })
   const overview = () => openSheet(close => <OverviewSheet close={close} send={tapped} onAdd={add} onReorder={reorder} onFinish={finishWorkout} onDiscard={discard} />)
   const menu = () => openSheet(close => <EditWorkoutSheet close={close}
@@ -233,7 +235,8 @@ function useCurrentSet(view: EntryView, cur: number) {
 }
 
 function undoTarget(A: ActiveWorkoutRecord, views: EntryView[], cur: number, logged: Logged) {
-  const fromLog = logged ? A.entries[logged.entry]?.sets.findIndex(s => s.id === logged.id && s.done) ?? -1 : -1
+  const near = activeWorkoutView(A).step?.entries.includes(logged?.entry ?? -1)
+  const fromLog = logged && near ? A.entries[logged.entry]?.sets.findIndex(s => s.id === logged.id && s.done) ?? -1 : -1
   const entry = logged && fromLog >= 0 ? logged.entry : cur
   const set = fromLog >= 0 ? fromLog : A.entries[cur].sets.findLastIndex(s => s.done)
   if (set < 0) return null
@@ -309,7 +312,6 @@ interface NextFootProps { next: number | null, resting: boolean, guard: Guard }
 function NextFoot({ next, resting, guard }: NextFootProps) {
   const go = guard.tap(() => {
     if (next == null) { finishWorkout(); return }
-    useUI.getState().stopRest()
     tapped({ type: 'goTo', entry: next })
   })
   if (resting) return <TimerPanel action={<Button className="go fit" aria-disabled={guard.paused} onClick={go}>{next == null ? t('Finish') : t('Next')}</Button>} />

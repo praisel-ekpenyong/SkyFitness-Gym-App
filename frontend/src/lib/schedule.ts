@@ -59,7 +59,7 @@ type DayStatus = 'trained' | 'rescheduled' | 'planned' | 'none'
 interface DayReading { iso: string, status: DayStatus, workouts: Workout[], routine: Routine | null, overridden: boolean }
 interface RangeReading { from: string, to: string, days: DayReading[], planned: number, trained: number }
 
-const isTrainedWorkout = (w: Workout) => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
+export const isTrainedWorkout = (w: Workout) => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
 
 function workoutsByDate(S: Profile | null | undefined) {
   const byDate: Map<string, Workout[]> = new Map()

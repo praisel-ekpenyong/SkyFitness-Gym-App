@@ -3,6 +3,7 @@ import { uid } from '../lib/format.ts'
 import { playTimerComplete, playTimerWarning, vibrate } from '../platform/sound.ts'
 import { maybeRestNotification, requestRestNotificationPermission } from '../platform/rest-notifications.ts'
 import { cancelRestAlert, scheduleRestAlert } from '../platform/rest-alert.ts'
+import { keepRest, keptRest } from '../platform/storage.ts'
 import { t } from '../lib/i18n.ts'
 import type { ReactNode } from 'react'
 
@@ -25,6 +26,7 @@ interface UIState {
   closeAll: () => void
   toast: (msg: string) => void
   startRest: (sec: number, soundOn: () => boolean) => void
+  resumeRest: (soundOn: () => boolean) => void
   addRest: (sec: number) => void
   stopRest: () => void
   startWork: (sec: number, label: string, onDone: (elapsed: number) => void, soundOn: () => boolean) => void
@@ -90,23 +92,15 @@ export const useUI = create<UIState>((set, get) => ({
 
   startRest(sec, soundOn) {
     mustRead(soundOn)
-    get().stopRest()
-    const endsAt = Date.now() + sec * 1000
-    set({ timer: { left: sec, total: sec, endsAt } })
+    countRest({ left: sec, total: sec, endsAt: Date.now() + sec * 1000 }, soundOn)
     requestRestNotificationPermission()
-    scheduleRestAlert(endsAt)
-    const write = (timer: Countdown) => {
-      set({ timer })
-      if (endingOnScreen(timer.left)) cancelRestAlert()
-    }
-    timerTick = countdownTick(() => get().timer, write, soundOn, snd => {
-      playTimerComplete(snd); maybeRestNotification(); get().toast(t('Rest over — next set!'))
-      if (!document.hidden) cancelRestAlert()
-      clearRestTimer()
-      set({ timer: null })
-    })
-    timerInt = setInterval(timerTick, 1000)
-    document.addEventListener('visibilitychange', timerTick)
+  },
+  resumeRest(soundOn) {
+    mustRead(soundOn)
+    const { endsAt, total } = keptRest() ?? { endsAt: 0, total: 0 }
+    const left = Math.min(total, Math.round((endsAt - Date.now()) / 1000))
+    if (left > 0) countRest({ left, total, endsAt: Math.min(endsAt, Date.now() + total * 1000) }, soundOn)
+    else keepRest(null)
   },
   addRest(sec) {
     const tm = get().timer
@@ -115,12 +109,14 @@ export const useUI = create<UIState>((set, get) => ({
     if (left <= 0) { get().stopRest(); return }
     const next = { ...tm, left, total: tm.total + sec, endsAt: tm.endsAt + sec * 1000 }
     set({ timer: next })
+    keepRest(next)
     if (endingOnScreen(next.left)) cancelRestAlert()
     else scheduleRestAlert(next.endsAt)
   },
   stopRest() {
     clearRestTimer()
     cancelRestAlert()
+    keepRest(null)
     set({ timer: null })
   },
 
@@ -157,3 +153,23 @@ export const useUI = create<UIState>((set, get) => ({
     set({ work: null })
   }
 }))
+
+function countRest(rest: Countdown, soundOn: () => boolean) {
+  useUI.getState().stopRest()
+  useUI.setState({ timer: rest })
+  keepRest(rest)
+  scheduleRestAlert(rest.endsAt)
+  const write = (timer: Countdown) => {
+    useUI.setState({ timer })
+    if (endingOnScreen(timer.left)) cancelRestAlert()
+  }
+  timerTick = countdownTick(() => useUI.getState().timer, write, soundOn, snd => {
+    playTimerComplete(snd); maybeRestNotification(); useUI.getState().toast(t('Rest over — next set!'))
+    if (!document.hidden) cancelRestAlert()
+    clearRestTimer()
+    keepRest(null)
+    useUI.setState({ timer: null })
+  })
+  timerInt = setInterval(timerTick, 1000)
+  document.addEventListener('visibilitychange', timerTick)
+}

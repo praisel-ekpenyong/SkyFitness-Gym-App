@@ -280,3 +280,57 @@ describe('useUI work timer', () => {
   })
 })
 
+describe('a rest that outlives a reload', () => {
+  const reload = async () => {
+    vi.resetModules()
+    return load()
+  }
+
+  it('goes on from the time that is left, with added time counted', async () => {
+    const before = await load()
+    before.getState().startRest(90, () => false)
+    before.getState().addRest(15)
+    vi.setSystemTime(Date.now() + 20_000)
+    const after = await reload()
+    after.getState().resumeRest(() => false)
+    expect(after.getState().timer).toMatchObject({ left: 85, total: 105 })
+    vi.advanceTimersByTime(5000)
+    expect(after.getState().timer?.left).toBe(80)
+    after.getState().stopRest()
+  })
+
+  it('starts nothing once the rest is over or was skipped', async () => {
+    const before = await load()
+    before.getState().startRest(30, () => false)
+    vi.setSystemTime(Date.now() + 40_000)
+    const late = await reload()
+    late.getState().resumeRest(() => false)
+    expect(late.getState().timer).toBeNull()
+
+    late.getState().startRest(30, () => false)
+    late.getState().stopRest()
+    const skipped = await reload()
+    skipped.getState().resumeRest(() => false)
+    expect(skipped.getState().timer).toBeNull()
+  })
+
+  it('never counts longer than the rest when the clock was set back', async () => {
+    const before = await load()
+    before.getState().startRest(90, () => false)
+    vi.setSystemTime(Date.now() - 3_600_000)
+    const after = await reload()
+    after.getState().resumeRest(() => false)
+    vi.advanceTimersByTime(1000)
+    expect(after.getState().timer?.left).toBe(89)
+    after.getState().stopRest()
+  })
+
+  it('ignores a kept rest it cannot read', async () => {
+    const useUI = await load()
+    for (const bad of ['{', '7', '{"endsAt":"soon","total":90}']) {
+      localStorage.setItem('sky_rest', bad)
+      useUI.getState().resumeRest(() => false)
+      expect(useUI.getState().timer).toBeNull()
+    }
+  })
+})

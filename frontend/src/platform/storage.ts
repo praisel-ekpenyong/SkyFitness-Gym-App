@@ -1,4 +1,5 @@
 
+import { isRecord } from '../lib/profile/plain.ts'
 import { DAY_MS, parseDay } from '../lib/dates.ts'
 import { profileText } from '../lib/profile/text.ts'
 import { isDayKey } from '../lib/schedule.ts'
@@ -290,4 +291,24 @@ export function onStorageSync(callback: (incoming: object) => void) {
   }
   window.addEventListener('storage', listener)
   return () => window.removeEventListener('storage', listener)
+}
+
+interface KeptRest { endsAt: number, total: number }
+
+const KEPT_REST_KEY = 'sky_rest'
+
+export function keepRest(rest: KeptRest | null): void {
+  try {
+    if (rest) localStorage.setItem(KEPT_REST_KEY, JSON.stringify({ endsAt: rest.endsAt, total: rest.total }))
+    else localStorage.removeItem(KEPT_REST_KEY)
+  } catch {}
+}
+
+export function keptRest(): KeptRest | null {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(KEPT_REST_KEY) ?? 'null')
+    if (!isRecord(kept)) return null
+    const { endsAt, total } = kept
+    return typeof endsAt === 'number' && typeof total === 'number' && Number.isFinite(endsAt) && total > 0 ? { endsAt, total } : null
+  } catch { return null }
 }

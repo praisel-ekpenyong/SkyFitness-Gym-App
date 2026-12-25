@@ -44,6 +44,7 @@
 .line .sm { font-size: var(--fs-small); color: var(--label-2); white-space: nowrap; flex: none }
 .line .sm.red { color: var(--red-text) }
 .line .amt { font-family: var(--wide); font-size: var(--fs-figure); min-width: 52px; text-align: right; flex: none }
+.line .amt i { font-family: var(--font); font-style: normal; font-size: var(--fs-small); color: var(--label-2); margin-left: 4px }
 .line .day { width: 78px; flex: none; color: var(--label-2) }
 .line.off .nm { color: var(--label-3) }
 .line .tick { width: 32px; height: 32px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); font-size: var(--fs-lead); --icon-stroke: 3.2 }
