@@ -409,7 +409,7 @@ describe('toggling a set', () => {
     ], { cur: 1 })
     expect(toggle(S, 1, 2)).toEqual(['sound:set', 'rest:stop', 'rest:start'])
     expect(S.active.cur).toBe(1)
-    expect(activeWorkoutView(S.active).nextStep.entries).toEqual([2])
+    expect(activeWorkoutView(S.active).nextEntry).toBe(2)
   })
 
   it('asks for the finish sheet, with no rest, when the last Step is a Superset', () => {
@@ -502,63 +502,67 @@ describe('the Rest duration after a set', () => {
   })
 })
 
-describe('the next Step (the Next key)', () => {
+describe('the next Entry (the Next key)', () => {
   const work = (done = false) => ({ weight: 80, r: 5, done })
+  const warm = () => ({ weight: 40, r: 5, done: false, phase: 'warmup' })
   const loaded = (id, sets, extra = {}) => ({ id, target: { reps: 5, weight: 80 }, sets, ...extra })
-  const nextOf = S => activeWorkoutView(S.active).nextStep?.entries[0] ?? null
+  const open = (id, extra) => loaded(id, [work()], extra)
+  const done = (id, extra) => loaded(id, [work(true)], extra)
+  const pair = { group: 's1' }
+  const nextOf = (entries, cur) => activeWorkoutView({ entries, cur }).nextEntry
+  const log = (entries, entry) => types(act(withActive(entries, { cur: entry }), { type: 'toggle', entry, set: 0 }))
 
-  it('appears once every Work set of the Step is performed, and goes on an uncheck', () => {
-    const S = withActive([loaded('ex1', [work(), work()]), loaded('ex2', [work()])])
-    act(S, { type: 'toggle', entry: 0, set: 0 })
-    expect(nextOf(S)).toBe(null)
-    act(S, { type: 'toggle', entry: 0, set: 1 })
-    expect(nextOf(S)).toBe(1)
-    act(S, { type: 'toggle', entry: 0, set: 1 })
-    expect(nextOf(S)).toBe(null)
+  it('is the nearest later Entry with a Work set left, passing over finished ones', () => {
+    expect(nextOf([done('a'), open('b'), open('c')], 0)).toBe(1)
+    expect(nextOf([open('a'), done('b'), done('c'), open('d'), open('e')], 1)).toBe(3)
   })
 
-  it('is absent on the last Step, where the finish sheet opens instead', () => {
-    const S = withActive([loaded('ex1', [work(true)]), loaded('ex2', [work()])], { cur: 1 })
-    act(S, { type: 'toggle', entry: 1, set: 0 })
-    expect(nextOf(S)).toBe(null)
+  it('goes back to the first skipped Entry once nothing later is left', () => {
+    expect(nextOf([done('a'), open('b'), open('c'), done('d'), done('e')], 3)).toBe(1)
+  })
+
+  it('is absent once no other Entry has a Work set left', () => {
+    expect(nextOf([done('a'), done('b'), done('c')], 1)).toBe(null)
+    expect(nextOf([done('a'), open('b')], 1)).toBe(null)
+  })
+
+  it('passes over an Entry with only warm-ups left, or with no sets', () => {
+    expect(nextOf([done('a'), loaded('b', [warm(), work(true)]), loaded('c', []), open('d')], 0)).toBe(3)
+    expect(nextOf([done('a'), loaded('b', [warm()])], 0)).toBe(null)
+  })
+
+  it('leads to the Superset partner first, then out of the Superset', () => {
+    expect(nextOf([open('a'), open('b', pair), done('c', pair), open('d')], 2)).toBe(1)
+    expect(nextOf([open('a'), done('b', pair), open('c', pair), open('d')], 1)).toBe(2)
+    expect(nextOf([open('a'), done('b', pair), done('c', pair), open('d')], 1)).toBe(3)
+  })
+
+  it('enters a Superset at its first member with a Work set left', () => {
+    expect(nextOf([done('a'), open('b', pair), open('c', pair)], 0)).toBe(1)
+    expect(nextOf([done('a'), done('b', pair), open('c', pair)], 0)).toBe(2)
+    expect(nextOf([done('a', pair), open('b', pair), done('c')], 2)).toBe(1)
   })
 
   it('reads the same after a bodyweight, timed or cardio Entry', () => {
     for (const first of [
-      { id: 'ex-bw', target: { mode: 'reps', reps: 10, bodyweight: true }, sets: [{ weight: 0, r: 10, done: false }] },
-      { id: 'ex-timed', target: { mode: 'time', sec: 45 }, sets: [{ sec: 45, done: false }] },
-      { id: 'ex-cardio', target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] },
-    ]) {
-      const S = withActive([first, loaded('ex2', [work()])])
-      act(S, { type: 'toggle', entry: 0, set: 0 })
-      expect(nextOf(S), first.id).toBe(1)
-    }
+      { id: 'ex-bw', target: { mode: 'reps', reps: 10, bodyweight: true }, sets: [{ weight: 0, r: 10, done: true }] },
+      { id: 'ex-timed', target: { mode: 'time', sec: 45 }, sets: [{ sec: 45, done: true }] },
+      { id: 'ex-cardio', target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: true }] },
+    ]) expect(nextOf([first, open('ex2')], 0), first.id).toBe(1)
   })
 
-  it('is not held back by an unticked warm-up', () => {
-    const S = withActive([loaded('ex1', [{ weight: 40, r: 5, done: false, phase: 'warmup' }, work(), work()]), loaded('ex2', [work()])])
-    act(S, { type: 'toggle', entry: 0, set: 1 })
-    act(S, { type: 'toggle', entry: 0, set: 2 })
-    expect(nextOf(S)).toBe(1)
+  it('rests, and holds the finish sheet back, while a skipped Entry has a Work set left', () => {
+    expect(log([open('a'), open('b')], 1)).toEqual(['sound:set', 'rest:stop', 'rest:start'])
+    expect(log([open('a'), done('b', pair), open('c', pair)], 2)).toEqual(['sound:set', 'rest:stop', 'rest:start'])
+    expect(log([open('a'), { id: 'b', target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] }], 1))
+      .toEqual(['sound:set', 'notice', 'rest:stop', 'rest:start'])
   })
 
-  it('shows once for a Superset, after its last Work set, naming the next Step\'s first Entry', () => {
-    const S = withActive([
-      loaded('ex1', [work()], { group: 'sg-0-1' }), loaded('ex2', [work()], { group: 'sg-0-1' }),
-      loaded('ex3', [work()], { group: 'sg-2-3' }), loaded('ex4', [work()], { group: 'sg-2-3' }),
-    ])
-    act(S, { type: 'toggle', entry: 0, set: 0 })
-    expect(S.active.cur).toBe(1)
-    expect(nextOf(S)).toBe(null)
-    act(S, { type: 'toggle', entry: 1, set: 0 })
-    expect(nextOf(S)).toBe(2)
-    act(S, { type: 'goTo', entry: 0 })
-    expect(nextOf(S)).toBe(2)
-  })
-
-  it('is absent for an Entry with no Work sets', () => {
-    const S = withActive([loaded('ex1', []), loaded('ex2', [work()])])
-    expect(nextOf(S)).toBe(null)
+  it('asks for the finish sheet, with no rest, after the last Work set of the workout, wherever it is', () => {
+    expect(log([done('a'), open('b')], 1)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
+    expect(log([open('a'), done('b')], 0)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
+    expect(log([done('a', pair), open('b', pair), done('c')], 1)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
+    expect(log([open('a'), loaded('b', [warm(), work(true)])], 0)).toEqual(['sound:set', 'open-finish', 'rest:stop'])
   })
 })
 
@@ -984,21 +988,6 @@ describe('activeWorkoutView', () => {
     expect(view.step.entries).toEqual([1, 2])
   })
 
-  it('offers the next Step only once every Work set of the current Step is performed', () => {
-    const active = {
-      cur: 0,
-      entries: [entry('a', [work(true), work()]), entry('b', [work()], { group: 's1' }), entry('c', [work()], { group: 's1' })],
-    }
-    expect(activeWorkoutView(active).nextStep).toBe(null)
-    active.entries[0].sets[1].done = true
-    expect(activeWorkoutView(active).nextStep.entries).toEqual([1, 2])
-  })
-
-  it('offers no next Step after the last Step or for a Step with no Work sets', () => {
-    expect(activeWorkoutView({ cur: 1, entries: [entry('a', [work(true)]), entry('b', [work(true)])] }).nextStep).toBe(null)
-    expect(activeWorkoutView({ cur: 0, entries: [entry('a', [warm(true)]), entry('b', [work()])] }).nextStep).toBe(null)
-  })
-
   it('counts Work sets only, per Step and for the Session', () => {
     const view = activeWorkoutView({
       cur: 0,
@@ -1006,17 +995,6 @@ describe('activeWorkoutView', () => {
     })
     expect(view.steps.map(({ done, total }) => ({ done, total }))).toEqual([{ done: 1, total: 2 }, { done: 1, total: 1 }])
     expect(view.progress).toEqual({ done: 2, total: 3, remaining: 1, exDone: 1, exTotal: 2, allDone: false })
-  })
-
-  it('disables Prev on the first Step and Next on the last, moving by Step', () => {
-    const entries = [entry('a', [work()]), entry('b', [work()], { group: 's1' }), entry('c', [work()], { group: 's1' })]
-    const first = activeWorkoutView({ cur: 0, entries })
-    expect(first.canPrev).toBe(false)
-    expect(first.canNext).toBe(true)
-    const last = activeWorkoutView({ cur: 1, entries })
-    expect(last.canPrev).toBe(true)
-    expect(last.canNext).toBe(false)
-    expect(activeWorkoutView({ cur: 2, entries }).stepIdx).toBe(1)
   })
 
   it('marks each Entry that has any performed set, warm-ups included', () => {
@@ -1036,9 +1014,7 @@ describe('activeWorkoutView', () => {
     const view = activeWorkoutView({ cur: 0, entries: [] })
     expect(view.steps).toEqual([])
     expect(view.step).toBe(null)
-    expect(view.nextStep).toBe(null)
-    expect(view.canPrev).toBe(false)
-    expect(view.canNext).toBe(false)
+    expect(view.nextEntry).toBe(null)
     expect(view.progress).toEqual({ done: 0, total: 0, remaining: 0, exDone: 0, exTotal: 0, allDone: false })
     expect(view.finishGate).toBe('empty')
   })
@@ -1143,20 +1119,6 @@ describe('act', () => {
     const S = { schemaVersion: SCHEMA_VERSION, routines: [], workouts: [], active: null }
     expect(act(S, { type: 'finish' })).toEqual({ ok: false, effects: [] })
     expect(act(S, { type: 'discard' })).toEqual({ ok: false, effects: [] })
-  })
-
-  it('moves Prev and Next by Step, landing on the first Entry of a Superset', () => {
-    const S = profile([entry('a', [work()]), entry('b', [work()], { group: 's1' }), entry('c', [work()], { group: 's1' }), entry('d', [work()])])
-    expect(act(S, { type: 'next' }).ok).toBe(true)
-    expect(S.active.cur).toBe(1)
-    act(S, { type: 'next' })
-    expect(S.active.cur).toBe(3)
-    expect(act(S, { type: 'next' }).ok).toBe(false)
-    expect(S.active.cur).toBe(3)
-    act(S, { type: 'goTo', entry: 2 })
-    act(S, { type: 'prev' })
-    expect(S.active.cur).toBe(0)
-    expect(act(S, { type: 'prev' }).ok).toBe(false)
   })
 
   it('goes to an Entry, kept within the workout, with no effects', () => {
@@ -1391,8 +1353,6 @@ describe('a refused command', () => {
     ['pair with no workout', blankProfile, { type: 'pair', first: 0, second: 1 }],
     ['unpair with no workout', blankProfile, { type: 'unpair', entry: 0 }],
     ['goTo with no workout', blankProfile, { type: 'goTo', entry: 0 }],
-    ['next past the last Step', live, { type: 'next' }],
-    ['prev with no workout', blankProfile, { type: 'prev' }],
     ['startHold on a missing set', live, { type: 'startHold', entry: 0, set: 9 }],
     ['completeHold on a stale ref', live, { type: 'completeHold', ref: staleRef, elapsed: 30 }],
     ['addExercise with no exercise id', live, { type: 'addExercise' }],
@@ -1463,7 +1423,7 @@ describe('act checks the Entry and Set a command names, once', () => {
     }
   })
 
-  it.each(['discard', 'finish', 'addExercise', 'prev', 'next'])('%s with no Active workout is refused', type => {
+  it.each(['discard', 'finish', 'addExercise'])('%s with no Active workout is refused', type => {
     for (const r of refusals(blankProfile, { type, exId: '0027' })) expect([r.res, r.S]).toStrictEqual([{ ok: false, effects: [] }, r.before])
   })
 })
@@ -1490,8 +1450,6 @@ describe('effects stay small and plain', () => {
     ['pair', live, { type: 'pair', first: 1, second: 2 }],
     ['unpair', live, { type: 'unpair', entry: 0 }],
     ['goTo', live, { type: 'goTo', entry: 2 }],
-    ['prev', () => withActive(live().active.entries, { cur: 2 }), { type: 'prev' }],
-    ['next', live, { type: 'next' }],
     ['startHold', live, { type: 'startHold', entry: 1, set: 0 }],
     ['completeHold', live, S => ({ type: 'completeHold', ref: holdRef(S), elapsed: 28 })],
   ])('%s returns effects that survive a JSON round trip', (_, make, command) => {
@@ -1960,17 +1918,14 @@ describe('activeWorkoutView edge inputs', () => {
 
   it('reads a missing Active workout as an empty view', () => {
     expect(activeWorkoutView(null)).toMatchObject({
-      steps: [], cur: 0, stepIdx: -1, step: null, nextStep: null,
-      canPrev: false, canNext: false, finishGate: 'empty',
+      steps: [], cur: 0, stepIdx: -1, step: null, nextEntry: null, finishGate: 'empty',
     })
     expect(activeWorkoutView({ cur: 0 }).steps).toEqual([])
   })
 
-  it('clamps a cursor past the last Entry and offers no Next before the first', () => {
+  it('clamps a cursor past the last Entry and reads no Step before the first', () => {
     expect(activeWorkoutView({ cur: 99, entries: [entry('a'), entry('b')] }).cur).toBe(1)
-    const beforeFirst = activeWorkoutView({ cur: -1, entries: [entry('a'), entry('b')] })
-    expect(beforeFirst.canNext).toBe(false)
-    expect(beforeFirst.step).toBeNull()
+    expect(activeWorkoutView({ cur: -1, entries: [entry('a'), entry('b')] }).step).toBeNull()
   })
 })
 

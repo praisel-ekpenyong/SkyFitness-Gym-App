@@ -9,7 +9,6 @@ import {
 } from './active-sets.ts'
 import { toggleActiveSet } from './active-toggle.ts'
 import { completeActiveWorkout } from './active-finish.ts'
-import { activeWorkoutView } from './session-view.ts'
 import { setsDone, isEntryIndex, liveActive } from './session-progress.ts'
 import { ROW_DEFAULTS } from './set-row.ts'
 import { catalogueOfProfile } from './catalogue.ts'
@@ -44,8 +43,6 @@ interface CommandFields {
   stopHold: {  }
   addExercise: { exId: string, target?: Partial<Target> }
   goTo: { entry: number }
-  prev: {  }
-  next: {  }
   editSet: { entry: number, set: number, field: SetField, value: number | null }
   addSet: { entry: number }
   removeSet: { entry: number, set?: number }
@@ -131,17 +128,9 @@ function goTo(S: Profile, { entry }: CommandOf<'goTo'>) {
   return applied(true)
 }
 
-const stepBy = (dir: -1 | 1): (S: Profile) => ActResult => S => {
-  const { steps, stepIdx } = activeWorkoutView(liveActive(S))
-  const to = steps[stepIdx + dir]
-  return to ? goTo(S, { type: 'goTo', entry: to.entries[0] }) : refused()
-}
-
 const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>) => ActResult } = {
   begin, discard, finish, toggle, addExercise, goTo, startHold, completeHold,
   stopHold: () => applied(true, [effect('hold:stop', {})]),
-  prev: stepBy(-1),
-  next: stepBy(1),
   editSet(S, { entry, set, field, value }) {
     if (!field) return refused()
     updateActiveSetField(S, entry, set, field, value)
@@ -175,7 +164,7 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>) => Act
 
 const NEEDS: Record<CommandType, 'active' | 'entry' | 'set' | 'pair' | null> = {
   begin: null, completeHold: null,
-  discard: 'active', finish: 'active', addExercise: 'active', prev: 'active', next: 'active', stopHold: 'active',
+  discard: 'active', finish: 'active', addExercise: 'active', stopHold: 'active',
   goTo: 'entry', addSet: 'entry', removeSet: 'entry', addWarmup: 'entry', removeExercise: 'entry',
   replaceExercise: 'entry', moveExercise: 'entry', note: 'entry', unpair: 'entry',
   toggle: 'set', startHold: 'set', editSet: 'set',

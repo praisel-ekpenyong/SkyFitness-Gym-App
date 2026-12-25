@@ -185,7 +185,7 @@ Adjacent entries paired to be trained back-to-back. Pairing is positional: reord
 _Avoid_: circuit, giant set
 
 **Step**:
-One stop on an Active workout's ladder: a lone Entry, or a whole Superset. Prev/Next, the progress ladder and the "Next" key move by Steps; Session progress is also read per Step.
+One stop on an Active workout's ladder: a lone Entry, or a whole Superset. The progress ladder moves by Steps, and Session progress is also read per Step.
 _Avoid_: unit, block, station
 
 **Rest**:

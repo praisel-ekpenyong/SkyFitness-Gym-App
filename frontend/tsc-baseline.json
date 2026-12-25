@@ -40,7 +40,7 @@
   "src/docs.test.js": 2,
   "src/lats-remaining.test.jsx": 5,
   "src/lib/active-workout-edges.test.js": 38,
-  "src/lib/active-workout.test.js": 242,
+  "src/lib/active-workout.test.js": 227,
   "src/lib/bodyweight.test.js": 69,
   "src/lib/catalogue-query.test.js": 48,
   "src/lib/catalogue-writes.test.js": 27,

@@ -69,8 +69,7 @@ function StartChooser() {
 
 const send: Send = command => {
   const res = useStore.getState().act(command, send)
-  const { active } = useStore.getState().S
-  if (active && res.effects.some(e => e.type === 'open-finish') && nextEntry(active) == null) workoutCompleteSheet()
+  if (res.effects.some(e => e.type === 'open-finish')) workoutCompleteSheet()
   return res
 }
 
@@ -212,15 +211,6 @@ function nameLines(name: string): number {
   return 3
 }
 
-function nextEntry(A: ActiveWorkoutRecord): number | null {
-  const { steps, stepIdx, cur, step } = activeWorkoutView(A)
-  const open = (i: number) => A.entries[i].sets.some(s => isWorkSet(s) && !s.done)
-  const partner = step?.entries.find(i => i !== cur && open(i))
-  if (partner != null) return partner
-  const later = [...steps.slice(stepIdx + 1), ...steps.slice(0, Math.max(0, stepIdx))]
-  return later.find(s => !s.isDone && s.entries.some(open))?.entries.find(open) ?? null
-}
-
 type LogState = 'next' | 'hold' | 'rest' | 'edit' | 'log'
 type Logged = { entry: number, id: string | undefined } | null
 
@@ -348,14 +338,13 @@ function ActiveExercise({ A }: ActiveWorkoutProps) {
   const holding = useUI(s => !!s.work)
   const [logged, setLogged] = useState<Logged>(null)
   const views = activeEntriesView(S)
-  const { cur } = activeWorkoutView(A)
+  const { cur, nextEntry: next } = activeWorkoutView(A)
   const view = views[cur]
   const { entry } = view
   const { at, picked, choose, release } = useCurrentSet(view, cur)
   const state = logState(entry.sets[at]?.done ?? (at < 0 ? undefined : false), holding, resting)
   const guard = useTapGuard([state, entry.id, cur, at].join(':'))
   const undo = at < 0 || (resting && !picked) ? undoTarget(A, views, cur, logged) : null
-  const next = nextEntry(A)
   useEffect(() => { window.scrollTo(0, 0) }, [cur])
 
   const openSets = () => useUI.getState().openSheet(close => <SetsSheet close={close} entryIdx={cur} send={tapped} onPick={choose} />)
