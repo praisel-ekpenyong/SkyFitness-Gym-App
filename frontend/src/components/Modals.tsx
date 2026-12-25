@@ -116,16 +116,16 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
       el.style.transition = 'none'
-      el.style.transform = `translateY(${d.delta}px)`
+      el.style.translate = `0 ${d.delta}px`
     } else d.delta = 0
   }
   const onTouchEnd = () => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
-    el.style.transition = 'transform .2s'
-    if (d.delta > 90 && !sheet.locked) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
+    el.style.transition = 'translate var(--med) var(--ease)'
+    if (d.delta > 90 && !sheet.locked) { el.style.translate = '0 110%'; setTimeout(() => closeSheet(sheet.id), 180) }
     else {
-      el.style.transform = ''
+      el.style.translate = ''
       if (d.delta > 90) dismissSheet(sheet.id)
     }
     d.startY = null
@@ -147,7 +147,7 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
       el.style.transition = 'none'
-      el.style.transform = `translateY(${d.delta}px)`
+      el.style.translate = `0 ${d.delta}px`
     } else d.delta = 0
   }
   const onMouseUp = () => onTouchEnd()

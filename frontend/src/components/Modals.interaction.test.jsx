@@ -311,10 +311,10 @@ describe('Modals swipe to close', () => {
     const el = await open()
     const move = swipe(el, 10, 120)
     expect(move.defaultPrevented).toBe(true)
-    expect(el.style.transform).toBe('translateY(110px)')
+    expect(el.style.translate).toBe('0 110px')
     expect(el.style.transition).toBe('none')
     touch(el, 'touchend', 0)
-    expect(el.style.transform).toBe('translateY(110%)')
+    expect(el.style.translate).toBe('0 110%')
     expect(ids()).toEqual(['a'])
     await act(async () => { vi.advanceTimersByTime(200) })
     expect(ids()).toEqual([])
@@ -324,7 +324,7 @@ describe('Modals swipe to close', () => {
     const el = await open()
     swipe(el, 10, 100)
     await release(el)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
     expect(ids()).toEqual(['a'])
   })
 
@@ -332,7 +332,7 @@ describe('Modals swipe to close', () => {
     const el = await open({ locked: true })
     swipe(el, 10, 200)
     await release(el)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
     expect(ids()).toEqual(['a'])
   })
 
@@ -340,14 +340,14 @@ describe('Modals swipe to close', () => {
     const el = await open()
     const move = swipe(el, 100, 50)
     expect(move.defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 
   it('does not hijack a touch that has not moved down', async () => {
     const el = await open()
     const move = swipe(el, 100, 100)
     expect(move.defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 
   it('does not drag a sheet that is scrolled down', async () => {
@@ -380,7 +380,7 @@ describe('Modals swipe to close', () => {
     el.scrollTop = 0
     const move = swipe(el, 10, 200)
     expect(move.defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
     await release(el)
     expect(ids()).toEqual(['a'])
   })
@@ -425,18 +425,26 @@ describe('Modals mouse drag to close', () => {
     const el = await open()
     mouseDown(el, 10)
     expect(mouseMove(el, 120).defaultPrevented).toBe(true)
-    expect(el.style.transform).toBe('translateY(110px)')
+    expect(el.style.translate).toBe('0 110px')
     act(() => { window.dispatchEvent(new window.Event('mouseup')) })
-    expect(el.style.transform).toBe('translateY(110%)')
+    expect(el.style.translate).toBe('0 110%')
     await act(async () => { vi.advanceTimersByTime(200) })
     expect(ids()).toEqual([])
+  })
+
+  it('leaves transform to the stylesheet, which centres a wide-screen sheet with it', async () => {
+    const el = await open()
+    mouseDown(el, 10)
+    mouseMove(el, 50)
+    expect(el.style.translate).toBe('0 40px')
+    expect(el.style.transform).toBe('')
   })
 
   it('ignores a drag started with another mouse button', async () => {
     const el = await open()
     mouseDown(el, 10, 2)
     expect(mouseMove(el, 120).defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 
   it('does not drag a sheet that is scrolled down', async () => {
@@ -456,16 +464,16 @@ describe('Modals mouse drag to close', () => {
     const el = await open()
     mouseDown(el, 100)
     expect(mouseMove(el, 100).defaultPrevented).toBe(false)
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 
   it('releases the drag when the pointer leaves the sheet', async () => {
     const el = await open()
     mouseDown(el, 10)
     mouseMove(el, 50)
-    expect(el.style.transform).toBe('translateY(40px)')
+    expect(el.style.translate).toBe('0 40px')
     act(() => { fireEvent.mouseOut(el) })
-    expect(el.style.transform).toBe('')
+    expect(el.style.translate).toBe('')
   })
 })
 
