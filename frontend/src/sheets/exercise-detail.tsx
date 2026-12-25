@@ -32,8 +32,9 @@ interface OneRMProps { ex: CustomExercise }
 function OneRM({ ex }: OneRMProps) {
   const st = useStore(s => s.S)
   const best = best1RM(st, ex.id)
-  const [w, setW] = useState(best ? best.weight : bestOf(st, ex.id) || 20)
-  const [r, setR] = useState(best ? best.r : 5)
+  const loaded = bestOf(st, ex.id)
+  const [w, setW] = useState<number | undefined>(best ? best.weight : loaded || undefined)
+  const [r, setR] = useState<number | undefined>(best?.r ?? (loaded ? 5 : undefined))
   const est = estimate1RM(w, r)
   if (catalogueOfProfile(st).isBodyweight(ex) && !best) return null
   return <>
@@ -78,17 +79,18 @@ export const howToSheet = (ex: CustomExercise) => useUI.getState().openSheet(() 
 
 interface ExerciseDetailProps { ex: CustomExercise, close: () => void }
 
-function ExerciseFacts({ ex, now, close }: ExerciseDetailProps & { now: number }) {
+function ExerciseFacts({ ex, reading, now, close }: ExerciseDetailProps & { reading: ReturnType<typeof selectExerciseStats>, now: number }) {
   const st = useStore(s => s.S)
   const catalogue = useCatalogue()
   const last = lastExerciseWorkout(st, ex.id)
+  const mode = reading?.points.length ? reading.mode : plannedMode(ex, catalogue)
   const strength = strengthLevelOf(st, ex.id, now)
   const cardio = catalogue.isCardio(ex)
   return <>
     {last && <p className="para">{t('Last on {0}: {1}', fmtDate(last.date), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}</p>}
     {!cardio && <p className="para">{t('Works {0}.', muscleLine(ex, false).toLowerCase())}</p>}
     {strength && <ExerciseStrengthLine reading={strength} unit={st.unit} />}
-    {!cardio && <OneRM ex={ex} />}
+    {mode === 'reps' && <OneRM ex={ex} />}
     {ex.custom && <div className="split list-head">
       <Button icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>
       <Button variant="danger" icon="trash" onClick={() => deleteCustomEx(ex, close)}>{t('Delete')}</Button>
@@ -130,7 +132,7 @@ export function ExerciseDetail({ ex, close }: ExerciseDetailProps) {
       {best > 0 && <span className="neon semi">{t('Best {0}', fmtVol(best, reading?.unit ?? st.unit))}</span>}
     </div>
     {reading && reading.points.length > 1 && <LineChart points={reading.points} h={200} unit={reading.unit} />}
-    <ExerciseFacts ex={ex} now={now} close={close} />
+    <ExerciseFacts ex={ex} reading={reading} now={now} close={close} />
     <div className="pinned"><Button className="go" onClick={() => addToRoutineSheet(ex)}>{t('Add to a routine')}</Button></div>
   </div>
 }

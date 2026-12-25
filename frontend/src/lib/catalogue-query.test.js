@@ -247,11 +247,12 @@ describe('Catalogue query', () => {
       equipment: '',
     }).rows.filter(row => row.exercise.custom).map(row => row.exercise.id)
 
-    expect(byQuery('dumbbell bench')).toEqual(['exact', 'out-of-order', 'partial', 'hyphenated'])
+    expect(byQuery('dumbbell bench')).toEqual(['exact', 'out-of-order'])
+    expect(byQuery('dumbbell bench zzz')).toEqual(['out-of-order', 'exact', 'partial', 'hyphenated'])
     expect(byQuery('dumbbell push up')[0]).toBe('hyphenated')
   })
 
-  it('ranks exercises by relevance score in all scope across disjunctive, out-of-order, and cross-attribute queries', () => {
+  it('ranks exercises by relevance score in all scope across full, out-of-order, and cross-attribute queries', () => {
     const profile = {
       customEx: [
         exercise('ex-1', 'Barbell Bench Press', 'chest', 'barbell', ['triceps', 'deltoids']),
@@ -271,7 +272,7 @@ describe('Catalogue query', () => {
       equipment: '',
     })
     const disjunctiveIds = disjunctiveResult.rows.map(r => r.exercise.id).filter(id => id.startsWith('ex-'))
-    expect(disjunctiveIds).toEqual(['ex-3', 'ex-2', 'ex-1'])
+    expect(disjunctiveIds).toEqual(['ex-3'])
 
     const outOfOrderResult = queryCatalogue({
       profile,
@@ -280,7 +281,7 @@ describe('Catalogue query', () => {
       equipment: '',
     })
     const outOfOrderIds = outOfOrderResult.rows.map(r => r.exercise.id).filter(id => id.startsWith('ex-'))
-    expect(outOfOrderIds).toEqual(['ex-2', 'ex-3', 'ex-1'])
+    expect(outOfOrderIds).toEqual(['ex-2', 'ex-3'])
 
     const crossAttributeResult = queryCatalogue({
       profile,
@@ -289,9 +290,7 @@ describe('Catalogue query', () => {
       equipment: '',
     })
     const crossAttributeIds = crossAttributeResult.rows.map(r => r.exercise.id).filter(id => id.startsWith('ex-'))
-    expect(crossAttributeIds).toEqual(['ex-1', 'ex-4', 'ex-2', 'ex-3'])
-
-
+    expect(crossAttributeIds).toEqual(['ex-1', 'ex-4'])
 
   })
 
@@ -447,12 +446,43 @@ describe('Catalogue query ranking and filtering details', () => {
   const ids = result => result.rows.map(row => row.exercise.id)
   const named = (id, name, extra = {}) => ({ id, name, tg: 'chest', bodyPart: 'chest', eq: 'barbell', custom: true, ...extra })
 
+  it('keeps to exercises matching every word, and says so when it can only offer the closest', () => {
+    const all = queryCatalogue({ search: 'lat pulldown' })
+    expect(all.closest).toBe(false)
+    expect(all.rows.every(row => /pulldown/i.test(row.exercise.name))).toBe(true)
+    const near = queryCatalogue({ search: 'face pull' })
+    expect(near.closest).toBe(true)
+    expect(near.rows.length).toBeGreaterThan(0)
+    expect(queryCatalogue({ search: 'zzzz' })).toMatchObject({ closest: false, rows: [] })
+  })
+
+  it.each([['abs', 'abs'], ['bicep', 'biceps'], ['calf', 'calves'], ['chest', 'chest'], ['triceps', 'triceps']])('a search for %s starts with exercises that mainly train it', (search, muscle) => {
+    const { rows } = queryCatalogue({ search })
+    expect(rows.slice(0, 10).map(row => row.primaryMuscle)).toEqual(Array(10).fill(muscle))
+  })
+
+  it.each([['back', 'back'], ['legs', 'upper legs'], ['shoulder', 'shoulders']])('a search for %s starts with that body group', (search, part) => {
+    expect(queryCatalogue({ search }).rows[0].exercise.bodyPart).toBe(part)
+  })
+
+  it('keeps an exercise the lifter made ahead of common lifts, even where it only helps', () => {
+    /** @type {any} */
+    const profile = profileOf([named('mine', 'My press', { sm: ['triceps'] })])
+    expect(ids(queryCatalogue({ profile, scope: { kind: 'muscle', muscle: 'triceps' }, ownFirst: true }))[0]).toBe('mine')
+  })
+
+  it('starts a group a lifter has not used with common lifts, and leaves stretches for last', () => {
+    const { rows } = queryCatalogue({ scope: { kind: 'all', group: 'Legs' }, ownFirst: true })
+    expect(rows.slice(0, 3).map(row => row.exercise.name)).toEqual(['barbell full squat', 'barbell deadlift', 'barbell romanian deadlift'])
+    expect(rows.at(-1).exercise.name).toMatch(/stretch|circle/i)
+  })
+
   it('ranks by how many search words match, ahead of catalogue order', () => {
     const profile = profileOf([
       named('one', 'Alpha one', { desc: 'x' }),
       named('two', 'Zulu', { desc: 'alpha bravo' }),
     ])
-    expect(ids(queryCatalogue({ profile, search: 'alpha bravo' }))).toEqual(['two', 'one'])
+    expect(ids(queryCatalogue({ profile, search: 'alpha bravo zzz' }))).toEqual(['two', 'one'])
   })
 
   it('weighs a matched word above any number of title hits', () => {
@@ -460,7 +490,7 @@ describe('Catalogue query ranking and filtering details', () => {
       named('title', 'Alpha beta', { desc: 'x' }),
       named('desc', 'Zulu', { desc: 'alpha beta gamma' }),
     ])
-    expect(ids(queryCatalogue({ profile, search: 'alpha beta gamma' }))).toEqual(['desc', 'title'])
+    expect(ids(queryCatalogue({ profile, search: 'alpha beta gamma zzz' }))).toEqual(['desc', 'title'])
   })
 
   it('prefers title hits over description hits when the same words match', () => {
@@ -562,7 +592,7 @@ describe('Catalogue query ranking and filtering details', () => {
       named('desc', 'Zulu', { desc: words.join(' ') }),
       named('title', words.slice(0, 11).join(' ')),
     ])
-    expect(ids(queryCatalogue({ profile, search: words.join(' ') })).slice(0, 2)).toEqual(['title', 'desc'])
+    expect(ids(queryCatalogue({ profile, search: words.join(' ') + ' zzz' })).slice(0, 2)).toEqual(['title', 'desc'])
   })
 
   it('answers a call with no arguments with the whole Catalogue', () => {

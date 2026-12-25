@@ -124,3 +124,8 @@ export function matchesExerciseSearch(ex: SearchableExercise | null | undefined,
   const ctx = exerciseContext(ex)
   return tokens.some(token => tokenMatchesExercise(token, ex, ctx))
 }
+
+export function matchesEveryWord(ex: SearchableExercise, query: string): boolean {
+  const ctx = exerciseContext(ex)
+  return tokenizeSearchQuery(query).every(token => tokenMatchesExercise(token, ex, ctx))
+}

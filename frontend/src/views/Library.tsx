@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
 import { BODY_GROUPS, inBodyGroup, queryCatalogue } from '../lib/catalogue-query.ts'
@@ -8,6 +8,7 @@ import { t } from '../lib/i18n.ts'
 import { best as bestOf } from '../lib/training-log.ts'
 import { exerciseDetailSheet } from '../sheets/exercise-detail.tsx'
 import { customExSheet } from '../sheets/custom-exercise.tsx'
+import ClosestNote from '../components/ClosestNote.tsx'
 import Icon from '../components/Icon.tsx'
 import { Thumb } from '../components/Media.tsx'
 import { Heading, PageTabs } from '../components/PageTabs.tsx'
@@ -53,8 +54,9 @@ const titleOf = (scope: Scope, group: string | null, q: string) => {
   return t(scope === 'all' ? 'Exercises' : SCOPE_NAME[scope])
 }
 
-const emptyText = (scope: Scope, q: string) => {
+const emptyText = (scope: Scope, q: string, muscle: string) => {
   if (q) return t(NO_MATCH[scope], q)
+  if (muscle) return t(scope === 'own' ? 'None of your exercises train {0}.' : 'Nothing saved for {0}.', muscleName(muscle).toLowerCase())
   return scope === 'own' ? t('Exercises you make yourself live here.') : t('Tap the star on an exercise to save it here.')
 }
 
@@ -63,13 +65,15 @@ const searchHint = (scope: Scope, group: string | null, inPool: number) => {
   return group ? t('Search {0}', fmtNum(inPool)) : t('Search all {0}', fmtNum(inPool))
 }
 
-interface AfterLinesProps { scope: Scope, q: string, found: number, onWiden: () => void, onCreate: () => void }
+interface AfterLinesProps { scope: Scope, q: string, muscle: string, found: number, onWiden: () => void, onClear: () => void, onCreate: () => void }
 
-function AfterLines({ scope, q, found, onWiden, onCreate }: AfterLinesProps) {
-  const canWiden = scope !== 'all' && !!q && found === 0
-  const canCreate = scope === 'own' || (found === 0 && !canWiden)
+function AfterLines({ scope, q, muscle, found, onWiden, onClear, onCreate }: AfterLinesProps) {
+  const canClear = !!muscle && found === 0
+  const canWiden = scope !== 'all' && !!q && found === 0 && !canClear
+  const canCreate = scope === 'own' || (found === 0 && !canWiden && !canClear)
   return <>
-    {found === 0 && <p className="para">{emptyText(scope, q)}</p>}
+    {found === 0 && <p className="para">{emptyText(scope, q, muscle)}</p>}
+    {canClear && <Button className="tall list-head" onClick={onClear}>{t('Show all muscles')}</Button>}
     {canWiden && <Button className="tall list-head" onClick={onWiden}>{t('Search all exercises')}</Button>}
     {canCreate && <Button className="go list-head" onClick={onCreate}>{t('Create exercise')}</Button>}
   </>
@@ -79,6 +83,10 @@ const musclesIn = (S: Profile, group: BodyGroup | null) => (group
   ? FILTER_MUSCLES.filter(m => queryCatalogue({ profile: S, scope: { kind: 'muscle', muscle: m, group } }).rows.some(row => !row.secondaryMatch))
   : FILTER_MUSCLES)
 
+function CreateLine({ onCreate }: { onCreate: () => void }) {
+  return <button type="button" className="line" onClick={onCreate}><span className="nm">{t('Create your own exercise')}</span><Icon name="plus" /></button>
+}
+
 interface GroupsProps { pool: CustomExercise[], onPick: (group: string) => void, onCreate: () => void }
 
 function Groups({ pool, onPick, onCreate }: GroupsProps) {
@@ -86,47 +94,69 @@ function Groups({ pool, onPick, onCreate }: GroupsProps) {
     {BODY_GROUPS.map(g => <button key={g} type="button" className="line" onClick={() => onPick(g)}>
       <span className="nm">{t(g)}</span><span className="amt">{fmtNum(pool.filter(ex => inBodyGroup(ex, g)).length)}</span>
     </button>)}
-    <button type="button" className="line" onClick={onCreate}><span className="nm">{t('Create your own exercise')}</span><Icon name="plus" /></button>
+    <CreateLine onCreate={onCreate} />
   </div>
+}
+
+function useSearchText() {
+  const nav = useNavigate()
+  const state: unknown = useLocation().state
+  const [params, setParams] = useSearchParams()
+  const [q, setQ] = useState('')
+  const searching = params.has('find')
+  const [wasSearching, setWasSearching] = useState(searching)
+  if (searching !== wasSearching) {
+    setWasSearching(searching)
+    if (!searching) setQ('')
+  }
+  const type = (text: string) => {
+    setQ(text)
+    if (text && !q && !searching) setParams(now => { now.set('find', '1'); return now }, { state: { typedHere: true } })
+  }
+  const clear = () => {
+    if (searching && !!state && typeof state === 'object' && 'typedHere' in state) void nav(-1)
+    else setQ('')
+  }
+  return { q, searching, params, setParams, type, clear }
 }
 
 export default function Library() {
   const S = useStore(s => s.S)
-  const [params, setParams] = useSearchParams()
-  const [q, setQ] = useState('')
+  const { q, searching, params, setParams, type, clear } = useSearchText()
   const scope = SCOPES.find(s => s === params.get('show')) ?? 'all'
   const group = BODY_GROUPS.find(g => g === params.get('group')) ?? null
   const place = scope + (group ?? '')
   const [picked, setPicked] = useState({ place, muscle: '', eq: '', shown: PAGE })
   const { muscle, eq, shown } = picked.place === place ? picked : { muscle: '', eq: '', shown: PAGE }
   const pick = (patch: Partial<typeof picked>) => setPicked({ place, muscle, eq, shown: PAGE, ...patch })
-  useEffect(() => { window.scrollTo(0, 0) }, [place])
+  useEffect(() => { window.scrollTo(0, 0) }, [place, searching])
 
   const everything = useMemo(() => queryCatalogue({ profile: S }).rows.map(row => row.exercise), [S])
   const pool = group ? everything.filter(ex => inBodyGroup(ex, group)) : everything
   const muscles = useMemo(() => musclesIn(S, group), [S, group])
-  const { rows, equipmentOptions, effectiveEquipment } = useMemo(() => queryCatalogue({
+  const { rows, closest, equipmentOptions, effectiveEquipment, favoriteCount } = useMemo(() => queryCatalogue({
     profile: S, scope: { kind: scope, group, muscle }, search: q, equipment: eq, searchAttribution: scope !== 'favorites', ownFirst: true,
   }), [S, scope, group, muscle, q, eq])
 
   const browsing = scope === 'all' && !group && !q
   const create = () => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim())
-  const search = (text: string) => { setQ(text); pick({}) }
+  const kept = { all: true, favorites: favoriteCount > 0, own: everything.some(ex => ex.custom) }[scope]
 
   return <div className={'pg search-page' + (browsing ? '' : ' finding')}>
     <Photo name="pullup" crop="exercises" />
-    <PageTabs label={t('Exercises')} tabs={SCOPES.map(s => ({ label: t(SCOPE_NAME[s]), on: s === scope, onPick: () => { setQ(''); setParams(s === 'all' ? {} : { show: s }) } }))} />
+    <PageTabs label={t('Exercises')} tabs={SCOPES.map(s => ({ label: t(SCOPE_NAME[s]), on: s === scope, onPick: () => setParams(s === 'all' ? {} : { show: s }) }))} />
     <div className="ex-head"><Heading>{titleOf(scope, group, q)}</Heading></div>
     <SearchField placeholder={searchHint(scope, group, pool.length)} aria-label={t('Search exercises')}
-      value={q} onChange={e => search(e.target.value)} onClear={() => search('')} />
+      value={q} onChange={e => { type(e.target.value); pick({}) }} onClear={() => { clear(); pick({}) }} />
     {browsing ? <Groups pool={everything} onPick={g => setParams({ group: g })} onCreate={create} /> : <>
       <div className="filters">
         <Chips label={t('Muscle')} any={t('All muscles')} options={muscles} value={muscle} name={m => sentenceCase(muscleName(m))} onPick={m => pick({ muscle: m, eq: '' })} />
         <Chips label={t('Equipment')} any={t('Any equipment')} options={equipmentOptions} value={effectiveEquipment} name={x => sentenceCase(t(x))} onPick={x => pick({ eq: x })} />
       </div>
-      <div className="lines">{rows.slice(0, shown).map(row => <ExerciseLine key={row.exercise.id} S={S} row={row} />)}</div>
+      <ClosestNote on={closest} />
+      <div className="lines">{closest && <CreateLine onCreate={create} />}{rows.slice(0, shown).map(row => <ExerciseLine key={row.exercise.id} S={S} row={row} />)}</div>
       {rows.length > shown && <Button className="tall list-head" onClick={() => pick({ shown: shown + PAGE })}>{t('Show more')}</Button>}
-      <AfterLines scope={scope} q={q} found={rows.length} onWiden={() => setParams({})} onCreate={create} />
+      <AfterLines scope={scope} q={q} muscle={kept ? muscle : ''} found={rows.length} onWiden={() => setParams({ find: '1' })} onClear={() => pick({ muscle: '' })} onCreate={create} />
     </>}
   </div>
 }

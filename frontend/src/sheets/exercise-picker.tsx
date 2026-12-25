@@ -4,6 +4,7 @@ import { useUI } from '../store/useUI.ts'
 import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.tsx'
+import ClosestNote from '../components/ClosestNote.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField } from '../components/ui.tsx'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
@@ -42,7 +43,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
     ? { kind: 'favorites' }
     : isChosenFilter ? { kind: 'chosen' }
       : filter ? { kind: 'muscle', muscle: filter } : { kind: 'all' }
-  const { rows, equipmentOptions: eqOpts, effectiveEquipment: eqOn, favoriteCount: favCount, chosenCount, catalogueCount } = queryCatalogue({
+  const { rows, equipmentOptions: eqOpts, effectiveEquipment: eqOn, favoriteCount: favCount, chosenCount, catalogueCount, closest } = queryCatalogue({
     profile: st,
     scope,
     search: q,
@@ -73,6 +74,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
       {filter !== '★' && <button type="button" className="line" onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}>
         <span className="nm">{t('Create your own exercise')}</span><Icon name="plus" />
       </button>}
+      <ClosestNote on={closest} />
       {f.slice(0, shown).map(row => <PickLine key={row.exercise.id} row={row} onPick={onPick} />)}
       {f.length === 0 && filter === 'favorites' && favCount === 0 && <div className="empty">{t('Tap the star on an exercise to save it here.')}</div>}
       {f.length === 0 && filter === '★' && chosenCount === 0 && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}
