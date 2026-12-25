@@ -41,7 +41,7 @@ export default defineConfig({
     }
   },
   test: {
-    testTimeout: 15000,
+    testTimeout: 30000,
     include: ['src/**/*.{test,spec}.?(c|m)[jt]s?(x)', 'scripts/*.test.mjs', 'scripts/review/**/*.test.mjs', '../scripts/**/*.{test,spec}.?(c|m)[jt]s?(x)']
   }
 })

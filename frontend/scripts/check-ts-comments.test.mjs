@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +25,18 @@ describe('ts-comment check', () => {
     expect(r.stderr).toContain('bad.js:1')
     expect(r.stderr).toContain('bad.js:3')
     expect(r.stderr).toContain('bad.js:6')
+  })
+
+  it('skips the copy of the source that a stopped mutation run leaves behind', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ts-comments-'))
+    try {
+      mkdirSync(join(root, '.stryker-tmp-lib/sandbox-1'), { recursive: true })
+      writeFileSync(join(root, '.stryker-tmp-lib/sandbox-1/a.ts'), ['//', '@ts-nocheck'].join(' ') + '\n')
+      const r = run(root)
+      expect(r.status, r.stderr).toBe(0)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 
   it.each(['a.test.js', 'tool.mjs', 'a.ts', 'a.tsx'])('fails %s, since every source file is type-checked', name => {

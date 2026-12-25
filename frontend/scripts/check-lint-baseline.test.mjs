@@ -234,6 +234,14 @@ describe('check-lint-baseline', () => {
       expect(check().code).toBe(1)
     })
 
+    it('skips the copy of the source that a stopped mutation run leaves behind', () => {
+      project(passing)
+      mkdirSync(join(root, '.stryker-tmp-lib/sandbox-1'), { recursive: true })
+      writeFileSync(join(root, '.stryker-tmp-lib/sandbox-1/quiet.js'), `${comment('oxlint')}export const x = 1\n`)
+      const r = check()
+      expect(r.code, r.out).toBe(0)
+    })
+
     it('ignores the words in a string or a file oxlint ignores', () => {
       project(passing)
       writeFileSync(join(root, 'words.js'), "export const s = 'oxlint-disable'\n")
