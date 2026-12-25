@@ -124,7 +124,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .settings .sect-f { font-size: var(--fs-small); color: var(--label-2); line-height: 23px; padding: 10px 0 0 }
 
 .muscle-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px }
-.muscle-head .iconbtn { font-size: var(--icon-big); color: var(--label) }
+.muscle-head .iconbtn { font-size: var(--icon-big); color: var(--label); margin-right: -13px }
 .lines .show-n { width: 92px; flex: none }
 .show-win { border-width: 1px 0 0; gap: 24px; font-weight: 600; flex-wrap: wrap }
 .show-win button { position: relative; color: var(--label-3) }
@@ -187,7 +187,7 @@ button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .w
 .stats .para { margin: 10px 0 }
 .stats .lift-line + .chart { margin-bottom: -8px }
 .stats .ask-row { border-top: 1px solid var(--sep) }
-.stats .ask-row .linekey { flex: none }
+.ask-row .linekey { flex: none }
 .two-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px }
 .two-up .line { gap: 8px }
 .two-up .line .amt { min-width: 0 }

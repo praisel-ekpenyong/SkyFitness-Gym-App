@@ -1,5 +1,7 @@
 import { t } from '../lib/i18n.ts'
 import { fmtVol } from '../lib/format.ts'
+import Icon from './Icon.tsx'
+import { sexSheet } from '../sheets/profile.tsx'
 import { STRENGTH_REASON } from '../lib/strength-level.ts'
 import type { LiftReading, StrengthReason } from '../lib/strength-level.ts'
 
@@ -21,7 +23,8 @@ interface ExerciseStrengthLineProps { reading: StrengthReading & { reason: Stren
 
 export function ExerciseStrengthLine({ reading, unit }: ExerciseStrengthLineProps) {
   const { reason, trainedLately } = reading
-  if (reason === STRENGTH_REASON.sex) return <div className="small muted ex-strength">{t('Set your sex under Settings, Profile to see strength levels.')}</div>
+  if (reason === STRENGTH_REASON.sex) return <div className="pair ask-row"><p className="para">{t('Set your sex to see strength levels.')}</p>
+    <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>
   if (reason === STRENGTH_REASON.weighIn) return <div className="small muted ex-strength">{t('Log a weigh-in to see strength levels.')}</div>
   const w = strengthWordsOf(reading, unit)
   const parts = trainedLately

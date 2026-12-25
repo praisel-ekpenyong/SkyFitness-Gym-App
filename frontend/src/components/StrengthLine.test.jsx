@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { within } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ExerciseStrengthLine } from './StrengthLine.tsx'
 
@@ -38,7 +39,8 @@ async function show(over, unit = 'kg') {
 
 describe('ExerciseStrengthLine', () => {
   it('asks for sex or a weigh-in instead of levels when the reading has a reason', async () => {
-    expect(await show({ reason: 'sex' })).toContain('Set your sex under Settings, Profile to see strength levels.')
+    expect(await show({ reason: 'sex' })).toContain('Set your sex to see strength levels.')
+    expect(within(container).getByRole('button', { name: 'Set sex' })).toBeTruthy()
     expect(await show({ reason: 'weighIn' })).toContain('Log a weigh-in to see strength levels.')
   })
 
