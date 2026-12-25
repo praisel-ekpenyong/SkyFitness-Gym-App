@@ -54,7 +54,7 @@ export default async ({ page, go, step, check, state, expect }) => {
     await page.reload()
     await page.getByRole('button', { name: 'Calendar' }).click()
     await day('4').click()
-    await page.getByRole('button', { name: 'Correct sets' }).click()
+    await page.getByRole('button', { name: 'Edit workout' }).click()
     await expect(page.getByRole('textbox', { name: 'Set 1 Reps' }).first()).toHaveValue('4')
   })
 }

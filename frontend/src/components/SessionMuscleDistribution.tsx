@@ -12,10 +12,9 @@ import { Button } from './ui.tsx'
 interface SessionMuscleDistributionProps {
   workout: Workout | ActiveWorkout | null | undefined
   body?: string
-  compact?: boolean
 }
 
-export default function SessionMuscleDistribution({ workout, body, compact = false }: SessionMuscleDistributionProps) {
+export default function SessionMuscleDistribution({ workout, body }: SessionMuscleDistributionProps) {
   const [expanded, setExpanded] = useState(false)
   const [selectedMuscle, setSelectedMuscle] = useState<string | null>(null)
   const distribution = sessionMuscleDistribution(workout, useCatalogue())
@@ -31,7 +30,7 @@ export default function SessionMuscleDistribution({ workout, body, compact = fal
   return (
     <>
       <BodyMap
-        className={'tappable' + (compact ? ' compact' : '')}
+        className="tappable"
         load={load}
         body={body}
         selected={selectedMuscle}

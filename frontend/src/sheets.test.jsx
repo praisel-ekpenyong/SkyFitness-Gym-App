@@ -277,7 +277,7 @@ describe('Record badges', () => {
     await act(async () => { workoutDetailSheet(w) })
     const sheet = useUI.getState().sheets.at(-1)
     await act(async () => { root.render(sheet.render(vi.fn())) })
-    expect(screen().getAllByText(/record/i).map(b => b.textContent)).toEqual(['Record'])
+    expect(screen().getAllByText(/record|\bPR\b/i).map(b => b.textContent)).toEqual(['Records', 'Record'])
   })
 
   it('shows no Record on the first session of an exercise', async () => {
@@ -311,7 +311,7 @@ describe('Workout detail sheet after a unit switch (ADR 0031)', () => {
     const sheet = useUI.getState().sheets.at(-1)
     await act(async () => { root.render(sheet.render(vi.fn())) })
     expect(screen().getByText(/176\.4\s*lb/)).toBeTruthy()
-    expect(screen().getByText('220.5×5')).toBeTruthy()
+    expect(screen().getByText('220.5 lb × 5')).toBeTruthy()
   })
 })
 
@@ -358,10 +358,10 @@ describe('WorkoutDetail', () => {
       root.render(sheet.render(vi.fn()))
     })
 
-    expect(screen().getByText('45.4×5')).toBeTruthy()
+    expect(screen().getByText('45.4 kg × 5')).toBeTruthy()
   })
 
-  it('renders exercise notes beneath completed sets when present', async () => {
+  it('keeps a note closed until its key is pressed, and offers none for an exercise without one', async () => {
     /** @type {import('./lib/types.ts').Workout} */
     const workout = {
       id: 'w-1',
@@ -395,10 +395,15 @@ describe('WorkoutDetail', () => {
       root.render(sheet.render(vi.fn()))
     })
 
-    const note = screen().getByText('Right shoulder felt tight on set 2')
-    expect(screen().getAllByText(/felt tight/)).toHaveLength(1)
-    expect(nextTo(screen().getByText('80×8'), note), 'beneath the first exercise\'s sets').toBe(true)
-    expect(nextTo(note, screen().getByText('0×15')), 'and above the next exercise').toBe(true)
+    expect(screen().queryByText(/felt tight/)).toBeNull()
+    const key = screen().getByRole('button', { name: /^Note for / })
+    expect(key.getAttribute('aria-label')).toBe('Note for Barbell bench press')
+    expect(key.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => { fireEvent.click(key) })
+    expect(key.getAttribute('aria-expanded')).toBe('true')
+    expect(within(screen().getByRole('region', { name: 'Barbell bench press' })).getByText('Right shoulder felt tight on set 2')).toBeTruthy()
+    await act(async () => { fireEvent.click(key) })
+    expect(screen().queryByText(/felt tight/)).toBeNull()
   })
 
   it('lists performed warm-up sets above performed work sets, and an exercise with none logged as no sets', async () => {
@@ -451,65 +456,13 @@ describe('WorkoutDetail', () => {
       root.render(sheet.render(vi.fn()))
     })
 
-    const warm = screen().getByText('Warm-up: 20×10 · 40×5')
-    const work = screen().getByText('95 kg, 2 × 8')
-    expect(nextTo(warm, work), 'warm-ups come first').toBe(true)
-
-    expect(screen().getByText('60×10')).toBeTruthy()
-    expect(screen().getByText('Warm-up: 20×10'), 'a warm-up-only exercise still lists its warm-up').toBeTruthy()
-    expect(screen().getAllByText(/^Warm-up:/), 'only the two exercises that logged one').toHaveLength(2)
-    expect(screen().getAllByText('no sets'), 'only the exercise that logged nothing').toHaveLength(1)
-  })
-
-  it('renders compact BodyMap and SessionMuscleDistribution after the exercises list with tap selection', async () => {
-    /** @type {import('./lib/types.ts').Workout} */
-    const workout = {
-      id: 'w-2',
-      name: 'Push Day',
-      date: '2026-03-01',
-      start: 1000,
-      end: 4000,
-      routineId: null,
-      bw: null,
-      entries: [
-        {
-          id: '0025',
-          target: null,
-          sets: [
-            { weight: 100, r: 5, done: true },
-            { weight: 100, r: 5, done: true },
-          ],
-        },
-      ],
-    }
-
-    await act(async () => {
-      workoutDetailSheet(workout)
-    })
-    const sheet = useUI.getState().sheets.at(-1)
-    expect(sheet).toBeTruthy()
-    await act(async () => {
-      root.render(sheet.render(vi.fn()))
-    })
-    await act(async () => {
-      await new Promise(r => setTimeout(r, 100))
-    })
-
-    const rows = screen().getAllByRole('button').filter(b => b.hasAttribute('aria-pressed') && !/effective sets|not trained/.test(b.getAttribute('aria-label') ?? ''))
-    expect(rows).toHaveLength(3)
-    expect(rows[0].textContent).toContain('Chest')
-
-    const entry = screen().getByText('100 kg, 2 × 5')
-    const del = screen().getByRole('button', { name: 'Delete' })
-    expect(nextTo(entry, rows[0]), 'after the exercises').toBe(true)
-    expect(nextTo(rows[0], del), 'before Delete').toBe(true)
-
-    expect(rows[0].getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(rows[0])
-    expect(rows[0].getAttribute('aria-pressed')).toBe('true')
-
-    const chestOnMap = screen().getByRole('button', { name: /^Chest,/ })
-    expect(chestOnMap.getAttribute('aria-pressed')).toBe('true')
+    const tables = screen().getAllByRole('table').map(table => within(table).getAllByRole('row').slice(1).map(r => r.textContent))
+    expect(tables).toEqual([
+      ['W120\u00a0kg × 10', 'W240\u00a0kg × 5', '195\u00a0kg × 8', '295\u00a0kg × 8'],
+      ['160\u00a0kg × 10'],
+      ['W120\u00a0kg × 10'],
+    ])
+    expect(screen().getAllByText('No sets logged'), 'only the exercise that logged nothing').toHaveLength(1)
   })
 })
 

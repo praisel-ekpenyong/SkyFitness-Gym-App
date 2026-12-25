@@ -148,8 +148,8 @@ open History, then Calendar, and tap the day. For today, tap today on the week.
 
 ## History, calendar and recap
 
-- **History** lists every workout. Open one to see its sets, notes, records and muscles, or to
-  delete it. **Correct sets** fixes a mistyped number, or a set ticked or left unticked by mistake.
+- **History** lists every workout. Open one to see its time, volume, muscle split, sets and
+  records, or to delete it. **Note** beside an exercise opens what you wrote. **Edit workout** fixes a mistyped number, or a set ticked or left unticked by mistake.
   Records, stats and the next target follow. Each exercise keeps at least one ticked set.
 - **Calendar** marks trained, planned and rescheduled days. Tap a trained day for details, or any
   other day to plan a session.

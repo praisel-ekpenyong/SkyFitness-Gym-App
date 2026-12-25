@@ -109,7 +109,6 @@ h4.sec, .sec {
 .bodymap .bm-m.sel { fill: var(--acc) }
 .bodymap.tappable .bm-m { cursor: pointer }
 .bm-v path { stroke: var(--bg); stroke-width: 3; stroke-linejoin: round }
-.bodymap.compact .bm-v { max-height: min(32vh, 220px) }
 
 .mrow { display: flex; align-items: center; gap: 10px; padding: 7px 0 }
 .mrow .nm { flex: 1; min-width: 0; font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label) }

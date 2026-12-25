@@ -318,7 +318,7 @@
       "Calendar": 20
     },
     "jsx-a11y/prefer-tag-over-role": 1,
-    "react/no-array-index-key": 2,
+    "react/no-array-index-key": 1,
     "react/static-components": 4
   },
   "src/sheets/profile.tsx": {

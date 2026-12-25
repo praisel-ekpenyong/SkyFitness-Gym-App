@@ -21,11 +21,6 @@
 .char-count { text-align: right; margin: 6px 0 14px }
 .sheet-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; box-shadow: inset 0 1px 0 var(--sep), inset 0 -1px 0 var(--sep); margin-bottom: 16px }
 .sheet-toggle .tt { font-size: var(--fs-body); font-weight: 600 }
-.ex-entry { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px }
-.ex-entry .tt { font-size: var(--fs-body); font-weight: 600; line-height: 1.25 }
-.ex-entry .ss-warm { font-size: var(--fs-meta); color: var(--label-3); margin-top: 2px }
-.ex-entry .ss { font-size: var(--fs-small); color: var(--label-2); margin-top: 3px }
-.ex-entry .exnote { margin: 6px 0 0; padding: 7px 10px; font-size: var(--fs-meta) }
 .detail-tags { gap: 5px; flex-wrap: wrap; margin: 10px 0 }
 .onerm-now { font-size: var(--fs-meta); margin-bottom: 8px }
 .onerm-est { font-size: var(--fs-heading); font-family: var(--wide); font-weight: 400; color: var(--label) }
@@ -50,7 +45,31 @@
 .sync-title { font-size: var(--fs-body); font-weight: 600 }
 .sync-tags .tag { white-space: normal }
 .sync-tags { flex-wrap: wrap; gap: 5px; margin-top: 10px }
-.detail-map { margin-bottom: 16px }
+
+.wd-top { margin-top: 18px }
+.wd-date { font-size: var(--fs-small); color: var(--label-2); line-height: 1.4; margin-top: 8px }
+.wd-stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 12px; margin: 20px 0 0; padding-bottom: 20px; border-bottom: 1px solid var(--sep) }
+.wd-stats dt { font-size: var(--fs-meta); color: var(--label-2); margin-bottom: 4px }
+.wd-stats dd { display: flex; align-items: center; gap: 5px; margin: 0; font-size: var(--fs-lead); font-weight: 600; white-space: nowrap }
+.wd .subhead { margin: 34px 0 16px }
+.wd-head { align-items: baseline }
+.wd-split { margin-bottom: 14px; font-size: var(--fs-small) }
+.wd-split > div { display: flex; align-items: center; gap: 10px; margin-top: 6px; color: var(--label-2) }
+.wd-split i { height: 16px; border-radius: 4px; background: var(--acc) }
+.wd-ex { margin-bottom: 30px }
+.wd-name { display: flex; align-items: center; gap: 14px }
+.wd-name .thumb { width: 54px; height: 54px; border-radius: 50% }
+.wd-name .btn { flex: none; border-radius: 18px; padding: 6px 14px }
+.fullsheet .wd-name h3 { flex: 1; min-width: 0; margin: 0; font-family: var(--font); font-size: var(--fs-lead); font-weight: 600; line-height: 1.25; text-transform: none; letter-spacing: inherit }
+.wd-text { margin: 14px 0 4px; font-size: var(--fs-small); line-height: 1.45; color: var(--label-2); white-space: pre-wrap; overflow-wrap: anywhere }
+.wd-sets { width: calc(100% + 2 * var(--pad)); margin: 0 calc(-1 * var(--pad)); border-collapse: collapse; font-size: var(--fs-body) }
+.wd-sets :is(th, td) { height: 52px; padding: 8px 14px 8px 0; text-align: left; font-weight: 600 }
+.wd-sets thead th { height: 44px; font-size: var(--fs-meta); color: var(--label-2) }
+.wd-sets tr > :first-child { width: calc(var(--pad) + 68px); padding: 8px 14px 8px var(--pad); text-align: center }
+.wd-sets tr > :nth-child(3) { width: 84px; padding-right: var(--pad); text-align: right }
+.wd-sets tbody tr:nth-child(even) { background: var(--bg-el) }
+.wd .record { gap: 5px }
+.wd :is(td, h3) .record { display: flex; align-items: center; margin-top: 3px; font-size: var(--fs-meta) }
 
 @media (min-width: 1000px) {
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start }

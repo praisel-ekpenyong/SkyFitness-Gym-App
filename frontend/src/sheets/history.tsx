@@ -5,10 +5,11 @@ import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
 import { durPart, fmtDur, fmtLoad, fmtNum, fmtVol, sentenceCase, setCount } from '../lib/format.ts'
 import { fmtDate, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.ts'
-import { setsLabel } from '../lib/set-label.ts'
+import { effortColumn, setReading } from '../lib/set-label.ts'
+import { muscleSplit } from '../lib/muscle-load.ts'
 import { readSet } from '../lib/units.ts'
 import { sessionBodyweight } from '../lib/bodyweight.ts'
-import { isWarmupRow, isWorkSet } from '../lib/set-row.ts'
+import { isBodyweight, isPerformed, isWarmupRow, isWorkSet, loggedMode } from '../lib/set-row.ts'
 import { loadRecords } from '../lib/training-log.ts'
 import { workoutSummary, summarizeWorkouts } from '../lib/workout-summary.ts'
 import { rangeReading, streakReading } from '../lib/schedule.ts'
@@ -22,87 +23,120 @@ import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import { useToday } from '../components/use-today.ts'
 import { calendarDayProps, MonthHead } from '../components/MonthHead.tsx'
 import { Button } from '../components/ui.tsx'
-import { SessionMuscleDistribution } from '../components/SessionMuscleDistribution.tsx'
+import { Heading } from '../components/PageTabs.tsx'
 import { t } from '../lib/i18n.ts'
 import { confirmSheet } from './confirm.tsx'
 import { correctWorkoutSheet } from './correct-workout.tsx'
 import { dayOverrideSheet } from './schedule.tsx'
 import { reportRefusal } from '../components/refusal.ts'
-import type { Profile, SetRow, Workout } from '../lib/types.ts'
+import type { Entry, Profile, SetRow, Workout } from '../lib/types.ts'
 
 interface WorkoutDetailProps { w: Workout, close: () => void }
+
+interface EntrySetsProps { e: Entry, w: Workout, recordSet: SetRow | null | undefined }
+
+const SET_HEADS = { reps: 'Weight and reps', time: 'Time', cardio: 'Time and speed' }
+
+const setsHead = (e: Entry, catalogue: ReturnType<typeof useCatalogue>) => {
+  const mode = loggedMode(e, { metric: true }) ?? 'reps'
+  const loadless = mode === 'reps' && isBodyweight({ ...e.target, id: e.id }, catalogue) && !e.sets.some(s => isPerformed(s) && s.weight)
+  return loadless ? 'Reps' : SET_HEADS[mode]
+}
+
+function EntrySets({ e, w, recordSet }: EntrySetsProps) {
+  const unit = useStore(s => s.S.unit)
+  const catalogue = useCatalogue()
+  const performed = e.sets.filter(isPerformed)
+  const effort = effortColumn(performed)
+  if (!performed.length) return <p className="para">{t('No sets logged')}</p>
+  const line = (set: SetRow, name: string) => <tr key={name}>
+    <th scope="row">{name}</th>
+    <td>{setReading(e.id, readSet(set, e, w, unit), catalogue, unit, e.target)}
+      {set === recordSet && <span className="record"><Icon name="trophy" />{t('Record')}</span>}</td>
+    {effort && <td>{effort.cell(set)}</td>}
+  </tr>
+  return <table className="wd-sets">
+    <thead><tr>
+      <th scope="col">{t('Set')}</th>
+      <th scope="col">{t(setsHead(e, catalogue))}</th>
+      {effort && <th scope="col">{effort.head}</th>}
+    </tr></thead>
+    <tbody>
+      {performed.filter(isWarmupRow).map((s, i) => line(s, t('W{0}', i + 1)))}
+      {performed.filter(isWorkSet).map((s, i) => line(s, fmtNum(i + 1)))}
+    </tbody>
+  </table>
+}
+
+interface WorkoutEntryProps { e: Entry, w: Workout, record: ReturnType<typeof loadRecords>[number] | undefined }
+
+function WorkoutEntry({ e, w, record }: WorkoutEntryProps) {
+  const catalogue = useCatalogue()
+  const [noteOpen, setNoteOpen] = useState(false)
+  const ex = catalogue.get(e.id)
+  const name = sentenceCase(catalogue.name(e))
+  const recordSet = e.sets.find(s => s === record?.set)
+  return <section className="wd-ex" aria-label={name}>
+    <div className="wd-name">
+      {ex && <Thumb ex={ex} />}
+      <h3>{name}{record && !record.set && <span className="record"><Icon name="trophy" />{t('Record')}</span>}</h3>
+      {e.notes && <Button size="xs" variant={noteOpen ? 'primary' : 'tinted'} aria-expanded={noteOpen} aria-label={t('Note for {0}', name)}
+        onClick={() => setNoteOpen(v => !v)}>{t('Note')}</Button>}
+    </div>
+    {noteOpen && <p className="wd-text">{e.notes}</p>}
+    <EntrySets e={e} w={w} recordSet={recordSet} />
+  </section>
+}
+
+function MuscleSplit({ w }: { w: Workout }) {
+  const split = muscleSplit(w, useCatalogue())
+  if (!split.length) return null
+  return <section>
+    <h2 className="subhead">{t('Muscle split')}</h2>
+    {split.map(({ region, percent }) => <div key={region} className="wd-split">
+      <span>{t(region)}</span>
+      <div><i style={{ width: `${percent / split[0].percent * 82}%` }} /><span>{fmtNum(percent)}%</span></div>
+    </div>)}
+  </section>
+}
 
 export function WorkoutDetail({ w: opened, close }: WorkoutDetailProps) {
   const st = useStore(s => s.S)
   const w = st.workouts.find(x => x.id === opened.id) ?? opened
-  const catalogue = useCatalogue()
-  const recordIds = loadRecords(st, w).map(r => r.id)
+  const records = loadRecords(st, w)
   const sum = workoutSummary(st, w)
   const bwThen = sessionBodyweight(st, w)
-  return (
-    <>
-      <h3>{w.name}</h3>
-      <div className="sheet-sub">
-        {[fmtDate(w.date, true), ...durPart(sum.durationMs ?? 0), fmtVol(sum.tonnage, st.unit), ...(bwThen ? [fmtVol(bwThen, st.unit)] : [])].join(' · ')}
-      </div>
-      {w.entries.map((e, i) => {
-        const ex = catalogue.get(e.id)
-        const doneSets = (e.sets || []).filter(s => s.done)
-        const warmups = doneSets.filter(isWarmupRow)
-        const workSets = doneSets.filter(isWorkSet)
-        const formatSets = (sets: SetRow[]) => setsLabel(e.id, sets.map(s => readSet(s, e, w, st.unit)), catalogue, st.unit, e.target, '  ·  ')
-        return (
-          <div key={i} className="row ex-entry">
-            {ex && <Thumb ex={ex} />}
-            <div className="grow">
-              <div className="tt">
-                {sentenceCase(catalogue.name(e))} {recordIds.includes(e.id) && <span className="pr"><Icon name="trophy" />{t('Record')}</span>}
-              </div>
-              {warmups.length > 0 && (
-                <div className="ss-warm">
-                  {t('Warm-up: {0}', formatSets(warmups))}
-                </div>
-              )}
-              {workSets.length > 0 && (
-                <div className="ss">
-                  {formatSets(workSets)}
-                </div>
-              )}
-              {!doneSets.length && (
-                <div className="ss">
-                  {t('no sets')}
-                </div>
-              )}
-              {e.notes && <div className="exnote">{e.notes}</div>}
-            </div>
-          </div>
-        )
-      })}
-      <div className="workout-detail-distribution detail-map">
-        <SessionMuscleDistribution workout={w} body={st.body} compact />
-      </div>
-      <Button icon="pencil" onClick={() => correctWorkoutSheet(w)}>{t('Correct sets')}</Button>
-      <div className="gap8" />
-      <Button
-        variant="danger"
-        onClick={() => confirmSheet({
-          title: t('Delete workout?'),
-          message: t('This removes it from your history for good.'),
-          confirmText: t('Delete'),
-          danger: true,
-          onConfirm: () => {
-            const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'deleteWorkout', id: w.id }))
-            close()
-            if (ok) useUI.getState().toast(t('Workout deleted'))
-          },
-        })}
-      >
-        {t('Delete')}
-      </Button>
-    </>
-  )
+  const askDelete = () => confirmSheet({
+    title: t('Delete workout?'),
+    message: t('This removes it from your history for good.'),
+    confirmText: t('Delete'),
+    danger: true,
+    onConfirm: () => {
+      const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'deleteWorkout', id: w.id }))
+      close()
+      if (ok) useUI.getState().toast(t('Workout deleted'))
+    },
+  })
+  return <div className="pg open wd">
+    <div className="ohead"><button type="button" className="iconbtn" aria-label={t('Back')} onClick={close}><Icon name="chevronLeft" /></button></div>
+    <div className="wd-top"><Heading size="name" lines={2}>{w.name}</Heading></div>
+    <p className="wd-date">{[fmtDate(w.date, true), ...(bwThen ? [t('Body weight {0}', fmtVol(bwThen, st.unit))] : [])].join(' · ')}</p>
+    <dl className="wd-stats">
+      <div><dt>{t('Time')}</dt><dd>{sum.durationMs ? fmtDur(sum.durationMs) : '—'}</dd></div>
+      <div><dt>{t('Volume')}</dt><dd>{fmtVol(sum.tonnage, st.unit)}</dd></div>
+      <div><dt>{t('Sets')}</dt><dd>{fmtNum(sum.workSets)}</dd></div>
+      <div><dt>{t('Records')}</dt><dd className={records.length ? 'record' : undefined}>{records.length > 0 && <Icon name="trophy" />}{fmtNum(records.length)}</dd></div>
+    </dl>
+    <MuscleSplit w={w} />
+    <div className="pair wd-head">
+      <h2 className="subhead">{t('Workout')}</h2>
+      <button type="button" className="linekey grey" onClick={() => correctWorkoutSheet(w)}>{t('Edit workout')}</button>
+    </div>
+    {w.entries.map((e, i) => <WorkoutEntry key={e.target?.rowId ?? `${e.id}:${i}`} e={e} w={w} record={records.find(r => r.id === e.id && (!r.set || e.sets.includes(r.set)))} />)}
+    <Button variant="danger" icon="trash" onClick={askDelete}>{t('Delete workout')}</Button>
+  </div>
 }
-export const workoutDetailSheet = (w: Workout) => useUI.getState().openSheet(close => <WorkoutDetail w={w} close={close} />)
+export const workoutDetailSheet = (w: Workout) => useUI.getState().openSheet(close => <WorkoutDetail w={w} close={close} />, { kind: 'full' })
 
 interface MonthSheetProps { start?: string, close: () => void }
 

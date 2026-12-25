@@ -150,7 +150,7 @@ display list (barbell plates, instruction steps) may key by index.
 and the Routine rows in `views/RoutineEdit.tsx` key on `rowId`, so a
 row keeps what the lifter typed when the list shifts. Clickable `div` rows ship
 without a keyboard path; the a11y hit list is the count.
-**Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->10 hits in 7 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
+**Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->9 hits in 7 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
 **Runs:** oxlint `jsx-a11y/click-events-have-key-events`,
 `jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role` and
 `jsx-a11y/no-autofocus` (<!-- ratchet: lint-baseline.json#jsx-a11y/* -->19 hits in 13 files<!-- /ratchet -->), in

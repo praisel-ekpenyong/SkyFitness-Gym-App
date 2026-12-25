@@ -14,7 +14,8 @@ let root
 
 const screen = () => within(container)
 const render = async el => { await act(async () => { root.render(el) }) }
-const entryBlockOf = text => screen().getByText(text).parentElement.parentElement
+const entryBlockOf = name => screen().getByRole('region', { name })
+const stats = () => [...container.querySelectorAll('dl > div')].map(d => [d.firstChild.textContent, d.lastChild.textContent])
 
 beforeAll(async () => {
   await import('./lib/body-paths.js')
@@ -49,17 +50,18 @@ describe('WorkoutDetail', () => {
     const sheet = useUI.getState().sheets.at(-1)
     expect(sheet).toBeTruthy()
     await render(sheet.render(vi.fn()))
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Push Day')
+    expect(screen().getByRole('heading', { level: 1 }).textContent).toBe('Push Day')
   })
 
-  it('shows the long date, duration, volume and session body weight in its subheading', async () => {
+  it('shows the long date and body weight, then time, volume, sets and Records', async () => {
     const w = {
       id: 'w-sub', name: 'Push Day', date: '2026-03-01', start: 0, end: 90 * 60000, bw: 80,
       entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
     }
     seedProfile(s => { s.workouts = [w] })
     await render(<WorkoutDetail w={w} close={vi.fn()} />)
-    expect(container.textContent).toContain(`Sun 1 Mar · 1h 30m · 500\u00a0kg · 80\u00a0kg`)
+    expect(screen().getByText(/Sun 1 Mar/).textContent).toBe('Sun 1 Mar · Body weight 80\u00a0kg')
+    expect(stats()).toEqual([['Time', '1h 30m'], ['Volume', '500\u00a0kg'], ['Sets', '1'], ['Records', '0']])
   })
 
   it('marks only the exercise that set a Record, and draws a thumb only for a catalogued exercise', async () => {
@@ -89,7 +91,7 @@ describe('WorkoutDetail', () => {
     expect(incline.textContent).toContain('Record')
 
     const gone = entryBlockOf(/Gone-exercise/)
-    expect(gone.textContent).toContain('10×10')
+    expect(gone.textContent).toContain('10\u00a0kg × 10')
     expect(gone.querySelector('img, svg')).toBeNull()
   })
 
@@ -101,9 +103,9 @@ describe('WorkoutDetail', () => {
     seedProfile(s => { s.workouts = [w] })
     const close = vi.fn()
     await render(<WorkoutDetail w={w} close={close} />)
-    expect(screen().getByText(/Sun 1 Mar/).textContent).toBe(`Sun 1 Mar · 1 min · 500\u00a0kg`)
+    expect(stats().slice(0, 2)).toEqual([['Time', '1 min'], ['Volume', '500\u00a0kg']])
 
-    fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Delete workout' }))
     expect(useStore.getState().S.workouts).toHaveLength(1)
     expect(close).not.toHaveBeenCalled()
 
@@ -124,12 +126,68 @@ describe('WorkoutDetail', () => {
     seedProfile(s => { s.workouts = [w] })
     workoutDetailSheet(w)
     await render(useUI.getState().sheets.at(-1).render(vi.fn()))
-    fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Delete workout' }))
     await render(useUI.getState().sheets.at(-1).render(vi.fn()))
     seedProfile(s => { s.workouts = [] })
     fireEvent.click(screen().getByRole('button', { name: 'Delete' }))
 
     expect(useUI.getState().toastMsg).toBe('That didn’t save. Try again.')
+  })
+
+  const rowsOf = name => within(entryBlockOf(name)).getAllByRole('row').map(r => [...r.children].map(c => c.textContent))
+  const show = async (entries, others = []) => {
+    const w = { id: 'w-table', name: 'Push Day', date: '2026-03-01', start: 1000, end: 91000, routineId: null, bw: null, entries }
+    seedProfile(s => { s.workouts = [...others, w] })
+    await render(<WorkoutDetail w={w} close={vi.fn()} />)
+  }
+
+  it('lists each set with its effort, and a dash where none was given', async () => {
+    await show([{ id: '0025', sets: [{ weight: 70, r: 5, rir: 0, done: true }, { weight: 70, r: 8, done: true }, { weight: 70, r: 8, done: false }] }])
+    expect(rowsOf('Barbell bench press')).toEqual([
+      ['Set', 'Weight and reps', 'RIR'], ['1', '70\u00a0kg × 5', '0'], ['2', '70\u00a0kg × 8', '—'],
+    ])
+  })
+
+  it('leaves the effort column out when no set has one, and names the scale when sets mix two', async () => {
+    await show([
+      { id: '0025', sets: [{ weight: 70, r: 5, done: true }] },
+      { id: '0047', sets: [{ weight: 50, r: 5, rir: 2, done: true }, { weight: 50, r: 5, rpe: 8.5, done: true }] },
+    ])
+    expect(rowsOf('Barbell bench press')[0]).toEqual(['Set', 'Weight and reps'])
+    expect(rowsOf(/incline bench press/).map(r => r[2])).toEqual(['Effort', 'RIR 2', 'RPE 8.5'])
+  })
+
+  it('heads the table by what the sets hold', async () => {
+    await show([
+      { id: '0662', sets: [{ weight: 0, r: 15, done: true }] },
+      { id: '3672', sets: [{ min: 20, speed: 9, done: true }] },
+      { id: '0025', target: { mode: 'time' }, sets: [{ sec: 45, weight: 0, done: true }] },
+    ])
+    expect(screen().getAllByRole('table').map(table => within(table).getAllByRole('columnheader')[1].textContent)).toEqual(['Reps', 'Time and speed', 'Time'])
+  })
+
+  it('puts the Record on the set that made it', async () => {
+    const earlier = { id: 'w-old', name: 'Push Day', date: '2026-02-01', start: 500, end: 900, routineId: null, bw: null, entries: [{ id: '0025', sets: [{ weight: 60, r: 5, done: true }] }] }
+    await show([{ id: '0025', sets: [{ weight: 60, r: 5, done: true }, { weight: 65, r: 5, done: true }] }], [earlier])
+    expect(rowsOf('Barbell bench press').slice(1).map(r => r[1])).toEqual(['60\u00a0kg × 5', '65\u00a0kg × 5Record'])
+    expect(stats().at(-1)).toEqual(['Records', '1'])
+  })
+
+  it('splits the work by body region, largest first', async () => {
+    await show([{ id: '0025', sets: [{ weight: 70, r: 5, done: true }] }])
+    const split = screen().getByRole('heading', { name: 'Muscle split' }).parentElement
+    expect(split.textContent).toMatch(/^Muscle splitChest\d+%/)
+    const percents = split.textContent.match(/\d+(?=%)/g).map(Number)
+    expect(percents.reduce((a, b) => a + b)).toBe(100)
+    expect(percents).toEqual(percents.toSorted((a, b) => b - a))
+  })
+
+  it('shows no muscle split for a workout without trained muscles, and a dash for an unknown time', async () => {
+    const w = { id: 'w-none', name: 'Push Day', date: '2026-03-01', start: 1000, end: 0, routineId: null, bw: null, entries: [] }
+    seedProfile(s => { s.workouts = [w] })
+    await render(<WorkoutDetail w={w} close={vi.fn()} />)
+    expect(screen().queryByRole('heading', { name: 'Muscle split' })).toBeNull()
+    expect(stats()[0]).toEqual(['Time', '—'])
   })
 })
 
@@ -170,8 +228,8 @@ describe('Calendar day taps', () => {
     const sheet = useUI.getState().sheets.at(-1)
     expect(useUI.getState().sheets).toHaveLength(1)
     await render(sheet.render(vi.fn()))
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Leg Day')
-    expect(screen().getByText('100×5')).toBeTruthy()
+    expect(screen().getByRole('heading', { level: 1 }).textContent).toBe('Leg Day')
+    expect(screen().getByText('100 kg × 5')).toBeTruthy()
   })
 
   it('lists the day workouts for a day with two workouts, then opens the tapped one', async () => {
@@ -194,7 +252,7 @@ describe('Calendar day taps', () => {
     expect(closeList).toHaveBeenCalledTimes(1)
     expect(useUI.getState().sheets).toHaveLength(2)
     await render(useUI.getState().sheets.at(-1).render(vi.fn()))
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Push Day')
+    expect(screen().getByRole('heading', { level: 1 }).textContent).toBe('Push Day')
   })
 })
 

@@ -114,6 +114,7 @@ const WORK = {
   '.hm-c.l3': 'data: the training heatmap',
   '.hm-c.l4': 'data: the training heatmap',
   '.mrow .bar i': 'data: volume per muscle',
+  '.wd-split i': 'data: each region’s share of the workout',
   '.meter i': 'data: progress toward a level or a range',
   '.levels i.on': 'data: the strength levels reached',
   '.bm-m.l1': 'data: the muscle chart',
