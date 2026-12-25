@@ -85,7 +85,7 @@ export default function LineChart({ points, h = 150, unit = '', goal = null, inv
     <div className="chart-i" ref={wrapRef}
       onMouseMove={onMove} onMouseDown={onMove}
       onMouseLeave={() => setHover(null)}
-      onTouchStart={onMove} onTouchMove={onMove}>
+      onTouchStart={onMove} onTouchMove={onMove} onTouchEnd={() => setHover(null)} onTouchCancel={() => setHover(null)}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Chart of {0} readings, latest {1}', points.length, reading(last.y, unit))}>
         <defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--acc)" stopOpacity=".26" /><stop offset="1" stopColor="var(--acc)" stopOpacity="0" /></linearGradient></defs>
         {labels}

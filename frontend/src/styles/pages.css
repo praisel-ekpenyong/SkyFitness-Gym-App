@@ -163,7 +163,7 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .steps-list li::before { content: counter(step); flex: none; min-width: 11px }
 
 button.line, .linekey, .textkey, .today-line, .pick, .rt-open { transition: opacity var(--fast) var(--ease) }
-:is(button.line, .linekey, .textkey, .today-line, .pick, .rt-open):active:not(:disabled) { opacity: .6; transition-duration: 0s }
+:is(button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, #tabbar button, .wday, .seg button, .sw, .log-note, .lift-name, .setline-n, .cal-mark):active:not(:disabled) { opacity: .6; transition-duration: 0s }
 .playkey { transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease) }
 .playkey:active { transform: scale(.94) }
 @media (prefers-reduced-motion: reduce) {

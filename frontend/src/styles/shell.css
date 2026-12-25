@@ -3,6 +3,14 @@
 body.resting:not(.focus-session) #app { padding-bottom: 120px }
 body.active-session:not(.focus-session, .resting) #app:has(~ .resumable) { padding-bottom: 76px }
 body.active-session.resting:not(.focus-session) #app:has(~ .resumable) { padding-bottom: 188px }
+@supports (animation-timeline: scroll()) {
+  body::before, .fullsheet::before {
+    content: ''; z-index: 90; opacity: 0; height: var(--sat); background: var(--bg); pointer-events: none;
+    animation: fadein linear both; animation-timeline: scroll(); animation-range: 0 40px;
+  }
+  body::before { position: fixed; top: 0; left: 0; right: 0 }
+  .fullsheet::before { display: block; position: sticky; top: 0; margin-bottom: calc(-1 * var(--sat)) }
+}
 .boot { padding-top: 44vh; display: flex; justify-content: center; color: var(--label-4) }
 
 #tabbar {
@@ -30,10 +38,10 @@ body.focus-session #tabbar { display: none }
   touch-action: none; overscroll-behavior: none; animation: fadein var(--fast) linear;
 }
 .sheet {
-  position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg-el);
+  position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); background: var(--bg-el);
   border-radius: var(--r-3) var(--r-3) 0 0;
   padding: 6px max(24px, var(--sar)) calc(24px + var(--sab)) max(24px, var(--sal));
-  max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  max-height: calc(92vh - var(--kb, 0px)); max-height: calc(92dvh - var(--kb, 0px)); overflow-y: auto; -webkit-overflow-scrolling: touch;
   animation: sheetup 260ms var(--ease);
   overscroll-behavior: contain; touch-action: pan-y; will-change: transform;
 }
@@ -47,9 +55,9 @@ body.focus-session #tabbar { display: none }
 .sheet .row > h3 { margin: 0 }
 .sheet h3:focus { outline: none }
 .center {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  position: absolute; left: 50%; top: calc(50% - var(--kb, 0px) / 2); transform: translate(-50%, -50%);
   width: min(88vw, 340px); background: var(--bg-el); border-radius: var(--r-3); padding: 22px 18px 14px;
-  max-height: 90vh; overflow-y: auto;
+  max-height: calc(90vh - var(--kb, 0px)); overflow-y: auto;
   box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .7);
   animation: pop 180ms var(--ease);
 }

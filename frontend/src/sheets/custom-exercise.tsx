@@ -66,7 +66,7 @@ export function CustomExForm({ existing, prefill, onDone, onDeleted, close }: Cu
   return <>
     <h3>{existing ? t('Edit custom exercise') : t('Create your own exercise')}</h3>
     <div className="sheet-sub">{t('Name it and pick its main and helping muscles. It works like any other exercise but has no animation.')}</div>
-    <input className="input" placeholder={t('Exercise name')} aria-label={t('Exercise name')} maxLength={NAME_MAX} value={name} onChange={e => setName(e.target.value)} />
+    <input className="input" autoComplete="off" autoCapitalize="words" enterKeyHint="done" placeholder={t('Exercise name')} aria-label={t('Exercise name')} maxLength={NAME_MAX} value={name} onChange={e => setName(e.target.value)} />
 
     <div className="field-l">{t('Primary muscle')}</div>
     <div className="chips">

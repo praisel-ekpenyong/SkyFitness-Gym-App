@@ -25,10 +25,10 @@ const ids = () => useUI.getState().sheets.map(s => s.id)
 const buttons = (...names) => () => h('div', null, ...names.map(n => h('button', { key: n }, n)))
 
 let clock = 0
-const touch = (target, type, clientY, after = 1000) => {
+const touch = (target, type, clientY, after = 1000, clientX = 0) => {
   clock += after
   const event = new window.Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(event, { touches: { value: [{ clientY }] }, timeStamp: { value: clock } })
+  Object.defineProperties(event, { touches: { value: [{ clientX, clientY }] }, timeStamp: { value: clock } })
   act(() => { target.dispatchEvent(event) })
   return event
 }
@@ -474,6 +474,16 @@ describe('Modals swipe to close', () => {
     el.scrollTop = 0
     const move = swipe(el, 10, 200)
     expect(move.defaultPrevented).toBe(false)
+    expect(el.style.translate).toBe('')
+    await release(el)
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('leaves a sideways swipe to the list under the finger, however it drifts after that', async () => {
+    const el = await open()
+    touch(el, 'touchstart', 10, 1000, 300)
+    expect(touch(el, 'touchmove', 12, 16, 288).defaultPrevented).toBe(false)
+    expect(touch(el, 'touchmove', 140, 16, 200).defaultPrevented).toBe(false)
     expect(el.style.translate).toBe('')
     await release(el)
     expect(ids()).toEqual(['a'])
