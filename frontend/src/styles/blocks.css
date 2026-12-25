@@ -166,7 +166,7 @@ h4.sec, .sec {
   position: relative;
   width: 26px; height: 26px; border-radius: 50%; align-self: center; justify-self: center;
   display: flex; align-items: center; justify-content: center; color: var(--label);
-  border: 1.5px solid transparent; font-size: var(--fs-meta); transition: box-shadow var(--fast);
+  border: 1.5px solid transparent; font-size: var(--fs-meta); transition: box-shadow var(--fast), opacity var(--fast) var(--ease);
 }
 .cal-mark .icn { width: 13px; height: 13px; stroke-width: 2.4 }
 .cal-mark.counted { background: var(--label); color: var(--surface) }

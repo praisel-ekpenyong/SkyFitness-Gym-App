@@ -33,6 +33,20 @@ export function createModalsHost() {
   }
 }
 
+const pulledBy = (el: HTMLElement): number => Number(/ ([\d.]+)px/.exec(getComputedStyle(el).translate)?.[1] ?? 0)
+
+function pullTo(el: HTMLElement, y: number): void {
+  el.style.transition = 'none'
+  el.style.translate = y > 0 ? `0 ${y}px` : ''
+}
+
+function grab(el: HTMLElement, y: number): { startY: number | null, delta: number } {
+  if (el.scrollTop > 0) return { startY: null, delta: 0 }
+  const delta = pulledBy(el)
+  if (delta > 0) pullTo(el, delta)
+  return { startY: y - delta, delta }
+}
+
 interface SheetProps { sheet: OpenSheet, covered: boolean }
 
 function Sheet({ sheet, covered }: SheetProps) {
@@ -43,6 +57,7 @@ function Sheet({ sheet, covered }: SheetProps) {
   const drag = useRef<{ startY: number | null, delta: number }>({ startY: null, delta: 0 })
   const samples = useRef<DragSample[]>([])
   const startX = useRef<number | null>(null)
+  const finger = useRef<number | null>(null)
   const previousFocus = useRef<Element | null>(null)
   const titleId = useId()
 
@@ -119,31 +134,33 @@ function Sheet({ sheet, covered }: SheetProps) {
 
   const onTouchStart = (e: ReactTouchEvent) => {
     const el = ref.current
-    if (!el) return
+    if (!el || e.touches.length > 1) return
+    finger.current = e.touches[0].identifier
     samples.current = [{ y: e.touches[0].clientY, at: e.timeStamp }]
     if (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]')) {
       drag.current = { startY: null, delta: 0 }
       return
     }
-    drag.current = { startY: el.scrollTop <= 0 ? e.touches[0].clientY : null, delta: 0 }
-    startX.current = e.touches[0].clientX
+    drag.current = grab(el, e.touches[0].clientY)
+    startX.current = drag.current.delta > 0 ? null : e.touches[0].clientX
   }
   const onTouchMove = (e: TouchEvent) => {
     const el = ref.current, d = drag.current
-    if (!el || d.startY === null) return
-    d.delta = e.touches[0].clientY - d.startY
+    const touch = [...e.touches].find(held => held.identifier === finger.current)
+    if (!el || !touch || d.startY === null) return
+    d.delta = touch.clientY - d.startY
     if (startX.current !== null && d.delta !== 0) {
-      const sideways = Math.abs(e.touches[0].clientX - startX.current) > Math.abs(d.delta)
+      const sideways = Math.abs(touch.clientX - startX.current) > Math.abs(d.delta)
       startX.current = null
       if (sideways) { d.startY = null; return }
     }
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
-      el.style.transition = 'none'
-      el.style.translate = `0 ${d.delta}px`
-      samples.current = [...recentSamples(samples.current, e.timeStamp), { y: e.touches[0].clientY, at: e.timeStamp }]
+      pullTo(el, d.delta)
+      samples.current = [...recentSamples(samples.current, e.timeStamp), { y: touch.clientY, at: e.timeStamp }]
     } else {
       d.delta = 0
+      pullTo(el, 0)
       samples.current = []
     }
   }
@@ -159,7 +176,10 @@ function Sheet({ sheet, covered }: SheetProps) {
     }
     d.startY = null
   }
-  const onTouchEnd = (e: ReactTouchEvent) => release(isDownwardFlick(samples.current, e.timeStamp))
+  const onTouchEnd = (e: ReactTouchEvent) => {
+    if ([...e.nativeEvent.touches].some(held => held.identifier === finger.current)) return
+    release(isDownwardFlick(samples.current, e.timeStamp))
+  }
   const onTouchCancel = () => {
     drag.current.delta = 0
     release(false)
@@ -172,7 +192,7 @@ function Sheet({ sheet, covered }: SheetProps) {
     }
     const el = ref.current
     if (!el) return
-    drag.current = { startY: el.scrollTop <= 0 ? e.clientY : null, delta: 0 }
+    drag.current = grab(el, e.clientY)
   }
   const onMouseMove = (e: ReactMouseEvent) => {
     const el = ref.current, d = drag.current
@@ -180,9 +200,11 @@ function Sheet({ sheet, covered }: SheetProps) {
     d.delta = e.clientY - d.startY
     if (d.delta > 0 && el.scrollTop <= 0) {
       e.preventDefault()
-      el.style.transition = 'none'
-      el.style.translate = `0 ${d.delta}px`
-    } else d.delta = 0
+      pullTo(el, d.delta)
+    } else {
+      d.delta = 0
+      pullTo(el, 0)
+    }
   }
   const onMouseUp = () => release(false)
 

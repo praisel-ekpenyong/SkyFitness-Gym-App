@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { nav } from '../platform/nav.ts'
 import { useStore } from '../store/useStore.ts'
@@ -18,15 +18,20 @@ export function TimerPanel({ action }: TimerPanelProps) {
   const stopRest = useUI(s => s.stopRest)
   const finishWorkEarly = useUI(s => s.finishWorkEarly)
   const stopWork = useUI(s => s.stopWork)
+  const [movedTo, setMovedTo] = useState<number | null>(null)
   const on = work || timer
   if (!on) return null
   const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(fmtSec(on.left).replace(/\d/g, '0').replace(':', '.')) }
+  const move = (sec: number) => {
+    addRest(sec)
+    setMovedTo(useUI.getState().timer?.left ?? null)
+  }
   return <div className="tpanel" role="timer">
     <div className="tpanel-line">
       {work ? <button type="button" onClick={stopWork}>{t('Cancel')}</button>
-        : <button type="button" onClick={() => addRest(-15)} aria-label={t('{0} seconds', fmtSigned(-15))}>{t('{0} s', fmtSigned(-15))}</button>}
-      <div className="bar"><i style={{ transform: `scaleX(${timerFraction(on.left, on.total)})` }} /></div>
-      {!work && <button type="button" onClick={() => addRest(15)} aria-label={t('{0} seconds', fmtSigned(15))}>{t('{0} s', fmtSigned(15))}</button>}
+        : <button type="button" onClick={() => move(-15)} aria-label={t('{0} seconds', fmtSigned(-15))}>{t('{0} s', fmtSigned(-15))}</button>}
+      <div className="bar"><i className={!work && movedTo === on.left ? 'moved' : undefined} style={{ transform: `scaleX(${timerFraction(on.left, on.total)})` }} /></div>
+      {!work && <button type="button" onClick={() => move(15)} aria-label={t('{0} seconds', fmtSigned(15))}>{t('{0} s', fmtSigned(15))}</button>}
     </div>
     <div className="tpanel-row">
       <div className="t" style={fit}>{fmtSec(on.left)}</div>

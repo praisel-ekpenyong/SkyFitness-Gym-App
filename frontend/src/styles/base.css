@@ -56,7 +56,10 @@ button, [role='button'], .chart-i, .tpanel, .chip, .wday, .cal-d, .hm-c, .lrow, 
 @keyframes fadeout { to { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important }
-  .sheet, .center, .fullsheet, #timer { animation: fadein var(--fast) linear !important }
+  .sheet, .center, .fullsheet { animation: fadein var(--fast) linear !important }
   .sheet-exit .sheet, .sheet-exit .center { animation: fadeout var(--fast) linear forwards !important }
-  .sld-knob, .seg-sel, .sw .knob { transition: none !important }
+  .sld-knob, .seg-sel, .sw .knob, .lad-b i { transition: none !important }
+  .btn, .iconbtn, .chk, .bw-pm, .glyph-cell, .playkey { transform: none !important }
+  .chk:active, .glyph-cell:active { opacity: .6 }
+  #toast { transform: translateX(-50%) !important }
 }
