@@ -6,6 +6,8 @@ import { createSheetHistory } from '../platform/sheet-history.ts'
 import { createBrowserHistoryAdapter } from '../platform/browser-history.ts'
 import { createHardwareBackAdapter } from '../platform/back.ts'
 import { setNavGate } from '../platform/nav.ts'
+import { isDownwardFlick, recentSamples } from '../lib/flick.ts'
+import type { DragSample } from '../lib/flick.ts'
 
 const subscribeSheets = (handler: (sheets: OpenSheet[]) => void): (() => void) => useUI.subscribe((state, prev) => {
   if (state.sheets !== prev.sheets) handler(state.sheets)
@@ -37,6 +39,7 @@ function Sheet({ sheet, covered }: SheetProps) {
   const ref = useRef<HTMLDivElement>(null)
   const centerRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ startY: number | null, delta: number }>({ startY: null, delta: 0 })
+  const samples = useRef<DragSample[]>([])
   const previousFocus = useRef<Element | null>(null)
   const titleId = useId()
 
@@ -103,6 +106,7 @@ function Sheet({ sheet, covered }: SheetProps) {
   const onTouchStart = (e: ReactTouchEvent) => {
     const el = ref.current
     if (!el) return
+    samples.current = [{ y: e.touches[0].clientY, at: e.timeStamp }]
     if (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]')) {
       drag.current = { startY: null, delta: 0 }
       return
@@ -117,18 +121,28 @@ function Sheet({ sheet, covered }: SheetProps) {
       e.preventDefault()
       el.style.transition = 'none'
       el.style.translate = `0 ${d.delta}px`
-    } else d.delta = 0
+      samples.current = [...recentSamples(samples.current, e.timeStamp), { y: e.touches[0].clientY, at: e.timeStamp }]
+    } else {
+      d.delta = 0
+      samples.current = []
+    }
   }
-  const onTouchEnd = () => {
+  const release = (flicked: boolean) => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
+    const past = flicked || d.delta > 90
     el.style.transition = 'translate var(--med) var(--ease)'
-    if (d.delta > 90 && !sheet.locked) { el.style.translate = '0 110%'; setTimeout(() => closeSheet(sheet.id), 180) }
+    if (past && !sheet.locked) { el.style.translate = '0 110%'; setTimeout(() => closeSheet(sheet.id), 180) }
     else {
       el.style.translate = ''
-      if (d.delta > 90) dismissSheet(sheet.id)
+      if (past) dismissSheet(sheet.id)
     }
     d.startY = null
+  }
+  const onTouchEnd = (e: ReactTouchEvent) => release(isDownwardFlick(samples.current, e.timeStamp))
+  const onTouchCancel = () => {
+    drag.current.delta = 0
+    release(false)
   }
   const onMouseDown = (e: ReactMouseEvent) => {
     if (e.button !== 0) return
@@ -150,7 +164,7 @@ function Sheet({ sheet, covered }: SheetProps) {
       el.style.translate = `0 ${d.delta}px`
     } else d.delta = 0
   }
-  const onMouseUp = () => onTouchEnd()
+  const onMouseUp = () => release(false)
 
   useEffect(() => {
     const el = ref.current
@@ -187,7 +201,7 @@ function Sheet({ sheet, covered }: SheetProps) {
     <div inert={covered}>
       {backdrop}
       <div className="sheet" ref={ref} role={role} aria-modal="true" aria-label={sheet.label} tabIndex={-1} onKeyDown={onKeyDown}
-        onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
+        onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
         <div className="grab" />
         {sheet.render(close)}
