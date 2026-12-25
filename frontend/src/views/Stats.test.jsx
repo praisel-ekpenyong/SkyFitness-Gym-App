@@ -553,20 +553,20 @@ const levelsCard = () => within(screen.getByRole('heading', { name: /^Strength l
 const liftRow = name => levelsCard().getByRole('article', { name })
 
 describe('Stats strength levels', () => {
-  it('asks for the lifter\'s sex first and sends them to Settings', async () => {
+  it('asks for the lifter\'s sex first and opens that choice on the spot', async () => {
     await mount({ workouts: aWorkout() })
 
-    expect(levelsCard().getByText('Set your sex under Settings, Profile to see strength levels.')).toBeTruthy()
+    expect(levelsCard().getByText('Set your sex to see strength levels.')).toBeTruthy()
     expect(levelsCard().queryByText('Bench press')).toBeNull()
-    await click(button('Open Settings', levelsCard()))
-    expect(where.path).toBe('/settings')
+    await click(button('Set sex', levelsCard()))
+    expect(openDialog('Sex')).toBeTruthy()
   })
 
   it('asks for a weigh-in next and opens the weigh-in sheet', async () => {
     await mount({ sex: 'male', workouts: aWorkout() })
 
     expect(levelsCard().getByText('Log a weigh-in to see strength levels.')).toBeTruthy()
-    expect(levelsCard().queryByText('Set your sex under Settings, Profile to see strength levels.')).toBeNull()
+    expect(levelsCard().queryByText('Set your sex to see strength levels.')).toBeNull()
     expect(levelsCard().queryByText('Bench press')).toBeNull()
     await click(button('Log weight', levelsCard()))
     expect(openDialog('Log body weight')).toBeTruthy()
@@ -579,7 +579,7 @@ describe('Stats strength levels', () => {
     expect(text).toContain('Intermediate')
     expect(text).toContain('Peak Intermediate')
     expect(text).toMatch(/Next: Advanced at 120\s+kg/)
-    expect(levelsCard().queryByText('Set your sex under Settings, Profile to see strength levels.')).toBeNull()
+    expect(levelsCard().queryByText('Set your sex to see strength levels.')).toBeNull()
     expect(levelsCard().queryByText('Log a weigh-in to see strength levels.')).toBeNull()
     expect(liftRow('Squat').textContent).toContain('not trained yet')
   })
@@ -691,6 +691,8 @@ describe('Body weight', () => {
   it('invites a first weigh-in, with no chart and no change', async () => {
     await weights({ bodyweight: [] })
     expect(screen.getByText('No weigh-ins yet')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'No weigh-ins yet' })).toBeNull()
+    expect(screen.queryByText('No data yet')).toBeNull()
     expect(screen.queryByRole('img', { name: /^Chart of/ })).toBeNull()
     expect(button('Set a goal')).toBeTruthy()
   })

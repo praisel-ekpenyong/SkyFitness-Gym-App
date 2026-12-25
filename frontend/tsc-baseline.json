@@ -121,7 +121,7 @@
   "src/sheets/replace-flow.test.jsx": 4,
   "src/sheets/session.progression-summary.test.jsx": 13,
   "src/sheets/session.routine-sync.test.jsx": 5,
-  "src/sheets/session.test.jsx": 30,
+  "src/sheets/session.test.jsx": 28,
   "src/sheets/superset-chooser.test.jsx": 3,
   "src/sheets/volume.test.jsx": 14,
   "src/store/accent-normalize.test.jsx": 1,

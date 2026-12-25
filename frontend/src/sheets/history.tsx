@@ -5,7 +5,7 @@ import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
 import { durPart, fmtDur, fmtLoad, fmtNum, fmtVol, sentenceCase, setCount } from '../lib/format.ts'
 import { fmtDate, MONTHS_LONG, monthKey, weekKey, isoOf, parseDay, mondayIndexOf, DAYS_MONDAY_FIRST } from '../lib/dates.ts'
-import { setLabel } from '../lib/set-label.ts'
+import { setsLabel } from '../lib/set-label.ts'
 import { readSet } from '../lib/units.ts'
 import { sessionBodyweight } from '../lib/bodyweight.ts'
 import { isWarmupRow, isWorkSet } from '../lib/set-row.ts'
@@ -50,7 +50,7 @@ export function WorkoutDetail({ w: opened, close }: WorkoutDetailProps) {
         const doneSets = (e.sets || []).filter(s => s.done)
         const warmups = doneSets.filter(isWarmupRow)
         const workSets = doneSets.filter(isWorkSet)
-        const formatSets = (sets: SetRow[]) => sets.map(s => setLabel(e.id, readSet(s, e, w, st.unit), catalogue, e.target)).join('  ·  ')
+        const formatSets = (sets: SetRow[]) => setsLabel(e.id, sets.map(s => readSet(s, e, w, st.unit)), catalogue, st.unit, e.target, '  ·  ')
         return (
           <div key={i} className="row ex-entry">
             {ex && <Thumb ex={ex} />}

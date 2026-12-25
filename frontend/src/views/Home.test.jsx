@@ -240,7 +240,7 @@ describe('Home wiring to the rest of the app', () => {
     await renderHome()
     await click(named('Start workout'))
     expect(openSheets()).toHaveLength(1)
-    expect(within(topSheet()).getByRole('button', { name: 'Save and start workout' })).toBeTruthy()
+    expect(within(topSheet()).getByRole('button', { name: 'Save and start' })).toBeTruthy()
     expect(useStore.getState().S.active).toBeNull()
   })
 

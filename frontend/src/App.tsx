@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
+import { Suspense, useEffect, useLayoutEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -20,16 +20,7 @@ import Toast from './components/Toast.tsx'
 import OfflineBadge from './components/OfflineBadge.tsx'
 import RestTimer from './components/RestTimer.tsx'
 import Home from './views/Home.tsx'
-
-const Plan = lazy(() => import('./views/Plan.tsx'))
-const Routines = lazy(() => import('./views/Routines.tsx'))
-const RoutineEdit = lazy(() => import('./views/RoutineEdit.tsx'))
-const Workout = lazy(() => import('./views/Workout.tsx'))
-const Stats = lazy(() => import('./views/Stats.tsx'))
-const History = lazy(() => import('./views/History.tsx'))
-const Library = lazy(() => import('./views/Library.tsx'))
-const Settings = lazy(() => import('./views/Settings.tsx'))
-
+import { History, Library, Plan, RoutineEdit, Routines, Settings, Stats, Workout } from './views/screens.tsx'
 
 const warmExerciseArt = () => import('./platform/media-warm.ts')
   .then(m => {

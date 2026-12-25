@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { barWidth, fmtDur, durPart, fmtLoad, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
-import { setLabel } from './set-label.ts'
+import { setLabel, setsLabel } from './set-label.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'
 
@@ -215,6 +215,34 @@ describe('format utility module', () => {
       expect(fmtVol(1, 'reps')).toBe('1\u00a0rep')
       expect(fmtVol(2, 'reps')).toBe('2\u00a0reps')
       expect(fmtVol(1, 'kg')).toBe('1\u00a0kg')
+    })
+  })
+
+  describe('setsLabel', () => {
+    const sets = (/** @type {object[]} */ ...rows) => rows.map(row => ({ r: 0, done: true, ...row }))
+    const BENCH = { weight: 62.5, r: 10 }
+
+    it('says a repeated set once, with its weight first', () => {
+      expect(setsLabel(BARBELL_BENCH, sets(BENCH, BENCH, BENCH, BENCH), builtIns, 'kg')).toBe('62.5 kg, 4 × 10')
+      expect(setsLabel(BARBELL_BENCH, sets({ ...BENCH, rir: 2 }, { ...BENCH, rir: 2 }), builtIns, 'kg')).toBe('62.5 kg, 2 × 10 (RIR 2)')
+    })
+
+    it('lists every set as soon as one differs, in weight, reps or effort', () => {
+      expect(setsLabel(BARBELL_BENCH, sets(BENCH, { ...BENCH, r: 8 }), builtIns, 'kg')).toBe('62.5×10, 62.5×8')
+      expect(setsLabel(BARBELL_BENCH, sets(BENCH, { ...BENCH, rir: 1 }), builtIns, 'kg', null, ' · ')).toBe('62.5×10 · 62.5×10 (RIR 1)')
+    })
+
+    it('leaves a single set as it was', () => {
+      expect(setsLabel(BARBELL_BENCH, sets(BENCH), builtIns, 'kg')).toBe('62.5×10')
+      expect(setsLabel(BARBELL_BENCH, [], builtIns, 'kg')).toBe('')
+    })
+
+    it('names a weight only when there is one', () => {
+      const body = { id: BW, bodyweight: true }
+      expect(setsLabel(BW, sets({ weight: 0, r: 15 }, { weight: 0, r: 15 }), builtIns, 'kg', body)).toBe('2 × 15')
+      expect(setsLabel(BW, sets({ weight: 10, r: 8 }, { weight: 10, r: 8 }), builtIns, 'kg', body)).toBe('+10 kg, 2 × 8')
+      expect(setsLabel(BW, sets({ sec: 60 }, { sec: 60 }), builtIns, 'kg', { id: BW, mode: 'time' })).toBe('2 × 1:00')
+      expect(setsLabel(CARDIO, sets({ min: 20, speed: 10 }, { min: 20, speed: 10 }), builtIns, 'kg')).toBe('2 × 20 min @ 10 km/h')
     })
   })
 

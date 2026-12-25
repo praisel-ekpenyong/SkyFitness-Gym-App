@@ -228,7 +228,7 @@ describe('weigh-in', () => {
 
     expect(screen().getByRole('textbox', { name: 'Body weight (kg)' }).getAttribute('inputmode')).toBe('decimal')
     typeInto(field(), '81.4')
-    fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Save and start' }))
 
     expect(onDone).toHaveBeenCalledWith(81.4)
     expect(useStore.getState().S.bodyweight.at(-1).weight).toBe(81.4)
@@ -253,7 +253,7 @@ describe('weigh-in', () => {
     await openRequired(onDone)
 
     typeInto(field(), '18200')
-    fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Save and start' }))
 
     expect(onDone).toHaveBeenCalledWith(660)
     expect(useStore.getState().S.bodyweight.at(-1).weight).toBe(660)
@@ -452,7 +452,7 @@ describe('WorkoutDetail', () => {
     })
 
     const warm = screen().getByText('Warm-up: 20×10 · 40×5')
-    const work = screen().getByText('95×8 · 95×8')
+    const work = screen().getByText('95 kg, 2 × 8')
     expect(nextTo(warm, work), 'warm-ups come first').toBe(true)
 
     expect(screen().getByText('60×10')).toBeTruthy()
@@ -499,7 +499,7 @@ describe('WorkoutDetail', () => {
     expect(rows).toHaveLength(3)
     expect(rows[0].textContent).toContain('Chest')
 
-    const entry = screen().getByText('100×5 · 100×5')
+    const entry = screen().getByText('100 kg, 2 × 5')
     const del = screen().getByRole('button', { name: 'Delete' })
     expect(nextTo(entry, rows[0]), 'after the exercises').toBe(true)
     expect(nextTo(rows[0], del), 'before Delete').toBe(true)

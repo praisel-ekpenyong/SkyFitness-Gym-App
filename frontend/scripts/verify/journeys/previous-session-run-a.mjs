@@ -48,7 +48,7 @@ export default async ({ page, go, step, check, state, expect }) => {
   await step('weigh-in-and-start', async () => {
     await expect(page.getByRole('dialog', { name: 'Quick check-in' })).toBeVisible()
     await page.getByRole('textbox', { name: 'Body weight (kg)' }).fill('82.4')
-    await page.getByRole('button', { name: 'Save and start workout' }).click()
+    await page.getByRole('button', { name: 'Save and start' }).click()
     await expect(page).toHaveURL(/#\/workout$/)
     await expect(page.getByRole('heading', { level: 2, name: 'barbell bench press' })).toBeVisible()
   })

@@ -6,7 +6,7 @@ import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { fmtVol, sentenceCase } from '../lib/format.ts'
 import { fmtDate } from '../lib/dates.ts'
 import { WEIGHT_NUDGE } from '../lib/units.ts'
-import { setLabel } from '../lib/set-label.ts'
+import { setsLabel } from '../lib/set-label.ts'
 import { best as bestOf, best1RM, lastExerciseWorkout } from '../lib/training-log.ts'
 import { t } from '../lib/i18n.ts'
 import { exercisePhoto } from '../lib/exercise-photo.ts'
@@ -91,7 +91,7 @@ function ExerciseFacts({ ex, reading, now, close }: ExerciseDetailProps & { read
   const cardio = catalogue.isCardio(ex)
   return <>
     {last && latest && <button type="button" className="para last-line" onClick={() => workoutDetailSheet(latest)}>
-      <span>{t('Last on {0}: {1}', fmtDate(last.date), last.sets.map(s => setLabel(ex.id, s, catalogue, last.target)).join(', '))}</span><Icon name="chevronRight" />
+      <span>{t('Last on {0}: {1}', fmtDate(last.date), setsLabel(ex.id, last.sets, catalogue, st.unit, last.target))}</span><Icon name="chevronRight" />
     </button>}
     {!cardio && <p className="para">{t('Works {0}.', muscleLine(ex, false).toLowerCase())}</p>}
     {strength && <ExerciseStrengthLine reading={strength} unit={st.unit} />}

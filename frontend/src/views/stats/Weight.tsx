@@ -30,8 +30,7 @@ interface WeightProps {
 }
 
 function WeightChange({ trend, unit, range }: Pick<WeightProps, 'trend' | 'unit' | 'range'>) {
-  const { points, goal, latest } = trend
-  if (!latest) return <span>{t('No weigh-ins yet')}</span>
+  const { points, goal } = trend
   if (points.length < 2) return <span>{t(RANGES.find(r => r.value === range)?.label ?? 'All time')}</span>
   const last = points[points.length - 1]
   const delta = round1(last.y - points[0].y)
@@ -70,12 +69,12 @@ export default function Weight({ unit, trend, range, setRange }: WeightProps) {
       <h1 className={day ? 'lift-name lift-day' : 'lift-name'}>{day ? <>{t(DAYN[day.getDay()])}<br />{day.getDate()} {t(MONTHS[day.getMonth()])}</> : t('Body weight')}</h1>
     </BigReading>
     <div className="pair lift-line">
-      <button type="button" className="linekey" aria-haspopup="dialog" onClick={pickRange}>
+      {latest ? <button type="button" className="linekey" aria-haspopup="dialog" onClick={pickRange}>
         <WeightChange trend={trend} unit={unit} range={range} /><Icon name="chevronDown" />
-      </button>
+      </button> : <span>{t('No weigh-ins yet')}</span>}
       <button type="button" className="linekey grey" onClick={goalSheet}>{goal ? t('Goal {0}', fmtVol(goal, unit)) : t('Set a goal')}</button>
     </div>
-    {latest && !points.length ? <div className="chart-nodata">{t('No weigh-ins in this period')}</div> : <LineChart points={points} h={168} unit={unit} goal={goal} />}
+    {latest && (points.length ? <LineChart points={points} h={168} unit={unit} goal={goal} /> : <div className="chart-nodata">{t('No weigh-ins in this period')}</div>)}
     <Button className="go chart-go" onClick={() => weighInSheet()}>{t('Log weight')}</Button>
     <WeighInMonths />
   </>

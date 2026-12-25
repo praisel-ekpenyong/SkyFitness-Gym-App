@@ -7,7 +7,7 @@ import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
 import { fmtLoad, fmtNum, fmtSigned, fmtVol, sentenceCase, setCount, countUnit } from '../../lib/format.ts'
 import { t } from '../../lib/i18n.ts'
 import { lineEm } from '../../lib/name-fit.ts'
-import { setLabel } from '../../lib/set-label.ts'
+import { sameSets, setLabel } from '../../lib/set-label.ts'
 import { selectExerciseStats } from '../../lib/stats-selectors.ts'
 import { exerciseHeadline, exerciseMetrics, streakUnit, topSetPoints } from '../../lib/stats.ts'
 import { LEVELS, STRENGTH_REASON, levelStepOf } from '../../lib/strength-level.ts'
@@ -15,6 +15,7 @@ import { round2 } from '../../lib/units.ts'
 import { weighInSheet } from '../../sheets/bodyweight.tsx'
 import { choiceSheet } from '../../sheets/choice.tsx'
 import { calendarSheet, recapSheet, workoutDetailSheet } from '../../sheets/history.tsx'
+import { sexSheet } from '../../sheets/profile.tsx'
 import { BigReading } from '../../components/BigReading.tsx'
 import Heatmap from '../../components/Heatmap.tsx'
 import Icon from '../../components/Icon.tsx'
@@ -89,6 +90,15 @@ function LiftPage({ S, exercise, overview, onPick }: LiftPageProps) {
   </>
 }
 
+interface LoggedSetsProps { exercise: ExerciseStats, point: ExerciseStats['recent'][number], unit: Unit }
+
+function LoggedSets({ exercise, point, unit }: LoggedSetsProps) {
+  const catalogue = useCatalogue()
+  const same = sameSets(exercise.id, point.sets, catalogue, unit, point.targets[0])
+  if (!same) return joinSets(point.sets.map((s, k) => setLabel(exercise.id, s, catalogue, point.targets[k])), point.record)
+  return <>{same.load && <><span className={point.record == null ? undefined : 'neon semi'}>{same.load}</span>, </>}{same.count}</>
+}
+
 function joinSets(labels: string[], record: number | null) {
   if (record == null) return labels.join(', ')
   const before = labels.slice(0, record)
@@ -99,7 +109,6 @@ function joinSets(labels: string[], record: number | null) {
 interface LiftHistoryProps { S: Profile, exercise: ExerciseStats, metric: ExerciseMetric, scaleName: string, strengthBlocked: boolean }
 
 function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHistoryProps) {
-  const catalogue = useCatalogue()
   const headline = exerciseHeadline(exercise, metric, S.unit)
   const best = exercise.e1rmBest
   return <section>
@@ -107,7 +116,7 @@ function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHi
     <div className="lines">
       {exercise.recent.map(p => <button key={p.t} type="button" className="line" onClick={() => workoutDetailSheet(p.workout)}>
         <span className="day">{fmtDate(p.date)}</span>
-        <span className="nm">{joinSets(p.sets.map((s, k) => setLabel(exercise.id, s, catalogue, p.targets[k])), p.record)}</span>
+        <span className="nm"><LoggedSets exercise={exercise} point={p} unit={S.unit} /></span>
       </button>)}
     </div>
     {headline?.value ? <p className="para">{headline.label} {fmtVol(headline.value, headline.unit)}. {metric === 'e1rm' && best
@@ -137,11 +146,10 @@ function StrengthLift({ lift, unit }: StrengthLiftProps) {
 interface StrengthLevelsProps { unit: Unit, reading: Overview['strengthLevels'] }
 
 function StrengthLevels({ unit, reading }: StrengthLevelsProps) {
-  const nav = useNavigate()
   return <section>
     <h2 className="subhead">{t('Strength levels')}</h2>
-    {reading.reason === STRENGTH_REASON.sex && <div className="pair ask-row"><p className="para">{t('Set your sex under Settings, Profile to see strength levels.')}</p>
-      <button type="button" className="linekey semi" onClick={() => { void nav('/settings', { state: { from: '/stats' } }) }}>{t('Open Settings')}<Icon name="chevronRight" /></button></div>}
+    {reading.reason === STRENGTH_REASON.sex && <div className="pair ask-row"><p className="para">{t('Set your sex to see strength levels.')}</p>
+      <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>}
     {reading.reason === STRENGTH_REASON.weighIn && <div className="pair ask-row"><p className="para">{t('Log a weigh-in to see strength levels.')}</p>
       <button type="button" className="linekey semi" onClick={() => weighInSheet()}>{t('Log weight')}<Icon name="chevronRight" /></button></div>}
     {!reading.reason && <div className="lines">{reading.lifts.map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)}</div>}

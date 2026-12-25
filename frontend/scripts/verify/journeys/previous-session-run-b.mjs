@@ -48,7 +48,7 @@ export default async ({ page, go, step, check, state, expect }) => {
   await step('weigh-in-and-start', async () => {
     await expect(page.getByRole('dialog', { name: 'Quick check-in' })).toBeVisible()
     await page.getByRole('textbox', { name: 'Body weight (kg)' }).fill('82.4')
-    await page.getByRole('button', { name: 'Save and start workout' }).click()
+    await page.getByRole('button', { name: 'Save and start' }).click()
     await expect(page).toHaveURL(/#\/workout$/)
     await expect(page.getByRole('heading', { level: 2, name: 'barbell bench press' })).toBeVisible()
   })
@@ -59,7 +59,7 @@ export default async ({ page, go, step, check, state, expect }) => {
     await expect(page.getByText(/^Last time in Pull Day/)).toBeVisible()
     await expect(page.getByText(/every rep this time/).first()).toBeVisible()
   })
-  await check('run-b-line-names-the-pull-session', () => expect(page.getByText(/^Last time in Pull Day/).first()).toContainText(/60×5, 60×5/))
+  await check('run-b-line-names-the-pull-session', () => expect(page.getByText(/^Last time in Pull Day/).first()).toContainText(/60 kg, 4 × 5/))
   await step('close-sets', () => page.keyboard.press('Escape'))
   await check('run-b-first-row-is-preseeded-from-the-pull-session', async () => {
     await expect(page.getByRole('textbox', { name: /Set 1 Weight/ })).toHaveValue('60')

@@ -6,7 +6,7 @@ export default async ({ page, go, step, check, state, expect }) => {
   await expect(page.getByRole('dialog', { name: 'Quick check-in' })).toBeVisible()
   await step('weigh-in-and-start', async () => {
     await page.getByRole('textbox', { name: 'Body weight (kg)' }).fill('82.4')
-    await page.getByRole('button', { name: 'Save and start workout' }).click()
+    await page.getByRole('button', { name: 'Save and start' }).click()
   })
   await check('lands-on-workout', () => expect(page).toHaveURL(/#\/workout$/, { timeout: 3000 }))
 

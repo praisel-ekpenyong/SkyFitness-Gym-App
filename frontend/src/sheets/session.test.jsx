@@ -55,7 +55,7 @@ afterEach(async () => {
 })
 
 describe('SessionMuscleDistribution Component', () => {
-  it('renders distribution rows with proportional load bars, effective sets and subtitle breakdowns', async () => {
+  it('renders distribution rows with proportional load bars, and effective sets', async () => {
     const workout = {
       id: 'w-1',
       date: '2026-03-01',
@@ -82,24 +82,21 @@ describe('SessionMuscleDistribution Component', () => {
 
     expect(rows[0].textContent).toContain('Chest')
     expect(rows[0].textContent).toContain('3 sets')
-    expect(rows[0].textContent).toContain('3 direct sets')
     const chestBar = rows[0].querySelector('.bar i')
     expect(chestBar?.style.width).toBe('100%')
 
     expect(rows[1].textContent).toContain('Front delts')
     expect(rows[1].textContent).toContain('1.2 sets')
-    expect(rows[1].textContent).toContain('1.2 assist (3 compound sets)')
     const shouldersBar = rows[1].querySelector('.bar i')
     expect(shouldersBar?.style.width).toBe('40%')
 
     expect(rows[2].textContent).toContain('Triceps')
     expect(rows[2].textContent).toContain('1.2 sets')
-    expect(rows[2].textContent).toContain('1.2 assist (3 compound sets)')
     const tricepsBar = rows[2].querySelector('.bar i')
     expect(tricepsBar?.style.width).toBe('40%')
   })
 
-  it('renders direct + assist subtitle when a muscle receives both primary and compound support', async () => {
+  it('adds the part sets of a helping muscle to the sets it trained directly', async () => {
     const workout = {
       id: 'w-combo',
       date: '2026-03-01',
@@ -130,48 +127,7 @@ describe('SessionMuscleDistribution Component', () => {
 
     const tricepsRow = Array.from(container.querySelectorAll('.smd-row')).find(r => r.textContent.includes('Triceps'))
     expect(tricepsRow).toBeTruthy()
-    expect(tricepsRow?.textContent).toContain('2 direct + 1.2 assist (3 compound sets)')
     expect(tricepsRow?.textContent).toContain('3.2 sets')
-  })
-
-  it('renders singular 1 compound set when exactly one compound set supports the muscle', async () => {
-    const workout = {
-      entries: [
-        {
-          id: '0025',
-          sets: [{ weight: 80, r: 5, done: true }],
-        },
-        {
-          id: '0018',
-          sets: [{ weight: 20, r: 10, done: true }, { weight: 20, r: 10, done: true }],
-        },
-      ],
-    }
-    await act(async () => {
-      root.render(<SessionMuscleDistribution workout={workout} />)
-    })
-    const tricepsRow = Array.from(container.querySelectorAll('.smd-row')).find(r => r.textContent.includes('Triceps'))
-    expect(tricepsRow?.textContent).toContain('2 direct + 0.4 assist (1 compound set)')
-  })
-
-  it('renders singular 1 direct set and singular assist-only 1 compound set', async () => {
-    const workout = {
-      entries: [
-        {
-          id: '0025',
-          sets: [{ weight: 80, r: 5, done: true }],
-        },
-      ],
-    }
-    await act(async () => {
-      root.render(<SessionMuscleDistribution workout={workout} />)
-    })
-    const chestRow = Array.from(container.querySelectorAll('.smd-row')).find(r => r.textContent.includes('Chest'))
-    expect(chestRow?.textContent).toContain('1 direct set')
-    expect(within(chestRow).getByText('1 set')).toBeTruthy()
-
-    const tricepsRow = Array.from(container.querySelectorAll('.smd-row')).find(r => r.textContent.includes('Triceps'))
-    expect(tricepsRow?.textContent).toContain('0.4 assist (1 compound set)')
   })
 
   it('names a trained muscle by its effective sets and an untrained one as not trained', async () => {
@@ -277,7 +233,7 @@ describe('SessionMuscleDistribution Component', () => {
     expect(container.querySelectorAll('.smd-row').length).toBe(4)
   })
 
-  it('words a lone direct set and a lone assist exactly, with no direct share on the assist row', async () => {
+  it('gives each muscle its sets and says once that helping muscles count for part of one', async () => {
     const workout = {
       id: 'w-exact-words',
       entries: [{ id: '0025', sets: [{ weight: 80, r: 5, done: true }] }],
@@ -288,8 +244,9 @@ describe('SessionMuscleDistribution Component', () => {
 
     const rows = within(container).getAllByRole('button').filter(b => !b.getAttribute('aria-label'))
     const rowFor = name => rows.find(r => r.textContent.startsWith(name))
-    expect(rowFor('Chest')?.textContent).toBe('Chest1 direct set1 set')
-    expect(rowFor('Triceps')?.textContent).toBe('Triceps0.4 assist (1 compound set)0.4 sets')
+    expect(rowFor('Chest')?.textContent).toBe('Chest1 set')
+    expect(rowFor('Triceps')?.textContent).toBe('Triceps0.4 sets')
+    expect(within(container).getAllByText('Helping muscles count for part of a set.')).toHaveLength(1)
   })
 
   it('lists all four rows with no Show all key when the distribution has exactly four muscles', async () => {
@@ -333,11 +290,8 @@ describe('SessionMuscleDistribution Component', () => {
     const rows = within(container).getAllByRole('button').filter(b => !b.getAttribute('aria-label'))
     expect(rows).toHaveLength(3)
     const rowFor = name => rows.find(r => r.textContent.startsWith(name))
-    expect(rowFor('Lats')?.textContent).toContain('2 direct sets')
     expect(rowFor('Lats')?.textContent).toContain('2 sets')
-    expect(rowFor('Upper back')?.textContent).toContain('0.8 assist (2 compound sets)')
     expect(rowFor('Upper back')?.textContent).toContain('0.8 sets')
-    expect(rowFor('Lower back')?.textContent).toContain('0.8 assist (2 compound sets)')
     expect(rowFor('Lower back')?.textContent).toContain('0.8 sets')
   })
 
@@ -443,7 +397,7 @@ describe('FinishSummary lifts', () => {
 })
 
 describe('FinishSummary records', () => {
-  it('marks a new Record and a best estimated 1RM beside its exercise, and counts one new best', async () => {
+  it('marks a new Record and a best estimated 1RM beside its exercise, and counts one new record', async () => {
     const w = {
       id: 'w-records', date: '2026-03-01', start: 1000, end: 4000,
       entries: [{ id: '0025', sets: [{ weight: 100, r: 5, done: true }] }],
@@ -454,7 +408,7 @@ describe('FinishSummary records', () => {
     })
     expect(screen().getByText('New record')).toBeTruthy()
     expect(screen().getByText(/^Best estimated 1RM: 112\.5\skg$/)).toBeTruthy()
-    expect(screen().getByText('1 new best')).toBeTruthy()
+    expect(screen().getByText('1 new record')).toBeTruthy()
     expect(container.textContent).not.toMatch(/\bPRs?\b/)
   })
 })
@@ -643,7 +597,7 @@ describe('startFlow', () => {
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Quick check-in')
 
     fireEvent.change(screen().getByRole('textbox', { name: 'Body weight (kg)' }), { target: { value: '81.4' } })
-    fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Save and start' }))
 
     const active = useStore.getState().S.active
     expect(active.routineId).toBe('routine-push')

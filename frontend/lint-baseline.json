@@ -274,9 +274,6 @@
     "typescript/no-unsafe-assignment": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/main.tsx": {
-    "typescript/no-misused-promises": 1
-  },
   "src/platform/json-file.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
@@ -341,7 +338,7 @@
   },
   "src/sheets/session.test.jsx": {
     "sky/patterns": {
-      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 16
+      "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 13
     }
   },
   "src/sheets/session.tsx": {

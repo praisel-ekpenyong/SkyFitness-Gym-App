@@ -26,3 +26,27 @@ export function setLabel(id: string, s: SetRow, catalogue: Catalogue, cfg?: (Par
   }
   return `${fmtLoad(s.weight || 0)}×${reps}` + effortTail(s)
 }
+
+type SetConfig = Parameters<typeof setLabel>[3]
+interface SameSets { load: string, count: string }
+
+export function sameSets(id: string, sets: SetRow[], catalogue: Catalogue, unit: string, cfg?: SetConfig): SameSets | null {
+  const [first, ...others] = sets
+  if (!first || !others.length) return null
+  const label = setLabel(id, first, catalogue, cfg)
+  if (others.some(s => setLabel(id, s, catalogue, cfg) !== label)) return null
+  const mode = loggedMode(first, { target: cfg || { id } })
+  const times = (what: string) => `${sets.length} × ${what}`
+  const w = Number(first.weight) || 0
+  if (mode === 'cardio') return { load: '', count: times(label) }
+  if (mode === 'time') return { load: w > 0 ? `${fmtLoad(w)} ${unit}` : '', count: times(fmtSec(Number(first.sec) || 0)) }
+  const count = times(String(first.r || 0)) + effortTail(first)
+  if (isBodyweight({ ...cfg, id: cfg?.id ?? id }, catalogue)) return { load: w > 0 ? `${fmtSigned(w, fmtLoad)} ${unit}` : '', count }
+  return { load: `${fmtLoad(w)} ${unit}`, count }
+}
+
+export function setsLabel(id: string, sets: SetRow[], catalogue: Catalogue, unit: string, cfg?: SetConfig, between = ', '): string {
+  const same = sameSets(id, sets, catalogue, unit, cfg)
+  if (same) return [same.load, same.count].filter(Boolean).join(', ')
+  return sets.map(s => setLabel(id, s, catalogue, cfg)).join(between)
+}
