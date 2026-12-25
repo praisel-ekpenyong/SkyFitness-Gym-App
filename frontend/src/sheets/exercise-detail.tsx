@@ -115,7 +115,7 @@ export function ExerciseDetail({ ex, close }: ExerciseDetailProps) {
   const cardio = catalogue.isCardio(ex)
   const primary = primaryMuscleOf(ex)
   const benchPress = primary === 'chest' && ex.eq === 'barbell'
-  const photo = benchPress ? 'bench' : exercisePhoto(ex.eq, plannedMode(ex, catalogue))
+  const photo = benchPress ? 'bench' : exercisePhoto(ex, plannedMode(ex, catalogue))
   const cropClass = benchPress ? 'exercise' : 'exercise-any log-' + photo
   const facts = [cardio ? t('Cardio') : primary && muscleName(primary), ex.eq && t(ex.eq).toLowerCase()].filter(Boolean).join(', ')
   return <div className="pg open ex-pg">

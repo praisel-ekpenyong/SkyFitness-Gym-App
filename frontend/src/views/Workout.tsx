@@ -252,7 +252,7 @@ interface LogTopProps {
 
 function LogTop({ view, cur, at, undo, onSets, onUndo }: LogTopProps) {
   const { entry, ex, mode } = view
-  const photo = exercisePhoto(ex.eq, mode)
+  const photo = exercisePhoto(ex, mode)
   const cropClass = 'log log-' + photo
   const badge = undo?.badge
   return <div className="log-top">
