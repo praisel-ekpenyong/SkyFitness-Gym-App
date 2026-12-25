@@ -227,7 +227,7 @@ function openReading(parsed: ImportReading, onDone?: () => void) {
   const { toast, openSheet } = useUI.getState()
   if (parsed.error === 'empty') { toast(t('That file is empty')); return }
   if (parsed.error === 'unreadable') { toast(t('No weigh-in in that file could be read')); return }
-  if (parsed.error) { toast(t("That file's columns aren't recognised. The docs list the supported apps.")); return }
+  if (parsed.error) { toast(t('Sky can’t read that file. Choose an export from FitNotes, Strong, Hevy, or Apple Health.')); return }
   if (parsed.kind === 'dateOrder') {
     openSheet(close => (
       <DateOrderSheet question={parsed} close={close} answer={order => { close(); openReading(parsed.readAs(order), onDone) }} />

@@ -34,9 +34,9 @@ function restoreProjection(raw: Record<string, unknown>): Record<string, unknown
 }
 
 export function prepareBackup(raw: unknown, now: number): PreparedBackup {
-  if (isNewerProfile(raw)) throw new Error('this backup is from a newer version of Sky. Update Sky, then import it again')
+  if (isNewerProfile(raw)) throw new Error('This backup is from a newer version of Sky. Update Sky, and then restore it again.')
   if (!isRecord(raw) || !Array.isArray(raw.workouts) || !Array.isArray(raw.routines)) {
-    throw new Error('not a Sky backup')
+    throw new Error('That file isn’t a Sky backup. Choose a file that starts with sky-backup.')
   }
   const projected = restoreProjection(raw)
   const before = rowCounts(projected)
@@ -45,6 +45,12 @@ export function prepareBackup(raw: unknown, now: number): PreparedBackup {
   const droppedByCollection: DroppedByCollection = droppedRows(before, after)
   const skipped = totalOf(droppedByCollection)
   return { profile, skipped, droppedByCollection }
+}
+
+export function parseBackup(text: string, now: number): PreparedBackup {
+  let raw: unknown
+  try { raw = JSON.parse(text) } catch { raw = null }
+  return prepareBackup(raw, now)
 }
 
 export function backupJson(profile: Profile): string {

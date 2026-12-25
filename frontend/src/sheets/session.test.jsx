@@ -717,7 +717,7 @@ describe('ExerciseNoteSheet', () => {
 })
 
 describe('workoutCompleteSheet', () => {
-  it('keeps going with a toast when the lifter chooses to continue', async () => {
+  it('closes and offers to add an exercise when the lifter chooses to continue', async () => {
     await act(async () => { root.render(<Modals />) })
 
     await act(async () => { workoutCompleteSheet() })
@@ -725,10 +725,10 @@ describe('workoutCompleteSheet', () => {
     expect(useUI.getState().sheets.at(-1).kind).toBe('center')
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe("That's everything")
     expect(container.textContent).toContain('Finish, or add another exercise.')
+    expect(screen().getByRole('button', { name: 'Add exercise' })).toBeTruthy()
     fireEvent.click(screen().getByRole('button', { name: 'Continue workout' }))
 
     expect(useUI.getState().sheets).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Tap “Exercise” at the top to add one')
   })
 
   it('finishes the workout into a locked full summary sheet when the lifter chooses to finish', async () => {

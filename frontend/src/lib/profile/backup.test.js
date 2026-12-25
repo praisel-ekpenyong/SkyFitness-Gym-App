@@ -14,7 +14,7 @@ describe('prepareBackup refuses a file Sky cannot read', () => {
 
   it('refuses a payload that is not shaped like a backup', () => {
     for (const raw of [null, undefined, 'x', [], {}, { workouts: [] }, { routines: [] }]) {
-      expect(() => prepareBackup(raw, NOW), JSON.stringify(raw)).toThrow('not a Sky backup')
+      expect(() => prepareBackup(raw, NOW), JSON.stringify(raw)).toThrow('isn’t a Sky backup')
     }
   })
 })

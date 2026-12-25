@@ -19,7 +19,7 @@ it('restores a backup from the first screen, after asking', async () => {
   expect(screen.getByRole('button', { name: 'Restore a backup' })).toBeTruthy()
   const picker = container.querySelector('input[type="file"]')
   fireEvent.change(picker, { target: { files: [new File([backupJson(saved)], 'sky-backup.json', { type: 'application/json' })] } })
-  const confirm = await vi.waitFor(() => screen.getByRole('button', { name: 'Import' }))
+  const confirm = await vi.waitFor(() => screen.getByRole('button', { name: 'Replace my data' }))
   expect(useStore.getState().S.routines).toEqual([])
   fireEvent.click(confirm)
   expect(useStore.getState().S.routines.map(r => r.name)).toEqual(['Old Push'])

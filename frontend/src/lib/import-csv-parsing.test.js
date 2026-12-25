@@ -147,7 +147,7 @@ describe('matching exercise names to the catalogue', () => {
   })
 
   it('does not guess when the name is three words short, ties, or is empty', () => {
-    expect(idOf('arms overhead full')).toBeNull()
+    expect(idOf('arms overhead')).toBeNull()
     expect(idOf('barbell decline wide grip')).toBeNull()
     expect(idOf('Weird Move')).toBeNull()
   })

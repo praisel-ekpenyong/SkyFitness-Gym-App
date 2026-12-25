@@ -364,7 +364,7 @@ describe('import file preview flow', () => {
     const before = useStore.getState().S
     let done = false
     await act(async () => { await importFromApp(fileWithText('Foo,Bar\n1,2'), () => { done = true }) })
-    expect(useUI.getState().toastMsg).toBe("That file's columns aren't recognised. The docs list the supported apps.")
+    expect(useUI.getState().toastMsg).toBe('Sky can’t read that file. Choose an export from FitNotes, Strong, Hevy, or Apple Health.')
     expect(useUI.getState().sheets).toEqual([])
     expect(useStore.getState().S).toBe(before)
     expect(done).toBe(false)
