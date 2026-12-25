@@ -118,10 +118,9 @@ h4.sec, .sec {
 .mrow .bar.split { display: flex }
 .mrow .bar.split i { flex: none }
 .mrow .v { font-size: var(--fs-meta); color: var(--label-2); min-width: 64px; text-align: right; flex: none }
-.smd-row.tappable { cursor: pointer; border-radius: var(--r-1); width: calc(100% + 16px); padding: 7px 8px; margin: 0 -8px; transition: background var(--fast) }
+.smd-row.tappable { cursor: pointer; min-height: var(--tap-target); border-radius: var(--r-1); width: calc(100% + 16px); padding: 7px 8px; margin: 0 -8px; transition: background var(--fast) }
 .smd-row.tappable:active { background: var(--surface-2) }
 .smd-row.selected { background: var(--surface-2) }
-.smd-sub { line-height: 1.3 }
 .missed-banner { background: var(--surface-2); border-radius: var(--r-2); padding: 12px 14px; margin-top: 14px }
 .missed-banner-title { font-size: var(--fs-meta); font-weight: 600; color: var(--label-2); display: flex; align-items: center; gap: 6px; margin-bottom: 8px }
 

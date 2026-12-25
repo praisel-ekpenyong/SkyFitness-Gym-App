@@ -494,7 +494,7 @@ describe('what the sets list says about the exercise', () => {
         workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', name: 'Pull Day', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
       },
     })))
-    expect(about()).toMatch(/Last time in Pull Day [^:]*: 60×5, 60×5/)
+    expect(about()).toMatch(/Last time in Pull Day [^:]*: 60 kg, 2 × 5/)
   })
 
   it('keeps a labelled Last time line after the Routine it came from is deleted', () => {
@@ -506,7 +506,7 @@ describe('what the sets list says about the exercise', () => {
         workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', name: 'Pull Day', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
       },
     })))
-    expect(about()).toMatch(/Last time in Pull Day [^:]*: 60×5, 60×5/)
+    expect(about()).toMatch(/Last time in Pull Day [^:]*: 60 kg, 2 × 5/)
 
     act(() => useStore.setState(st => ({
       S: {
@@ -514,7 +514,7 @@ describe('what the sets list says about the exercise', () => {
         workouts: [{ id: 'w1', date: '2026-08-01', routineId: 'pull', entries: [{ id: '0025', target: { mode: 'reps', reps: 5, weight: 60 }, sets: [{ weight: 60, r: 5, done: true }, { weight: 60, r: 5, done: true }] }] }],
       },
     })))
-    expect(about()).toMatch(/Last time in another routine [^:]*: 60×5, 60×5/)
+    expect(about()).toMatch(/Last time in another routine [^:]*: 60 kg, 2 × 5/)
   })
 })
 

@@ -77,7 +77,7 @@ describe('weigh-in sheet', () => {
     await open(() => weighInSheet({ required: true, onDone }))
 
     fireEvent.change(field('Body weight (kg)'), { target: { value: '' } })
-    fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
+    fireEvent.click(screen().getByRole('button', { name: 'Save and start' }))
 
     expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
     expect(onDone).not.toHaveBeenCalled()
@@ -129,7 +129,7 @@ describe('weigh-in sheet', () => {
     const onDone = vi.fn()
     await open(() => weighInSheet({ required: true, onDone }))
     const weight = field('Body weight (kg)')
-    const save = () => fireEvent.click(screen().getByRole('button', { name: 'Save and start workout' }))
+    const save = () => fireEvent.click(screen().getByRole('button', { name: 'Save and start' }))
 
     expect(weight.value).toBe('')
     expect(button('Decrease by 0.1 kg').disabled).toBe(true)

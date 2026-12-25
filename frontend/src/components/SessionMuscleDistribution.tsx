@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sessionMuscleDistribution } from '../lib/muscle-load.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
-import { fmtNum, setCount } from '../lib/format.ts'
+import { setCount } from '../lib/format.ts'
 import { muscleName } from '../lib/muscles.ts'
 import { effectiveSetsText } from '../lib/stats.ts'
 import { t } from '../lib/i18n.ts'
@@ -46,23 +46,6 @@ export default function SessionMuscleDistribution({ workout, body, compact = fal
             const isSelected = selectedMuscle === m.slug
             const width = maxEffective > 0 ? Math.round((m.effectiveSets / maxEffective) * 100) + '%' : '0%'
 
-            let subtitle = ''
-            if (m.primarySets > 0 && m.assistSets > 0) {
-              subtitle = m.compoundSets > 0
-                ? (m.compoundSets === 1
-                    ? t('{0} direct + {1} assist (1 compound set)', fmtNum(m.primarySets), fmtNum(m.assistSets))
-                    : t('{0} direct + {1} assist ({2} compound sets)', fmtNum(m.primarySets), fmtNum(m.assistSets), m.compoundSets))
-                : t('{0} direct + {1} assist', fmtNum(m.primarySets), fmtNum(m.assistSets))
-            } else if (m.primarySets > 0) {
-              subtitle = m.primarySets === 1
-                ? t('1 direct set')
-                : t('{0} direct sets', fmtNum(m.primarySets))
-            } else if (m.assistSets > 0) {
-              subtitle = m.compoundSets === 1
-                ? t('{0} assist (1 compound set)', fmtNum(m.assistSets))
-                : t('{0} assist ({1} compound sets)', fmtNum(m.assistSets), m.compoundSets)
-            }
-
             return (
               <button
                 key={m.slug}
@@ -76,11 +59,6 @@ export default function SessionMuscleDistribution({ workout, body, compact = fal
                   <div className="smd-name nm">
                     {t(m.name)}
                   </div>
-                  {subtitle && (
-                    <div className="smd-sub ss muted small">
-                      {subtitle}
-                    </div>
-                  )}
                 </div>
                 <span className="bar">
                   <i style={{ width }} />
@@ -90,6 +68,7 @@ export default function SessionMuscleDistribution({ workout, body, compact = fal
             )
           })}
 
+          {distribution.some(m => m.assistSets > 0) && <p className="para">{t('Helping muscles count for part of a set.')}</p>}
           {distribution.length > 4 && (
             <div className="more-row">
               <Button

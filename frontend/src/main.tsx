@@ -7,6 +7,7 @@ import { persistOnFirstKeep } from './platform/storage.ts'
 import { useStore, hasKeptMore, appStorage } from './store/useStore.ts'
 import './index.css'
 import { warmPhotos } from './components/Photo.tsx'
+import { warmScreens } from './views/screens.tsx'
 
 if (MOBILE) appStorage.registerSink(nativeSink)
 else persistOnFirstKeep(useStore.subscribe, navigator.storage, hasKeptMore)
@@ -19,12 +20,8 @@ createRoot(root).render(
   <StrictMode><App /></StrictMode>
 )
 
-const warmScreens = () => [
-  import('./views/Workout.tsx'), import('./views/Plan.tsx'), import('./views/RoutineEdit.tsx'), import('./views/Routines.tsx'),
-  import('./views/Stats.tsx'), import('./views/History.tsx'), import('./views/Library.tsx'),
-  import('./views/Settings.tsx'), import('./lib/body-paths.js'),
-].forEach(p => p.catch(() => {}))
-const warm = () => { warmScreens(); warmPhotos() }
+const warmChart = () => { import('./lib/body-paths.js').catch(() => {}) }
+const warm = () => { warmScreens(); warmChart(); warmPhotos() }
 if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 3000 })
 else setTimeout(warm, 1500)
 

@@ -119,7 +119,7 @@ function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
       <WeightInput value={value} setValue={setTyped} unit={st.unit} label={t('Body weight')} />
       <div className="gap16" />
       <Button variant="primary" className={required ? 'go' : undefined} onClick={save}>
-        {required ? t('Save and start workout') : t('Save')}
+        {required ? t('Save and start') : t('Save')}
       </Button>
       {required
         ? (

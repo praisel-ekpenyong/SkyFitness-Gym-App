@@ -144,7 +144,7 @@ function FinishLifts({ w, prs, e1prs }: FinishLiftsProps) {
     {lifts.map(l => <div key={l.id} className="line"><span className="nm">{sentenceCase(l.name)}
       {prs.includes(l.id) && <span className="sub neon">{t('New record')}</span>}
       {e1prs.filter(p => p.id === l.id).map(p => <span key={p.id} className="sub">{t('Best estimated 1RM: {0}', fmtVol(p.est, st.unit))}</span>)}</span>
-      {l.gain !== 0 && <span className="sm">{fmtSigned(l.gain, fmtLoad)}</span>}<span className="amt">{fmtLoad(l.y)}<i>{countUnit(l.y, l.unit)}</i></span></div>)}
+      {l.gain !== 0 && <span className={l.gain > 0 ? 'sm neon semi' : 'sm'}>{fmtSigned(l.gain, fmtLoad)}</span>}<span className="amt">{fmtLoad(l.y)}<i>{countUnit(l.y, l.unit)}</i></span></div>)}
   </div>
 }
 
@@ -221,7 +221,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
     <div className="done-num" style={fit}><b>{volume}</b><i>{total.unit}</i></div>
     <p className="done-cap grey">{t('Total weight lifted')}</p>
     <div className="pair open-line">
-      <span className={bests ? 'neon semi' : ''}>{bests ? t(bests === 1 ? '{0} new best' : '{0} new bests', fmtNum(bests)) : t('Workout logged')}</span>
+      <span className={bests ? 'neon semi' : ''}>{bests ? t(bests === 1 ? '{0} new record' : '{0} new records', fmtNum(bests)) : t('Workout logged')}</span>
       <span className="grey">{facts}</span>
     </div>
     <FinishLifts w={w} prs={prs} e1prs={e1prs} />
