@@ -73,7 +73,7 @@ describe('Modals mouse dragging', () => {
       window.dispatchEvent(new dom.Event('mouseup'))
     })
 
-    expect(sheetEl.style.transform).toBe('')
+    expect(sheetEl.style.translate).toBe('')
     expect(useUI.getState().sheets).toHaveLength(1)
   })
 
@@ -86,13 +86,13 @@ describe('Modals mouse dragging', () => {
       mouse(sheetEl, 'mousedown', 10)
       mouse(sheetEl, 'mousemove', 60)
     })
-    expect(sheetEl.style.transform).toBe('translateY(50px)')
+    expect(sheetEl.style.translate).toBe('0 50px')
 
     await act(async () => { window.dispatchEvent(new dom.Event('mouseup')) })
-    expect(sheetEl.style.transform).toBe('')
+    expect(sheetEl.style.translate).toBe('')
 
     await act(async () => { mouse(sheetEl, 'mousemove', 120) })
-    expect(sheetEl.style.transform).toBe('')
+    expect(sheetEl.style.translate).toBe('')
     expect(useUI.getState().sheets).toHaveLength(1)
   })
 })
