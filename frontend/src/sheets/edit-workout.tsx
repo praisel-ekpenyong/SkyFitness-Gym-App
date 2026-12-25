@@ -5,6 +5,7 @@ import { activeWorkoutView } from '../lib/active-workout.ts'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.tsx'
 import Icon from '../components/Icon.tsx'
+import { slideRows } from '../components/slide-rows.ts'
 import type { Entry } from '../lib/types.ts'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 import { sentenceCase } from '../lib/format.ts'
@@ -31,8 +32,8 @@ export function ReorderExercisesSheet({ close, send }: ReorderExercisesSheetProp
   const inSuperset = new Set(supersets.flat())
   const keys = entryKeys(entries)
 
-  const move = (idx: number, dir: -1 | 1) => {
-    send({ type: 'moveExercise', entry: idx, dir })
+  const move = (button: Element, idx: number, dir: -1 | 1) => {
+    slideRows(button, () => { send({ type: 'moveExercise', entry: idx, dir }) })
   }
   const select = (idx: number) => {
     send({ type: 'goTo', entry: idx })
@@ -58,10 +59,10 @@ export function ReorderExercisesSheet({ close, send }: ReorderExercisesSheetProp
             </span>
           </button>
           <span className="rt-tools">
-            <button type="button" className="iconbtn bare" aria-label={t('Move {0} up', ex.name)} disabled={idx === 0} onClick={() => move(idx, -1)}>
+            <button type="button" className="iconbtn bare" aria-label={t('Move {0} up', ex.name)} disabled={idx === 0} onClick={e => move(e.currentTarget, idx, -1)}>
               <Icon name="chevronUp" />
             </button>
-            <button type="button" className="iconbtn bare" aria-label={t('Move {0} down', ex.name)} disabled={idx === entries.length - 1} onClick={() => move(idx, 1)}>
+            <button type="button" className="iconbtn bare" aria-label={t('Move {0} down', ex.name)} disabled={idx === entries.length - 1} onClick={e => move(e.currentTarget, idx, 1)}>
               <Icon name="chevronDown" />
             </button>
           </span>
