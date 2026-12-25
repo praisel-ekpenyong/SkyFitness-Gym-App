@@ -24,9 +24,11 @@ const setSheets = sheets => act(async () => { useUI.setState({ sheets }) })
 const ids = () => useUI.getState().sheets.map(s => s.id)
 const buttons = (...names) => () => h('div', null, ...names.map(n => h('button', { key: n }, n)))
 
-const touch = (target, type, clientY) => {
+let clock = 0
+const touch = (target, type, clientY, after = 1000) => {
+  clock += after
   const event = new window.Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperty(event, 'touches', { value: [{ clientY }] })
+  Object.defineProperties(event, { touches: { value: [{ clientY }] }, timeStamp: { value: clock } })
   act(() => { target.dispatchEvent(event) })
   return event
 }
@@ -385,6 +387,47 @@ describe('Modals swipe to close', () => {
     await release(el)
     expect(el.style.translate).toBe('')
     expect(ids()).toEqual(['a'])
+  })
+
+  const flick = async (el, held = 10) => {
+    touch(el, 'touchstart', 10)
+    touch(el, 'touchmove', 25, 16)
+    touch(el, 'touchmove', 50, 16)
+    touch(el, 'touchend', 0, held)
+    await act(async () => { vi.advanceTimersByTime(200) })
+  }
+
+  it('closes on a quick flick shorter than 90px', async () => {
+    await flick(await open())
+    expect(ids()).toEqual([])
+  })
+
+  it('snaps back when the finger stops before letting go', async () => {
+    const el = await open()
+    await flick(el, 400)
+    expect(el.style.translate).toBe('')
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('asks before closing a locked sheet that is flicked', async () => {
+    const onBlocked = vi.fn()
+    const el = await open()
+    await act(async () => { useUI.setState(s => ({ sheets: s.sheets.map(x => ({ ...x, locked: true, onBlocked })) })) })
+    await flick(el)
+    expect(onBlocked).toHaveBeenCalledTimes(1)
+    expect(el.style.translate).toBe('')
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('puts the sheet back when the phone cancels the touch, however far it went', async () => {
+    const el = await open()
+    swipe(el, 10, 200)
+    expect(el.style.translate).toBe('0 190px')
+    touch(el, 'touchcancel', 0)
+    await act(async () => { vi.advanceTimersByTime(200) })
+    expect(el.style.translate).toBe('')
+    expect(ids()).toEqual(['a'])
+    expect(touch(el, 'touchmove', 200).defaultPrevented).toBe(false)
   })
 
   it('does not drag upward', async () => {

@@ -29,6 +29,7 @@ import Icon, { ICON_NAMES } from '../components/Icon.tsx'
 import Photo from '../components/Photo.tsx'
 import { POLICY_DESC, POLICY_NAME } from '../components/prescription-presentation.ts'
 import { reportRefusal } from '../components/refusal.ts'
+import { slideRows } from '../components/slide-rows.ts'
 import { Button, SelectRow } from '../components/ui.tsx'
 import type { Profile, Routine } from '../lib/types.ts'
 
@@ -96,7 +97,9 @@ function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
       routine: r,
     }),
   })
-  const move = (dir: number) => { if (r.ex[i + dir]) reportRefusal(actRoutine({ type: 'moveExercise', ...at, dir })) }
+  const move = (button: Element, dir: number) => {
+    if (r.ex[i + dir]) slideRows(button, () => reportRefusal(actRoutine({ type: 'moveExercise', ...at, dir })))
+  }
   const simple = plannedMode(item.entry, catalogue) === 'reps' && !!item.entry.weight
   const detail = exLine(item, S.unit, catalogue)
   return <div className={'line rt-line' + (item.inSuperset ? ' paired' : '')}>
@@ -112,8 +115,8 @@ function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
     {moving && <span className="rt-tools">
       {i > 0 && <button type="button" className={'iconbtn bare' + (item.isLinkedPrev ? ' on-ss' : '')} aria-label={t('Superset with exercise above')} aria-pressed={item.isLinkedPrev}
         onClick={() => reportRefusal(actRoutine({ type: 'toggleSuperset', routineId: r.id, index: i - 1 }))}><Icon name="link" /></button>}
-      <button type="button" className="iconbtn bare" aria-label={t('Move up')} aria-disabled={i === 0} onClick={() => move(-1)}><Icon name="chevronUp" /></button>
-      <button type="button" className="iconbtn bare" aria-label={t('Move down')} aria-disabled={i === r.ex.length - 1} onClick={() => move(1)}><Icon name="chevronDown" /></button>
+      <button type="button" className="iconbtn bare" aria-label={t('Move up')} aria-disabled={i === 0} onClick={e => move(e.currentTarget, -1)}><Icon name="chevronUp" /></button>
+      <button type="button" className="iconbtn bare" aria-label={t('Move down')} aria-disabled={i === r.ex.length - 1} onClick={e => move(e.currentTarget, 1)}><Icon name="chevronDown" /></button>
     </span>}
   </div>
 }
