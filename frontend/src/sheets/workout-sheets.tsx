@@ -11,9 +11,12 @@ import { setLabel } from '../lib/set-label.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, Check } from '../components/ui.tsx'
 import { logChecked } from './weight-check.tsx'
+import { confirmSheet } from './confirm.tsx'
+import { isWorkSet } from '../lib/set-row.ts'
 import { SetNumber, setPlace } from '../components/set-fields.tsx'
 import type { EntryView } from '../components/set-fields.tsx'
-import type { Prescription, Profile } from '../lib/types.ts'
+import type { Catalogue } from '../lib/catalogue.ts'
+import type { Prescription, Profile, SetRow } from '../lib/types.ts'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 
 type Send = (command: ActiveCommand) => unknown
@@ -27,6 +30,24 @@ export function Elapsed({ start }: ElapsedProps) {
     return () => clearInterval(iv)
   }, [])
   return <span className="elapsed">{fmtElapsed(Math.max(0, now - start) / 1000)}</span>
+}
+
+function removeSetFlow(view: EntryView, entryIdx: number, set: number, catalogue: Catalogue, send: Send) {
+  const { entry } = view
+  const remove = () => send({ type: 'removeSet', entry: entryIdx, set })
+  const row = entry.sets[set]
+  if (!row.done) { remove(); return }
+  const { warm, n } = setPlace(entry.sets, set)
+  confirmSheet({
+    title: warm ? t('Remove warm-up set {0}?', n) : t('Remove set {0}?', n),
+    message: t('You logged {0}. Removing it deletes that from this workout.', setLabel(entry.id, row, catalogue, entry.target)),
+    confirmText: t('Remove'), cancelText: t('Keep it'), danger: true, onConfirm: remove,
+  })
+}
+
+const lastRemovable = (sets: SetRow[]): number => {
+  const open = sets.findLastIndex(s => isWorkSet(s) && !s.done)
+  return open < 0 ? sets.length - 1 : open
 }
 
 type Milestone = ReturnType<ReturnType<typeof activeEntriesView>[number]['milestone']>
@@ -51,9 +72,9 @@ function LiftFacts({ view: { entry, ex, mode } }: LiftFactsProps) {
   </>
 }
 
-interface SetLineProps { view: EntryView, entryIdx: number, i: number, cur: boolean, live: boolean, holding: boolean, send: Send, onPick: () => void }
+interface SetLineProps { view: EntryView, entryIdx: number, i: number, cur: boolean, live: boolean, holding: boolean, send: Send, onPick: () => void, onRemove: (set: number) => void }
 
-function SetLine({ view, entryIdx, i, cur, live, holding, send, onPick }: SetLineProps) {
+function SetLine({ view, entryIdx, i, cur, live, holding, send, onPick, onRemove }: SetLineProps) {
   const { entry, columns: { col1, col2, col3 }, milestone } = view
   const s = entry.sets[i]
   const { warm, n, name } = setPlace(entry.sets, i)
@@ -64,7 +85,7 @@ function SetLine({ view, entryIdx, i, cur, live, holding, send, onPick }: SetLin
     <button type="button" className="setline-n" aria-label={name} disabled={!live} onClick={onPick}>{warm ? t('W{0}', n) : n}</button>
     <div className="setline-v">{cols.map(col => <span key={col.f}><SetNumber {...field} col={col} /><i>{col.unit}</i></span>)}</div>
     {warm && <button type="button" className="iconbtn bare" aria-label={t('Remove set')} disabled={entry.sets.length <= 1 || holding}
-      onClick={() => send({ type: 'removeSet', entry: entryIdx, set: i })}><Icon name="xmark" /></button>}
+      onClick={() => onRemove(i)}><Icon name="xmark" /></button>}
     <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', n) : t('set {0}', n))}
       onChange={() => logChecked({
         view, set: i, onLog: () => send({ type: 'toggle', entry: entryIdx, set: i }),
@@ -86,6 +107,10 @@ export function SetsPanel({ S, title, entryIdx, send, onPick, close }: SetsPanel
   if (!view) return null
   const { entry, columns, last, best, unit } = view
   const firstOpen = entry.sets.findIndex(s => !s.done)
+  const remove = (set: number) => {
+    if (live) removeSetFlow(view, entryIdx, set, catalogue, send)
+    else send({ type: 'removeSet', entry: entryIdx, set })
+  }
   return <>
     <div className="sheet-top"><h3 tabIndex={-1} data-sheet-focus={live ? undefined : ''}>{title ?? t('Sets')}</h3>{best > 0 && <span className="grey">{t('Best')} {fmtVol(best, unit)}</span>}</div>
     <div className="sheet-sub">
@@ -93,12 +118,12 @@ export function SetsPanel({ S, title, entryIdx, send, onPick, close }: SetsPanel
       {live && <LiftFacts view={view} />}
     </div>
     <div className={'setlist' + (columns.col3 ? ' three' : '')}>
-      {entry.sets.map((s, i) => <SetLine key={s.id} view={view} entryIdx={entryIdx} i={i} cur={live && i === firstOpen} live={live} holding={holding} send={send}
+      {entry.sets.map((s, i) => <SetLine key={s.id} view={view} entryIdx={entryIdx} i={i} cur={live && i === firstOpen} live={live} holding={holding} send={send} onRemove={remove}
         onPick={() => { close(); onPick?.(i) }} />)}
     </div>
     <div className="pair sheet-foot">
       <div className="bigf-step narrow">
-        <button type="button" aria-label={t('Remove set')} disabled={entry.sets.length <= 1 || holding} onClick={() => send({ type: 'removeSet', entry: entryIdx })}><Icon name="minus" /></button>
+        <button type="button" aria-label={t('Remove set')} disabled={entry.sets.length <= 1 || holding} onClick={() => remove(lastRemovable(entry.sets))}><Icon name="minus" /></button>
         <i>{t('sets')}</i>
         <button type="button" aria-label={t('Add set')} onClick={() => send({ type: 'addSet', entry: entryIdx })}><Icon name="plus" /></button>
       </div>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.ts'
+import { useUI } from './store/useUI.ts'
 import { todayISO } from './lib/dates.ts'
 import { catalogueOfProfile } from './lib/catalogue.ts'
 import { t } from './lib/i18n.ts'
@@ -142,6 +143,10 @@ function Shell() {
 
 export default function App() {
   const boot = useStore(s => s.boot)
-  useEffect(() => { void boot() }, [boot])
+  useEffect(() => {
+    void boot().then(() => {
+      if (useStore.getState().S.active) useUI.getState().resumeRest(() => useStore.getState().S.sound)
+    })
+  }, [boot])
   return <HashRouter><Shell /></HashRouter>
 }

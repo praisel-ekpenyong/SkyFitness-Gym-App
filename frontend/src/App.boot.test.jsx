@@ -4,6 +4,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
+import { useUI } from './store/useUI.ts'
 import { useStore } from './store/useStore.ts'
 import { DEF } from './lib/profile/index.ts'
 import { nav } from './platform/nav.ts'
@@ -69,6 +70,23 @@ describe('boot lands straight in an empty Sky log', () => {
     expect(useStore.getState().S).toMatchObject({ theme: 'light', accent: 'sky' })
     expect(document.documentElement.dataset.theme).toBeUndefined()
     expect(document.documentElement.dataset.accent).toBeUndefined()
+  })
+
+  it('picks a rest up again after a reload, only while a workout is running', async () => {
+    const keep = () => localStorage.setItem('sky_rest', JSON.stringify({ endsAt: Date.now() + 60_000, total: 90 }))
+    keep()
+    await boot()
+    expect(useUI.getState().timer).toBeNull()
+    await act(async () => { root.unmount() })
+
+    /** @type {any} */
+    const active = { id: 'a1', name: 'Push', start: Date.now(), cur: 0, routineId: null, bw: null, entries: [{ id: '0025', target: { sets: 1, reps: 5 }, sets: [{ id: 's1', weight: 60, r: 5, done: false }] }] }
+    useStore.getState().replaceState({ ...structuredClone(DEF), active })
+    keep()
+    await boot()
+    expect(useUI.getState().timer?.total).toBe(90)
+    await act(async () => { useStore.getState().act({ type: 'discard' }) })
+    expect(localStorage.getItem('sky_rest')).toBeNull()
   })
 
   it('shows a boot splash, without the main navigation, until the Profile is ready', async () => {

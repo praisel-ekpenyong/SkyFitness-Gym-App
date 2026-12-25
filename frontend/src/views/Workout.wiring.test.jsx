@@ -106,6 +106,7 @@ describe('next exercise', () => {
     logSet()
     tapPage('Next')
     expect(active().cur).toBe(0)
+    tapPage('Skip rest')
     logSet()
     expect(pageButtonIfAny(/^Next/)).toBeNull()
     tapPage('Finish workout')
@@ -190,6 +191,23 @@ describe('the sets of an exercise', () => {
     tapInSheet('Add set')
     expect(list.getByRole('button', { name: 'Remove set' }).disabled).toBe(false)
     tapInSheet('Remove set')
+    expect(active().entries[0].sets).toHaveLength(1)
+  })
+
+  it('takes away a set still to do before a logged one, and asks before it removes a logged one', () => {
+    view = renderWorkoutApp([entry('0025', sets(true, false, true))])
+    openSets()
+    tapInSheet('Remove set')
+    expect(active().entries[0].sets.map(s => s.done)).toEqual([true, true])
+
+    tapInSheet('Remove set')
+    expect(active().entries[0].sets).toHaveLength(2)
+    expect(view.container.textContent).toContain('Remove set 2?')
+    tapInSheet('Keep it')
+    expect(active().entries[0].sets).toHaveLength(2)
+
+    tapInSheet('Remove set')
+    tapInSheet('Remove')
     expect(active().entries[0].sets).toHaveLength(1)
   })
 

@@ -97,6 +97,17 @@ describe('Start workout chooser', () => {
     expect(/** @type {HTMLButtonElement} */ (row).type).toBe('button')
   })
 
+  it('says today\'s routine is done once it was trained, and lists it with the others', () => {
+    const trained = { id: 'w1', date: todayISO(), start: 1, end: 2, name: 'Push day', routineId: push.id, bw: null, entries: [{ id: '0025', target: { sets: 1, reps: 8 }, sets: [{ weight: 50, r: 8, done: true }] }] }
+    seed({ routines: [push, pull], week: { [todayWeekday()]: push.id }, dayPlan: {}, workouts: [trained] })
+    show()
+
+    expect(screen().getByText(/Push day is done/)).toBeTruthy()
+    expect(screen().queryByRole('button', { name: 'Start Push day' })).toBeNull()
+    fireEvent.click(screen().getByRole('button', { name: /^Push day/ }))
+    expect(startedRoutine()).toBe(push.id)
+  })
+
   it('on a rest day shows no today card and lists every routine', () => {
     seed({ routines: [push, pull], week: {}, dayPlan: {} })
     show()

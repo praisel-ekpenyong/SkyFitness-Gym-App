@@ -7,7 +7,8 @@ const push = { id: 'r1', name: 'Push', icon: 'barbell', ex: [] }
 const pull = { ...push, id: 'r2', name: 'Pull' }
 const legs = { ...push, id: 'r3', name: 'Legs' }
 const profile = over => ({ routines: [], week: {}, dayPlan: {}, workouts: [], ...over })
-const workout = over => ({ name: 'W', start: 0, end: 0, bw: null, entries: [], ...over })
+const lift = { id: '0025', target: { sets: 1, reps: 5 }, sets: [{ weight: 60, r: 5, done: true }] }
+const workout = over => ({ name: 'W', start: 0, end: 0, bw: null, entries: [lift], ...over })
 
 describe('weekPlan', () => {
   const did = (day, routineId) => workout({ id: day + routineId, date: day, routineId })
@@ -20,6 +21,10 @@ describe('weekPlan', () => {
       rest: rest.map(iso => iso.slice(8)).join(' '), count: [done, target, more], missed: [...missed].map(iso => iso.slice(8)),
     }
   }
+
+  it('leaves the day open when its workout was saved with no sets', () => {
+    expect(read([{ ...did('2026-07-03', 'r3'), entries: [] }])).toMatchObject({ lines: ['29 r1', '01 r2', '03 r3'], count: [0, 3, 0] })
+  })
 
   it('shows a late workout on the day it was done, and frees the day it was planned', () => {
     expect(read([did('2026-06-29', 'r1'), did('2026-07-02', 'r2')])).toEqual({

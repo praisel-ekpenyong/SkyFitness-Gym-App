@@ -326,7 +326,7 @@ function resolveMode(pairs: Array<{ workout: Workout, entry: Entry }>, catalogue
 
 const unitFor = (mode: LoggingMode, S: Profile | null | undefined): string => mode === 'cardio' ? 'km/h' : mode === 'time' ? 's' : profileUnit(S)
 
-const mostReps = (entries: Entry[]): number => Math.max(0, ...entries.flatMap(entry => metricRowsForEntry(entry, 'reps').map(row => Number(row.r) || 0)))
+export const mostReps = (entries: Entry[]): number => Math.max(0, ...entries.flatMap(entry => metricRowsForEntry(entry, 'reps').map(row => Number(row.r) || 0)))
 
 function readingsOf(S: Profile | null | undefined, pairs: Array<{ workout: Workout, entry: Entry }>, mode: LoggingMode): { readings: Array<{ workout: Workout, entries: Entry[], y: number }>, unweighted: boolean, unit: string } {
   const byWorkout: Map<Workout, Entry[]> = new Map()

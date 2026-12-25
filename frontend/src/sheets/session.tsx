@@ -6,14 +6,14 @@ import { useUI } from '../store/useUI.ts'
 import { durPart, fmtNum, fmtSigned, fmtVol, setCount } from '../lib/format.ts'
 import { todayISO, workoutTimestamp } from '../lib/dates.ts'
 import { lineEm } from '../lib/name-fit.ts'
-import { selectExerciseStats } from '../lib/stats-selectors.ts'
+import { mostReps, selectExerciseStats } from '../lib/stats-selectors.ts'
 import { round1 } from '../lib/units.ts'
 import { latestWeighIn } from '../lib/bodyweight.ts'
 import { activeWorkoutView, pinHolds, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { seedForReplacement } from '../lib/target-config.ts'
 import { toTitleCase } from '../lib/routine-sync.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
-import { workSets } from '../lib/set-row.ts'
+import { metricRowsForEntry, workSets } from '../lib/set-row.ts'
 import { workoutSummary } from '../lib/workout-summary.ts'
 import { progressClass, progressionPresentation } from '../components/prescription-presentation.ts'
 import { readProspectivePrescription } from '../lib/prospective-prescription.ts'
@@ -26,7 +26,7 @@ import SessionMuscleDistribution from '../components/SessionMuscleDistribution.t
 import { confirmSheet } from './confirm.tsx'
 import { weighInSheet } from './bodyweight.tsx'
 import { replaceFlow } from './replace-flow.ts'
-import type { CustomExercise, Workout } from '../lib/types.ts'
+import type { CustomExercise, Profile, Workout } from '../lib/types.ts'
 import type { RoutineSync } from '../lib/active-finish.ts'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 
@@ -122,20 +122,27 @@ interface FinishSummaryProps {
 
 interface FinishLiftsProps { w: Workout, prs: string[], e1prs: Array<{ id: string, est: number }> }
 
+function finishedLift(S: Profile, w: Workout, id: string): { y: number, unit: string, gain: number } | null {
+  const stats = selectExerciseStats(S, id, { now: w.end ?? w.start })
+  const points = stats?.points ?? []
+  const at = points.findIndex(p => p.t === workoutTimestamp(w))
+  if (stats && at >= 0) return { y: points[at].y, unit: stats.unit, gain: at > 0 ? round1(points[at].y - points[at - 1].y) : 0 }
+  const reps = mostReps(w.entries.filter(e => e.id === id))
+  return reps > 0 ? { y: reps, unit: t('reps'), gain: 0 } : null
+}
+
 function FinishLifts({ w, prs, e1prs }: FinishLiftsProps) {
   const st = useStore(s => s.S)
   const catalogue = useCatalogue()
   const lifts = [...new Set(w.entries.map(e => e.id))].flatMap(id => {
-    const stats = selectExerciseStats(st, id, { now: w.end ?? w.start })
-    const points = stats && !stats.unweighted ? stats.points : []
-    const at = points.findIndex(p => p.t === workoutTimestamp(w))
-    return at < 0 ? [] : [{ id, name: catalogue.name(w.entries.find(e => e.id === id) ?? { id }), y: points[at].y, gain: at > 0 ? round1(points[at].y - points[at - 1].y) : 0 }]
+    const lift = finishedLift(st, w, id)
+    return lift ? [{ id, name: catalogue.name(w.entries.find(e => e.id === id) ?? { id }), ...lift }] : []
   })
   return <div className="lines">
     {lifts.map(l => <div key={l.id} className="line"><span className="nm">{l.name}
       {prs.includes(l.id) && <span className="sub neon">{t('New record')}</span>}
       {e1prs.filter(p => p.id === l.id).map(p => <span key={p.id} className="sub">{t('Best estimated 1RM: {0}', fmtVol(p.est, st.unit))}</span>)}</span>
-      {l.gain !== 0 && <span className="sm">{fmtSigned(l.gain)}</span>}<span className="amt">{fmtNum(l.y)}</span></div>)}
+      {l.gain !== 0 && <span className="sm">{fmtSigned(l.gain)}</span>}<span className="amt">{fmtNum(l.y)}<i>{l.unit === t('reps') && l.y === 1 ? t('rep') : l.unit}</i></span></div>)}
   </div>
 }
 
@@ -176,13 +183,21 @@ function NextTime({ w }: { w: Workout }) {
   </>
 }
 
+function finishTotal(sum: { tonnage: number, workSets: number }, w: Workout, unit: string): { n: number, unit: string } {
+  if (sum.tonnage > 0) return { n: sum.tonnage, unit }
+  const reps = w.entries.flatMap(e => metricRowsForEntry(e, 'reps')).reduce((n, s) => n + (Number(s.r) || 0), 0)
+  if (reps > 0) return { n: reps, unit: reps === 1 ? t('rep') : t('reps') }
+  return { n: sum.workSets, unit: sum.workSets === 1 ? t('set') : t('sets') }
+}
+
 export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }: FinishSummaryProps) {
   const st = useStore(s => s.S)
   const [syncChecked, setSyncChecked] = useState(false)
   const catalogue = useCatalogue()
   const sum = workoutSummary(st, w)
   const warmUps = sum.warmups
-  const volume = fmtNum(sum.tonnage)
+  const total = finishTotal(sum, w, st.unit)
+  const volume = fmtNum(total.n)
   const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(volume) }
   const bests = new Set([...prs, ...e1prs.map(p => p.id)]).size
   const facts = [setCount(sum.workSets), ...durPart(sum.durationMs ?? 0)].join(', ')
@@ -201,7 +216,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
   return <div className="pg open done-pg finish">
     <Photo name="proud" crop="done" />
     <h2 className="done-name finish-title">{w.name && <>{w.name}<br /></>}{t('done')}</h2>
-    <div className="done-num" style={fit}><b>{volume}</b><i>{st.unit}</i></div>
+    <div className="done-num" style={fit}><b>{volume}</b><i>{total.unit}</i></div>
     <div className="pair open-line">
       <span className={bests ? 'neon semi' : ''}>{bests ? t(bests === 1 ? '{0} new best' : '{0} new bests', fmtNum(bests)) : t('Workout logged')}</span>
       <span className="grey">{facts}</span>
@@ -246,7 +261,7 @@ export function finishWorkout() {
   if (finishGate === 'empty' || finishGate === 'warmups-only') {
     confirmSheet(finishGate === 'warmups-only'
       ? { title: t('Only warm-ups logged so far'), message: t('Only warm-up sets are ticked — finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: doFinishWorkout }
-      : { title: t('Nothing logged yet'), message: t('You haven’t checked off any sets. Finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: doFinishWorkout })
+      : { title: t('Nothing logged yet'), message: t('There are no sets to save. Discard this workout, or keep going?'), confirmText: t('Discard workout'), cancelText: t('Keep going'), danger: true, onConfirm: discardWorkout })
     return
   }
   if (finishGate === 'early') {
@@ -255,6 +270,10 @@ export function finishWorkout() {
     return
   }
   doFinishWorkout()
+}
+export function discardWorkout() {
+  if (!useStore.getState().act({ type: 'discard' }).ok) toastWorkoutChanged()
+  nav('/home')
 }
 function doFinishWorkout() {
   const { ok, result } = useStore.getState().act({ type: 'finish' })
