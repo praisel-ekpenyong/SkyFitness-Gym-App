@@ -1,6 +1,8 @@
 import { equipmentOf } from './exercises.ts'
 import { catalogueOfProfile } from './catalogue.ts'
+import { commonPlace } from './common-lifts.ts'
 import {
+  canonicalMuscle,
   isSecondaryMuscleMatch,
   matchesMuscleFilter,
   primaryMuscleOf,
@@ -8,6 +10,7 @@ import {
 } from './muscles.ts'
 import {
   exerciseContext,
+  matchesEveryWord,
   matchesExerciseSearch,
   secondaryMatchForQuery,
   nameIncludesToken,
@@ -76,6 +79,61 @@ function inScope(scope: Scope, favoriteIds: Set<string>, usage: Record<string, n
     (!muscle || matchesMuscleFilter(exercise, muscle))
 }
 
+type Test = (exercise: CustomExercise) => boolean
+
+const mainlyTrains = (muscle: string): Test => exercise => matchesMuscleFilter(exercise, muscle) && !isSecondaryMuscleMatch(exercise, muscle)
+
+function subjectOf(search: string): Test | null {
+  const word = search.trim().toLowerCase()
+  const group = BODY_GROUPS.find(name => [name, name.replace(/s$/, '')].some(spelling => spelling.toLowerCase() === word))
+  if (group) return exercise => inBodyGroup(exercise, group)
+  const name = [word, word + 's', word.replace(/f$/, 'ves')].find(canonicalMuscle)
+  const muscle = name && resolveMuscleSlug(name)
+  return muscle ? mainlyTrains(muscle) : null
+}
+
+function searched(pool: CustomExercise[], search: string, subject: Test | null): { matching: CustomExercise[], closest: boolean } {
+  const exact = pool.filter(exercise => subject?.(exercise) || matchesEveryWord(exercise, search))
+  if (exact.length) return { matching: exact, closest: false }
+  const near = pool.filter(exercise => matchesExerciseSearch(exercise, search))
+  return { matching: near, closest: near.length > 0 }
+}
+
+type Order = (a: CustomExercise, b: CustomExercise) => number
+
+const firstWhere = (test: Test | null): Order => (a, b) => (test ? Number(test(b)) - Number(test(a)) : 0)
+
+function browseOrder(favoriteIds: Set<string>, usage: Record<string, number>, mainly: Test | null): Order {
+  const own = (ex: CustomExercise) => (favoriteIds.has(ex.id) ? 1e6 : 0) + (usage[ex.id] || 0)
+  const madeFirst = firstWhere(ex => !!ex.custom)
+  const mainFirst = firstWhere(mainly)
+  return (a, b) => own(b) - own(a) || madeFirst(a, b) || mainFirst(a, b) || commonPlace(a) - commonPlace(b)
+}
+
+function searchOrder(matching: CustomExercise[], search: string, usage: Record<string, number>, chosen: boolean): Order {
+  const phrase = searchPhrase(search)
+  const tokens = tokenizeSearchQuery(search)
+  const scores = new Map(matching.map(ex => [ex.id, scoreExerciseMatch(ex, tokens, search)]))
+  return (a, b) => {
+    const scoreDiff = (scores.get(b.id) || 0) - (scores.get(a.id) || 0)
+    if (scoreDiff !== 0) return scoreDiff
+    if (chosen) return compareChosenUsage(a, b, usage)
+    if (a.custom || b.custom) return Number(!!b.custom) - Number(!!a.custom)
+    return (usage[b.id] || 0) - (usage[a.id] || 0) || comparePlainness(a, b, phrase)
+  }
+}
+
+interface OrderInput { matching: CustomExercise[], search: string, subject: Test | null, usage: Record<string, number>, favoriteIds: Set<string>, chosen: boolean, ownFirst: boolean, muscle: string | null }
+
+function orderOf({ matching, search, subject, usage, favoriteIds, chosen, ownFirst, muscle }: OrderInput): Order | null {
+  if (!subject && tokenizeSearchQuery(search).length) return searchOrder(matching, search, usage, chosen)
+  const mainFirst = firstWhere(subject)
+  if (chosen) return (a, b) => mainFirst(a, b) || compareChosenUsage(a, b, usage)
+  if (!subject && !ownFirst) return null
+  const browse = browseOrder(favoriteIds, usage, muscle ? mainlyTrains(muscle) : null)
+  return (a, b) => mainFirst(a, b) || browse(a, b)
+}
+
 export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', equipment = '', searchAttribution = true, ownFirst = false }: { profile?: Profile | null, scope?: Scope, search?: string, equipment?: string, searchAttribution?: boolean, ownFirst?: boolean } = {}) {
   const safeProfile: Partial<Profile> = profile && typeof profile === 'object' ? profile : {}
   const favoriteList = Array.isArray(safeProfile.favorites) ? safeProfile.favorites : []
@@ -84,30 +142,11 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
   const kind = scope?.kind || 'all'
   const muscle = scope?.muscle ? resolveMuscleSlug(scope.muscle) : null
   const catalogue = catalogueOfProfile(safeProfile).all()
-  const searchTokens = tokenizeSearchQuery(search)
-
-  const belongs = inScope({ ...scope, kind }, favoriteIds, usage)
-  const matching = catalogue.filter(exercise => belongs(exercise) && matchesExerciseSearch(exercise, search))
-
-  if (searchTokens.length > 0) {
-    const phrase = searchPhrase(search)
-    const scores: Map<string, number> = new Map()
-    for (const ex of matching) {
-      scores.set(ex.id, scoreExerciseMatch(ex, searchTokens, search))
-    }
-    matching.sort((a, b) => {
-      const scoreDiff = (scores.get(b.id) || 0) - (scores.get(a.id) || 0)
-      if (scoreDiff !== 0) return scoreDiff
-      if (kind === 'chosen') return compareChosenUsage(a, b, usage)
-      if (a.custom || b.custom) return Number(!!b.custom) - Number(!!a.custom)
-      return (usage[b.id] || 0) - (usage[a.id] || 0) || comparePlainness(a, b, phrase)
-    })
-  } else if (kind === 'chosen') {
-    matching.sort((a, b) => compareChosenUsage(a, b, usage))
-  } else if (ownFirst) {
-    const rank = (ex: CustomExercise) => (favoriteIds.has(ex.id) ? 1e6 : 0) + (usage[ex.id] || 0)
-    matching.sort((a, b) => rank(b) - rank(a))
-  }
+  const pool = catalogue.filter(inScope({ ...scope, kind }, favoriteIds, usage))
+  const subject = subjectOf(search)
+  const { matching, closest } = searched(pool, search, subject)
+  const order = orderOf({ matching, search, subject, usage, favoriteIds, chosen: kind === 'chosen', ownFirst, muscle })
+  if (order) matching.sort(order)
 
   const equipmentOptions = equipmentOf(matching)
   const effectiveEquipment = equipmentOptions.includes(equipment) ? equipment : ''
@@ -125,6 +164,7 @@ export function queryCatalogue({ profile, scope = { kind: 'all' }, search = '', 
         ? (isSecondaryMuscleMatch(exercise, muscle) ? muscle : null)
         : (searchAttribution ? secondaryMatchForQuery(exercise, search) : null),
     })),
+    closest,
     catalogueCount: catalogue.length,
     equipmentOptions,
     effectiveEquipment,

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { act } from 'react'
+import { act, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import Library from './Library.tsx'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
@@ -46,7 +46,14 @@ afterEach(async () => {
 })
 
 const screen = () => within(container)
-const render = async (at = '/library') => { await act(async () => { root.render(<MemoryRouter initialEntries={[at]}><Library /></MemoryRouter>) }) }
+let goBack = () => {}
+function Back() {
+  const nav = useNavigate()
+  useEffect(() => { goBack = () => { void nav(-1) } }, [nav])
+  return null
+}
+const back = () => act(async () => { goBack() })
+const render = async (at = '/library') => { await act(async () => { root.render(<MemoryRouter initialEntries={['/home', at]} initialIndex={1}><Library /><Back /></MemoryRouter>) }) }
 const tap = name => fireEvent.click(screen().getByRole('button', { name }))
 const renderSheet = async (index = 0) => {
   const sheetHost = document.createElement('div')
@@ -86,6 +93,28 @@ describe('Library browsing', () => {
     expect(firstThumb.getAttribute('src')).toMatch(/^media\/images\/.+\.jpg$/)
     await act(async () => { firstThumb.dispatchEvent(new Event('error')) })
     expect(firstThumb.getAttribute('src')).toMatch(/^https:\/\/cdn\.jsdelivr\.net\/.+\.jpg$/)
+  })
+
+  it('Back clears a search before it leaves the page, and keeps the open group', async () => {
+    await render('/library?group=Chest')
+    await act(async () => { search(container, 'd'); search(container, 'di'); search(container, 'dip') })
+    await back()
+    expect(screen().getByRole('heading', { level: 1, name: 'Chest' })).toBeTruthy()
+    expect(screen().queryByRole('button', { name: 'Clear' })).toBeNull()
+    search(container, 'fly')
+    await act(async () => { tap('Clear') })
+    expect(screen().getByRole('heading', { level: 1, name: 'Chest' })).toBeTruthy()
+    expect(linesIn(container)[0].getAttribute('aria-label')).toBe('barbell bench press')
+  })
+
+  it('says when no exercise matches every word, and offers to create it', async () => {
+    await render()
+    search(container, 'face pull')
+    expect(screen().getByText('No exercise matches every word. These are the closest.')).toBeTruthy()
+    expect(linesIn(container).length).toBeGreaterThan(0)
+    expect(screen().getByRole('button', { name: 'Create your own exercise' })).toBeTruthy()
+    search(container, 'lat pulldown')
+    expect(screen().queryByText(/These are the closest/)).toBeNull()
   })
 
   it('searches by keyword, and clearing goes back to the groups', async () => {
@@ -153,6 +182,16 @@ describe('Library saved and own exercises', () => {
   it('says how to save one when none is saved', async () => {
     await render('/library?show=favorites')
     expect(screen().getByText('Tap the star on an exercise to save it here.')).toBeTruthy()
+  })
+
+  it('says nothing saved fits the muscle chosen, and shows every muscle again', async () => {
+    seedProfile(s => { s.favorites = ['0025'] })
+    await render('/library?show=favorites')
+    fireEvent.click(chipIn(container, 'Calves'))
+    expect(screen().getByText('Nothing saved for calves.')).toBeTruthy()
+    expect(screen().queryByRole('button', { name: 'Create exercise' })).toBeNull()
+    tap('Show all muscles')
+    expect(linesIn(container)).toHaveLength(1)
   })
 
   it('puts a saved exercise first in its group and marks it', async () => {

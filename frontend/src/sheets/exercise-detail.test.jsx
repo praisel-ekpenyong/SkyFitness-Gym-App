@@ -248,7 +248,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(container.textContent).toContain('Last on 15 Feb: 90×8, 85×6')
   })
 
-  it('starts at 20 kg for 5 reps with no log, and stepping reps updates the estimate', async () => {
+  it('starts empty with no log, and estimates once a weight and reps are in', async () => {
     await act(async () => {
       root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
     })
@@ -256,8 +256,12 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(container.textContent).not.toContain('From your log:')
     expect(within(container).queryByText(/Best/)).toBeNull()
     expect(within(container).getByText('Estimate')).toBeTruthy()
-    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('20')
-    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('5')
+    expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('')
+    expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('')
+    expect(within(container).getByText('—')).toBeTruthy()
+
+    fireEvent.change(within(container).getByRole('textbox', { name: 'Weight (kg)' }), { target: { value: '20' } })
+    fireEvent.change(within(container).getByRole('textbox', { name: 'Reps' }), { target: { value: '5' } })
     expect(within(container).getAllByText(/23\.3\s*kg/)).toHaveLength(1)
 
     fireEvent.click(within(container).getByRole('button', { name: 'Increase Reps' }))
@@ -285,6 +289,7 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
       root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
     })
 
+    fireEvent.change(within(container).getByRole('textbox', { name: 'Weight (kg)' }), { target: { value: '20' } })
     const reps = within(container).getByRole('textbox', { name: 'Reps' })
     expect(reps.getAttribute('inputmode')).toBe('numeric')
 
@@ -327,6 +332,15 @@ describe('ExerciseDetail estimated 1RM from the log', () => {
     expect(container.textContent).toContain('From your log:')
     expect(within(container).getByRole('textbox', { name: 'Weight (kg)' }).value).toBe('10')
     expect(within(container).getByRole('textbox', { name: 'Reps' }).value).toBe('8')
+  })
+
+  it('shows no estimator for an exercise logged as a hold', async () => {
+    const plank = { id: '2135', name: 'weighted front plank', bodyPart: 'waist', tg: 'abs', eq: 'weighted' }
+    logBench([{ id: 'w1', date: '2026-02-15', entries: [{ id: '2135', sets: [{ done: true, sec: 60 }] }] }])
+
+    await act(async () => { root.render(<ExerciseDetail ex={plank} close={vi.fn()} />) })
+
+    expect(within(container).queryByRole('heading', { name: 'Estimated 1RM' })).toBeNull()
   })
 
   it('shows no estimator for a cardio exercise', async () => {

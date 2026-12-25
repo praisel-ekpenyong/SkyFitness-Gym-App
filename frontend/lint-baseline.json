@@ -138,7 +138,7 @@
   },
   "src/lib/catalogue-query.ts": {
     "eslint/complexity": {
-      "queryCatalogue": 20
+      "queryCatalogue": 17
     }
   },
   "src/lib/dates.ts": {

@@ -107,7 +107,7 @@ describe('ExercisePicker favorites integration', () => {
 
   it('renders in-row star buttons on picker rows and toggles favorite without picking exercise', async () => {
     seedProfile(s => {
-      s.favorites = ['0001']
+      s.favorites = ['0289']
     })
 
     const onPick = vi.fn()
@@ -128,20 +128,20 @@ describe('ExercisePicker favorites integration', () => {
 
     fireEvent.click(secondStarBtn)
 
-    expect(useStore.getState().S.favorites).toEqual(['0001', '0002'])
+    expect(useStore.getState().S.favorites).toEqual(['0289', '0025'])
     expect(onPick).not.toHaveBeenCalled()
     expect(secondStarBtn.getAttribute('aria-label')).toBe('Unsave exercise')
 
     fireEvent.click(firstStarBtn)
 
-    expect(useStore.getState().S.favorites).toEqual(['0002'])
+    expect(useStore.getState().S.favorites).toEqual(['0025'])
     expect(onPick).not.toHaveBeenCalled()
     expect(firstStarBtn.getAttribute('aria-label')).toBe('Save exercise')
 
     fireEvent.click(pickKey(exerciseItems[0]))
 
     expect(onPick).toHaveBeenCalledTimes(1)
-    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: '0001', name: '3/4 sit-up' }))
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: '0289', name: 'dumbbell bench press' }))
   })
 
   it('renders an empty state message when favorites filter is active with no matching items', async () => {
@@ -171,7 +171,7 @@ describe('ExercisePicker favorites integration', () => {
 })
 
 describe('ExercisePicker own-first order', () => {
-  it('sorts a favorite and a used exercise above "3/4 Sit-Up" when there is no search', async () => {
+  it('sorts a favorite and a used exercise above a common lift when there is no search', async () => {
     seedProfile(s => {
       s.favorites = ['0025']
       s.workouts = [{ id: 'w1', date: '2026-03-01', start: 1, end: 2, entries: [{ id: '0047', sets: [{ weight: 0, r: 10, done: true }] }] }]
@@ -179,10 +179,7 @@ describe('ExercisePicker own-first order', () => {
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
     const names = tilesIn(container).map(el => pickKey(el).getAttribute('aria-label'))
-    const sitUp = names.findIndex(n => n.toLowerCase() === '3/4 sit-up')
-    expect(sitUp).toBeGreaterThan(-1)
-    expect(names.slice(0, 2)).toEqual(['barbell bench press', 'barbell incline bench press'])
-    expect(sitUp).toBe(2)
+    expect(names.slice(0, 3)).toEqual(['barbell bench press', 'barbell incline bench press', 'dumbbell bench press'])
   })
 })
 
@@ -212,9 +209,11 @@ describe('ExercisePicker canonical muscle filtering and search', () => {
     expect(tricepsChip).toBeTruthy()
 
     fireEvent.click(tricepsChip)
+    const more = () => within(container).queryByRole('button', { name: /Show more/ })
+    while (more()) fireEvent.click(more())
 
     const items = tilesIn(container)
-    const benchItem = items.find(it => it.textContent.toLowerCase().includes('bench press'))
+    const benchItem = items.find(it => pickKey(it).getAttribute('aria-label') === 'barbell bench press')
     expect(benchItem).toBeTruthy()
 
     expect(within(benchItem).getByText(/also triceps/)).toBeTruthy()
@@ -231,13 +230,11 @@ describe('ExercisePicker canonical muscle filtering and search', () => {
     const items = tilesIn(container)
     expect(items.length).toBeGreaterThan(5)
 
-    const showMore = within(container).getByRole('button', { name: /Show more/ })
-    if (showMore) {
-      fireEvent.click(showMore)
-    }
+    const more = () => within(container).queryByRole('button', { name: /Show more/ })
+    while (more()) fireEvent.click(more())
 
     const allItems = tilesIn(container)
-    const benchItem = allItems.find(it => it.textContent.toLowerCase().includes('bench press'))
+    const benchItem = allItems.find(it => pickKey(it).getAttribute('aria-label') === 'barbell bench press')
     expect(benchItem).toBeTruthy()
     expect(within(benchItem).getByText(/also triceps/)).toBeTruthy()
     expect(benchItem.textContent.toLowerCase()).toContain('chest')
@@ -420,7 +417,7 @@ describe('ExercisePicker muscle, All and equipment chips', () => {
     expect(isOn(chipByText(container, 'Any equipment'))).toBe(true)
     const items = tilesIn(container)
     expect(items).toHaveLength(50)
-    expect(pickKey(items[0]).getAttribute('aria-label')).toBe('3/4 sit-up')
+    expect(pickKey(items[0]).getAttribute('aria-label')).toBe('barbell bench press')
   })
 
   it('hides the equipment row when the matching exercises offer only one equipment', async () => {
@@ -455,7 +452,7 @@ describe('ExercisePicker muscle, All and equipment chips', () => {
     expect(isOn(chipByText(container, 'Dumbbell'))).toBe(false)
     const items = tilesIn(container)
     expect(items).toHaveLength(50)
-    expect(items.some(it => pickKey(it).getAttribute('aria-label') === '3/4 sit-up')).toBe(true)
+    expect(items.some(it => pickKey(it).getAttribute('aria-label') === 'barbell bench press')).toBe(true)
 
     fireEvent.click(within(container).getByRole('button', { name: /Show more/ }))
     expect(tilesIn(container)).toHaveLength(100)
@@ -618,10 +615,10 @@ describe('ExercisePicker empty states and paging boundary', () => {
     try {
       expect(within(sheet.sheetHost).getByRole('heading', { level: 3, name: 'Add exercise' })).toBeTruthy()
       const first = tilesIn(sheet.sheetHost)[0]
-      expect(pickKey(first).getAttribute('aria-label')).toBe('3/4 sit-up')
+      expect(pickKey(first).getAttribute('aria-label')).toBe('barbell bench press')
       fireEvent.click(pickKey(first))
       expect(onPick).toHaveBeenCalledTimes(1)
-      expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: '3/4 sit-up' }))
+      expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: 'barbell bench press' }))
     } finally {
       await sheet.cleanup()
     }

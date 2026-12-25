@@ -72,6 +72,12 @@ function expectIsolatedLatsLevels() {
   expect(pureUpper.lats).toBe(0)
 }
 
+function pickAndShowAll(chip) {
+  fireEvent.click(chip)
+  const more = () => within(container).queryByRole('button', { name: 'Show more' })
+  while (more()) fireEvent.click(more())
+}
+
 describe('Ticket 03 — Library and Picker filters plus Exercise Detail presentation', () => {
   it('Library renders filter chips with literal labels in a fixed order, after All muscles', async () => {
     await act(async () => { root.render(<MemoryRouter><Library /></MemoryRouter>) })
@@ -83,27 +89,27 @@ describe('Ticket 03 — Library and Picker filters plus Exercise Detail presenta
 
   it('clicking Lats shows primary lat exercises and secondary contributors; clicking Upper back shows disjoint primary set', async () => {
     await act(async () => { root.render(<MemoryRouter initialEntries={['/library?group=Back']}><Library /></MemoryRouter>) })
-    fireEvent.click(chipIn(container, 'Lats'))
+    pickAndShowAll(chipIn(container, 'Lats'))
     expect(lineNamed(container, 'alternate lateral pulldown')).toBeTruthy()
     expect(lineNamed(container, 'barbell bent over row')).toBeTruthy()
 
-    fireEvent.click(chipIn(container, 'Upper back'))
+    pickAndShowAll(chipIn(container, 'Upper back'))
     expect(lineNamed(container, 'barbell bent over row')).toBeTruthy()
     const latUnderUpper = lineNamed(container, 'alternate lateral pulldown')
     expect(within(latUnderUpper).getByText(/also upper back/)).toBeTruthy()
 
-    fireEvent.click(chipIn(container, 'Lats'))
+    pickAndShowAll(chipIn(container, 'Lats'))
     expect(within(lineNamed(container, 'alternate lateral pulldown')).queryByText(/also/)).toBeNull()
   })
 
   it('crossover compounds display "also lats" or "also upper back" beside the main muscle', async () => {
     await act(async () => { root.render(<MemoryRouter initialEntries={['/library?group=Back']}><Library /></MemoryRouter>) })
-    fireEvent.click(chipIn(container, 'Upper back'))
+    pickAndShowAll(chipIn(container, 'Upper back'))
     expect(within(lineNamed(container, 'alternate lateral pulldown')).getByText(/also upper back/)).toBeTruthy()
 
     const custom = { id: 'c-test-latsec', name: 'Custom Row to Lats', bodyPart: 'back', tg: 'upper-back', sm: ['lats'], eq: 'custom', custom: true }
     await act(async () => { seedProfile(s => { s.customEx.push(custom) }) })
-    fireEvent.click(chipIn(container, 'Lats'))
+    pickAndShowAll(chipIn(container, 'Lats'))
     expect(within(lineNamed(container, 'Custom Row to Lats')).getByText(/also lats/)).toBeTruthy()
   })
 
@@ -112,13 +118,13 @@ describe('Ticket 03 — Library and Picker filters plus Exercise Detail presenta
     const chips = chipRow(container, 0).map(c => c.textContent.trim())
     expect(chips.filter(c => FILTER_CHIP_LABELS.includes(c))).toEqual(FILTER_CHIP_LABELS)
     const latsChip = getChip(container, 'Lats')
-    fireEvent.click(latsChip)
+    pickAndShowAll(latsChip)
     let items = linesIn(container)
     expect(items.some(it => it.textContent.toLowerCase().includes('alternate lateral pulldown'))).toBe(true)
     expect(items.some(it => it.textContent.toLowerCase().includes('barbell bent over row'))).toBe(true)
 
     const upperChip = getChip(container, 'Upper back')
-    fireEvent.click(upperChip)
+    pickAndShowAll(upperChip)
     items = linesIn(container)
     expect(items.some(it => it.textContent.toLowerCase().includes('barbell bent over row'))).toBe(true)
   })
