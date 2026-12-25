@@ -125,6 +125,49 @@ describe('adding an Exercise', () => {
     expect(freeEntry.sets[0].r).toBe(10)
   })
 
+  describe('the reps a new Workout starts at', () => {
+    const trained = (cfg, ...sessions) => {
+      const target = { id: '0025', sets: 3, reps: 8, weight: 60, prog: 'linear', inc: 2.5, ...cfg }
+      /** @type {any} */
+      const S = blankProfile()
+      S.routines = [{ id: 'r1', name: 'Push', ex: [target] }]
+      S.workouts = sessions.map((reps, i) => ({
+        id: `w${i}`, date: `2026-11-0${i + 2}`, routineId: 'r1', unit: 'kg',
+        entries: [{ id: '0025', target, sets: reps.map(r => ({ weight: 60, r, done: true })) }],
+      }))
+      return S
+    }
+    const begun = S => {
+      act(S, { type: 'begin', routineId: 'r1' })
+      return S.active.entries[0].sets.map(s => [s.weight, s.r])
+    }
+
+    it.each([
+      ['missed reps', {}, [[8, 7, 6]], [60, 8]],
+      ['a third miss lowered the weight', {}, [[7, 6, 5], [7, 6, 5], [7, 6, 5]], [55, 8]],
+      ['extra reps raised the weight', {}, [[8, 8, 11]], [62.5, 8]],
+      ['extra reps on the last Greyskull set', { reps: 5, prog: 'greyskull' }, [[5, 5, 9]], [62.5, 5]],
+      ['a missed Greyskull set', { reps: 5, prog: 'greyskull' }, [[5, 5, 3]], [55, 5]],
+    ])('are the target reps after %s', (_, cfg, sessions, row) => {
+      expect(begun(trained(cfg, ...sessions))).toEqual([row, row, row])
+    })
+
+    it('are last time\'s reps without automatic progression', () => {
+      expect(begun(trained({ prog: 'off' }, [8, 7, 6]))).toEqual([[60, 8], [60, 7], [60, 6]])
+    })
+
+    it('are last time\'s reps when the Target names none', () => {
+      expect(begun(trained({ reps: undefined }, [8, 7, 6])).map(([, r]) => r)).toEqual([8, 7, 6])
+    })
+
+    it('are the target reps for an exercise added during the Workout', () => {
+      const S = trained({}, [8, 7, 6])
+      S.active = { id: 'a1', routineId: 'r1', entries: [], cur: 0 }
+      act(S, { type: 'addExercise', exId: '0025', target: { sets: 3, reps: 8, weight: 60, prog: 'linear', inc: 2.5 } })
+      expect(S.active.entries[0].sets.map(s => s.r)).toEqual([8, 8, 8])
+    })
+  })
+
   it('builds a Freestyle Entry from the target with no Prescription', () => {
     const S = withActive([])
     const { result: entry } = act(S, { type: 'addExercise', exId: '0025', target: { sets: 3, reps: 10, weight: 60 } })

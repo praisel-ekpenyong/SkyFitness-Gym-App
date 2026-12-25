@@ -108,3 +108,5 @@ One limit is accepted: the config sheet's suggestion when an exercise is added i
 ## Amendment 2026-12-08 (rep-range and load rules).
 
 The double-progression floor, the same-load rule for rep progress and the progression cue's policy are recorded in [ADR 0049](./0049-domain-formulas-dates-and-progression-rules.md).
+
+2026-12-25 amendment: under a progression policy, pre-filled rows open at the Target reps, or at the reps the Prescription names. They used to repeat the reps last performed, so a Workout after a Miss or a Deload opened at the reps that had failed, and one after an AMRAP set opened its last set at that high count. Weight still comes from the log and the Prescription. With no policy, or no Target reps, rows still repeat last time. So does a workout logged after the day: its rows arrive ticked, and opening them at the Target would record reps nobody reported.

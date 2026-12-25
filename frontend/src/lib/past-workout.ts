@@ -21,7 +21,7 @@ const setDone = (entry: Entry, done: boolean) => { entry.sets = entry.sets.map(s
 export function pastProfile(S: Profile, date: string, routineId: string | null, now: number): Profile {
   const then = before(S, date)
   const bw = weighIns(S).findLast(b => b.date <= date)?.weight ?? null
-  const active = createActiveWorkout(then, routineId, bw)
+  const active = createActiveWorkout(then, routineId, bw, { repeatReps: true })
   for (const entry of active.entries) setDone(entry, true)
   const start = date === isoOf(new Date(now)) ? now : parseDay(date).getTime()
   return { ...then, active: { ...active, date, start } }

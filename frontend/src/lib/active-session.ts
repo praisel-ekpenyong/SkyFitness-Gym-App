@@ -11,21 +11,22 @@ import { cloneProfile } from './profile/plain.ts'
 import type { Profile, ActiveWorkout, Entry, Target, SetRow, Prescription } from './types.ts'
 import type { Position } from './progression-stream.ts'
 
-function seedSets(S: Profile, cfg: Target, routineId: string | null | undefined, prescription: Prescription, at: Position): SetRow[] {
+function seedSets(S: Profile, cfg: Target, routineId: string | null | undefined, prescription: Prescription, at: Position, repeatReps = false): SetRow[] {
+  const guided = !repeatReps && prescription.kind !== 'off' && (cfg.reps ?? 0) > 0
   return buildSets(S, cfg, {
     routineId,
-    seedWeightOnly: prescription.kind === 'first',
+    seedWeightOnly: prescription.kind === 'first' || guided,
     at,
   })
 }
 
-export function createActiveWorkout(S: Profile, routineId: string | null | undefined, bw: number | null | undefined): ActiveWorkout {
+export function createActiveWorkout(S: Profile, routineId: string | null | undefined, bw: number | null | undefined, { repeatReps = false }: { repeatReps?: boolean } = {}): ActiveWorkout {
   const routine = routineId ? (S.routines || []).find(r => r.id === routineId) : null
   const targets = routine ? routine.ex : []
   const entries = targets.map((cfg, index) => {
     const at = { entries: targets, index }
     const prescription = nextPrescription(S, cfg, routine, at)
-    const sets = applyPrescription(seedSets(S, cfg, routine?.id, prescription, at), prescription).map(withSetId)
+    const sets = applyPrescription(seedSets(S, cfg, routine?.id, prescription, at, repeatReps), prescription).map(withSetId)
     const target: Target = cloneProfile(cfg)
     const entry: Entry = { id: cfg.id ?? '', group: cfg.group, target, sets, plan: prescription }
     const note = cleanNote(cfg.notes)
