@@ -47,7 +47,7 @@
 
 .photo-log { top: 0; height: var(--photo-h, 60%) }
 .photo-log img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45% }
-.photo-log::after { background: linear-gradient(rgba(5, 5, 5, .7), rgba(5, 5, 5, .6) calc(var(--sat) + 47px), rgba(5, 5, 5, .1) calc(var(--sat) + 120px), rgba(5, 5, 5, .1) 48%, rgba(5, 5, 5, .5) 60%, rgba(5, 5, 5, .76) 76%, var(--bg) 97%) }
+.photo-log::after { background: linear-gradient(rgba(5, 5, 5, .7), rgba(5, 5, 5, .6) calc(var(--sat) + 47px), rgba(5, 5, 5, .1) calc(var(--sat) + 120px), rgba(5, 5, 5, .1) 48%, rgba(5, 5, 5, .5) 60%, rgba(5, 5, 5, .76) 76%, var(--bg) 97%), linear-gradient(90deg, rgba(5, 5, 5, 0) var(--edge-shade, 100%), var(--bg)) }
 .log-barbell img { filter: saturate(.6) contrast(1.1); object-position: 50% 30% }
 .log-dumbbell img { filter: saturate(.6) contrast(1.1) brightness(1.25); object-position: 50% 0; height: 72% }
 .log-pullup img { filter: contrast(1.05) brightness(.95); object-position: 50% 0 }
