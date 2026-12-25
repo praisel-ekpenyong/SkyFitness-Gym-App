@@ -42,7 +42,7 @@ describe('OfflineBadge', () => {
     await renderBadge()
     const badge = container.querySelector('[role="status"]')
     expect(badge).toBeTruthy()
-    expect(badge.textContent).toMatch(/serving locally/i)
+    expect(badge.textContent).toMatch(/^Offline$/)
   })
 
   it('appears and disappears with offline and online events', async () => {

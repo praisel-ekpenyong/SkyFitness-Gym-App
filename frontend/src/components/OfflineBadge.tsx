@@ -13,5 +13,5 @@ function subscribe(fn: () => void) {
 export default function OfflineBadge() {
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true)
   if (online) return null
-  return <div className="offline-badge" role="status">{t('Offline · serving locally')}</div>
+  return <div className="offline-badge" role="status">{t('Offline')}</div>
 }

@@ -73,9 +73,12 @@ body.focus-session #tabbar { display: none }
 #app:has(.today-pg) ~ #toast { top: calc(var(--sat) + 62px) }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0) }
 .offline-badge {
-  position: fixed; top: calc(8px + var(--sat)); left: 50%; transform: translateX(-50%); z-index: 200;
+  position: fixed; top: calc(74px + var(--sat)); right: var(--pad); z-index: 200;
   background: var(--surface-3); color: var(--label-2); border-radius: 6px; padding: 4px 10px;
   font-size: var(--fs-meta); font-weight: 600; pointer-events: none; white-space: nowrap;
+}
+@media (max-width: 999px) {
+  body.focus-session .offline-badge { left: var(--pad); right: auto }
 }
 
 @media (min-width: 700px) {
