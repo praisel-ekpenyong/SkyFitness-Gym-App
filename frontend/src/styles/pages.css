@@ -24,6 +24,7 @@
 .ptabs button::after { content: ''; position: absolute; inset: -11px -10px }
 .ptabs button.on { color: var(--label) }
 .ptabs .ptabs-key { margin-left: auto; color: var(--label); font-size: var(--icon-big) }
+:is(.ptabs button, nav#tabbar button):active:not(:disabled) { opacity: .8 }
 
 .pair { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px }
 .linekey { position: relative; display: inline-flex; align-items: center; gap: 5px; text-align: left }
