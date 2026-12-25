@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { fmtDate, isoOf } from '../../lib/dates.ts'
 import { barWidth, fmtNum, fmtVol, setCount } from '../../lib/format.ts'
@@ -136,29 +137,42 @@ function MuscleDetail({ slug, view, overview, unit }: MuscleDetailProps) {
       {!rows.length && <p className="para">{t('No exercises with an estimated 1RM yet.')}</p>}
     </div>
   }
-  const rows = overview.muscles.exercisesOf(slug)
+  const rows = { sets: overview.muscles, fatigue: overview.fatigue, volume: overview.weeklyVolume }[view].exercisesOf(slug)
   return <div className="lines">
     {rows.map(row => <div key={row.id} className="line"><span className="nm">{row.name}</span><span className="amt">{wholeSets(row.sets)}</span></div>)}
     {!rows.length && <p className="para">{t('Nothing trained this muscle in this period.')}</p>}
+    {view === 'fatigue' && rows.length > 0 && <p className="para">{t('Sets from the last day you trained it.')}</p>}
   </div>
+}
+
+function useOpenMuscle() {
+  const nav = useNavigate()
+  const state: unknown = useLocation().state
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('muscle')
+  const sel = asked && MUSCLES.includes(asked) ? asked : null
+  const opened = !!state && typeof state === 'object' && 'fromList' in state
+  const open = (muscle: string) => setParams({ tab: 'muscles', muscle }, { replace: !!sel, state: sel ? state : { fromList: true } })
+  const close = () => { if (opened) void nav(-1); else setParams({ tab: 'muscles' }, { replace: true }) }
+  return { sel, open, close }
 }
 
 interface MusclesPageProps { S: Profile, overview: Overview, win: number, setWin: SetState<number>, hard: boolean, setHard: SetState<boolean> }
 
 export default function MusclesPage({ S, overview, win, setWin, hard, setHard }: MusclesPageProps) {
   const [view, setView] = useState<View>('sets')
-  const [sel, setSel] = useState<string | null>(null)
+  const { sel, open, close } = useOpenMuscle()
   const reading = readView(view, overview, win, S)
   const last = sel ? overview.strength.latest[sel] : null
   const show = () => useUI.getState().openSheet(close => <ShowSheet close={close} view={view} win={win} hard={hard} rated={overview.muscles.rated}
     onView={setView} onWin={setWin} onHard={setHard} />, { label: t('Show') })
-  const pick = (slug: string) => { setSel(s => (s === slug ? null : slug)); window.scrollTo(0, 0) }
+  const pick = (slug: string) => { if (slug === sel) close(); else open(slug); window.scrollTo(0, 0) }
   return <>
     <BodyMap className={'hero-map' + (sel ? ' picking' : '')} load={reading.load} thresholds={reading.thresholds} body={S.body} selected={sel} onMuscle={pick}
       getA11yLabel={slug => t('{0}, {1}', muscleName(slug), reading.spoken(slug))} />
     <div className="muscle-head">
       <Heading>{sel ? muscleName(sel) : t('Muscles')}</Heading>
-      {sel && <button type="button" className="iconbtn bare" aria-label={t('Show all muscles')} onClick={() => setSel(null)}><Icon name="xmark" /></button>}
+      {sel && <button type="button" className="iconbtn bare" aria-label={t('Show all muscles')} onClick={close}><Icon name="xmark" /></button>}
     </div>
     <div className="pair page-line" aria-live="polite">
       <button type="button" className="linekey" aria-haspopup="dialog" onClick={show}>

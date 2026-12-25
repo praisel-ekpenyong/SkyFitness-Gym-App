@@ -16,6 +16,7 @@ interface SheetHandle { id: string, close: () => void, lock: (locked: boolean) =
 interface UIState {
   sheets: OpenSheet[]
   toastMsg: string
+  lift: string | null
   timer: Countdown | null
   work: Countdown | null
   openSheet: (render: SheetRender, options?: SheetOptions) => SheetHandle
@@ -62,6 +63,7 @@ const endingOnScreen = (left: number) => left <= 1 && !document.hidden
 export const useUI = create<UIState>((set, get) => ({
   sheets: [],
   toastMsg: '',
+  lift: null,
   timer: null,
   work: null,
 

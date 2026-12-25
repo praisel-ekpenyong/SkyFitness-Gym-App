@@ -2,7 +2,7 @@
 import { act, useEffect } from 'react'
 import { render, screen, within, fireEvent, cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import Stats from './Stats.tsx'
 import Modals from '../components/Modals.tsx'
 import { useStore } from '../store/useStore.ts'
@@ -26,7 +26,10 @@ function profile(patch = {}) {
 }
 
 const where = { path: '' }
+let goBack = () => {}
 function Where() {
+  const nav = useNavigate()
+  useEffect(() => { goBack = () => { void nav(-1) } }, [nav])
   const { pathname } = useLocation()
   useEffect(() => { where.path = pathname }, [pathname])
   return null
@@ -54,7 +57,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   localStorage.clear()
-  useUI.setState({ sheets: [] })
+  useUI.setState({ sheets: [], lift: null })
 })
 
 afterEach(() => {
@@ -87,7 +90,7 @@ const bigNumber = text => screen.getAllByText(text)[0].parentElement.textContent
 const openShow = async () => { await click(showKey()); return within(openDialog('Show')) }
 const showView = async name => { await click(button(new RegExp('^' + name), await openShow())) }
 const showHard = async () => { await click((await openShow()).getByRole('switch', { name: 'Hard sets only' })) }
-const muscles = patch => mount(patch, 'muscles')
+const muscles = (patch, more = '') => mount(patch, 'muscles' + more)
 
 describe('Progress tabs', () => {
   it('opens on Lifts and moves between the three pages', async () => {
@@ -236,9 +239,30 @@ describe('A lift over time', () => {
     expect(sessions().queryByText(/^Strength/)).toBeNull()
   })
 
-  it('shows no headline for a zero best', async () => {
-    await mount({ workouts: [workout('z', 3, [entry(BENCH, [set({ weight: 0 })])])] })
-    expect(sessions().queryByText(/^Best/)).toBeNull()
+  it('reads a lift done without added weight by its reps', async () => {
+    await mount({ workouts: [workout('y', 9, [entry(BENCH, [set({ weight: 0, r: 8 })])]), workout('z', 3, [entry(BENCH, [set({ weight: 0, r: 11 })])])] })
+    expect(bigNumber('11')).toBe('11reps')
+    expect(screen.getByText('+3 reps')).toBeTruthy()
+    cleanup()
+    await mount({ workouts: [workout('y', 9, [entry(BENCH, [set({ weight: 0, r: 10 })])]), workout('z', 3, [entry(BENCH, [set({ weight: 0, r: 11 })])])] })
+    expect(screen.getByText('+1 rep')).toBeTruthy()
+    expect(sessions().getByText(/^Best 11\sreps\. Most reps in one set, per workout\.$/)).toBeTruthy()
+  })
+
+  it('opens the workout behind a row of Last workouts', async () => {
+    await mount({ workouts: benchHistory() })
+    await click(sessions().getAllByRole('button')[0])
+    expect(openDialog('Push')).toBeTruthy()
+  })
+
+  it('keeps the lift picked while other pages are open', async () => {
+    const both = { workouts: [workout('b', 3, [entry(BENCH, [set()]), entry('0043', [set({ weight: 100 })])])] }
+    await mount(both)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('barbell bench press')
+    await pickLift(/^barbell full squat/)
+    cleanup()
+    await mount(both)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('barbell full squat')
   })
 
   it.each([
@@ -276,7 +300,7 @@ describe('A lift over time', () => {
   })
 
   it('lists a lift with nothing to chart by its name alone', async () => {
-    await mount({ workouts: [workout('z', 3, [entry(BENCH, [set({ weight: 0 })])])] })
+    await mount({ workouts: [workout('z', 3, [entry(BENCH, [set({ weight: 0, r: 0 })])])] })
     await click(screen.getByRole('heading', { level: 1 }).querySelector('button'))
     expect(within(openDialog('Lifts')).getByRole('button', { name: /^barbell bench press( Chosen)?$/i })).toBeTruthy()
   })
@@ -400,6 +424,38 @@ describe('Muscles by fatigue', () => {
   })
 })
 
+describe('One muscle', () => {
+  const benchRow = () => screen.getByText('barbell bench press').parentElement.textContent
+
+  it('lists the sets its view counts: the window, this week, or the last day it was trained', async () => {
+    await muscles({ workouts: [workout('w0', 4, [entry(BENCH, [set()])]), ...benchHistory(), workout('w3', 1, [entry(BENCH, [set()])])] })
+    await click(muscle('Chest'))
+    expect(benchRow()).toBe('barbell bench press6')
+    await showView('Volume')
+    expect(showKey().textContent).toBe('3 sets this week')
+    expect(benchRow()).toBe('barbell bench press3')
+    await showView('Fatigue')
+    expect(benchRow()).toBe('barbell bench press1')
+    expect(screen.getByText('Sets from the last day you trained it.')).toBeTruthy()
+  })
+
+  it('returns to every muscle with Back, whichever muscle was opened last', async () => {
+    await muscles({ workouts: benchHistory() })
+    await click(muscle('Chest'))
+    await click(muscle('Calves'))
+    expect(screen.getByRole('heading', { level: 1, name: 'Calves' })).toBeTruthy()
+    await act(async () => { goBack() })
+    expect(screen.getByRole('heading', { level: 1, name: 'Muscles' })).toBeTruthy()
+    expect(where.path).toBe('/stats')
+  })
+
+  it('closes a muscle opened from its address', async () => {
+    await muscles({ workouts: benchHistory() }, '&muscle=chest')
+    await click(button('Show all muscles'))
+    expect(screen.getByRole('heading', { level: 1, name: 'Muscles' })).toBeTruthy()
+  })
+})
+
 describe('Muscles by strength', () => {
   it('lists the exercises behind a selected muscle with their retained strength', async () => {
     await muscles({ workouts: benchHistory() })
@@ -447,6 +503,15 @@ describe('Muscles by volume', () => {
     expect(screen.getByText(/training style/)).toBeTruthy()
     expect(lineOf('Chest').textContent).toBe('ChestIn range, 10 to 20, 12 planned3')
     expect(readingOf('Chest')).toBe('Chest, 3 sets, In range, 10 to 20, 12 planned')
+  })
+
+  it('does not plan a Routine again once it was trained earlier in the week', async () => {
+    const plan = { routines: [{ id: 'r', name: 'Push', icon: 'barbell', ex: [{ id: BENCH, sets: 4, reps: 8 }] }], week: { 6: 'r' } }
+    await openVolume({ ...plan, workouts: [workout('w', 1, [entry(BENCH, [set()])])] })
+    expect(lineOf('Chest').textContent).toContain('4 planned')
+    cleanup()
+    await openVolume({ ...plan, workouts: [workout('w', 1, [entry(BENCH, [set()])], { routineId: 'r' })] })
+    expect(lineOf('Chest').textContent).not.toContain('planned')
   })
 
   it('leaves out the planned sets when no routine is scheduled', async () => {

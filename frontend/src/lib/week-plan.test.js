@@ -55,6 +55,12 @@ describe('weekPlan', () => {
     expect(read([did('2026-06-29', 'r1')], { today: '2026-06-30', dayPlan: { '2026-06-30': 'r2' } })).toMatchObject({ lines: ['29 did r1', '30 r2', '01 r2', '03 r3'], count: [1, 4, 0] })
   })
 
+  it('frees a day trained ahead, unless that day was set by hand', () => {
+    const early = [did('2026-06-29', 'r1'), did('2026-06-30', 'r3')]
+    expect(read(early, { today: '2026-07-01' })).toMatchObject({ lines: ['29 did r1', '30 did r3', '01 r2'], count: [2, 3, 0] })
+    expect(read(early, { today: '2026-07-01', dayPlan: { '2026-07-03': 'r3' } })).toMatchObject({ lines: ['29 did r1', '30 did r3', '01 r2', '03 r3'], count: [1, 3, 1] })
+  })
+
   it('takes a skipped day out of the target', () => {
     expect(read([did('2026-06-29', 'r1')], { dayPlan: { '2026-07-01': 'rest' } })).toMatchObject({ count: [1, 2, 0], missed: [] })
   })
