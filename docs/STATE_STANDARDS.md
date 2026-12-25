@@ -16,7 +16,7 @@ Sky uses two dedicated stores:
    `sky/patterns` fails such an assignment anywhere in `src/` outside
    `lib/`, `store/` and tests, including computed access; fixture in
    `frontend/scripts/lint-patterns.test.mjs`. **Why:**
-   `frontend/src/components/ErrorBoundary.tsx:22` discards a crashed workout
+   `discard` in `frontend/src/components/ErrorBoundary.tsx` drops a crashed workout
    through `act`, not a direct write.
    Tests set up a Profile with `seedProfile` from `frontend/src/test/`.
    **Runs:** `sky/patterns` fails app code that imports from
@@ -39,9 +39,9 @@ stays off for that reason.
 
 **Why:** NumberField in `components/ui.tsx` wrote a ref in render, and a render
 React discarded dropped the lifter's half-typed draft (#135, fixed).
-`sheets/session.tsx` read a ref in render (fixed). `components/TabBar.tsx` (line 28) and `sheets/history.tsx` (line 232) use a
-component defined in render, so it remounts every render and loses state.
-`views/Settings.tsx` (line 82) calls `Date.now()` in render.
+`sheets/session.tsx` read a ref in render (fixed). `RecapSheet` in `sheets/history.tsx` defines
+`MetricRow` in render, so it remounts every render and would lose any state.
+`BackupNotes` in `views/Settings.tsx` calls `Date.now()` in render.
 **Runs:** oxlint, its own React Compiler rules in `frontend/.oxlintrc.patterns.json`, at error with no hits:
 `react/set-state-in-effect`, `react/no-deriving-state-in-effects`,
 `react/set-state-in-render`, `react/immutability`,
@@ -69,8 +69,8 @@ the score also raises the file. A finding counts only after a reviewer confirms
 it is real. A confirmed finding becomes a rule in this file with a named check.
 Exception: none.
 
-**Why:** in the probe on `ea9b171` the score was 54, and three of its "errors"
-(`App.tsx:55`, `components/Modals.tsx:177`, `sheets/volume.tsx:39`) were false
+**Why:** in the first probe the score was 54, and three of its "errors"
+(in `App.tsx`, `components/Modals.tsx` and `sheets/volume.tsx`) were false
 positives; only the ref in `components/ui.tsx` was real.
 **Runs:** the `React Doctor` step in `.github/workflows/test.yml` calls
 `frontend/scripts/check-react-doctor-floor.mjs` against
@@ -134,9 +134,9 @@ and committed on blur (`sheets/profile.tsx`).
 list holds no expression such as `[!!on]` (name it first: `const active = !!on`).
 Exception: none.
 
-**Why:** `components/RestTimer.tsx` (line 16) omits `on` on purpose behind
-`[!!on]`. A stale value read in a timer was the bug in `2cc8dd5` (mute during a
-rest did not silence it) and `f6db88f` (the week streak went stale).
+**Why:** `App.tsx` and `views/RoutineEdit.tsx` still hide a value behind
+`[!!S.active]` and `[!!r]`. A stale value read in a timer has shipped twice:
+muting during a rest did not silence it, and the week streak went stale.
 **Runs:** oxlint `react/exhaustive-deps` at error. Its <!-- ratchet: lint-baseline.json#react-hooks/exhaustive-deps -->9 hits in 4 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
 
 ### Lists keep stable keys; interactive elements are real elements
@@ -146,8 +146,8 @@ reordered or edited; give the row an id. Use a `<button>` or `<a>` for anything
 clickable, or add `role`, `tabIndex` and a key handler. Exception: a static
 display list (barbell plates, instruction steps) may key by index.
 
-**Why:** Editable set rows in `views/Workout.tsx` (line 192) key on `s.id`, and
-editable Routine rows in `views/RoutineEdit.tsx` (line 79) key on `rowId`, so a
+**Why:** The set rows in `SetsSheet` (`sheets/workout-sheets.tsx`) key on `s.id`,
+and the Routine rows in `views/RoutineEdit.tsx` key on `rowId`, so a
 row keeps what the lifter typed when the list shifts. Clickable `div` rows ship
 without a keyboard path; the a11y hit list is the count.
 **Runs:** oxlint `react/no-array-index-key` at error. Its <!-- ratchet: lint-baseline.json#react/no-array-index-key -->10 hits in 7 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may only fall.
@@ -162,8 +162,8 @@ Use `toSorted()` and `toReversed()`, or copy first (`[...a].sort()`). Immer
 freezes state, so an in-place `sort` or `reverse` on it throws or corrupts a
 selector. Exception: an array built in the same function.
 
-**Why:** `lib/strength-exercises.ts` (line 70) and `lib/profile/workouts.ts`
-(line 15) sort in place.
+**Why:** an in-place sort is safe only on a fresh array, as in `sortWorkouts`
+(`lib/profile/workouts.ts`), which sorts the result of its own `map`.
 **Runs:** oxlint `unicorn/no-array-sort` and `unicorn/no-array-reverse` at error.
 <!-- ratchet: lint-baseline.json#unicorn/no-array-sort -->14 hits in 9 files<!-- /ratchet --> and
 <!-- ratchet: lint-baseline.json#unicorn/no-array-reverse -->4 hits in 3 files<!-- /ratchet --> sit in `frontend/lint-baseline.json` and may

@@ -17,9 +17,9 @@ inline. A second copy drifts. Exception: none; a copy is deleted, not allowliste
 | A Workout's timestamp | `workoutTimestamp` in `lib/dates.ts` |
 | Durations and clock text | `lib/format.ts` |
 
-**Why:** the strongest bug class in the history: `fbff6fd` (Step done),
-`b85ff0a` (set counts), `a1703bd` (body weight), `6cd4bf9` (raw catalogue),
-`24f1969` and `c4e36a8` (kind to icon), `2ce7f79` (unit), `9c89dd8` (streak). The
+**Why:** the strongest bug class in the history. Step done, set counts, body
+weight, the raw catalogue, kind to icon, the unit and the streak were each worked
+out in more than one place, and each was fixed by reading one owner. The
 review on 2026-11-25 found `latestWorkSetAt` re-implementing `workoutTimestamp`,
 four copies of `round1` and the length of a day spelled seven ways; all three
 now import the owner.
@@ -48,10 +48,10 @@ one helper in `lib/dates.ts`. Never write `toISOString().slice(0, 10)` and never
 generator, which is UTC end to end on purpose.
 
 **Why:** `toISOString()` is UTC, so a lifter west of Greenwich logging in the
-evening gets tomorrow's key. `lib/progression.ts` (line 762) does exactly that.
+evening gets tomorrow's key. `lib/progression.ts` once did exactly that.
 A day-only string parses as UTC midnight, so an unstamped Workout sorts hours
-off a stamped one: `lib/dates.ts` (line 89), `lib/training-log.ts` (line 182),
-`lib/import-csv.ts` (lines 400 and 412).
+off a stamped one. `parseDay` reads it as local noon, and `workoutTimestamp` and
+the CSV import use it.
 **Runs:** oxlint `sky/patterns` (`frontend/lint-rules/patterns.mjs`) on
 `CallExpression[callee.property.name='slice'][callee.object.callee.property.name='toISOString']`
 and on

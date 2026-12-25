@@ -48,8 +48,8 @@ describe('doc path check', () => {
     expect(r.stderr).toContain('frontend/scripts/nope.mjs')
   })
 
-  it('passes commands, line citations, placeholders, external and anchor links', () => {
-    const line = '`frontend/scripts/a.mjs --write` `frontend/src/b.js:20` `frontend/.stryker/<layer>/` [web](https://example.com/x) [anchor](#top)'
+  it('passes commands, placeholders, external and anchor links', () => {
+    const line = '`frontend/scripts/a.mjs --write` `frontend/src/b.js` `frontend/.stryker/<layer>/` [web](https://example.com/x) [anchor](#top)'
     const r = check(line, ['frontend/scripts/a.mjs', 'frontend/src/b.js'])
     expect(r.status, r.stderr).toBe(0)
   })
@@ -62,7 +62,38 @@ describe('doc path check', () => {
   })
 
   it('passes a short path and a bare name that exist, and the downloaded media folder', () => {
-    const r = check('`Modals.tsx:12` `lib/units.ts` `frontend/public/media/`', ['frontend/src/components/Modals.tsx', 'frontend/src/lib/units.ts'])
+    const r = check('`Modals.tsx` `lib/units.ts` `frontend/public/media/`', ['frontend/src/components/Modals.tsx', 'frontend/src/lib/units.ts'])
     expect(r.status, r.stderr).toBe(0)
+  })
+
+  it.each([
+    '`frontend/src/b.js:20`', '`b.js:20-24`', 'b.js:20', '`b.js` (line 20)', '`b.js` (lines 20 and 31)', '[b](./frontend/src/b.js#L20)',
+  ])('fails a line number, since the code under it moves: %s', line => {
+    const r = check(line, ['frontend/src/b.js'])
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('CODING_STANDARDS.md:1')
+    expect(r.stderr).toContain('name the function')
+  })
+
+  it.each(['`6972de7`', 'fixed in 6972de7', '`8b448060`', '2ce7f7927bc0d6ee1a5dc1e3bf6bb9e8c4b5a1f0'])('fails a commit reference, since a clone may not hold it: %s', line => {
+    const r = check(line)
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('CODING_STANDARDS.md:1')
+    expect(r.stderr).toContain('say what the commit fixed')
+  })
+
+  it('passes numbers, dates, colours, issue links and words that only look like one', () => {
+    const r = check('6247 errors, 20261225, `#0c0e12ff`, #122, `1234567`, effaced, one line, `localhost:5173`, `(getDay() + 6) % 7`')
+    expect(r.status, r.stderr).toBe(0)
+  })
+
+  it('leaves the ADRs alone, since they record what was true on their date', () => {
+    const root = fixture('text', ['docs/adr/0001-x.md'])
+    try {
+      writeFileSync(join(root, 'docs/adr/0001-x.md'), '`b.js:20` `6972de7`\n')
+      expect(spawnSync(process.execPath, [script, '--root', root], { encoding: 'utf8' }).status).toBe(0)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

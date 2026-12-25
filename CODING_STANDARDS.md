@@ -80,6 +80,11 @@ in review. Each rule is an imperative that names its one legal exception, and a
   `.github/` or `.githooks/` must exist.
   `frontend/scripts/check-doc-paths.mjs`, run by `npm test`, fails on a missing
   target; fixture: `check-doc-paths.test.mjs`.
+- **No line numbers or commit hashes** in those files, `docs/DRAFT_GUARD.md`,
+  `GLOSSARY.md` or `AGENTS.md`: name the function, and say what the commit fixed.
+  Code moves under a line number, and a clone may not hold an old commit. The
+  same check fails on both. Exception: an ADR records what was true on its date,
+  so the check does not read `docs/adr/`.
 
 Where today's code is over the bar, the check is a ratchet, and each tool has
 one format. Every ratchet fails on a new hit, and fails on a stale entry (a
@@ -389,7 +394,7 @@ type guard instead.
 
 **Deferred, not rules now:** `typescript/no-unsafe-*` in tests and in
 `scripts/`, which stay type-checked JavaScript, and
-`typescript/no-unnecessary-condition` (117 hits in the probe on `ea9b171`).
+`typescript/no-unnecessary-condition` (117 hits in the first probe).
 Each becomes a rule, with a baseline, once the typedefs above are in. Branded
 `Kg` and `Lb` types are deferred too: once real types exist they turn the unit
 mix-up into a compile error.
@@ -397,8 +402,9 @@ mix-up into a compile error.
 ### Absent is not 0
 
 `undefined` and `0` are different values. Code says which it means and does not
-lean on truthiness where both can occur. **Judgement call, no tooth** until
-`tsconfig` and strict null checks exist.
+lean on truthiness where both can occur. `strict` in `frontend/tsconfig.json`
+makes app code handle `undefined`, but nothing catches a truthiness test that
+treats 0 as absent: **judgement call, no tooth**.
 
 ## Data integrity and persistence
 
@@ -494,9 +500,9 @@ stores only a difference from what it follows (the catalogue's bodyweight flag).
 Exception: that second kind is the only control that may drop a pick equal to
 what it follows.
 
-**Why:** `6972de7`: the config sheet dropped a picked rest equal to the Profile's,
-so the exercise later followed Settings when the lifter changed it. `fb53d9b`: a
-save that merged into the old entry let cleared settings survive.
+**Why:** the config sheet dropped a picked rest equal to the Profile's,
+so the exercise later followed Settings when the lifter changed it. In
+the routine editor, a save that merged into the old entry let cleared settings survive.
 **Runs:** one round-trip test per saving control: pick, save, change the Setting,
 assert the entry. `frontend/src/sheets/exercise-config.test.jsx` covers the config
 sheet: Rest and the progression Rule (Default stores nothing; a pick equal to
@@ -522,8 +528,9 @@ badge in `sheets/exercise-detail.tsx`, `sheets/exercise-picker.tsx` and
 updated to take the new field into account. Drift between filters and entity
 definitions produces silently wrong results.
 
-**Judgement call, no tooth.** The finite facets (bodypart, equipment) could
-get a test that every catalogue value is a filter option, but none exists.
+**Runs:** `frontend/src/lib/catalogue-facets.test.js` fails when a built-in
+exercise has a muscle or bodypart the muscle filters do not offer. Equipment and
+the rest of the list above are a judgement call, no tooth.
 
 ### Action consistency
 
@@ -654,8 +661,7 @@ names every one:
 - optional parameters (Function signatures);
 - the JSDoc-first order of the migration (Name the entities in JSDoc first);
 - running `compare:stripped` on a conversion (A conversion changes types only);
-- absent versus 0, until `tsconfig` (Absent is not 0);
-- a `switch` that names every member, until `tsconfig`;
+- a truthiness test that treats 0 as absent (Absent is not 0);
 - a `catch` that hides a refusal in `lib/`, and the wording of an error a lifter
   reads (A catch hides nothing from the lifter);
 - which of the two stores holds a piece of state (`docs/STATE_STANDARDS.md`);
@@ -687,7 +693,7 @@ names every one:
 | Knip, `npm run lint:unused` in `npm run lint` and the hook | Unused JavaScript and TypeScript files and unused dependencies in `frontend/`, configured in `frontend/knip.json`, with its failing fixture `knip.test.mjs`. Ratchet: `frontend/.knip-suppressions.json` | unused CSS, JSON and Python files; a component, view, sheet or store file only its own test imports; imports of packages missing from `package.json` |
 | Babel and CI | `babel-plugin-react-compiler` (done, #122), `@babel/core` pinned to 7.x with `scripts/compiler-coverage.test.mjs` guarding against silent compiler skips, `npm run test:fatigue-probe`, `npm run build`, and the `React Doctor` floor (`frontend/react-doctor-floor.json`, checked by `frontend/scripts/check-react-doctor-floor.mjs` with its failing fixture in `npm test`) | |
 | Doc count claims | `CODING_STANDARDS.md` and the `docs/*_STANDARDS.md` it points to: `<!-- ratchet: source#key -->` claims checked against the named ratchet JSON by `frontend/scripts/check-doc-counts.mjs` in `npm test`, refreshed by `npm run doc-counts:baseline`, with failing fixture `check-doc-counts.test.mjs` | nothing |
-| Doc paths | Markdown links and backticked `frontend/`, `docs/`, `.github/` and `.githooks/` paths in this file and the `docs/*_STANDARDS.md` files, checked by `frontend/scripts/check-doc-paths.mjs` in `npm test`, with failing fixture `check-doc-paths.test.mjs` | nothing |
+| Doc paths | Markdown links and backticked `frontend/`, `docs/`, `.github/` and `.githooks/` paths in this file and the `docs/*_STANDARDS.md` files, and no line numbers or commit hashes there, checked by `frontend/scripts/check-doc-paths.mjs` in `npm test`, with failing fixture `check-doc-paths.test.mjs` | nothing |
 
 `npm run test:fatigue-probe` stays out of `npm test` on purpose: the workflow
 says it is too slow for the unit suite.
