@@ -253,6 +253,7 @@ function LogTop({ view, cur, at, undo, undoNow, onSets, onUndo }: LogTopProps) {
   const photo = exercisePhoto(ex, mode)
   const cropClass = 'log log-' + photo
   const badge = undoNow ? undo?.badge : null
+  const badgeLine = badge ? <output className="log-note neon semi" aria-label={t('Milestone: {0}', badge.label)}><span>{badge.label}</span></output> : null
   const undoKey = undo && <button type="button" className="linekey semi" onClick={onUndo}><Icon name="undo" />{undo.label}</button>
   const note = entry.notes && <button type="button" className="log-note" aria-label={t('Edit note')} onClick={() => exerciseNoteSheet(cur)}><Icon name="note" /><span>{entry.notes}</span></button>
   return <div className="log-top">
@@ -263,11 +264,9 @@ function LogTop({ view, cur, at, undo, undoNow, onSets, onUndo }: LogTopProps) {
       <button type="button" className="linekey semi" aria-haspopup="dialog" onClick={onSets}>
         {at < 0 ? t(entry.sets.length === 1 ? 'Set done' : 'All sets done') : setPlace(entry.sets, at).name}<Icon name="chevronDown" />
       </button>
-      {undoNow && undoKey ? undoKey
-        : at >= 0 && <SinceLast view={view} i={at} />}
+      {at >= 0 ? <SinceLast view={view} i={at} /> : undoKey}
     </div>
-    {badge ? <output className="log-note neon semi" aria-label={t('Milestone: {0}', badge.label)}>{badge.label}</output>
-      : undoKey && !undoNow ? <div className="pair log-more">{note}{undoKey}</div> : note}
+    {undoKey && at >= 0 ? <div className="pair log-more">{badgeLine ?? note}{undoKey}</div> : badgeLine ?? note}
   </div>
 }
 

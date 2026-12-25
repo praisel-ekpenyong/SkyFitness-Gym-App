@@ -39,6 +39,7 @@
 .log-then b { font-family: var(--wide); font-weight: 400; font-size: var(--fs-figure); line-height: 1.12; text-transform: uppercase; overflow-wrap: anywhere }
 
 .log-foot { position: sticky; bottom: 0; z-index: 3; margin-top: clamp(4px, 2dvh, 26px); padding: 14px 0 calc(var(--sab) + 13px); background: var(--bg) }
+.log-mid + .log-foot { display: grid; align-content: end; min-height: calc(var(--sab) + 129px) }
 .log-foot .btn.go:not(.fit), .log-foot .btn.tall { border-radius: 18px; min-height: 62px }
 
 .tpanel-line { display: flex; align-items: center; gap: 16px; font-weight: 600 }
@@ -47,7 +48,7 @@
 .tpanel .bar { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden }
 .tpanel .bar i { display: block; height: 100%; background: var(--acc); transform-origin: left; transition: transform 1s linear }
 .tpanel-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px }
-.tpanel .t { font-family: var(--wide); font-size: var(--fs-display); line-height: 1; margin-left: -2px }
+.tpanel .t { font-family: var(--wide); font-size: min(var(--fs-display), calc((var(--frame) - 182px) / var(--em))); line-height: 1; margin-left: -2px }
 .btn.fit { width: auto; min-width: 118px; min-height: 52px; padding: 0 20px; white-space: nowrap }
 #timer {
   position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--sab)); z-index: 60; background: var(--bg-el);
@@ -106,6 +107,8 @@ body.focus-session.resting #app .pinned { bottom: calc(var(--sab) + 116px) }
 @media (max-height: 700px) {
   .log-top { min-height: 150px }
   .log-note { margin-top: 8px }
+  .setpair:has(+ .log-more > .linekey:first-child) .grey { display: none }
+  .pg.log .log-top .log-more:has(> .linekey:first-child) { width: fit-content; margin: -27px 0 -3px auto }
   .log-mid:has(.slim) { padding-top: 12px; gap: 12px }
   .bigfs ~ .log-then { gap: 2px }
   .bigfs ~ .log-then b::first-letter { text-transform: uppercase }
@@ -133,7 +136,7 @@ body.focus-session.resting #app .pinned { bottom: calc(var(--sab) + 116px) }
   }
   .pg.log .log-top .photo { bottom: 0; left: calc(-1 * var(--side)); right: -20px; --edge-shade: 60% }
   .pg.log .log-mid { grid-area: 1 / 2 / 3 / 3; align-content: center; padding-top: 4px; gap: 12px }
-  .pg.log .log-foot { grid-area: 3 / 2; margin-top: 0; padding: 8px 0 calc(var(--sab) + 9px) }
+  .pg.log .log-foot { grid-area: 3 / 2; margin-top: 0; min-height: calc(var(--sab) + 119px); padding: 8px 0 calc(var(--sab) + 9px) }
   .pg.log .log-foot .btn { min-height: 52px }
   .pg.log .tpanel-row { min-height: 52px }
 }

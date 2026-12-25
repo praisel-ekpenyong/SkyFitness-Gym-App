@@ -100,7 +100,6 @@ h4.sec, .sec {
 
 .bodymap { display: flex; gap: 2px; justify-content: center; align-items: flex-start; --bm-base: var(--muscle) }
 .bm-v { flex: 1; min-width: 0; height: auto; max-height: min(46vh, 340px) }
-.bm-ph { height: 200px }
 .bm-sil { fill: var(--body) }
 .bm-m { fill: var(--bm-base); transition: fill var(--med) var(--ease) }
 .bm-m.l1 { fill: color-mix(in srgb, var(--acc) 32%, var(--bm-base)) }
@@ -225,4 +224,3 @@ h4.sec, .sec {
 .bodymap.hero-map .bm-m { cursor: pointer }
 .bodymap.mini { width: 84px; flex: none }
 .bodymap.mini .bm-v { max-height: 64px }
-.bodymap.mini .bm-ph { height: 64px }

@@ -246,6 +246,18 @@ describe('the sets of an exercise', () => {
     expect(setKey().textContent).toBe('Set 1 of 2')
   })
 
+  it('keeps the note on last time in place through the rest, next to Undo on its own line', () => {
+    view = renderWorkoutApp([entry('0025', sets(false, false))])
+    const note = () => within(view.container).queryByText(/^First time/)
+    expect(note()).toBeTruthy()
+    logSet()
+    expect(note()).toBeTruthy()
+    expect(button('Undo set 1')).toBeTruthy()
+    act(() => { useUI.getState().stopRest() })
+    expect(note()).toBeTruthy()
+    expect(button('Undo set 1')).toBeTruthy()
+  })
+
   it('still offers Undo once the rest is over, until the next set is logged', () => {
     view = renderWorkoutApp([entry('0025', sets(false, false))])
     expect(pageButtonIfAny(/^Undo/)).toBeNull()
