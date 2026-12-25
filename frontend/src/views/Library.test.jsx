@@ -64,6 +64,25 @@ const renderSheet = async (index = 0) => {
   return sheetHost
 }
 
+describe('Library, the way back from a body group', () => {
+  it('returns to every group, and phone Back then leaves the page rather than reopening the group', async () => {
+    await render()
+    await act(async () => { tap(/^Chest/) })
+    await act(async () => { tap('All exercises') })
+    expect(screen().getByRole('heading', { level: 1, name: 'Exercises' })).toBeTruthy()
+    expect(screen().queryByRole('button', { name: 'All exercises' })).toBeNull()
+    await back()
+    expect(screen().queryByRole('heading', { name: 'Chest' })).toBeNull()
+  })
+
+  it('also works when the group was opened by its address', async () => {
+    await render('/library?group=Chest')
+    expect(screen().getByRole('heading', { level: 1, name: 'Chest' })).toBeTruthy()
+    await act(async () => { tap('All exercises') })
+    expect(screen().getByRole('heading', { level: 1, name: 'Exercises' })).toBeTruthy()
+  })
+})
+
 describe('Library browsing', () => {
   it('opens on the body groups with how many exercises each has, and opens a group', async () => {
     await render()

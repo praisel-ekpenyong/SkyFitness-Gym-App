@@ -201,7 +201,7 @@ describe('Restore keeps every DEF key and puts the Training log in order', () =>
     const { restoreFromBackup } = await import('./restore.ts')
     const backup = {
       schemaVersion: DEF.schemaVersion,
-      unit: 'lb', restSec: 45, sound: false, keepAwake: false, theme: 'light', accent: 'sky',
+      unit: 'lb', restSec: 45, sound: false, keepAwake: false, askWeighIn: false, theme: 'light', accent: 'sky',
       body: 'female', targetW: 78,
       bodyweight: [{ date: '2026-01-01', weight: 78, t: 1 }],
       routines: [goodRoutine('r-keep')],

@@ -468,8 +468,8 @@ boundary there, so there is nothing to default, upgrade or refuse.
 `restore-keys.test.js`, `profile-keys.test.js`, `custom-ids.test.js`,
 `repair.test.js`, `admit-ids.test.js` and `admit-properties.test.js` under `frontend/src/lib/profile/`. `profile-keys.test.js` walks `Object.keys(DEF)` and
 fails a Profile field that is in neither `PROFILE_CLEAN` nor a structural list,
-so a new field forces a decision about cleaning. Of the 26 `DEF` keys,
-`PROFILE_CLEAN` cleans 16 and 10 are structural (`normalizeState` resets them to
+so a new field forces a decision about cleaning. Of the 27 `DEF` keys,
+`PROFILE_CLEAN` cleans 17 and 10 are structural (`normalizeState` resets them to
 their type). A hostile payload comes in through `normalizeState` as a clean
 Profile.
 

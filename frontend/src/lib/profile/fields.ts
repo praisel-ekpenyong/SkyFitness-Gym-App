@@ -56,6 +56,7 @@ export const PROFILE_CLEAN: {
   body: (value: unknown) => Profile['body']
   sound: (value: unknown) => Profile['sound']
   keepAwake: (value: unknown) => Profile['keepAwake']
+  askWeighIn: (value: unknown) => Profile['askWeighIn']
   targetW: (value: unknown) => Profile['targetW']
   lastExport: (value: unknown) => Profile['lastExport']
 } = {
@@ -73,6 +74,7 @@ export const PROFILE_CLEAN: {
   body: value => (value === 'female' ? 'female' : DEF.body),
   sound: value => (isFlag(value) ? value : DEF.sound),
   keepAwake: value => (isFlag(value) ? value : DEF.keepAwake),
+  askWeighIn: value => (isFlag(value) ? value : DEF.askWeighIn),
   targetW: value => positiveOr(value, DEF.targetW),
   lastExport: value => (isTimestamp(value) ? value : DEF.lastExport),
 }

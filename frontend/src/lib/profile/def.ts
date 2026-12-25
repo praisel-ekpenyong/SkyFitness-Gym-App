@@ -10,6 +10,7 @@ export const DEF: Profile = {
   restSec: 90,
   sound: true,
   keepAwake: true,
+  askWeighIn: true,
   theme: 'dark',
   accent: 'lime',
   body: 'male',

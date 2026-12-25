@@ -181,6 +181,7 @@ export type Profile = {
   restSec: number
   sound: boolean
   keepAwake: boolean
+  askWeighIn: boolean
   theme: 'dark' | 'light'
   accent: string
   body: 'male' | 'female'

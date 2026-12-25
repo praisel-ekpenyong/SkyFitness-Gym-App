@@ -27,7 +27,7 @@ describe('actProfile setField', () => {
   })
 
   it.each([
-    ['restSec', 0], ['restSec', '120'], ['keepAwake', 'yes'], ['sound', 1], ['effort', 'rpm'], ['theme', 'blue'],
+    ['restSec', 0], ['restSec', '120'], ['keepAwake', 'yes'], ['askWeighIn', 'no'], ['sound', 1], ['effort', 'rpm'], ['theme', 'blue'],
     ['body', 'other'], ['accent', 'red'], ['gifSize', 'tiny'], ['displayName', '  Sky  '], ['sex', 'x'],
     ['birthYear', 3000], ['targetW', -1], ['lastExport', 'yesterday'],
   ])('refuses %s = %j, which loading would change', (field, value) => {

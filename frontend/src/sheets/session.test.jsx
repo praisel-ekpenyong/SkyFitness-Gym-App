@@ -472,6 +472,7 @@ describe('FinishSummary heading', () => {
     await finishRender({ ...workoutWithSets([{ weight: 80, r: 5, done: true }]), name: 'Push Day' })
     expect(screen().getByRole('heading', { name: /^Push Day\s*done$/ })).toBeTruthy()
     expect(container.querySelector('.done-num').textContent).toBe('400kg')
+    expect(screen().getByText('Total weight lifted')).toBeTruthy()
     expect(screen().getByText('1 set, 40 min')).toBeTruthy()
   })
 
@@ -639,7 +640,6 @@ describe('startFlow', () => {
     await act(async () => { startFlow('routine-push') })
 
     expect(useStore.getState().S.active).toBeNull()
-    expect(useUI.getState().sheets.at(-1).locked).toBe(true)
     expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Quick check-in')
 
     fireEvent.change(screen().getByRole('textbox', { name: 'Body weight (kg)' }), { target: { value: '81.4' } })
@@ -650,6 +650,32 @@ describe('startFlow', () => {
     expect(active.bw).toBe(81.4)
     expect(useUI.getState().sheets).toEqual([])
     expect(navTarget).toBe('/workout')
+  })
+
+  it('starts straight away, with no body weight, when the lifter turned the question off', async () => {
+    seedProfile([{ date: '2000-01-01', weight: 82.5, t: 1 }])
+    useStore.getState().actProfile({ type: 'setField', field: 'askWeighIn', value: false })
+
+    await act(async () => { startFlow('routine-push') })
+
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S.active).toMatchObject({ routineId: 'routine-push', bw: null })
+    expect(useStore.getState().S.bodyweight).toHaveLength(1)
+    expect(navTarget).toBe('/workout')
+  })
+
+  it.each([
+    ['the cross', () => fireEvent.click(screen().getByRole('button', { name: 'Close' }))],
+    ['Escape', () => fireEvent.keyDown(window, { key: 'Escape' })],
+  ])('closes the check-in with %s and starts nothing', async (_, dismiss) => {
+    seedProfile([{ date: '2000-01-01', weight: 82.5, t: 1 }])
+    await act(async () => { root.render(<Modals />) })
+    await act(async () => { startFlow('routine-push') })
+    await act(async () => { dismiss() })
+
+    expect(useUI.getState().sheets).toEqual([])
+    expect(useStore.getState().S.active).toBeNull()
+    expect(useStore.getState().S.bodyweight).toHaveLength(1)
   })
 
   it('starts without a weigh-in when there is no weigh-in yet and the lifter skips the check-in', async () => {

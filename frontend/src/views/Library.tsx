@@ -120,6 +120,18 @@ function useSearchText() {
   return { q, searching, params, setParams, type, clear }
 }
 
+interface BackToGroupsProps { onReplace: () => void }
+
+function BackToGroups({ onReplace }: BackToGroupsProps) {
+  const nav = useNavigate()
+  const state: unknown = useLocation().state
+  const back = () => {
+    if (!!state && typeof state === 'object' && 'fromGroups' in state) void nav(-1)
+    else onReplace()
+  }
+  return <button type="button" className="linekey grey groups-key" onClick={back}><Icon name="chevronLeft" />{t('All exercises')}</button>
+}
+
 export default function Library() {
   const S = useStore(s => s.S)
   const { q, searching, params, setParams, type, clear } = useSearchText()
@@ -145,10 +157,11 @@ export default function Library() {
   return <div className={'pg search-page' + (browsing ? '' : ' finding')}>
     <Photo name="pullup" crop="exercises" />
     <PageTabs label={t('Exercises')} tabs={SCOPES.map(s => ({ label: t(SCOPE_NAME[s]), on: s === scope, onPick: () => setParams(s === 'all' ? {} : { show: s }) }))} />
+    {group && <BackToGroups onReplace={() => setParams({}, { replace: true })} />}
     <div className="ex-head"><Heading>{titleOf(scope, group, q)}</Heading></div>
     <SearchField placeholder={searchHint(scope, group, pool.length)} aria-label={t('Search exercises')}
       value={q} onChange={e => { type(e.target.value); pick({}) }} onClear={() => { clear(); pick({}) }} />
-    {browsing ? <Groups pool={everything} onPick={g => setParams({ group: g })} onCreate={create} /> : <>
+    {browsing ? <Groups pool={everything} onPick={g => setParams({ group: g }, { state: { fromGroups: true } })} onCreate={create} /> : <>
       <div className="filters">
         <Chips label={t('Muscle')} any={t('All muscles')} options={muscles} value={muscle} name={m => sentenceCase(muscleName(m))} onPick={m => pick({ muscle: m, eq: '' })} />
         <Chips label={t('Equipment')} any={t('Any equipment')} options={equipmentOptions} value={effectiveEquipment} name={x => sentenceCase(t(x))} onPick={x => pick({ eq: x })} />

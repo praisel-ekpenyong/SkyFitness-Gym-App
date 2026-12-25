@@ -36,8 +36,10 @@ type Pin = ReturnType<typeof pinOf>
 export const toastWorkoutChanged = () => useUI.getState().toast(t('The workout changed. Try again.'))
 
 export function startFlow(routineId?: string | null) {
-  const weighed = latestWeighIn(useStore.getState().S)
+  const { S } = useStore.getState()
+  const weighed = latestWeighIn(S)
   if (weighed && weighed.date === todayISO()) return beginWorkout(routineId, weighed.weight)
+  if (S.askWeighIn === false) return beginWorkout(routineId, null)
   weighInSheet({ required: true, onDone: bw => beginWorkout(routineId, bw) })
 }
 export function beginWorkout(routineId?: string | null, bw?: number | null) {
@@ -217,6 +219,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
     <Photo name="proud" crop="done" />
     <h2 className="done-name finish-title">{w.name && <>{w.name}<br /></>}{t('done')}</h2>
     <div className="done-num" style={fit}><b>{volume}</b><i>{total.unit}</i></div>
+    <p className="done-cap grey">{t('Total weight lifted')}</p>
     <div className="pair open-line">
       <span className={bests ? 'neon semi' : ''}>{bests ? t(bests === 1 ? '{0} new best' : '{0} new bests', fmtNum(bests)) : t('Workout logged')}</span>
       <span className="grey">{facts}</span>
