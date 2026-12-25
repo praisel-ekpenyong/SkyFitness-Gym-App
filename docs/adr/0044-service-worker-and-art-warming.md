@@ -6,6 +6,8 @@ Status: Accepted, 2026-12-08.
 
 The host answers every unknown path with `index.html` (the SPA fallback), and the service worker reads response bodies once. Both shape how the worker may cache, and when artwork is warmed.
 
+**Amendment 2026-12-25:** a missing file under `/assets/` now answers 404 on Cloudflare Pages, through `frontend/public/assets/404.html`. Before that, a page opened while a deploy was spreading could get `index.html` in place of its stylesheet and keep it for a year. Every other unknown path still answers with `index.html`.
+
 ## Decision
 
 - `public/sw.js` stores only a real image. A missing local file comes back as the app page, which must not be kept under an image's name.

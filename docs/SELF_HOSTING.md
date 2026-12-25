@@ -29,6 +29,7 @@ The production output is emitted to `frontend/dist/`. Because Vite is configured
    - **Environment variables:** Set `NODE_VERSION` to `22` (or `20`)
 3. Choose your project name (e.g. `skyfitness` gives `https://skyfitness.pages.dev`).
 4. Static SPA fallback (`_redirects`) and cache headers (`_headers`) in `frontend/public/` are automatically applied by Cloudflare Pages to ensure instant updates for `index.html`/`sw.js` and long-term immutable caching for assets.
+   `frontend/public/assets/404.html` makes a missing asset answer 404. Without it Cloudflare Pages sends `index.html` in its place, and the browser keeps that for a year.
 
 ### Option B — GitHub Pages / GitLab Pages
 
