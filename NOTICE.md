@@ -116,11 +116,24 @@ bundled in `frontend/src/assets/fonts/` and used under the
 
 ## Photographs
 
-The photographs in `frontend/src/assets/photos/` come from [Unsplash](https://unsplash.com) and are used
-under the [Unsplash License](https://unsplash.com/license). They are cropped and darkened, and are not
-covered by Sky's MIT license. They are by Samuel Girven (push, proud, back, curl), Shoham Avisrur (bench),
-Tyler Raye (barbell), Paweł Bulwan (dumbbell), Edgar Chaparro (pullup), Anastase Maragos (plank),
-Mike Cox (treadmill), Brett Jordan (rack) and Farkas Mario (pulldown).
+The photographs in `frontend/src/assets/photos/` are cropped and darkened, and are not covered by Sky's
+MIT license.
+
+Twelve come from [Unsplash](https://unsplash.com) and are used under the
+[Unsplash License](https://unsplash.com/license). They are by Samuel Girven (push, proud, back, curl),
+Shoham Avisrur (bench), Tyler Raye (barbell), Paweł Bulwan (dumbbell), Edgar Chaparro (pullup),
+Anastase Maragos (plank), Mike Cox (treadmill), Brett Jordan (rack) and Farkas Mario (pulldown).
+
+Eight come from [Pexels](https://www.pexels.com) and are used under the
+[Pexels License](https://www.pexels.com/license/). They are by Leon Mart
+([squat](https://www.pexels.com/photo/1552106/)), Jean-Daniel Francoeur
+([legs](https://www.pexels.com/photo/19254709/)), Ben Pasquel
+([deadlift](https://www.pexels.com/photo/12652601/)), Amar Preciado
+([calves](https://www.pexels.com/photo/13965339/)), Ivan S
+([pushup](https://www.pexels.com/photo/4162495/)), foad shariyati
+([shoulders](https://www.pexels.com/photo/29865137/) and
+[pushdown](https://www.pexels.com/photo/30672398/)) and Jonathan Santiago
+([situp](https://www.pexels.com/photo/14008976/)).
 
 ## Exercise data & media
 
