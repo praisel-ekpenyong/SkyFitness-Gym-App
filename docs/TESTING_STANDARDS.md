@@ -279,10 +279,14 @@ measures what the tests check, not how many lines they run.
 
 **Run a layer:** `npm run mutate:lib`, `mutate:views`, `mutate:sheets`,
 `mutate:components` or `mutate:platform` (platform, store and the root files),
-from `frontend/`. One layer takes 30 to 65 minutes.
+from `frontend/`. One layer takes one to five hours.
 
 **Run one file:** `npm run mutate:lib -- --mutate src/lib/progression.ts`. This
 is the proof a mutation-testing PR gives.
+
+**When:** a PR that changes training logic (`lib/`) or how data is saved
+(`store/`, `platform/storage.ts`) runs Stryker on the lines it changes:
+`--mutate src/lib/progression.ts:<first>-<last>`. Other PRs do not need it.
 
 Configs are in `frontend/stryker/`: `base.mjs` holds the shared settings and
 the never-mutated list (each entry has its reason), and one `<layer>.config.mjs`

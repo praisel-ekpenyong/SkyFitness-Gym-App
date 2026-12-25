@@ -15,6 +15,8 @@ const SKIPPED = new Set(['node_modules', 'dist', '.git', '.worktrees', '.claude'
 const GENERATED = new Set(['frontend/public/media/'])
 const LINK = /\]\(([^)\s]+)\)/g
 const TICK = /`([^`]+)`/g
+const LINE_NUMBER = /\.(?:[cm]?[jt]sx?|css|html|json|sh)`?(?::\d+|#L\d+)|\blines? \d+/
+const COMMIT = /(?<![#\w])(?=[0-9a-f]*\d)(?=\d*[a-f])[0-9a-f]{7,40}(?!\w)/
 
 /** @param {string} name */
 function option(name) {
@@ -37,6 +39,10 @@ for (const doc of DOCS) {
   if (!existsSync(path)) continue
   const lines = readFileSync(path, 'utf8').split('\n')
   for (let i = 0; i < lines.length; i++) {
+    const line = LINE_NUMBER.exec(lines[i])
+    if (line) problems.push(`${doc}:${i + 1}: ${line[0]} is a line number, and the code under it moves; name the function instead`)
+    const commit = COMMIT.exec(lines[i])
+    if (commit) problems.push(`${doc}:${i + 1}: ${commit[0]} is a commit, and a clone may not hold it; say what the commit fixed instead`)
     for (const m of lines[i].matchAll(LINK)) {
       const target = m[1].split('#')[0]
       if (!target || ['http://', 'https://', 'mailto:'].some(prefix => target.startsWith(prefix))) continue
