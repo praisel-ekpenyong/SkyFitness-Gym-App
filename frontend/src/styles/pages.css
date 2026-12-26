@@ -232,3 +232,37 @@ button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .w
 .lt strong { position: absolute; z-index: 2; left: 20px; bottom: 14px; font-family: var(--wide); font-weight: 400; font-size: 24px; line-height: 1; text-transform: uppercase; max-width: 230px }
 .lt span { position: absolute; z-index: 2; right: 20px; bottom: 12px; font-size: 17px; font-weight: 600 }
 .lt .off strong, .lt .off span { color: var(--label-2) }
+.arc { fill: none; stroke: #2a2a2a }
+.arc.on { stroke: var(--acc) }
+.off .arc.on { stroke: #8a8a8a }
+.wd { margin-top: 24px }
+:is(.wd, .pd) h2 { font-family: var(--wide); font-weight: 400; text-transform: uppercase; white-space: nowrap; line-height: 1; margin: 0 0 12px -2px; font-size: min(54px, calc((var(--frame) - 40px) / var(--em))) }
+:is(.wd, .pd) p { display: flex; justify-content: space-between; margin: 0 }
+:is(.wd, .pd) p span { color: var(--label-2) }
+.pd-main { position: relative; aspect-ratio: 1; margin-bottom: -22px }
+.pd-main svg { position: absolute; inset: 0 }
+.pd-main img { position: absolute; inset: 7%; width: 86%; height: 86%; border-radius: 50%; object-fit: cover; filter: saturate(.7) contrast(1.08) }
+.pd-main.off img { filter: grayscale(1) brightness(.5) }
+.pd h2 { position: relative; text-align: center; margin-left: 0 }
+.pd-row { display: flex; gap: 14px; overflow-x: auto; margin: 26px calc(var(--pad) * -1) 0; padding: 0 var(--pad); scrollbar-width: none }
+.pd-row button { flex: 0 0 72px; font-size: 13px; line-height: 16px; color: var(--label-2); font-weight: 600; display: grid; gap: 6px; align-content: start; text-align: center }
+.pd-row button.sel { color: var(--label) }
+.pd-row span { position: relative; display: block; width: 72px; height: 72px }
+.pd-row svg { position: absolute; inset: 0 }
+.pd-row img { position: absolute; inset: 9px; width: 54px; height: 54px; border-radius: 50%; object-fit: cover; filter: saturate(.6) brightness(.6) }
+.pd-row .sel img { filter: none }
+.dg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 12px }
+.dg button { display: grid; align-content: start; justify-items: center; font-size: 14px; line-height: 18px; font-weight: 600; color: var(--label-2) }
+.dg button.sel { color: var(--label) }
+.dg button > span { position: relative; width: 100%; max-width: 104px }
+.dg svg { display: block; margin-bottom: -8px }
+.dg b { position: absolute; inset: 0 0 -8px; display: grid; place-items: center; font-family: var(--wide); font-weight: 400; font-size: 34px; color: var(--label) }
+.dg button:not(.sel) .arc.on { stroke: #f2f2f2 }
+.dg button.off:not(.sel) .arc.on { stroke: #777 }
+.sh { display: block; width: calc(100% + 40px); margin: 0 -20px }
+.sh text { fill: var(--label-2); font-size: 14px; font-weight: 600 }
+.sh text.sel { fill: var(--label) }
+.sh .web { fill: none; stroke: #333; stroke-width: 1 }
+.sh .form { fill: var(--acc); stroke: var(--acc); stroke-width: 8; stroke-linejoin: round }
+.sh circle { fill: #050505 }
+.sh circle.sel { fill: #fff; stroke: #050505; stroke-width: 5 }

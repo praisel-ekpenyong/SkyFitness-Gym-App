@@ -90,6 +90,69 @@ function Light({ lifts, unit }: P) {
   })}</div>
 }
 
+function Detail({ lift, unit }: { lift: LiftReading, unit: Unit }) {
+  return <div className="wd"><h2 style={fit(wordOf(lift))}>{wordOf(lift)}</h2><p><b>{lift.name}</b><span>{nextOf(lift, unit)}</span></p></div>
+}
+const arcAt = (c: number, r: number, a: number) => `${(c + r * Math.sin(a)).toFixed(2)} ${(c - r * Math.cos(a)).toFixed(2)}`
+function Ring({ step, size, r, width, gap }: { step: number, size: number, r: number, width: number, gap: number }) {
+  const span = (Math.PI * 1.5) / 5
+  return <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">{LEVELS.map((n, i) => {
+    const a = -Math.PI * 0.75 + i * span + gap / r, b = -Math.PI * 0.75 + (i + 1) * span - gap / r
+    return <path key={n} className={'arc' + (i < step ? ' on' : '')} strokeWidth={width} d={`M${arcAt(size / 2, r, a)}A${r} ${r} 0 0 1 ${arcAt(size / 2, r, b)}`} />
+  })}</svg>
+}
+function usePick(lifts: LiftReading[]) {
+  const [key, setKey] = useState(closest(lifts).key)
+  return { key, setKey, sel: lifts.find(l => l.key === key)! }
+}
+
+function PhotoDial({ lifts, unit }: P) {
+  const { key, setKey, sel } = usePick(lifts)
+  const word = wordOf(sel)
+  return <div className="pd">
+    <div className={'pd-main' + (sel.trainedLately ? '' : ' off')}>
+      <img src={SHOT[sel.key][0]} alt="" style={{ objectPosition: SHOT[sel.key][1] }} />
+      <Ring step={stepOf(sel)} size={350} r={163} width={18} gap={3} />
+    </div>
+    <h2 style={fit(word)}>{word}</h2>
+    <p><b>{sel.name}</b><span>{nextOf(sel, unit)}</span></p>
+    <div className="pd-row">{lifts.map(l => <button key={l.key} type="button" className={(l.key === key ? 'sel' : '') + (l.trainedLately ? '' : ' off')} onClick={() => setKey(l.key)}>
+      <span><img src={SHOT[l.key][0]} alt="" style={{ objectPosition: SHOT[l.key][1] }} /><Ring step={stepOf(l)} size={72} r={33} width={5} gap={1.5} /></span>{l.name}
+    </button>)}</div>
+  </div>
+}
+
+function Dials({ lifts, unit }: P) {
+  const { key, setKey, sel } = usePick(lifts)
+  return <><div className="dg">{lifts.map(l => <button key={l.key} type="button" className={(l.key === key ? 'sel' : '') + (l.trainedLately ? '' : ' off')} onClick={() => setKey(l.key)}>
+    <span><Ring step={stepOf(l)} size={104} r={46} width={11} gap={2} /><b>{stepOf(l) || '–'}</b></span>{l.name}
+  </button>)}</div><Detail lift={sel} unit={unit} /></>
+}
+
+function Labels({ lifts, sel, radius, onPick }: { lifts: LiftReading[], sel: string, radius: number, onPick: (k: string) => void }) {
+  return <>{lifts.map((l, i) => {
+    const a = (i * Math.PI * 2) / lifts.length, x = 195 + radius * Math.sin(a), y = 185 - radius * Math.cos(a)
+    const anchor = Math.abs(Math.sin(a)) < 0.1 ? 'middle' : Math.sin(a) > 0 ? 'start' : 'end'
+    const words = l.name.split(' '), up = words.length > 1 ? -4 : 4
+    return <text key={l.key} x={x} y={y + up} textAnchor={anchor} className={(l.key === sel ? 'sel' : '') + (l.trainedLately ? '' : ' off')} onClick={() => onPick(l.key)}>
+      {words.map((w, k) => <tspan key={w} x={x} dy={k ? 16 : 0}>{w}</tspan>)}
+    </text>
+  })}</>
+}
+
+function Shape({ lifts, unit }: P) {
+  const { key, setKey, sel } = usePick(lifts)
+  const point = (i: number, r: number) => { const a = (i * Math.PI * 2) / lifts.length; return [195 + r * Math.sin(a), 185 - r * Math.cos(a)] }
+  const line = (r: (i: number) => number) => lifts.map((_, i) => point(i, r(i)).map(n => n.toFixed(1)).join(',')).join(' ')
+  const reach = (i: number) => 8 + stepOf(lifts[i]) * 24
+  return <><svg className="sh" viewBox="-18 12 426 350">
+    {LEVELS.map((n, k) => <polygon key={n} className="web" points={line(() => 8 + (k + 1) * 24)} />)}
+    <polygon className="form" points={line(reach)} />
+    {lifts.map((l, i) => { const [x, y] = point(i, reach(i)); return <circle key={l.key} cx={x} cy={y} r={l.key === key ? 11 : 5} className={l.key === key ? 'sel' : ''} onClick={() => setKey(l.key)} /> })}
+    <Labels lifts={lifts} sel={key} radius={141} onPick={setKey} />
+  </svg><Detail lift={sel} unit={unit} /></>
+}
+
 export default function StrengthMock({ v, ...p }: P & { v: string }) {
-  return <>{v === 'a' ? <Tower {...p} /> : v === 'b' ? <Wheel {...p} /> : <Light {...p} />}<Credit /></>
+  return <>{v === 'd' ? <PhotoDial {...p} /> : v === 'e' ? <Dials {...p} /> : v === 'f' ? <Shape {...p} /> : v === 'a' ? <Tower {...p} /> : v === 'b' ? <Wheel {...p} /> : <Light {...p} />}<Credit /></>
 }
