@@ -21,15 +21,23 @@ the code under `frontend/src/lib/`, and the words Sky uses are defined in the
 
 ## Plan
 
-Tap a day to give it a routine or make it a rest day every week, or **Change** to see the whole
-week. To change one date only, tap that day on Today. Tap **New routine** under **Routines** to make
+Plan shows this week: what you did, what is still to come and how many planned workouts are done.
+
+- Tap a workout you did to open its details.
+- Tap any other day to change that date only: train a different routine, or rest.
+- Tap **Edit every week** to set the routine for each weekday.
+- A day marked **Missed** lets you log the workout, log something else you did, do it today or skip
+  it. A workout done on another day this week still counts, so its day is not marked missed.
+
+Tap **New routine** under **Routines** to make
 one. With no routines yet, you can load a starter plan:
 
 - **Push / Pull / Legs:** three days a week.
 - **5-day hypertrophy:** Upper, Lower, Push, Pull and Legs.
 
 Both are also in Settings, and you can edit them afterwards. If you already have routines, Sky asks
-first: the plan is added next to them and takes over its days of the week.
+first. Your routines are kept, only the plan's routines you don't have yet are added, and the plan
+takes over its days of the week.
 
 ### Edit a routine
 
@@ -61,7 +69,7 @@ today's routine, another routine, or a **freestyle workout** where you add exerc
 ### Log sets
 
 - Change weight and reps with the step keys, or type them. Tap **Log set** when the set is done.
-  A set you leave unticked counts as a miss.
+  A work set you don't log counts as a miss.
 - Tap **Set 1 of 4** to see every set, what you did last time, your best and the reason for the
   target. You can change, add or remove any set there. Sky asks before it removes a logged set.
 - Barbell lifts show the plates per side.
@@ -87,7 +95,7 @@ when you go to the next exercise, and when Sky reloads.
 
 ### Finish
 
-Tap **Finish workout** after the last exercise. Sky asks first if sets are still open or only warm-ups are ticked. With nothing
+Tap **Finish workout** after the last exercise. Sky asks first if sets are still open or only warm-ups are logged. With nothing
 logged there is nothing to save, so it offers to discard the workout. The summary
 shows duration, volume, sets, records, what changes next time and the muscles you trained. If you
 changed the routine during the workout, you can choose to update the saved routine.
@@ -149,8 +157,8 @@ open History, then Calendar, and tap the day. For today, tap today on the week.
 ## History, calendar and recap
 
 - **History** lists every workout. Open one to see its time, volume, muscle split, sets and
-  records, or to delete it. **Note** beside an exercise opens what you wrote. **Edit workout** fixes a mistyped number, or a set ticked or left unticked by mistake.
-  Records, stats and the next target follow. Each exercise keeps at least one ticked set.
+  records, or to delete it. **Note** beside an exercise opens what you wrote. **Edit workout** fixes a mistyped number, or a set logged or left open by mistake.
+  Records, stats and the next target follow. Each exercise keeps at least one logged set.
 - **Calendar** marks trained, planned and rescheduled days. Tap a trained day for details, or any
   other day to plan a session.
 - **Monthly recap** shows workouts, time, volume, sets and records, compared with the month
@@ -159,7 +167,7 @@ open History, then Calendar, and tap the day. For today, tap today on the week.
 ## Body weight
 
 Log a weigh-in from Progress, Body weight. To log one for an earlier day, tap the date and pick the
-day. A second entry on the same day replaces the first. Every weigh-in is listed by month under the
+day. A second weigh-in on the same day replaces the first. Every weigh-in is listed by month under the
 chart: tap one to correct its weight or delete it. Workouts keep the body weight they were logged
 with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 

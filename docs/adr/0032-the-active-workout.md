@@ -99,3 +99,7 @@ The per-command checks, pinned positions, hold references and fresh command resu
 ## Amendment 2026-12-15 (`last` reads the Previous session; `stopHold`).
 
 #454 unified Last time, row seeding and Prescription on the stream-scoped Previous session, so `activeEntriesView`'s `last` is `previousWorkoutOf(S, { target, routineId, at })`, superseding the 2026-12-07 amendment's `lastExerciseWorkout(S, entry.id)` reading above. The replace flow also stops a running hold by sending the new `stopHold` command (effect `hold:stop`) through `act`, so `runEffects` performs that stop like every other `act` effect.
+
+## Amendment 2026-12-25 (timers survive a reload).
+
+The option "The module owns timer state" was rejected partly because timers did not survive closing the app. They now do. A running rest and a running hold are kept in `localStorage` (`keepRest` and `keepHold` in `platform/storage.ts`) with the time they end, and are picked up when Sky opens again. The decision stands: the timers stay outside the module and outside the Profile, so a backup never holds them.

@@ -18,3 +18,9 @@ A finished Workout could only be viewed or deleted, so a mistyped set stayed in 
 ## Consequences
 
 - Importing the same file again adds the original beside a corrected Workout, because the two no longer match. The import preview already warns about a Workout with the same start.
+
+## Amendment 2026-12-26 (deleting a custom exercise keeps its name).
+
+`deleteCustomEx` in `lib/catalogue-writes.ts` writes the exercise's name into every finished Entry of it that has no name of its own and none in its `muscleSnapshot`. This is an allowed exception to "a finished Workout does not change": without it, the exercise would lose its name in History. It fills in a missing name only. Sets, weights, reps and Targets stay as logged. The development check in the decision above allows this one change.
+
+Rejected: keeping the names of deleted exercises in a separate list. The lifter would see the same result, for one more field in every Profile and backup.

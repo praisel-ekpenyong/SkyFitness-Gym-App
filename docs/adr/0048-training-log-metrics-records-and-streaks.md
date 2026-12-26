@@ -19,3 +19,7 @@ Charts, Records, the Estimated 1RM series, the Session step state and the Week s
 ## Consequences
 
 - The last 12 calendar weeks hold 11 counted weeks, because the current week is open. A test pins this, so a 12-mark window cannot reach a 13th week.
+
+## Amendment 2026-12-25 (two decimals).
+
+The chart metric of a reps Entry is rounded to 0.01, not 0.1. See the same amendment in [ADR 0031](./0031-the-training-log-is-the-only-reading.md).

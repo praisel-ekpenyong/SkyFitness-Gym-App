@@ -25,10 +25,10 @@ progress, fatigue and strength. Everything stays on your device.
 <table>
 <tr>
 <td align="center"><img src="assets/screenshots/home.png" alt="Today screen: a lifter pressing dumbbells above the words Push Day and a yellow Start workout button" width="145"><br><sub><b>Today</b><br>Today's workout</sub></td>
-<td align="center"><img src="assets/screenshots/plan.png" alt="Plan screen: this week's workouts and rest days" width="145"><br><sub><b>Plan</b><br>Week schedule</sub></td>
-<td align="center"><img src="assets/screenshots/workout.png" alt="Workout screen: one set of bench press at 95 kg for 8 reps, with the plates drawn on the bar" width="145"><br><sub><b>Workout</b><br>One set at a time</sub></td>
+<td align="center"><img src="assets/screenshots/plan.png" alt="Plan screen: this week's workouts and rest days" width="145"><br><sub><b>Plan</b><br>This week</sub></td>
+<td align="center"><img src="assets/screenshots/workout.png" alt="Workout screen: one set of bench press at 97.5 kg for 8 reps, with the plates drawn on the bar" width="145"><br><sub><b>Workout</b><br>One set at a time</sub></td>
 <td align="center"><img src="assets/screenshots/stats.png" alt="Progress screen: muscle chart of the sets done in 30 days" width="145"><br><sub><b>Progress</b><br>Muscle chart</sub></td>
-<td align="center"><img src="assets/screenshots/library.png" alt="Exercises screen: exercises by body part, with search" width="145"><br><sub><b>Exercises</b><br>1,324 with animations</sub></td>
+<td align="center"><img src="assets/screenshots/library.png" alt="Exercises screen: number of exercises per body part, with search" width="145"><br><sub><b>Exercises</b><br>1,324 with animations</sub></td>
 </tr>
 </table>
 <sub>Screenshots use a seeded demo profile, not a real training log.</sub>

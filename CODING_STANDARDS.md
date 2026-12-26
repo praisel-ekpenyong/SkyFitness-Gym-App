@@ -433,6 +433,9 @@ turns numeric exercise ids into text, recovers a missing
 Entry id, gives a Workout stored without an id a new one, and removes an Entry
 name that is not text
 ([ADR 0046 amendments 2026-12-23](./docs/adr/0046-profile-admission-restore-and-normalisation.md)).
+A third exception: deleting a custom exercise writes its name into finished
+Entries that have none, and changes nothing else
+([ADR 0058 amendment 2026-12-26](./docs/adr/0058-a-lifter-can-correct-a-finished-workout.md)).
 
 ### Active workout targets are frozen at inception
 
@@ -547,7 +550,7 @@ the rest of the list above are a judgement call, no tooth.
    "Discard workout", and "Remove exercise" name the action. The confirm sheet
    is what asks. Do not append "…" to those labels. _Amended 2026-11-25: the
    example was "Delete workout", which broke rule 2 on the Workout's own
-   sheet. The Workout, Routine and custom-exercise sheets now say "Delete", and
+   sheet. The Routine and custom-exercise sheets now say "Delete", and
    clearing the body-weight goal says "Delete goal"._
 6. **Destructive is `danger` and confirms.** Undoable actions act at once.
 7. **Hide what never applies; disable what cannot run yet.** Omit an action
@@ -599,8 +602,9 @@ Sky uses a touch-first interface. Desktop right-click menus are not used.
    `aria-labelledby` reference. Focus trapping and restoration of previous focus
    are mandatory (`components/Modals.tsx`).
 3. **Mobile interaction**: Sheets must support drag-to-dismiss gestures, backdrop
-   dismissal, and Escape key handling. Three sheets are `locked` on purpose: the
-   check-in before a workout, the import progress and the finish summary.
+   dismissal, and Escape key handling. Two sheets are `locked` on purpose: the
+   import progress and the finish summary. The sheet for a forgotten workout locks
+   once something in it has changed, and asks before it closes.
 
 **Runs:** `frontend/src/sheets/dialog-names.test.jsx` (rule 2, the name only),
 `frontend/src/components/Modals.interaction.test.jsx` (rules 2 and 3: focus trap,
