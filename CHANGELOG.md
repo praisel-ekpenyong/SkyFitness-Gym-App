@@ -9,14 +9,14 @@ training logic, progression, records and backups read exactly as they did.
 - **Today** is one photo, today's workout and one button.
 - **Logging** shows one set at a time with its weight, reps and plates. The rest timer takes the place of
   Log set, a logged set has an Undo, and Next leads to the next exercise.
+- **Finishing** without lifting any weight says Total reps or Total sets, and a month with no recorded time shows a
+  dash in the calendar.
 - **Body weight, goal, streak and recovery** moved from the home screen to Progress, and the calendar to
   Plan, History.
 - **Progress, Lifts** is about one lift. Other lifts, strength levels, effort and your training each open
   from one row below it.
 - **Workout details** fill the screen: time, volume, sets and records, a muscle split, then a table of sets
   for each exercise. Notes open with a tap, and Correct sets is now Edit workout.
-- **Finishing** without lifting any weight says Total reps or Total sets, and a month with no recorded time shows a
-  dash in the calendar.
 - **Removed:** the light theme, the accent colours and the greeting.
 - **Two typefaces**, Special Gothic and Special Gothic Expanded One, are bundled, so they work offline.
 
