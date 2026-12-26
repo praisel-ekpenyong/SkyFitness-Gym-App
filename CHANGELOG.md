@@ -11,6 +11,7 @@
 - **Restoring a backup** waits until you finish or discard the running workout, which it used to delete.
 - **Finishing** without lifting any weight says Total reps or Total sets, and a month with no recorded time shows a
   dash in the calendar.
+- **On an iPhone,** opening Sky from the Home Screen no longer leaves an empty strip below the tabs.
 - **One word for each thing.** Back up and Restore replace Export and Import for backups, and Import now only adds.
   The kilograms you moved are Weight lifted, not Volume. The repeating week is the Week schedule, Chosen is Used, and
   a finished workout is fixed with Edit workout.

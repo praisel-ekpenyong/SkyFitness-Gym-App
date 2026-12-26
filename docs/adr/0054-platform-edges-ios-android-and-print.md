@@ -9,6 +9,7 @@ The same code runs in a browser, in an iOS WebView and in an Android Capacitor s
 ## Decision
 
 - **Input zoom** (`styles/base.css`, `styles/tokens.css`): form fields are 16px, the line below which iOS Safari zooms the page on focus.
+- **Installed iPhone app height** (`styles/base.css`): opened from the Home Screen with a `black-translucent` status bar, iOS can start with a viewport one status bar shorter than the screen, so everything fixed to the bottom, the tab bar first, floats above an empty strip. Moving the tab bar down does not help, because iOS does not draw below the short edge. iOS gives the page the whole screen once the page is as tall as the screen, so an installed app's `html` is at least one status bar taller than the viewport it was given, and never taller than `100lvh`, so that a screen that fits does not scroll. Chromium does not have the fault, so a change here is checked on an iPhone.
 - **Decimal input** (`components/ui.tsx`): iOS decimal keypads in many locales offer only a comma, and `type="number"` reports `""` for it, so the value would snap to 0. A decimal field must take the comma as well as the point.
 - **Saving a file** (`platform/json-file.ts`): the OS share sheet on mobile builds, a browser download on the web. WKWebView cannot do blob-URL downloads, so the mobile build hands the file to the share sheet.
 - **Weekday numbers** (`platform/mobile.ts`): Capacitor weekdays are 1 (Sunday) to 7 (Saturday). The Week schedule uses `getDay()`, which is 0 to 6. The mapping is explicit at the boundary.
