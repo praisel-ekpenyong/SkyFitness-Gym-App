@@ -47,7 +47,7 @@ describe('removing an exercise from the screen', () => {
 
     const dialog = document.querySelector('[role="alertdialog"]')
     expect(dialog.textContent).toContain('Remove band single leg split squat?')
-    expect(dialog.textContent).toContain('The sets you logged for this exercise in this session will be lost.')
+    expect(dialog.textContent).toContain('The sets you logged for this exercise in this workout will be lost.')
     expect(useStore.getState().S.active.entries).toHaveLength(2)
 
     act(() => { [...dialog.querySelectorAll('button')].find(b => b.textContent.trim() === 'Remove').dispatchEvent(new MouseEvent('click', { bubbles: true })) })
@@ -58,7 +58,7 @@ describe('removing an exercise from the screen', () => {
     view = renderWorkoutApp([entry('1001'), entry('1002')])
     const remove = removeButton()
     act(() => { remove.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-    expect(document.querySelector('[role="alertdialog"]').textContent).toContain('This removes the exercise from your current session.')
+    expect(document.querySelector('[role="alertdialog"]').textContent).toContain('This removes the exercise from this workout.')
   })
 
   it('hides the remove control for an empty freestyle session', () => {
@@ -84,7 +84,7 @@ describe('removing an exercise from the screen', () => {
     act(() => { within(chooser).getByRole('button', { name: 'Band single leg split squat' }).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 
     const dialog = document.querySelector('[role="alertdialog"]')
-    expect(dialog.textContent).toContain('The sets you logged for this exercise in this session will be lost.')
+    expect(dialog.textContent).toContain('The sets you logged for this exercise in this workout will be lost.')
     expect(useStore.getState().S.active.entries).toHaveLength(2)
 
     act(() => { [...dialog.querySelectorAll('button')].find(b => b.textContent.trim() === 'Remove').dispatchEvent(new MouseEvent('click', { bubbles: true })) })
@@ -126,8 +126,8 @@ describe('removing a set from the list', () => {
 describe('remove-exercise prompt strings', () => {
   const required = [
     'Remove {0}?',
-    'The sets you logged for this exercise in this session will be lost.',
-    'This removes the exercise from your current session.',
+    'The sets you logged for this exercise in this workout will be lost.',
+    'This removes the exercise from this workout.',
     'Remove',
     'Which exercise in this superset do you want to remove?'
   ]

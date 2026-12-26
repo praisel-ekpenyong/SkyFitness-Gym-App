@@ -81,7 +81,7 @@ describe('ExercisePicker favorites integration', () => {
 
     expect(chipButtons[0].textContent).toContain('Saved (2)')
 
-    expect(chipButtons[1].textContent).toContain('Chosen (1)')
+    expect(chipButtons[1].textContent).toContain('Used (1)')
 
     expect(chipButtons[2].textContent).toBe('All')
   })
@@ -101,7 +101,7 @@ describe('ExercisePicker favorites integration', () => {
     const chipButtons = allChips(container)
     const chipTexts = chipButtons.map(b => b.textContent)
     expect(chipTexts.some(t => t.includes('Saved'))).toBe(false)
-    expect(chipButtons[0].textContent).toContain('Chosen (1)')
+    expect(chipButtons[0].textContent).toContain('Used (1)')
     expect(chipButtons[1].textContent).toBe('All')
   })
 
@@ -195,7 +195,7 @@ describe('ExercisePicker canonical muscle filtering and search', () => {
     })
 
     const chips = chipRow(container, 0).map(c => c.textContent.trim())
-    expect(chips.slice(0, 3)).toEqual(['Saved (1)', 'Chosen (1)', 'All'])
+    expect(chips.slice(0, 3)).toEqual(['Saved (1)', 'Used (1)', 'All'])
     expect(chips.filter(c => FILTER_CHIP_LABELS.includes(c))).toEqual(FILTER_CHIP_LABELS)
   })
 
@@ -307,7 +307,7 @@ describe('ExercisePicker scope chips', () => {
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
     expect(chipByText(container, 'Saved')).toBeUndefined()
-    expect(chipByText(container, 'Chosen')).toBeUndefined()
+    expect(chipByText(container, 'Used')).toBeUndefined()
     expect(isOn(chipByText(container, 'All'))).toBe(true)
     expect(within(container).queryByText(/No match/)).toBeNull()
 
@@ -320,8 +320,8 @@ describe('ExercisePicker scope chips', () => {
 
     expect(chipByText(container, 'Saved (1)')).toBeTruthy()
     expect(isOn(chipByText(container, 'Saved'))).toBe(false)
-    expect(chipByText(container, 'Chosen (1)')).toBeTruthy()
-    expect(isOn(chipByText(container, 'Chosen'))).toBe(false)
+    expect(chipByText(container, 'Used (1)')).toBeTruthy()
+    expect(isOn(chipByText(container, 'Used'))).toBe(false)
   })
 
   it('Favorites chip scopes to favorites and resets equipment and the shown count', async () => {
@@ -350,7 +350,7 @@ describe('ExercisePicker scope chips', () => {
     expect(items.every(it => pickKey(it).getAttribute('aria-label').startsWith('favmove move'))).toBe(true)
   })
 
-  it('Chosen chip scopes to chosen exercises, hides Create your own, and resets equipment and the shown count', async () => {
+  it('Used chip scopes to used exercises, hides Create your own, and resets equipment and the shown count', async () => {
     const customs = numberedCustoms('chosenmove', 60, ['dumbbell', 'barbell'])
     seedProfile(s => {
       s.customEx = customs
@@ -367,9 +367,9 @@ describe('ExercisePicker scope chips', () => {
     fireEvent.click(within(container).getByRole('button', { name: /Show more/ }))
     expect(tilesIn(container)).toHaveLength(100)
 
-    fireEvent.click(chipByText(container, 'Chosen'))
+    fireEvent.click(chipByText(container, 'Used'))
 
-    expect(isOn(chipByText(container, 'Chosen'))).toBe(true)
+    expect(isOn(chipByText(container, 'Used'))).toBe(true)
     expect(isOn(chipByText(container, 'All'))).toBe(false)
     expect(isOn(chipByText(container, 'Any equipment'))).toBe(true)
     expect(within(container).queryByRole('button', { name: /Create your own exercise/ })).toBeNull()
@@ -583,7 +583,7 @@ describe('ExercisePicker empty states and paging boundary', () => {
     expect(within(container).queryByText(/Tap the star on an exercise/)).toBeNull()
 
     fireEvent.click(chipByText(container, 'All'))
-    fireEvent.click(chipByText(container, 'Chosen'))
+    fireEvent.click(chipByText(container, 'Used'))
 
     expect(within(container).getByText(/No match/)).toBeTruthy()
     expect(within(container).queryByText(/Nothing chosen yet/)).toBeNull()

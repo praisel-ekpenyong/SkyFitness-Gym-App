@@ -40,7 +40,7 @@ function CorrectedSet({ stored, set, columns, num, last, onChange }: CorrectedSe
   return <div className={'setline' + (set.done ? ' done' : '')}>
     <span className="setline-n">{warm ? t('W{0}', num) : num}</span>
     <div className="setline-v">{[col1, col2, col3].filter(c => c != null).map(cell)}</div>
-    <Check checked={set.done} disabled={last} aria-label={t('{0} performed', name)} onChange={() => onChange({ field: 'done', value: !set.done })} />
+    <Check checked={set.done} disabled={last} aria-label={t('{0} logged', name)} onChange={() => onChange({ field: 'done', value: !set.done })} />
   </div>
 }
 
@@ -60,7 +60,7 @@ function CorrectWorkout({ w, close }: CorrectWorkoutProps) {
     const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'correctWorkout', id: w.id, corrections: draft }))
     if (!ok) return
     close()
-    useUI.getState().toast(t('Workout corrected'))
+    useUI.getState().toast(t('Workout updated'))
   }
 
   const block = (e: Entry, ei: number) => {
@@ -80,11 +80,11 @@ function CorrectWorkout({ w, close }: CorrectWorkoutProps) {
   }
 
   return <>
-    <h3 tabIndex={-1} data-sheet-focus="">{t('Correct workout')}</h3>
+    <h3 tabIndex={-1} data-sheet-focus="">{t('Edit workout')}</h3>
     <div className="sheet-sub">{[w.name, fmtDate(w.date, true)].join(' · ')}</div>
     {w.entries.map(block)}
     <div className="gap12" />
-    <Button variant="primary" disabled={!draft.length} onClick={save}>{t('Save corrections')}</Button>
+    <Button variant="primary" disabled={!draft.length} onClick={save}>{t('Save changes')}</Button>
     <Button variant="ghost" onClick={close}>{t('Cancel')}</Button>
   </>
 }

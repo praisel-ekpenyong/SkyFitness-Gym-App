@@ -593,23 +593,23 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
   describe('Progression step: follows the weight unit until stepped', () => {
     it('stores nothing untouched, so the step follows a later unit change', async () => {
       await openEntry(bench, { sets: 3, reps: 8, weight: 60, mode: 'reps' })
-      expect(stepperValue('Step (kg)')).toBe('2.5')
+      expect(stepperValue('Increase by (kg)')).toBe('2.5')
       await save()
       expect(entry()).not.toHaveProperty('inc')
       seedProfile(s => { s.unit = 'lb' })
       await openEntry(bench, entry())
-      expect(stepperValue('Step (lb)')).toBe('5')
+      expect(stepperValue('Increase by (lb)')).toBe('5')
     })
 
     it('keeps a step stepped back to the unit\'s, so a later unit change does not move it', async () => {
       await openEntry(bench, { sets: 3, reps: 8, weight: 60, mode: 'reps' })
-      await stepUp('Step (kg)')
-      await stepDown('Step (kg)')
+      await stepUp('Increase by (kg)')
+      await stepDown('Increase by (kg)')
       await save()
       expect(entry().inc).toBe(2.5)
       seedProfile(s => { s.unit = 'lb' })
       await openEntry(bench, entry())
-      expect(stepperValue('Step (lb)')).toBe('2.5')
+      expect(stepperValue('Increase by (lb)')).toBe('2.5')
     })
   })
 
@@ -617,10 +617,10 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
     it.each([['kg', 1.25], ['lb', 2.5]])('steps by the %s plate step, %s', async (unit, step) => {
       seedProfile(s => { s.unit = unit })
       await openEntry(bench, { sets: 3, reps: 8, weight: 60, inc: 10 })
-      await stepUp(`Step (${unit})`)
-      expect(stepperValue(`Step (${unit})`)).toBe(String(10 + step))
-      await stepDown(`Step (${unit})`)
-      await stepDown(`Step (${unit})`)
+      await stepUp(`Increase by (${unit})`)
+      expect(stepperValue(`Increase by (${unit})`)).toBe(String(10 + step))
+      await stepDown(`Increase by (${unit})`)
+      await stepDown(`Increase by (${unit})`)
       await save()
       expect(entry().inc).toBe(10 - step)
     })
@@ -628,7 +628,7 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
     it('leaves a stored lb step that is off the plate grid as it is', async () => {
       seedProfile(s => { s.unit = 'lb' })
       await openEntry(bench, { sets: 3, reps: 8, weight: 135, inc: 6.25 })
-      expect(stepperValue('Step (lb)')).toBe('6.25')
+      expect(stepperValue('Increase by (lb)')).toBe('6.25')
       await save()
       expect(entry().inc).toBe(6.25)
     })
@@ -639,19 +639,19 @@ describe('ExConfig round trip: pick, save to the routine, change the Setting, re
 
     it('stores nothing untouched', async () => {
       await openEntry(bench, hold)
-      expect(stepperValue('Step (seconds)')).toBe('5')
+      expect(stepperValue('Increase by (seconds)')).toBe('5')
       await save()
       expect(entry()).not.toHaveProperty('inc')
     })
 
     it('stores the step picked, the shown one included', async () => {
       await openEntry(bench, hold)
-      await stepUp('Step (seconds)')
+      await stepUp('Increase by (seconds)')
       await save()
       expect(entry()).toMatchObject({ mode: 'time', inc: 10 })
 
       await openEntry(bench, entry())
-      await stepDown('Step (seconds)')
+      await stepDown('Increase by (seconds)')
       await save()
       expect(entry()).toMatchObject({ mode: 'time', inc: 5 })
     })
@@ -850,7 +850,7 @@ describe('ExConfig guards and field formats', () => {
     await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', prog: 'off' })
     expect(within(container).getByText('Progression')).toBeTruthy()
     expect(buttonNamed(container, 'Rule')).toBeTruthy()
-    noLabel('Step (kg)')
+    noLabel('Increase by (kg)')
     noLabel('Reps from')
 
     fireEvent.click(buttonNamed(container, 'Rule'))
@@ -866,7 +866,7 @@ describe('ExConfig guards and field formats', () => {
 
   it('shows the catalogue step when a stored step is 0, and the range bottom from the reps themselves', async () => {
     await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', inc: 0 })
-    expect(labelValue('Step (kg)')).toBe('2.5')
+    expect(labelValue('Increase by (kg)')).toBe('2.5')
 
     await renderConfig(bench, { id: '0025', sets: 3, reps: 12, weight: 60, mode: 'reps', prog: 'double' })
     expect(labelValue('Reps from')).toBe('10')
@@ -875,7 +875,7 @@ describe('ExConfig guards and field formats', () => {
   it('shows the step but no rep range for a linear rule, which adds weight rather than reps', async () => {
     await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', prog: 'linear' })
 
-    expect(labelValue('Step (kg)')).toBe('2.5')
+    expect(labelValue('Increase by (kg)')).toBe('2.5')
     noLabel('Reps from')
   })
 
@@ -905,14 +905,14 @@ describe('ExConfig guards and field formats', () => {
 
   it('keeps a fractional progression step for weight, and truncates it for seconds', async () => {
     const weight = await renderConfig(bench, { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps', inc: 10 })
-    fireEvent.change(within(container).getByLabelText('Step (kg)'), { target: { value: '3.5' } })
-    expect(labelValue('Step (kg)')).toBe('3.5')
+    fireEvent.change(within(container).getByLabelText('Increase by (kg)'), { target: { value: '3.5' } })
+    expect(labelValue('Increase by (kg)')).toBe('3.5')
     save()
     expect(weight.onSave.mock.calls[0][0].inc).toBe(3.5)
 
     const time = await renderConfig(bench, { id: '0025', sets: 3, sec: 45, weight: 0, mode: 'time', prog: 'time' })
-    fireEvent.change(within(container).getByLabelText('Step (seconds)'), { target: { value: '7.5' } })
-    expect(labelValue('Step (seconds)')).toBe('7')
+    fireEvent.change(within(container).getByLabelText('Increase by (seconds)'), { target: { value: '7.5' } })
+    expect(labelValue('Increase by (seconds)')).toBe('7')
     save()
     expect(time.onSave.mock.calls[0][0].inc).toBe(7)
   })

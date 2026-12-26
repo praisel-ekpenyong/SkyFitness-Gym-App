@@ -383,12 +383,12 @@ describe('Settings file pickers', () => {
   const fileInputByAccept = needle => [...container.querySelectorAll('input[type="file"]')]
     .find(el => (el.getAttribute('accept') || '').includes(needle))
 
-  it('the Import backup row opens the backup file picker', async () => {
+  it('the Restore a backup row opens the backup file picker', async () => {
     await renderSettings()
     const input = fileInputByAccept('.json')
     let clicks = 0
     input.addEventListener('click', () => { clicks++ })
-    await act(async () => { rowByTitle('Import backup').click() })
+    await act(async () => { rowByTitle('Restore a backup').click() })
     expect(clicks).toBe(1)
   })
 

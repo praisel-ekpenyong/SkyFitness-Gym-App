@@ -108,7 +108,7 @@ const SYNC_LABEL: Record<string, (names: string[], change: { from?: number, to?:
   removed: ([name]) => t('\u2212 {0}', name),
   reordered: () => t('⇅ Reordered'),
   superset: names => t('Superset: {0}', names.join(' + ')),
-  unlinkedSuperset: names => t('Unlinked superset: {0}', names.join(' + ')),
+  unlinkedSuperset: names => t('Superset split: {0}', names.join(' + ')),
   sets: ([name], { from, to }) => t(to === 1 ? '{0}: {1} → {2} set' : '{0}: {1} → {2} sets', name, from, to),
   noteUpdated: ([name]) => t('{0}: note updated', name),
   noteRemoved: ([name]) => t('{0}: note removed', name),
@@ -170,7 +170,7 @@ function NextTime({ w }: { w: Workout }) {
           >
             <div className="row between pi-head">
               <span className="pi-n">{sentenceCase(item.exName)}</span>
-              <span className="tag nocap" aria-label={t('Progression policy: {0}', policyName)}>
+              <span className="tag nocap" aria-label={t('Progression rule: {0}', policyName)}>
                 {policyName}
               </span>
             </div>
@@ -227,7 +227,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
     <FinishLifts w={w} prs={prs} e1prs={e1prs} />
     {warmUps > 0 && <p className="para">{t(warmUps === 1 ? '{0} warm-up' : '{0} warm-ups', fmtNum(warmUps))}</p>}
     <NextTime w={w} />
-    <h2 className="subhead">{t('What you just trained')}</h2>
+    <h2 className="subhead">{t('Muscles trained')}</h2>
     <div className="finish-map">
       <SessionMuscleDistribution workout={w} body={st.body} />
     </div>
@@ -268,7 +268,7 @@ export function finishWorkout() {
   const { finishGate, progress: prog } = activeWorkoutView(A)
   if (finishGate === 'empty' || finishGate === 'warmups-only') {
     confirmSheet(finishGate === 'warmups-only'
-      ? { title: t('Only warm-ups logged so far'), message: t('Only warm-up sets are ticked. Finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: doFinishWorkout }
+      ? { title: t('Only warm-ups logged so far'), message: t('Only warm-up sets are logged. Finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: doFinishWorkout }
       : { title: t('Nothing logged yet'), message: t('There are no sets to save. Discard this workout, or keep going?'), confirmText: t('Discard workout'), cancelText: t('Keep going'), danger: true, onConfirm: discardWorkout })
     return
   }
@@ -325,7 +325,7 @@ export function replaceActiveExerciseFlow(idx: number, send: (command: ActiveCom
   if (activeWorkoutView(A).hasPerformed[idx]) {
     confirmSheet({
       title: t('Replace {0}?', catalogueOfProfile(curS).name(entry.id)),
-      message: t('The sets you logged for this exercise in this session will be lost.'),
+      message: t('The sets you logged for this exercise in this workout will be lost.'),
       confirmText: t('Replace'),
       danger: true,
       onConfirm: proceedToPicker,

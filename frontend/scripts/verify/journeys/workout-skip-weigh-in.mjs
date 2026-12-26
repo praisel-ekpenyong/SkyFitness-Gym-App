@@ -4,12 +4,12 @@ export default async ({ page, go, step, check, state, expect }) => {
 
   await step('close-check-in', async () => {
     await page.getByRole('button', { name: 'Start workout' }).click()
-    await page.getByRole('dialog', { name: 'Quick check-in' }).getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('dialog', { name: 'Weigh-in' }).getByRole('button', { name: 'Close' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible()
   })
   await step('start-workout', () => page.getByRole('button', { name: 'Start workout' }).click())
-  await step('start-without-weighing-in', () => page.getByRole('dialog', { name: 'Quick check-in' }).getByRole('button', { name: 'Start without weighing in' }).click())
+  await step('start-without-weighing-in', () => page.getByRole('dialog', { name: 'Weigh-in' }).getByRole('button', { name: 'Start without weighing in' }).click())
   await check('lands-on-workout', () => expect(page).toHaveURL(/#\/workout$/, { timeout: 3000 }))
   await expect(page.getByRole('button', { name: 'Exercise 1 of 6' })).toBeVisible()
   const running = await state('running')

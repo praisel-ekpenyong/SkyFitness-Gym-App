@@ -512,7 +512,7 @@ describe('One muscle', () => {
 describe('Muscles by strength', () => {
   it('lists the exercises behind a selected muscle with their retained strength', async () => {
     await muscles({ workouts: benchHistory() })
-    await showView('Strength')
+    await showView('Strength kept')
     expect(readingOf('Chest')).toBe('Chest, 100%')
     await click(muscle('Chest'))
     expect(screen.getByText(/^Est\. 1RM [\d.]+ kg, Mon 19 Jan$/)).toBeTruthy()
@@ -524,7 +524,7 @@ describe('Muscles by strength', () => {
 
   it('says a muscle with no history was not trained and has no exercises', async () => {
     await muscles({ workouts: benchHistory() })
-    await showView('Strength')
+    await showView('Strength kept')
     expect(lineOf('Calves').textContent).toBe('CalvesNot trained')
     await click(muscle('Calves'))
     expect(screen.getByText('No exercises with an estimated 1RM yet.')).toBeTruthy()
@@ -532,7 +532,7 @@ describe('Muscles by strength', () => {
 
   it('shows how much a detrained muscle kept, and counts those fading', async () => {
     await muscles({ workouts: [workout('old', 40, [entry(BENCH, [set({ weight: 80 })])])] })
-    await showView('Strength')
+    await showView('Strength kept')
     expect(readingOf('Chest')).toBe('Chest, 53%')
     expect(lineOf('Chest').textContent).toBe('Chest53%')
     expect(screen.getByText('3 fading')).toBeTruthy()
@@ -542,7 +542,7 @@ describe('Muscles by strength', () => {
     await muscles({ workouts: benchHistory() })
     await showView('Fatigue')
     const chest = muscle('Chest')
-    await showView('Strength')
+    await showView('Strength kept')
     expect(muscle('Chest')).toBe(chest)
   })
 })
@@ -676,7 +676,7 @@ describe('Stats effort card', () => {
 
     expect(effortCard().getByText('average effort').parentElement.textContent).toBe('average effortRIR2.2')
     expect(effortCard().getByText('at RIR 3 or harder').nextElementSibling.textContent).toBe('80%')
-    expect(effortCard().getByText('5 of 6 finished sets rated')).toBeTruthy()
+    expect(effortCard().getByText('5 of 6 work sets rated')).toBeTruthy()
     expect(effortCard().getByText('RIR 0').parentElement.textContent).toContain('1 (20%)')
     expect(effortCard().getByText('RIR 4+')).toBeTruthy()
     expect(effortCard().queryByText(/Effort per set is off/)).toBeNull()

@@ -3,7 +3,7 @@ export default async ({ page, go, step, check, state, expect }) => {
   const before = await state('before')
 
   await step('start-workout', () => page.getByRole('button', { name: 'Start workout' }).click())
-  await expect(page.getByRole('dialog', { name: 'Quick check-in' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Weigh-in' })).toBeVisible()
   await step('weigh-in-and-start', async () => {
     await page.getByRole('textbox', { name: 'Body weight (kg)' }).fill('82.4')
     await page.getByRole('button', { name: 'Save and start' }).click()

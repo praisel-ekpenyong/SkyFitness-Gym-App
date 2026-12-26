@@ -292,7 +292,7 @@ describe('Home week strip', () => {
       await renderHome()
       await click(strip()[0])
       expect(within(topSheet()).getByRole('heading', { name: 'Push' })).toBeTruthy()
-      expect(within(topSheet()).queryByText(/Weekly plan:/)).toBeNull()
+      expect(within(topSheet()).queryByText(/Week schedule:/)).toBeNull()
     })
   })
 

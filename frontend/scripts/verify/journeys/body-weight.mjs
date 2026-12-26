@@ -29,9 +29,9 @@ export default async ({ page, go, step, state, expect }) => {
 
   await step('delete-sat-7-nov', async () => {
     await page.getByRole('button', { name: 'Log weight', exact: true }).click()
-    await sheet.getByRole('button', { name: 'Delete entry for Sat 7 Nov' }).click()
-    await page.getByRole('alertdialog', { name: 'Delete entry for Sat 7 Nov?' }).getByRole('button', { name: 'Delete' }).click()
-    await expect(sheet.getByRole('button', { name: 'Delete entry for Sat 7 Nov' })).toBeHidden()
+    await sheet.getByRole('button', { name: 'Delete weigh-in for Sat 7 Nov' }).click()
+    await page.getByRole('alertdialog', { name: 'Delete weigh-in for Sat 7 Nov?' }).getByRole('button', { name: 'Delete' }).click()
+    await expect(sheet.getByRole('button', { name: 'Delete weigh-in for Sat 7 Nov' })).toBeHidden()
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
   })
@@ -59,7 +59,7 @@ export default async ({ page, go, step, state, expect }) => {
   await step('delete-tue-3-nov', async () => {
     await page.getByRole('button', { name: 'Tue 3 83 kg' }).click()
     await page.getByRole('button', { name: 'Delete weigh-in' }).click()
-    await page.getByRole('alertdialog', { name: 'Delete entry for Tue 3 Nov?' }).getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('alertdialog', { name: 'Delete weigh-in for Tue 3 Nov?' }).getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByRole('button', { name: /^Tue 3 / })).toBeHidden()
   })
   const listed = await state('after-list')

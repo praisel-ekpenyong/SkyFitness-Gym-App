@@ -25,7 +25,7 @@ Plan shows this week: what you did, what is still to come and how many planned w
 
 - Tap a workout you did to open its details.
 - Tap any other day to change that date only: train a different routine, or rest.
-- Tap **Edit every week** to set the routine for each weekday.
+- Tap **Edit week schedule** to set the routine for each weekday.
 - A day marked **Missed** lets you log the workout, log something else you did, do it today or skip
   it. A workout done on another day this week still counts, so its day is not marked missed.
 
@@ -97,7 +97,7 @@ when you go to the next exercise, and when Sky reloads.
 
 Tap **Finish workout** after the last exercise. Sky asks first if sets are still open or only warm-ups are logged. With nothing
 logged there is nothing to save, so it offers to discard the workout. The summary
-shows duration, volume, sets, records, what changes next time and the muscles you trained. If you
+shows duration, weight lifted, sets, records, what changes next time and the muscles you trained. If you
 changed the routine during the workout, you can choose to update the saved routine.
 
 ## Progression rules
@@ -139,7 +139,7 @@ If the load is already as low as it goes, Sky holds the target.
 - **Muscles:** a front and back body. **Show** switches what it shows:
   - **Sets:** sets per muscle over a week, 30 days, 90 days or all time.
   - **Fatigue:** how recently each muscle was trained.
-  - **Strength:** how much strength Sky estimates you have kept. Tap a muscle for its exercises.
+  - **Strength kept:** how much strength Sky estimates each muscle has kept. Tap a muscle for its exercises.
   - **Volume:** this week's sets against a range per muscle. **Edit ranges** picks a training
     style (low, standard or high) or sets your own range for a muscle.
 - **Body weight:** your weigh-ins and goal.
@@ -156,12 +156,12 @@ open History, then Calendar, and tap the day. For today, tap today on the week.
 
 ## History, calendar and recap
 
-- **History** lists every workout. Open one to see its time, volume, muscle split, sets and
+- **History** lists every workout. Open one to see its time, weight lifted, muscle split, sets and
   records, or to delete it. **Note** beside an exercise opens what you wrote. **Edit workout** fixes a mistyped number, or a set logged or left open by mistake.
   Records, stats and the next target follow. Each exercise keeps at least one logged set.
 - **Calendar** marks trained, planned and rescheduled days. Tap a trained day for details, or any
   other day to plan a session.
-- **Monthly recap** shows workouts, time, volume, sets and records, compared with the month
+- **Monthly recap** shows workouts, time, weight lifted, sets and records, compared with the month
   before once the month is over.
 
 ## Body weight
@@ -189,7 +189,7 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 
 - **Back up now** saves your whole profile to one file. When you have not exported in the last 14
   days, Settings reminds you and shows a large button for it as well.
-- **Import backup** replaces everything with the file's contents. It first shows how many workouts
+- **Restore a backup** replaces everything with the file's contents. It first shows how many workouts
   are on this device and in the file, and the date of the last one in each. Finish or discard a
   running workout first.
 - **If Sky can't read your log** when it opens, it says so and changes nothing. Reload to try again,
@@ -198,7 +198,7 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
   Apple Health's `export.xml`, with a progress bar while a large file is read. Export from the other
   app in English. When the file does not say whether its weights are in kg or lb, or which way round
   its dates are, Sky asks. Rest timers in a Strong file are left out. Imports add to
-  your profile and never overwrite a workout. Separate sessions on the same day stay separate
+  your profile and never overwrite a workout. Separate workouts on the same day stay separate
   when the file marks them, and a workout you already have is skipped. A weigh-in you already
   have for a day is kept.
 - **Reset everything** deletes your plan, workouts and body weight on this device. It cannot be

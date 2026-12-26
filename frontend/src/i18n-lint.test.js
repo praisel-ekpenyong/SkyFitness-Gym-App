@@ -528,9 +528,9 @@ describe('action labels follow Action consistency rules 5 and 6', () => {
   it('fails a destructive action that acts at once, including an icon button, and passes a danger confirm or undo()', () => {
     const hits = code => fixtureActionHits('fixture.jsx', code).map(h => h.rule)
     expect(hits('const a = <Button variant="danger" onClick={go}>{t(\'Remove goal\')}</Button>')).toEqual(['confirm'])
-    expect(hits('const a = <button className="iconbtn bare" aria-label={t(\'Delete entry for {0}\', d)} onClick={go} />')).toEqual(['danger', 'confirm'])
+    expect(hits('const a = <button className="iconbtn bare" aria-label={t(\'Delete weigh-in for {0}\', d)} onClick={go} />')).toEqual(['danger', 'confirm'])
     expect(hits('const a = <Button variant="ghost" className="rt-delete danger" onClick={go}>{t(\'Delete routine\')}</Button>')).toEqual(['confirm'])
-    expect(hits('const a = <button className="iconbtn bare" aria-label={t(\'Delete entry for {0}\', d)} onClick={() => confirmSheet({ confirmText: t(\'Delete\'), danger: true })} />')).toEqual([])
+    expect(hits('const a = <button className="iconbtn bare" aria-label={t(\'Delete weigh-in for {0}\', d)} onClick={() => confirmSheet({ confirmText: t(\'Delete\'), danger: true })} />')).toEqual([])
     expect(hits('const a = <Button onClick={undo}>{t(\'Discard workout\')}</Button>')).toEqual([])
   })
 

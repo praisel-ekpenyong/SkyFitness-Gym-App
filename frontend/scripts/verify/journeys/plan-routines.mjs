@@ -91,7 +91,7 @@ export default async ({ page, go, step, state, expect }) => {
 
   await step('schedule-tuesday', async () => {
     await go('/plan')
-    await page.getByRole('button', { name: /^Rest .*Edit every week$/ }).click()
+    await page.getByRole('button', { name: /^Rest .*Edit week schedule$/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: /^Tue/ }).click()
     await tabTo(page.getByRole('dialog', { name: 'Every Tuesday' }).getByRole('button', { name: /^Goblet Day/ }))
     await page.keyboard.press('Enter')
@@ -117,7 +117,7 @@ export default async ({ page, go, step, state, expect }) => {
   await step('home-tuesday', async () => {
     await go('/home')
     await page.getByRole('button', { name: 'Tuesday 10 November' }).click()
-    await expect(page.getByRole('dialog', { name: 'Tue 10 Nov' })).toContainText('Weekly plan: Goblet Day')
+    await expect(page.getByRole('dialog', { name: 'Tue 10 Nov' })).toContainText('Week schedule: Goblet Day')
   })
   const day = page.getByRole('dialog', { name: 'Tue 10 Nov' })
   await step('override-by-enter', async () => {
@@ -128,7 +128,7 @@ export default async ({ page, go, step, state, expect }) => {
   expect((await state('rest-by-keyboard')).local.dayPlan).toEqual({ '2026-11-10': 'rest' })
   await step('weekly-plan-by-space', async () => {
     await page.getByRole('button', { name: 'Tuesday 10 November' }).click()
-    await tabTo(day.getByRole('button', { name: 'Back to weekly plan' }))
+    await tabTo(day.getByRole('button', { name: 'Back to week schedule' }))
     await page.keyboard.press('Space')
     await expect(day).toBeHidden()
   })

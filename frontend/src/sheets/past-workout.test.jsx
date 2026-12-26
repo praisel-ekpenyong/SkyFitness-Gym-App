@@ -107,7 +107,7 @@ describe('the checklist', () => {
     await tap(/^Barbell bench press/)
     const sets = dialog('Barbell bench press')
     await act(async () => { fireEvent.change(sets.getByRole('textbox', { name: 'Set 3 Reps' }), { target: { value: '5' } }) })
-    await click(sets.getByRole('checkbox', { name: 'Complete set 2' }))
+    await click(sets.getByRole('checkbox', { name: 'Log set 2' }))
     await escape()
     await tap('Save workout')
     expect(past().entries[0].sets.map(s => [s.r, s.done])).toEqual([[6, true], [6, false], [5, true]])

@@ -195,10 +195,10 @@ describe('Switch', () => {
 })
 
 describe('Check', () => {
-  it('is a Complete set checkbox by default and flips on tap', async () => {
+  it('is a Log set checkbox by default and flips on tap', async () => {
     const onChange = vi.fn()
     await render(<Check checked={false} onChange={onChange} />)
-    const box = within(container).getByRole('checkbox', { name: 'Complete set' })
+    const box = within(container).getByRole('checkbox', { name: 'Log set' })
     expect(box.getAttribute('aria-checked')).toBe('false')
     await click(box)
     expect(onChange).toHaveBeenCalledWith(true)
@@ -215,7 +215,7 @@ describe('Check', () => {
 
   it('sizes itself when given a size', async () => {
     await render(<Check checked={false} onChange={() => {}} size={32} />)
-    const box = within(container).getByRole('checkbox', { name: 'Complete set' })
+    const box = within(container).getByRole('checkbox', { name: 'Log set' })
     expect(box.style.width).toBe('32px')
     expect(box.style.height).toBe('32px')
   })

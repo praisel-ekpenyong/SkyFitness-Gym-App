@@ -86,7 +86,7 @@ function SetLine({ view, entryIdx, i, cur, live, holding, send, onPick, onRemove
     <div className="setline-v">{cols.map(col => <span key={col.f}><SetNumber {...field} col={col} /><i>{col.unit}</i></span>)}</div>
     {warm && <button type="button" className="iconbtn bare" aria-label={t('Remove set')} disabled={entry.sets.length <= 1 || holding}
       onClick={() => onRemove(i)}><Icon name="xmark" /></button>}
-    <Check checked={s.done} aria-label={t('Complete {0}', warm ? t('warm-up set {0}', n) : t('set {0}', n))}
+    <Check checked={s.done} aria-label={t('Log {0}', warm ? t('warm-up set {0}', n) : t('set {0}', n))}
       onChange={() => logChecked({
         view, set: i, onLog: () => send({ type: 'toggle', entry: entryIdx, set: i }),
         onWeight: value => send({ type: 'editSet', entry: entryIdx, set: i, field: 'weight', value }),
@@ -158,7 +158,7 @@ export function OverviewSheet({ close, send, onAdd, onReorder, onFinish, onDisca
         const complete = total > 0 && done === total
         return <button key={A.entries[idx].id + idx} type="button" className={'line' + (idx === view.cur ? ' semi' : complete ? '' : ' off')}
           aria-current={idx === view.cur ? 'step' : undefined} onClick={run(() => send({ type: 'goTo', entry: idx }))}>
-          <span className="nm">{sentenceCase(catalogue.name(A.entries[idx].id))}{step.entries.length > 1 && k === 0 && <span className="sub">{t('Superset with the next one')}</span>}</span>
+          <span className="nm">{sentenceCase(catalogue.name(A.entries[idx].id))}{step.entries.length > 1 && k === 0 && <span className="sub">{t('Superset with next exercise')}</span>}</span>
           {complete ? <span className="tick"><Icon name="check" aria-label={t('Done')} aria-hidden={false} /></span>
             : idx === view.cur || done > 0 ? <span className="neon semi">{t('{0} of {1}', fmtNum(done), fmtNum(total))}</span>
               : <span className="sm">{setCount(total)}</span>}

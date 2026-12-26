@@ -74,7 +74,7 @@ export default function Plan() {
       {!starter && <button type="button" className="line off" onClick={weekSheet}>
         <span className="day">{t('Rest')}</span>
         <span className="nm"><RestDays days={week.rest} today={today} /></span>
-        <span className="sm">{t('Edit every week')}</span>
+        <span className="sm">{t('Edit week schedule')}</span>
       </button>}
     </div>
     {starter}

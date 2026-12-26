@@ -12,7 +12,7 @@ import { workoutDetailSheet } from './history.tsx'
 let container
 let root
 const screen = () => within(container)
-const sheet = () => within(screen().getByRole('dialog', { name: 'Correct workout' }))
+const sheet = () => within(screen().getByRole('dialog', { name: 'Edit workout' }))
 const logged = () => useStore.getState().S.workouts[0].entries[0].sets
 const click = async el => { await act(async () => { fireEvent.click(el) }) }
 const type = async (name, value) => { await act(async () => { fireEvent.change(sheet().getByRole('textbox', { name }), { target: { value } }) }) }
@@ -47,23 +47,23 @@ describe('correct workout sheet', () => {
   it('saves a corrected weight in the unit it was logged in, and the details follow', async () => {
     await type('Set 1 Weight (kg)', '100')
     expect(logged()[0].weight).toBe(1000)
-    await click(sheet().getByRole('button', { name: 'Save corrections' }))
+    await click(sheet().getByRole('button', { name: 'Save changes' }))
     expect(logged()[0]).toEqual({ id: 'a', done: true, weight: 100, r: 5, rir: 2 })
-    expect(screen().queryByRole('dialog', { name: 'Correct workout' })).toBeNull()
+    expect(screen().queryByRole('dialog', { name: 'Edit workout' })).toBeNull()
     expect(screen().getByRole('dialog', { name: 'Push' }).textContent).toContain('220.5\u00a0lb × 5')
   })
 
   it('marks a forgotten set performed, and never lets the last performed set go', async () => {
     const box = name => sheet().getByRole('checkbox', { name })
-    expect(box('Set 1 performed').matches(':disabled')).toBe(true)
-    await click(box('Set 2 performed'))
-    expect(box('Set 1 performed').matches(':disabled')).toBe(false)
-    await click(sheet().getByRole('button', { name: 'Save corrections' }))
+    expect(box('Set 1 logged').matches(':disabled')).toBe(true)
+    await click(box('Set 2 logged'))
+    expect(box('Set 1 logged').matches(':disabled')).toBe(false)
+    await click(sheet().getByRole('button', { name: 'Save changes' }))
     expect(logged().map(s => s.done)).toEqual([true, true])
   })
 
   it('has nothing to save until a value differs, and Cancel keeps the log', async () => {
-    const save = () => sheet().getByRole('button', { name: 'Save corrections' })
+    const save = () => sheet().getByRole('button', { name: 'Save changes' })
     expect(save().matches(':disabled')).toBe(true)
     await type('Set 1 Reps', '6')
     expect(save().matches(':disabled')).toBe(false)

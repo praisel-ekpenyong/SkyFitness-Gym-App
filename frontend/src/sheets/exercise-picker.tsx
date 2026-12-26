@@ -62,7 +62,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
     />
     <div className="chips picker-chips">
       {(favCount > 0 || filter === 'favorites') && <button className={'chip chip-i' + (filter === 'favorites' ? ' on' : '')} aria-pressed={filter === 'favorites'} onClick={() => { setFilter('favorites'); setEq(''); setShown(50) }}><Icon name="starFill" />{t('Saved')} ({fmtNum(favCount)})</button>}
-      {(chosenCount > 0 || filter === '★') && <button className={'chip chip-i' + (filter === '★' ? ' on' : '')} aria-pressed={filter === '★'} onClick={() => { setFilter('★'); setEq(''); setShown(50) }}><Icon name="check" />{t('Chosen')} ({fmtNum(chosenCount)})</button>}
+      {(chosenCount > 0 || filter === '★') && <button className={'chip chip-i' + (filter === '★' ? ' on' : '')} aria-pressed={filter === '★'} onClick={() => { setFilter('★'); setEq(''); setShown(50) }}><Icon name="check" />{t('Used')} ({fmtNum(chosenCount)})</button>}
       <button className={'chip nocap' + (!filter ? ' on' : '')} aria-pressed={!filter} onClick={() => { setFilter(''); setEq(''); setShown(50) }}>{t('All')}</button>
       {FILTER_MUSCLES.map(m => <button key={m} className={'chip nocap' + (filter === m ? ' on' : '')} aria-pressed={filter === m} onClick={() => { setFilter(m); setEq(''); setShown(50) }}>{sentenceCase(muscleName(m))}</button>)}
     </div>
@@ -77,7 +77,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
       <ClosestNote on={closest} />
       {f.slice(0, shown).map(row => <PickLine key={row.exercise.id} row={row} onPick={onPick} />)}
       {f.length === 0 && filter === 'favorites' && favCount === 0 && <div className="empty">{t('Tap the star on an exercise to save it here.')}</div>}
-      {f.length === 0 && filter === '★' && chosenCount === 0 && <div className="empty">{t('Nothing chosen yet. Exercises you add show up here.')}</div>}
+      {f.length === 0 && filter === '★' && chosenCount === 0 && <div className="empty">{t('Nothing used yet. Exercises in your routines and workouts show up here.')}</div>}
       {f.length === 0 && (filter !== 'favorites' || favCount > 0) && (filter !== '★' || chosenCount > 0) && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
     </div>
     {f.length > shown && <><div className="gap8" /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}

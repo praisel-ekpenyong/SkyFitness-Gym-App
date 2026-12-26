@@ -347,7 +347,7 @@ describe('changing a weigh-in', () => {
     await open(() => changeWeighInSheet('2026-11-05'))
     const ask = async answer => {
       await click(button('Delete weigh-in'))
-      await click(within(screen().getByRole('alertdialog', { name: 'Delete entry for Thu 5 Nov?' })).getByRole('button', { name: answer }))
+      await click(within(screen().getByRole('alertdialog', { name: 'Delete weigh-in for Thu 5 Nov?' })).getByRole('button', { name: answer }))
     }
 
     await ask('Cancel')

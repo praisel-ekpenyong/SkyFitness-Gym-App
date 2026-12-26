@@ -4,11 +4,11 @@ export default async ({ page, go, step, state, expect }) => {
   const before = (await state('before')).local.workouts
   await step('details', () => page.getByRole('button', { name: /^Fri 6 Leg Day/ }).click())
   await step('correct', () => page.getByRole('button', { name: 'Edit workout' }).click())
-  const sheet = page.getByRole('dialog', { name: 'Correct workout' })
+  const sheet = page.getByRole('dialog', { name: 'Edit workout' })
   await step('type', () => sheet.getByRole('textbox', { name: 'Set 1 Reps' }).first().fill('3'))
   await step('save', async () => {
-    await sheet.getByRole('button', { name: 'Save corrections' }).click()
-    await expect(page.getByText('Workout corrected')).toBeVisible()
+    await sheet.getByRole('button', { name: 'Save changes' }).click()
+    await expect(page.getByText('Workout updated')).toBeVisible()
   })
   const after = await state('after')
   expect(after.storesAgree).toBe(true)

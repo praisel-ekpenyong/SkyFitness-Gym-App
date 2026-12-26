@@ -39,7 +39,7 @@ export default function SessionMuscleDistribution({ workout, body }: SessionMusc
       />
       <div className="gap12" />
       {distribution.length === 0
-        ? <div className="muted small">{t('No performed work sets in this session')}</div>
+        ? <div className="muted small">{t('No work sets in this workout')}</div>
         : <div className="session-muscle-distribution">
           {visible.map(m => {
             const isSelected = selectedMuscle === m.slug

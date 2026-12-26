@@ -37,7 +37,7 @@ const startMoving = () => {
   tapInSheet('Reorder and superset')
 }
 
-const linkKeys = () => screen.getAllByRole('button', { name: 'Superset with exercise above' })
+const linkKeys = () => screen.getAllByRole('button', { name: 'Superset with previous exercise' })
 
 const openRow = name => fireEvent.click(screen.getByRole('button', { name }))
 
@@ -576,6 +576,6 @@ describe('RoutineEdit header, cover and rename', () => {
   it('labels only the first exercise of a superset', async () => {
     await renderEditor()
 
-    expect(screen.getAllByText('Superset with the next one')).toHaveLength(1)
+    expect(screen.getAllByText('Superset with next exercise')).toHaveLength(1)
   })
 })

@@ -94,24 +94,24 @@ describe('DayOverride sheet', () => {
     await openOverride()
 
     expect(screen().getByRole('heading', { name: 'Mon 16 Feb' })).toBeTruthy()
-    expect(container.textContent).toContain('Weekly plan: Push Day')
-    expect(container.textContent).toContain('Sick, missed a day or want a different session? Pick what to train instead.')
+    expect(container.textContent).toContain('Week schedule: Push Day')
+    expect(container.textContent).toContain('Sick, missed a day or want a different workout? Pick what to train instead.')
     expect(container.textContent).not.toContain('changed for this day')
     expect(rowOf('Push Day').textContent).toContain('1 exercise')
     expect(iconsIn('Push Day')).toBe(2)
     expect(iconsIn('Pull Day')).toBe(1)
     expect(iconsIn('Rest / skip this day')).toBe(1)
-    expect(screen().queryByText('Back to weekly plan')).toBeNull()
+    expect(screen().queryByText('Back to week schedule')).toBeNull()
   })
 
   it('marks a day changed by an override, checks the override row and offers the way back', async () => {
     seed(s => { s.dayPlan = { [ISO]: 'r-pull' } })
     await openOverride()
 
-    expect(container.textContent).toContain('Weekly plan: Push Day · changed for this day')
+    expect(container.textContent).toContain('Week schedule: Push Day · changed for this day')
     expect(iconsIn('Pull Day')).toBe(2)
     expect(iconsIn('Push Day')).toBe(1)
-    expect(screen().getByText('Back to weekly plan')).toBeTruthy()
+    expect(screen().getByText('Back to week schedule')).toBeTruthy()
   })
 
   it('checks the Rest row when the day is overridden to rest', async () => {
@@ -127,9 +127,9 @@ describe('DayOverride sheet', () => {
     seed(s => { s.week = {} })
     await openOverride()
 
-    expect(container.textContent).toContain('Weekly plan: Rest')
+    expect(container.textContent).toContain('Week schedule: Rest')
     expect(iconsIn('Rest / skip this day')).toBe(2)
-    expect(screen().queryByText('Back to weekly plan')).toBeNull()
+    expect(screen().queryByText('Back to week schedule')).toBeNull()
   })
 
   it('picking another routine overrides the day, closes and toasts its name', async () => {
@@ -152,14 +152,14 @@ describe('DayOverride sheet', () => {
     expect(useUI.getState().toastMsg).toBe('16 Feb set to rest')
   })
 
-  it('going Back to weekly plan clears the override, closes and toasts', async () => {
+  it('going Back to week schedule clears the override, closes and toasts', async () => {
     seed(s => { s.dayPlan = { [ISO]: 'r-pull' } })
     await openOverride()
-    fireEvent.click(rowOf('Back to weekly plan'))
+    fireEvent.click(rowOf('Back to week schedule'))
 
     expect(useStore.getState().S.dayPlan).toEqual({})
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Back to weekly plan')
+    expect(useUI.getState().toastMsg).toBe('Back to week schedule')
   })
 })
 
