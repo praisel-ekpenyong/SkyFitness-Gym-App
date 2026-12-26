@@ -433,6 +433,9 @@ turns numeric exercise ids into text, recovers a missing
 Entry id, gives a Workout stored without an id a new one, and removes an Entry
 name that is not text
 ([ADR 0046 amendments 2026-12-23](./docs/adr/0046-profile-admission-restore-and-normalisation.md)).
+A third exception: deleting a custom exercise writes its name into finished
+Entries that have none, and changes nothing else
+([ADR 0058 amendment 2026-12-26](./docs/adr/0058-a-lifter-can-correct-a-finished-workout.md)).
 
 ### Active workout targets are frozen at inception
 

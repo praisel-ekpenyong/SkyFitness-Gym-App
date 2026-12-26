@@ -16,6 +16,8 @@ Completed workouts in `S.workouts` are a historical log
 - **Never rewrite a completed workout.** Finished sessions are immutable, except
   for a Correction the lifter saves: `correctWorkout` changes the set values of
   one named workout ([ADR 0058](./adr/0058-a-lifter-can-correct-a-finished-workout.md)).
+  Deleting a custom exercise may also write its name into an Entry that has none
+  (ADR 0058, amended 2026-12-26). No logged number changes.
   Estimated 1RM, best records, tonnage, and progression history are derived by
   reading the log forward, not by mutating past records
   ([ADR 0020](./adr/0020-working-weight-is-read-from-the-log.md), as amended;
@@ -29,7 +31,7 @@ Completed workouts in `S.workouts` are a historical log
 - **A finished Workout is not rewritten.** Custom exercises copy the muscles
   the lifter picked into `muscleSnapshot` at finish (`active-finish.ts`), so a
   later edit or delete of that custom exercise does not change the session.
-  The frozen name is `muscleSnapshot.n`.
+  The frozen name is `muscleSnapshot.name`.
 - **A built-in exercise has no `muscleSnapshot`.** Catalogue corrections
   re-attribute past sessions on purpose, with no migration
   ([ADR 0025](./adr/0025-movement-pattern-corrections.md)).
