@@ -161,8 +161,8 @@ describe('Stats muscle recovery view runtime', () => {
     expect(container.textContent).toContain('Fatigue shows how recently each muscle was trained. High means rest.')
     expect(muscle('Chest').getAttribute('aria-pressed')).toBe('true')
 
-    await showView('Strength')
-    expect(container.textContent).toContain('Strength shows retained muscle strength. Train again to reset it.')
+    await showView('Strength kept')
+    expect(container.textContent).toContain('Shows how much strength each muscle has kept. Train a muscle to bring it back up.')
 
     await showView('Volume')
     expect(container.textContent).toContain('Effective sets this week against each muscle’s volume range.')
@@ -197,7 +197,7 @@ describe('Stats muscle recovery view runtime', () => {
     const recap = dialog.textContent
     expect(recap).toContain('January 2026')
     expect(recap).toContain('So far')
-    for (const label of ['Workouts', 'Time trained', 'Volume', 'Sets']) {
+    for (const label of ['Workouts', 'Time trained', 'Weight lifted', 'Sets']) {
       expect(recap).toContain(label)
     }
   })

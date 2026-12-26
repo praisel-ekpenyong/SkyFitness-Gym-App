@@ -275,7 +275,7 @@ export function Check({ checked, onChange, className = '', size, children, 'aria
       type="button"
       role="checkbox"
       aria-checked={!!checked}
-      aria-label={ariaLabel || t('Complete set')}
+      aria-label={ariaLabel || t('Log set')}
       className={'chk' + (checked ? ' on' : '') + ' ' + className}
       style={size ? { width: size, height: size } : undefined}
       onClick={() => onChange(!checked)}

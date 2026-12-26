@@ -420,7 +420,7 @@ describe('Workout milestone badges', () => {
         sets: [{ r: 5, weight: 62.5, done: false }]
       }
       view = renderWithSets([entry])
-      expect(screen().getByRole('checkbox', { name: 'Complete set 1' })).toBeTruthy()
+      expect(screen().getByRole('checkbox', { name: 'Log set 1' })).toBeTruthy()
       expect(screen().queryByText(/every rep last time/)).toBeNull()
       expect(view.container.textContent).not.toContain('62.5 kg more')
     })

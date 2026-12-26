@@ -112,10 +112,10 @@ describe('Plan week schedule', () => {
   it('names the rest days on one line, which opens the whole week', async () => {
     seed()
     await show()
-    const rest = within(container).getByRole('button', { name: /^Rest .*Edit every week$/ })
+    const rest = within(container).getByRole('button', { name: /^Rest .*Edit week schedule$/ })
     for (const d of [0, 1, 2, 3, 4, 5, 6]) expect(rest.textContent.includes(DAYN[d].slice(0, 3))).toBe(d !== today && d !== other)
     fireEvent.click(rest)
-    expect(screen.getByRole('dialog').textContent).toContain('Every week')
+    expect(screen.getByRole('dialog').textContent).toContain('Week schedule')
   })
 })
 
@@ -136,7 +136,7 @@ describe('Plan on a Wednesday', () => {
     wednesday(() => {})
     await show()
     expect(rowFor(1).textContent).toContain('Missed')
-    expect(within(container).getByRole('button', { name: /^Rest/ }).textContent).toBe('RestTue, Today, Thu, Sat, SunEdit every week')
+    expect(within(container).getByRole('button', { name: /^Rest/ }).textContent).toBe('RestTue, Today, Thu, Sat, SunEdit week schedule')
   })
 
   it('shows a late workout once, and an extra one apart from the target', async () => {
@@ -151,7 +151,7 @@ describe('Plan on a Wednesday', () => {
     await show()
     expect(container.textContent).toContain('1 workout done')
     expect(lines()).toHaveLength(1)
-    expect(within(container).queryByRole('button', { name: /Edit every week/ })).toBeNull()
+    expect(within(container).queryByRole('button', { name: /Edit week schedule/ })).toBeNull()
     expect(within(container).getByRole('button', { name: 'Load starter plan' })).toBeTruthy()
   })
 })

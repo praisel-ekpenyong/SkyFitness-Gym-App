@@ -176,7 +176,7 @@ function Effort({ overview, effortWin, setEffortWin }: EffortProps) {
         <div className="line"><span className="nm">{t('average effort')}</span><span className="sm">{hd}</span><span className="amt">{sum.avg == null ? '—' : fmtNum(sum.avg)}</span></div>
         <div className="line"><span className="nm">{t('at {0} {1} or harder', hd, fmtNum(sum.hardThreshold))}</span><span className="amt">{sum.hardPct == null ? '—' : Math.round(sum.hardPct * 100) + '%'}</span></div>
       </div>
-      <p className="para">{t('{0} of {1} finished sets rated', fmtNum(sum.rated), fmtNum(sum.done))}</p>
+      <p className="para">{t('{0} of {1} work sets rated', fmtNum(sum.rated), fmtNum(sum.done))}</p>
       {!overview.effortEnabled && <p className="para">{t('Effort per set is off. Turn it on in Settings to keep rating.')}</p>}
       {points.length > 1 && <LineChart points={points} h={148} unit={hd} invert={scale === 'rir'} />}
       <div className="lines list-head">
@@ -204,7 +204,7 @@ function Training({ S, overview }: TrainingProps) {
     }} />
     <div className="lines">
       {row(t('Workouts'), t('in total'), total, () => { void nav('/history') })}
-      {row(t('This month'), t('active days'), month, () => recapSheet(todayISO()))}
+      {row(t('This month'), t('trained days'), month, () => recapSheet(todayISO()))}
       {row(t('Weeks trained'), t('of the last 12'), weeks12, () => calendarSheet())}
       {row(t('Streak now'), streakUnit(streak.current), streak.current, () => calendarSheet())}
       {row(t('Best streak'), streakUnit(streak.best), streak.best, () => calendarSheet())}

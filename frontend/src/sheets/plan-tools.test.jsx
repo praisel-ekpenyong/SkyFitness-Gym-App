@@ -302,9 +302,9 @@ describe('PlanImport sheet', () => {
     expect(container.textContent).not.toContain('scheduled on 1 days')
     expect(container.textContent).toContain('These are added as new routines. Nothing you already have is changed.')
     expect(container.textContent).toContain('1 item in the file couldn’t be used and was left out.')
-    expect(screen().getByText('Use this weekly schedule')).toBeTruthy()
-    expect(container.textContent).toContain('Replaces your current Mon–Sun assignments.')
-    expect(screen().getByRole('switch', { name: 'Use this weekly schedule' }).getAttribute('aria-checked')).toBe('false')
+    expect(screen().getByText('Use this week schedule')).toBeTruthy()
+    expect(container.textContent).toContain('Replaces your current week schedule.')
+    expect(screen().getByRole('switch', { name: 'Use this week schedule' }).getAttribute('aria-checked')).toBe('false')
   })
 
   it('falls back to “Import this plan”, uses plurals, and offers no schedule switch or warning when none apply', async () => {
@@ -314,7 +314,7 @@ describe('PlanImport sheet', () => {
     expect(screen().getByText('3 routines · 12 exercises')).toBeTruthy()
     expect(container.textContent).not.toContain('scheduled on')
     expect(container.textContent).not.toContain('was left out')
-    expect(screen().queryByRole('switch', { name: 'Use this weekly schedule' })).toBeNull()
+    expect(screen().queryByRole('switch', { name: 'Use this week schedule' })).toBeNull()
   })
 
   it('uses the plural day form for several scheduled days', async () => {
@@ -341,7 +341,7 @@ describe('PlanImport sheet', () => {
     seedProfile(s => { s.week = { 1: 'existing-routine', 5: 'existing-routine' } })
     await open(() => planImportSheet(bundle({ scheduledDays: 2 })))
 
-    const scheduleSwitch = screen().getByRole('switch', { name: 'Use this weekly schedule' })
+    const scheduleSwitch = screen().getByRole('switch', { name: 'Use this week schedule' })
     fireEvent.click(scheduleSwitch)
     expect(scheduleSwitch.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen().getByRole('button', { name: 'Add to my plan' }))

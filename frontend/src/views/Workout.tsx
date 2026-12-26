@@ -147,8 +147,8 @@ function useWorkoutMenus(A: ActiveWorkoutRecord) {
   const confirmRemove = (idx: number) => confirmSheet({
     title: t('Remove {0}?', catalogue.name(A.entries[idx].id)),
     message: view.hasPerformed[idx]
-      ? t('The sets you logged for this exercise in this session will be lost.')
-      : t('This removes the exercise from your current session.'),
+      ? t('The sets you logged for this exercise in this workout will be lost.')
+      : t('This removes the exercise from this workout.'),
     confirmText: t('Remove'), danger: true, onConfirm: () => tapped({ type: 'removeExercise', entry: idx, pin }),
   })
   const add = () => exercisePicker(ex => {
@@ -161,7 +161,7 @@ function useWorkoutMenus(A: ActiveWorkoutRecord) {
   })
   const reorder = () => openSheet(close => <ReorderExercisesSheet close={close} send={tapped} />)
   const discard = () => confirmSheet({
-    title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
+    title: t('Discard workout?'), message: t('The sets you logged in this workout will be lost.'), confirmText: t('Discard'), danger: true,
     onConfirm: discardWorkout,
   })
   const overview = () => openSheet(close => <OverviewSheet close={close} send={tapped} onAdd={add} onReorder={reorder} onFinish={finishWorkout} onDiscard={discard} />)

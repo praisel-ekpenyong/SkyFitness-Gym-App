@@ -153,6 +153,7 @@
 .stp .num::-webkit-inner-spin-button { display: none }
 .cfgrow { gap: 8px; align-items: flex-end }
 .cfgrow > div { flex: 1; min-width: 0 }
+.cfgrow .stp-l { white-space: normal }
 .cfgrow .stp .num { font-size: var(--fs-small) }
 .cfgrow .stp button { width: 36px; min-width: 36px }
 

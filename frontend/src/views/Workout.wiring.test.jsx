@@ -71,7 +71,7 @@ describe('header controls', () => {
     openOverview()
     tapInSheet('Discard workout')
     expect(within(topSheet()).getByText('Discard workout?')).toBeTruthy()
-    expect(within(topSheet()).getByText(/sets you logged in this session will be lost/)).toBeTruthy()
+    expect(within(topSheet()).getByText(/sets you logged in this workout will be lost/)).toBeTruthy()
     expect(active()).toBeTruthy()
     tapInSheet('Discard')
     expect(active()).toBeFalsy()
@@ -155,7 +155,7 @@ describe('the sets of an exercise', () => {
     const list = openSets()
     expect(list.getByRole('button', { name: 'Warm-up set 2' })).toBeTruthy()
     expect(list.getByRole('button', { name: 'Set 1 of 1' })).toBeTruthy()
-    expect(list.getByRole('checkbox', { name: 'Complete warm-up set 1' })).toBeTruthy()
+    expect(list.getByRole('checkbox', { name: 'Log warm-up set 1' })).toBeTruthy()
   })
 
   it('opens on the first set not yet logged', () => {
@@ -229,7 +229,7 @@ describe('the sets of an exercise', () => {
 
   it('logs and unlogs a set from its check in the list', () => {
     view = renderWorkoutApp([entry('0025', sets(false, false))])
-    const check = openSets().getByRole('checkbox', { name: 'Complete set 1' })
+    const check = openSets().getByRole('checkbox', { name: 'Log set 1' })
     click(check)
     expect(active().entries[0].sets[0].done).toBe(true)
     click(check)
@@ -317,9 +317,9 @@ describe('supersets', () => {
     tapInSheet('Superset with next exercise')
     expect(active().entries.map(e => !!e.group)).toEqual([true, true])
     expect(openMenu().getByRole('heading').textContent).toBe('barbell bench press + barbell incline bench press')
-    tapInSheet('Split the superset')
+    tapInSheet('Split superset')
     expect(active().entries.map(e => !!e.group)).toEqual([false, false])
-    expect(openMenu().queryByText('Split the superset')).toBeNull()
+    expect(openMenu().queryByText('Split superset')).toBeNull()
   })
 
   it('pairs with the previous exercise when on the second', () => {

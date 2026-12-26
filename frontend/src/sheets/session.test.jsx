@@ -312,7 +312,7 @@ describe('SessionMuscleDistribution Component', () => {
       root.render(<SessionMuscleDistribution workout={workout} />)
     })
 
-    expect(container.textContent).toContain('No performed work sets in this session')
+    expect(container.textContent).toContain('No work sets in this workout')
     expect(container.querySelectorAll('.smd-row').length).toBe(0)
   })
 })
@@ -342,7 +342,7 @@ describe('FinishSummary with SessionMuscleDistribution', () => {
       await new Promise(r => setTimeout(r, 100))
     })
 
-    expect(container.textContent).toContain('What you just trained')
+    expect(container.textContent).toContain('Muscles trained')
 
     const dist = container.querySelector('.session-muscle-distribution')
     expect(dist).toBeTruthy()
@@ -513,7 +513,7 @@ describe('FinishSummary routine sync labels', () => {
       '− Barbell bent over row',
       '⇅ Reordered',
       'Superset: Barbell bench press + Barbell bench squat',
-      'Unlinked superset: Barbell bench press + Barbell bent over row',
+      'Superset split: Barbell bench press + Barbell bent over row',
     ]) expect(screen().getByText(label), label).toBeTruthy()
   })
 
@@ -594,7 +594,7 @@ describe('startFlow', () => {
     await act(async () => { startFlow('routine-push') })
 
     expect(useStore.getState().S.active).toBeNull()
-    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Quick check-in')
+    expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('Weigh-in')
 
     fireEvent.change(screen().getByRole('textbox', { name: 'Body weight (kg)' }), { target: { value: '81.4' } })
     fireEvent.click(screen().getByRole('button', { name: 'Save and start' }))

@@ -133,8 +133,8 @@ function PlanImport({ bundle, close }: PlanImportProps) {
       )}
       {bundle.scheduledDays > 0 && (
         <div className="sheet-toggle">
-          <div><div className="tt">{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
-          <Switch checked={schedule} label={t('Use this weekly schedule')} onChange={setSchedule} />
+          <div><div className="tt">{t('Use this week schedule')}</div><div className="small dim">{t('Replaces your current week schedule.')}</div></div>
+          <Switch checked={schedule} label={t('Use this week schedule')} onChange={setSchedule} />
         </div>
       )}
       <Button variant="primary" onClick={apply}>{t('Add to my plan')}</Button>

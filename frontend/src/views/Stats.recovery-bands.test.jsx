@@ -58,7 +58,7 @@ describe('Stats recovery map bands', () => {
     installWorkout(18 * DAY)
     render(<MemoryRouter initialEntries={['/stats?tab=muscles']}><Stats /><Modals /></MemoryRouter>)
 
-    showView('Strength')
+    showView('Strength kept')
     const chest = await screen.findByRole('button', { name: /Chest, \d+%/ })
 
     expect(mapClass(chest), 'the visible Strength level is conveyed by BodyMap color classes').toContain('l3')
@@ -68,7 +68,7 @@ describe('Stats recovery map bands', () => {
     installWorkout(0)
     render(<MemoryRouter initialEntries={['/stats?tab=muscles']}><Stats /><Modals /></MemoryRouter>)
 
-    showView('Strength')
+    showView('Strength kept')
     const chest = await screen.findByRole('button', { name: 'Chest, 100%' })
 
     expect(mapClass(chest), 'the visible Strength level is conveyed by BodyMap color classes').toContain('l4')
