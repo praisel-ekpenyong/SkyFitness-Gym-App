@@ -4,38 +4,57 @@ A single-user, no-login gym and body-weight tracker: plan routines, log workouts
 
 ## Language
 
+One thing has one name, here and on screen. Where the term is too technical for a lifter, its entry has an _On screen_ line with the label the app shows instead.
+
+### Screens
+
+**Today**:
+The first tab: this week's days and today's workout.
+_Avoid_: Home
+
+**Plan tab**:
+The tab holding the week, the Routines, History and Settings. "Plan" alone means the Plan itself, not this tab.
+
+**Progress**:
+The tab that reads the Training log back as Lifts, Muscles and Body weight.
+_Avoid_: Stats
+
+**Exercises**:
+The tab for browsing the Catalogue.
+_Avoid_: library
+
 ### Data & identity
 
 **Profile**:
 One person's data — settings, routines, week schedule, history, weigh-ins, custom exercises.
 _Avoid_: user, account
 
-**Profile display name**:
-The optional name stored on the device shown in greetings on Home. Not an identity, login, or multi-person switch.
-_Avoid_: user name, username, account name
-
 **Guest mode**:
 Using Sky without signing in anywhere; the profile exists only on this device.
 _Avoid_: offline mode, anonymous mode
 
-**Export**:
-A complete copy of the profile as one file, for safekeeping or moving devices.
+**Backup**:
+A complete copy of the Profile as one file, for safekeeping or moving devices. Making one is to **back up**.
+_Avoid_: export (only a Plan file is exported)
 
 **Backup reminder**:
-The prompt in Settings to take an Export, shown once the Profile holds a Routine, a Workout or a Weigh-in and no Export was taken in the last 14 days.
+The prompt in Settings to back up, shown once the Profile holds a Routine, a Workout or a Weigh-in and no Backup was made in the last 14 days.
 _Avoid_: backup nag
 
 **Restore**:
-Loading a full JSON backup file. Replaces the current profile state wholesale on confirmation. A backup saved by a newer version of Sky is refused and changes nothing.
-_Avoid_: sync
+Loading a Backup. Replaces the current Profile wholesale on confirmation. A Backup saved by a newer version of Sky is refused and changes nothing.
+_Avoid_: import (an Import only adds), sync
 
 **Reset**:
-Replacing the profile with factory defaults wholesale — Restore with no backup loaded. Never touches backups or the device's storage wiring; there is nothing to undo.
+Replacing the profile with factory defaults wholesale — Restore with no Backup loaded. Never touches Backups or the device's storage wiring; there is nothing to undo.
 _Avoid_: wipe cache, clear data, factory reset (Android OS action)
 
 **Import**:
 Bringing partial or outside data into a Profile (shared plan files, CSV histories from FitNotes/Strong/Hevy, Apple Health weigh-ins). Imports merge rather than replace: imported Routines get new IDs, a Workout is skipped only when that same Workout is already present, and an existing Weigh-in for a date wins.
-_Avoid_: sync
+_Avoid_: sync; import for loading a Backup (that is Restore, which replaces)
+
+**Delete / Remove / Discard**:
+**Delete** destroys something saved, **Remove** takes a Set or an Entry off, and **Discard** drops an Active workout or an unsaved Past workout.
 
 **Static build**:
 Sky ships as a static frontend only; there is no backend to fall back on. Every feature must work from local data alone.
@@ -55,40 +74,50 @@ Your Routines together with the Week schedule — what you intend to train and w
 _Avoid_: program, split; "plan" for a single Routine or a single exercise's Target
 
 **Week schedule**:
-Which routine belongs to each weekday.
+Which routine belongs to each weekday, repeating every week.
+_Avoid_: weekly plan, weekly schedule, every week
 
 **Rest day**:
-A day with no Routine: a weekday left empty in the Week schedule, or a date a Day override declares as rest.
+A day with no Routine: a weekday left empty in the Week schedule, or a Rescheduled day set to rest.
 _Avoid_: off day; plain "rest" (that is the interval between sets)
 
-**Day override (Rescheduled)**:
-A one-off replacement (or declared rest) for what the week schedule says on one specific date. In lifter-facing UI copy and badges, this is presented as "Rescheduled".
-_Avoid_: re-planning
+**Rescheduled day**:
+A date given a different Routine, or a rest, in place of what the Week schedule says; no other date changes. Giving a later day the Routine an earlier day this week missed moves it: put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day.
+_Avoid_: day override, re-planning
+
+**Missed day**:
+A past day this week whose Routine was not trained on any day, with no other counted Workout on the day itself. Monday's Routine done on Tuesday, or another Routine done on Monday, leaves Monday not missed. Each Workout makes up for one day only. Days up to and including the first Workout ever logged from a current Routine are never missed.
+_On screen_: "Missed"
+_Avoid_: Miss (that is a session judged against its Target)
+
+**Extra workout**:
+A counted Workout this week that fills no planned day. It adds to the week's count as "plus 1 extra", never to the planned total.
 
 **Routine sync**:
 Updating an originating Routine from the final state of an Active workout on the workout complete sheet. Syncs structural changes (additions, removals, replacements, reorderings, supersets), performed work set counts, and updated exercise notes, leaving unperformed exercises intact with planned set counts and leaving progression-managed weights to the progression engine.
 _Avoid_: save workout as routine, auto-update plan
 
 **Plan file**:
-A Plan saved as one shareable file: routines, the week schedule, and the custom exercises those routines use, plus the unit their weights are in. Never carries workouts, weigh-ins or settings; importing it adds fresh routines, never overwrites yours, and converts weights to your unit.
+A Plan exported as one shareable file: routines, the week schedule, and the custom exercises those routines use, plus the unit their weights are in. Never carries workouts, weigh-ins or settings; importing it adds fresh routines, never overwrites yours, and converts weights to your unit.
 _Avoid_: calling the file itself "the Plan"
 
 ### Exercises
 
 **Catalogue**:
-Every exercise Sky knows for one profile: the built-in exercises plus the profile's custom exercises (a custom one shadows a built-in of the same id). Each has a name, body part, equipment, target muscle and secondary muscles.
-_Avoid_: library (that's the browsing screen), exercise DB
+Every exercise Sky knows for one profile: the built-in exercises plus the profile's custom exercises (a custom one shadows a built-in of the same id). Each has a name, body part, equipment, Primary muscle and Secondary muscles.
+_Avoid_: library, exercise DB
 
 **Custom exercise**:
-An exercise you created yourself with a primary target muscle and optional secondary muscles, kept in the profile and treated as part of the catalogue everywhere.
+An exercise you created yourself with a Primary muscle and optional Secondary muscles, kept in the profile and treated as part of the catalogue everywhere.
 
-**Favorite exercise**:
-An exercise explicitly starred by the lifter for quick access across the library and exercise pickers.
-_Avoid_: bookmark, starred lift, saved exercise, chosen (which is derived from history)
+**Saved exercise**:
+An exercise the lifter starred for quick access in Exercises and the exercise pickers.
+_Avoid_: favorite, bookmark, starred lift
 
-**Chosen exercise**:
-An exercise present in at least one Routine or logged Workout entry, derived dynamically from profile history for quick access without manual starring.
-_Avoid_: favorite, starred lift
+**Used exercise**:
+An exercise in at least one Routine or logged Workout, derived from the Profile and never starred by hand.
+_On screen_: "Used"
+_Avoid_: chosen, favorite
 
 **Primary muscle**:
 The main muscle an exercise is designed to train, receiving full (100%) training stimulus and driving the default muscle categorization.
@@ -99,7 +128,7 @@ A supporting or assisting muscle recruited during a movement, receiving partial 
 _Avoid_: auxiliary muscle, helper muscle
 
 **Muscle filter**:
-The 21 canonical anatomical muscle groups (matching the muscle map) plus cardio, used to filter exercises in the library and exercise pickers, plus a Shoulders chip that matches any of the three shoulder heads. The custom-exercise muscle picker offers the 21 and cardio, without the Shoulders chip.
+The 21 canonical anatomical muscle groups (matching the muscle map) plus cardio, used to filter exercises in Exercises and the exercise pickers, plus a Shoulders chip that matches any of the three shoulder heads. The custom-exercise muscle picker offers the 21 and cardio, without the Shoulders chip.
 
 **Body part**:
 The coarse grouping of catalogue exercises (chest, back, waist…); also the fallback muscle mapping for customs that name no muscles — the part's main muscle becomes the exercise's Primary muscle and the part's others its Secondary muscles, weighted like any exercise, not spread fractionally across them.
@@ -121,8 +150,6 @@ _Avoid_: rearranging exercises, exercise rearranging, shuffling
 A free-form text note on an Entry in a Routine or Workout, holding setup cues or session observations.
 _Avoid_: comment, exercise comment, cue (unless describing the text itself)
 
-
-
 ### Logging a session
 
 **Target**:
@@ -134,7 +161,7 @@ The one session currently in progress. At most one exists; it survives closing t
 
 **Workout**:
 A finished, dated training session in the Training log: entries and a Session body weight.
-_Avoid_: session (fine in prose, never as the noun for the record). In code, "session" appears only inside GLOSSARY terms that contain it (Session progress, Session body weight, Session boundary, Session muscle distribution); elsewhere code says Workout or Active workout. A ratchet counts the rest (`frontend/scripts/check-session-names.mjs`).
+_Avoid_: session (never on screen, and never as the noun for the record). In code, "session" appears only inside GLOSSARY terms that contain it (Session progress, Session body weight, Session boundary, Session muscle distribution); elsewhere code says Workout or Active workout. A ratchet counts the rest (`frontend/scripts/check-session-names.mjs`).
 
 **Past workout**:
 A Workout the lifter enters after training, on that day or an earlier one, without an Active workout. It is filled in from the Training log before that day, has an unknown duration, and counts like any other Workout once saved.
@@ -142,7 +169,7 @@ _Avoid_: backdated workout, manual entry
 
 **Correction**:
 A change the lifter saves to the set values or performed marks of one finished Workout, to put right what was logged wrong. It adds, removes and reorders nothing.
-_Avoid_: edit workout (that changes the Active workout)
+_On screen_: "Edit workout"
 
 **Training log**:
 Every finished Workout in the Profile, in date order, and the only source of Best, Records, last session, Tonnage, an Entry's result in its Mode, and the Estimated 1RM series. Loads are read in the Profile's unit, and nothing about these readings is remembered outside the log.
@@ -153,8 +180,8 @@ Weeks trained in a row. A week counts when it holds a Workout with at least one 
 _Avoid_: weekly streak, streak alone (a Run is not a streak), freeze
 
 **Trained day**:
-A day holding a Workout with at least one performed Work set — the predicate a counted Week streak uses. The Calendar dot, the Home card and the Stats count of active days all read it, so a warm-up-only day is not a Trained day. In lifter-facing UI the Stats tile presents the count as "Active days".
-_Avoid_: training day, workout day (that is a day the reminder has something scheduled)
+A day holding a Workout with at least one performed Work set — the predicate a counted Week streak uses. The Calendar dot, Today and the count on Progress all read it, so a warm-up-only day is not a Trained day.
+_Avoid_: active day ("active" is the workout in progress), training day, workout day (that is a day the reminder has something scheduled)
 
 **Entry**:
 One exercise within a routine or a workout; holds its sets.
@@ -164,10 +191,12 @@ One performance of an exercise — weight × reps, held seconds, or minutes × s
 
 **Performed**:
 A set that was checked off; an unchecked set counts as not having happened, everywhere. The flag is spelled `done` in code.
-_Avoid_: ticked (fine in UI copy, not as the term); completed (that word belongs to Hit/Miss judgement)
+_On screen_: "logged"
+_Avoid_: ticked, done, finished (for a Set); completed (that word belongs to Hit/Miss judgement)
 
 **Work set**:
-Any set that is not a warm-up. All metrics, judgements and policies read work sets only.
+Any set that is not a warm-up. All metrics, judgements and rules read work sets only.
+_Avoid_: working set
 
 **Warm-up set**:
 Prep sets explicitly marked as such; excluded from every metric, judgement and progression decision.
@@ -181,16 +210,17 @@ _Avoid_: counting warm-ups toward done; a separate progress reading per surface.
 The work-set count, duration and Tonnage of one Workout or a span of Workouts. One reading serves every surface; a Workout with no valid end has an unknown duration, never zero.
 _Avoid_: counting warm-ups as sets; a separate count per screen.
 
-**Freestyle**:
-Adding an exercise to a workout without a routine; seeded from the last time it was trained (its Previous session), not generic defaults. When the workout already holds the exercise, the new slot's rows come from its own past sets, else from the Target entered (see Progression stream). The Target suggested on adding still reads the whole last session.
+**Freestyle workout**:
+A workout started without a Routine; exercises are added as it goes. Each is seeded from the last time it was trained (its Previous session), not generic defaults. When the workout already holds the exercise, the new slot's rows come from its own past sets, else from the Target entered (see Progression stream). The Target suggested on adding still reads the whole last session.
 
 **Superset**:
 Adjacent entries paired to be trained back-to-back. Pairing is positional: reorder or unlink and the group dissolves. Code calls the grouping `group`, never `unit` (unit means kg/lb).
-_Avoid_: circuit, giant set
+_On screen_: "Superset with next exercise", "Superset with previous exercise", "Split superset"
+_Avoid_: circuit, giant set; unlink
 
 **Step**:
 One stop on an Active workout's ladder: a lone Entry, or a whole Superset. The progress ladder moves by Steps, and Session progress is also read per Step.
-_Avoid_: unit, block, station
+_Avoid_: unit, block, station; "Step" on screen for the Increment
 
 **Rest**:
 The recovery interval between sets, between rounds of a superset, or between exercises.
@@ -210,10 +240,11 @@ _Avoid_: quick timer, custom timer, on-demand rest
 
 **Weigh-in**:
 One dated body-weight entry in the Body-weight log; at most one per day.
+_Avoid_: entry, check-in
 _Distinct from_: Session body weight, and from "bodyweight" meaning a no-load exercise.
 
 **Body-weight log**:
-The ongoing series of Weigh-ins on Home, read against a Goal weight.
+The ongoing series of Weigh-ins under Progress, Body weight, read against a Goal weight.
 _Avoid_: bw (on a workout that spelling means the Session body weight)
 
 **Session body weight**:
@@ -222,7 +253,7 @@ _Avoid_: weigh-in (that is a Body-weight log entry)
 
 **Goal weight**:
 The body weight the lifter is aiming for, drawn as a line on weight charts; changes are coloured by whether they move toward it.
-_Avoid_: target weight (Target means an exercise's prescription)
+_Avoid_: goal for anything else (a muscle has a Volume range); target weight (Target means an exercise's prescription)
 
 ### How an exercise is measured
 
@@ -257,15 +288,16 @@ _Avoid_: using "hard" informally for heavy
 **Hit / Miss**:
 How a session is judged against its target. A performed set that reached its target is a hit; fewer reps, an unticked set, or sets that were never added are misses. A session that fell apart cannot advance the load.
 
-**Progression policy**:
-The named rule that derives the next target from history: off, linear, Greyskull LP, double progression, add-time. Policies are pure readings of the log — fixing a mistyped set immediately changes the next prescription.
+**Progression rule**:
+The named rule that derives the next target from history: off, linear, Greyskull LP, double progression, add-time. Rules are pure readings of the log — fixing a mistyped set immediately changes the next prescription.
 
 **Progression stream**:
-The slice of history one policy reads for one Target shape: exercise, Mode, planned set count, and top reps or seconds. Weight, the rep-range bottom, per-side logging, and the policy itself are outside the shape — changing them does not start a new stream, while changing the Target shape does. One shape carve-out: a bodyweight session (reps mode, a Bodyweight exercise with no load on the plan) matches on Mode and planned set count alone and reads its ceiling from `repsMax`, since that ceiling lives outside the Target. The carve-out keys on the Bodyweight exercise flag, never on a saved weight of 0 alone: a barbell exercise saved at 0 keeps the full shape, and so does a Bodyweight exercise trained with a belt. A new stream's first session is its baseline, and its rows seed from the last working weight in the same Routine (else the Routine's plan weight). When a session or Routine holds several slots of one stream, each reads its own Entry from a Workout: first the one whose Target weight equals the slot's, else by order among the Entries no slot's weight claims. A Workout with no Entry for a slot is skipped for that slot. Row pre-filling picks each slot's Entry the same way. A duplicate slot (one of several slots of an exercise) pre-fills from its stream's Entries however old; only when none has a performed Work set (in the same Routine, if there is one) does it take an Entry in no other slot's stream, and with none of those it starts from its own Target. A lone slot follows the latest Workout, reading every Entry of the exercise when its stream's Entry there has no performed Work set. The stream's latest Workout is the slot's Previous session.
+The slice of history one rule reads for one Target shape: exercise, Mode, planned set count, and top reps or seconds. Weight, the rep-range bottom, per-side logging, and the rule itself are outside the shape — changing them does not start a new stream, while changing the Target shape does. One shape carve-out: a bodyweight session (reps mode, a Bodyweight exercise with no load on the plan) matches on Mode and planned set count alone and reads its ceiling from `repsMax`, since that ceiling lives outside the Target. The carve-out keys on the Bodyweight exercise flag, never on a saved weight of 0 alone: a barbell exercise saved at 0 keeps the full shape, and so does a Bodyweight exercise trained with a belt. A new stream's first session is its baseline, and its rows seed from the last working weight in the same Routine (else the Routine's plan weight). When a session or Routine holds several slots of one stream, each reads its own Entry from a Workout: first the one whose Target weight equals the slot's, else by order among the Entries no slot's weight claims. A Workout with no Entry for a slot is skipped for that slot. Row pre-filling picks each slot's Entry the same way. A duplicate slot (one of several slots of an exercise) pre-fills from its stream's Entries however old; only when none has a performed Work set (in the same Routine, if there is one) does it take an Entry in no other slot's stream, and with none of those it starts from its own Target. A lone slot follows the latest Workout, reading every Entry of the exercise when its stream's Entry there has no performed Work set. The stream's latest Workout is the slot's Previous session.
 _Avoid_: exercise history (which implies every Target shape shares one); routine history (a stream can span Routines)
 
 **Previous session**:
 The one Workout a slot in an Active workout is shown against: its "Last time" line, the reason its Prescription gives and its row weights all name it. It is the latest Workout in the slot's Progression stream, read through the slot's own Entry, whichever Routine it came from. With no Workout in the stream yet (a baseline), it is the Workout the rows seed from, else the latest Workout of the exercise anywhere. The "Last time" line names the Workout's Routine (or Freestyle) whenever that is not the current Routine. A Freestyle slot and a replacement exercise follow the same rule. Workouts are ordered by date, then start time.
+_On screen_: "Last time"
 _Avoid_: last workout (any Workout of the exercise, in any stream); last time in this Routine (a stream can span Routines)
 
 **Run**:
@@ -273,7 +305,8 @@ A consecutive stretch of sessions in a Progression stream at the same working va
 _Avoid_: streak, block
 
 **Prescription**:
-The concrete next target a policy produces — weight/reps/seconds/sets — together with the reason it chose them. Always auditable; a suggestion you can't explain is one you stop trusting.
+The concrete next target a rule produces — weight/reps/seconds/sets — together with the reason it chose them. Always auditable; a suggestion you can't explain is one you stop trusting.
+_On screen_: "Next time"
 _Avoid_: suggestion
 
 **Prescription record**:
@@ -286,9 +319,10 @@ _Avoid_: projected prescription, preview prescription, predicted target
 
 **Increment**:
 The exact step a fully hit session adds — bigger for lower-body lifts, overridable per exercise. It is added to the working value as logged, not snapped from zero; only a Deload is snapped to the equipment or timer grid. For add-time the step is seconds.
+_On screen_: "Increase by"
 
 **Rep progress**:
-A session's weakest planned Work set reaching its aim — the previous weakest plus one rep step, clamped to the Target's rep range. Rep progress is not a Hit (the Target top is the Hit); it is the evidence that a double-progression climb is still moving, and it clears the Stall count. The Milestone cue shows how far the session moved the aim, as the double-progression policy recorded it; a bounce-guard hold and Bodyweight progression record none.
+A session's weakest planned Work set reaching its aim — the previous weakest plus one rep step, clamped to the Target's rep range. Rep progress is not a Hit (the Target top is the Hit); it is the evidence that a double-progression climb is still moving, and it clears the Stall count. The Milestone cue shows how far the session moved the aim, as the double-progression rule recorded it; a bounce-guard hold and Bodyweight progression record none.
 
 **Stall**:
 For linear, consecutive Misses in the current Run, its first session included; a Deload starts a new Run. For Greyskull, every Miss — a reset at the reduced load is part of the program. For double progression and add-time, consecutive sessions in the current Run, after its baseline, that neither reach the Target top nor show progress — Rep progress for double, for add-time the weakest hold reaching the aim `min(working, previous weakest + Increment)`. A progress session clears the count. A Drop starts a new Run, so it clears the count too.
@@ -310,7 +344,7 @@ Reps-mode progression when every performed work set was logged at zero weight, o
 _Avoid_: the Bodyweight exercise flag as the trigger. One heavier performed work set uses load progression instead. A timed session with no added weight stays on add-time.
 
 **Session boundary**:
-The transition when an Active workout finishes into a Workout; the sole point where progression policies evaluate performance and prescribe targets for future sessions.
+The transition when an Active workout finishes into a Workout; the sole point where progression rules evaluate performance and prescribe targets for future sessions.
 _Avoid_: intra-workout progression, dynamic set adjustment, mid-session load jumping
 
 **Milestone cue**:
@@ -319,10 +353,12 @@ _Avoid_: set alert, failure banner, progress popup
 
 **Progression summary**:
 The section on the workout complete sheet presenting the next Prescription (load advance, rep aim, hold, drop, or deload) for each trained exercise.
+_On screen_: "Next time"
 _Avoid_: session verdict, workout recap
 
 **Session muscle distribution**:
 The section on the workout complete sheet presenting the training load per muscle in effective sets, distinguishing direct primary work from compound assistance.
+_On screen_: "Muscles trained"
 _Avoid_: muscle recap, workout split
 
 **Muscle split**:
@@ -330,6 +366,12 @@ The section on the workout detail page giving each body region (Chest, Back, Sho
 _Avoid_: muscle distribution
 
 ### Strength & recovery
+
+**Lift**:
+Any exercise in the Training log, as Progress shows it. Holds and cardio count, so a plank or a run is a Lift there.
+
+**Main lift**:
+One of the nine barbell lifts that have a Strength standard, such as the squat or the bench press.
 
 **Estimated 1RM**:
 A one-rep-max estimated from a submaximal set (Epley by default). Refused above 12 reps, where the formulas disagree wildly; a real single is a measurement, not an estimate.
@@ -340,7 +382,7 @@ The moment a performed Work set beats every earlier performed Work set of the ex
 _Avoid_: PR, personal record (in lifter-facing copy)
 
 **Strength level**:
-One of Beginner, Novice, Intermediate, Advanced or Elite, graded for a main barbell lift from its Estimated 1RM divided by the body weight at the time, against a Strength standard for the Profile's sex. The current level reads the last 12 weeks; the peak reads every workout. Approximate: a bench of levels, not a verdict.
+One of Beginner, Novice, Intermediate, Advanced or Elite, graded for a Main lift from its Estimated 1RM divided by the body weight at the time, against a Strength standard for the Profile's sex. A birth year is optional and adjusts the level from age 40. The current level reads the last 12 weeks; the peak reads every workout. Approximate: a bench of levels, not a verdict.
 _Avoid_: rank, tier
 
 **Strength standard**:
@@ -352,14 +394,14 @@ The heaviest load of a performed Work set for one exercise; a standing measureme
 _Avoid_: a remembered Best that outlives the Workout it came from
 
 **Effective sets**:
-Training load per muscle counted in sets, weighted primary 1 / secondary 0.4 — deliberately not in kilograms, because tonnage across exercises compares nothing.
+Training load per muscle counted in sets, weighted primary 1 / secondary 0.4 — deliberately not in kilograms, because tonnage across exercises compares nothing. "Volume" on screen always means these, read against the Volume range.
 
 **Volume range**:
 The band of Effective sets per ISO week (Monday first) a muscle is aimed at, as whole numbers low to high. A muscle's week reads **below**, **in** or **above** its range; below is phrased as room for more and above as more than the style aims for, never as a warning. Thirteen muscles are ranged; front delts start at 0, so they only ever read in or above. Traps, forearms, lower back, obliques, adductors, serratus, hip flexors and shins are count-only: shown with their sets and no verdict.
 _Avoid_: weekly sets, volume target, MEV, MRV
 
 **Training style**:
-The lifter's choice of **Low volume**, **Standard** or **High volume**, which sets every Volume range at once (profile field `trainingStyle`; absent means Standard). Any single muscle's range can be edited on top (profile field `volumeRanges`, whole numbers 0 to 40, low end at most the high end; front delts' low end stays at 0); edited muscles are marked, and switching style asks first, then clears every edit. Style and edits travel in Export and Restore, are cleared by Reset and never go in a plan file.
+The lifter's choice of **Low volume**, **Standard** or **High volume**, which sets every Volume range at once (profile field `trainingStyle`; absent means Standard). Any single muscle's range can be edited on top (profile field `volumeRanges`, whole numbers 0 to 40, low end at most the high end; front delts' low end stays at 0); edited muscles are marked, and switching style asks first, then clears every edit. Style and edits travel in a Backup, are cleared by Reset and never go in a plan file.
 _Avoid_: program, volume mode, preset
 
 **Projected volume**:
@@ -368,14 +410,16 @@ _Avoid_: forecast, expected sets
 
 **Tonnage**:
 Load × reps of performed Work sets; a Warm-up set is excluded, including when it was performed.
+_On screen_: "Weight lifted"
+_Avoid_: volume (that is sets per muscle)
 
 **Fatigue**:
 Per-muscle accumulated stimulus from performed Work sets, fading with a ~36-hour half-life: loaded sets count as load × reps weighted by intensity against the lifter's own capacity, while cardio and timed holds count by duration. Bucketed: **ready** below 0.25, **recovering** to 0.5, **fatigued** above.
 _Avoid_: freshness (its inverse)
 
-**Retained strength**:
-How much of a muscle's trainedness remains: full for 14 days after the last work set, then halving every 4 weeks toward a floor of 0.5. The same model applied per-exercise drives the Strength view's "current 1RM".
-_Avoid_: detraining as a negative verdict — below-full-retention muscles are simply the ones worth training
+**Strength kept**:
+How much of a muscle's trainedness remains: full for 14 days after the last work set, then halving every 4 weeks toward a floor of 0.5. The same model applied per-exercise drives the current 1RM in the same view.
+_Avoid_: retained strength; "Strength" alone (that is a Strength level or an Estimated 1RM); detraining as a negative verdict — below-full-retention muscles are simply the ones worth training
 
 **Muscle map**:
 The twenty-one drawable muscles in head-to-toe order (also the order of any derived list). The shoulder is three heads: Front delts, Side delts and Rear delts; a plain Shoulders with no head is read as front 1, side 0.4, rear 0.4 when primary and front 0.4 when secondary (ADR 0024). Dataset spellings collapse onto them via aliases; anything undrawable is dropped, not guessed. Inert regions (head, hands, joints) are drawn but never shaded.
