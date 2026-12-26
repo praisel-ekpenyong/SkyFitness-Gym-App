@@ -196,3 +196,39 @@ button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .w
 .two-up .line .amt { min-width: 0 }
 .hm-caption { margin-right: auto }
 .stats .hm-legend { margin: 10px 0 14px; flex-wrap: wrap }
+
+.sm-credit { font-size: var(--fs-micro); color: var(--label-3); margin-top: 28px }
+.tw section { padding: 0 0 26px }
+.tw h2 { font-family: var(--wide); font-weight: 400; text-transform: uppercase; line-height: .86; white-space: nowrap; margin: 0 0 0 -2px; font-size: calc((var(--frame) - 40px) / var(--em)); color: #303030 }
+.tw .has h2 { color: var(--label) }
+.tw .top h2 { color: var(--acc) }
+.tw .has h2, .tw .top h2 { margin-bottom: 10px }
+.tw-lift { display: flex; justify-content: space-between; width: 100%; min-height: 44px; align-items: center; font-size: var(--fs-heading); font-weight: 600; text-align: left; margin: 0 }
+.tw-lift span { font-size: var(--fs-small); font-weight: 400; color: var(--label-2) }
+.tw-lift.off { color: var(--label-3) }
+.tw .rest { border-top: 1px solid var(--sep); padding: 8px 0 0 }
+.wh svg { display: block; width: calc(100% + 30px); margin: 0 -15px }
+.wh path { fill: #1e1e1e }
+.wh path.none { fill: none }
+.wh path.on { fill: #f2f2f2 }
+.wh .off path.on { fill: #6a6a6a }
+.wh .sel path { fill: #33360f }
+.wh .sel path.on { fill: var(--acc) }
+.wh .none, .wh .sel path.none { fill: none }
+.wh text { fill: var(--label-2); font-size: 13px; font-weight: 600; text-anchor: middle }
+.wh .sel text { fill: var(--acc) }
+.wh text.mid { font-family: var(--wide); font-size: 40px; font-weight: 400; fill: var(--label) }
+.wh h2 { font-family: var(--wide); font-weight: 400; text-transform: uppercase; white-space: nowrap; line-height: 1; margin: 26px 0 12px -2px; font-size: min(58px, calc((var(--frame) - 40px) / var(--em))) }
+.wh p { display: flex; justify-content: space-between; margin: 0 }
+.wh p span { color: var(--label-2) }
+.lt { margin: 0 calc(var(--pad) * -1); display: grid; gap: 4px }
+.lt button { position: relative; height: 128px; overflow: hidden; text-align: left; display: block; width: 100%; background: #0c0c0c }
+.lt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(.2) }
+.lt img.lit { filter: saturate(.75) contrast(1.08) brightness(1.1) }
+.lt .off img.lit { filter: grayscale(1) brightness(.55) }
+.lt button::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(5,5,5,.8)) }
+.lt i { position: absolute; top: 0; bottom: 62px; width: 4px; background: var(--acc); z-index: 1 }
+.lt .off i { background: var(--label-3) }
+.lt strong { position: absolute; z-index: 2; left: 20px; bottom: 14px; font-family: var(--wide); font-weight: 400; font-size: 24px; line-height: 1; text-transform: uppercase; max-width: 230px }
+.lt span { position: absolute; z-index: 2; right: 20px; bottom: 12px; font-size: 17px; font-weight: 600 }
+.lt .off strong, .lt .off span { color: var(--label-2) }

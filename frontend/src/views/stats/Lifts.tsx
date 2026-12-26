@@ -21,6 +21,7 @@ import Heatmap from '../../components/Heatmap.tsx'
 import Icon from '../../components/Icon.tsx'
 import LineChart from '../../components/LineChart.tsx'
 import { Heading } from '../../components/PageTabs.tsx'
+import StrengthMock from './StrengthMock.tsx'
 import Photo from '../../components/Photo.tsx'
 import { ExerciseStrengthLine, strengthWordsOf } from '../../components/StrengthLine.tsx'
 import { Segmented } from '../../components/ui.tsx'
@@ -151,6 +152,8 @@ function StrengthLift({ lift, unit }: StrengthLiftProps) {
 interface StrengthLevelsProps { unit: Unit, reading: Overview['strengthLevels'] }
 
 function StrengthLevels({ unit, reading }: StrengthLevelsProps) {
+  const v = new URLSearchParams(window.location.search).get('v')
+  if (v && !reading.reason) return <StrengthMock v={v} lifts={reading.lifts} unit={unit} />
   return <>
     {reading.reason === STRENGTH_REASON.sex && <div className="pair ask-row"><p className="para">{t('Set your sex to see strength levels.')}</p>
       <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>}
