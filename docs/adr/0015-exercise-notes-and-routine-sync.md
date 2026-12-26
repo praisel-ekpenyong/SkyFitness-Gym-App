@@ -18,3 +18,5 @@ Lifters keep technique cues and machine settings with an exercise, and note what
 - One field, not separate "cue" and "log" fields.
 - Routines are safe from accidental edits during training; a deliberate cue change goes back through Routine sync.
 - Profiles and plan files without notes read unchanged.
+
+2026-12-26 amendment: a note typed while adding an exercise to a workout is kept, as point 2 says. `addExercise` used to drop every note, because the setup sheet could arrive holding an old one. Now `freestyleConfig` leaves the old note out, for a running workout and for one logged after the day.

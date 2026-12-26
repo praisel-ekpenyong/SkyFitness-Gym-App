@@ -86,7 +86,7 @@ describe('act results outlive the command', () => {
     expect(sync.hasDiff).toBe(true)
     expect(sync).not.toHaveProperty('syncedEx')
     expect(res.result.workout.entries.map(e => e.sets.length)).toEqual([1, 1])
-    expect(useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: sync.workoutId }).ok).toBe(true)
+    expect(useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: sync.workoutId, entries: sync.entries }).ok).toBe(true)
   })
 
   it('finishing hands back a Workout whose edits never reach the Training log', () => {

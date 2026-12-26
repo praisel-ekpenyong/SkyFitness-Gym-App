@@ -151,6 +151,16 @@ describe('freestyleConfig', () => {
     ])
   })
 
+  it('leaves the note of the last workout behind', () => {
+    const S = /** @type {any} */ ({
+      exWeights: {},
+      workouts: [{ date: '2026-01-01', entries: [{ id: LIFT, target: { sets: 1, reps: 8, weight: 60, notes: 'shoulder hurt' }, notes: 'shoulder hurt', sets: [{ weight: 60, r: 8, done: true }] }] }],
+    })
+    const cfg = freestyleConfig(S, { id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 0 })
+    expect(cfg).toMatchObject({ reps: 8, weight: 60 })
+    expect(cfg).not.toHaveProperty('notes')
+  })
+
   it('inherits the target for timed and cardio exercises too', () => {
     const timed = {
       exWeights: {},

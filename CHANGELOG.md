@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Linear** drops the weight after three misses in a row every time. After an increase it used to wait for a
+  fourth.
+- **Updating a routine** from a workout saves every change it lists, also for exercises you did not log. A
+  replacement you skipped used to remove the old exercise and add nothing.
+- **Notes** you type while adding an exercise are kept, and an old note no longer comes back in a workout you
+  log later.
+- **Importing a backup** waits until you finish or discard the running workout, which it used to delete.
+
 ## 2.0.0 (2026-12-25)
 
 Sky has a new look: real training photos, big wide lettering, and black with one yellow. Your data, the

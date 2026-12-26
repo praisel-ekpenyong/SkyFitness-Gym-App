@@ -208,7 +208,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
 
   const onDismiss = () => {
     if (syncChecked && routineSync?.workoutId) {
-      const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: routineSync.workoutId })
+      const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: routineSync.workoutId, entries: routineSync.entries })
       useUI.getState().toast(res.ok ? t('Routine “{0}” updated', routineSync.routineName) : t('Routine “{0}” was not updated', routineSync.routineName))
     }
     close()

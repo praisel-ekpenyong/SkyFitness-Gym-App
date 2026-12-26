@@ -8,8 +8,18 @@ import { useUI } from '../store/useUI.ts'
 import { reportImportFailure } from '../components/refusal.ts'
 import { confirmSheet } from './confirm.tsx'
 
+function blockedByWorkout(): boolean {
+  if (!useStore.getState().S.active) return false
+  useUI.getState().toast(t('Finish or discard the workout in progress to restore a backup.'))
+  return true
+}
+
+export function chooseBackup(input: HTMLInputElement | null) {
+  if (!blockedByWorkout()) input?.click()
+}
+
 export function restoreBackup(file: File | undefined) {
-  if (!file) return
+  if (!file || blockedByWorkout()) return
   const { toast } = useUI.getState()
   readTextFile(file).then(text => {
     const prepared = prepareBackup(JSON.parse(text), Date.now())

@@ -9,13 +9,14 @@ import { setReminder } from './reminder-days.ts'
 import { round1, switchUnit } from './units.ts'
 import { deleteWeighIn, recordWeighIn } from './bodyweight.ts'
 import { hasOnlyGoodRows, mergeImport } from './import-csv.ts'
-import { deleteCustomEx, toggleFavorite, upsertCustomEx } from './catalogue-writes.ts'
+import { deleteCustomEx, isUsedByActiveWorkout, keepNameInLog, toggleFavorite, upsertCustomEx } from './catalogue-writes.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { assignWeekday, isDayKey, isSchedulable, isWeekday, isWeekEntry, REST, routineIdsOf, setDayOverride } from './schedule.ts'
 import { applyStarterPlan } from './starter.ts'
 import { applyHypertrophyPlan } from './plans/hypertrophy-5day.ts'
 import { mergePlan } from './plan-share.ts'
 import { clearVolumeRanges, setVolumeRange, switchTrainingStyle, TRAINING_STYLES, isExactRangeEdit } from './volume-ranges.ts'
+import { cloneProfile } from './profile/plain.ts'
 import { DEV } from './env.ts'
 import type { ActiveWorkout, Profile, Reminder, TrainingStyle, Unit } from './types.ts'
 
@@ -136,8 +137,17 @@ const COMMANDS: { [K in CommandType]: (S: Profile, command: CommandOf<K>, now: n
   },
 }
 
+function snapshotsWithNameKept(S: Profile, id: string): string[] {
+  const ex = S.customEx?.find(x => x.id === id)
+  if (!ex || isUsedByActiveWorkout(S, id)) return finishedWorkoutSnapshots(S)
+  const after = { ...S, workouts: cloneProfile(S.workouts) }
+  keepNameInLog(after, ex)
+  return finishedWorkoutSnapshots(after)
+}
+
 function untouchedWorkouts(S: Profile, command: ProfileCommand): string[] {
   if (command.type === 'switchUnit') return []
+  if (command.type === 'deleteCustomExercise') return snapshotsWithNameKept(S, command.id)
   const named = command.type === 'deleteWorkout' || command.type === 'correctWorkout' ? command.id : null
   return finishedWorkoutSnapshots({ ...S, workouts: (S.workouts || []).filter(w => w.id !== named) })
 }

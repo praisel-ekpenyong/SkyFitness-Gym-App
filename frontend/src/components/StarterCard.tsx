@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { t } from '../lib/i18n.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.tsx'
-import { restoreBackup } from '../sheets/restore-backup.tsx'
+import { chooseBackup, restoreBackup } from '../sheets/restore-backup.tsx'
 import { Heading } from './PageTabs.tsx'
 import { Button } from './ui.tsx'
 
@@ -17,7 +17,7 @@ export default function StarterCard({ onBuild, intro = false }: StarterCardProps
       <button type="button" className="textkey" onClick={loadHypertrophyPlan}>{t('Load 5-day plan')}</button>
       <button type="button" className="textkey" onClick={onBuild}>{t('Build my own plan')}</button>
     </div>
-    <button type="button" className="textkey" onClick={() => file.current?.click()}>{t('Restore a backup')}</button>
+    <button type="button" className="textkey" onClick={() => chooseBackup(file.current)}>{t('Restore a backup')}</button>
     <input ref={file} type="file" accept=".json,application/json" hidden onChange={ev => { restoreBackup(ev.target.files?.[0]); ev.target.value = '' }} />
   </section>
 }

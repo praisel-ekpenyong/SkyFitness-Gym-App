@@ -99,9 +99,10 @@ export function cleanNote(value: unknown): string | undefined {
 export function freestyleConfig(S: Profile, cfg: Target): Target {
   const last = previousWorkoutOf(S, { target: cfg, routineId: null })
   if (!last) return { ...cfg }
+  const { notes: _, ...lastTarget } = last.target ?? {}
   return {
     ...cfg,
-    ...(last.target || {}),
+    ...lastTarget,
     id: cfg.id,
     sets: Math.max(1, last.sets.length),
   }
