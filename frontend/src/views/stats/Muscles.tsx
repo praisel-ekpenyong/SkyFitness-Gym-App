@@ -24,8 +24,8 @@ type SetState<Value> = Dispatch<SetStateAction<Value>>
 const VIEWS: { key: View, name: string, about: string }[] = [
   { key: 'sets', name: 'Sets', about: 'what you’ve trained' },
   { key: 'fatigue', name: 'Fatigue', about: 'what needs rest' },
-  { key: 'strength', name: 'Strength', about: 'what you’ve kept' },
-  { key: 'volume', name: 'Volume', about: 'against your weekly goal' },
+  { key: 'strength', name: 'Strength kept', about: 'what hasn’t faded' },
+  { key: 'volume', name: 'Volume', about: 'against your range' },
 ]
 const WINDOWS = [
   { days: 7, name: 'Week', text: 'this week' },
@@ -98,7 +98,7 @@ function readView(view: View, overview: Overview, win: number, S: Profile): Read
       title: t('Strength kept'), side: t('{0} fading', detrained.filter(m => latest[m] != null).length), load: values, thresholds: STRENGTH_LEVELS,
       order: [...trained.toSorted((a, b) => (values[a] ?? 1) - (values[b] ?? 1)), ...MUSCLES.filter(m => latest[m] == null)],
       value: m => (latest[m] == null ? t('Not trained') : barWidth(values[m] ?? 1, 1)), off: m => latest[m] == null,
-      spoken: m => (latest[m] == null ? untrainedText(false) : barWidth(values[m] ?? 1, 1)), about: t('Strength shows retained muscle strength. Train again to reset it.'),
+      spoken: m => (latest[m] == null ? untrainedText(false) : barWidth(values[m] ?? 1, 1)), about: t('Shows how much strength each muscle has kept. Train a muscle to bring it back up.'),
     }
   }
   if (view === 'volume') {

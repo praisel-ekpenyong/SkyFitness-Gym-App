@@ -34,7 +34,7 @@ function restoreProjection(raw: Record<string, unknown>): Record<string, unknown
 }
 
 export function prepareBackup(raw: unknown, now: number): PreparedBackup {
-  if (isNewerProfile(raw)) throw new Error('this backup is from a newer version of Sky. Update Sky, then import it again')
+  if (isNewerProfile(raw)) throw new Error('this backup is from a newer version of Sky. Update Sky, then restore it again')
   if (!isRecord(raw) || !Array.isArray(raw.workouts) || !Array.isArray(raw.routines)) {
     throw new Error('not a Sky backup')
   }

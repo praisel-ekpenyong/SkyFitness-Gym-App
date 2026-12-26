@@ -98,7 +98,7 @@ export function EditWorkoutSheet({ close, name, restTime, resting, hasNote, onNo
       <button type="button" className="line" disabled={holding || resting} onClick={run(onRest)}><span className="nm">{t('Start a rest')}</span><span className="sm">{restTime}</span></button>
       {onPairPrev && <button type="button" className="line" onClick={run(onPairPrev)}>{t('Superset with previous exercise')}</button>}
       {onPairNext && <button type="button" className="line" onClick={run(onPairNext)}>{t('Superset with next exercise')}</button>}
-      {onUnpair && <button type="button" className="line" onClick={run(onUnpair)}>{t('Split the superset')}</button>}
+      {onUnpair && <button type="button" className="line" onClick={run(onUnpair)}>{t('Split superset')}</button>}
       <button type="button" className="line red" disabled={holding} onClick={run(onRemove)}>{t('Remove exercise')}</button>
     </div>
   </>

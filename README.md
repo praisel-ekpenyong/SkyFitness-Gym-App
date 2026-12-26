@@ -53,7 +53,7 @@ Targets come from your log, and each one says why: "Add 2.5 kg. You got every re
 - **Train:** one set at a time, targets filled in, plates drawn for barbell lifts, a rest timer,
   warm-up sets, timed holds and cardio, freestyle workouts, and optional effort ratings.
 - **Targets:** linear, Greyskull LP, double progression, add-time and bodyweight rules.
-- **Progress:** muscle maps for balance, fatigue, strength and weekly volume ranges, exercise curves,
+- **Progress:** muscle maps for balance, fatigue, strength kept and weekly volume ranges, exercise curves,
   estimated 1RM, records, strength levels, a weekly streak, history and a monthly recap.
 - **Body weight:** weigh-ins, a chart and a goal weight.
 - **Make it yours:** kg or lb, a male or female body diagram, WCAG AA contrast, and a desktop
@@ -66,7 +66,7 @@ The [user guide](docs/user-guide.md) explains how to use each one.
 Your log is stored on the device you use. Nothing is sent to a server, because there is no
 server.
 
-- **Back up:** Back up now saves your whole profile to one file, and Import backup restores it.
+- **Back up:** Back up now saves your whole profile to one file, and Restore a backup replaces everything with that file.
   Settings reminds you after 14 days without one. Clearing your browser's site data deletes your
   log.
 - **Move in:** import FitNotes, Strong or Hevy CSV files, or body weight from Apple Health.

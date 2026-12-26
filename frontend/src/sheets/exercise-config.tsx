@@ -62,7 +62,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }: ProgressionFiel
     </div>
     <div className={'small dim ' + (active === 'off' ? 'cfg-note' : 'cfg-note-sm')}>{t(POLICY_DESC[active])}</div>
     {active !== 'off' && <div className="row cfgrow cfg-note">
-      <Stepper label={mode === 'time' ? t('Step (seconds)') : t('Step ({0})', unit)} value={inc}
+      <Stepper label={mode === 'time' ? t('Increase by (seconds)') : t('Increase by ({0})', unit)} value={inc}
         step={mode === 'time' ? 5 : PLATE_STEP[sanitizeUnit(unit)]} decimal={mode !== 'time'} onChange={v => setC(x => ({ ...x, inc: v }))} />
       {policyHasRepRange(active) && <Stepper label={t('Reps from')} value={c.repsMin || Math.max(1, defaultBottomReps(c.reps || ROW_DEFAULTS.reps.reps))}
         step={1} decimal={false} onChange={v => setC(x => ({ ...x, repsMin: v }))} />}

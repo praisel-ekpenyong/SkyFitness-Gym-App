@@ -73,7 +73,7 @@ function BackupNotes({ S, copyFailing, onExport }: BackupProps) {
   if (!copyFailing && !due) return null
   return <Section>
     {copyFailing && <Row title={t('A saved copy is failing')} accessory="chevron" onClick={onExport}
-      subtitle={t('Sky keeps more than one copy of your data on this device, and another is still saving. Export a backup to be safe.')} />}
+      subtitle={t('Sky keeps more than one copy of your data on this device, and another is still saving. Back up to be safe.')} />}
     {due && <Row title={t('Time for a backup?')} accessory="chevron" onClick={onExport}
       subtitle={t("It's been a while since your last backup. If you lose this phone without one, you lose your log.")} />}
   </Section>
@@ -89,7 +89,7 @@ function InstallTip() {
   const IS_ANDROID = /android/i.test(navigator.userAgent)
   return <Section title={t('Tip')}>
     <Row title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
-      subtitle={t('to install Sky as a full-screen app. Your data never leaves this device, so export a backup now and then.')} />
+      subtitle={t('to install Sky as a full-screen app. Your data never leaves this device, so back up now and then.')} />
   </Section>
 }
 
@@ -120,7 +120,7 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
     const saved = await saveJsonFile(name, backupJson({ ...S, lastExport: at }))
     if (saved === 'failed') { reportShareFailure(); return false }
     if (saved === 'cancelled') return false
-    toast(t('Backup exported'))
+    toast(t('Backup saved'))
     stampExported(at)
     return true
   }
@@ -198,7 +198,7 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
       <Row title={t('Import from another app')}
         subtitle={t('FitNotes, Strong or Hevy, or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current?.click()} />
-      <Row title={t('Import backup')} accessory="chevron" onClick={() => chooseBackup(fileRef.current)} />
+      <Row title={t('Restore a backup')} accessory="chevron" onClick={() => chooseBackup(fileRef.current)} />
       <Row title={t('Reset everything')} danger onClick={() => resetSheet(doExport)} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={doImport} />
@@ -237,7 +237,7 @@ function effortHelpSheet() {
     </div>
     <div className="dim small eff-notes">
       <div>{t('RIR counts the reps you had left. RPE rates the same effort out of 10, so RPE ≈ 10 − RIR. Pick the one you already use.')}</div>
-      <div>{t('The highlighted row is where most working sets land. Sets you have already logged keep their own scale. Effort does not change your progression or estimated 1RM.')}</div>
+      <div>{t('The highlighted row is where most work sets land. Sets you have already logged keep their own scale. Effort does not change your progression or estimated 1RM.')}</div>
     </div>
     <div className="gap8" />
   </>)

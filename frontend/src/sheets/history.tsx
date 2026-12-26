@@ -125,7 +125,7 @@ export function WorkoutDetail({ w: opened, close }: WorkoutDetailProps) {
     <p className="wd-date">{[fmtDate(w.date, true), ...(bwThen ? [t('Body weight {0}', fmtVol(bwThen, st.unit))] : [])].join(' · ')}</p>
     <dl className="wd-stats">
       <div><dt>{t('Time')}</dt><dd>{durOrDash(sum.durationMs)}</dd></div>
-      <div><dt>{t('Volume')}</dt><dd>{fmtVol(sum.tonnage, st.unit)}</dd></div>
+      <div><dt>{t('Weight lifted')}</dt><dd>{fmtVol(sum.tonnage, st.unit)}</dd></div>
       <div><dt>{t('Sets')}</dt><dd>{fmtNum(sum.workSets)}</dd></div>
       <div><dt>{t('Records')}</dt><dd className={records.length ? 'record' : undefined}>{records.length > 0 && <Icon name="trophy" />}{fmtNum(records.length)}</dd></div>
     </dl>
@@ -279,7 +279,7 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
       <div className="lines short list-top">
         <MetricRow label={t('Workouts')} value={fmtNum(rec.workouts)} deltaKey="workouts" />
         <MetricRow label={t('Time trained')} value={durOrDash(rec.durationMs)} deltaKey="durationMs" />
-        <MetricRow label={t('Volume')} value={fmtVol(rec.vol, st.unit)} deltaKey="vol" />
+        <MetricRow label={t('Weight lifted')} value={fmtVol(rec.vol, st.unit)} deltaKey="vol" />
         <MetricRow label={t('Sets')} value={fmtNum(rec.sets)} deltaKey="sets" />
       </div>
       {(rec.prs.length > 0 || rec.e1prs.length > 0) && (

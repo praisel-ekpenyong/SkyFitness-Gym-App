@@ -113,7 +113,7 @@ function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
   return <div className={'line rt-line' + (item.inSuperset ? ' paired' : '')}>
     <button type="button" className="rt-open" aria-label={ex.name} onClick={edit}>
       <span className="nm">{sentenceCase(ex.name)}
-        {item.isFirstInSuperset && <span className="sub">{t('Superset with the next one')}</span>}
+        {item.isFirstInSuperset && <span className="sub">{t('Superset with next exercise')}</span>}
         {item.hasNote && <span className="sub clip">{item.notes}</span>}
       </span>
       {!moving && (simple
@@ -121,7 +121,7 @@ function ExerciseLine({ S, r, item, i, moving }: ExerciseLineProps) {
         : <span className="sm">{detail}</span>)}
     </button>
     {moving && <span className="rt-tools">
-      {i > 0 && <button type="button" className={'iconbtn bare' + (item.isLinkedPrev ? ' on-ss' : '')} aria-label={t('Superset with exercise above')} aria-pressed={item.isLinkedPrev}
+      {i > 0 && <button type="button" className={'iconbtn bare' + (item.isLinkedPrev ? ' on-ss' : '')} aria-label={t('Superset with previous exercise')} aria-pressed={item.isLinkedPrev}
         onClick={() => reportRefusal(actRoutine({ type: 'toggleSuperset', routineId: r.id, index: i - 1 }))}><Icon name="link" /></button>}
       <button type="button" className="iconbtn bare" aria-label={t('Move up')} aria-disabled={i === 0} onClick={e => move(e.currentTarget, -1)}><Icon name="chevronUp" /></button>
       <button type="button" className="iconbtn bare" aria-label={t('Move down')} aria-disabled={i === r.ex.length - 1} onClick={e => move(e.currentTarget, 1)}><Icon name="chevronDown" /></button>

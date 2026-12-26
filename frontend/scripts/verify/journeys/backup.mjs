@@ -9,7 +9,7 @@ export default async ({ page, context, base, go, step, check, state, expect, out
     const download = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Back up now' }).click()
     await (await download).saveAs(file)
-    await expect(page.getByText('Backup exported')).toBeVisible()
+    await expect(page.getByText('Backup saved')).toBeVisible()
   })
   const exported = JSON.parse(readFileSync(file, 'utf8'))
   expect(exported.workouts.length).toBe(before.local.workouts.length)
@@ -29,9 +29,9 @@ export default async ({ page, context, base, go, step, check, state, expect, out
   await step('import', async () => {
     await go('/settings')
     const chooser = page.waitForEvent('filechooser')
-    await page.getByRole('button', { name: 'Import backup' }).click()
+    await page.getByRole('button', { name: 'Restore a backup' }).click()
     await (await chooser).setFiles(file)
-    await page.getByRole('alertdialog', { name: 'Import backup?' }).getByRole('button', { name: 'Import' }).click()
+    await page.getByRole('alertdialog', { name: 'Restore this backup?' }).getByRole('button', { name: 'Import' }).click()
   })
   const restored = await state('after-import')
   expect(restored.storesAgree).toBe(true)
@@ -47,10 +47,10 @@ export default async ({ page, context, base, go, step, check, state, expect, out
   await step('import-over-a-log', async () => {
     await go('/settings')
     const chooser = page.waitForEvent('filechooser')
-    await page.getByRole('button', { name: 'Import backup' }).click()
+    await page.getByRole('button', { name: 'Restore a backup' }).click()
     await (await chooser).setFiles(file)
     const count = `${before.local.workouts.length} workouts, last 6 Nov 2026`
-    const dialog = page.getByRole('alertdialog', { name: 'Import backup?' })
+    const dialog = page.getByRole('alertdialog', { name: 'Restore this backup?' })
     await expect(dialog).toContainText(`On this device: ${count}`)
     await expect(dialog).toContainText(`In the file: ${count}`)
   })

@@ -61,7 +61,7 @@ describe('WorkoutDetail', () => {
     seedProfile(s => { s.workouts = [w] })
     await render(<WorkoutDetail w={w} close={vi.fn()} />)
     expect(screen().getByText(/Sun 1 Mar/).textContent).toBe('Sun 1 Mar · Body weight 80\u00a0kg')
-    expect(stats()).toEqual([['Time', '1h 30m'], ['Volume', '500\u00a0kg'], ['Sets', '1'], ['Records', '0']])
+    expect(stats()).toEqual([['Time', '1h 30m'], ['Weight lifted', '500\u00a0kg'], ['Sets', '1'], ['Records', '0']])
   })
 
   it('marks only the exercise that set a Record, and draws a thumb only for a catalogued exercise', async () => {
@@ -103,7 +103,7 @@ describe('WorkoutDetail', () => {
     seedProfile(s => { s.workouts = [w] })
     const close = vi.fn()
     await render(<WorkoutDetail w={w} close={close} />)
-    expect(stats().slice(0, 2)).toEqual([['Time', '1 min'], ['Volume', '500\u00a0kg']])
+    expect(stats().slice(0, 2)).toEqual([['Time', '1 min'], ['Weight lifted', '500\u00a0kg']])
 
     fireEvent.click(screen().getByRole('button', { name: 'Delete workout' }))
     expect(useStore.getState().S.workouts).toHaveLength(1)

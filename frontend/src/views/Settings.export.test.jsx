@@ -99,7 +99,7 @@ describe('Backup export', () => {
     const S = useStore.getState().S
     expect(S.lastExport).toBeGreaterThanOrEqual(before)
     expect(S.lastExport).toBeLessThanOrEqual(after)
-    expect(useUI.getState().toastMsg).toBe('Backup exported')
+    expect(useUI.getState().toastMsg).toBe('Backup saved')
   })
 
   it.each([
@@ -151,14 +151,14 @@ describe('Backup import', () => {
     const sheetRoot = createRoot(sheetContainer)
     await act(async () => { sheetRoot.render(sheet.render(() => {})) })
     expect(within(sheetContainer).getByText(/2 damaged records will be skipped/)).toBeTruthy()
-    const confirm = within(sheetContainer).getByRole('button', { name: 'Import' })
+    const confirm = within(sheetContainer).getByRole('button', { name: 'Restore' })
     await act(async () => { confirm.click() })
 
     const S = useStore.getState().S
     expect(S.displayName).toBe('From file')
     expect(S.customEx).toEqual([])
     expect(S.bodyweight).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Backup imported (2 skipped)')
+    expect(useUI.getState().toastMsg).toBe('Backup restored (2 skipped)')
     await act(async () => { sheetRoot.unmount() })
     sheetContainer.remove()
   })
@@ -183,7 +183,7 @@ describe('Backup import', () => {
     await act(async () => { sheetRoot.render(sheet.render(() => {})) })
     expect(within(sheetContainer).getByText('This replaces all current data with the backup file.')).toBeTruthy()
     expect(within(sheetContainer).queryByText(/damaged records/)).toBeNull()
-    await act(async () => { within(sheetContainer).getByRole('button', { name: 'Import' }).click() })
+    await act(async () => { within(sheetContainer).getByRole('button', { name: 'Restore' }).click() })
 
     expect(useStore.getState().S.displayName).toBe('From file')
     await act(async () => { sheetRoot.unmount() })
@@ -196,7 +196,7 @@ describe('Backup import', () => {
     await chooseBackup('{}')
 
     expect(useUI.getState().sheets).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Import failed: not a Sky backup')
+    expect(useUI.getState().toastMsg).toBe('Restore failed: not a Sky backup')
     expect(useStore.getState().S.displayName).toBe('Mine')
   })
 })

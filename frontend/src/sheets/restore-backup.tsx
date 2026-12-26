@@ -5,7 +5,7 @@ import { readTextFile } from '../platform/json-file.ts'
 import { commitBackup } from '../store/restore.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { reportImportFailure } from '../components/refusal.ts'
+import { reportRestoreFailure } from '../components/refusal.ts'
 import { confirmSheet } from './confirm.tsx'
 
 function blockedByWorkout(): boolean {
@@ -24,11 +24,11 @@ export function restoreBackup(file: File | undefined) {
   readTextFile(file).then(text => {
     const prepared = prepareBackup(JSON.parse(text), Date.now())
     confirmSheet({
-      title: t('Import backup?'), message: restoreMessage(useStore.getState().S, prepared), confirmText: t('Import'), danger: true,
+      title: t('Restore this backup?'), message: restoreMessage(useStore.getState().S, prepared), confirmText: t('Restore'), danger: true,
       onConfirm: () => {
         const skipped = commitBackup(prepared)
-        toast(skipped > 0 ? t('Backup imported ({0} skipped)', skipped) : t('Backup imported'))
+        toast(skipped > 0 ? t('Backup restored ({0} skipped)', skipped) : t('Backup restored'))
       },
     })
-  }).catch(reportImportFailure)
+  }).catch(reportRestoreFailure)
 }

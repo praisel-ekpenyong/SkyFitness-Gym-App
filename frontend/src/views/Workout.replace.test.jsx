@@ -198,7 +198,7 @@ describe('Workout performed entry replacement', () => {
 
     const confirm = screen.getByRole('alertdialog')
     expect(within(confirm).getByRole('heading').textContent).toBe('Replace band single leg split squat?')
-    expect(within(confirm).getByText('The sets you logged for this exercise in this session will be lost.')).toBeTruthy()
+    expect(within(confirm).getByText('The sets you logged for this exercise in this workout will be lost.')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Add exercise' })).toBeNull()
 
     tapInSheet('Replace')

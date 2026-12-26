@@ -20,7 +20,7 @@ function planDay(iso: string, value: string) {
   const { actProfile, S } = useStore.getState()
   if (!actProfile({ type: 'setDayOverride', iso, value }).ok) { sayRoutineGone(); return }
   const routine = S.routines.find(r => r.id === value)
-  useUI.getState().toast(value === '' ? t('Back to weekly plan') : routine ? t('{0} planned for {1}', routine.name, fmtDate(iso)) : t('{0} set to rest', fmtDate(iso)))
+  useUI.getState().toast(value === '' ? t('Back to week schedule') : routine ? t('{0} planned for {1}', routine.name, fmtDate(iso)) : t('{0} set to rest', fmtDate(iso)))
 }
 
 function seeExercises(routine: Routine) {
@@ -93,9 +93,9 @@ function DayOverride({ iso, close }: DayOverrideProps) {
     <>
       <h3>{fmtDate(iso, true)}</h3>
       {past ? <div className="sheet-sub">{t('What did you train?')}</div> : <div className="sheet-sub">
-        {t('Weekly plan:')} {weeklyRoutine ? weeklyRoutine.name : t('Rest')}{changed && <span className="changed-day"> · {t('changed for this day')}</span>}
+        {t('Week schedule:')} {weeklyRoutine ? weeklyRoutine.name : t('Rest')}{changed && <span className="changed-day"> · {t('changed for this day')}</span>}
         <br />
-        {t('Sick, missed a day or want a different session? Pick what to train instead.')}
+        {t('Sick, missed a day or want a different workout? Pick what to train instead.')}
       </div>}
       <div className="lines">
         {iso === today && (routine
@@ -104,7 +104,7 @@ function DayOverride({ iso, close }: DayOverrideProps) {
         {routine && <DayLine icon="list" name={t('See exercises')} onPick={() => { close(); seeExercises(routine) }} />}
         {past ? <TrainedLines iso={iso} close={close} /> : <RoutineLines routines={st.routines} chosen={effId} onPick={set} />}
         <DayLine icon="moon" name={t('Rest / skip this day')} chosen={effId === null} onPick={() => set('rest')} />
-        {hasOvr && <DayLine icon="reset" name={t('Back to weekly plan')} onPick={() => set('')} />}
+        {hasOvr && <DayLine icon="reset" name={t('Back to week schedule')} onPick={() => set('')} />}
       </div>
     </>
   )
@@ -158,7 +158,7 @@ function WeekSheet() {
   const st = useStore(s => s.S)
   return (
     <>
-      <h3>{t('Every week')}</h3>
+      <h3>{t('Week schedule')}</h3>
       <div className="lines">
         {[1, 2, 3, 4, 5, 6, 0].map(d => {
           const r = st.routines.find(x => x.id === st.week[d])

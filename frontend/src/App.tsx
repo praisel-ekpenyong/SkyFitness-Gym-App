@@ -105,7 +105,7 @@ function Shell() {
       {atRisk && (
         <div role="alert" className="missed-banner storage-banner">
           <div className="missed-banner-title"><Icon name="alert" /><span>{t('Storage blocked')}</span></div>
-          <div className="small">{t('Sky may not be able to save changes on this device. You can still train this session.')}</div>
+          <div className="small">{t('Sky may not be able to save changes on this device. You can still train.')}</div>
         </div>
       )}
       <div id="app" key={loc.pathname}>

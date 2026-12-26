@@ -75,7 +75,7 @@ describe('RecapSheet', () => {
 
     expect(rowOf('Workouts').textContent).toContain('1')
     expect(rowOf('Time trained').textContent).toContain('50 min')
-    expect(rowOf('Volume').textContent).toContain('550\u00a0kg')
+    expect(rowOf('Weight lifted').textContent).toContain('550\u00a0kg')
     expect(rowOf('Sets').textContent).toContain('1')
 
     expect(screen().getByRole('heading', { level: 4, name: 'Records' })).toBeTruthy()
@@ -114,7 +114,7 @@ describe('RecapSheet', () => {
 
       expect(screen().getByRole('heading', { level: 3 }).textContent).toBe('November 2026')
       expect(screen().getByText('So far')).toBeTruthy()
-      for (const label of ['Workouts', 'Time trained', 'Volume', 'Sets']) expect(rowOf(label), label).toBeTruthy()
+      for (const label of ['Workouts', 'Time trained', 'Weight lifted', 'Sets']) expect(rowOf(label), label).toBeTruthy()
       expect(rowOf('Workouts').textContent, 'no change figure on a month under way').toBe('Workouts1')
       expect(container.textContent).not.toContain('%')
     })
@@ -160,7 +160,7 @@ describe('finishWorkout confirmation', () => {
     expect(useStore.getState().S.workouts.length).toBe(1)
   })
 
-  it('asks honestly when only warm-ups are ticked', async () => {
+  it('asks honestly when only warm-ups are logged', async () => {
     seedProfile(s => {
       s.active = activeWith([
         { weight: 40, r: 5, done: true, phase: 'warmup' },
@@ -175,7 +175,7 @@ describe('finishWorkout confirmation', () => {
     expect(sheet).toBeTruthy()
     await act(async () => { root.render(sheet.render(vi.fn())) })
     expect(container.textContent).toContain('Only warm-ups logged so far')
-    expect(container.textContent).toContain('warm-up sets are ticked')
+    expect(container.textContent).toContain('warm-up sets are logged')
   })
 
   it('states how far the workout got when finishing early', async () => {
@@ -478,7 +478,7 @@ describe('destructive confirms', () => {
     const closeLog = vi.fn()
     await act(async () => { root.render(log.render(closeLog)) })
 
-    const [del] = screen().getAllByRole('button', { name: /^Delete entry for / })
+    const [del] = screen().getAllByRole('button', { name: /^Delete weigh-in for / })
     await click(del)
     expect(useStore.getState().S.bodyweight).toHaveLength(2)
 

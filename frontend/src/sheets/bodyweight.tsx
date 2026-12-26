@@ -54,7 +54,7 @@ function saveWeighIn(date: string, value: number | null): number | null {
 }
 
 const confirmDelete = (date: string, onDeleted?: () => void) => confirmSheet({
-  title: t('Delete entry for {0}?', dayName(date)),
+  title: t('Delete weigh-in for {0}?', dayName(date)),
   confirmText: t('Delete'),
   danger: true,
   onConfirm: () => { if (reportRefusal(useStore.getState().actProfile({ type: 'deleteWeighIn', date })).ok) onDeleted?.() },
@@ -72,7 +72,7 @@ function RecentWeighIns() {
           <div key={b.date} className="line">
             <span className="nm">{dayName(b.date)}</span>
             <span className="amt">{fmtNum(b.weight)} <span className="u">{st.unit}</span></span>
-            <button className="iconbtn bare" aria-label={t('Delete entry for {0}', dayName(b.date))} onClick={() => confirmDelete(b.date)}>
+            <button className="iconbtn bare" aria-label={t('Delete weigh-in for {0}', dayName(b.date))} onClick={() => confirmDelete(b.date)}>
               <Icon name="trash" />
             </button>
           </div>
@@ -105,7 +105,7 @@ function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
   return (
     <>
       {required
-        ? <div className="sheet-top"><h3>{t('Quick check-in')}</h3><button type="button" className="iconbtn bare sheet-x" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button></div>
+        ? <div className="sheet-top"><h3>{t('Weigh-in')}</h3><button type="button" className="iconbtn bare sheet-x" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button></div>
         : <h3>{t('Log body weight')}</h3>}
       <div className="sheet-sub">
         {required
