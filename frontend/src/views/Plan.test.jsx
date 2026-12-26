@@ -23,6 +23,8 @@ let container
 let root
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(WEDNESDAY)
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
   mocks.nav.mockReset()
@@ -38,12 +40,14 @@ afterEach(async () => {
   container?.remove()
   root = null
   container = null
+  vi.useRealTimers()
 })
 
 const entry = { id: '0025', sets: 3, reps: 8, weight: 60 }
 const routine = (id, name, ex = [entry]) => ({ id, name, icon: 'barbell', ex })
-const today = new Date().getDay()
-const other = (today + 2) % 7
+const WEDNESDAY = new Date(2026, 11, 23, 12)
+const today = WEDNESDAY.getDay()
+const other = 5
 const show = async (page = <Plan />) => { await act(async () => { root.render(<>{page}<Modals /></>) }) }
 const lines = () => [...container.querySelectorAll('.lines .line:not(.off)')]
 const rowFor = d => within(container).getByRole('button', { name: new RegExp('^' + DAYN[d]) })
