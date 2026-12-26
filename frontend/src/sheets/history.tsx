@@ -31,6 +31,8 @@ import { dayOverrideSheet } from './schedule.tsx'
 import { reportRefusal } from '../components/refusal.ts'
 import type { Entry, Profile, SetRow, Workout } from '../lib/types.ts'
 
+const durOrDash = (ms: number | null): string => (ms ? fmtDur(ms) : '—')
+
 interface WorkoutDetailProps { w: Workout, close: () => void }
 
 interface EntrySetsProps { e: Entry, w: Workout, recordSet: SetRow | null | undefined }
@@ -122,7 +124,7 @@ export function WorkoutDetail({ w: opened, close }: WorkoutDetailProps) {
     <div className="wd-top"><Heading size="name" lines={2}>{w.name}</Heading></div>
     <p className="wd-date">{[fmtDate(w.date, true), ...(bwThen ? [t('Body weight {0}', fmtVol(bwThen, st.unit))] : [])].join(' · ')}</p>
     <dl className="wd-stats">
-      <div><dt>{t('Time')}</dt><dd>{sum.durationMs ? fmtDur(sum.durationMs) : '—'}</dd></div>
+      <div><dt>{t('Time')}</dt><dd>{durOrDash(sum.durationMs)}</dd></div>
       <div><dt>{t('Volume')}</dt><dd>{fmtVol(sum.tonnage, st.unit)}</dd></div>
       <div><dt>{t('Sets')}</dt><dd>{fmtNum(sum.workSets)}</dd></div>
       <div><dt>{t('Records')}</dt><dd className={records.length ? 'record' : undefined}>{records.length > 0 && <Icon name="trophy" />}{fmtNum(records.length)}</dd></div>
@@ -217,7 +219,7 @@ export function Calendar({ start, close }: MonthSheetProps) {
       <MonthHead month={cur} onMonth={goMonth} />
       <p className="para cal-sum">
         {monthWs.length
-          ? t('{0}, {1}, {2}', t(monthWs.length === 1 ? '{0} workout' : '{0} workouts', fmtNum(monthWs.length)), fmtDur(month.durationMs), fmtVol(month.tonnage, st.unit))
+          ? t('{0}, {1}, {2}', t(monthWs.length === 1 ? '{0} workout' : '{0} workouts', fmtNum(monthWs.length)), durOrDash(month.durationMs), fmtVol(month.tonnage, st.unit))
           : t('No workouts this month')}
       </p>
       <div className="cal-grid">
@@ -276,7 +278,7 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
       {viewedEmpty && <p className="para cal-sum">{t('No workouts in {0}', `${t(MONTHS_LONG[mo])} ${y}`)}</p>}
       <div className="lines short list-top">
         <MetricRow label={t('Workouts')} value={fmtNum(rec.workouts)} deltaKey="workouts" />
-        <MetricRow label={t('Time trained')} value={rec.durationMs ? fmtDur(rec.durationMs) : '—'} deltaKey="durationMs" />
+        <MetricRow label={t('Time trained')} value={durOrDash(rec.durationMs)} deltaKey="durationMs" />
         <MetricRow label={t('Volume')} value={fmtVol(rec.vol, st.unit)} deltaKey="vol" />
         <MetricRow label={t('Sets')} value={fmtNum(rec.sets)} deltaKey="sets" />
       </div>

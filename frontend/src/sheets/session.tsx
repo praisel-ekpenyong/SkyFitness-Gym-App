@@ -185,11 +185,11 @@ function NextTime({ w }: { w: Workout }) {
   </>
 }
 
-function finishTotal(sum: { tonnage: number, workSets: number }, w: Workout, unit: string): { n: number, unit: string } {
-  if (sum.tonnage > 0) return { n: sum.tonnage, unit }
+function finishTotal(sum: { tonnage: number, workSets: number }, w: Workout, unit: string): { n: number, unit: string, caption: string } {
+  if (sum.tonnage > 0) return { n: sum.tonnage, unit, caption: t('Total weight lifted') }
   const reps = w.entries.flatMap(e => metricRowsForEntry(e, 'reps')).reduce((n, s) => n + (Number(s.r) || 0), 0)
-  if (reps > 0) return { n: reps, unit: reps === 1 ? t('rep') : t('reps') }
-  return { n: sum.workSets, unit: sum.workSets === 1 ? t('set') : t('sets') }
+  if (reps > 0) return { n: reps, unit: reps === 1 ? t('rep') : t('reps'), caption: t('Total reps') }
+  return { n: sum.workSets, unit: sum.workSets === 1 ? t('set') : t('sets'), caption: t('Total sets') }
 }
 
 export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }: FinishSummaryProps) {
@@ -219,7 +219,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
     <Photo name="proud" crop="done" />
     <h2 className="done-name finish-title">{w.name && <>{w.name}<br /></>}{t('done')}</h2>
     <div className="done-num" style={fit}><b>{volume}</b><i>{total.unit}</i></div>
-    <p className="done-cap grey">{t('Total weight lifted')}</p>
+    <p className="done-cap grey">{total.caption}</p>
     <div className="pair open-line">
       <span className={bests ? 'neon semi' : ''}>{bests ? t(bests === 1 ? '{0} new record' : '{0} new records', fmtNum(bests)) : t('Workout logged')}</span>
       <span className="grey">{facts}</span>

@@ -15,6 +15,8 @@ training logic, progression, records and backups read exactly as they did.
   from one row below it.
 - **Workout details** fill the screen: time, volume, sets and records, a muscle split, then a table of sets
   for each exercise. Notes open with a tap, and Correct sets is now Edit workout.
+- **Finishing** without lifting any weight says Total reps or Total sets, and a month with no recorded time shows a
+  dash in the calendar.
 - **Removed:** the light theme, the accent colours and the greeting.
 - **Two typefaces**, Special Gothic and Special Gothic Expanded One, are bundled, so they work offline.
 
