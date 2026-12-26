@@ -73,7 +73,7 @@
   "src/lib/profile/workouts.test.js": 4,
   "src/lib/progression-boundaries.test.js": 47,
   "src/lib/progression-milestones.test.js": 12,
-  "src/lib/progression-runs.test.js": 86,
+  "src/lib/progression-runs.test.js": 85,
   "src/lib/progression-semantics.test.js": 18,
   "src/lib/progression-stream.test.js": 56,
   "src/lib/progression.test.js": 88,

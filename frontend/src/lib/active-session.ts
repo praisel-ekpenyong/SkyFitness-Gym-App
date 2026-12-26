@@ -91,9 +91,7 @@ export function buildActiveEntry(S: Profile, exId: string, targetCfg: Partial<Ta
 
 export function addActiveExercise(S: Profile, exId: string, targetCfg: Partial<Target> = {}): Entry {
   const A = liveActive(S)
-  const cleanTarget = { ...targetCfg }
-  delete cleanTarget.notes
-  const entry = buildActiveEntry(S, exId, cleanTarget)
+  const entry = buildActiveEntry(S, exId, targetCfg)
   A.entries.push(entry)
   A.cur = A.entries.length - 1
   return entry

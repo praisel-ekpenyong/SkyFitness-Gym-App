@@ -178,15 +178,12 @@ describe('adding an Exercise', () => {
     expect(entry.sets[0]).toMatchObject({ weight: 60, r: 10 })
   })
 
-  it('always starts an added Exercise with no note', () => {
+  it.each([[undefined, undefined], [{ notes: '  ' }, undefined], [{ notes: ' seat at 4 ' }, 'seat at 4']])('starts an added Exercise with the note typed for it: %o', (target, note) => {
     const S = blankProfile()
     act(S, { type: 'begin', routineId: null, bw: 80 })
-    expect(S.active.entries).toHaveLength(0)
-    for (const target of [undefined, { notes: 'old cue from somewhere' }]) {
-      const { result: entry } = act(S, { type: 'addExercise', exId: '0025', target })
-      expect(entry.notes).toBeUndefined()
-      expect(entry.target.notes).toBeUndefined()
-    }
+    const { result: entry } = act(S, { type: 'addExercise', exId: '0025', target })
+    expect(entry.notes).toBe(note)
+    expect(entry.target.notes).toBe(note)
   })
 })
 

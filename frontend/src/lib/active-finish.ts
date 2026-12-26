@@ -11,7 +11,7 @@ import { profileUnit } from './units.ts'
 import { cleanNote } from './target-config.ts'
 import type { Profile, Workout, ActiveWorkout, Entry, Unit, MuscleSnapshot } from './types.ts'
 
-export type RoutineSync = ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string, workoutId: string }
+export type RoutineSync = ReturnType<typeof diffRoutineWithWorkout> & { routineId: string, routineName: string, workoutId: string, entries: Entry[] }
 
 export function buildCompletedWorkout(active: ActiveWorkout, { end, unit, profile, snapshotFor }: { end: number | null, unit: Unit, profile: Profile, snapshotFor?: (entry: Entry) => MuscleSnapshot | null }): Workout {
   if (end !== null) assertClock(end, 'end')
@@ -64,6 +64,7 @@ export function completeActiveWorkout(S: Profile): { workout: Workout, prs: stri
           routineId: routine.id,
           routineName: routine.name,
           workoutId: A.id,
+          entries: cloneProfile(A.entries),
         }
       }
     }

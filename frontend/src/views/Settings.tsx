@@ -17,7 +17,7 @@ import { backupDue } from '../platform/storage.ts'
 import { resetProfile } from '../store/restore.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.tsx'
 import { confirmSheet } from '../sheets/confirm.tsx'
-import { restoreBackup } from '../sheets/restore-backup.tsx'
+import { chooseBackup, restoreBackup } from '../sheets/restore-backup.tsx'
 import { importFromApp } from '../sheets/import.tsx'
 import { sexSheet, birthYearSheet } from '../sheets/profile.tsx'
 import Icon from '../components/Icon.tsx'
@@ -198,7 +198,7 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
       <Row title={t('Import from another app')}
         subtitle={t('FitNotes, Strong or Hevy, or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current?.click()} />
-      <Row title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current?.click()} />
+      <Row title={t('Import backup')} accessory="chevron" onClick={() => chooseBackup(fileRef.current)} />
       <Row title={t('Reset everything')} danger onClick={() => resetSheet(doExport)} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={doImport} />

@@ -24,3 +24,5 @@ Introduce an opt-in **Routine sync** seam evaluated at session completion on the
 - In-session safety is preserved during training: substitutions and reorderings remain local until explicit opt-in confirmation upon workout completion.
 - Progression streams remain uncorrupted by raw session weights.
 - All diff and projection logic is pure and verified test-first in Node unit tests, with view tests covering toggle interaction and store commitment.
+
+2026-12-26 amendment: `syncFromWorkout` carries the final Entries of the Active workout, which `finish` returns on `routineSync.entries`. It used to read them from the finished Workout, which leaves out an exercise with no performed set. So a replacement the lifter never logged removed the old exercise and added nothing, and an addition or a note on a skipped exercise was listed and then lost. The Workout itself is unchanged.

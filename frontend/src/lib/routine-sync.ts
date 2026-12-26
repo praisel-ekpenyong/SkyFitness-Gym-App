@@ -262,16 +262,15 @@ export function removedRoutineRowIds(routineEx: Target[], entries: Entry[]): str
   return routineEx.filter((_, i) => !matched.has(i)).map(row => row.rowId as string)
 }
 
-export function syncRoutineFromWorkout(S: Profile, workoutId: string): boolean {
+export function syncRoutineFromWorkout(S: Profile, workoutId: string, entries: Entry[]): boolean {
   if (!S || !Array.isArray(S.routines) || !Array.isArray(S.workouts) || !workoutId) {
     return false
   }
   const workout = S.workouts.find(w => w && w.id === workoutId)
-  if (!workout?.routineId || !Array.isArray(workout.entries)) return false
+  if (!workout?.routineId || !Array.isArray(entries)) return false
   const routine = S.routines.find(r => r && r.id === workout.routineId)
   if (!routine || !Array.isArray(routine.ex)) return false
 
-  const entries = workout.entries
   const removed = new Set(
     (Array.isArray(workout.removedRoutineRowIds) ? workout.removedRoutineRowIds : [])
       .filter(id => typeof id === 'string' && id),

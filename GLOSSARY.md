@@ -269,7 +269,7 @@ The one Workout a slot in an Active workout is shown against: its "Last time" li
 _Avoid_: last workout (any Workout of the exercise, in any stream); last time in this Routine (a stream can span Routines)
 
 **Run**:
-A consecutive stretch of sessions in a Progression stream at the same working value: the logged working load for reps work, the prescribed hold for add-time. A change of working value starts a new Run, whose first session is a baseline and is never a Stall. Greyskull is the deliberate exception: every Miss resets, including a Miss at a Deload's new load.
+A consecutive stretch of sessions in a Progression stream at the same working value: the logged working load for reps work, the prescribed hold for add-time. A change of working value starts a new Run. Its first session is a baseline and never a Stall, except for linear, where a Miss there counts. Greyskull is the deliberate exception: every Miss resets, including a Miss at a Deload's new load.
 _Avoid_: streak, block
 
 **Prescription**:
@@ -291,7 +291,7 @@ The exact step a fully hit session adds — bigger for lower-body lifts, overrid
 A session's weakest planned Work set reaching its aim — the previous weakest plus one rep step, clamped to the Target's rep range. Rep progress is not a Hit (the Target top is the Hit); it is the evidence that a double-progression climb is still moving, and it clears the Stall count. The Milestone cue shows how far the session moved the aim, as the double-progression policy recorded it; a bounce-guard hold and Bodyweight progression record none.
 
 **Stall**:
-For linear, consecutive Misses after the current Run's baseline; a Deload starts a new Run. For Greyskull, every Miss — a reset at the reduced load is part of the program. For double progression and add-time, consecutive sessions in the current Run, after its baseline, that neither reach the Target top nor show progress — Rep progress for double, for add-time the weakest hold reaching the aim `min(working, previous weakest + Increment)`. A progress session clears the count. A Drop starts a new Run, so it clears the count too.
+For linear, consecutive Misses in the current Run, its first session included; a Deload starts a new Run. For Greyskull, every Miss — a reset at the reduced load is part of the program. For double progression and add-time, consecutive sessions in the current Run, after its baseline, that neither reach the Target top nor show progress — Rep progress for double, for add-time the weakest hold reaching the aim `min(working, previous weakest + Increment)`. A progress session clears the count. A Drop starts a new Run, so it clears the count too.
 _Avoid_: counting every below-top double-progression session as a Miss
 
 **Deload**:
