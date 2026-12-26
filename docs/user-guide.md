@@ -28,6 +28,8 @@ Plan shows this week: what you did, what is still to come and how many planned w
 - Tap **Edit week schedule** to set the routine for each weekday.
 - A day marked **Missed** lets you log the workout, log something else you did, do it today or skip
   it. A workout done on another day this week still counts, so its day is not marked missed.
+- If you change an earlier day to a routine planned for later this week, the later day is freed once you
+  do it. To train it twice, set the later day to that routine too.
 
 Tap **New routine** under **Routines** to make
 one. With no routines yet, you can load a starter plan:

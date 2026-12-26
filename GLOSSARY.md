@@ -82,11 +82,11 @@ A day with no Routine: a weekday left empty in the Week schedule, or a Reschedul
 _Avoid_: off day; plain "rest" (that is the interval between sets)
 
 **Rescheduled day**:
-A date given a different Routine, or a rest, in place of what the Week schedule says; no other date changes. Giving a later day the Routine an earlier day this week missed moves it: put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day.
+A date given a different Routine, or a rest, in place of what the Week schedule says. Within a week the Routine moves rather than repeats. Put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day. Put Friday's Routine on Wednesday and, once it is trained there, Friday is free. To train it on both days, reschedule Friday to it as well.
 _Avoid_: day override, re-planning
 
 **Missed day**:
-A past day this week whose Routine was not trained on any day, with no other Counted workout on the day itself. Monday's Routine done on Tuesday, or another Routine done on Monday, leaves Monday not missed. Each Workout makes up for one day only. Days up to and including the first Workout ever logged from a current Routine are never missed.
+A past day this week whose Routine was not trained on any day, with no other Counted workout on the day itself. Monday's Routine done on Tuesday, or another Routine done on Monday, leaves Monday not missed. Each Workout fills one planned day only. When Tuesday's Routine is done on Monday, it fills Tuesday; Monday's Routine still counts in the week's planned total, without a Missed mark. Days up to and including the first Workout ever logged from a current Routine are never missed.
 _On screen_: "Missed"
 _Avoid_: Miss (that is a session judged against its Target)
 
