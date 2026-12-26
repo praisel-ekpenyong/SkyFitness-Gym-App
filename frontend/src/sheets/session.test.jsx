@@ -391,8 +391,8 @@ describe('FinishSummary lifts', () => {
   })
 
   it('totals reps when no weight was lifted, and sets when there were no reps', async () => {
-    expect(await finish([dips([{ weight: 0, r: 10, done: true }, { weight: 0, r: 8, done: true }])])).toContain('done18reps')
-    expect(await finish([plank])).toContain('done1set')
+    expect(await finish([dips([{ weight: 0, r: 10, done: true }, { weight: 0, r: 8, done: true }])])).toContain('done18repsTotal reps')
+    expect(await finish([plank])).toContain('done1setTotal sets')
   })
 })
 

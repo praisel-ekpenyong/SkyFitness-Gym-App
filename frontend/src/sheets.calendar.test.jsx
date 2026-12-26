@@ -47,6 +47,18 @@ const explanation = () => container.querySelector('.cal-explain')?.textContent ?
 const streakLine = name => within(container).getByText(name).parentElement.textContent
 const tap = async label => { await act(async () => { mark(label).click() }) }
 
+describe('Calendar month line', () => {
+  it('shows a dash when no workout of the month has a known duration', async () => {
+    await render('2026-06-01', [trained('2026-06-01')])
+    expect(within(container).getByText(/^1 workout, —, 300\skg$/)).toBeTruthy()
+  })
+
+  it('shows the time when one is known', async () => {
+    await render('2026-06-01', [{ ...trained('2026-06-01'), start: 0, end: 40 * 60000 }, trained('2026-06-02')])
+    expect(within(container).getByText(/^2 workouts, 40 min, 600\skg$/)).toBeTruthy()
+  })
+})
+
 describe('Calendar week marks', () => {
   it('a mark sits at the end of each week row, labelled by week and state', async () => {
     await render('2026-06-01')

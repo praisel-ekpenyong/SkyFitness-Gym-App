@@ -83,6 +83,11 @@ describe('History view', () => {
     expect(screen().getByRole('button', { name: /Push Day/ }).textContent).toContain('31h 11m')
   })
 
+  it('counts whole minutes, like the workout page', async () => {
+    await renderHistory([{ ...workout('w1', 'Push Day', '2026-03-01'), end: 49 * 60000 + 50000 }])
+    expect(screen().getByRole('button', { name: /Push Day/ }).textContent).toContain('49 min')
+  })
+
   it('goes back to the week from its tab', async () => {
     await renderHistory([workout('w1', 'Push Day', '2026-03-01')])
     fireEvent.click(screen().getByRole('button', { name: 'Week' }))
