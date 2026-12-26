@@ -8,7 +8,7 @@ import { syncRoutineFromWorkout } from './routine-sync.ts'
 import { catalogueOfProfile } from './catalogue.ts'
 import { assertProfileInvariants } from './profile/invariants.ts'
 import { DEV } from './env.ts'
-import type { Profile, Routine, Target, ProgressionPolicy } from './types.ts'
+import type { Profile, Routine, Target, Entry, ProgressionPolicy } from './types.ts'
 import type { Catalogue } from './catalogue.ts'
 
 export interface RoutineCommand {
@@ -23,6 +23,7 @@ export interface RoutineCommand {
   index?: number
   dir?: number
   workoutId?: string
+  entries?: Entry[]
   routine?: Partial<Routine>
 }
 export interface RoutineResult { ok: boolean, result?: Routine | Target }
@@ -202,7 +203,7 @@ function toggleSuperset(S: Profile, command: RoutineCommand) {
 }
 
 function syncFromWorkout(S: Profile, command: RoutineCommand) {
-  return command.workoutId && syncRoutineFromWorkout(S, command.workoutId) ? applied() : refused()
+  return command.workoutId && command.entries && syncRoutineFromWorkout(S, command.workoutId, command.entries) ? applied() : refused()
 }
 
 const COMMANDS: Record<string, (S: Profile, command: RoutineCommand) => RoutineResult> = {

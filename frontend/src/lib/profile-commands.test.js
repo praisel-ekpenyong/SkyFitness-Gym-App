@@ -190,6 +190,15 @@ describe('actProfile custom exercises', () => {
     expect(S().customEx).toEqual([])
   })
 
+  it('deletes one that a finished Entry with no name still needs, and changes nothing else in the log', () => {
+    const entry = { id: 'c1', sets: [{ weight: 20, r: 8, done: true }] }
+    const workout = { id: 'w1', date: '2026-11-01', start: 1, end: 2, routineId: null, name: 'Freestyle', bw: null, unit: 'kg', entries: [entry] }
+    seed({ customEx: [bench], workouts: [workout] })
+    const before = structuredClone(S().workouts[0])
+    expect(run({ type: 'deleteCustomExercise', id: 'c1' }).ok).toBe(true)
+    expect(S().workouts[0]).toEqual({ ...before, entries: [{ ...before.entries[0], name: bench.name }] })
+  })
+
   it.each([
     ['gone', 'gone', {}],
     ['active', 'c1', { active: { id: 'a', date: '2026-11-18', unit: 'kg', cur: 0, entries: [{ id: 'c1', sets: [] }] } }],

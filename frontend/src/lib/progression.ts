@@ -100,8 +100,7 @@ function runStart(readings: WorkoutReading[], valueOf: (s: WorkoutReading) => nu
 
 function linearRun(readings: WorkoutReading[], last: WorkoutReading, cfg: Partial<Target>): WorkoutReading[] {
   if (!last.hasRecord) return readings.slice(afterLastDeload(readings))
-  const start = runStart(readings, s => loadOf(s, cfg.weight))
-  return readings.slice(start > 0 ? start + 1 : start)
+  return readings.slice(runStart(readings, s => loadOf(s, cfg.weight)))
 }
 
 function noProgressSince(readings: WorkoutReading[], start: number, progressed: (s: WorkoutReading, prev: WorkoutReading) => boolean): number {

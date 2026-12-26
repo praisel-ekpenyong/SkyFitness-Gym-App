@@ -521,7 +521,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
         ],
       }]
 
-      const res = actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w1' })
+      const res = actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w1', entries: S.workouts[0].entries })
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex.map(e => e.id)).toEqual(['0025', '0028', '0026', '0027'])
       expect(S.routines[0].ex[0]).toMatchObject({ sets: 4, reps: 8, weight: 60, notes: 'Bench cue' })
@@ -545,19 +545,19 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
         ],
       }]
 
-      const res = actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w1' })
+      const res = actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w1', entries: S.workouts[0].entries })
       expect(res.ok).toBe(true)
       expect(S.routines[0].ex.map(e => e.group)).toEqual([undefined, undefined, undefined, 's2', 's2'])
     })
 
     it('returns { ok: false } for an unknown Workout, a Freestyle Workout, or a missing workoutId', () => {
       S.workouts = [{ id: 'w-free', routineId: null, entries: [{ id: '0025', target: { sets: 3 }, sets: doneSets(1) }] }]
-      expect(actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w-unknown' }).ok).toBe(false)
-      expect(actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w-free' }).ok).toBe(false)
+      expect(actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w-unknown', entries: S.workouts[0].entries }).ok).toBe(false)
+      expect(actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w-free', entries: S.workouts[0].entries }).ok).toBe(false)
       expect(actRoutine(S, { type: 'syncFromWorkout' }).ok).toBe(false)
-      expect(actRoutine(null, { type: 'syncFromWorkout', workoutId: 'w1' }).ok).toBe(false)
-      expect(actRoutine({ schemaVersion: SCHEMA_VERSION }, { type: 'syncFromWorkout', workoutId: 'w1' }).ok).toBe(false)
-      expect(actRoutine({ schemaVersion: SCHEMA_VERSION, routines: null, workouts: [] }, { type: 'syncFromWorkout', workoutId: 'w1' }).ok).toBe(false)
+      expect(actRoutine(null, { type: 'syncFromWorkout', workoutId: 'w1', entries: [] }).ok).toBe(false)
+      expect(actRoutine({ schemaVersion: SCHEMA_VERSION }, { type: 'syncFromWorkout', workoutId: 'w1', entries: [] }).ok).toBe(false)
+      expect(actRoutine({ schemaVersion: SCHEMA_VERSION, routines: null, workouts: [] }, { type: 'syncFromWorkout', workoutId: 'w1', entries: [] }).ok).toBe(false)
       expect(S.routines[0].ex).toHaveLength(3)
     })
 
@@ -574,7 +574,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
       expect(result.routineSync.changes).toContainEqual({ kind: 'sets', ids: ['0025'], from: 3, to: 4 })
 
       actRoutine(P, { type: 'addExercise', routineId: 'r-push', exId: '0026', target: { sets: 2, reps: 10, weight: 50 } })
-      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id })
+      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id, entries: result.routineSync.entries })
       expect(res.ok).toBe(true)
       expect(P.routines[0].ex.map(e => e.id)).toEqual(['0025', '0026'])
       expect(P.routines[0].ex[0].sets).toBe(4)
@@ -596,7 +596,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
       expect(result.routineSync.changes).toContainEqual({ kind: 'removed', ids: ['0026'] })
 
       actRoutine(P, { type: 'addExercise', routineId: 'r-push', exId: '0027', target: { sets: 2, reps: 12, weight: 15 } })
-      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id })
+      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id, entries: result.routineSync.entries })
       expect(res.ok).toBe(true)
       expect(P.routines[0].ex.map(e => e.id)).toEqual(['0025', '0027'])
       expect(P.routines[0].ex[1]).toMatchObject({ sets: 2, reps: 12, weight: 15 })
@@ -618,9 +618,51 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
       expect(result.routineSync.changes).toContainEqual({ kind: 'replaced', ids: ['0026', '0028'] })
 
       actRoutine(P, { type: 'addExercise', routineId: 'r-push', exId: '0027', target: { sets: 2, reps: 12, weight: 15 } })
-      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id })
+      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id, entries: result.routineSync.entries })
       expect(res.ok).toBe(true)
       expect(P.routines[0].ex.map(e => e.id)).toEqual(['0025', '0028', '0027'])
+    })
+
+    describe('changes to exercises the lifter never logged', () => {
+      const started = () => {
+        const P = /** @type {any} */ ({
+          schemaVersion: SCHEMA_VERSION, unit: 'kg', restSec: 90, workouts: [], exWeights: {}, bodyweight: [], week: {}, dayPlan: {},
+          routines: [{ id: 'r-push', name: 'Push Day', ex: [
+            { id: '0025', sets: 3, reps: 8, weight: 60, mode: 'reps' },
+            { id: '0026', sets: 3, reps: 10, weight: 50, mode: 'reps' },
+          ] }],
+        })
+        act(P, { type: 'begin', routineId: 'r-push', bw: 80 })
+        return P
+      }
+      const finishAndSync = (P, logged) => {
+        for (let i = 0; i < 3; i++) act(P, { type: 'toggle', entry: logged, set: i })
+        const { result } = /** @type {any} */ (act(P, { type: 'finish' }))
+        expect(result.workout.entries).toHaveLength(1)
+        expect(actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id, entries: result.routineSync.entries }).ok).toBe(true)
+        return result.routineSync.changes
+      }
+
+      it('puts the replacement in the slot of the exercise it replaced', () => {
+        const P = started()
+        act(P, { type: 'replaceExercise', entry: 0, exId: '0028', target: { sets: 4, reps: 12, weight: 30 } })
+        expect(finishAndSync(P, 1)).toEqual([{ kind: 'replaced', ids: ['0025', '0028'] }])
+        expect(P.routines[0].ex.map(e => [e.id, e.sets])).toEqual([['0028', 4], ['0026', 3]])
+      })
+
+      it('adds an added exercise with its planned sets and its note', () => {
+        const P = started()
+        act(P, { type: 'addExercise', exId: '0028', target: { sets: 4, reps: 12, weight: 30, notes: 'seat at 4' } })
+        expect(finishAndSync(P, 0)).toEqual([{ kind: 'added', ids: ['0028'] }])
+        expect(P.routines[0].ex.map(e => [e.id, e.sets, e.notes])).toEqual([['0025', 3, undefined], ['0026', 3, undefined], ['0028', 4, 'seat at 4']])
+      })
+
+      it('saves a note written on a skipped exercise', () => {
+        const P = started()
+        act(P, { type: 'note', entry: 1, text: 'pin 8' })
+        expect(finishAndSync(P, 0)).toEqual([{ kind: 'noteUpdated', ids: ['0026'] }])
+        expect(P.routines[0].ex.map(e => [e.id, e.sets, e.notes])).toEqual([['0025', 3, undefined], ['0026', 3, 'pin 8']])
+      })
     })
 
     it('keeps a skipped exercise that was never removed, alongside a post-finish addition', () => {
@@ -637,7 +679,7 @@ describe('Routine Domain Module (lib/routines.ts)', () => {
       const { result } = act(P, { type: 'finish' })
 
       actRoutine(P, { type: 'addExercise', routineId: 'r-push', exId: '0027', target: { sets: 2, reps: 12, weight: 15 } })
-      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id })
+      const res = actRoutine(P, { type: 'syncFromWorkout', workoutId: result.workout.id, entries: result.routineSync.entries })
       expect(res.ok).toBe(true)
       expect(P.routines[0].ex.map(e => e.id)).toEqual(['0025', '0026', '0027'])
       expect(P.routines[0].ex[0].sets).toBe(4)
@@ -1017,7 +1059,7 @@ describe('actRoutine: what a command may touch', () => {
     it('refuses when the Workout or its Routine is missing', () => {
       const S = profile()
       S.workouts = [{ id: 'w1', routineId: 'r-gone', entries: [{ id: '0027', target: { sets: 3 }, sets: [{ weight: 20, r: 8, done: true, phase: 'work' }] }] }]
-      expect(actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w1' })).toStrictEqual({ ok: false })
+      expect(actRoutine(S, { type: 'syncFromWorkout', workoutId: 'w1', entries: S.workouts[0].entries })).toStrictEqual({ ok: false })
       expect(actRoutine(S, { type: 'syncFromWorkout' })).toStrictEqual({ ok: false })
       expect(S.routines[0].ex).toHaveLength(3)
     })

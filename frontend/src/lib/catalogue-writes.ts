@@ -15,11 +15,15 @@ export function isUsedByActiveWorkout(S: Profile, id: string): boolean {
   return !!S.active?.entries?.some(e => e.id === id)
 }
 
-export function deleteCustomEx(S: Profile, ex: CustomExercise): { ok: boolean, reason: string | null } {
-  if (isUsedByActiveWorkout(S, ex.id)) return { ok: false, reason: 'active' }
-  ;(S.workouts || []).forEach(w => (w.entries || []).forEach(e => {
+export function keepNameInLog(S: Profile, ex: CustomExercise) {
+  (S.workouts || []).forEach(w => (w.entries || []).forEach(e => {
     if (e.id === ex.id && !e.muscleSnapshot?.name && !e.name) e.name = ex.name
   }))
+}
+
+export function deleteCustomEx(S: Profile, ex: CustomExercise): { ok: boolean, reason: string | null } {
+  if (isUsedByActiveWorkout(S, ex.id)) return { ok: false, reason: 'active' }
+  keepNameInLog(S, ex)
   S.customEx = (S.customEx || []).filter(x => x.id !== ex.id)
   actRoutine(S, { type: 'purgeExercise', exId: ex.id })
   S.favorites = (S.favorites || []).filter(id => id !== ex.id)
