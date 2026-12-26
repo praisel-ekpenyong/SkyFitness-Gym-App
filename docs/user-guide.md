@@ -21,15 +21,23 @@ the code under `frontend/src/lib/`, and the words Sky uses are defined in the
 
 ## Plan
 
-Tap a day to give it a routine or make it a rest day every week, or **Change** to see the whole
-week. To change one date only, tap that day on Today. Tap **New routine** under **Routines** to make
+Plan shows this week: what you did, what is still to come and how many planned workouts are done.
+
+- Tap a workout you did to open its details.
+- Tap any other day to change that date only: train a different routine, or rest.
+- Tap **Edit every week** to set the routine for each weekday.
+- A day marked **Missed** lets you log the workout, log something else you did, do it today or skip
+  it. A workout done on another day this week still counts, so its day is not marked missed.
+
+Tap **New routine** under **Routines** to make
 one. With no routines yet, you can load a starter plan:
 
 - **Push / Pull / Legs:** three days a week.
 - **5-day hypertrophy:** Upper, Lower, Push, Pull and Legs.
 
 Both are also in Settings, and you can edit them afterwards. If you already have routines, Sky asks
-first: the plan is added next to them and takes over its days of the week.
+first. Your routines are kept, only the plan's routines you don't have yet are added, and the plan
+takes over its days of the week.
 
 ### Edit a routine
 

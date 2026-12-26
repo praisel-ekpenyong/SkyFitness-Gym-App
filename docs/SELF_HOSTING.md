@@ -111,6 +111,6 @@ Sky is installable as a Progressive Web App (PWA):
 ## 5. Backups & Portability
 
 Because your data lives directly in your browser:
-- Use **Settings → Export backup** to save your complete training history as a `sky-backup-<date>.json` file.
+- Use **Settings → Back up now** to save your complete training history as a `sky-backup-<date>.json` file.
 - To transfer data to another device or browser, import your backup file via **Settings → Import backup**.
-- A gentle reminder will appear in Settings if an export has not been taken within 14 days.
+- A gentle reminder will appear in Settings if you have not backed up within 14 days.

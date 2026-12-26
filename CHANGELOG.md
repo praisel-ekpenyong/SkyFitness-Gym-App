@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 (2026-12-25)
 
 Sky has a new look: real training photos, big wide lettering, and black with one yellow. Your data, the
 training logic, progression, records and backups read exactly as they did.
@@ -15,6 +15,13 @@ training logic, progression, records and backups read exactly as they did.
   from one row below it.
 - **Workout details** fill the screen: time, volume, sets and records, a muscle split, then a table of sets
   for each exercise. Notes open with a tap, and Correct sets is now Edit workout.
+- **Log a workout you forgot.** Tap a missed day, or an earlier day in the calendar, and save what you did.
+- **Plan** changes one date at a time, marks missed days and counts a workout done on another day.
+- **Every weigh-in** is listed by month. You can log one for an earlier day, and correct or delete any of them.
+- **Exercise search** matches every word you type, shows the closest results when nothing does, and lists
+  common lifts first.
+- **Rest and hold timers** carry on when Sky reloads.
+- **Built-in plans** add only the routines you don't have yet.
 - **Removed:** the light theme, the accent colours and the greeting.
 - **Two typefaces**, Special Gothic and Special Gothic Expanded One, are bundled, so they work offline.
 

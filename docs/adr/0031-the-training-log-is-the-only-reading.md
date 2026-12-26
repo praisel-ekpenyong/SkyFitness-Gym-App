@@ -1,6 +1,6 @@
 # The Training log is the only reading, in the Profile's unit
 
-Status: Accepted, 2026-11-19. Supersedes 0017, 0019, 0021, 0022 and 0028.
+Status: Accepted, 2026-11-19. Supersedes 0017, 0019, 0021, 0022 and 0028. Amended by [0058](./0058-a-lifter-can-correct-a-finished-workout.md) (a lifter can correct a finished Workout).
 
 ## Decision
 
@@ -87,3 +87,7 @@ The code wins; these are the facts on `main`.
 ## Amendment 2026-12-08 (metric, Records and streak rules).
 
 The chart metric, Records, the Estimated 1RM series, the Step rule and the Week streak are the readings of this log; their rules are in [ADR 0048](./0048-training-log-metrics-records-and-streaks.md). Unit conversion of plate steps and the unit switch are in [ADR 0047](./0047-units-bodyweight-and-memoised-reads.md).
+
+## Amendment 2026-12-25 (two decimals).
+
+Best and the chart metric are rounded to 0.01, not 0.1, so a load such as 81.25 kg reads as it was logged. A load converted between kg and lb is still rounded to 0.1.

@@ -41,7 +41,6 @@ stays off for that reason.
 React discarded dropped the lifter's half-typed draft (#135, fixed).
 `sheets/session.tsx` read a ref in render (fixed). `RecapSheet` in `sheets/history.tsx` defines
 `MetricRow` in render, so it remounts every render and would lose any state.
-`BackupNotes` in `views/Settings.tsx` calls `Date.now()` in render.
 **Runs:** oxlint, its own React Compiler rules in `frontend/.oxlintrc.patterns.json`, at error with no hits:
 `react/set-state-in-effect`, `react/no-deriving-state-in-effects`,
 `react/set-state-in-render`, `react/immutability`,
@@ -56,8 +55,7 @@ on 7.x: 8.1.3 silently drops memoization for every function with destructured
 default props (18 functions, most of them in `components/ui.tsx`), while
 7.29.13 compiles them. `scripts/compiler-coverage.test.mjs` transforms such a
 component with the same plugin and fails if the compiler output loses its
-`react/compiler-runtime` memoization. oxlint's own
-`react/*` copies of these rules stay off. The compiler hoists a property read
+`react/compiler-runtime` memoization. The compiler hoists a property read
 out of a closure, so guard one that can run on a null (`g?.front` in
 `components/BodyMap.tsx`).
 

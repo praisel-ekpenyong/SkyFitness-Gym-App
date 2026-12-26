@@ -37,3 +37,7 @@ Issue #642. Several screens ignored `ok: false`, so a sheet closed or a button d
 - A sheet stays open where there is something left to correct.
 - Nothing continues as if the write had happened: the weigh-in check-in does not start the workout on a weight that was not saved.
 - A tap that is meant to do nothing, such as Move up on the first exercise of a Routine, sends no command.
+
+## Amendment 2026-12-26 (`askWeighIn`).
+
+`setField` also accepts `askWeighIn`, the setting that turns off the body weight question before a workout. `SETTABLE` in `lib/profile-commands.ts` is the full list.

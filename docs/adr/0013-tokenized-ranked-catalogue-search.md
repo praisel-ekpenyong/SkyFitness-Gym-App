@@ -34,3 +34,12 @@ Replace contiguous single-string search across `catalogue-query.ts` and `muscles
 - Stop-word filtration prevents descriptions containing `"on the floor"` or `"with neutral grip"` from flooding results when typing queries like `"curls with band"`.
 - Multi-tier ranking ensures the most relevant exercises always appear at the top, even when matching under OR disjunction.
 - Full catalogue scans across all 1,324 movements remain purely in-memory and execute within 5–8ms, preserving synchronous, debounce-free keystroke responsiveness.
+
+## Amendment 2026-12-25 (every word must match).
+
+Matching any one word returned hundreds of loosely related exercises. Search now works in two passes (`searched` in `lib/catalogue-query.ts`):
+
+- An exercise matches when every word matches one of its attributes. A search that names a body part or a muscle also returns the exercises that mainly train it, and lists those first.
+- Only when nothing matches every word does the "at least one word" rule above apply. The result is then flagged `closest`, so the screen can say these are the closest exercises.
+
+Ranking still uses the score above. Ties go to custom exercises, then to exercises used more often, then to plainer names and everyday equipment.

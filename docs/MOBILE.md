@@ -7,7 +7,8 @@ Sky runs as a backend-free application on mobile devices in two ways:
 | Runs | in mobile browser (Safari / Chrome) added to home screen | natively on iPhone / Android via Capacitor shell |
 | Accounts | none — profile stored locally in browser storage | none — profile stored in private app storage |
 | Data | mirrored in `localStorage` + `IndexedDB` (`platform/storage.ts`) | mirrored to `sky-state.json` via `@capacitor/filesystem` |
-| Reminders | local Notification API | native local notifications (`@capacitor/local-notifications`) |
+| Workout-day reminders | none | native local notifications (`@capacitor/local-notifications`) |
+| Rest alerts | Notification API | native local notifications |
 | Exercise media | streamed from jsDelivr CDN | streamed from jsDelivr CDN |
 
 The mobile flavor never talks to a backend: no sign-in screen, no server sync, and no telemetry.

@@ -40,7 +40,7 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0028](0028-one-rule-for-kg-and-lb.md) | One rule for kg and lb | Superseded by 0031 |
 | [0029](0029-rest-duration-per-exercise.md) | An exercise may set its own Rest duration | Accepted |
 | [0030](0030-routine-domain-behind-act-routine.md) | Routine domain behind `actRoutine` and `routineView` | Accepted |
-| [0031](0031-the-training-log-is-the-only-reading.md) | The Training log is the only reading, in the Profile's unit | Accepted |
+| [0031](0031-the-training-log-is-the-only-reading.md) | The Training log is the only reading, in the Profile's unit | Amended by 0058 |
 | [0032](0032-the-active-workout.md) | The Active workout is one module behind `act` and `activeWorkoutView` | Accepted |
 | [0033](0033-double-progression-drops-below-the-range.md) | Double progression drops on a first set below the range | Accepted |
 | [0034](0034-oxlint-and-eslint-with-per-tool-ratchets.md) | oxlint is the main linter, ESLint keeps what oxlint cannot do, and each tool has one ratchet | Accepted |
@@ -68,3 +68,5 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0056](0056-comments-are-banned-except-types-and-directives.md) | Comments are banned except type annotations and tool directives | Accepted |
 | [0057](0057-screens-change-the-profile-through-commands.md) | Screens change the Profile only through commands | Accepted |
 | [0058](0058-a-lifter-can-correct-a-finished-workout.md) | A lifter can correct a finished Workout | Accepted |
+| [0059](0059-a-forgotten-workout-is-logged-from-its-day.md) | A forgotten Workout is logged from its day | Accepted |
+| [0060](0060-moved-and-missed-days-in-the-week.md) | How moved and missed days count in the week | Accepted |
