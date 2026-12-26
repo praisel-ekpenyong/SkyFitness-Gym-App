@@ -24,3 +24,18 @@ it('restores a backup from the first screen, after asking', async () => {
   fireEvent.click(confirm)
   expect(useStore.getState().S.routines.map(r => r.name)).toEqual(['Old Push'])
 })
+
+it('neither opens the file picker nor reads a file while a workout is running', async () => {
+  useStore.getState().act({ type: 'begin', routineId: null, bw: null })
+  const { active } = useStore.getState().S
+  const { container } = render(<><StarterCard onBuild={() => {}} /><Modals /></>)
+  const picker = /** @type {HTMLInputElement} */ (container.querySelector('input[type="file"]'))
+  const opened = vi.spyOn(picker, 'click')
+  fireEvent.click(screen.getByRole('button', { name: 'Restore a backup' }))
+  expect(opened).not.toHaveBeenCalled()
+  expect(useUI.getState().toastMsg).toBe('Finish or discard the workout in progress to restore a backup.')
+  fireEvent.change(picker, { target: { files: [new File([backupJson(DEF)], 'sky-backup.json', { type: 'application/json' })] } })
+  await new Promise(resolve => setTimeout(resolve, 20))
+  expect(useUI.getState().sheets).toEqual([])
+  expect(useStore.getState().S.active).toEqual(active)
+})

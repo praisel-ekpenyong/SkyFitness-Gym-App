@@ -73,6 +73,7 @@ describe('FinishSummary Routine Sync UI Integration', () => {
     routineId: 'routine-push',
     routineName: 'Push Day',
     workoutId: 'w-1',
+    entries: dummyWorkout.entries,
     changes: [
       { kind: 'added', ids: ['0026'] },
       { kind: 'sets', ids: ['0025'], from: 3, to: 4 },

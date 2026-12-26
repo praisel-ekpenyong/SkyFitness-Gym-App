@@ -78,3 +78,7 @@ Issue #686. Deleting a Workout stored without an id deleted every Workout withou
 
 - A finished or Active Workout with a missing or `null` id gets a new one. So #664's rule is no longer the one place a kept `null` is replaced. Missing ids on sets and Target rows are still left alone.
 - A name that is not text is removed from an Entry and from its `muscleSnapshot`, `exercise` and `target`. `null` stays.
+
+## Amendment 2026-12-26: no Restore while a workout is running
+
+A Restore leaves out `active`, so it deleted the running workout and the question before it did not say so. `sheets/restore-backup.tsx` now refuses to start a Restore until the lifter finishes or discards that workout, as switching units does.

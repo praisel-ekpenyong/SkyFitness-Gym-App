@@ -26,7 +26,7 @@ describe('useStore.actRoutine syncFromWorkout', () => {
   })
 
   it('mutates target routine ex array in store state and returns true', () => {
-    const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: 'w1' })
+    const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: 'w1', entries: useStore.getState().S.workouts[0].entries })
     expect(res.ok).toBe(true)
 
     const routine = useStore.getState().S.routines.find(r => r.id === 'r1')
@@ -41,7 +41,7 @@ describe('useStore.actRoutine syncFromWorkout', () => {
   })
 
   it('safely returns false and leaves routines untouched when workout is not found', () => {
-    const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: 'w-unknown' })
+    const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: 'w-unknown', entries: useStore.getState().S.workouts[0].entries })
     expect(res.ok).toBe(false)
 
     expect(useStore.getState().S.routines[0].ex).toEqual([{ id: '0025', sets: 3 }])

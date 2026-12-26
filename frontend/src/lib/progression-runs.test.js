@@ -254,16 +254,15 @@ describe('linear deload runs', () => {
     expect(p.weight).toBe(55)
   })
 
-  it('still deloads after three further Misses at the reduced load', () => {
+  it('deloads again after three Misses at the reduced load', () => {
     const S = state(repeat(3, i => miss(60, day(i), { kind: 'hold', weight: 60 })))
     const deload = nextPrescription(S, LINEAR)
     S.workouts = [...S.workouts, miss(55, '2026-01-04', deload)]
 
     S.workouts = [...S.workouts, miss(55, '2026-01-05', { kind: 'hold', weight: 55 })]
-    S.workouts = [...S.workouts, miss(55, '2026-01-06', { kind: 'hold', weight: 55 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('hold')
 
-    S.workouts = [...S.workouts, miss(55, '2026-01-07', { kind: 'hold', weight: 55 })]
+    S.workouts = [...S.workouts, miss(55, '2026-01-06', { kind: 'hold', weight: 55 })]
     const p = nextPrescription(S, LINEAR)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(50)
@@ -274,7 +273,7 @@ describe('linear deload runs', () => {
       date: day(i), routineId: 'r1',
       entries: [{ id: LIFT, target, plan: { kind: 'hold', weight: w }, sets: rowsOf(w, 3) }],
     })
-    const S = /** @type {any} */ (state([60, 60, 60, 55, 55, 55].map(logged)))
+    const S = /** @type {any} */ (state([60, 60, 60, 55, 55].map(logged)))
     expect(nextPrescription(S, /** @type {any} */ (LINEAR))).toMatchObject({ kind: 'hold', weight: 55 })
   })
 
@@ -294,7 +293,7 @@ describe('linear deload runs', () => {
     expect(p.weight).toBe(60)
   })
 
-  it('treats a hand-set weight as a new Run baseline, not a Stall', () => {
+  it('starts the Miss count again at a hand-set lighter weight', () => {
     const S = state(repeat(3, i => miss(60, day(i), { kind: 'hold', weight: 60 })))
     const deload = nextPrescription(S, LINEAR)
     S.workouts = [...S.workouts, miss(55, '2026-01-04', deload)]
@@ -316,24 +315,22 @@ describe('linear deload runs', () => {
     expect(nextPrescription(S, LINEAR).kind).toBe('hold')
 
     S.workouts = [...S.workouts, miss(65, '2026-01-06', { kind: 'hold', weight: 65 })]
-    expect(nextPrescription(S, LINEAR).kind).toBe('hold')
-
-    S.workouts = [...S.workouts, miss(65, '2026-01-07', { kind: 'hold', weight: 65 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('deload')
   })
 
-  it('never counts the first session at a fresh load as a Stall, up or Deload alike', () => {
+  it('deloads after three Misses at a load it has just gone up to, the first one included', () => {
     const S = state([session({ date: day(0), target, rows: rowsOf(60, 5) })])
     const up = nextPrescription(S, LINEAR)
     expect(up).toMatchObject({ kind: 'up', weight: 62.5 })
     S.workouts = [...S.workouts, miss(62.5, '2026-01-02', up)]
 
     S.workouts = [...S.workouts, miss(62.5, '2026-01-03', { kind: 'up', weight: 62.5 })]
-    S.workouts = [...S.workouts, miss(62.5, '2026-01-04', { kind: 'up', weight: 62.5 })]
     expect(nextPrescription(S, LINEAR).kind).toBe('hold')
 
-    S.workouts = [...S.workouts, miss(62.5, '2026-01-05', { kind: 'up', weight: 62.5 })]
-    expect(nextPrescription(S, LINEAR).kind).toBe('deload')
+    S.workouts = [...S.workouts, miss(62.5, '2026-01-04', { kind: 'up', weight: 62.5 })]
+    const p = nextPrescription(S, LINEAR)
+    expect(p.kind).toBe('deload')
+    expect(p.why?.[1]).toBe(3)
   })
 })
 

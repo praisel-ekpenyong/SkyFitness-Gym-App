@@ -281,7 +281,7 @@ describe('diffRoutineWithWorkout', () => {
         }],
       }
       const S = { routines: [routine], workouts: [session] }
-      expect(syncRoutineFromWorkout(S, 's1')).toBe(true)
+      expect(syncRoutineFromWorkout(S, 's1', S.workouts[0].entries)).toBe(true)
       expect(S.routines[0].ex[0]).toMatchObject({ mode: 'time', sec: 60, prog: 'double', inc: 5, weight: 10 })
     })
   })
@@ -429,7 +429,7 @@ describe('diffRoutineWithWorkout', () => {
       const res = diffRoutineWithWorkout(routine, session)
       expect(res.hasDiff).toBe(false)
       const S = { routines: [routine], workouts: [session] }
-      expect(syncRoutineFromWorkout(S, 's1')).toBe(true)
+      expect(syncRoutineFromWorkout(S, 's1', S.workouts[0].entries)).toBe(true)
       expect(S.routines[0].ex.map(e => e.id)).toEqual([ex1.id, ex2.id])
       expect(S.routines[0].ex[0].rest).toBe(180)
       expect(S.routines[0].ex[1]).not.toHaveProperty('rest')
@@ -439,7 +439,7 @@ describe('diffRoutineWithWorkout', () => {
       const routine = { id: 'r1', name: 'Push', ex: [{ ...ex1, rest: 180 }] }
       const session = { id: 's1', routineId: 'r1', entries: [makeEntry({ ...ex3, rest: 90 }, 3)] }
       const S = { routines: [routine], workouts: [session] }
-      expect(syncRoutineFromWorkout(S, 's1')).toBe(true)
+      expect(syncRoutineFromWorkout(S, 's1', S.workouts[0].entries)).toBe(true)
       expect(S.routines[0].ex.map(e => e.id)).toEqual([ex1.id, ex3.id])
       expect(S.routines[0].ex[0].rest).toBe(180)
       expect(S.routines[0].ex[1].rest).toBe(90)
@@ -542,7 +542,7 @@ describe('syncRoutineFromWorkout: applying a finished Workout', () => {
   const done = n => Array.from({ length: n }, () => ({ weight: 20, r: 8, done: true, phase: 'work' }))
   const sync = (ex, entries) => {
     const S = { routines: [{ id: 'r1', ex }], workouts: [{ id: 'w1', routineId: 'r1', entries }] }
-    expect(syncRoutineFromWorkout(S, 'w1')).toBe(true)
+    expect(syncRoutineFromWorkout(S, 'w1', S.workouts[0].entries)).toBe(true)
     return S.routines[0].ex
   }
   const strip = ex => ex.map(({ rowId, ...rest }) => rest)
@@ -635,7 +635,7 @@ describe('syncRoutineFromWorkout: row ids', () => {
         entries: ['A', 'B', 'C', 'D'].map(id => ({ id, target: { id, sets: 3 }, sets: done(3) })),
       }],
     }
-    expect(syncRoutineFromWorkout(S, 'w1')).toBe(true)
+    expect(syncRoutineFromWorkout(S, 'w1', S.workouts[0].entries)).toBe(true)
     const [kept, none, empty, numeric] = S.routines[0].ex
     expect(kept.rowId).toBe('row-1')
     for (const row of [none, empty, numeric]) {
@@ -651,7 +651,7 @@ describe('syncRoutineFromWorkout: placement and preserved sets', () => {
   const undone = { weight: 20, r: 8, done: false, phase: 'work' }
   const syncWith = (ex, entries, extra = {}) => {
     const S = { routines: [{ id: 'r1', ex }], workouts: [{ id: 'w1', routineId: 'r1', entries, ...extra }] }
-    expect(syncRoutineFromWorkout(S, 'w1')).toBe(true)
+    expect(syncRoutineFromWorkout(S, 'w1', S.workouts[0].entries)).toBe(true)
     return S.routines[0].ex
   }
 
@@ -748,7 +748,7 @@ describe('syncRoutineFromWorkout: placement and preserved sets', () => {
         { id: 'w1', routineId: 'r1', entries: [{ id: 'A', target: { id: 'A', sets: 3 }, sets: done(2) }] },
       ],
     }
-    expect(syncRoutineFromWorkout(S, 'w1')).toBe(true)
+    expect(syncRoutineFromWorkout(S, 'w1', S.workouts[2].entries)).toBe(true)
     expect(S.routines[0].ex.map(e => [e.id, e.sets])).toEqual([['A', 2]])
   })
 
