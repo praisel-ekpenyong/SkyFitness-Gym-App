@@ -14,7 +14,7 @@ import type { Workout } from '../lib/types.ts'
 const PAGE = 60
 const LONG_MS = 3 * 60 * 60000
 
-const timeOf = (ms: number) => (ms < LONG_MS ? t('{0} min', Math.round(ms / 60000)) : fmtDur(ms))
+const timeOf = (ms: number) => (ms < LONG_MS ? t('{0} min', Math.floor(ms / 60000)) : fmtDur(ms))
 
 interface WorkoutLinesProps { workouts: Workout[] }
 
