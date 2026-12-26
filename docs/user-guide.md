@@ -69,7 +69,7 @@ today's routine, another routine, or a **freestyle workout** where you add exerc
 ### Log sets
 
 - Change weight and reps with the step keys, or type them. Tap **Log set** when the set is done.
-  A set you leave unticked counts as a miss.
+  A work set you don't log counts as a miss.
 - Tap **Set 1 of 4** to see every set, what you did last time, your best and the reason for the
   target. You can change, add or remove any set there. Sky asks before it removes a logged set.
 - Barbell lifts show the plates per side.
@@ -95,7 +95,7 @@ when you go to the next exercise, and when Sky reloads.
 
 ### Finish
 
-Tap **Finish workout** after the last exercise. Sky asks first if sets are still open or only warm-ups are ticked. With nothing
+Tap **Finish workout** after the last exercise. Sky asks first if sets are still open or only warm-ups are logged. With nothing
 logged there is nothing to save, so it offers to discard the workout. The summary
 shows duration, volume, sets, records, what changes next time and the muscles you trained. If you
 changed the routine during the workout, you can choose to update the saved routine.
@@ -157,8 +157,8 @@ open History, then Calendar, and tap the day. For today, tap today on the week.
 ## History, calendar and recap
 
 - **History** lists every workout. Open one to see its time, volume, muscle split, sets and
-  records, or to delete it. **Note** beside an exercise opens what you wrote. **Edit workout** fixes a mistyped number, or a set ticked or left unticked by mistake.
-  Records, stats and the next target follow. Each exercise keeps at least one ticked set.
+  records, or to delete it. **Note** beside an exercise opens what you wrote. **Edit workout** fixes a mistyped number, or a set logged or left open by mistake.
+  Records, stats and the next target follow. Each exercise keeps at least one logged set.
 - **Calendar** marks trained, planned and rescheduled days. Tap a trained day for details, or any
   other day to plan a session.
 - **Monthly recap** shows workouts, time, volume, sets and records, compared with the month
@@ -167,7 +167,7 @@ open History, then Calendar, and tap the day. For today, tap today on the week.
 ## Body weight
 
 Log a weigh-in from Progress, Body weight. To log one for an earlier day, tap the date and pick the
-day. A second entry on the same day replaces the first. Every weigh-in is listed by month under the
+day. A second weigh-in on the same day replaces the first. Every weigh-in is listed by month under the
 chart: tap one to correct its weight or delete it. Workouts keep the body weight they were logged
 with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 
