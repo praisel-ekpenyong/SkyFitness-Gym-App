@@ -32,3 +32,11 @@ Today, Plan and Progress read the same matching, through `weekPlan` and `without
 
 - Logging or deleting a Workout can change whether another day this week reads as missed.
 - The matching stops at the week's edge: Friday's session done the next Monday is missed in its own week.
+
+## Amendment 2026-12-26 (the planned total, and moving a Routine earlier)
+
+- **The planned total does not shrink.** With Push on Monday and Pull on Tuesday, doing only Pull on Monday fills Tuesday and leaves Push undone. Monday has a Workout, so it is neither open nor missed, but Push still counts: the target is every planned day that was not moved. Before, Push left the total and the week could read as complete.
+- **Moved works in both directions.** When a Rescheduled day takes a Routine from a later day this week, that later day is freed once the Routine is trained. Until then both stay planned. A later day the lifter rescheduled by hand is never freed, which is how to train a Routine twice.
+- One Rescheduled day moves one day: first an earlier empty day, then an earlier day whose Routine was left undone, then a later one.
+
+Rejected: marking Monday as missed in the first case, because the lifter did train that day.

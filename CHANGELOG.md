@@ -15,6 +15,8 @@
 - **One word for each thing.** Back up and Restore replace Export and Import for backups, and Import now only adds.
   The kilograms you moved are Weight lifted, not Volume. The repeating week is the Week schedule, Chosen is Used, and
   a finished workout is fixed with Edit workout.
+- **The week on Plan** keeps counting a routine you replaced with another day's workout. Moving a later day's
+  routine to an earlier day frees the later day once you do it.
 
 ## 2.0.0 (2026-12-25)
 

@@ -12,7 +12,7 @@ const workout = over => ({ name: 'W', start: 0, end: 0, bw: null, entries: [lift
 
 describe('weekPlan', () => {
   const did = (day, routineId) => workout({ id: day + routineId, date: day, routineId })
-  /** @param {any[]} workouts @param {{ today?: string, dayPlan?: Record<string, string> }} [options] */
+  /** @param {any[]} workouts @param {{ today?: string, dayPlan?: Record<string, string>, week?: Record<number, string> }} [options] */
   const read = (workouts, { today = '2026-07-03', ...extra } = {}) => {
     const p = profile({ routines: [push, pull, legs], week: { 1: 'r1', 3: 'r2', 5: 'r3' }, workouts: [did('2026-06-26', 'r3'), ...workouts], ...extra })
     const { lines, rest, done, target, extra: more, missed } = weekPlan(p, weekReading(p, parseDay(today).getTime()).days, today)
@@ -40,8 +40,34 @@ describe('weekPlan', () => {
     expect(read([did('2026-06-29', null)])).toMatchObject({ lines: ['29 did null', '01 r2', '03 r3'], count: [1, 3, 0] })
   })
 
-  it('drops the plan of a day used only to catch up', () => {
-    expect(read([did('2026-06-29', 'r1'), did('2026-07-03', 'r2')])).toMatchObject({ lines: ['29 did r1', '03 did r2'], count: [2, 2, 0], missed: [] })
+  it('keeps counting the plan of a day used only to catch up, without a Missed mark', () => {
+    expect(read([did('2026-06-29', 'r1'), did('2026-07-03', 'r2')])).toMatchObject({ lines: ['29 did r1', '03 did r2'], count: [2, 3, 0], missed: [] })
+    expect(read([did('2026-06-29', 'r2')])).toMatchObject({ lines: ['29 did r2', '03 r3'], count: [1, 3, 0], missed: [] })
+  })
+
+  it('moves a Routine pushed off its day once a later day is changed to it', () => {
+    const dayPlan = { '2026-07-02': 'r1' }
+    expect(read([did('2026-06-29', 'r2')], { dayPlan })).toMatchObject({ lines: ['29 did r2', '02 r1', '03 r3'], count: [1, 3, 0] })
+    expect(read([did('2026-06-29', 'r2'), did('2026-07-02', 'r1')], { dayPlan })).toMatchObject({ count: [2, 3, 0], missed: [] })
+  })
+
+  it('frees the later day once its Routine is done on an earlier day changed to it', () => {
+    const done = [did('2026-06-29', 'r1'), did('2026-06-30', 'r3')]
+    const dayPlan = { '2026-06-30': 'r3' }
+    const today = '2026-07-04'
+    expect(read(done, { dayPlan, today })).toMatchObject({ lines: ['29 did r1', '30 did r3', '01 r2'], count: [2, 3, 0], missed: ['01'] })
+    expect(read([...done, did('2026-07-03', 'r3')], { dayPlan, today }).count).toEqual([2, 3, 1])
+    expect(read(done, { dayPlan: { ...dayPlan, '2026-07-03': 'r3' }, today })).toMatchObject({ count: [2, 4, 0], missed: ['01', '03'] })
+  })
+
+  it('frees no later day when the changed day made up for an earlier one', () => {
+    const week = { 1: 'r1', 5: 'r1' }
+    expect(read([did('2026-07-01', 'r1')], { week, dayPlan: { '2026-07-01': 'r1' } })).toMatchObject({ lines: ['01 did r1', '03 r1'], count: [1, 2, 0] })
+  })
+
+  it('frees no later day when the earlier day was set to its own weekly Routine', () => {
+    const week = { 3: 'r1', 5: 'r1' }
+    expect(read([did('2026-07-01', 'r1')], { week, dayPlan: { '2026-07-01': 'r1' } })).toMatchObject({ lines: ['01 did r1', '03 r1'], count: [1, 2, 0] })
   })
 
   it('shows both workouts of a day that caught up after its own', () => {
