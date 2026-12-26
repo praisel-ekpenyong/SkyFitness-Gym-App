@@ -104,6 +104,12 @@ describe('PWA install metadata', () => {
     expect(manifest.categories).toContain('health')
   })
 
+  it('an installed app asks for the whole screen, status bar included', () => {
+    const css = readFileSync(resolve(import.meta.dirname, 'styles', 'base.css'), 'utf-8')
+
+    expect(css).toMatch(/@media \(display-mode: standalone\) \{\s*html \{ min-height: min\(100lvh, calc\(100% \+ var\(--sat\)\)\) \}/)
+  })
+
   it('ships every declared icon file at its declared size', () => {
     const manifest = JSON.parse(readFileSync(resolve(publicDir, 'manifest.json'), 'utf-8'))
 
