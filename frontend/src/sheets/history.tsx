@@ -116,7 +116,7 @@ export function WorkoutDetail({ w: opened, close }: WorkoutDetailProps) {
     onConfirm: () => {
       const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'deleteWorkout', id: w.id }))
       close()
-      if (ok) useUI.getState().toast(t('Workout deleted'))
+      if (ok) useUI.getState().toastSaved(t('Workout deleted'))
     },
   })
   return <div className="pg open wd">

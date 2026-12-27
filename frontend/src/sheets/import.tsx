@@ -106,7 +106,7 @@ export function ImportSummary({ parsed: asRead, close }: ImportSummaryProps) {
     const res = reportRefusal(useStore.getState().actProfile({ type: 'importHistory', parsed }))
     close()
     if (!res.ok) return
-    useUI.getState().toast(isWeighIns
+    useUI.getState().toastSaved(isWeighIns
       ? t(res.added === 1 ? '{0} weigh-in imported' : '{0} weigh-ins imported', fmtNum(res.added))
       : t(res.added === 1 ? '{0} workout imported' : '{0} workouts imported', fmtNum(res.added)))
   }

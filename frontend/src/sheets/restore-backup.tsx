@@ -20,14 +20,14 @@ export function chooseBackup(input: HTMLInputElement | null) {
 
 export function restoreBackup(file: File | undefined) {
   if (!file || blockedByWorkout()) return
-  const { toast } = useUI.getState()
+  const { toastSaved } = useUI.getState()
   readTextFile(file).then(text => {
     const prepared = prepareBackup(JSON.parse(text), Date.now())
     confirmSheet({
       title: t('Restore this backup?'), message: restoreMessage(useStore.getState().S, prepared), confirmText: t('Restore'), danger: true,
       onConfirm: () => {
         const skipped = commitBackup(prepared)
-        toast(skipped > 0 ? t('Backup restored ({0} skipped)', skipped) : t('Backup restored'))
+        toastSaved(skipped > 0 ? t('Backup restored ({0} skipped)', skipped) : t('Backup restored'))
       },
     })
   }).catch(reason => { reportRestoreFailure(reason instanceof SyntaxError ? t('not a Sky backup') : reason) })

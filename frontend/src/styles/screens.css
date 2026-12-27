@@ -2,7 +2,22 @@
 .cols { display: block }
 .note { margin-top: 10px; line-height: 1.4 }
 .more-row { display: flex; justify-content: center; margin-top: 6px }
-.storage-banner { margin: 12px var(--pad) 0 }
+.storage-warning {
+  position: relative; z-index: 2; max-width: calc(var(--frame) - 40px); margin: calc(var(--sat) + 12px) auto 0; padding: 16px 18px 18px;
+  width: calc(100% - 40px); border-radius: var(--r-2); background: var(--surface-2); font-size: var(--fs-small); line-height: 1.4;
+}
+.storage-warning b { color: var(--red-text); font-weight: 600 }
+.storage-warning p { margin: 4px 0 14px }
+.storage-warning ~ #app { --sat: 0px }
+.storage-warning ~ #toast { top: auto; bottom: calc(var(--tabbar-h) + var(--sab) + 12px) }
+.storage-warning ~ #app:has(.today-pg) ~ #toast { top: auto; bottom: calc(var(--tabbar-h) + var(--sab) + 98px) }
+#root:has(> .storage-warning ~ #app .today-pg) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh }
+.storage-warning ~ #app:has(.today-pg) { flex: 1; display: flex; min-height: 0 }
+body .storage-warning ~ #app .today-pg { min-height: 0 }
+@media (min-width: 1000px) { .storage-warning { left: 116px } }
+.storage-tag { position: absolute; left: 0; top: calc(100% + 4px) }
+.storage-tag button { position: relative; padding: 5px 12px; border-radius: 12px; background: var(--bg-el); color: var(--red-text); font-size: var(--fs-small); font-weight: 600; line-height: 24px }
+.storage-tag button::after { content: ''; position: absolute; inset: -5px 0 }
 .import-progress { width: 100% }
 .mrow .bar i.quiet { background: var(--label-4) }
 .chip-i { display: inline-flex; align-items: center; gap: 5px }
