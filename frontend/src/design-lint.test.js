@@ -217,14 +217,17 @@ describe('surfaces stay flat (styles/*.css)', () => {
   const FLOATS = new Set(['.center', '.toast-pill'])
   const BANNED = [/gradient\(/, /(^|\s)(backdrop-filter|text-shadow)\s*:/, /drop-shadow\(/, /url\(\s*['"]?https?:/, /@import\s+(url\()?\s*['"]?https?:/]
   const PHOTO_SHADE = /^\.photo(-[\w-]+)?(::after)? \{ (-webkit-mask-image: linear-gradient\(#000 |background: linear-gradient\()/
+  const TAB_FADE = /^#tabbar::before \{ background: linear-gradient\(rgba\(5, 5, 5, 0\), var\(--bg\)\);/
+  const GRADIENTS = { 'photos.css': PHOTO_SHADE, 'shell.css': TAB_FADE }
   const bannedIn = (css, allowed) => stripComments(css).split('\n').flatMap((line, i) => BANNED.some(b => b.test(line)) && !allowed?.test(line) ? [`${i + 1}: ${line.trim()}`] : [])
   const blurred = value => splitShadows(value).some(s => !/\binset\b/.test(s) && (parseFloat(s.trim().split(/\s+/)[2]) || 0) > 0)
   const splitShadows = value => value.split(/,(?![^(]*\))/)
 
-  it('no gradient but the shade that keeps words readable on a photo, no glass, glow or third-party asset', () => {
-    expect(sheets.flatMap(({ name, css }) => bannedIn(css, name === 'photos.css' ? PHOTO_SHADE : null).map(l => `styles/${name}:${l}`))).toEqual([])
+  it('no gradient but the shade that keeps words readable on a photo and the fade above the tabs, no glass, glow or third-party asset', () => {
+    expect(sheets.flatMap(({ name, css }) => bannedIn(css, GRADIENTS[name]).map(l => `styles/${name}:${l}`))).toEqual([])
     expect(bannedIn('.a { background: linear-gradient(red, blue) }\n.b { color: red }\n.c { backdrop-filter: blur(2px) }')).toHaveLength(2)
     expect(bannedIn('.card { background: linear-gradient(red, blue) }', PHOTO_SHADE)).toHaveLength(1)
+    expect(bannedIn('#tabbar { background: linear-gradient(red, blue) }', TAB_FADE)).toHaveLength(1)
   })
 
   it('only a dialog or a toast casts a blurred shadow', () => {
