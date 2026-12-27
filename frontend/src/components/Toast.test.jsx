@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Toast from './Toast.tsx'
 import { useUI } from '../store/useUI.ts'
+import { useStore } from '../store/useStore.ts'
 
 let container
 let root
@@ -23,6 +24,7 @@ afterEach(async () => {
   root = null
   container = null
   useUI.setState({ toastMsg: '' })
+  useStore.setState({ storageHealth: 'ok' })
 })
 
 describe('Toast', () => {
@@ -52,5 +54,25 @@ describe('Toast', () => {
     expect(region.textContent).toBe('Set saved')
     await act(async () => { fireEvent.transitionEnd(region) })
     expect(region.textContent).toBe('')
+  })
+
+  it('does not call a change saved when the phone could not keep it', async () => {
+    await act(async () => { root.render(<Toast />) })
+    await act(async () => { useUI.getState().toastSaved('Weight saved') })
+    expect(container.textContent).toBe('Weight saved')
+    await act(async () => { useStore.setState({ storageHealth: 'at-risk' }) })
+    expect(container.textContent, 'the write failed while the message was up').toBe('Not saved on this phone')
+
+    await act(async () => { useUI.getState().toast('Backup saved') })
+    expect(container.textContent, 'a backup is a file, so it was saved').toBe('Backup saved')
+    await act(async () => { useUI.getState().toastSaved('Goal deleted') })
+    expect(container.textContent).toBe('Not saved on this phone')
+  })
+
+  it('trusts a change that one copy still kept', async () => {
+    useStore.setState({ storageHealth: 'degraded' })
+    await act(async () => { root.render(<Toast />) })
+    await act(async () => { useUI.getState().toastSaved('Weight saved') })
+    expect(container.textContent).toBe('Weight saved')
   })
 })

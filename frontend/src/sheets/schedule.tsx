@@ -20,7 +20,7 @@ function planDay(iso: string, value: string) {
   const { actProfile, S } = useStore.getState()
   if (!actProfile({ type: 'setDayOverride', iso, value }).ok) { sayRoutineGone(); return }
   const routine = S.routines.find(r => r.id === value)
-  useUI.getState().toast(value === '' ? t('Back to week schedule') : routine ? t('{0} planned for {1}', routine.name, fmtDate(iso)) : t('{0} set to rest', fmtDate(iso)))
+  useUI.getState().toastSaved(value === '' ? t('Back to week schedule') : routine ? t('{0} planned for {1}', routine.name, fmtDate(iso)) : t('{0} set to rest', fmtDate(iso)))
 }
 
 function seeExercises(routine: Routine) {
@@ -139,7 +139,7 @@ function DayAssign({ day, close }: DayAssignProps) {
     close()
     if (!ok) { sayRoutineGone(); return }
     const kept = keptSwap(useStore.getState().S, day, v)
-    if (kept) useUI.getState().toast(kept)
+    if (kept) useUI.getState().toastSaved(kept)
   }
   return (
     <>

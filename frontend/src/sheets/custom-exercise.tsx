@@ -59,7 +59,7 @@ export function CustomExForm({ existing, prefill, onDone, onDeleted, close }: Cu
     const res = reportRefusal(useStore.getState().actProfile({ type: 'saveCustomExercise', id: existing ? existing.id : null, name: trimmedName, ...muscles, desc: trimmedDesc }))
     if (!res.ok) return
     close()
-    useUI.getState().toast(existing ? t('Saved') : t('“{0}” created', trimmedName))
+    useUI.getState().toastSaved(existing ? t('Saved') : t('“{0}” created', trimmedName))
     if (onDone) onDone(catalogueOfProfile(useStore.getState().S).getOrUnknown(res.id))
   }
 
@@ -125,7 +125,7 @@ export function deleteCustomEx(ex: CustomExercise, afterDelete?: () => void) {
     onConfirm: () => {
       const res = useStore.getState().actProfile({ type: 'deleteCustomExercise', id: ex.id })
       if (!res.ok) { useUI.getState().toast(res.reason === 'active' ? t('Finish your current workout first') : t('That exercise no longer exists')); return }
-      useUI.getState().toast(t('Exercise deleted'))
+      useUI.getState().toastSaved(t('Exercise deleted'))
       if (afterDelete) afterDelete()
     }
   })

@@ -46,7 +46,6 @@ h4.sec, .sec {
 }
 .pr .icn { font-size: var(--fs-meta) }
 .mchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px }
-.missed-banner .mchips { gap: 16px 6px; margin: 10px 0 6px }
 .mchip { font-size: var(--fs-meta); padding: 4px 8px; border-radius: var(--r-1); background: var(--surface-2); color: var(--label-2) }
 
 .empty { text-align: center; color: var(--label-2); padding: 40px 20px; font-size: var(--fs-body); line-height: 1.45 }
@@ -121,8 +120,6 @@ h4.sec, .sec {
 .smd-row.tappable { cursor: pointer; min-height: var(--tap-target); border-radius: var(--r-1); width: calc(100% + 16px); padding: 7px 8px; margin: 0 -8px; transition: background var(--fast) }
 .smd-row.tappable:active { background: var(--surface-2) }
 .smd-row.selected { background: var(--surface-2) }
-.missed-banner { background: var(--surface-2); border-radius: var(--r-2); padding: 12px 14px; margin-top: 14px }
-.missed-banner-title { font-size: var(--fs-meta); font-weight: 600; color: var(--label-2); display: flex; align-items: center; gap: 6px; margin-bottom: 8px }
 
 .bwstep { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 6px }
 .bw-pm {

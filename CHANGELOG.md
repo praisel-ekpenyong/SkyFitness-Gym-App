@@ -20,6 +20,8 @@
 - **Strength levels** has a new look: a picture and a bar for each lift, with your level now, the next level and
   the weight and reps that would reach it. The next set is always harder than the one you did, also after you
   lose weight.
+- **When your phone can't save,** Sky says so on every page and during a workout, with a Back up now button.
+  Most pages used to hide the warning. A change that was not kept no longer says it was saved.
 
 ## 2.0.0 (2026-12-25)
 

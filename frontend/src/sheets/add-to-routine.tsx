@@ -38,7 +38,7 @@ function AddToRoutine({ ex, close }: AddToRoutineProps) {
         target: cfg,
       }))
       if (!added.ok) return
-      useUI.getState().toast(t('“{0}” added to {1}', sentenceCase(ex.name), routineName))
+      useUI.getState().toastSaved(t('“{0}” added to {1}', sentenceCase(ex.name), routineName))
       if (isNew && targetRoutineId) nav('/plan/r/' + targetRoutineId)
     }, routine: isNew ? null : st.routines.find(x => x.id === rid) })
   }
