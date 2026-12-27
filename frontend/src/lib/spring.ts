@@ -18,3 +18,8 @@ export const coastsTo = ({ at, speed }: Moving): number => at + speed * COAST_MS
 const GIVE = 0.55
 
 export const resist = (over: number, room: number): number => (over * room * GIVE) / (room + GIVE * over)
+
+export function unresist(shown: number, room: number): number {
+  const within = Math.min(shown, room * 0.9)
+  return (within * room) / (GIVE * (room - within))
+}
