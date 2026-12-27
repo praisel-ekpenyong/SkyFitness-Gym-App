@@ -140,13 +140,13 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(BASE_NOW)
   resetFixture()
-  useUI.setState({ sheets: [] })
+  useUI.setState({ sheets: [], progress: useUI.getInitialState().progress })
 })
 
 afterEach(async () => {
   await unmountSheetHost()
   await unmountStats()
-  useUI.setState({ sheets: [] })
+  useUI.setState({ sheets: [], progress: useUI.getInitialState().progress })
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -154,7 +154,7 @@ afterEach(async () => {
 describe('Stats muscle recovery view runtime', () => {
   it('dispatches real clicks through Sets, Fatigue, Strength and Volume and preserves selection', async () => {
     await mountStats()
-    expect(headline()).toContain('Sets in 30 days')
+    expect(headline()).toContain('Sets in 1 month')
     await click(muscle('Chest'))
 
     await showView('Fatigue')
@@ -168,7 +168,7 @@ describe('Stats muscle recovery view runtime', () => {
     expect(container.textContent).toContain('Effective sets this week against each muscle’s volume range.')
 
     await showView('Sets')
-    expect(headline()).toContain('in 30 days')
+    expect(headline()).toContain('in 1 month')
     expect(muscle('Chest').getAttribute('aria-pressed')).toBe('true')
   })
 
@@ -221,7 +221,7 @@ it('keeps the Hard-set control usable when the selected window has only easy rat
   resetFixture([workout('easy', BASE_NOW, [entry('1254', [set(true, { rir: 5 })])])])
   await mountStats()
   await click(within(await openShow()).getByRole('switch', { name: 'Hard sets only' }))
-  expect(headline()).toMatch(/^Sets in 30 days/)
+  expect(headline()).toMatch(/^Sets in 1 month/)
   const again = within(await openShow()).getByRole('switch', { name: 'Hard sets only' })
   expect(again.getAttribute('aria-checked')).toBe('true')
   expect(/** @type {HTMLButtonElement} */ (again).disabled).toBe(false)

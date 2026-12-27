@@ -33,11 +33,11 @@ function installWorkout(ageMs) {
 
 afterEach(() => {
   cleanup()
-  useUI.setState({ sheets: [] })
+  useUI.setState({ sheets: [], progress: useUI.getInitialState().progress })
 })
 
 const showView = name => {
-  fireEvent.click(screen.getByRole('button', { name: /^Sets in 30 days/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Sets in 1 month/ }))
   fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + name) }))
 }
 

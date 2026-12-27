@@ -22,7 +22,7 @@ Sky uses two dedicated stores:
    **Runs:** `sky/patterns` fails app code that imports from
    `src/test/`; same fixture file.
 2. **Ephemeral UI state (`frontend/src/store/useUI.ts`)**: Ephemeral sheets stack,
-   toast queue, and countdown timers. `useUI` never imports `useStore`.
+   toast queue, countdown timers, and the picks on Progress. `useUI` never imports `useStore`.
 
 **Judgement call, no tooth:** the split of what lives in which store. The
 subscription rules for both are under "The state caps".
@@ -104,7 +104,6 @@ run from `npm test` (`check-frontend-state.test.mjs`, with a failing fixture),
 with shrink-only counts in `frontend/frontend-state-allowlist.json`:
 
 - `frontend/src/sheets/custom-exercise.tsx`: <!-- ratchet: frontend-state-allowlist.json#src/sheets/custom-exercise.tsx -->5<!-- /ratchet -->
-- `frontend/src/views/Stats.tsx`: <!-- ratchet: frontend-state-allowlist.json#src/views/Stats.tsx -->5 hits<!-- /ratchet -->
 
 A file at 4 passes. A new file over 4 fails, and so does an allowlist count above
 the real count or an entry at or under 4 (drop it).

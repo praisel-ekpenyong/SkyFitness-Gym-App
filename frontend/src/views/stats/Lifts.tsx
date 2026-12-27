@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, Dispatch, ReactNode, SetStateAction } from 'react'
+import { useMemo, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { useCatalogue } from '../../store/useCatalogue.ts'
@@ -7,7 +7,7 @@ import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
 import { barWidth, fmtLoad, fmtNum, fmtSigned, fmtVol, sentenceCase, setCount, countUnit } from '../../lib/format.ts'
 import { t } from '../../lib/i18n.ts'
 import { lineEm } from '../../lib/name-fit.ts'
-import { sameSets, setLabel } from '../../lib/set-label.ts'
+import { effortColumn, sameSets, setLabel } from '../../lib/set-label.ts'
 import { selectExerciseStats } from '../../lib/stats-selectors.ts'
 import { exerciseHeadline, exerciseMetrics, streakUnit, topSetPoints } from '../../lib/stats.ts'
 import { STRENGTH_REASON } from '../../lib/strength-level.ts'
@@ -26,6 +26,8 @@ import Photo from '../../components/Photo.tsx'
 import { ExerciseStrengthLine, strengthWordsOf } from '../../components/StrengthLine.tsx'
 import { Segmented } from '../../components/ui.tsx'
 import type { ExerciseMetric, ExerciseStats } from '../../lib/stats.ts'
+import { RANGES } from './ranges.ts'
+import { useListPlace } from './use-list-place.ts'
 import type { selectStatsOverview } from '../../lib/stats-selectors.ts'
 import type { LiftReading, LiftSet } from '../../lib/strength-level.ts'
 import type { Profile, Unit } from '../../lib/types.ts'
@@ -95,9 +97,12 @@ interface LoggedSetsProps { exercise: ExerciseStats, point: ExerciseStats['recen
 
 function LoggedSets({ exercise, point, unit }: LoggedSetsProps) {
   const catalogue = useCatalogue()
-  const same = sameSets(exercise.id, point.sets, catalogue, unit, point.targets[0])
+  const same = sameSets(exercise.id, point.sets.map(s => ({ ...s, rir: undefined, rpe: undefined })), catalogue, unit, point.targets[0])
+  const effort = effortColumn(point.sets)
+  const ratings = effort ? point.sets.map(effort.cell) : []
   if (!same) return joinSets(point.sets.map((s, k) => setLabel(exercise.id, s, catalogue, point.targets[k])), point.record)
-  return <>{same.load && <><span className={point.record == null ? undefined : 'neon semi'}>{same.load}</span>, </>}{same.count}</>
+  return <>{same.load && <><span className={point.record == null ? undefined : 'neon semi'}>{same.load}</span>, </>}{same.count}
+    {effort && <span className="sub">{effort.head} {(new Set(ratings).size > 1 ? ratings : ratings.slice(0, 1)).join(', ')}</span>}</>
 }
 
 function joinSets(labels: string[], record: number | null) {
@@ -166,7 +171,7 @@ function StrengthLevels({ unit, reading }: StrengthLevelsProps) {
   </>
 }
 
-interface EffortWindow { effortWin: number, setEffortWin: Dispatch<SetStateAction<number>> }
+interface EffortWindow { effortWin: number, setEffortWin: (days: number) => void }
 interface EffortProps extends EffortWindow { overview: Overview }
 
 function Effort({ overview, effortWin, setEffortWin }: EffortProps) {
@@ -175,7 +180,7 @@ function Effort({ overview, effortWin, setEffortWin }: EffortProps) {
   const binLabel = (b: NonNullable<Overview['effort']>['histogram'][number]) => (b.tail ? (scale === 'rpe' ? '≤ ' + fmtNum(b.value) : fmtNum(b.value) + '+') : fmtNum(b.value))
   return <>
     <Segmented className="seg-range" label={t('Time window')} value={effortWin} onChange={setEffortWin}
-      options={[{ value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
+      options={RANGES.map(r => ({ ...r, label: t(r.label) }))} />
     {sum == null ? <p className="para">{t('No rated sets in this period.')}</p> : <>
       <div className="lines">
         <div className="line"><span className="nm">{t('average effort')}</span><span className="sm">{hd}</span><span className="amt">{sum.avg == null ? '—' : fmtNum(sum.avg)}</span></div>
@@ -223,12 +228,11 @@ function useOpenPart() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('show')
   const part = isPart(asked) ? asked : null
-  const from = useRef(0)
-  useEffect(() => { window.scrollTo(0, part ? 0 : from.current) }, [part])
+  const { keepPlace, forgetPlace } = useListPlace(part)
   const opened = !!state && typeof state === 'object' && 'fromList' in state
-  const open = (next: Part) => { from.current = window.scrollY; setParams({ show: next }, { state: { fromList: true } }) }
+  const open = (next: Part) => { keepPlace(); setParams({ show: next }, { state: { fromList: true } }) }
   const close = () => { if (opened) void nav(-1); else setParams({}, { replace: true }) }
-  const closeToTop = () => { from.current = 0; close() }
+  const closeToTop = () => { forgetPlace(); close() }
   return { part, open, close, closeToTop }
 }
 
@@ -263,7 +267,7 @@ export default function Lifts({ S, overview, now, effortWin, setEffortWin }: Lif
   const pick = (id: string) => useUI.setState({ lift: id })
   if (part) return <section aria-label={t(PARTS[part])}>
     <div className="muscle-head part-head">
-      <Heading>{t(PARTS[part])}</Heading>
+      <Heading size="name" lines={2}>{t(PARTS[part])}</Heading>
       <button type="button" className="iconbtn bare" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
     </div>
     {part === 'lifts' && exercise && <OtherLifts S={S} exercise={exercise} overview={overview} onPick={id => { pick(id); closeToTop() }} />}

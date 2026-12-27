@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import type { ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { fmtDate, isoOf } from '../../lib/dates.ts'
@@ -14,12 +13,12 @@ import BodyMap from '../../components/BodyMap.tsx'
 import Icon from '../../components/Icon.tsx'
 import { Heading } from '../../components/PageTabs.tsx'
 import { Switch } from '../../components/ui.tsx'
+import { useListPlace } from './use-list-place.ts'
+import type { MuscleView as View } from '../../store/useUI.ts'
 import type { selectStatsOverview } from '../../lib/stats-selectors.ts'
 import type { Profile } from '../../lib/types.ts'
 
 type Overview = ReturnType<typeof selectStatsOverview>
-type View = 'sets' | 'fatigue' | 'strength' | 'volume'
-type SetState<Value> = Dispatch<SetStateAction<Value>>
 
 const VIEWS: { key: View, name: string, about: string }[] = [
   { key: 'sets', name: 'Sets', about: 'what you’ve trained' },
@@ -29,8 +28,8 @@ const VIEWS: { key: View, name: string, about: string }[] = [
 ]
 const WINDOWS = [
   { days: 7, name: 'Week', text: 'this week' },
-  { days: 30, name: '30 days', text: 'in 30 days' },
-  { days: 90, name: '90 days', text: 'in 90 days' },
+  { days: 30, name: '1 month', text: 'in 1 month' },
+  { days: 90, name: '3 months', text: 'in 3 months' },
   { days: 0, name: 'All time', text: 'in all time' },
 ]
 const VERDICTS = { below: { level: 1, label: 'Room for more' }, in: { level: 3, label: 'In range' }, above: { level: 4, label: 'More than your style aims for' } }
@@ -94,8 +93,9 @@ function readView(view: View, overview: Overview, win: number, S: Profile): Read
   if (view === 'strength') {
     const { values, latest, detrained } = strength
     const trained = MUSCLES.filter(m => latest[m] != null)
+    const fading = detrained.filter(m => latest[m] != null).length
     return {
-      title: t('Strength kept'), side: t('{0} fading', detrained.filter(m => latest[m] != null).length), load: values, thresholds: STRENGTH_LEVELS,
+      title: t('Strength kept'), side: fading ? t('{0} fading', fading) : t('None fading'), load: values, thresholds: STRENGTH_LEVELS,
       order: [...trained.toSorted((a, b) => (values[a] ?? 1) - (values[b] ?? 1)), ...MUSCLES.filter(m => latest[m] == null)],
       value: m => (latest[m] == null ? t('Not trained') : barWidth(values[m] ?? 1, 1)), off: m => latest[m] == null,
       spoken: m => (latest[m] == null ? untrainedText(false) : barWidth(values[m] ?? 1, 1)), about: t('Shows how much strength each muscle has kept. Train a muscle to bring it back up.'),
@@ -152,7 +152,11 @@ function useOpenMuscle() {
   const asked = params.get('muscle')
   const sel = asked && MUSCLES.includes(asked) ? asked : null
   const opened = !!state && typeof state === 'object' && 'fromList' in state
-  const open = (muscle: string) => setParams({ tab: 'muscles', muscle }, { replace: !!sel, state: sel ? state : { fromList: true } })
+  const { keepPlace } = useListPlace(sel)
+  const open = (muscle: string) => {
+    if (sel) window.scrollTo(0, 0); else keepPlace()
+    setParams({ tab: 'muscles', muscle }, { replace: !!sel, state: sel ? state : { fromList: true } })
+  }
   const close = () => { if (opened) void nav(-1); else setParams({ tab: 'muscles' }, { replace: true }) }
   return { sel, open, close }
 }
@@ -163,16 +167,17 @@ function readingTail(view: View, reading: Reading, slug: string, win: number): s
   return view === 'strength' && reading.off(slug) ? '' : reading.title.toLowerCase()
 }
 
-interface MusclesPageProps { S: Profile, overview: Overview, win: number, setWin: SetState<number>, hard: boolean, setHard: SetState<boolean> }
+interface MusclesPageProps { S: Profile, overview: Overview, win: number, hard: boolean }
 
-export default function MusclesPage({ S, overview, win, setWin, hard, setHard }: MusclesPageProps) {
-  const [view, setView] = useState<View>('sets')
+export default function MusclesPage({ S, overview, win, hard }: MusclesPageProps) {
+  const view = useUI(s => s.progress.muscleView)
+  const choose = useUI(s => s.chooseProgress)
   const { sel, open, close } = useOpenMuscle()
   const reading = readView(view, overview, win, S)
   const last = sel ? overview.strength.latest[sel] : null
   const show = () => useUI.getState().openSheet(close => <ShowSheet close={close} view={view} win={win} hard={hard} rated={overview.muscles.rated}
-    onView={setView} onWin={setWin} onHard={setHard} />, { label: t('Show') })
-  const pick = (slug: string) => { if (slug === sel) close(); else open(slug); window.scrollTo(0, 0) }
+    onView={muscleView => choose({ muscleView })} onWin={muscleDays => choose({ muscleDays })} onHard={hardOnly => choose({ hardOnly })} />, { label: t('Show') })
+  const pick = (slug: string) => { if (slug === sel) close(); else open(slug) }
   return <>
     <BodyMap className={'hero-map' + (sel ? ' picking' : '')} load={reading.load} thresholds={reading.thresholds} body={S.body} selected={sel} onMuscle={pick}
       getA11yLabel={slug => t('{0}, {1}', muscleName(slug), reading.spoken(slug))} />

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import type { Dispatch, SetStateAction } from 'react'
 import { useStore } from '../../store/useStore.ts'
 import { deltaTowardGoal, weighInsNewestFirst } from '../../lib/bodyweight.ts'
 import { byMonth, DAYN, MONTHS, monthName, parseDay, sinceMonth } from '../../lib/dates.ts'
@@ -12,13 +11,12 @@ import { BigReading } from '../../components/BigReading.tsx'
 import { goalDeltaColor } from '../../components/goal-delta-color.ts'
 import Icon from '../../components/Icon.tsx'
 import LineChart from '../../components/LineChart.tsx'
+import { RANGES } from './ranges.ts'
 import Photo from '../../components/Photo.tsx'
 import { Button } from '../../components/ui.tsx'
 import { useToday } from '../../components/use-today.ts'
 import type { selectStatsOverview } from '../../lib/stats-selectors.ts'
 import type { Unit } from '../../lib/types.ts'
-
-const RANGES = [{ value: 30, label: '1 month' }, { value: 90, label: '3 months' }, { value: 365, label: '1 year' }, { value: 0, label: 'All time' }]
 
 const PAGE = 60
 
@@ -26,7 +24,7 @@ interface WeightProps {
   unit: Unit
   trend: ReturnType<typeof selectStatsOverview>['bodyweight']
   range: number
-  setRange: Dispatch<SetStateAction<number>>
+  setRange: (days: number) => void
 }
 
 function WeightChange({ trend, unit, range }: Pick<WeightProps, 'trend' | 'unit' | 'range'>) {
