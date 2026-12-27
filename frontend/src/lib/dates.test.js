@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { workoutTimestamp, parseDay, compareWorkouts, monthKey, monthName, byMonth, assertClock, localTZ, todayISO, isoOf } from './dates.ts'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { workoutTimestamp, parseDay, compareWorkouts, monthKey, monthName, byMonth, assertClock, localTZ, todayISO } from './dates.ts'
 
 describe('dates: date-only workoutTimestamp and parseDay', () => {
   const origTZ = process.env.TZ
@@ -9,6 +9,7 @@ describe('dates: date-only workoutTimestamp and parseDay', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     if (origTZ === undefined) {
       delete process.env.TZ
     } else {
@@ -70,15 +71,10 @@ describe('dates: date-only workoutTimestamp and parseDay', () => {
     expect(compareWorkouts({}, { date: '2026-01-01' })).toBeLessThan(0)
   })
 
-  it('names this process time zone and stamps today in local time', () => {
-    expect(localTZ()).toEqual(expect.any(String))
-    expect(localTZ()).not.toBe('')
-    expect(localTZ()).toBe(localTZ())
-    const before = isoOf(new Date())
-    const today = todayISO()
-    const after = isoOf(new Date())
-    expect([before, after]).toContain(today)
-    expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  it('names the time zone the device is set to and stamps today in local time', () => {
+    expect(localTZ()).toBe('America/Los_Angeles')
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-11T05:00:00Z') })
+    expect(todayISO()).toBe('2026-03-10')
   })
 })
 

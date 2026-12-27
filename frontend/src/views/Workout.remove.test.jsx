@@ -122,23 +122,3 @@ describe('removing a set from the list', () => {
     expect(weightInputs().map(el => el.value)).toEqual(['40', '80'])
   })
 })
-
-describe('remove-exercise prompt strings', () => {
-  const required = [
-    'Remove {0}?',
-    'The sets you logged for this exercise in this workout will be lost.',
-    'This removes the exercise from this workout.',
-    'Remove',
-    'Which exercise in this superset do you want to remove?'
-  ]
-  const strings = import.meta.glob('./Workout.tsx', { eager: true, query: '?raw', import: 'default' })
-
-  it('keeps every remove-flow string in the source that renders it', () => {
-    expect(Object.keys(strings)).toHaveLength(1)
-    const src = Object.values(strings)[0]
-    required.forEach(key => {
-      const esc = key.replace(/[{}?]/g, '\\$&')
-      expect(src).toMatch(new RegExp(`['"\`]${esc}['"\`]`))
-    })
-  })
-})

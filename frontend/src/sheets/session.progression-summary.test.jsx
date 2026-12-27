@@ -182,7 +182,7 @@ describe('FinishSummary Progression Summary', () => {
     })
 
     expect(container.querySelector('.progression-summary')).toBeNull()
-    expect(container.querySelector('.sec')?.textContent).not.toBe('Progression')
+    expect(container.textContent).not.toContain('Next time')
   })
 
   it('highlights load increases (kind === up) with old and new working loads and advance indicator', async () => {
