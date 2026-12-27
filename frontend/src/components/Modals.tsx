@@ -8,7 +8,7 @@ import { createHardwareBackAdapter } from '../platform/back.ts'
 import { setNavGate } from '../platform/nav.ts'
 import { liftAboveKeyboard } from '../platform/keyboard.ts'
 import { playSheetExit } from '../platform/sheet-exit.ts'
-import { isDownwardFlick, recentSamples } from '../lib/flick.ts'
+import { isDownwardFlick, isHeadingUp, recentSamples } from '../lib/flick.ts'
 import type { DragSample } from '../lib/flick.ts'
 
 const subscribeSheets = (handler: (sheets: OpenSheet[]) => void): (() => void) => useUI.subscribe((state, prev) => {
@@ -36,7 +36,15 @@ export function createModalsHost() {
 
 const pulledBy = (el: HTMLElement): number => Number(/ ([\d.]+)px/.exec(getComputedStyle(el).translate)?.[1] ?? 0)
 
+function dimFor(el: HTMLElement, y: number, transition: string): void {
+  const dim = el.previousElementSibling
+  if (!(dim instanceof HTMLElement)) return
+  dim.style.transition = transition
+  dim.style.opacity = y > 0 ? String(Math.max(0, 1 - y / el.offsetHeight)) : ''
+}
+
 function pullTo(el: HTMLElement, y: number): void {
+  dimFor(el, y, 'none')
   el.style.transition = 'none'
   el.style.translate = y > 0 ? `0 ${y}px` : ''
 }
@@ -167,13 +175,14 @@ function Sheet({ sheet, covered }: SheetProps) {
       samples.current = []
     }
   }
-  const release = (flicked: boolean) => {
+  const release = (flicked: boolean, headingUp = false) => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
-    const past = flicked || d.delta > 90
+    const past = flicked || (d.delta > 90 && !headingUp)
     el.style.transition = 'translate var(--med) var(--ease)'
     if (past && !sheet.locked) closeSheet(sheet.id)
     else {
+      dimFor(el, 0, 'opacity var(--med) var(--ease)')
       el.style.translate = ''
       if (past) dismissSheet(sheet.id)
     }
@@ -181,7 +190,7 @@ function Sheet({ sheet, covered }: SheetProps) {
   }
   const onTouchEnd = (e: ReactTouchEvent) => {
     if ([...e.nativeEvent.touches].some(held => held.identifier === finger.current)) return
-    release(isDownwardFlick(samples.current, e.timeStamp))
+    release(isDownwardFlick(samples.current, e.timeStamp), isHeadingUp(samples.current, e.timeStamp))
   }
   const onTouchCancel = () => {
     drag.current.delta = 0

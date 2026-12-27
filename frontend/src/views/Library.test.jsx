@@ -26,7 +26,7 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
   useStore.getState().replaceState(JSON.parse(JSON.stringify(DEF)))
-  useUI.setState({ sheets: [] })
+  useUI.setState({ sheets: [], library: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -63,6 +63,45 @@ const renderSheet = async (index = 0) => {
   await act(async () => { sheetRoot.render(useUI.getState().sheets[index].render(() => {})) })
   return sheetHost
 }
+
+describe('Library, coming back from another tab', () => {
+  const leave = async () => { await act(async () => { root.unmount() }); root = createRoot(container) }
+  const pressed = () => within(container).getAllByRole('button', { pressed: true }).map(b => b.textContent)
+
+  it('keeps the muscle picked and the place in the list', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    await render('/library?group=Back')
+    await act(async () => { tap('Lats') })
+    const picked = pressed()
+    expect(picked).toContain('Lats')
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1500)
+    await leave()
+    scrollTo.mockClear()
+    await render('/library?group=Back')
+    expect(pressed()).toEqual(picked)
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 1500)
+    await act(async () => { tap(/All exercises/) })
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0)
+  })
+
+  it('keeps the search', async () => {
+    await render()
+    await search(container, 'bench press')
+    expect(useUI.getState().library?.search).toBe('?find=1')
+    await leave()
+    await render('/library?find=1')
+    expect(within(container).getByDisplayValue('bench press')).toBeTruthy()
+  })
+
+  it('starts fresh at any other address', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    await render('/library?group=Back')
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1500)
+    await leave()
+    await render('/library?group=Chest')
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0)
+  })
+})
 
 describe('Library, the way back from a body group', () => {
   it('returns to every group, and phone Back then leaves the page rather than reopening the group', async () => {

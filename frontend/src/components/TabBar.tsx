@@ -3,6 +3,8 @@ import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
 import type { IconName } from './Icon.tsx'
 import Mark from './Mark.tsx'
+import { useUI } from '../store/useUI.ts'
+import { scrollToTop } from '../platform/scroll.ts'
 
 interface TabProps { icon: IconName, to: string, label: string, routes: string[] }
 
@@ -12,7 +14,12 @@ export default function TabBar() {
   const cur = loc.pathname.split('/')[1] || 'home'
   const tab = ({ icon, to, label, routes }: TabProps) => {
     const on = routes.includes(cur)
-    return <button type="button" className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => { void nav(to) }}>
+    const pick = () => {
+      if (loc.pathname === to && !loc.search) { scrollToTop(); return }
+      const kept = to === '/library' && !on ? useUI.getState().library?.search ?? '' : ''
+      void nav(to + kept)
+    }
+    return <button type="button" className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={pick}>
       <Icon name={icon} /><span>{label}</span>
     </button>
   }

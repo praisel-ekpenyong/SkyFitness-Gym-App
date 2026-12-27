@@ -22,7 +22,7 @@ Sky uses two dedicated stores:
    **Runs:** `sky/patterns` fails app code that imports from
    `src/test/`; same fixture file.
 2. **Ephemeral UI state (`frontend/src/store/useUI.ts`)**: Ephemeral sheets stack,
-   toast queue, countdown timers, and the picks on Progress. `useUI` never imports `useStore`.
+   toast queue, countdown timers, the picks on Progress, and the place left in Exercises. `useUI` never imports `useStore`.
 
 **Judgement call, no tooth:** the split of what lives in which store. The
 subscription rules for both are under "The state caps".

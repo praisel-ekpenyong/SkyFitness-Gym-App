@@ -62,7 +62,7 @@ function Shell() {
   const unreadableLog = useStore(s => s.unreadableLog)
   useEffect(() => { setNav(navigate) }, [navigate])
   useEffect(() => { document.documentElement.lang = 'en' }, [])
-  useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
+  useEffect(() => { if (loc.pathname !== '/library') window.scrollTo(0, 0) }, [loc.pathname])
   useWakeLock(!!S.active && S.keepAwake !== false)
   useLayoutEffect(() => {
     document.body.classList.toggle('active-session', !!S.active)
