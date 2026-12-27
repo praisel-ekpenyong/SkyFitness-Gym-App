@@ -9,6 +9,7 @@ import SessionMuscleDistribution from '../components/SessionMuscleDistribution.t
 import Modals from '../components/Modals.tsx'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
+import { styleSheets } from '../test/design-css.js'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
 import { setNav } from '../platform/nav.ts'
@@ -470,6 +471,22 @@ describe('FinishSummary records section', () => {
 
     expect(container.textContent).toMatch(/Best estimated 1RM: 112\.5\skg/)
     expect(container.textContent).not.toContain('New record')
+  })
+
+  it('colours a best estimated 1RM like the record count in the headline', async () => {
+    const named = { ...w, name: 'Push Day', routineId: null, bw: null, entries: w.entries.map(e => ({ ...e, target: {} })) }
+    const style = document.createElement('style')
+    style.textContent = styleSheets().map(sheet => sheet.css).join('\n')
+    document.head.append(style)
+    try {
+      await act(async () => { root.render(<FinishSummary w={named} prs={[]} e1prs={[{ id: '0025', est: 112.5 }]} close={vi.fn()} />) })
+
+      const colour = text => getComputedStyle(screen().getByText(text)).color
+      expect(colour('1 new record')).not.toBe(colour('Total weight lifted'))
+      expect(colour(/^Best estimated 1RM/)).toBe(colour('1 new record'))
+    } finally {
+      style.remove()
+    }
   })
 
   it('shows no records section when there is neither a Record nor a best estimated 1RM', async () => {
