@@ -4,13 +4,13 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { useCatalogue } from '../../store/useCatalogue.ts'
 import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
-import { fmtLoad, fmtNum, fmtSigned, fmtVol, sentenceCase, setCount, countUnit } from '../../lib/format.ts'
+import { barWidth, fmtLoad, fmtNum, fmtSigned, fmtVol, sentenceCase, setCount, countUnit } from '../../lib/format.ts'
 import { t } from '../../lib/i18n.ts'
 import { lineEm } from '../../lib/name-fit.ts'
 import { sameSets, setLabel } from '../../lib/set-label.ts'
 import { selectExerciseStats } from '../../lib/stats-selectors.ts'
 import { exerciseHeadline, exerciseMetrics, streakUnit, topSetPoints } from '../../lib/stats.ts'
-import { LEVELS, STRENGTH_REASON, levelStepOf } from '../../lib/strength-level.ts'
+import { STRENGTH_REASON } from '../../lib/strength-level.ts'
 import { round2 } from '../../lib/units.ts'
 import { weighInSheet } from '../../sheets/bodyweight.tsx'
 import { choiceSheet } from '../../sheets/choice.tsx'
@@ -20,13 +20,14 @@ import { BigReading } from '../../components/BigReading.tsx'
 import Heatmap from '../../components/Heatmap.tsx'
 import Icon from '../../components/Icon.tsx'
 import LineChart from '../../components/LineChart.tsx'
+import { Thumb } from '../../components/Media.tsx'
 import { Heading } from '../../components/PageTabs.tsx'
 import Photo from '../../components/Photo.tsx'
 import { ExerciseStrengthLine, strengthWordsOf } from '../../components/StrengthLine.tsx'
 import { Segmented } from '../../components/ui.tsx'
 import type { ExerciseMetric, ExerciseStats } from '../../lib/stats.ts'
 import type { selectStatsOverview } from '../../lib/stats-selectors.ts'
-import type { LiftReading } from '../../lib/strength-level.ts'
+import type { LiftReading, LiftSet } from '../../lib/strength-level.ts'
 import type { Profile, Unit } from '../../lib/types.ts'
 
 type Overview = ReturnType<typeof selectStatsOverview>
@@ -130,22 +131,26 @@ function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHi
   </section>
 }
 
-const peakNote = (lift: LiftReading, unit: Unit) => (lift.peak?.level === lift.current?.level ? null : strengthWordsOf(lift, unit).peak)
-
 interface StrengthLiftProps { lift: LiftReading, unit: Unit }
 
 function StrengthLift({ lift, unit }: StrengthLiftProps) {
+  const art = <Thumb ex={useCatalogue().get(lift.exId)} />
+  const { climb, next } = lift
   const w = strengthWordsOf(lift, unit)
-  const shown = lift.current ?? lift.peak
-  const filled = levelStepOf(shown?.level)
-  const head = w.currentLevel ?? w.untrained ?? (lift.peak ? '' : w.lapsed ?? '')
-  const notes = [lift.peak && w.lapsed, w.needsWeighIn, peakNote(lift, unit), w.next].filter(Boolean).join(', ')
-  return <article className={'line level-line' + (lift.trainedLately ? '' : ' off')} aria-label={t(lift.name)}>
-    <span className="nm">{t(lift.name)}</span><span className="sm">{head}</span>
-    {(notes || shown) && <span className="level-more">{notes && <span className="sub">{notes}</span>}
-      {shown && <span className="levels" aria-hidden="true">{LEVELS.map((name, i) => <i key={name} className={i < filled ? 'on' : ''} />)}</span>}
-    </span>}
+  if (!climb) return <article className="climb off" aria-label={t(lift.name)}>{art}
+    <div><b>{t(lift.name)}</b><small>{sentenceCase(w.untrained ?? w.lapsed ?? w.needsWeighIn ?? '')}</small></div>
   </article>
+  const setText = (set: LiftSet) => t('{0} × {1}', fmtVol(set.weight, unit), set.r)
+  return <article className="climb" aria-label={t(lift.name)}>{art}
+    <div><b>{t(lift.name)}</b><small className="climb-level">{w.currentLevel}</small><small>{setText(climb.set)}</small>
+      <span className="climb-bar" aria-hidden="true"><i style={{ width: barWidth(climb.progress, 1) }} /></span></div>
+    {next && climb.nextSet && <div className="climb-next"><small>{t('Next level')}</small><small className="climb-level">{t(next.level)}</small><b>{setText(climb.nextSet)}</b></div>}
+  </article>
+}
+
+function StrengthLifts({ lifts, unit }: { lifts: LiftReading[], unit: Unit }) {
+  const ratedFirst = lifts.toSorted((a, b) => Number(!!b.climb) - Number(!!a.climb))
+  return ratedFirst.map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)
 }
 
 interface StrengthLevelsProps { unit: Unit, reading: Overview['strengthLevels'] }
@@ -156,8 +161,8 @@ function StrengthLevels({ unit, reading }: StrengthLevelsProps) {
       <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>}
     {reading.reason === STRENGTH_REASON.weighIn && <div className="pair ask-row"><p className="para">{t('Log a weigh-in to see strength levels.')}</p>
       <button type="button" className="linekey semi" onClick={() => weighInSheet()}>{t('Log weight')}<Icon name="chevronRight" /></button></div>}
-    {!reading.reason && <div className="lines">{reading.lifts.map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)}</div>}
-    {!reading.reason && <p className="para">{t('Standards from Strength Level (strengthlevel.com). Approximate.')} {t('Intermediate is about average among people who log their lifts.')}</p>}
+    {!reading.reason && <StrengthLifts lifts={reading.lifts} unit={unit} />}
+    {!reading.reason && <p className="climb-credit">{t('Approximate. Standards from strengthlevel.com.')}</p>}
   </>
 }
 

@@ -5,7 +5,7 @@ import { sexSheet } from '../sheets/profile.tsx'
 import { STRENGTH_REASON } from '../lib/strength-level.ts'
 import type { LiftReading, StrengthReason } from '../lib/strength-level.ts'
 
-type StrengthReading = Omit<LiftReading, 'key' | 'name'>
+type StrengthReading = Omit<LiftReading, 'key' | 'name' | 'exId' | 'climb'>
 
 export function strengthWordsOf(lift: StrengthReading, unit: string) {
   const { everTrained, trainedLately, current, peak, next } = lift

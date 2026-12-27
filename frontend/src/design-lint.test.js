@@ -116,7 +116,7 @@ const WORK = {
   '.mrow .bar i': 'data: volume per muscle',
   '.wd-split i': 'data: each region’s share of the workout',
   '.meter i': 'data: progress toward a level or a range',
-  '.levels i.on': 'data: the strength levels reached',
+  '.climb-bar i': 'data: how far a lift has come toward its next strength level',
   '.bm-m.l1': 'data: the muscle chart',
   '.bm-m.l2': 'data: the muscle chart',
   '.bm-m.l3': 'data: the muscle chart',

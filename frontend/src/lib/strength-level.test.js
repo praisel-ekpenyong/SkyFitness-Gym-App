@@ -4,7 +4,7 @@ import { best1RM } from './training-log.ts'
 import { switchUnit } from './units.ts'
 import { isoOf } from './dates.ts'
 import { catalogueOf } from './catalogue.ts'
-import { strengthLevelsOf, strengthLevelOf, levelStepOf } from './strength-level.ts'
+import { strengthLevelsOf, strengthLevelOf } from './strength-level.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 6, 1, 12)
@@ -339,11 +339,44 @@ const nowLevels = S => strengthLevelsOf(S, NOW)
 const squatOf = S => nowLevels(S).lifts.find(l => l.key === 'squat')
 const atMidnight = ageDays => ({ start: undefined, date: isoAgo(ageDays) })
 
-describe('strength levels: level steps', () => {
-  it('counts Beginner as one step, Elite as five and no level as none', () => {
-    expect(levelStepOf('Beginner')).toBe(1)
-    expect(levelStepOf('Elite')).toBe(5)
-    expect(levelStepOf(null)).toBe(0)
+describe('strength levels: the climb to the next level', () => {
+  const reps = (weight, r) => [{ done: true, weight, r }]
+  const climbOf = (sets, over = {}) => liftOf(profile({ workouts: [session(SQUAT.id, 10, sets, { bw: 80 })], bodyweight: [weighIn(5, 80)], ...over })).climb
+
+  it('asks for more reps at the same weight when 12 or fewer reach the next level', () => {
+    expect(climbOf(reps(140, 5))).toEqual({ set: { weight: 140, r: 5 }, nextSet: { weight: 140, r: 9 }, progress: expect.closeTo((163.3 / 80 - 1.5) / 0.75, 5) })
+  })
+
+  it('asks for a heavier loadable weight at the same reps when 12 are not enough', () => {
+    expect(climbOf(reps(105, 8)).nextSet).toEqual({ weight: 142.5, r: 8 })
+    expect(climbOf([single(120)]).nextSet).toEqual({ weight: 180, r: 1 })
+  })
+
+  it.each([[140, 5], [105, 8], [62.5, 12], [30, 10], [97.5, 3], [150, 1]])('names a set that reaches the next level once logged, from %s kg for %s reps', (weight, r) => {
+    const before = liftOf(profile({ workouts: [session(SQUAT.id, 10, reps(weight, r), { bw: 80 })] }))
+    const { nextSet } = before.climb
+    const after = liftOf(profile({ workouts: [session(SQUAT.id, 1, reps(nextSet.weight, nextSet.r), { bw: 80 })] }))
+    expect(after.current.level).toBe(before.next.level)
+  })
+
+  it('reads the strongest recent set, not an older heavier one', () => {
+    const S = profile({ workouts: [session(SQUAT.id, 200, reps(150, 5), { bw: 80 }), session(SQUAT.id, 10, reps(100, 5), { bw: 80 })] })
+    expect(liftOf(S).climb.set).toEqual({ weight: 100, r: 5 })
+  })
+
+  it('starts from zero below Beginner', () => {
+    expect(climbOf([single(30)]).progress).toBeCloseTo(0.5)
+  })
+
+  it('is full with no next set at Elite, and missing for a lift not trained lately', () => {
+    expect(climbOf([single(240)])).toEqual({ set: { weight: 240, r: 1 }, nextSet: null, progress: 1 })
+    expect(liftOf(profile({ workouts: [session(SQUAT.id, 100, [single(120)], { bw: 80 })] })).climb).toBeNull()
+  })
+
+  it('steps in pounds for a pounds profile', () => {
+    const { nextSet } = climbOf([{ done: true, weight: 225, r: 8 }], { unit: 'lb', bodyweight: [weighIn(5, 180)], workouts: [session(SQUAT.id, 10, reps(225, 8), { bw: 180, unit: 'lb' })] })
+    expect(nextSet.weight % 5).toBe(0)
+    expect(nextSet.r).toBe(8)
   })
 })
 
