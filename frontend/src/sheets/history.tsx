@@ -264,7 +264,7 @@ export function RecapSheet({ start, close }: MonthSheetProps) {
 
   const MetricRow = ({ label, value, deltaKey }: MetricRowProps) => {
     const delta = recapDelta(rec, deltaKey, st.unit, isCurrent)
-    return <div className="line">
+    return <div className="line fold">
       <span className="nm">{label}</span>
       {delta && <span className="delta-pill" style={{ color: DELTA_COLORS[delta.tone] }}>{delta.label}</span>}
       <span className="amt">{value}</span>

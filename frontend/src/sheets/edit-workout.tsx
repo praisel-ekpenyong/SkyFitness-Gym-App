@@ -1,5 +1,6 @@
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
+import { SheetName } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
 import { activeWorkoutView } from '../lib/active-workout.ts'
 import { t } from '../lib/i18n.ts'
@@ -91,7 +92,7 @@ export function EditWorkoutSheet({ close, name, restTime, resting, hasNote, onNo
   const holding = useUI(s => !!s.work)
   const run = (fn: () => void) => () => { close(); fn() }
   return <>
-    <h3>{name}</h3>
+    <SheetName>{name}</SheetName>
     <div className="lines menu">
       <button type="button" className="line" onClick={run(onNote)}>{hasNote ? t('Edit note') : t('Add a note')}</button>
       <button type="button" className="line" disabled={holding} onClick={run(onReplace)}>{t('Replace exercise')}</button>

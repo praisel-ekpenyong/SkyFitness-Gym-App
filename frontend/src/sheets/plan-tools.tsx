@@ -9,7 +9,7 @@ import { saveJsonFile, readTextFile } from '../platform/json-file.ts'
 import { exCount } from '../lib/format.ts'
 import { todayISO } from '../lib/dates.ts'
 import { nav } from '../platform/nav.ts'
-import { Button, Switch } from '../components/ui.tsx'
+import { Button, SheetName, Switch } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
 import { catalogueOfProfile } from '../lib/catalogue.ts'
 import { reportImportFailure, reportRefusal, reportShareFailure } from '../components/refusal.ts'
@@ -75,7 +75,7 @@ function PlanTools({ close }: PlanToolsProps) {
   const pickFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return
     readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOfProfile(useStore.getState().S)); close(); planImportSheet(bundle) })
-      .catch(reportImportFailure)
+      .catch(reason => { reportImportFailure(reason instanceof SyntaxError ? t('this isn’t a Sky plan file') : reason) })
   }
 
   return (
@@ -110,12 +110,12 @@ function PlanImport({ bundle, close }: PlanImportProps) {
     const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'importPlan', bundle, schedule }))
     if (!ok) return
     close()
-    useUI.getState().toast(t('Added {0} routines to your plan', bundle.routineCount))
+    useUI.getState().toast(t(bundle.routineCount === 1 ? 'Added {0} routine to your plan' : 'Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')
   }
   return (
     <>
-      <h3>{bundle.name ? t('Import “{0}”', bundle.name) : t('Import this plan')}</h3>
+      <SheetName>{bundle.name ? t('Import “{0}”', bundle.name) : t('Import this plan')}</SheetName>
       <div className="sheet-sub">
         {t(bundle.routineCount === 1 ? '{0} routine' : '{0} routines', bundle.routineCount)}
         {' · ' + exCount(bundle.exerciseCount)}

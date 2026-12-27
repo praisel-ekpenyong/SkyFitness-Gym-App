@@ -99,7 +99,7 @@ describe('ExerciseDetail strength line', () => {
       root.render(<ExerciseDetail ex={bench} close={vi.fn()} />)
     })
 
-    expect(container.textContent).toContain('Strength Intermediate · Peak Intermediate')
+    expect(container.textContent).toContain('Strength Intermediate · Next: Advanced')
   })
 
   it('shows no strength line for an ungraded exercise', async () => {

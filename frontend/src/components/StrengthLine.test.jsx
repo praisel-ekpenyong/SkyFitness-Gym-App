@@ -76,4 +76,8 @@ describe('ExerciseStrengthLine', () => {
     expect(text).toContain('not trained yet')
     expect(text).not.toContain('not trained lately')
   })
+  it('leaves the peak out when it is the level held now', async () => {
+    const text = await show({ current: { level: 'Elite', ratio: 2 }, peak: { level: 'Elite', ratio: 2.1 }, next: null })
+    expect(text.trim()).toBe('Strength Elite')
+  })
 })

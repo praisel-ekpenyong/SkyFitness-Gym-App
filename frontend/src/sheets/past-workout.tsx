@@ -13,7 +13,7 @@ import { isPerformed, isWorkSet } from '../lib/set-row.ts'
 import { defaultConfig, freestyleConfig } from '../lib/target-config.ts'
 import Icon from '../components/Icon.tsx'
 import { reportRefusal } from '../components/refusal.ts'
-import { Button, Check } from '../components/ui.tsx'
+import { Button, Check, SheetName } from '../components/ui.tsx'
 import { confirmSheet } from './confirm.tsx'
 import { exConfigSheet } from './exercise-config.tsx'
 import { exercisePicker } from './exercise-picker.tsx'
@@ -68,7 +68,7 @@ function PastWorkout({ draft, close }: ChecklistProps) {
     useUI.getState().toast(t('{0} saved to {1}', active.name, day))
   }
   return <>
-    <h3>{active.name}</h3>
+    <SheetName>{active.name}</SheetName>
     <div className="sheet-sub">
       <p>{day}</p>
       <p>{active.routineId ? t('Filled in from your plan. Tap an exercise to change it.') : t('Add the exercises you did.')}</p>

@@ -154,6 +154,9 @@ describe('Progression summary text by policy', () => {
     expect(text(BW, reps(0, 5), 1)).toBe('Stay at 10 reps')
     expect(text(BW, reps(0, 10), 1)).toBe('Aim for 11 reps')
   })
+  it('bodyweight linear: holds on a single rep in the singular', () => {
+    expect(text({ ...BW, reps: 1 }, reps(0, 0), 1)).toBe('Stay at 1 rep')
+  })
   it('bodyweight linear: a rep advance carrying the recorded set count aims for reps, not an added set', () => {
     const plan = { kind: 'up', weight: 0, reps: 10, sets: 3 }
     expect(summaryOf(BW, reps(0, 10), [], plan)).toBe('Aim for 11 reps')

@@ -18,6 +18,10 @@ function wordEm(word: string): number {
 
 export const headingEm = (name: string, lines?: number): number => Math.min(WIDEST_EM, lineEm(name, lines))
 
+const BREAKABLE_EM = 14
+
+export const longestWordEm = (name: string): number => Math.min(BREAKABLE_EM, Math.max(1, ...name.split(/[\s-]+/).map(wordEm)))
+
 export function lineEm(name: string, lines = 1): number {
   const words = String(name || '').trim().split(/\s+/).map(wordEm)
   const widest = (from: number, left: number): number => {

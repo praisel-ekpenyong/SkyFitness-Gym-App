@@ -26,12 +26,13 @@ const SCOPE_NAME: Record<Scope, string> = { all: 'All', favorites: 'Saved', own:
 const SEARCH_IN = { favorites: 'Search saved exercises', own: 'Search your exercises' }
 const NO_MATCH: Record<Scope, string> = { all: 'Nothing matches “{0}”.', favorites: 'Nothing saved matches “{0}”.', own: 'None of your exercises match “{0}”.' }
 
-interface ChipsProps { label: string, any: string, options: string[], value: string, name: (option: string) => string, onPick: (option: string) => void }
+interface ChipsProps { steady?: boolean, label: string, any: string, options: string[], value: string, name: (option: string) => string, onPick: (option: string) => void }
 
-function Chips({ label, any, options, value, name, onPick }: ChipsProps) {
-  if (options.length < 2) return null
-  return <div className="chips" role="group" aria-label={label}>
-    {['', ...options].map(o => <button key={o} type="button" className={'chip nocap' + (value === o ? ' on' : '')} aria-pressed={value === o} onClick={() => onPick(o)}>{o ? name(o) : any}</button>)}
+function Chips({ steady = false, label, any, options, value, name, onPick }: ChipsProps) {
+  const some = options.length > 1
+  if (!some && !steady) return null
+  return <div className={'chips' + (some ? '' : ' chips-gap')} role="group" aria-label={label}>
+    {some && ['', ...options].map(o => <button key={o} type="button" className={'chip nocap' + (value === o ? ' on' : '')} aria-pressed={value === o} onClick={() => onPick(o)}>{o ? name(o) : any}</button>)}
   </div>
 }
 
@@ -169,7 +170,7 @@ export default function Library() {
     {browsing ? <Groups pool={everything} onPick={g => setParams({ group: g }, { state: { fromGroups: true } })} onCreate={create} /> : <>
       {kept && <div className="filters">
         <Chips label={t('Muscle')} any={t('All muscles')} options={muscles} value={muscle} name={m => sentenceCase(muscleName(m))} onPick={m => pick({ muscle: m, eq: '' })} />
-        <Chips label={t('Equipment')} any={t('Any equipment')} options={equipmentOptions} value={effectiveEquipment} name={x => sentenceCase(t(x))} onPick={x => pick({ eq: x })} />
+        <Chips steady={!!q} label={t('Equipment')} any={t('Any equipment')} options={equipmentOptions} value={effectiveEquipment} name={x => sentenceCase(t(x))} onPick={x => pick({ eq: x })} />
       </div>}
       <ClosestNote on={closest} />
       <div className="lines">{closest && <CreateLine onCreate={create} />}{rows.slice(0, shown).map(row => <ExerciseLine key={row.exercise.id} S={S} row={row} now={now} />)}</div>

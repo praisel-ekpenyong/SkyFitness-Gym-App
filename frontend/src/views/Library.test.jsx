@@ -321,6 +321,7 @@ describe('Library filter chips', () => {
 
     fireEvent.click(chipIn(container, 'Shins'))
     expect(screen().queryByRole('button', { name: 'Any equipment' })).toBeNull()
+    expect(screen().getByRole('group', { name: 'Equipment' })).toBeTruthy()
   })
 })
 

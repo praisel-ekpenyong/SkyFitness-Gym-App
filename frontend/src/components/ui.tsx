@@ -4,7 +4,7 @@ import type { CSSProperties, ComponentProps, ComponentPropsWithoutRef, KeyboardE
 import Icon from './Icon.tsx'
 import type { IconName } from './Icon.tsx'
 import { t } from '../lib/i18n.ts'
-import { lineEm } from '../lib/name-fit.ts'
+import { lineEm, longestWordEm } from '../lib/name-fit.ts'
 import { choiceSheet } from '../sheets/choice.tsx'
 
 
@@ -311,4 +311,11 @@ export function Button({ variant = 'plain', size, icon, trailingIcon, children, 
       {trailingIcon && <Icon name={trailingIcon} />}
     </button>
   )
+}
+
+interface SheetNameProps { children: string, beside?: number }
+
+export function SheetName({ children, beside = 0 }: SheetNameProps) {
+  const fit: CSSProperties & Record<'--em' | '--beside', number | string> = { '--em': longestWordEm(children), '--beside': beside + 'px' }
+  return <h3 className="sheet-name" style={fit}>{children}</h3>
 }

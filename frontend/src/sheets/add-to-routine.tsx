@@ -1,4 +1,5 @@
 import { useStore } from '../store/useStore.ts'
+import { SheetName } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
 import { exCount, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
@@ -42,7 +43,7 @@ function AddToRoutine({ ex, close }: AddToRoutineProps) {
     }, routine: isNew ? null : st.routines.find(x => x.id === rid) })
   }
   return <>
-    <h3>{t('Add “{0}”', ex.name)}</h3>
+    <SheetName>{t('Add “{0}”', ex.name)}</SheetName>
     <div className="sheet-sub">{t('Pick a routine. Sets, reps and weight come next.')}</div>
     <div className="lines">
       {st.routines.map(r => <button type="button" key={r.id} className="line" onClick={() => pick(r.id)}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineEm } from './name-fit.ts'
+import { lineEm, longestWordEm } from './name-fit.ts'
 
 describe('lineEm', () => {
   it('measures one line as its words and the spaces between them', () => {
@@ -43,5 +43,20 @@ describe('lineEm', () => {
     expect(lineEm('1')).toBe(1)
     expect(lineEm('')).toBe(1)
     expect(lineEm(undefined)).toBe(1)
+  })
+})
+
+describe('longestWordEm', () => {
+  it('measures the widest word a heading must hold without breaking it', () => {
+    expect(longestWordEm('Upper Body Hypertrophy')).toBeCloseTo(lineEm('Hypertrophy'), 3)
+    expect(longestWordEm('Posterior-chain')).toBeLessThan(lineEm('Posterior-chain'))
+  })
+
+  it('stops shrinking for a word no readable size can hold', () => {
+    expect(longestWordEm('Schrägbankbrustpressmaschine')).toBe(14)
+  })
+
+  it('never goes under one em', () => {
+    expect(longestWordEm('')).toBe(1)
   })
 })

@@ -27,8 +27,9 @@ export function ExerciseStrengthLine({ reading, unit }: ExerciseStrengthLineProp
     <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>
   if (reason === STRENGTH_REASON.weighIn) return <div className="small muted ex-strength">{t('Log a weigh-in to see strength levels.')}</div>
   const w = strengthWordsOf(reading, unit)
+  const passedPeak = reading.peak?.level === reading.current?.level ? null : w.peak
   const parts = trainedLately
-    ? [w.currentLevel ?? w.needsWeighIn, w.peak, w.next]
+    ? [w.currentLevel ?? w.needsWeighIn, passedPeak, w.next]
     : [w.peak, w.lapsed ?? w.untrained]
   return <div className={'small ex-strength' + (trainedLately ? '' : ' dim')}>
     <span className="muted">{t('Strength')}</span> {parts.filter(Boolean).join(' · ')}

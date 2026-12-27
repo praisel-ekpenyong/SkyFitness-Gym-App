@@ -9,7 +9,7 @@ import { t } from '../lib/i18n.ts'
 import { primaryMuscleName } from '../lib/muscles.ts'
 import { setLabel, setsLabel } from '../lib/set-label.ts'
 import Icon from '../components/Icon.tsx'
-import { Button, Check } from '../components/ui.tsx'
+import { Button, Check, SheetName } from '../components/ui.tsx'
 import { logChecked } from './weight-check.tsx'
 import { confirmSheet } from './confirm.tsx'
 import { isWorkSet } from '../lib/set-row.ts'
@@ -151,7 +151,7 @@ export function OverviewSheet({ close, send, onAdd, onReorder, onFinish, onDisca
   const view = activeWorkoutView(A)
   const run = (fn: () => void) => () => { close(); fn() }
   return <>
-    <div className="sheet-top"><h3>{A.name}</h3><span className="grey"><Elapsed start={A.start} /></span></div>
+    <div className="sheet-top"><SheetName beside={88}>{A.name}</SheetName><span className="grey"><Elapsed start={A.start} /></span></div>
     <div className="lines">
       {view.steps.flatMap(step => step.entries.map((idx, k) => {
         const { done, total } = view.entryProgress[idx]

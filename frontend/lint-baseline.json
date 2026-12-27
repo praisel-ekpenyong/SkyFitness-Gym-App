@@ -307,7 +307,7 @@
   },
   "src/sheets/exercise-picker.tsx": {
     "eslint/complexity": {
-      "ExercisePicker": 26
+      "ExercisePicker": 24
     }
   },
   "src/sheets/history.tsx": {

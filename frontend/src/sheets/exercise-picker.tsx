@@ -29,6 +29,16 @@ function PickLine({ row, onPick }: PickLineProps) {
   </div>
 }
 
+interface EquipmentChipsProps { options: string[], value: string, steady: boolean, onPick: (eq: string) => void }
+
+function EquipmentChips({ options, value, steady, onPick }: EquipmentChipsProps) {
+  const some = options.length > 1
+  if (!some && !steady) return null
+  return <fieldset className={'chips picker-chips' + (some ? '' : ' chips-gap')} aria-label={t('Equipment')}>
+    {some && ['', ...options].map(x => <button key={x} className={'chip nocap' + (value === x ? ' on' : '')} aria-pressed={value === x} onClick={() => onPick(x)}>{x ? sentenceCase(t(x)) : t('Any equipment')}</button>)}
+  </fieldset>
+}
+
 interface ExercisePickerProps { onPick: (ex: CustomExercise) => void }
 
 export function ExercisePicker({ onPick }: ExercisePickerProps) {
@@ -66,10 +76,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
       <button className={'chip nocap' + (!filter ? ' on' : '')} aria-pressed={!filter} onClick={() => { setFilter(''); setEq(''); setShown(50) }}>{t('All')}</button>
       {FILTER_MUSCLES.map(m => <button key={m} className={'chip nocap' + (filter === m ? ' on' : '')} aria-pressed={filter === m} onClick={() => { setFilter(m); setEq(''); setShown(50) }}>{sentenceCase(muscleName(m))}</button>)}
     </div>
-    {eqOpts.length > 1 && <div className="chips picker-chips">
-      <button className={'chip nocap' + (!eqOn ? ' on' : '')} aria-pressed={!eqOn} onClick={() => { setEq(''); setShown(50) }}>{t('Any equipment')}</button>
-      {eqOpts.map(x => <button key={x} className={'chip nocap' + (eqOn === x ? ' on' : '')} aria-pressed={eqOn === x} onClick={() => { setEq(x); setShown(50) }}>{sentenceCase(t(x))}</button>)}
-    </div>}
+    <EquipmentChips options={eqOpts} value={eqOn} steady={!!q} onPick={x => { setEq(x); setShown(50) }} />
     <div className="lines">
       {filter !== '★' && <button type="button" className="line" onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}>
         <span className="nm">{t('Create your own exercise')}</span><Icon name="plus" />

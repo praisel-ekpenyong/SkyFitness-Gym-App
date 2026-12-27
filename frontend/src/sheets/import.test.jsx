@@ -203,7 +203,7 @@ describe('import file preview flow', () => {
     const text = 'Date,Exercise,Weight,Reps\n2026-01-05,Bench Press,80,5\n2026-01-06,Bench Press,82,5'
     alreadyImported(text)
     await preview(text)
-    expect(within(container).getByRole('status').textContent).toBe('2 duplicate Workouts will be skipped.')
+    expect(within(container).getByRole('status').textContent).toBe('2 duplicate workouts will be skipped.')
     expect(within(container).getByRole('button', { name: 'Nothing new to import' }).hasAttribute('disabled')).toBe(true)
   })
 
@@ -315,7 +315,7 @@ describe('import file preview flow', () => {
     const sheet = useUI.getState().sheets.at(-1)
     await renderSheet(sheet)
     expect(within(container).getByRole('status').textContent)
-      .toBe('1 duplicate Workout will be skipped.')
+      .toBe('1 duplicate workout will be skipped.')
   })
 
   it('reports a parse failure and discards records parsed before it', async () => {
