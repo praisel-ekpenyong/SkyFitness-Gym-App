@@ -33,7 +33,7 @@ function doToday(routine: Routine) {
   const iso = todayISO()
   const { S } = useStore.getState()
   const { today } = weekReading(S, parseDay(iso).getTime())
-  if (today.workouts.length) { startFlow(routine.id); return }
+  if (today.status === 'trained') { startFlow(routine.id); return }
   const plan = () => planDay(iso, routine.id)
   if (!today.routine || today.routine.id === routine.id) { plan(); return }
   confirmSheet({
