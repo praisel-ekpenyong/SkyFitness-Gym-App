@@ -625,34 +625,57 @@ describe('Stats strength levels', () => {
     expect(openDialog('Log body weight')).toBeTruthy()
   })
 
-  it('grades a lift trained lately, with the next level, and leaves out a peak it is still at', async () => {
-    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(2), weight: 80 }], workouts: [workout('w', 3, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] }, 'strength')
+  const trainedBench = (age, over = {}) => ({ sex: 'male', bodyweight: [{ date: dayIso(age), weight: 80 }], workouts: [workout('w', age, [entry(BENCH, [set({ weight: 90, r: 5, rir: 1, ...over })])])] })
+  const plain = el => el.textContent.replaceAll('\u00a0', ' ')
+  const groups = () => levelsCard().getAllByRole('heading', { level: 2 }).map(h => h.textContent)
 
-    const text = liftRow('Bench press').textContent
-    expect(text).toContain('Intermediate')
-    expect(text).not.toContain('Peak')
-    expect(text).toMatch(/Next: Advanced at 120\s+kg/)
+  it('shows the level now and the next one, each with its set', async () => {
+    await openPart(trainedBench(3), 'strength')
+
+    expect(plain(liftRow('Bench press'))).toBe('Bench pressIntermediate90 kg × 5Next Advanced90 kg × 10')
     expect(levelsCard().queryByText('Set your sex to see strength levels.')).toBeNull()
     expect(levelsCard().queryByText('Log a weigh-in to see strength levels.')).toBeNull()
-    expect(liftRow('Squat').textContent).toContain('not trained yet')
+  })
+
+  it('shows only the level for a lift at Elite', async () => {
+    await openPart(trainedBench(3, { weight: 170, r: 1 }), 'strength')
+
+    expect(plain(liftRow('Bench press'))).toBe('Bench pressElite170 kg × 1')
+  })
+
+  it('starts with the three lifts closest to their next level, and Show more groups every lift by level', async () => {
+    const lifts = [[BENCH, 90], ['0043', 100], ['0032', 190], ['0031', 30]].map(([id, weight]) => entry(id, [set({ weight, r: 5 })]))
+    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(3), weight: 80 }], workouts: [workout('w', 3, lifts)] }, 'strength')
+    const names = () => levelsCard().getAllByRole('article').map(row => row.getAttribute('aria-label'))
+
+    expect(groups()).toEqual(['Up next'])
+    expect(names()).toEqual(['Squat', 'Bench press', 'Deadlift'])
+
+    await click(levelsCard().getByRole('button', { name: 'Show more' }))
+    expect(groups()).toEqual(['Advanced', 'Intermediate', 'Novice', 'Not rated'])
+    expect(names()).toHaveLength(9)
+    expect(plain(liftRow('Front squat'))).toBe('Front squatNot trained yet')
+
+    await click(levelsCard().getByRole('button', { name: 'Show less' }))
+    expect(groups()).toEqual(['Up next'])
   })
 
   it('says a lift has lapsed and keeps its peak', async () => {
-    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(100), weight: 80 }], workouts: [workout('w', 100, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] }, 'strength')
+    await openPart(trainedBench(100), 'strength')
 
-    const text = liftRow('Bench press').textContent
-    expect(text).toContain('not trained lately')
-    expect(text).toContain('Peak Intermediate')
+    expect(groups()).toEqual(['Not rated'])
+    expect(levelsCard().queryByRole('button', { name: 'Show more' })).toBeNull()
+    expect(liftRow('Bench press').textContent).toBe('Bench pressNot trained lately, Peak Intermediate')
   })
 
   it('says a lift lapsed even when it never reached a level', async () => {
-    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(100), weight: 80 }], workouts: [workout('w', 100, [entry(BENCH, [set({ weight: 0, r: 5, rir: 1 })])])] }, 'strength')
+    await openPart(trainedBench(100, { weight: 0 }), 'strength')
 
-    expect(liftRow('Bench press').textContent).toBe('Bench pressnot trained lately')
+    expect(liftRow('Bench press').textContent).toBe('Bench pressNot trained lately')
   })
 
   it('asks for a weigh-in near a lift that was trained without one', async () => {
-    await openPart({ sex: 'male', bodyweight: [{ date: dayIso(400), weight: 80 }], workouts: [workout('w', 3, [entry(BENCH, [set({ weight: 100, r: 5, rir: 1 })])])] }, 'strength')
+    await openPart({ ...trainedBench(3), bodyweight: [{ date: dayIso(400), weight: 80 }] }, 'strength')
 
     expect(liftRow('Bench press').textContent).toBe('Bench pressNeeds a weigh-in near this lift')
   })

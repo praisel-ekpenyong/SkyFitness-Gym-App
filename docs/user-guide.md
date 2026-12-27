@@ -132,7 +132,9 @@ If the load is already as low as it goes, Sky holds the target.
   **Your training**. Tap a row to open its page, and the cross or Back to return.
   - **Other lifts:** every other lift you have logged, with its latest weight and its change. Tap one to
     see its curve.
-  - **Strength levels:** an approximate level, from Beginner to Elite, for the main lifts. It needs
+  - **Strength levels:** an approximate level, from Beginner to Elite, for the main lifts. Each
+    bar runs from your level now to the next one, with your best recent set and a set that would reach the
+    next level. The three closest come first, and **Show more** groups every lift by level. It needs
     your sex in Settings and a weigh-in. Birth year is optional and adjusts levels from age 40.
   - **Effort:** how close to failure your sets were. It appears once you rate sets.
   - **Your training:** the last 12 months, every day shaded by time trained, then total workouts, active
