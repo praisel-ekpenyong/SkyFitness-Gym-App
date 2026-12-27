@@ -10,11 +10,17 @@ export function mapChanged<T>(rows: T[], fn: (row: T) => T): T[] {
 }
 
 export function withUniqueIds<T>(rows: T[], idOf: (row: T) => unknown, withId: (row: T, id: string) => T): T[] {
+  const taken = new Set(rows.map(idOf))
   const seen = new Set<unknown>()
+  const freshId = () => {
+    let id = uid()
+    while (taken.has(id)) id = uid()
+    return id
+  }
   return mapChanged(rows, row => {
     const id = idOf(row)
     if (id == null) return row
-    if (seen.has(id)) return withId(row, uid())
+    if (seen.has(id)) return withId(row, freshId())
     seen.add(id)
     return row
   })
