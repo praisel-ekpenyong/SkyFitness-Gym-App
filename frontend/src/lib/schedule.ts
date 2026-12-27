@@ -7,7 +7,7 @@ export const REST = 'rest'
 
 export const isDayKey = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && isoOf(parseDay(v)) === v
 
-function requireDayKey(iso: unknown): asserts iso is string {
+export function requireDayKey(iso: unknown): asserts iso is string {
   if (!isDayKey(iso)) throw new TypeError(`iso must be a local YYYY-MM-DD day key, got ${String(iso)}`)
 }
 
@@ -55,70 +55,11 @@ export function routineReading(S: Profile | null | undefined, iso: string): Rout
   return resolveSchedule(S, iso, routineIndex(S))
 }
 
-type DayStatus = 'trained' | 'rescheduled' | 'planned' | 'none'
-interface DayReading { iso: string, status: DayStatus, workouts: Workout[], routine: Routine | null, weeklyRoutine: Routine | null, overridden: boolean, swapped: boolean }
-interface RangeReading { from: string, to: string, days: DayReading[], planned: number, trained: number }
-
 export const isTrainedWorkout = (w: Workout) => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
-
-function workoutsByDate(S: Profile | null | undefined) {
-  const byDate: Map<string, Workout[]> = new Map()
-  for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
-    if (!w || !isDayKey(w.date)) continue
-    const list = byDate.get(w.date)
-    if (list) list.push(w)
-    else byDate.set(w.date, [w])
-  }
-  return byDate
-}
-
-function statusOf(trained: boolean, schedule: RoutineReading): DayStatus {
-  if (trained) return 'trained'
-  if (!schedule.routine) return 'none'
-  return schedule.override?.applied ? 'rescheduled' : 'planned'
-}
-
-function dayAt(S: Profile | null | undefined, iso: string, index: Map<string, Routine>, byDate: Map<string, Workout[]>): DayReading {
-  const workouts = byDate.get(iso) || []
-  const schedule = resolveSchedule(S, iso, index)
-  return {
-    iso,
-    status: statusOf(workouts.some(isTrainedWorkout), schedule),
-    workouts,
-    routine: schedule.routine,
-    weeklyRoutine: schedule.weeklyRoutine,
-    overridden: !!schedule.override?.applied,
-    swapped: !!schedule.override?.applied && schedule.routine?.id !== schedule.weeklyRoutine?.id,
-  }
-}
-
-export function rangeReading(S: Profile | null | undefined, from: string, to: string): RangeReading {
-  requireDayKey(from)
-  requireDayKey(to)
-  if (from > to) throw new RangeError(`from must not be after to: ${from} > ${to}`)
-  const index = routineIndex(S)
-  const byDate = workoutsByDate(S)
-  const days: DayReading[] = []
-  const cur = parseDay(from)
-  for (;;) {
-    const iso = isoOf(cur)
-    if (iso > to) break
-    days.push(dayAt(S, iso, index, byDate))
-    cur.setDate(cur.getDate() + 1)
-  }
-  return {
-    from,
-    to,
-    days,
-    planned: days.filter(d => d.routine !== null).length,
-    trained: days.filter(d => d.status === 'trained').length,
-  }
-}
 
 export type WeekState = 'counted' | 'broke' | 'missed' | 'open'
 interface WeekMark { key: string, monday: string, state: WeekState, run: number }
 interface StreakReading { current: number, best: number, thisWeekCounted: boolean, weeks: WeekMark[] }
-interface WeekReading { from: string, to: string, days: DayReading[], planned: number, trained: number, today: DayReading, streak: StreakReading }
 
 function countedMondays(S: Profile | null | undefined) {
   const mondays: Set<string> = new Set()
@@ -163,18 +104,6 @@ export function streakReading(S: Profile | null | undefined, now: number): Strea
     thisWeekCounted: weeks.at(-1)?.state === 'counted',
     weeks,
   }
-}
-
-export function weekReading(S: Profile | null | undefined, now: number): WeekReading {
-  assertClock(now)
-  const from = mondayOf(isoOf(new Date(now)))
-  const monday = parseDay(from)
-  const sunday = new Date(monday)
-  sunday.setDate(monday.getDate() + 6)
-  const range = rangeReading(S, from, isoOf(sunday))
-  const todayIso = isoOf(new Date(now))
-  const today = range.days.find(d => d.iso === todayIso) ?? range.days[0]
-  return { ...range, today, streak: streakReading(S, now) }
 }
 
 export const isWeekday = (day: unknown): day is number => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6

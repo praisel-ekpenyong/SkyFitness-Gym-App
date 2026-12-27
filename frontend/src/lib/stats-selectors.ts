@@ -13,8 +13,8 @@ import { plannedMode, loggedMode, isPerformed, isWorkSet, metricRowsForEntry } f
 import { workoutTimestamp, isoOf, weekKey, DAY_MS, parseDay } from './dates.ts'
 import { strengthExerciseRowsForMuscle } from './strength-exercises.ts'
 import { volumeRangeOf, verdictOf } from './volume-ranges.ts'
-import { REST, rangeReading, streakReading, weekReading } from './schedule.ts'
-import { withoutMoved } from './week-plan.ts'
+import { REST, streakReading } from './schedule.ts'
+import { rangeReading, weekReading } from './week-reading.ts'
 import { strengthLevelsOf, strengthLevelOf } from './strength-level.ts'
 import { t } from './i18n.ts'
 import type { Profile, Routine, Workout, ActiveWorkout, Entry, SetRow, Target, CustomExercise, WeighIn, LoggingMode } from './types.ts'
@@ -115,9 +115,9 @@ function activeDayOf(active: ActiveWorkout | null | undefined): string | null {
 }
 
 function routinesLeftOf(S: Profile | null | undefined, today: string): Routine[] {
-  const week = weekReading(S, parseDay(today).getTime())
+  const week = weekReading(S, today)
   const trainedToday = activeDayOf(S?.active) === today || week.today.status === 'trained'
-  return withoutMoved(week.days, today)
+  return week.days
     .filter(day => (trainedToday ? day.iso > today : day.iso >= today))
     .flatMap(day => day.routine ?? [])
 }
@@ -232,6 +232,7 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
     S,
     isoOf(new Date(todayDay.getFullYear(), todayDay.getMonth(), 1)),
     isoOf(new Date(todayDay.getFullYear(), todayDay.getMonth() + 1, 0)),
+    today,
   )
 
   return {
@@ -239,7 +240,7 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
     exerciseIndex: exerciseIndexOf(S, lookup, catalogue),
     bodyweightKg,
     bodyweight,
-    counts: { total: workouts.length, month: month.trained, streak: { current: streak.current, best: streak.best }, weeks12: streak.weeks.slice(-12).filter(w => w.state === 'counted').length },
+    counts: { total: workouts.length, month: month.filter(day => day.status === 'trained').length, streak: { current: streak.current, best: streak.best }, weeks12: streak.weeks.slice(-12).filter(w => w.state === 'counted').length },
     workouts: { recent: [...workouts].reverse().slice(0, 6), forDay: (day: string) => workouts.filter(w => w.date === day) },
     scale,
     scaleName: scaleName(scale),

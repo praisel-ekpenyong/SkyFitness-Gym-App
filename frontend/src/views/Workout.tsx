@@ -3,8 +3,7 @@ import { nav } from '../platform/nav.ts'
 import { useStore } from '../store/useStore.ts'
 import { useCatalogue } from '../store/useCatalogue.ts'
 import { useUI } from '../store/useUI.ts'
-import { isTrainedWorkout, weekReading } from '../lib/schedule.ts'
-import { withoutMoved } from '../lib/week-plan.ts'
+import { weekReading } from '../lib/week-reading.ts'
 import { freestyleConfig, defaultConfig } from '../lib/target-config.ts'
 import { activeWorkoutView, activeEntriesView, pinOf, routineAtStart } from '../lib/active-workout.ts'
 import { fmtLoad, fmtNum, fmtSec, fmtSigned, fmtVol, exCount, countUnit } from '../lib/format.ts'
@@ -43,9 +42,9 @@ type Send = (command: ActiveCommand) => ActResult
 function StartChooser() {
   const S = useStore(s => s.S)
   const today = useToday()
-  const day = withoutMoved(weekReading(S, parseDay(today).getTime()).days, today).find(d => d.iso === today)
-  const routine = day?.routine ?? null
-  const trained = !!routine && !!day?.workouts.some(w => w.routineId === routine.id && isTrainedWorkout(w))
+  const { today: day } = weekReading(S, today)
+  const { routine } = day
+  const trained = !!routine && day.workouts.some(w => w.routineId === routine.id)
   const planned = trained ? null : routine
   const others = S.routines.filter(r => r !== planned)
   const row = (r: Routine) => <button key={r.id} type="button" className="line" onClick={() => startFlow(r.id)}>
@@ -59,7 +58,7 @@ function StartChooser() {
     <p className="page-line">{t('{0}, {1}', t(DAYN[parseDay(today).getDay()]), why)}</p>
     {planned && <section>
       <h2 className="subhead">{t("Today's plan")}</h2>
-      <div className="lines"><div className="line"><span className="nm">{planned.name}{day?.overridden && <span className="sub">{t('Rescheduled')}</span>}</span><span className="sm">{exCount(planned.ex.length)}</span></div></div>
+      <div className="lines"><div className="line"><span className="nm">{planned.name}{day.overridden && <span className="sub">{t('Rescheduled')}</span>}</span><span className="sm">{exCount(planned.ex.length)}</span></div></div>
       <Button className="go" onClick={() => startFlow(planned.id)}>{t('Start {0}', planned.name)}</Button>
     </section>}
     {others.length > 0 && <section><h2 className="subhead">{trained ? t('Your routines') : t('Other routines')}</h2><div className="lines">{others.map(row)}</div></section>}

@@ -8,7 +8,7 @@ Lifters move sessions around. Comparing each day only with its own plan showed a
 
 ## Decision
 
-`lib/week-plan.ts` matches the week's Workouts to its planned days. Each Workout fills at most one planned day, in this order:
+`lib/week-reading.ts` matches the week's Workouts to its planned days. Each Workout fills at most one planned day, in this order:
 
 1. A Workout of the planned Routine on that day.
 2. A Workout of the planned Routine on any other day of the week. For a Rescheduled day (`dayPlan` in the code, called a Day override in earlier ADRs), only a later one counts.
@@ -21,7 +21,7 @@ From that:
 - A **Missed day** is an open day before today. Days up to and including the first Workout ever logged from a current Routine are never missed, so a new plan does not open with misses.
 - **Moved**: when a Rescheduled day plans a Routine that an earlier, empty day this week also had, the earlier day is no longer planned. It is neither open nor missed.
 
-Today, Plan and Progress read the same matching, through `weekPlan` and `withoutMoved`. Nothing is stored: a day's state is read from the log and the schedule each time.
+Every screen reads the same matching, the Calendar and the day's menu included ([ADR 0041](./0041-the-week-reading.md), amended 2026-12-27). Nothing is stored: a day's state is read from the log and the schedule each time.
 
 ## Considered options
 

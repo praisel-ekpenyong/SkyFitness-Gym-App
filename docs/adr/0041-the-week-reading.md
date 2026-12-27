@@ -1,6 +1,6 @@
 # The Week reading is one module behind four readings
 
-Status: Accepted, 2026-12-07.
+Status: Accepted, 2026-12-07. Amended 2026-12-27: the week is settled before anyone reads it (below).
 
 ## Context
 
@@ -33,3 +33,23 @@ The day reading is internal to the module. One private predicate decides "traine
 ## Amendment 2026-12-08 (streak rule).
 
 The Week streak counts a week that holds a Workout with a performed Work set, and the current week stays open until it ends. See [ADR 0048](./0048-training-log-metrics-records-and-streaks.md).
+
+## Amendment 2026-12-27 (screens only get settled days)
+
+`weekReading` returned days as the schedule had them. A caller then had to pass them on to a second step, which matched Workouts to planned days ([ADR 0060](./0060-moved-and-missed-days-in-the-week.md)). Today, Plan and Progress did. The Calendar and the day's menu did not, so with Wednesday's Routine trained on Monday, Today showed a rest day while the Calendar and the menu still showed it as planned.
+
+The day readings now live in `lib/week-reading.ts`, which matches before it answers:
+
+- `weekReading(S, today)`: this week's days, Plan's lines, and the done, planned and extra counts.
+- `rangeReading(S, from, to, today)`: the days between two dates. Each week is matched whole, from Monday to Sunday, also when the range cuts it.
+- `dayReading(S, iso, today)`: one day.
+
+A day says whether it is Missed, and for a Freed day which Routine left it, where to and whether it is done. `workouts` holds the Counted workouts, `logged` every Workout, for the Calendar. All three take `today` as a day key.
+
+`lib/schedule.ts` keeps the writes, `streakReading`, `isTrainedWorkout` and `routineReading`. That last one is the unmatched schedule, for editing it and for warming exercise art.
+
+- The clock-free range is gone: whether a day was moved or missed depends on today.
+- `weekReading` no longer carries the streak, which no caller read.
+- Rejected: matching only the current week in the Calendar. A Freed day would turn back into a planned one the next Monday.
+
+Known gap: workout reminders repeat by weekday from the Week schedule. They know nothing of Rescheduled or Freed days.

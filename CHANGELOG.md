@@ -25,6 +25,8 @@
   routine to an earlier day frees the later day once you do it.
 - **The week's count** stays right when you change a day. If you still do the routine that was planned there, on any
   day that week, it counts as planned. It used to show as an extra, for example after swapping two days.
+- **A day whose routine is already done** is a rest day in the calendar and in its own menu too, not only on Today. The
+  menu says when you trained it, or which day it moved to.
 - **Strength levels** has a new look: a picture and a bar for each lift, with your level now, the next level and
   the weight and reps that would reach it. The next set is always harder than the one you did, also after you
   lose weight.

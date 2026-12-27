@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseDay } from './dates.ts'
-import { weekReading } from './schedule.ts'
-import { weekPlan } from './week-plan.ts'
+import { dayReading, rangeReading, weekReading } from './week-reading.ts'
 
 const push = { id: 'r1', name: 'Push', icon: 'barbell', ex: [] }
 const pull = { ...push, id: 'r2', name: 'Pull' }
@@ -10,15 +8,15 @@ const profile = over => ({ routines: [], week: {}, dayPlan: {}, workouts: [], ..
 const lift = { id: '0025', target: { sets: 1, reps: 5 }, sets: [{ weight: 60, r: 5, done: true }] }
 const workout = over => ({ name: 'W', start: 0, end: 0, bw: null, entries: [lift], ...over })
 
-describe('weekPlan', () => {
+describe('weekReading — matching Workouts to planned days', () => {
   const did = (day, routineId) => workout({ id: day + routineId, date: day, routineId })
   /** @param {any[]} workouts @param {{ today?: string, dayPlan?: Record<string, string>, week?: Record<number, string> }} [options] */
   const read = (workouts, { today = '2026-07-03', ...extra } = {}) => {
     const p = profile({ routines: [push, pull, legs], week: { 1: 'r1', 3: 'r2', 5: 'r3' }, workouts: [did('2026-06-26', 'r3'), ...workouts], ...extra })
-    const { lines, rest, done, target, extra: more, missed } = weekPlan(p, weekReading(p, parseDay(today).getTime()).days, today)
+    const { days, lines, rest, done, target, extra: more } = weekReading(p, today)
     return {
       lines: lines.map(l => l.day.iso.slice(8) + ' ' + (l.workout ? 'did ' + l.workout.routineId : l.day.routine.id) + (l.insteadOf ? ' for ' + l.insteadOf : '')),
-      rest: rest.map(iso => iso.slice(8)).join(' '), count: [done, target, more], missed: [...missed].map(iso => iso.slice(8)),
+      rest: rest.map(iso => iso.slice(8)).join(' '), count: [done, target, more], missed: days.filter(d => d.missed).map(d => d.iso.slice(8)),
     }
   }
 
@@ -139,7 +137,7 @@ describe('missed days', () => {
   const missed = (workouts, extra) => {
     const p = profile({ routines: [push, pull], week: { 1: 'r1', 3: 'r2', 5: 'r1' }, workouts, ...extra })
     const today = '2026-07-03'
-    return [...weekPlan(p, weekReading(p, parseDay(today).getTime()).days, today).missed]
+    return weekReading(p, today).days.filter(d => d.missed).map(d => d.iso)
   }
 
   it('marks past planned days with no Workout, never today', () => {
@@ -163,5 +161,153 @@ describe('missed days', () => {
 
   it('leaves a day set to rest alone', () => {
     expect(missed([trained('2026-06-26'), trained('2026-06-29')], { dayPlan: { '2026-07-01': 'rest' } })).toEqual([])
+  })
+})
+
+describe('freed days', () => {
+  const did = (date, routineId) => workout({ id: date + routineId, date, routineId })
+  const state = over => profile({ routines: [push, legs], week: { 2: 'r3', 3: 'r1' }, ...over })
+  const WED = '2026-07-01'
+  const early = did('2026-06-29', 'r1')
+
+  it('frees a day whose Routine was trained earlier that week, and says when', () => {
+    expect(dayReading(state({ workouts: [early] }), WED, WED)).toMatchObject({
+      status: 'none', routine: null, missed: false, freed: { routine: { id: 'r1' }, by: 'trained', on: '2026-06-29' },
+    })
+  })
+
+  it('says where a moved Routine went, then when it was trained there', () => {
+    const dayPlan = { '2026-07-03': 'r1' }
+    const today = '2026-07-02'
+    expect(dayReading(state({ dayPlan }), WED, today).freed).toMatchObject({ by: 'moved', on: '2026-07-03' })
+    expect(dayReading(state({ dayPlan, workouts: [did('2026-07-03', 'r1')] }), WED, '2026-07-04').freed).toMatchObject({ by: 'trained', on: '2026-07-03' })
+  })
+
+  it('follows a Routine that moved twice to where it ended up', () => {
+    const dayPlan = { '2026-07-02': 'r1', '2026-07-04': 'r1' }
+    expect(dayReading(state({ dayPlan }), WED, '2026-07-03').freed).toMatchObject({ by: 'moved', on: '2026-07-04' })
+  })
+
+  it('says when a later day was freed by training its Routine earlier', () => {
+    const p = state({ dayPlan: { '2026-06-30': 'r1' }, workouts: [did('2026-06-30', 'r1')] })
+    expect(dayReading(p, WED, '2026-06-30').freed).toMatchObject({ by: 'trained', on: '2026-06-30' })
+  })
+
+  it('plans the day again when its own Routine is picked by hand', () => {
+    const p = state({ dayPlan: { [WED]: 'r1' }, workouts: [early] })
+    expect(dayReading(p, WED, WED)).toMatchObject({ status: 'rescheduled', routine: { id: 'r1' }, freed: null })
+  })
+
+  it('leaves a plain rest day and an open day with nothing to explain', () => {
+    expect(dayReading(state(), '2026-07-04', WED).freed).toBeNull()
+    expect(dayReading(state(), WED, WED)).toMatchObject({ status: 'planned', freed: null })
+  })
+
+  it('settles every week of a range on its own, also one cut by the range', () => {
+    const p = state({ workouts: [did('2026-06-22', 'r1'), early] })
+    const statuses = rangeReading(p, '2026-07-01', '2026-07-08', '2026-07-20').map(d => d.iso.slice(8) + ' ' + d.status)
+    expect(statuses).toEqual(['01 none', '02 none', '03 none', '04 none', '05 none', '06 none', '07 planned', '08 planned'])
+    expect(dayReading(p, '2026-06-24', '2026-07-20').freed).toMatchObject({ on: '2026-06-22' })
+  })
+
+  it('marks a Missed day only in the week that holds today', () => {
+    const p = state({ workouts: [did('2026-06-15', 'r1')] })
+    expect(dayReading(p, '2026-06-30', WED).missed).toBe(true)
+    expect(dayReading(p, '2026-06-30', '2026-07-08').missed).toBe(false)
+  })
+})
+
+const TODAY = '2026-10-14'
+/** @returns {any} */
+const mkState = (over = {}) => ({ routines: [{ id: 'r1' }, { id: 'r2' }], week: {}, dayPlan: {}, ...over })
+
+describe('rangeReading — settled days over any dates', () => {
+  const w = (date, sets = [{ done: true, weight: 60, r: 5 }]) => ({ id: `w-${date}-${sets.length}`, date, entries: [{ id: 'lift', sets }] })
+  const warmupOnly = date => w(date, [{ done: true, phase: 'warmup', weight: 20, r: 10 }])
+
+  it('reads one day per date, ascending', () => {
+    const r = rangeReading(mkState(), '2026-10-15', '2026-10-17', TODAY)
+    expect(r.map(d => d.iso)).toEqual(['2026-10-15', '2026-10-16', '2026-10-17'])
+  })
+
+  it('reads a Reschedule and a declared Rest', () => {
+    const s = mkState({ week: { 5: 'r1' }, dayPlan: { '2026-10-15': 'r2', '2026-10-16': 'rest' } })
+    const r = rangeReading(s, '2026-10-15', '2026-10-16', TODAY)
+    expect(r[0]).toMatchObject({ status: 'rescheduled', routine: { id: 'r2' }, overridden: true })
+    expect(r[1]).toMatchObject({ status: 'none', routine: null, overridden: true })
+  })
+
+  it('keeps every Workout of a trained day', () => {
+    const s = mkState({ workouts: [w('2026-10-16'), w('2026-10-16', [{ done: true, weight: 60, r: 5 }, { done: true, weight: 62, r: 5 }])] })
+    const r = rangeReading(s, '2026-10-16', '2026-10-16', TODAY)
+    expect(r[0].logged).toHaveLength(2)
+    expect(r[0].status).toBe('trained')
+  })
+
+  it('a warm-up-only Workout makes no trained day but stays in the day’s Workouts', () => {
+    const s = mkState({ week: { 5: 'r1' }, workouts: [warmupOnly('2026-10-16')] })
+    const r = rangeReading(s, '2026-10-16', '2026-10-16', TODAY)
+    expect(r[0]).toMatchObject({ status: 'planned', workouts: [], logged: [{ id: 'w-2026-10-16-1' }] })
+  })
+
+  it('a trained day on a declared Rest still reads trained', () => {
+    const s = mkState({ dayPlan: { '2026-10-16': 'rest' }, workouts: [w('2026-10-16')] })
+    const r = rangeReading(s, '2026-10-16', '2026-10-16', TODAY)
+    expect(r[0]).toMatchObject({ status: 'trained', routine: null, overridden: true })
+  })
+
+  it('ignores a Workout whose date is not a canonical day key', () => {
+    const s = mkState({ workouts: [w('2026-10-16'), { ...w('x'), date: 'garbage' }, { ...w('y'), date: '2026-1-5' }] })
+    const r = rangeReading(s, '2026-10-16', '2026-10-16', TODAY)
+    expect(r[0].logged.map(x => x.id)).toEqual(['w-2026-10-16-1'])
+  })
+
+  it('refuses a reversed span and malformed endpoints', () => {
+    expect(() => rangeReading(mkState(), '2026-10-17', '2026-10-15', TODAY)).toThrow(RangeError)
+    expect(() => rangeReading(mkState(), '2026-10-17', '2026-10-15', TODAY)).toThrow(/2026-10-17 > 2026-10-15/)
+    expect(() => rangeReading(mkState(), '2026-1-5', '2026-10-15', TODAY)).toThrow(TypeError)
+    expect(() => rangeReading(mkState(), '2026-10-15', 'nope', TODAY)).toThrow(TypeError)
+  })
+
+  it('a nullish Profile reads as empty days', () => {
+    const r = rangeReading(null, '2026-10-16', '2026-10-17', TODAY)
+    expect(r.map(d => d.logged)).toEqual([[], []])
+    expect(r.map(d => d.status)).toEqual(['none', 'none'])
+  })
+
+  it('a day trained in one Workout and idle in another is trained; a Workout with no entries is not', () => {
+    const day = '2026-10-16'
+    const s = mkState({ workouts: [null, { id: 'bare', date: day }, { id: 'nulls', date: day, entries: null }] })
+    expect(dayReading(s, day, TODAY).status).toBe('none')
+    const mixed = { id: 'm', date: day, entries: [{ id: 'a', sets: [{ done: true, weight: 60, r: 5 }] }, { id: 'b', sets: [] }] }
+    expect(dayReading(mkState({ workouts: [mixed] }), day, TODAY).status).toBe('trained')
+  })
+})
+
+describe('weekReading — the current week composed', () => {
+  const w = (date, sets = [{ done: true, weight: 60, r: 5 }]) => ({ id: `w-${date}`, date, entries: [{ id: 'lift', sets }] })
+
+  it('reads Monday to Sunday around a day, with today the same object as its day', () => {
+    const s = mkState({ week: { 3: 'r1' }, workouts: [w('2026-10-14')] })
+    const r = weekReading(s, TODAY)
+    expect(r.days).toHaveLength(7)
+    expect(r.today).toEqual(r.days[2])
+    expect(r.today.iso).toBe('2026-10-14')
+    expect(r.today.status).toBe('trained')
+  })
+
+  it('a warm-up-only today is not trained', () => {
+    const s = mkState({ workouts: [w('2026-10-14', [{ done: true, phase: 'warmup', weight: 20, r: 10 }])] })
+    const r = weekReading(s, TODAY)
+    expect(r.today.status).toBe('none')
+  })
+
+  it('refuses a day that is not a day key', () => {
+    for (const bad of /** @type {any[]} */ ([undefined, null, NaN, 0, '2026-1-5'])) expect(() => weekReading(mkState(), bad)).toThrow(TypeError)
+  })
+
+  it('a nullish Profile reads as an empty week', () => {
+    const r = weekReading(null, TODAY)
+    expect(r.days.map(d => d.status)).toEqual(Array(7).fill('none'))
   })
 })

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { normalizeState } from './profile/index.ts'
-import { streakReading, weekReading } from './schedule.ts'
+import { streakReading } from './schedule.ts'
 import { act } from './active-workout.ts'
 import { effortSummary, effortWeeks, effortHistogram } from './effort.ts'
 import { assertClock, mondayIndexOf, DAYS_MONDAY_FIRST, DAYS_MONDAY_FIRST_SHORT } from './dates.ts'
@@ -12,7 +12,6 @@ describe('clock arguments fail loudly', () => {
   const cases = {
     normalizeState: now => normalizeState({}, now),
     streakReading: now => streakReading(S, now),
-    weekReading: now => weekReading(S, now),
     effortSummary: now => effortSummary(S, 7, now),
     effortWeeks: now => effortWeeks(S, 7, now),
     effortHistogram: now => effortHistogram(S, 7, now),

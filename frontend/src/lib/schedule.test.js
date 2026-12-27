@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { setDayOverride, assignWeekday, detachRoutine, routineReading, rangeReading, streakReading, weekReading, REST } from './schedule.ts'
+import { setDayOverride, assignWeekday, detachRoutine, routineReading, streakReading, REST } from './schedule.ts'
 
 const mkState = (over = {}) => ({
   routines: [{ id: 'r1' }, { id: 'r2' }],
@@ -148,69 +148,6 @@ describe('routineReading — one date’s Week schedule and Day override', () =>
   })
 })
 
-describe('rangeReading — a clock-free span of days', () => {
-  const w = (date, sets = [{ done: true, weight: 60, r: 5 }]) => ({ id: `w-${date}-${sets.length}`, date, entries: [{ id: 'lift', sets }] })
-  const warmupOnly = date => w(date, [{ done: true, phase: 'warmup', weight: 20, r: 10 }])
-
-  it('reads one day per date, ascending, with no clock', () => {
-    const r = rangeReading(mkState(), '2026-10-15', '2026-10-17')
-    expect(r.days.map(d => d.iso)).toEqual(['2026-10-15', '2026-10-16', '2026-10-17'])
-    expect(r).toMatchObject({ from: '2026-10-15', to: '2026-10-17', planned: 0, trained: 0 })
-  })
-
-  it('counts a day whose effective Routine exists, a Reschedule included and a declared Rest left out', () => {
-    const s = mkState({ week: { 5: 'r1' }, dayPlan: { '2026-10-15': 'r2', '2026-10-16': 'rest' } })
-    const r = rangeReading(s, '2026-10-15', '2026-10-16')
-    expect(r.planned).toBe(1)
-    expect(r.days[0]).toMatchObject({ status: 'rescheduled', routine: { id: 'r2' }, overridden: true })
-    expect(r.days[1]).toMatchObject({ status: 'none', routine: null, overridden: true })
-  })
-
-  it('counts a day trained once, however many Workouts it holds', () => {
-    const s = mkState({ workouts: [w('2026-10-16'), w('2026-10-16', [{ done: true, weight: 60, r: 5 }, { done: true, weight: 62, r: 5 }])] })
-    const r = rangeReading(s, '2026-10-16', '2026-10-16')
-    expect(r.trained).toBe(1)
-    expect(r.days[0].workouts).toHaveLength(2)
-    expect(r.days[0].status).toBe('trained')
-  })
-
-  it('a warm-up-only Workout makes no trained day but stays in the day’s Workouts', () => {
-    const s = mkState({ week: { 5: 'r1' }, workouts: [warmupOnly('2026-10-16')] })
-    const r = rangeReading(s, '2026-10-16', '2026-10-16')
-    expect(r.trained).toBe(0)
-    expect(r.days[0]).toMatchObject({ status: 'planned', workouts: [{ id: 'w-2026-10-16-1' }] })
-  })
-
-  it('a trained day on a declared Rest still reads trained, and is not planned', () => {
-    const s = mkState({ dayPlan: { '2026-10-16': 'rest' }, workouts: [w('2026-10-16')] })
-    const r = rangeReading(s, '2026-10-16', '2026-10-16')
-    expect(r.days[0]).toMatchObject({ status: 'trained', routine: null, overridden: true })
-    expect(r.planned).toBe(0)
-    expect(r.trained).toBe(1)
-  })
-
-  it('ignores a Workout whose date is not a canonical day key', () => {
-    const s = mkState({ workouts: [w('2026-10-16'), { ...w('x'), date: 'garbage' }, { ...w('y'), date: '2026-1-5' }] })
-    const r = rangeReading(s, '2026-10-16', '2026-10-16')
-    expect(r.days[0].workouts.map(x => x.id)).toEqual(['w-2026-10-16-1'])
-  })
-
-  it('refuses a reversed span and malformed endpoints', () => {
-    expect(() => rangeReading(mkState(), '2026-10-17', '2026-10-15')).toThrow(RangeError)
-    expect(() => rangeReading(mkState(), '2026-10-17', '2026-10-15')).toThrow(/2026-10-17 > 2026-10-15/)
-    expect(() => rangeReading(mkState(), '2026-1-5', '2026-10-15')).toThrow(TypeError)
-    expect(() => rangeReading(mkState(), '2026-10-15', 'nope')).toThrow(TypeError)
-  })
-
-  it('a nullish Profile reads as empty days', () => {
-    const r = rangeReading(null, '2026-10-16', '2026-10-17')
-    expect(r.days.map(d => d.workouts)).toEqual([[], []])
-    expect(r.days.map(d => d.status)).toEqual(['none', 'none'])
-    expect(r.planned).toBe(0)
-    expect(r.trained).toBe(0)
-  })
-})
-
 describe('streakReading — the Week streak', () => {
   const w = (date, sets = [{ done: true, weight: 60, r: 5 }]) => ({ id: `w-${date}`, date, entries: [{ id: 'lift', sets }] })
   const warmupOnly = date => w(date, [{ done: true, phase: 'warmup', weight: 20, r: 10 }])
@@ -309,42 +246,6 @@ describe('streakReading — the Week streak', () => {
   })
 })
 
-describe('weekReading — the current week composed', () => {
-  const w = (date, sets = [{ done: true, weight: 60, r: 5 }]) => ({ id: `w-${date}`, date, entries: [{ id: 'lift', sets }] })
-  const at = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
-
-  it('reads Monday to Sunday around now, with today the same object as its day', () => {
-    const s = mkState({ week: { 3: 'r1' }, workouts: [w('2026-10-14')] })
-    const r = weekReading(s, at(2026, 10, 14))
-    expect(r.from).toBe('2026-10-12')
-    expect(r.to).toBe('2026-10-18')
-    expect(r.days).toHaveLength(7)
-    expect(r.today).toEqual(r.days[2])
-    expect(r.today.iso).toBe('2026-10-14')
-    expect(r.today.status).toBe('trained')
-    expect(r.planned).toBe(1)
-    expect(r.trained).toBe(1)
-    expect(r.streak.current).toBe(1)
-    expect(r.streak.thisWeekCounted).toBe(true)
-  })
-
-  it('a warm-up-only today leaves the week uncounted', () => {
-    const s = mkState({ workouts: [w('2026-10-14', [{ done: true, phase: 'warmup', weight: 20, r: 10 }])] })
-    const r = weekReading(s, at(2026, 10, 14))
-    expect(r.today.status).toBe('none')
-    expect(r.trained).toBe(0)
-    expect(r.streak.thisWeekCounted).toBe(false)
-  })
-
-  it('a nullish Profile reads as an empty week', () => {
-    const r = weekReading(null, at(2026, 10, 14))
-    expect(r.days.map(d => d.status)).toEqual(Array(7).fill('none'))
-    expect(r.planned).toBe(0)
-    expect(r.trained).toBe(0)
-    expect(r.streak.current).toBe(0)
-  })
-})
-
 describe('schedule readings of a sparse or damaged Profile', () => {
   const day = '2026-10-16'
   const at = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
@@ -371,22 +272,13 @@ describe('schedule readings of a sparse or damaged Profile', () => {
     }
   })
 
-  it('a day trained in one Workout and idle in another is trained; a Workout with no entries is not', () => {
-    const s = mkState({ workouts: [{ id: 'bare', date: day }, { id: 'nulls', date: day, entries: null }] })
-    expect(rangeReading(s, day, day).days[0].status).toBe('none')
-    const mixed = { id: 'm', date: day, entries: [{ id: 'a', sets: [{ done: true, weight: 60, r: 5 }] }, { id: 'b', sets: [] }] }
-    expect(rangeReading(mkState({ workouts: [mixed] }), day, day).days[0].status).toBe('trained')
-  })
-
   it('skips a missing Workout row in the Training log', () => {
     const s = mkState({ workouts: [null, lift('w1', day)] })
-    expect(rangeReading(s, day, day).trained).toBe(1)
     expect(streakReading(s, at(2026, 10, 16)).current).toBe(1)
   })
 
   it('refuses a clock that is not a finite timestamp', () => {
     expect(() => streakReading({ workouts: [] }, NaN)).toThrow(TypeError)
-    expect(() => weekReading({ workouts: [] }, NaN)).toThrow(TypeError)
   })
 })
 

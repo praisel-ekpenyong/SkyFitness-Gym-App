@@ -12,7 +12,8 @@ import { sessionBodyweight } from '../lib/bodyweight.ts'
 import { isBodyweight, isPerformed, isWarmupRow, isWorkSet, loggedMode } from '../lib/set-row.ts'
 import { loadRecords } from '../lib/training-log.ts'
 import { workoutSummary, summarizeWorkouts } from '../lib/workout-summary.ts'
-import { rangeReading, streakReading } from '../lib/schedule.ts'
+import { streakReading } from '../lib/schedule.ts'
+import { rangeReading } from '../lib/week-reading.ts'
 import { DAY_CLASS } from '../components/day-status.ts'
 import { monthRecap } from '../lib/recap.ts'
 import { recapDelta } from '../lib/recap-delta.ts'
@@ -150,19 +151,19 @@ export function Calendar({ start, close }: MonthSheetProps) {
   const today = useToday()
   const streak = streakReading(st, parseDay(today).getTime())
   const y = cur.getFullYear(), mo = cur.getMonth()
-  const reading = rangeReading(st, isoOf(new Date(y, mo, 1)), isoOf(new Date(y, mo + 1, 0)))
-  const dayAt = new Map(reading.days.map(day => [day.iso, day]))
+  const reading = rangeReading(st, isoOf(new Date(y, mo, 1)), isoOf(new Date(y, mo + 1, 0)), today)
+  const dayAt = new Map(reading.map(day => [day.iso, day]))
   const marks = new Map(streak.weeks.map(w => [w.key, w]))
   const startOffset = mondayIndexOf(new Date(y, mo, 1))
   const daysIn = new Date(y, mo + 1, 0).getDate()
-  const monthWs = reading.days.flatMap(day => day.workouts)
+  const monthWs = reading.flatMap(day => day.logged)
   const month = summarizeWorkouts(st, monthWs)
   const cells = []
   for (let i = 0; i < startOffset; i++) cells.push(<div key={'e' + i} />)
   for (let d = 1; d <= daysIn; d++) {
     const iso = isoOf(new Date(y, mo, d))
     const day = dayAt.get(iso)
-    const ws = day?.workouts ?? []
+    const ws = day?.logged ?? []
     const dotCls = DAY_CLASS[day?.status ?? 'none']
     cells.push(
       <button

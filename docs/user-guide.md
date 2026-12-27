@@ -179,7 +179,8 @@ open History, then Calendar, and tap the day. For today, tap today on the week.
   records, or to delete it. **Note** beside an exercise opens what you wrote. **Edit workout** fixes a mistyped number, or a set logged or left open by mistake.
   Records, stats and the next target follow. Each exercise keeps at least one logged set.
 - **Calendar** marks trained, planned and rescheduled days. Tap a trained day for details, or any
-  other day to plan a session.
+  other day to plan a session. A day whose routine you already did, or moved, reads as a rest day,
+  and its menu says why.
 - **Monthly recap** shows workouts, time, weight lifted, sets and records, compared with the month
   before once the month is over.
 

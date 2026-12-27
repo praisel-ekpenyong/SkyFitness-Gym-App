@@ -235,6 +235,57 @@ describe('a missed day', () => {
   })
 })
 
+describe('a freed day', () => {
+  const did = (date, routineId) => ({ id: 'w' + date, date, start: 1, end: 2, bw: null, routineId, name: 'Done', entries: [{ id: '0025', target: { reps: 8 }, sets: [{ weight: 60, r: 8, done: true }] }] })
+  const WED = '2026-02-18'
+  const openWednesday = async (now, mutate) => {
+    vi.useFakeTimers({ toFake: ['Date'], now })
+    seed(s => { s.week = { 2: 'r-pull', 3: 'r-push' }; s.workouts = [did('2026-02-09', 'r-push'), did(ISO, 'r-push')]; if (mutate) mutate(s) })
+    await act(async () => { root.render(<Modals />) })
+    await act(async () => { dayOverrideSheet(WED) })
+  }
+  const onWednesday = new Date(2026, 1, 18, 12)
+
+  it('says its Routine is done and when, with Rest ticked', async () => {
+    await openWednesday(onWednesday)
+    expect(container.textContent).toContain('Push Day is done. You trained it on Monday.')
+    expect(container.textContent).toContain('Want to train anyway? Pick what to do.')
+    expect(rowOf('I trained, log it')).toBeTruthy()
+    expect(chosenRows()).toEqual([rowOf('Rest / skip this day')])
+  })
+
+  it('says where a moved Routine went, and offers to log the day', async () => {
+    await openWednesday(new Date(2026, 1, 19, 12), s => { s.workouts.pop(); s.dayPlan = { '2026-02-20': 'r-push' } })
+    expect(container.textContent).toContain('Push Day moved to Friday.')
+    expect(container.textContent).toContain('Trained anyway? Pick what you did.')
+    expect(rowOf('Freestyle workout')).toBeTruthy()
+  })
+
+  it('closes on Rest and changes nothing', async () => {
+    await openWednesday(onWednesday)
+    const kept = useStore.getState().S
+    fireEvent.click(rowOf('Rest / skip this day'))
+    expect(useStore.getState().S).toBe(kept)
+    expect(useUI.getState().sheets).toEqual([])
+  })
+
+  it('plans the Routine a second time when it is picked again', async () => {
+    await openWednesday(onWednesday)
+    await act(async () => { fireEvent.click(rowOf('Push Day')) })
+    await act(async () => { dayOverrideSheet(WED) })
+    expect(chosenRows()).toEqual([rowOf('Push Day')])
+    expect(rowOf('Back to week schedule')).toBeTruthy()
+  })
+
+  it('takes a missed Routine without asking to replace the finished one', async () => {
+    await openWednesday(onWednesday)
+    await act(async () => { useUI.setState({ sheets: [] }) })
+    await act(async () => { dayOverrideSheet('2026-02-17') })
+    await act(async () => { fireEvent.click(rowOf('Do it today')) })
+    expect(useStore.getState().S.dayPlan).toEqual({ [WED]: 'r-pull' })
+  })
+})
+
 describe('changing every week while this week has a swap', () => {
   const assign = async (dayPlan, row, now = new Date(2026, 1, 16, 12)) => {
     vi.useFakeTimers({ toFake: ['Date'], now })
