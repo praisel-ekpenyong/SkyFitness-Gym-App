@@ -153,6 +153,37 @@ function Shape({ lifts, unit }: P) {
   </svg><Detail lift={sel} unit={unit} /></>
 }
 
+const strongest = (lifts: LiftReading[]) => [...lifts].sort((a, b) => stepOf(b) - stepOf(a) || Number(b.trainedLately) - Number(a.trainedLately))
+
+function Story({ lifts, unit }: P) {
+  const order = strongest(lifts)
+  const [i, setI] = useState(0)
+  const l = order[i], [src, pos] = SHOT[l.key]
+  return <div className={'st' + (l.trainedLately ? '' : ' off')}>
+    <img src={src} alt="" style={{ objectPosition: pos }} />
+    <button type="button" className="st-prev" aria-label="Previous lift" onClick={() => setI(Math.max(0, i - 1))} />
+    <button type="button" className="st-next" aria-label="Next lift" onClick={() => setI(Math.min(order.length - 1, i + 1))} />
+    <div className="st-ticks">{order.map((o, k) => <i key={o.key} className={k === i ? 'on' : ''} />)}</div>
+    <h2>{l.name}</h2>
+    <strong style={fit(wordOf(l))}>{wordOf(l)}</strong>
+    <p>{nextOf(l, unit)}</p>
+  </div>
+}
+
+function Skyline({ lifts, unit }: P) {
+  const { key, setKey, sel } = usePick(lifts)
+  return <><div className="sk">{lifts.map(l => <button key={l.key} type="button" aria-label={l.name} className={(l.key === key ? 'sel' : '') + (l.trainedLately ? '' : ' off')} onClick={() => setKey(l.key)}>
+    <span>{l.name}</span><span className="fill" style={{ clipPath: `inset(0 0 ${100 - stepOf(l) * 20}% 0)` }}>{l.name}</span>
+  </button>)}</div><Detail lift={sel} unit={unit} /></>
+}
+
+function BigNames({ lifts, unit }: P) {
+  const [open, setOpen] = useState<string | null>(null)
+  return <div className="bn">{strongest(lifts).map(l => <button key={l.key} type="button" className={'z' + stepOf(l) + (l.trainedLately ? '' : ' off') + (open === l.key ? ' sel' : '')} onClick={() => setOpen(open === l.key ? null : l.key)}>
+    {l.name}{open === l.key && <span>{wordOf(l)}<em>{nextOf(l, unit)}</em></span>}
+  </button>)}</div>
+}
+
 export default function StrengthMock({ v, ...p }: P & { v: string }) {
-  return <>{v === 'd' ? <PhotoDial {...p} /> : v === 'e' ? <Dials {...p} /> : v === 'f' ? <Shape {...p} /> : v === 'a' ? <Tower {...p} /> : v === 'b' ? <Wheel {...p} /> : <Light {...p} />}<Credit /></>
+  return <>{v === 'h' ? <Story {...p} /> : v === 'i' ? <Skyline {...p} /> : v === 'j' ? <BigNames {...p} /> : v === 'd' ? <PhotoDial {...p} /> : v === 'e' ? <Dials {...p} /> : v === 'f' ? <Shape {...p} /> : v === 'a' ? <Tower {...p} /> : v === 'b' ? <Wheel {...p} /> : <Light {...p} />}<Credit /></>
 }

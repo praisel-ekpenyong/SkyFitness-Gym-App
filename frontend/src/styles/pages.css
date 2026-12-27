@@ -266,3 +266,35 @@ button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .w
 .sh .form { fill: var(--acc); stroke: var(--acc); stroke-width: 8; stroke-linejoin: round }
 .sh circle { fill: #050505 }
 .sh circle.sel { fill: #fff; stroke: #050505; stroke-width: 5 }
+.st { position: relative; margin: -20px calc(var(--pad) * -1) 0; padding: 390px var(--pad) 0 }
+.st img { position: absolute; z-index: -2; left: 0; top: -150px; width: 100%; height: 660px; object-fit: cover; filter: saturate(.7) contrast(1.08) }
+.st.off img { filter: grayscale(1) brightness(.5) }
+.st::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -150px; height: 661px; background: linear-gradient(rgba(5,5,5,.85), rgba(5,5,5,.5) 130px, rgba(5,5,5,0) 230px, rgba(5,5,5,0) 50%, rgba(5,5,5,.7) 78%, var(--bg)) }
+.st-prev, .st-next { position: absolute; top: 0; bottom: 0; width: 35% }
+.st-prev { left: 0 }
+.st-next { right: 0; width: 65% }
+.st-ticks { display: flex; gap: 4px; margin-bottom: 22px }
+.st-ticks i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3) }
+.st-ticks i.on { background: #fff }
+.st h2 { font-size: var(--fs-figure); font-weight: 600; margin: 0 0 12px }
+.st strong { display: block; font-family: var(--wide); font-weight: 400; text-transform: uppercase; white-space: nowrap; line-height: .9; color: var(--acc); margin-left: -2px; font-size: calc((var(--frame) - 42px) / var(--em)) }
+.st.off strong { color: var(--label-2) }
+.st p { font-size: var(--fs-heading); color: var(--label-2); margin: 16px 0 0; min-height: 24px }
+.sk { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; height: min(400px, 48dvh) }
+.sk button { position: relative; border-radius: 6px; overflow: hidden; background: #1c1c1c }
+.sk span { position: absolute; inset: 0; writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; padding-top: 12px; font-family: var(--wide); font-size: 17px; line-height: 1; text-transform: uppercase; white-space: nowrap; color: #8c8c8c }
+.sk .fill { background: #f2f2f2; color: #050505 }
+.sk .off .fill { background: #777 }
+.sk .sel .fill { background: var(--acc) }
+.sk .sel span:not(.fill) { color: #fff }
+.bn { display: grid; gap: 14px }
+.bn button { font-family: var(--wide); text-transform: uppercase; text-align: left; line-height: .95; min-height: 30px; margin-left: -1px }
+.bn .z5 { font-size: calc(54 * var(--u)) }
+.bn .z4 { font-size: calc(54 * var(--u)) }
+.bn .z3 { font-size: calc(36 * var(--u)) }
+.bn .z2 { font-size: calc(25 * var(--u)) }
+.bn .z1, .bn .z0 { font-size: calc(17 * var(--u)) }
+.bn .off { color: #777 }
+.bn .sel { color: var(--acc) }
+.bn span { display: flex; justify-content: space-between; font-family: var(--font); font-size: var(--fs-lead); font-weight: 600; text-transform: none; line-height: 24px; color: var(--label); padding: 8px 0 }
+.bn em { font-style: normal; color: var(--label-2) }
