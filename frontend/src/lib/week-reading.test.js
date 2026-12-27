@@ -133,6 +133,39 @@ describe('weekReading — matching Workouts to planned days', () => {
     expect(read([did('2026-07-01', 'r1'), did('2026-07-03', 'r3')], { week, dayPlan, today }).count).toEqual([2, 2, 0])
   })
 
+  it('plans a Routine twice when it is picked again after standing in for another day', () => {
+    const dayPlan = { '2026-07-01': 'r2' }
+    const early = did('2026-06-29', 'r2')
+    expect(read([early], { dayPlan, today: '2026-07-01' }).count).toEqual([1, 4, 0])
+    expect(read([early, did('2026-07-01', 'r2'), did('2026-07-03', 'r3')], { dayPlan }).count).toEqual([3, 4, 0])
+  })
+
+  it('plans a Routine twice when it is added again after it was done late', () => {
+    const week = { 3: 'r1' }
+    const dayPlan = { '2026-07-04': 'r1' }
+    const late = did('2026-07-02', 'r1')
+    expect(read([late], { week, dayPlan })).toMatchObject({ count: [1, 2, 0], missed: [] })
+    expect(read([late, did('2026-07-04', 'r1')], { week, dayPlan, today: '2026-07-04' }).count).toEqual([2, 2, 0])
+  })
+
+  it('plans a Routine twice when it is added again before the day it was planned', () => {
+    const week = { 4: 'r1' }
+    const dayPlan = { '2026-07-01': 'r1' }
+    const early = did('2026-06-29', 'r1')
+    expect(read([early], { week, dayPlan, today: '2026-07-01' }).count).toEqual([1, 2, 0])
+    expect(read([early, did('2026-07-01', 'r1')], { week, dayPlan, today: '2026-07-01' }).count).toEqual([2, 2, 0])
+  })
+
+  it('still counts a moved Routine once when it was done after the day it moved to', () => {
+    expect(read([did('2026-07-04', 'r1')], { week: { 3: 'r1' }, dayPlan: { '2026-07-03': 'r1' }, today: '2026-07-05' }).count).toEqual([1, 1, 0])
+  })
+
+  it('takes one planned day away for each Routine moved, not all of them', () => {
+    const week = { 1: 'r1', 2: 'r2' }
+    const dayPlan = { '2026-06-29': 'rest', '2026-06-30': 'rest', '2026-07-03': 'r2' }
+    expect(read([did('2026-07-01', 'r1'), did('2026-07-03', 'r2')], { week, dayPlan }).count).toEqual([2, 2, 0])
+  })
+
   it('counts the second planned day of a Routine when the change elsewhere only took over the first', () => {
     const week = { 4: 'r1', 6: 'r1' }
     const dayPlan = { '2026-06-30': 'r1', '2026-07-03': 'r2', '2026-07-04': 'r3' }
@@ -243,6 +276,11 @@ describe('freed days', () => {
     const p = state({ workouts: [early, did(WED, 'r2')] })
     expect(dayReading(p, WED, WED)).toMatchObject({ status: 'trained', routine: null, freed: { by: 'trained', on: '2026-06-29' } })
     expect(dayReading(state({ workouts: [did(WED, 'r2')] }), WED, WED)).toMatchObject({ status: 'trained', routine: { id: 'r1' }, freed: null })
+  })
+
+  it('frees a day used to catch up once its own Routine moved', () => {
+    const p = state({ dayPlan: { '2026-07-03': 'r1' }, workouts: [did(WED, 'r3')] })
+    expect(dayReading(p, WED, '2026-07-02')).toMatchObject({ status: 'trained', routine: null, freed: { by: 'moved', on: '2026-07-03' } })
   })
 
   it('leaves a plain rest day and an open day with nothing to explain', () => {

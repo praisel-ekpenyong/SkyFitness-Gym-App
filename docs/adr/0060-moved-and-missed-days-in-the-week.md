@@ -46,8 +46,8 @@ Rejected: marking Monday as missed in the first case, because the lifter did tra
 - **Trained anyway, counted anyway.** A Rescheduled day takes its own Routine out of the planned total. When that Routine is trained on any day that week, it counts again, as planned and done. Before, it read as an Extra workout: Push done on Monday and Wednesday changed from Push to Legs gave 1 of 1 plus 1 extra, not 2 of 2. Swapping two days did the same.
 - **Never trained, not counted.** A skipped Routine stays out of the total, as before.
 - **A moved Routine counts once.** When another Rescheduled day took it over, that day holds it, and a second Workout of it is extra.
-- These Workouts are matched last, from the ones that filled no planned day. A Workout that stands in for its own day's plan is never counted again for a Routine taken off another day, so one planned date cannot count twice.
+- These Workouts are matched last, from the ones that filled no planned day. The Workout that freed a day picked again is matched before them and before any stand-in. A Workout that stands in for its own day's plan is never counted again for a Routine taken off another day, so one planned date cannot count twice.
 - **Picked again, planned twice.** Choosing a Freed day's own Routine for that day adds a second one. The Workout that freed it stays planned and done, so Push done on Monday and picked again for Wednesday is 1 of 2. Before, Monday's Push became an Extra workout.
-- **Done is not missed.** A past day whose Routine was trained earlier that week cannot move to a later Rescheduled day. Adding the Routine there is a second one too.
+- **Done is not moved.** A day whose Routine was already trained that week, before the Rescheduled day it is added to, stays done. Adding the Routine is a second one too, whether the Rescheduled day comes before or after the planned one.
 
 Rejected: counting it only when it was trained before the change. Sky does not store when a day was rescheduled, and the lifter did the planned Workout either way.

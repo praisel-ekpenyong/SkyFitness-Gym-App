@@ -71,17 +71,20 @@ function claimDays(days: PlannedDay[], moved: ReadonlyMap<string, string>, repla
   const unfilled = slots
     .filter(day => !fill(day, day.workouts))
     .filter(day => !fill(day, day.overridden ? all.filter(w => w.date > day.iso) : all))
+  const pickedAgain = days
+    .filter(day => day.overridden && !day.swapped && day.routine)
+    .filter(day => claim(all.filter(w => w.date < day.iso), inRoutine(day)))
   const left = unfilled.filter(day => !claim(day.workouts))
-  const kept = replaced.filter(day => claim(day.swapped ? all : all.filter(w => w.date < day.iso), ofRoutine(day.weeklyRoutine)))
-  return { target: slots.length + kept.length, claimed, filledBy, open: left.filter(day => !day.workouts.length), displaced: left.filter(day => day.workouts.length) }
+  const kept = replaced.filter(day => claim(all, ofRoutine(day.weeklyRoutine)))
+  return { target: slots.length + pickedAgain.length + kept.length, claimed, filledBy, open: left.filter(day => !day.workouts.length), displaced: left.filter(day => day.workouts.length) }
 }
 
 function dayMovedLater(day: PlannedDay, days: PlannedDay[], moved: ReadonlyMap<string, string>): PlannedDay | undefined {
   return days.find(d => d.iso < day.iso && !moved.has(d.iso) && sameRoutine(d, day))
 }
 
-function dayMovedEarlier(day: PlannedDay, days: PlannedDay[], moved: ReadonlyMap<string, string>): PlannedDay | undefined {
-  const next = days.find(d => d.iso > day.iso && !d.overridden && !moved.has(d.iso) && sameRoutine(d, day))
+function dayMovedEarlier(day: PlannedDay, days: PlannedDay[], undone: PlannedDay[], moved: ReadonlyMap<string, string>): PlannedDay | undefined {
+  const next = undone.find(d => d.iso > day.iso && !d.overridden && !moved.has(d.iso) && sameRoutine(d, day))
   const trained = next && days.some(d => d.iso >= day.iso && d.iso < next.iso && d.workouts.some(inRoutine(day)))
   return trained ? next : undefined
 }
@@ -92,8 +95,7 @@ function replacedDays(days: PlannedDay[], movedNothing: PlannedDay[]): PlannedDa
     const from = replaced.findIndex(day => day.weeklyRoutine?.id === taker.routine?.id)
     if (from >= 0) replaced.splice(from, 1)
   }
-  const pickedAgain = days.filter(day => day.overridden && !day.swapped && day.weeklyRoutine)
-  return [...replaced, ...pickedAgain]
+  return replaced
 }
 
 function matchWeek(days: PlannedDay[], today: string): Claims & { moved: ReadonlyMap<string, string> } {
@@ -103,14 +105,14 @@ function matchWeek(days: PlannedDay[], today: string): Claims & { moved: Readonl
     return !from
   }
   const { filledBy } = claimDays(days, moved, [])
-  const doneEarlier = (day: PlannedDay) => (filledBy.get(day.iso)?.date ?? day.iso) < day.iso
-  const missed = days.filter(d => d.iso < today && !d.workouts.length && !doneEarlier(d))
+  const undoneBefore = (day: PlannedDay) => days.filter(d => (filledBy.get(d.iso)?.date ?? day.iso) >= day.iso)
+  const missedBefore = (day: PlannedDay) => undoneBefore(day).filter(d => d.iso < today && !d.workouts.length)
   const unmatched = days
     .filter(day => day.overridden && day.routine)
-    .filter(day => move(dayMovedLater(day, missed, moved), day))
+    .filter(day => move(dayMovedLater(day, missedBefore(day), moved), day))
   const { displaced } = claimDays(days, moved, [])
   const movedNothing = unmatched
-    .filter(day => move(dayMovedLater(day, displaced, moved), day) && day.swapped && move(dayMovedEarlier(day, days, moved), day))
+    .filter(day => move(dayMovedLater(day, displaced, moved), day) && day.swapped && move(dayMovedEarlier(day, days, undoneBefore(day), moved), day))
   return { ...claimDays(days, moved, replacedDays(days, movedNothing)), moved }
 }
 
