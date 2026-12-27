@@ -52,15 +52,25 @@ describe('reaching the aimed hold exactly counts as progress', () => {
   const TIME = { id: LIFT, mode: 'time', sets: 2, sec: 45, prog: 'time' }
   const T = { sets: 2, sec: 45, mode: 'time' }
   const held = (i, sec) => sessionOf(i, T, holds(sec))
+  const nextAfter = (...sessions) => nextPrescription(state(sessions), TIME)
 
   it('does not deload a timed run that gained exactly the increment last time', () => {
-    const S = state([held(0, 30), held(1, 35), held(2, 35), held(3, 35)])
-    expect(nextPrescription(S, TIME)).toMatchObject({ kind: 'hold', sec: 40 })
+    expect(nextAfter(held(0, 30), held(1, 35), held(2, 35), held(3, 35))).toMatchObject({ kind: 'hold', sec: 40 })
   })
 
   it('counts sessions with no hold performed as no progress', () => {
-    const S = state([held(0, 0), held(1, 0), held(2, 0), held(3, 0)])
-    expect(nextPrescription(S, TIME).kind).toBe('deload')
+    expect(nextAfter(held(0, 0), held(1, 0), held(2, 0), held(3, 0)).kind).toBe('deload')
+  })
+
+  it('counts no-progress sessions again from where the time to hold changed', () => {
+    const asked = (i, sec, prescribed) => ({ ...held(i, sec), entries: held(i, sec).entries.map(entry => ({ ...entry, prescribed })) })
+    const next = nextAfter(
+      asked(0, 50, { kind: 'hold', sec: 45 }),
+      asked(1, 40, { kind: 'up', sec: 55 }),
+      asked(2, 40, { kind: 'hold', sec: 45 }),
+      asked(3, 40, { kind: 'hold', sec: 45 }),
+    )
+    expect(next).toMatchObject({ kind: 'hold', sec: 45 })
   })
 
   it('never prescribes a hold under the shortest time', () => {
@@ -522,6 +532,15 @@ describe('Milestone cue: missing reps, bonus sets, bodyweight and warm-ups', () 
   it('greyskull: a bodyweight session over the target unlocks the next target, with no AMRAP bonus', () => {
     const bw = { mode: 'reps', reps: 10, weight: 0, prog: 'greyskull', sets: 3, bodyweight: true }
     expect(cue({ id: '0025', target: bw, sets: [r(10, 0), r(10, 0), r(13, 0)] }, 2)).toMatchObject({ kind: 'unlocked', label: 'All sets done. 11 reps next time.' })
+  })
+  it.each([
+    ['one more set at the rep ceiling', 15, 'All sets done. One more set next time.'],
+    ['more reps under the ceiling, even after a set was added', 10, 'All sets done. 11 reps next time.'],
+  ])('bodyweight: the last set of an unlocking session promises %s', (_, reps, label) => {
+    const bw = { mode: 'reps', reps: 10, repsMax: 15, weight: 0, prog: 'linear', sets: 3, bodyweight: true }
+    const plan = { kind: 'up', weight: 0, reps: 10, sets: 4 }
+    const sets = [r(reps, 0), r(reps, 0), r(reps, 0), r(reps, 0)]
+    expect(cue({ id: '0025', target: bw, plan, sets }, 3)).toMatchObject({ kind: 'unlocked', label })
   })
   it('counts the last planned Work set past any warm-up rows', () => {
     const warm = { r: 5, weight: 20, done: true, phase: 'warmup' }
