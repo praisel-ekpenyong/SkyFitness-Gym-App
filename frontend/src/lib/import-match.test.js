@@ -23,6 +23,47 @@ const MAPS = {
   'Stationary Bike': '2138',
 }
 
+const NICKNAMES = {
+  'barbell bench press': ['Flat Bench Press', 'Barbell Bench Presses'],
+  'barbell incline bench press': ['Incline Bench Press'],
+  'barbell decline bench press': ['Decline Bench Press'],
+  'barbell full squat': ['Back Squat'],
+  'barbell front squat': ['Front Squat'],
+  'barbell romanian deadlift': ['Romanian Deadlift'],
+  'cable lat pulldown full range of motion': ['Lat Pulldown', 'Lat Pull Down', 'Pulldown', 'Lat Pulldown Variation'],
+  'barbell shrug': ['Shrug', 'Shrugs'],
+  'barbell seated overhead press': ['Military Press', 'Shoulder Press'],
+  'barbell bent over row': ['Bent Over Row', 'BB Row'],
+  'dumbbell one arm bent-over row': ['Dumbbell Row', 'One Arm Dumbbell Row'],
+  'lever lying leg curl': ['Leg Curl', 'Leg Curls'],
+  'lever leg extension': ['Leg Extensions'],
+  'lever back extension': ['Back Extension'],
+  'sled 45° leg press': ['Leg Press'],
+  'barbell standing calf raise': ['Calf Raise', 'Standing Calf Raise', 'Calf Raises'],
+  'barbell seated calf raise': ['Seated Calf Raise'],
+  'dumbbell lateral raise': ['Lateral Raise', 'Side Raise'],
+  'dumbbell lying rear lateral raise': ['Reverse Fly', 'Rear Delt Fly'],
+  'dumbbell biceps curl': ['Bicep Curl'],
+  'dumbbell hammer curl': ['Hammer Curls'],
+  'barbell preacher curl': ['Preacher Curl'],
+  'cable triceps pushdown (v-bar)': ['Tricep Pushdown', 'Pushdown'],
+  'barbell lying triceps extension skull crusher': ['Skullcrusher', 'Skull Crusher'],
+  'barbell lying triceps extension': ['Lying Triceps Extension'],
+  'barbell lunge': ['Lunge', 'Lunges'],
+  'cable standing up straight crossovers': ['Cable Crossover', 'Cable Cross Over'],
+  'cable seated wide-grip row': ['Seated Cable Row - V Grip (Cable)'],
+  'walking on incline treadmill': ['Treadmill Walk', 'Treadmill Run'],
+  'stationary bike run v. 3': ['Exercise Bike'],
+  'band horizontal pallof press': ['Pallof Press', 'Cable Pallof Press', 'Core Pallof Press'],
+  'kettlebell swing': ['KB Swing'],
+  'kettlebell goblet squat': ['KB Goblet Squat'],
+  'push-up': ['Push Up', 'Push Ups'],
+  'chest dip': ['Chest Dips'],
+  'bodyweight drop jump squat': ['BW Drop Jump Squat'],
+  'chin-up': ['Chin Up', 'Chin Ups'],
+  'ez barbell curl': ['EZ Bar Curl'],
+}
+
 describe('foreign exercise names resolve to the catalogue', () => {
   for (const [name, id] of Object.entries(MAPS)) {
     it(`maps "${name}" to ${id}`, () => {
@@ -30,6 +71,10 @@ describe('foreign exercise names resolve to the catalogue', () => {
       expect(builtIns.get(id)).toBeTruthy()
     })
   }
+
+  it.each(Object.entries(NICKNAMES))('knows %s by its other names', (name, written) => {
+    expect(written.map(other => builtIns.get(resolveId(other))?.name)).toEqual(written.map(() => name))
+  })
 
   it('keeps the qualified variants distinct', () => {
     expect(resolveId('Kettlebell Goblet Squat')).toBe('0534')
@@ -50,6 +95,28 @@ describe('foreign exercise names resolve to the catalogue', () => {
   it('resolves abbreviation aliases no catalogue name contains', () => {
     expect(resolveId('ohp')).toBe('0091')
     expect(resolveId('rdl')).toBe('0085')
+  })
+
+  it.each([
+    ['Bench Press (Smith Machine)', 'smith bench press'],
+    ['Squat (Smith Machine)', 'smith squat'],
+    ['Decline Bench Press (Smith Machine)', 'smith decline bench press'],
+    ['Chest Press (Machine)', 'lever chest press'],
+    ['Bicep Curl (Dumbbell)', 'dumbbell biceps curl'],
+    ['Bicep Curl (Barbell)', 'barbell curl'],
+    ['Bicep Curl (EZ Bar)', 'ez barbell curl'],
+    ['Bicep Curl (Cable)', 'cable curl'],
+    ['Bicep Curl (Machine)', 'lever bicep curl'],
+    ['Squats', 'barbell full squat'],
+    ['Split Squats', 'split squats'],
+    ['Seated Leg Curl', 'lever seated leg curl'],
+    ['Lying Leg Curl', 'lever lying leg curl'],
+  ])('reads %s as %s', (written, name) => {
+    expect(builtIns.get(resolveId(written))?.name).toBe(name)
+  })
+
+  it.each(['Squat (Bodyweight)', 'Bodyweight Squats', 'BW Squat'])('adds %s as the lifter\'s own, since the library has no plain one', name => {
+    expect(resolveId(name)).toBeNull()
   })
 
   it('still refuses to guess', () => {
