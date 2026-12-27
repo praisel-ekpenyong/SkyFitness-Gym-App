@@ -374,6 +374,22 @@ describe('muscle attribution prefers the logged snapshot', () => {
   })
 })
 
+describe('Fatigue load', () => {
+  const chestFatigue = (S, opts = {}) => selectStatsOverview(S, { now: NOW, ...opts }).fatigue.values.chest
+
+  it('counts the lifter\'s own weight on a bodyweight exercise', () => {
+    /** @type {any} */
+    const S = { unit: 'kg', customEx: [{ ...LIFT, eq: 'body weight' }], workouts: [workoutAt(LIFT.id, 1, [doneSet(0, 10)])] }
+    expect(chestFatigue(S, { bodyweightKg: 100 })).toBeGreaterThan(chestFatigue(S, { bodyweightKg: 50 }))
+  })
+
+  it('reads a Workout with no unit of its own in the Profile unit', () => {
+    /** @type {(unit: string, weight: number) => any} */
+    const lifted = (unit, weight) => ({ unit, customEx: [LIFT], workouts: [workoutAt(LIFT.id, 1, [doneSet(weight, 5)])] })
+    expect(chestFatigue(lifted('lb', 220.462))).toBeCloseTo(chestFatigue(lifted('kg', 100)), 4)
+  })
+})
+
 describe('catalogue snapshot', () => {
   it('uses Profile customs consistently for balance, Fatigue, strength and drilldown', () => {
     const S = { unit: 'kg', customEx: [LIFT], workouts: [workoutAt(LIFT.id, 21, [doneSet(60, 5)])] }
@@ -432,6 +448,14 @@ describe('exercise index and sessions', () => {
     expect(some.recent.map(p => p.sets[0].r)).toEqual([11, 8])
   })
 
+  it('shows a loaded lift by its last loaded Workout when the latest one had no weight', () => {
+    /** @type {any} */
+    const S = { unit: 'kg', workouts: [
+      workoutAt(LIFT.id, 20, [doneSet(50, 5)]), workoutAt(LIFT.id, 9, [doneSet(60, 5)]), workoutAt(LIFT.id, 1, [doneSet(0, 12)]),
+    ] }
+    expect(selectStatsOverview(S, { now: NOW, catalogue }).exerciseIndex[0]).toMatchObject({ id: LIFT.id, current: 60, unit: 'kg' })
+  })
+
   it('marks only the Set that made a Record, read from the Training log: the heaviest Set of a Workout that beat every earlier one', () => {
     const S = { unit: 'kg', workouts: [
       workoutAt(LIFT.id, 20, [doneSet(90, 3)]),
@@ -440,6 +464,18 @@ describe('exercise index and sessions', () => {
     ] }
     const st = selectExerciseStats(S, LIFT.id, { now: NOW, catalogue })
     expect(st.recent.map(p => p.record)).toEqual([null, 1, null])
+  })
+
+  it('marks each lift\'s own Record when one Workout made two', () => {
+    const both = (ageDays, benchLoad, rowLoad) => {
+      const workout = workoutAt(LIFT.id, ageDays, [doneSet(benchLoad, 5)])
+      workout.entries.push({ id: 'row', sets: [doneSet(40, 8), doneSet(rowLoad, 5)] })
+      return workout
+    }
+    /** @type {any} */
+    const S = { unit: 'kg', customEx: [LIFT, { ...LIFT, id: 'row', name: 'Row' }], workouts: [both(9, 60, 50), both(1, 70, 60)] }
+    const recordOf = id => selectExerciseStats(S, id, { now: NOW }).recent[0].record
+    expect([recordOf(LIFT.id), recordOf('row')]).toEqual([0, 1])
   })
 
   it('marks the first Set at the heaviest load when several Sets share it', () => {
