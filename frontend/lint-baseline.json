@@ -229,7 +229,7 @@
   },
   "src/lib/stats-selectors.ts": {
     "eslint/complexity": {
-      "selectStatsOverview": 19,
+      "selectStatsOverview": 18,
       "muscleLookupOf": 21
     },
     "typescript/no-unsafe-type-assertion": 1,

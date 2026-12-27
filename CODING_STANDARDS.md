@@ -36,7 +36,7 @@ in review. Each rule is an imperative that names its one legal exception, and a
   by one), so only the rows below are rules. The `react/*` compiler rules are off there
   and on in the third config below.
   A second config, `frontend/.oxlintrc.tests.json`, runs in the same ratchet and lints
-  test files and `src/test/` with oxlint's `correctness` category, `no-unused-vars` keeping the
+  test files (those in the repository's own `scripts/` too) and `src/test/` with oxlint's `correctness` category, `no-unused-vars` keeping the
   app config's options, and with the `jest` rules `expect-expect`, `no-conditional-expect`,
   `no-focused-tests`, `no-disabled-tests`, `no-identical-title` and `valid-expect` (two arguments
   allowed, because Vitest takes a message), at error with 0 hits and no baseline entries.

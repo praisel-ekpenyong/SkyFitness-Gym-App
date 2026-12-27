@@ -21,11 +21,13 @@ const ruleName = code => code.replace(/^([^(]+)\((.+)\)$/, '$1/$2')
  * @param {string} root
  * @param {string} config
  * @param {string[]} args
+ * @param {string} cwd
+ * @param {string} target
  * @returns {Promise<string>}
  */
-function oxlint(root, config, args) {
+function oxlint(root, config, args, cwd, target) {
   return new Promise((done, fail) => {
-    execFile(process.execPath, [oxlintBin, ...args, '--format', 'json', '-c', join(root, config), '.'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+    execFile(process.execPath, [oxlintBin, ...args, '--format', 'json', '-c', join(root, config), target], { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
       if (error && typeof error.code !== 'number') fail(error)
       else if (!stdout.trim()) fail(new Error(`oxlint reported nothing (exit ${error?.code ?? 0}):\n${stderr}`))
       else done(stdout)
@@ -41,9 +43,9 @@ function oxlint(root, config, args) {
  * @param {string[]} args
  * @returns {Promise<Hit[]>}
  */
-async function run(root, config, args) {
-  if (!existsSync(join(root, config))) return []
-  const output = await oxlint(root, config, args)
+async function run(root, config, args, cwd = root, target = '.') {
+  if (!existsSync(join(root, config)) || !existsSync(join(cwd, target))) return []
+  const output = await oxlint(root, config, args, cwd, target)
   /** @type {{ diagnostics: Diagnostic[] }} */
   let report
   try { report = JSON.parse(output) } catch {
@@ -52,7 +54,7 @@ async function run(root, config, args) {
   return report.diagnostics.map(d => {
     if (!d.code) throw new Error(`oxlint error without a rule, cannot be baselined: ${d.filename}: ${d.message}`)
     return {
-      path: relative(root, resolve(root, d.filename)).split(sep).join('/'),
+      path: relative(root, resolve(cwd, d.filename)).split(sep).join('/'),
       rule: ruleName(d.code),
       line: d.labels?.[0]?.span?.line,
       message: d.message,
@@ -69,6 +71,7 @@ async function lint(root) {
   return (await Promise.all([
     run(root, '.oxlintrc.json', ['--type-aware']),
     run(root, '.oxlintrc.tests.json', ['--no-error-on-unmatched-pattern']),
+    run(root, '.oxlintrc.tests.json', ['--no-error-on-unmatched-pattern'], dirname(root), 'scripts'),
     run(root, PATTERNS_CONFIG, []),
   ])).flat()
 }

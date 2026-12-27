@@ -182,7 +182,7 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
   const attributed = projectWorkouts(workouts, muscleLookup)
 
   const fatigue = fatigueReading(S, now, attributed, bodyweightKg, catalogue)
-  const strengthValues = strengthOf(attributed, now, catalogue, { bodyweightKg, unit: S?.unit })
+  const strengthValues = strengthOf(attributed, now, catalogue)
   const trainedAt = lastTrainedByMuscle(attributed, catalogue)
   const latest: Record<string, number | null> = Object.fromEntries(MUSCLES.map(slug =>
     [slug, Number.isFinite(trainedAt[slug]) ? trainedAt[slug] : null]))
