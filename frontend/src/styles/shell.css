@@ -37,6 +37,7 @@ body.focus-session #tabbar { display: none }
   position: absolute; inset: 0; background: rgba(0, 0, 0, .62);
   touch-action: none; overscroll-behavior: none; animation: fadein var(--fast) linear;
 }
+.mback[data-steady] { animation: none }
 .sheet {
   position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); background: var(--bg-el);
   border-radius: var(--r-3) var(--r-3) 0 0;
@@ -66,7 +67,7 @@ h3.sheet-name { font-size: min(var(--fs-heading), calc((var(--frame) - 52px - va
 
 .fullsheet {
   position: absolute; inset: 0; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain; animation: fadein var(--med) linear;
+  overscroll-behavior: contain;
 }
 .fullsheet-in { max-width: 640px; margin: 0 auto; padding: calc(var(--sat) + 24px) var(--pad) calc(var(--sab) + 24px) }
 

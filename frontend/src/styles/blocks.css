@@ -102,7 +102,7 @@ h4.sec, .sec {
 .bodymap { display: flex; gap: 2px; justify-content: center; align-items: flex-start; --bm-base: var(--muscle) }
 .bm-v { flex: 1; min-width: 0; height: auto; max-height: min(46vh, 340px) }
 .bm-sil { fill: var(--body) }
-.bm-m { fill: var(--bm-base); transition: fill var(--med) var(--ease) }
+.bm-m { fill: var(--bm-base); transition: fill var(--med) var(--ease), opacity var(--fast) var(--ease) }
 .bm-m.l1 { fill: color-mix(in srgb, var(--acc) 32%, var(--bm-base)) }
 .bm-m.l2 { fill: color-mix(in srgb, var(--acc) 55%, var(--bm-base)) }
 .bm-m.l3 { fill: color-mix(in srgb, var(--acc) 78%, var(--bm-base)) }
