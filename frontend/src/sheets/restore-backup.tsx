@@ -10,7 +10,7 @@ import { confirmSheet } from './confirm.tsx'
 
 function blockedByWorkout(): boolean {
   if (!useStore.getState().S.active) return false
-  useUI.getState().toast(t('Finish or discard the workout in progress to restore a backup.'))
+  useUI.getState().toast(t('Finish or discard the workout in progress to restore a backup.'), 'failed')
   return true
 }
 

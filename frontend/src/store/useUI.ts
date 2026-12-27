@@ -14,6 +14,7 @@ interface SheetOptions { kind?: SheetKind, locked?: boolean, label?: string, onB
 export interface OpenSheet { id: string, render: SheetRender, kind: SheetKind, locked: boolean, label?: string, asks?: boolean, onBlocked?: () => void }
 interface SheetHandle { id: string, close: () => void, lock: (locked: boolean) => void }
 
+export type ToastTone = 'done' | 'failed'
 export type MuscleView = 'sets' | 'fatigue' | 'strength' | 'volume'
 export interface ProgressChoices { weightDays: number, effortDays: number, muscleDays: number, hardOnly: boolean, muscleView: MuscleView }
 
@@ -22,6 +23,7 @@ interface UIState {
   toastMsg: string
   toastClaimsSaved: boolean
   toastStays: boolean
+  toastTone: ToastTone | null
   lift: string | null
   progress: ProgressChoices
   timer: Countdown | null
@@ -31,10 +33,12 @@ interface UIState {
   closeSheet: (id: string) => void
   dismissSheet: (id: string) => void
   closeAll: () => void
-  toast: (msg: string) => void
+  toast: (msg: string, tone?: ToastTone) => void
   toastSaved: (msg: string) => void
   toastUntilClosed: (msg: string) => void
   closeToast: () => void
+  holdToast: () => void
+  releaseToast: () => void
   chooseProgress: (choices: Partial<ProgressChoices>) => void
   startRest: (sec: number, soundOn: () => boolean) => void
   resumeRest: (soundOn: () => boolean) => void
@@ -82,6 +86,7 @@ export const useUI = create<UIState>((set, get) => ({
   toastMsg: '',
   toastClaimsSaved: false,
   toastStays: false,
+  toastTone: null,
   lift: null,
   progress: { weightDays: 90, effortDays: 90, muscleDays: 30, hardOnly: false, muscleView: 'sets' },
   timer: null,
@@ -102,23 +107,28 @@ export const useUI = create<UIState>((set, get) => ({
   },
   closeAll() { set({ sheets: [] }) },
 
-  toast(msg) {
-    set({ toastMsg: msg, toastClaimsSaved: false, toastStays: false })
-    clearTimeout(toastTm)
-    toastTm = setTimeout(() => set({ toastMsg: '' }), Math.max(2200, msg.length * 60))
+  toast(msg, tone) {
+    set({ toastMsg: msg, toastClaimsSaved: false, toastStays: false, toastTone: tone ?? null })
+    get().releaseToast()
   },
   toastSaved(msg) {
-    get().toast(msg)
+    get().toast(msg, 'done')
     set({ toastClaimsSaved: true })
   },
   toastUntilClosed(msg) {
-    get().toast(msg)
-    clearTimeout(toastTm)
+    get().toast(msg, 'failed')
+    get().holdToast()
     set({ toastStays: true })
   },
   closeToast() {
-    clearTimeout(toastTm)
+    get().holdToast()
     set({ toastMsg: '' })
+  },
+  holdToast() { clearTimeout(toastTm) },
+  releaseToast() {
+    const { toastMsg, toastStays, closeToast, holdToast } = get()
+    holdToast()
+    if (!toastStays) toastTm = setTimeout(closeToast, Math.max(2200, toastMsg.length * 60))
   },
 
   chooseProgress(choices) { set(s => ({ progress: { ...s.progress, ...choices } })) },

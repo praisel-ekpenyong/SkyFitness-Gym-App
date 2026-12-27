@@ -33,7 +33,7 @@ import type { ActiveCommand } from '../lib/active-workout.ts'
 type Pin = ReturnType<typeof pinOf>
 
 
-export const toastWorkoutChanged = () => useUI.getState().toast(t('The workout changed. Try again.'))
+export const toastWorkoutChanged = () => useUI.getState().toast(t('The workout changed. Try again.'), 'failed')
 
 export function startFlow(routineId?: string | null) {
   const { S } = useStore.getState()
@@ -210,7 +210,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
     if (syncChecked && routineSync?.workoutId) {
       const res = useStore.getState().actRoutine({ type: 'syncFromWorkout', workoutId: routineSync.workoutId, entries: routineSync.entries })
       if (res.ok) useUI.getState().toastSaved(t('Routine “{0}” updated', routineSync.routineName))
-      else useUI.getState().toast(t('Routine “{0}” was not updated', routineSync.routineName))
+      else useUI.getState().toast(t('Routine “{0}” was not updated', routineSync.routineName), 'failed')
     }
     close()
     nav('/home')

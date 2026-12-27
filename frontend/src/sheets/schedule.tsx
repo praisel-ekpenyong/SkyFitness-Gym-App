@@ -14,7 +14,7 @@ import { startFlow } from './session.tsx'
 import { t } from '../lib/i18n.ts'
 import type { Profile, Routine } from '../lib/types.ts'
 
-const sayRoutineGone = () => useUI.getState().toast(t('That routine no longer exists'))
+const sayRoutineGone = () => useUI.getState().toast(t('That routine no longer exists'), 'failed')
 
 function planDay(iso: string, value: string) {
   const { actProfile, S } = useStore.getState()
