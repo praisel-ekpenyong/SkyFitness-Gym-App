@@ -471,9 +471,8 @@ boundary there, so there is nothing to default, upgrade or refuse.
 `restore-keys.test.js`, `profile-keys.test.js`, `custom-ids.test.js`,
 `repair.test.js`, `admit-ids.test.js` and `admit-properties.test.js` under `frontend/src/lib/profile/`. `profile-keys.test.js` walks `Object.keys(DEF)` and
 fails a Profile field that is in neither `PROFILE_CLEAN` nor a structural list,
-so a new field forces a decision about cleaning. Of the 27 `DEF` keys,
-`PROFILE_CLEAN` cleans 17 and 10 are structural (`normalizeState` resets them to
-their type). A hostile payload comes in through `normalizeState` as a clean
+so a new field forces a decision about cleaning. `normalizeState` resets a
+structural key to its type. A hostile payload comes in through `normalizeState` as a clean
 Profile.
 
 ### Dual-write persistence
@@ -692,7 +691,7 @@ names every one:
 | oxlint, ratchet in the pre-commit hook and in `npm run lint` (CI) | `correctness` category (with the `no-unused-vars` carve-out: ESLint's old options, 0 hits, no baseline entry), `react/rules-of-hooks`, `react/exhaustive-deps`, `complexity`, restricted globals and properties (including `Date.now` in `lib/`), `unicorn/no-array-sort`, `unicorn/no-array-reverse`, `react/no-array-index-key`, `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-static-element-interactions`, `jsx-a11y/prefer-tag-over-role`, `jsx-a11y/no-autofocus`, all at error. `frontend/.oxlintrc.tests.json` adds the `jest` rules `expect-expect`, `no-conditional-expect`, `no-focused-tests`, `no-disabled-tests` and `no-identical-title` on test files, 0 hits. Ratchet: `frontend/lint-baseline.json`, checked by `scripts/check-lint-baseline.mjs` with its failing fixture in `npm test` | nothing |
 | tsc | `frontend/tsconfig.json` (`strict`, `allowJs`, `checkJs` over app code), `npm run typecheck` in the hook and CI. Ratchet: `frontend/tsc-baseline.json`, checked by `frontend/scripts/check-tsc-baseline.mjs` with its failing fixture in `npm test`. `check-ts-comments.mjs` (fixture: `check-ts-comments.test.mjs`) fails `@ts-ignore` and `@ts-nocheck` in every source file. `tsconfig.scripts.json` (strict) and `tsconfig.tests.json` (shapes only) feed the same ratchet | `noImplicitAny` and `strictNullChecks` in tests (last) |
 | oxlint type-aware (`oxlint-tsgolint`, `--type-aware` in the same ratchet) | `typescript/no-floating-promises` (<!-- ratchet: lint-baseline.json#typescript/no-floating-promises -->6 hits in 4 files<!-- /ratchet -->) and `no-misused-promises` (<!-- ratchet: lint-baseline.json#typescript/no-misused-promises -->2 hits in 2 files<!-- /ratchet -->) at error with `frontend/lint-baseline.json`; `only-throw-error`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-non-null-assertion`, `ban-ts-comment` at error, 0 hits; `no-unsafe-type-assertion` on `lib/`, `platform/`, `store/`, `components/`, `sheets/`, `views/`, `App.tsx` and `main.tsx` (<!-- ratchet: lint-baseline.json#typescript/no-unsafe-type-assertion -->46 hits in 21 files<!-- /ratchet -->) and the five other `no-unsafe-*` rules (`argument`, `assignment`, `call`, `member-access`, `return`) on `lib/`, `platform/`, `store/`, `components/`, `sheets/`, `views/`, `App.tsx` and `main.tsx` without tests, with their recorded hits. Failing fixtures: `check-lint-baseline.test.mjs` with a floating promise, `typescript-files.test.mjs` with a cast and a new `any` | `no-unsafe-*` in tests and `scripts/`, `no-unnecessary-condition` and branded `Kg` / `Lb` types (deferred until typedefs exist) |
-| `frontend/scripts/check-app-javascript.mjs`, in `npm run typecheck` | New JavaScript in the app code, with its failing fixture `check-app-javascript.test.mjs`. Allowlist: `frontend/app-javascript-allowlist.json` | nothing |
+| `frontend/scripts/check-app-javascript.mjs`, in `npm run typecheck` | New JavaScript in the app code, with its failing fixture `check-app-javascript.test.mjs`. Allowlist: `frontend/app-javascript-allowlist.json` | the same for tests |
 | `frontend/scripts/check-frontend-state.mjs`, in `npm test` | The `use-state` cap, with its failing fixture. Ratchet: `frontend/frontend-state-allowlist.json` | nothing |
 | `frontend/scripts/check-test-only-exports.mjs`, in `npm run lint` | Test-only `lib/` and `platform/` module exports (<!-- ratchet: test-only-exports-baseline.json#* -->7 hits in 6 files<!-- /ratchet -->), with its failing fixture `check-test-only-exports.test.mjs`. Ratchet: `frontend/test-only-exports-baseline.json` | public object/type properties and sibling-module-only exports |
 | `frontend/scripts/check-session-names.mjs`, in `npm run lint` | Identifiers using "session" outside a GLOSSARY term that contains it, with its failing fixture `check-session-names.test.mjs`. Ratchet: `frontend/session-names-baseline.json` | renaming the existing hits (a later ticket); string literals and comments |
@@ -703,24 +702,3 @@ names every one:
 
 `npm run test:fatigue-probe` stays out of `npm test` on purpose: the workflow
 says it is too slow for the unit suite.
-
-**Build order**, cheapest and highest value first:
-
-1. The six zero-hit `react` compiler rules are on at error, and
-   `static-components` and `purity` are on at
-   error with `frontend/lint-baseline.json`. Fix the small real hits
-   first: 4 bare store reads, 1 selector `[]`, 1 UTC day key, the `LB_TO_KG` copies.
-2. The `sky/patterns` selector table with its allowlists runs.
-3. oxlint, `frontend/lint-baseline.json` and its failing fixture already run
-   `complexity`, restricted globals and properties, `exhaustive-deps`,
-   `unicorn/no-array-sort`, `unicorn/no-array-reverse`, `react/no-array-index-key`
-   and the `jsx-a11y` rules named under "Lists keep stable keys". What this step
-   adds, the `Date.now` override for `lib/`, is on too. The whole
-   lint, the compiler rules included, runs in the hook and in CI. The `use-state` cap stays in its own row.
-4. `tsconfig.json`, `npm run typecheck` and `frontend/tsc-baseline.json` run in
-   the hook and CI; the JSDoc `@typedef`s are in and oxlint's type-aware rows are on.
-5. The guard tests still to add.
-6. The app code is `.ts` and `.tsx`, and new JavaScript in it fails. Tests are next.
-7. `babel-plugin-react-compiler` (done, #122).
-8. React Doctor is on as its own CI step named `React Doctor`, with
-   `frontend/react-doctor-floor.json` (see its rule above).

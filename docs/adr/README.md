@@ -6,7 +6,7 @@ One decision per file, numbered in the order it was taken. Each ADR has a `Statu
 - **Amended by N**: the decision holds, but ADR N changed part of it. Read both.
 - **Superseded by N**: ADR N replaces it. The old file stays for its history; read N for the decision as it stands.
 
-A replacement ADR states the decision as it stands, checked against the code, and ends with a short History of the ADRs it supersedes. A new ADR takes the next free number; `frontend/src/docs.test.js` fails when two ADRs share one.
+A replacement ADR states the decision as it stands, checked against the code, and ends with a short History of the ADRs it supersedes.
 
 | ADR | Decision | Status |
 |---|---|---|
