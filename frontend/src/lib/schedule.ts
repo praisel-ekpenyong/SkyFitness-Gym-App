@@ -56,7 +56,7 @@ export function routineReading(S: Profile | null | undefined, iso: string): Rout
 }
 
 type DayStatus = 'trained' | 'rescheduled' | 'planned' | 'none'
-interface DayReading { iso: string, status: DayStatus, workouts: Workout[], routine: Routine | null, overridden: boolean, swapped: boolean }
+interface DayReading { iso: string, status: DayStatus, workouts: Workout[], routine: Routine | null, weeklyRoutine: Routine | null, overridden: boolean, swapped: boolean }
 interface RangeReading { from: string, to: string, days: DayReading[], planned: number, trained: number }
 
 export const isTrainedWorkout = (w: Workout) => (Array.isArray(w.entries) ? w.entries : []).some(hasWorkSet)
@@ -86,6 +86,7 @@ function dayAt(S: Profile | null | undefined, iso: string, index: Map<string, Ro
     status: statusOf(workouts.some(isTrainedWorkout), schedule),
     workouts,
     routine: schedule.routine,
+    weeklyRoutine: schedule.weeklyRoutine,
     overridden: !!schedule.override?.applied,
     swapped: !!schedule.override?.applied && schedule.routine?.id !== schedule.weeklyRoutine?.id,
   }

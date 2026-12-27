@@ -40,3 +40,12 @@ Today, Plan and Progress read the same matching, through `weekPlan` and `without
 - One Rescheduled day moves one day: first an earlier empty day, then an earlier day whose Routine was left undone, then a later one.
 
 Rejected: marking Monday as missed in the first case, because the lifter did train that day.
+
+## Amendment 2026-12-27 (a Routine taken off its day still counts once trained)
+
+- **Trained anyway, counted anyway.** A Rescheduled day takes its own Routine out of the planned total. When that Routine is trained on any day that week, it counts again, as planned and done. Before, it read as an Extra workout: Push done on Monday and Wednesday changed from Push to Legs gave 1 of 1 plus 1 extra, not 2 of 2. Swapping two days did the same.
+- **Never trained, not counted.** A skipped Routine stays out of the total, as before.
+- **A moved Routine counts once.** When another Rescheduled day took it over, that day holds it, and a second Workout of it is extra.
+- These Workouts are matched after the planned days find their own Routine, and before any Workout stands in for a different one.
+
+Rejected: counting it only when it was trained before the change. Sky does not store when a day was rescheduled, and the lifter did the planned Workout either way.

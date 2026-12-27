@@ -82,7 +82,7 @@ A day with no Routine: a weekday left empty in the Week schedule, or a Reschedul
 _Avoid_: off day; plain "rest" (that is the interval between sets)
 
 **Rescheduled day**:
-A date given a different Routine, or a rest, in place of what the Week schedule says. Within a week the Routine moves rather than repeats. Put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day. Put Friday's Routine on Wednesday and, once it is trained there, Friday is free. To train it on both days, reschedule Friday to it as well.
+A date given a different Routine, or a rest, in place of what the Week schedule says. Within a week the Routine moves rather than repeats. Put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day. Put Friday's Routine on Wednesday and, once it is trained there, Friday is free. To train it on both days, reschedule Friday to it as well. A Routine taken off its day leaves the week's planned total, unless it is trained on any day that week: then it counts as planned and done.
 _Avoid_: day override, re-planning
 
 **Missed day**:
