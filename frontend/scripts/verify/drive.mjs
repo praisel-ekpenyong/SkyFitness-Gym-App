@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
+import { CDN_GIF_BASE, CDN_IMG_BASE } from '../../src/lib/media-cdn.ts'
 
 const FRONTEND = resolve(import.meta.dirname, '../..')
 const { buildSeed, findBrowser, freezeClock, parseArgs, seedStorage } = await import(pathToFileURL(join(FRONTEND, 'scripts/review/lib.mjs')).href)
@@ -26,8 +27,17 @@ function executablePath() {
 const browser = await chromium.launch({ executablePath: executablePath(), headless: !flags.headed })
 const errors = []
 
+const STAND_IN_PHOTO = {
+  contentType: 'image/svg+xml',
+  headers: { 'access-control-allow-origin': '*' },
+  body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="#8a8f98"/></svg>',
+}
+/** @type {(route: import('@playwright/test').Route) => Promise<void>} */
+const sendStandIn = route => route.fulfill(STAND_IN_PHOTO)
+
 async function newPage(seed) {
   const context = await browser.newContext({ ...VP[vp], reducedMotion: 'reduce', serviceWorkers: 'block', timezoneId: 'UTC', acceptDownloads: true })
+  for (const photos of [CDN_IMG_BASE, CDN_GIF_BASE]) await context.route(photos + '**', sendStandIn)
   if (seed) await seedStorage(context, seed)
   await freezeClock(context, today)
   const page = await context.newPage()
