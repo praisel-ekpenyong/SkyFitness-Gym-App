@@ -214,7 +214,7 @@ describe('G2 destructive words are red', () => {
 })
 
 describe('surfaces stay flat (styles/*.css)', () => {
-  const FLOATS = new Set(['.center', '#toast'])
+  const FLOATS = new Set(['.center', '.toast-pill'])
   const BANNED = [/gradient\(/, /(^|\s)(backdrop-filter|text-shadow)\s*:/, /drop-shadow\(/, /url\(\s*['"]?https?:/, /@import\s+(url\()?\s*['"]?https?:/]
   const PHOTO_SHADE = /^\.photo(-[\w-]+)?(::after)? \{ (-webkit-mask-image: linear-gradient\(#000 |background: linear-gradient\()/
   const bannedIn = (css, allowed) => stripComments(css).split('\n').flatMap((line, i) => BANNED.some(b => b.test(line)) && !allowed?.test(line) ? [`${i + 1}: ${line.trim()}`] : [])

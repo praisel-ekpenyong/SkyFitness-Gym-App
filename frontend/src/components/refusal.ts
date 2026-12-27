@@ -2,7 +2,7 @@ import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 
 export function reportRefusal<R extends { ok: boolean }>(res: R): R {
-  if (!res.ok) useUI.getState().toast(t('That didn’t save. Try again.'))
+  if (!res.ok) useUI.getState().toast(t('That didn’t save. Try again.'), 'failed')
   return res
 }
 
@@ -18,5 +18,5 @@ export function reportRestoreFailure(reason: unknown, notJson: string) {
 }
 
 export function reportShareFailure() {
-  useUI.getState().toast(t('Couldn’t share the file. Try again.'))
+  useUI.getState().toast(t('Couldn’t share the file. Try again.'), 'failed')
 }

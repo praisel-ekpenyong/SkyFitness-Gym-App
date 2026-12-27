@@ -70,7 +70,7 @@ function PlanTools({ close }: PlanToolsProps) {
     const saved = await saveJsonFile(name, json)
     if (saved === 'failed') { reportShareFailure(); return }
     close()
-    if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved. You can send it to a friend.'))
+    if (saved === 'downloaded') useUI.getState().toast(t('Plan file saved. You can send it to a friend.'), 'done')
   }
   const pickFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return

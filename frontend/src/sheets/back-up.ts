@@ -12,7 +12,7 @@ export async function backUp(): Promise<boolean> {
   const saved = await saveJsonFile('sky-backup-' + todayISO() + '.json', backupJson({ ...S, lastExport: at }))
   if (saved === 'failed') { reportShareFailure(); return false }
   if (saved === 'cancelled') return false
-  useUI.getState().toast(t('Backup saved'))
+  useUI.getState().toast(t('Backup saved'), 'done')
   reportRefusal(actProfile({ type: 'setField', field: 'lastExport', value: at }))
   return true
 }

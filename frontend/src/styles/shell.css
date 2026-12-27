@@ -81,27 +81,33 @@ h3.sheet-name { font-size: min(var(--fs-heading), calc((var(--frame) - 52px - va
 
 #toast {
   --panel: 0px; --key: 0px;
-  position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--sab) + var(--panel) + var(--key) + 12px); z-index: 200;
-  width: calc(100% - 2 * var(--pad)); max-width: calc(var(--frame) - 2 * var(--pad)); min-height: 52px; margin: 0 auto; padding: 0 6px 0 18px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  background: var(--surface-2); color: var(--label); border-radius: var(--r-2); box-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7);
-  font-size: var(--fs-small); font-weight: 600; line-height: 1.4;
-  opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity var(--med), transform var(--med) var(--ease);
+  position: fixed; left: 0; right: 0; clip-path: inset(-40px -40px -12px); bottom: calc(var(--tabbar-h) + var(--sab) + var(--panel) + var(--key) + 12px); z-index: 200;
+  display: flex; justify-content: center; pointer-events: none;
 }
-#toast output { padding: 14px 0 }
-#toast.show { opacity: 1; transform: none }
-#toast.show .iconbtn { pointer-events: auto }
+.toast-pill {
+  max-width: calc(var(--frame) - 2 * var(--pad)); min-height: 44px; padding: 0 20px;
+  display: flex; align-items: center; gap: 10px; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: var(--surface-2); color: var(--label); border-radius: 22px; box-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7);
+  font-size: var(--fs-small); font-weight: 600; line-height: 1.4;
+  opacity: 0;
+}
+.toast-pill output { padding: 11px 0 }
+.toast-pill:has(> .icn) { padding-left: 16px; text-align: left }
+.toast-pill:has(.iconbtn) { padding-right: 4px; text-align: left }
+.toast-pill .iconbtn { margin-left: -10px }
+.toast-pill > .icn { font-size: var(--fs-lead) }
+.toast-pill.failed > .icn { color: var(--red-text) }
+#toast.show .toast-pill { pointer-events: auto }
 body.resting #toast { --panel: 120px }
 body.rest-ended #toast { --panel: 52px }
 .resumable ~ #toast { --panel: 76px }
 body.resting .resumable ~ #toast { --panel: 188px }
-body:has(.today-pg) #toast { --key: 86px }
+body:has(.today-pg) #toast { --key: 90px }
 body:has(.pinned) #toast { --key: 80px }
 body.focus-session #toast { --tabbar-h: 0px; --pad: 24px }
-body:has(.pg.log) #toast { --panel: 0px; --key: 71px }
+body:has(.pg.log) #toast { --panel: 0px; --key: 75px }
 body:has(.log-foot .tpanel) #toast, body:has(.log-foot .rest-over) #toast { --key: 125px }
-body #toast.over-sheet { top: calc(var(--sat) + 12px); bottom: auto }
-#toast.over-sheet:not(.show) { transform: translateY(-8px) }
+body #toast.over-sheet { top: calc(var(--sat) + 12px); bottom: auto; clip-path: inset(-12px -40px -40px) }
 
 @media (min-width: 700px) {
   :root { --pad: 24px }

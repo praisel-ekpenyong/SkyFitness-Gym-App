@@ -126,14 +126,14 @@ export function CustomExForm({ existing, prefill, onDone, onDeleted, close }: Cu
 }
 export const customExSheet = (existing: CustomExercise | null | undefined, onDone?: (ex: CustomExercise) => void, prefill?: string, onDeleted?: () => void) => useUI.getState().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} onDeleted={onDeleted} close={close} />)
 export function deleteCustomEx(ex: CustomExercise, afterDelete?: () => void) {
-  if (catalogueWrites.isUsedByActiveWorkout(useStore.getState().S, ex.id)) { useUI.getState().toast(t('Finish your current workout first')); return }
+  if (catalogueWrites.isUsedByActiveWorkout(useStore.getState().S, ex.id)) { useUI.getState().toast(t('Finish your current workout first'), 'failed'); return }
   confirmSheet({
     title: t('Delete “{0}”?', ex.name),
     message: t('It will be removed from your routines. Already-logged workouts keep their sets.'),
     confirmText: t('Delete'), danger: true,
     onConfirm: () => {
       const res = useStore.getState().actProfile({ type: 'deleteCustomExercise', id: ex.id })
-      if (!res.ok) { useUI.getState().toast(res.reason === 'active' ? t('Finish your current workout first') : t('That exercise no longer exists')); return }
+      if (!res.ok) { useUI.getState().toast(res.reason === 'active' ? t('Finish your current workout first') : t('That exercise no longer exists'), 'failed'); return }
       useUI.getState().toastSaved(t('Exercise deleted'))
       if (afterDelete) afterDelete()
     }

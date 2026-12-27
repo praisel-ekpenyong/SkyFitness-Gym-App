@@ -4,6 +4,7 @@ import { nav } from '../platform/nav.ts'
 import { useStore, hasData } from '../store/useStore.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
+import type { ToastTone } from '../store/useUI.ts'
 import { DAY_MS, isoOf, parseDay, todayISO, localTZ } from '../lib/dates.ts'
 import { fmtSec } from '../lib/format.ts'
 import { effortOf } from '../lib/effort.ts'
@@ -108,7 +109,7 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
   }
   const setUnit = (v: Unit) => {
     if (v === S.unit) return
-    if (S.active) { toast(t('Finish or discard the workout in progress to switch units.')); return }
+    if (S.active) { toast(t('Finish or discard the workout in progress to switch units.'), 'failed'); return }
     reportRefusal(actProfile({ type: 'switchUnit', unit: v }))
   }
   const doImport = (ev: ChangeEvent<HTMLInputElement>) => { restoreBackup(ev.target.files?.[0]); ev.target.value = '' }
@@ -233,7 +234,7 @@ function effortHelpSheet() {
 interface NotificationsCardProps {
   reminder: Reminder | null
   actProfile: (command: ProfileCommand) => { ok: boolean }
-  toast: (msg: string) => void
+  toast: (msg: string, tone?: ToastTone) => void
   previewReminder: () => Promise<boolean>
 }
 
@@ -243,7 +244,7 @@ function NotificationsCard({ reminder, actProfile, toast, previewReminder }: Not
     const on = !reminder?.on
     if (on) {
       const ok = await previewReminder()
-      if (!ok) { toast(t('Could not change notification settings')); return }
+      if (!ok) { toast(t('Could not change notification settings'), 'failed'); return }
     }
     saveReminder({ on })
   }

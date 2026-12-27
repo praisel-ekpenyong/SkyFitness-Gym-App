@@ -24,8 +24,9 @@
   Most pages used to hide the warning. A change that was not kept no longer says it was saved.
 - **When a rest ends,** Rest over and the time since then stay above Log set until you log the set. Other pages
   say it beside Resume. It used to be a message at the top that left after two seconds.
-- **Messages** show in a dark bar above the tabs and the main button, not over the top of the page. A failed import
-  or restore stays until you close it. Sky no longer tells you what the page already shows, such as a saved
+- **Messages** show in a small dark pill above the tabs and the main button, not over the top of the page. A failed import
+  or restore stays until you close it. A tick marks what worked and a red sign what did not, and you can swipe a
+  message away. Sky no longer tells you what the page already shows, such as a saved
   weight, and the Offline label is gone because logging works offline.
 - **A mistake in a form** is explained in red beside the box to fix, and Sky takes you to that box.
 

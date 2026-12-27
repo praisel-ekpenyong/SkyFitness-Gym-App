@@ -98,7 +98,9 @@ Formatting logic must never be duplicated across components:
   `useUI().toastSaved()` and rendered by `components/Toast.tsx`. A toast that
   says a change to the Profile was made uses `toastSaved()`, which reads "Not
   saved on this phone" while storage is `at-risk`. A failed import or restore
-  uses `toastUntilClosed()`. A change whose new value is on the page the lifter
+  uses `toastUntilClosed()`. `toast()` takes `'done'` for something that worked
+  (a tick) and `'failed'` for something that did not (a red mark); a hint gets
+  neither. A change whose new value is on the page the lifter
   lands on gets no toast.
 - **Mistakes in a form**: Shown with `FieldError` from `components/ui.tsx` beside
   the box to fix, which takes focus. Never a toast.
