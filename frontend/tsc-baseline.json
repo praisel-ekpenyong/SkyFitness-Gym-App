@@ -94,7 +94,7 @@
   "src/lib/strength-exercises.test.js": 21,
   "src/lib/strength-level.test.js": 12,
   "src/lib/supersetFlow.test.js": 69,
-  "src/lib/target-config.test.js": 58,
+  "src/lib/target-config.test.js": 57,
   "src/lib/training-log.test.js": 157,
   "src/lib/units.test.js": 38,
   "src/lib/workout-summary.test.js": 12,

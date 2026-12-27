@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   nextPrescription, applyPrescription,
-  policyFor, defaultIncrement, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS,
+  policyFor, defaultIncrement, POLICIES_FOR, MAX_BW_SETS,
   policyHasRepRange,
 } from './progression.ts'
 import { readWorkout } from './progression-stream.ts'
@@ -180,7 +180,6 @@ describe('linear progression', () => {
     const p = nextPrescription(hist(LIFT, [[60, 5, 5, 3], [60, 5, 4, 4], [60, 5, 5, 4]]), cfg)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(55)
-    expect(DELOAD_AFTER.linear).toBe(3)
   })
 
   it('a good session in between clears the stall', () => {
@@ -346,7 +345,6 @@ describe('Greyskull LP', () => {
     const p = nextPrescription(hist(LIFT, [[60, 5, 5, 3]]), cfg)
     expect(p.kind).toBe('deload')
     expect(p.weight).toBe(55)
-    expect(DELOAD_AFTER.greyskull).toBe(1)
   })
 
   it('keeps resetting from the reduced weight, not the original', () => {

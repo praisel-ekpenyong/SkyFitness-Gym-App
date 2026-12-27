@@ -14,7 +14,7 @@ function harness(initial = [], { deferPops = false } = {}) {
   const calls = { push: [], rewind: [], close: [] }
 
   const emitSheets = () => {
-    for (const listener of [...sheetListeners]) listener(sheets)
+    for (const listener of sheetListeners) listener(sheets)
   }
 
   const sheetsAdapter = {

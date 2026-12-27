@@ -21,7 +21,6 @@ const rowOf = label => {
   return row
 }
 const typeInto = (field, value) => fireEvent.change(field, { target: { value } })
-const nextTo = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 beforeAll(async () => {
   await import('./lib/body-paths.js')

@@ -43,7 +43,6 @@ describe('pickTargetFields', () => {
       notes: 'Focus',
       rowId: 'r1',
       name: 'Bench',
-      name: 1,
       bodyweight: undefined,
     }
     expect(pickTargetFields(raw, 'reps')).toEqual({

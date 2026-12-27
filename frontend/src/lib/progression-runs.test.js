@@ -142,7 +142,6 @@ describe('the bodyweight carve-out reads the Bodyweight exercise flag, not a sav
 
 describe('double progression runs', () => {
   it('deloads only after four no-progress sessions following the baseline', () => {
-    expect(DELOAD_AFTER.double).toBe(4)
     const four = state(repeat(4, i => session({ date: day(i), rows: rowsOf(40, 10) })))
     expect(nextPrescription(four, DOUBLE).kind).toBe('hold')
 

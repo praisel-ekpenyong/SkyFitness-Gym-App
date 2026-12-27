@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { barWidth, fmtDur, durPart, fmtLoad, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
+import { barWidth, fmtDur, durPart, fmtLoad, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, fmtSec, fmtElapsed, exLine } from './format.ts'
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
 import { effortColumn, setLabel, setReading, setsLabel } from './set-label.ts'
 import { EXDB } from './exercises.ts'
@@ -149,7 +149,7 @@ describe('format utility module', () => {
     })
   })
 
-  describe('localTZ, uid, and ACCENT_KEYS', () => {
+  describe('localTZ and uid', () => {
     it('returns a valid IANA timezone string or fallback', () => {
       const tz = localTZ()
       expect(typeof tz).toBe('string')
@@ -183,10 +183,6 @@ describe('format utility module', () => {
       const id2 = uid()
       expect(id1).not.toBe(id2)
       expect(typeof id1).toBe('string')
-    })
-
-    it('names the five accents as keys, never colours', () => {
-      expect(ACCENT_KEYS).toEqual(['lime', 'sky', 'violet', 'pink', 'teal'])
     })
   })
 

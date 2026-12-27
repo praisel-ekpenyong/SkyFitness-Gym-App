@@ -93,9 +93,9 @@ describe('effortSummary', () => {
   })
 
   it('waits for a real sample before reporting a number', () => {
-    const few = S(W(2, new Array(MIN_RATED - 1).fill({ rir: 2 })))
+    const few = S(W(2, Array.from({ length: MIN_RATED - 1 }, () => ({ rir: 2 }))))
     expect(effortSummary(few, 0, NOW).avg).toBe(null)
-    const enough = S(W(2, new Array(MIN_RATED).fill({ rir: 2 })))
+    const enough = S(W(2, Array.from({ length: MIN_RATED }, () => ({ rir: 2 }))))
     expect(effortSummary(enough, 0, NOW).avg).toBe(2)
   })
 
@@ -313,9 +313,9 @@ describe('effort windows at the edge', () => {
   })
 
   it('reports the hard share once the sample is exactly large enough', () => {
-    const enough = S(W(2, new Array(MIN_RATED).fill({ rir: 2 })))
+    const enough = S(W(2, Array.from({ length: MIN_RATED }, () => ({ rir: 2 }))))
     expect(effortSummary(enough, 0, NOW).hardPct).toBe(1)
-    const few = S(W(2, new Array(MIN_RATED - 1).fill({ rir: 2 })))
+    const few = S(W(2, Array.from({ length: MIN_RATED - 1 }, () => ({ rir: 2 }))))
     expect(effortSummary(few, 0, NOW).hardPct).toBe(null)
   })
 })

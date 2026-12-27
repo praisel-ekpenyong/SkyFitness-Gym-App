@@ -435,7 +435,6 @@ const steps = { id: '3672', name: 'back and forth step', bodyPart: 'cardio', tg:
 
 describe('ExConfig Rest duration', () => {
   const restRow = () => within(container).getByRole('button', { name: /^Rest duration/ })
-  const click = el => el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   const saveBtn = () => primaryAction(container)
 
   let mounts = 0
@@ -516,8 +515,7 @@ describe('ExConfig Rest duration', () => {
 })
 
 describe('ExConfig round trip: pick, save to the routine, change the Setting, read the entry', () => {
-  const click = el => el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    const switchOf = name => within(container).getByRole('switch', { name })
+  const switchOf = name => within(container).getByRole('switch', { name })
   const stepperValue = label => within(container).getByLabelText(label).value
   const stepUp = async label => { fireEvent.click(buttonNamed(container, `Increase ${label}`)) }
   const stepDown = async label => { fireEvent.click(buttonNamed(container, `Decrease ${label}`)) }

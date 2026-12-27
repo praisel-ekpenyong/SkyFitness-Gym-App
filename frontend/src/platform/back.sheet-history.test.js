@@ -12,7 +12,7 @@ function harness(initial = [], { deferPops = false } = {}) {
   const sheetListeners = new Set()
   const calls = { push: [], rewind: [], close: [], goBack: 0, toasts: [], exit: 0 }
 
-  const emitSheets = () => { for (const l of [...sheetListeners]) l(sheets) }
+  const emitSheets = () => { for (const l of sheetListeners) l(sheets) }
   const closeSheet = id => {
     calls.close.push(id)
     sheets = sheets.filter(item => item.id !== id)

@@ -12,7 +12,7 @@ function harness() {
   const win = {
     addEventListener: (type, fn) => { if (type === 'popstate') listeners.add(fn) },
     removeEventListener: (type, fn) => { if (type === 'popstate') listeners.delete(fn) },
-    dispatchPop: () => { for (const fn of [...listeners]) fn() },
+    dispatchPop: () => { for (const fn of listeners) fn() },
   }
   return { calls, h, loc, win, adapter: createBrowserHistoryAdapter({ history: h, location: loc, win }) }
 }

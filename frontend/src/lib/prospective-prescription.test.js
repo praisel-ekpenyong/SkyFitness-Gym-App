@@ -84,7 +84,6 @@ describe('readProspectivePrescription', () => {
 
   it('omits absent resolution fields and invalid or missing records', () => {
     const partial = bench([], { plan: { kind: 'hold', weight: null, reps: undefined, sec: null, sets: undefined } })
-    const invalid = bench([], { plan: 0 })
     const readPlan = plan => readProspectivePrescription(activeOf([bench([], { plan })]), profileOf()).workout.entries[0].plan
     const noPlan = readProspectivePrescription(activeOf([bench([])]), profileOf()).workout.entries[0]
 

@@ -26,7 +26,7 @@ The repository enforces several rules with lint configuration and with small scr
 
 **Ratchets** (`frontend/scripts/check-*.mjs`):
 
-- `check-lint-baseline.mjs` runs three passes side by side: `.oxlintrc.json` lints app code and ignores tests, `.oxlintrc.tests.json` lints only the test rules and has no type-aware rows, and `.oxlintrc.patterns.json` lints every source file with the compiler rules and the `sky` plugin. A disable comment is checked for either tool, because oxlint honours `eslint-disable` too.
+- `check-lint-baseline.mjs` runs three passes side by side: `.oxlintrc.json` lints app code and ignores tests, `.oxlintrc.tests.json` lints only test files, with the test rules and oxlint's `correctness` rules, and has no type-aware rows, and `.oxlintrc.patterns.json` lints every source file with the compiler rules and the `sky` plugin. A disable comment is checked for either tool, because oxlint honours `eslint-disable` too.
 - `check-doc-counts.mjs`: when the ratchet reaches 0 the entry is recorded and then removed. A marker inside prose is the one thing `--write` cannot remove, so `--write` drops the manifest entry and names the marker.
 - `check-test-only-exports.mjs`: a baseline without an `unimported` section has never recorded one. `--write` seeds it once from the tree, and every later `--write` only lowers it.
 - `check-session-names.mjs`: the GLOSSARY term "session" is allowed in code only inside the GLOSSARY terms that contain it (Session progress, Session body weight, Session boundary, Session muscle distribution). Plurals count. Counts may only fall.
