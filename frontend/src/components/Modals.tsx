@@ -8,8 +8,10 @@ import { createHardwareBackAdapter } from '../platform/back.ts'
 import { setNavGate } from '../platform/nav.ts'
 import { liftAboveKeyboard } from '../platform/keyboard.ts'
 import { playSheetExit } from '../platform/sheet-exit.ts'
+import { wantsLessMotion } from '../platform/less-motion.ts'
 import { isDownwardFlick, isHeadingUp, recentSamples } from '../lib/flick.ts'
 import type { DragSample } from '../lib/flick.ts'
+import { resist, unresist } from '../lib/spring.ts'
 
 const subscribeSheets = (handler: (sheets: OpenSheet[]) => void): (() => void) => useUI.subscribe((state, prev) => {
   if (state.sheets !== prev.sheets) handler(state.sheets)
@@ -34,6 +36,8 @@ export function createModalsHost() {
   }
 }
 
+const LOCKED_ROOM = 60
+
 const pulledBy = (el: HTMLElement): number => Number(/ ([\d.]+)px/.exec(getComputedStyle(el).translate)?.[1] ?? 0)
 
 function dimFor(el: HTMLElement, y: number, transition: string): void {
@@ -43,17 +47,39 @@ function dimFor(el: HTMLElement, y: number, transition: string): void {
   dim.style.opacity = y > 0 ? String(Math.max(0, 1 - y / el.offsetHeight)) : ''
 }
 
-function pullTo(el: HTMLElement, y: number): void {
-  dimFor(el, y, 'none')
+function pullTo(el: HTMLElement, y: number, locked: boolean): void {
+  dimFor(el, locked ? 0 : y, 'none')
   el.style.transition = 'none'
   el.style.translate = y > 0 ? `0 ${y}px` : ''
 }
 
-function grab(el: HTMLElement, y: number): { startY: number | null, delta: number } {
-  if (el.scrollTop > 0) return { startY: null, delta: 0 }
-  const delta = pulledBy(el)
-  if (delta > 0) pullTo(el, delta)
-  return { startY: y - delta, delta }
+function grab(el: HTMLElement, y: number, locked: boolean): Drag {
+  if (el.scrollTop > 0) return { startY: null, delta: 0, rise: 0 }
+  const shown = pulledBy(el)
+  if (shown > 0) pullTo(el, shown, locked)
+  const delta = locked ? unresist(shown, LOCKED_ROOM) : shown
+  return { startY: y - delta, delta, rise: 0 }
+}
+
+const heightOff = (el: HTMLElement): number => new DOMMatrix(getComputedStyle(el).transform).m42
+
+function stopOpening(el: HTMLElement): number {
+  const opening = typeof el.getAnimations === 'function' ? el.getAnimations() : []
+  if (!opening.length) return 0
+  const before = heightOff(el)
+  for (const animation of opening) animation.cancel()
+  return Math.max(0, before - heightOff(el))
+}
+
+interface Drag { startY: number | null, delta: number, rise: number }
+
+function follow(el: HTMLElement, d: Drag, locked: boolean): boolean {
+  if (el.scrollTop <= 0 && d.delta > 0 && !d.rise) d.rise = stopOpening(el)
+  const shown = d.rise + (locked && d.delta > 0 ? resist(d.delta, LOCKED_ROOM) : d.delta)
+  const pulling = shown > 0 && el.scrollTop <= 0
+  if (!pulling) { d.delta = 0; d.rise = 0 }
+  pullTo(el, pulling ? shown : 0, locked)
+  return pulling
 }
 
 interface SheetProps { sheet: OpenSheet, covered: boolean }
@@ -63,12 +89,15 @@ function Sheet({ sheet, covered }: SheetProps) {
   const dismissSheet = useUI(s => s.dismissSheet)
   const ref = useRef<HTMLDivElement>(null)
   const centerRef = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ startY: number | null, delta: number }>({ startY: null, delta: 0 })
+  const drag = useRef<Drag>({ startY: null, delta: 0, rise: 0 })
   const samples = useRef<DragSample[]>([])
   const startX = useRef<number | null>(null)
   const finger = useRef<number | null>(null)
+  const locked = useRef(sheet.locked)
   const previousFocus = useRef<Element | null>(null)
   const titleId = useId()
+
+  useLayoutEffect(() => { locked.current = sheet.locked })
 
   useLayoutEffect(() => {
     const dialog = ref.current || centerRef.current
@@ -148,11 +177,12 @@ function Sheet({ sheet, covered }: SheetProps) {
     if (!el || e.touches.length > 1) return
     finger.current = e.touches[0].identifier
     samples.current = [{ y: e.touches[0].clientY, at: e.timeStamp }]
-    if (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]')) {
-      drag.current = { startY: null, delta: 0 }
+    const box = e.target instanceof Element ? e.target.closest('textarea') : null
+    if ((box && box.scrollTop > 0) || (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]'))) {
+      drag.current = { startY: null, delta: 0, rise: 0 }
       return
     }
-    drag.current = grab(el, e.touches[0].clientY)
+    drag.current = grab(el, e.touches[0].clientY, locked.current)
     startX.current = drag.current.delta > 0 ? null : e.touches[0].clientX
   }
   const onTouchMove = (e: TouchEvent) => {
@@ -165,21 +195,16 @@ function Sheet({ sheet, covered }: SheetProps) {
       startX.current = null
       if (sideways) { d.startY = null; return }
     }
-    if (d.delta > 0 && el.scrollTop <= 0) {
+    if (follow(el, d, locked.current)) {
       e.preventDefault()
-      pullTo(el, d.delta)
       samples.current = [...recentSamples(samples.current, e.timeStamp), { y: touch.clientY, at: e.timeStamp }]
-    } else {
-      d.delta = 0
-      pullTo(el, 0)
-      samples.current = []
-    }
+    } else samples.current = []
   }
   const release = (flicked: boolean, headingUp = false) => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
     const past = flicked || (d.delta > 90 && !headingUp)
-    el.style.transition = 'translate var(--med) var(--ease)'
+    el.style.transition = wantsLessMotion() ? 'none' : 'translate var(--med) var(--ease)'
     if (past && !sheet.locked) closeSheet(sheet.id)
     else {
       dimFor(el, 0, 'opacity var(--med) var(--ease)')
@@ -198,25 +223,19 @@ function Sheet({ sheet, covered }: SheetProps) {
   }
   const onMouseDown = (e: ReactMouseEvent) => {
     if (e.button !== 0) return
-    if (e.target instanceof Element && e.target.closest('input[type=range], [data-nodrag]')) {
-      drag.current = { startY: null, delta: 0 }
+    if (e.target instanceof Element && e.target.closest('input, textarea, [data-nodrag]')) {
+      drag.current = { startY: null, delta: 0, rise: 0 }
       return
     }
     const el = ref.current
     if (!el) return
-    drag.current = grab(el, e.clientY)
+    drag.current = grab(el, e.clientY, locked.current)
   }
   const onMouseMove = (e: ReactMouseEvent) => {
     const el = ref.current, d = drag.current
     if (!el || d.startY === null) return
     d.delta = e.clientY - d.startY
-    if (d.delta > 0 && el.scrollTop <= 0) {
-      e.preventDefault()
-      pullTo(el, d.delta)
-    } else {
-      d.delta = 0
-      pullTo(el, 0)
-    }
+    if (follow(el, d, locked.current)) e.preventDefault()
   }
   const onMouseUp = () => release(false)
 

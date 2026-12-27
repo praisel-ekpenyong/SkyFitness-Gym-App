@@ -74,6 +74,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.useRealTimers()
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   await act(async () => { root.unmount() })
   container.remove()
@@ -537,6 +538,58 @@ describe('Modals swipe to close', () => {
     expect(ids()).toEqual(['a'])
   })
 
+  it('lets a long note scroll back up before the sheet moves', async () => {
+    const el = await open({ render: () => h('textarea', { 'aria-label': 'Notes' }) })
+    const notes = screen.getByLabelText('Notes')
+    notes.scrollTop = 150
+    touch(notes, 'touchstart', 10)
+    expect(touch(notes, 'touchmove', 120).defaultPrevented).toBe(false)
+    expect(el.style.translate).toBe('')
+    await release(el)
+    notes.scrollTop = 0
+    touch(notes, 'touchstart', 10)
+    expect(touch(notes, 'touchmove', 60).defaultPrevented).toBe(true)
+    expect(el.style.translate).toBe('0 50px')
+  })
+
+  it('puts the sheet straight back when the lifter asks for less motion', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => /** @type {any} */ ({ matches: query.includes('reduce') }))
+    const el = await open()
+    swipe(el, 10, 60)
+    touch(el, 'touchend', 0)
+    expect(el.style.translate).toBe('')
+    expect(el.style.transition).toBe('none')
+  })
+
+  it('holds a locked sheet back, and keeps the page behind it dark', async () => {
+    const el = await open()
+    Object.defineProperty(el, 'offsetHeight', { value: 400 })
+    await act(async () => { useUI.setState(s => ({ sheets: s.sheets.map(x => ({ ...x, locked: true })) })) })
+    swipe(el, 10, 100)
+    expect(parseFloat(el.style.translate.split(' ')[1])).toBeCloseTo(27.1, 1)
+    expect(screen.getByRole('presentation', { hidden: true }).style.opacity).toBe('')
+    touch(el, 'touchmove', 2000, 16)
+    expect(parseFloat(el.style.translate.split(' ')[1])).toBeLessThan(60)
+  })
+
+  it('takes over from the opening where it is, and judges the pull by the finger alone', async () => {
+    const el = await open()
+    let playing = true
+    const cancel = vi.fn(() => { playing = false })
+    vi.stubGlobal('DOMMatrix', class { m42 = playing ? 200 : 0 })
+    vi.spyOn(el, 'getAnimations').mockImplementation(() => /** @type {any} */ (playing ? [{ cancel }] : []))
+    touch(el, 'touchstart', 10)
+    expect(cancel).not.toHaveBeenCalled()
+    touch(el, 'touchmove', 30)
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(el.style.translate).toBe('0 220px')
+    touch(el, 'touchmove', 50)
+    expect(el.style.translate).toBe('0 240px')
+    await release(el)
+    expect(el.style.translate).toBe('')
+    expect(ids()).toEqual(['a'])
+  })
+
   it('does not drag a centred dialog', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     await setSheets([sheet('a', { kind: 'center' })])
@@ -668,6 +721,20 @@ describe('Modals mouse drag to close', () => {
     mouseDown(el, 100)
     expect(mouseMove(el, 100).defaultPrevented).toBe(false)
     expect(el.style.translate).toBe('')
+  })
+
+  it('leaves a drag that starts in a text field to the text', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    await setSheets([sheet('a', { render: () => h('div', null, h('input', { 'aria-label': 'Name' }), h('textarea', { 'aria-label': 'Notes' })) })])
+    const el = dialog()
+    el.scrollTop = 0
+    for (const name of ['Name', 'Notes']) {
+      mouseDown(screen.getByLabelText(name), 10)
+      expect(mouseMove(el, 120).defaultPrevented).toBe(false)
+      expect(el.style.translate).toBe('')
+      act(() => { window.dispatchEvent(new window.Event('mouseup')) })
+    }
+    expect(ids()).toEqual(['a'])
   })
 
   it('releases the drag when the pointer leaves the sheet', async () => {

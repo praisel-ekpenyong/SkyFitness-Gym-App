@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coastsTo, hasSettled, resist, springTowards } from './spring.ts'
+import { coastsTo, hasSettled, resist, springTowards, unresist } from './spring.ts'
 
 const run = (target, from, ms, frame = 16) => {
   const seen = [from]
@@ -51,5 +51,15 @@ describe('resist', () => {
     expect(resist(20, 60)).toBeLessThan(20)
     expect(resist(40, 60) - resist(20, 60)).toBeLessThan(resist(20, 60))
     expect(resist(5000, 60)).toBeLessThan(60)
+  })
+})
+
+describe('unresist', () => {
+  it('finds the pull behind what is shown', () => {
+    for (const pull of [0, 20, 90, 300]) expect(unresist(resist(pull, 60), 60)).toBeCloseTo(pull, 6)
+  })
+
+  it('stays finite for something already past the room', () => {
+    expect(unresist(200, 60)).toBe(unresist(54, 60))
   })
 })
