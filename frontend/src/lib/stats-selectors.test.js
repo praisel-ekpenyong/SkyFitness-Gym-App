@@ -72,7 +72,6 @@ describe('empties', () => {
     expect(over.strength.latest.chest).toBe(null)
     expect(over.strength.weeks.chest).toBe(null)
     expect(over.bodyweight.latest).toBe(null)
-    expect(over.bodyweight.delta30).toBe(null)
     expect(over.exercisesFor(LIFT_SLUG)).toEqual([])
   })
 
@@ -322,14 +321,13 @@ describe('exercise sessions read in the Profile unit (ADR 0031)', () => {
 })
 
 describe('body-weight log readings', () => {
-  it('returns selected-window chart points, the latest weigh-in, a 30-day delta and goal', () => {
+  it('returns selected-window chart points, the latest weigh-in and goal', () => {
     const S = { unit: 'lb', targetW: 165, bodyweight: [
       { date: '2026-05-01', weight: 185 }, { date: '2026-06-10', weight: 180 }, { date: '2026-06-30', weight: 176 },
     ] }
     const over = selectStatsOverview(S, { now: NOW, catalogue, bodyweightDays: 7 })
     expect(over.bodyweight.points).toEqual([{ t: new Date('2026-06-30T12:00:00').getTime(), date: '2026-06-30', y: 176 }])
     expect(over.bodyweight.latest).toEqual({ date: '2026-06-30', weight: 176 })
-    expect(over.bodyweight.delta30).toBe(-4)
     expect(over.bodyweight.goal).toBe(165)
     expect(over.bodyweightKg).toBe(79.8)
   })
@@ -340,7 +338,6 @@ describe('body-weight log readings', () => {
     const over = selectStatsOverview(S, { now: NOW, catalogue })
     expect(over.bodyweight.points.map(p => p.y)).toEqual([176.4, 176])
     expect(over.bodyweight.latest.weight).toBe(176)
-    expect(over.bodyweight.delta30).toBe(-0.4)
     const kgLatest = selectStatsOverview({ unit: 'lb', bodyweight: [{ date: '2026-06-30', weight: 80, unit: 'kg' }] }, { now: NOW, catalogue })
     expect(kgLatest.bodyweightKg).toBeCloseTo(80, 6)
   })
@@ -996,7 +993,7 @@ describe('sparse and malformed Profiles', () => {
       expect(Object.values(selectStatsOverview(S, { now: NOW }).fatigue.values).every(v => v === 0)).toBe(true)
       const over = selectStatsOverview(S, { now: NOW, catalogue })
       expect(over.counts.total).toBe(0)
-      expect(over.bodyweight).toMatchObject({ points: [], latest: null, delta30: null, goal: null })
+      expect(over.bodyweight).toMatchObject({ points: [], latest: null, goal: null })
       expect(over.weeklyVolume.muscles.chest.done).toBe(0)
       expect(over.exerciseIndex).toEqual([])
       const st = selectExerciseStats(S, LIFT.id, { now: NOW, catalogue })
@@ -1116,15 +1113,7 @@ describe('overview windows and body weight', () => {
     const bw = selectStatsOverview(S, { now: NOW, catalogue }).bodyweight
     expect(bw.points.map(p => p.y)).toEqual([82, 78])
     expect(bw.latest.weight).toBe(78)
-    expect(bw.delta30).toBe(-4)
     expect(S.bodyweight.map(b => b.date)).toEqual(before)
-  })
-
-  it('has no 30-day change from a single recent weigh-in or none', () => {
-    const one = { bodyweight: [{ date: isoOfTs(NOW - DAY), weight: 78 }, { date: isoOfTs(NOW - 60 * DAY), weight: 90 }] }
-    expect(selectStatsOverview(one, { now: NOW, catalogue }).bodyweight.delta30).toBe(null)
-    const none = { bodyweight: [{ date: isoOfTs(NOW - 60 * DAY), weight: 90 }] }
-    expect(selectStatsOverview(none, { now: NOW, catalogue }).bodyweight.delta30).toBe(null)
   })
 
   it('reads a goal only when it is a positive number', () => {

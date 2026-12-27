@@ -90,7 +90,7 @@
   "src/lib/sheet-history.test.js": 2,
   "src/lib/shoulder-heads.test.js": 2,
   "src/lib/starter.test.js": 6,
-  "src/lib/stats-selectors.test.js": 135,
+  "src/lib/stats-selectors.test.js": 133,
   "src/lib/strength-exercises.test.js": 21,
   "src/lib/strength-level.test.js": 12,
   "src/lib/supersetFlow.test.js": 69,
