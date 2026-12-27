@@ -312,3 +312,31 @@ button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .w
 .rk.off > div:last-child { text-align: left }
 .rk-group .subhead { margin: 30px 0 6px; font-size: var(--fs-heading) }
 .rk-group:first-child .subhead { margin-top: 0 }
+.lu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.lu-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 18px; background: #131313; height: 204px; padding: 14px 14px 24px; text-align: left; display: flex; flex-direction: column }
+.lu-card > i { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--acc) }
+.lu-card:not(.off)::after { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: 8px; background: #2c2c2c }
+.lu-card.off > i { display: none }
+.lu-card .thumb { position: absolute; z-index: -1; right: 6px; top: 50px; width: 112px; height: 112px; border-radius: 0; mix-blend-mode: screen; filter: url(#art) brightness(.93) contrast(1.18) }
+.lu-card b { font-size: var(--fs-small); font-weight: 600; line-height: 21px }
+.lu-card small { font-size: var(--fs-meta); line-height: 20px; color: var(--label-2) }
+.lu-card strong { margin-top: auto; font-family: var(--wide); font-weight: 400; font-size: calc(24 * var(--u)); line-height: 1; text-transform: uppercase; white-space: nowrap }
+.lu-card.off b { color: var(--label-2) }
+.lu-card.off .thumb { opacity: .4 }
+.lu-top { grid-column: 1 / -1; height: 310px; padding: 20px 20px 34px }
+.lu-top b { font-size: var(--fs-figure); line-height: 28px }
+.lu-top small { font-size: var(--fs-small); line-height: 24px }
+.lu-top strong { font-size: calc(56 * var(--u)); color: var(--acc); margin-left: -3px }
+.lu-top p { margin: 12px 0 0; font-weight: 600; font-size: var(--fs-lead) }
+.lu-top p span { color: var(--label-2) }
+.lu-top .thumb { width: 200px; height: 200px; right: 10px; top: 14px }
+.lu-top:not(.off) { background: var(--acc); color: #050505 }
+.lu-top:not(.off) :is(small, strong, p span) { color: #050505 }
+.lu-top:not(.off) > i { background: #050505; height: 12px }
+.lu-top:not(.off)::after { background: #b3c813; height: 12px }
+.lu-top:not(.off) .thumb { mix-blend-mode: multiply; filter: grayscale(1) contrast(1.15) }
+.lu-card > i { width: calc(var(--p) * 100%) }
+.lu-top { padding-bottom: 46px }
+.lu-top:not(.off) > i { left: 20px; bottom: 20px; width: calc(var(--p) * (100% - 40px)); height: 10px; border-radius: 5px }
+.lu-top:not(.off)::after { inset: auto 20px 20px; height: 10px; border-radius: 5px }
+.lu-top .thumb { width: 178px; height: 178px; top: 16px; right: 8px }

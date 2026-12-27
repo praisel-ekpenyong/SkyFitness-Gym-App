@@ -206,6 +206,32 @@ function RowsByLevel({ lifts, unit }: P) {
   return <div>{groups.filter(([, g]) => g.length).map(([n, g]) => <section key={n} className="rk-group"><h2 className="subhead">{n}</h2>{g.map(l => <RankRow key={l.key} lift={l} unit={unit} />)}</section>)}</div>
 }
 
+function jumpOf(l: LiftReading, unit: Unit): string {
+  if (!l.set || !l.nextSet) return l.current ? 'Top level' : ''
+  const reps = l.nextSet.r - l.set.r, load = Math.round((l.nextSet.weight - l.set.weight) * 100) / 100
+  return reps > 0 ? `+${reps} ${reps === 1 ? 'rep' : 'reps'}` : `+${fmtVol(load, unit)}`
+}
+function LevelUp({ lifts, unit }: P) {
+  const catalogue = useCatalogue()
+  const order = inOrder(lifts).sort((a, b) => Number(!!b.current) - Number(!!a.current) || b.progress - a.progress)
+  const [key, setKey] = useState(order[0].key)
+  const sel = order.find(l => l.key === key)!
+  const art = (l: LiftReading) => <Thumb ex={catalogue.get(STRENGTH_STANDARDS.find(s => s.key === l.key)!.ids[0])} />
+  const level = (l: LiftReading) => (l.current ? l.current.level ?? 'Below Beginner' : quietText(l))
+  return <div className="lu">
+    <div className={'lu-card lu-top' + (sel.current ? '' : ' off')}>
+      <i style={{ '--p': sel.progress } as CSSProperties} />{art(sel)}
+      <b>{sel.name}</b><small>{[level(sel), setText(sel.set, unit)].filter(Boolean).join(", ")}</small>
+      <strong>{jumpOf(sel, unit) || '–'}</strong>
+      {sel.nextSet && <p>{setText(sel.nextSet, unit)}<span> for {sel.next?.level}</span></p>}
+    </div>
+    {order.filter(l => l.key !== key).map(l => <button key={l.key} type="button" className={'lu-card' + (l.current ? '' : ' off')} onClick={() => { setKey(l.key); window.scrollTo(0, 0) }}>
+      <i style={{ '--p': l.progress } as CSSProperties} />{art(l)}
+      <b>{l.name}</b><small>{level(l)}</small><strong>{jumpOf(l, unit)}</strong>
+    </button>)}
+  </div>
+}
+
 export default function StrengthMock({ v, ...p }: P & { v: string }) {
-  return <>{v === 'k' ? <Rows {...p} /> : v === 'l' ? <RowsByLevel {...p} /> : v === 'h' ? <Story {...p} /> : v === 'i' ? <Skyline {...p} /> : v === 'j' ? <BigNames {...p} /> : v === 'd' ? <PhotoDial {...p} /> : v === 'e' ? <Dials {...p} /> : v === 'f' ? <Shape {...p} /> : v === 'a' ? <Tower {...p} /> : v === 'b' ? <Wheel {...p} /> : <Light {...p} />}<Credit /></>
+  return <>{v === 'm' ? <LevelUp {...p} /> : v === 'k' ? <Rows {...p} /> : v === 'l' ? <RowsByLevel {...p} /> : v === 'h' ? <Story {...p} /> : v === 'i' ? <Skyline {...p} /> : v === 'j' ? <BigNames {...p} /> : v === 'd' ? <PhotoDial {...p} /> : v === 'e' ? <Dials {...p} /> : v === 'f' ? <Shape {...p} /> : v === 'a' ? <Tower {...p} /> : v === 'b' ? <Wheel {...p} /> : <Light {...p} />}<Credit /></>
 }
