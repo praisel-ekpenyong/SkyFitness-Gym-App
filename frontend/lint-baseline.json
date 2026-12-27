@@ -100,9 +100,6 @@
     "jsx-a11y/no-static-element-interactions": 3,
     "react-hooks/exhaustive-deps": 3
   },
-  "src/components/OfflineBadge.tsx": {
-    "jsx-a11y/prefer-tag-over-role": 1
-  },
   "src/components/accessibility.test.jsx": {
     "sky/patterns": {
       "Find elements by role, label or text, not by CSS class or id. Give the control an aria-label or role in the component first.": 1,

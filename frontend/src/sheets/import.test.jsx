@@ -114,6 +114,7 @@ describe('import file preview flow', () => {
 
     await act(async () => { await pending })
     expect(useUI.getState().toastMsg).toBe('That file is empty')
+    expect(useUI.getState().toastStays, 'it waits for the lifter to close it').toBe(true)
   })
 
   it('advances the progress bar as more of the file is read', async () => {
@@ -328,6 +329,7 @@ describe('import file preview flow', () => {
 
     expect(useStore.getState().S).toBe(before)
     expect(useUI.getState().toastMsg).toBe('Could not read that file')
+    expect(useUI.getState().toastStays, 'it waits for the lifter to close it').toBe(true)
     expect(useUI.getState().sheets).toEqual([])
   })
 

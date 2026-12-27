@@ -11,11 +11,9 @@ import type { Profile } from '../lib/types.ts'
 
 interface ProfileSheetProps { close: () => void }
 
-function setProfileField(close: () => void, change: FieldChange, message: string) {
+function setProfileField(close: () => void, change: FieldChange) {
   const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'setField', ...change }))
-  if (!ok) return
-  close()
-  useUI.getState().toastSaved(message)
+  if (ok) close()
 }
 
 interface ClearFieldButtonProps { show: string | number | null, label: string, onClick: () => void }
@@ -28,7 +26,7 @@ const SEXES = [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Fema
 
 function SexSheet({ close }: ProfileSheetProps) {
   const st = useStore(s => s.S)
-  const choose = (value: Profile['sex']) => setProfileField(close, { field: 'sex', value }, value ? t('Sex saved') : t('Sex cleared'))
+  const choose = (value: Profile['sex']) => setProfileField(close, { field: 'sex', value })
   return (
     <>
       <h3>{t('Sex')}</h3>
@@ -47,14 +45,15 @@ export const sexSheet = () => useUI.getState().openSheet(close => <SexSheet clos
 function BirthYearSheet({ close }: ProfileSheetProps) {
   const st = useStore(s => s.S)
   const [v, setV] = useState(st.birthYear ? String(st.birthYear) : '')
+  const [tried, setTried] = useState(false)
   const clean = /^\d{4}$/.test(v) ? cleanBirthYear(Number(v), Date.now()) : null
   const future = /^\d{4}$/.test(v) && Number(v) > new Date(Date.now()).getFullYear()
-  const hint = future ? t("Birth year can't be in the future") : (v && clean === null ? t('Enter a four-digit year') : null)
+  const hint = future ? t("Birth year can't be in the future") : ((v || tried) && clean === null ? t('Enter a four-digit year') : null)
   const save = () => {
-    if (clean === null) { useUI.getState().toast(t('Enter a four-digit year')); return }
-    setProfileField(close, { field: 'birthYear', value: clean }, t('Birth year saved'))
+    if (clean === null) { setTried(true); return }
+    setProfileField(close, { field: 'birthYear', value: clean })
   }
-  const clear = () => setProfileField(close, { field: 'birthYear', value: null }, t('Birth year cleared'))
+  const clear = () => setProfileField(close, { field: 'birthYear', value: null })
   return (
     <>
       <h3>{t('Birth year')}</h3>

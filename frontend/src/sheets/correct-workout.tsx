@@ -58,9 +58,7 @@ function CorrectWorkout({ w, close }: CorrectWorkoutProps) {
   })
   const save = () => {
     const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'correctWorkout', id: w.id, corrections: draft }))
-    if (!ok) return
-    close()
-    useUI.getState().toastSaved(t('Workout updated'))
+    if (ok) close()
   }
 
   const block = (e: Entry, ei: number) => {

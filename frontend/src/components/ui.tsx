@@ -24,6 +24,12 @@ interface NullableNumberFieldProps extends NumberFieldBase {
   onChange: (n: number | null) => void
 }
 
+interface FieldErrorProps { id?: string, children: ReactNode }
+
+export function FieldError({ id, children }: FieldErrorProps) {
+  return <div id={id} role="alert" className="field-error">{children}</div>
+}
+
 export function NumberField({ value, onChange, onBlur, decimal = true, nullable, className = '', ...rest }: RequiredNumberFieldProps | NullableNumberFieldProps) {
   const [draft, setDraft] = useState<{ text: string, n: number | null } | null>(null)
   if (draft !== null && draft.n !== (value === '' ? null : value ?? null)) setDraft(null)

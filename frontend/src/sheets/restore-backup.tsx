@@ -20,7 +20,8 @@ export function chooseBackup(input: HTMLInputElement | null) {
 
 export function restoreBackup(file: File | undefined) {
   if (!file || blockedByWorkout()) return
-  const { toastSaved } = useUI.getState()
+  const { toastSaved, closeToast } = useUI.getState()
+  closeToast()
   readTextFile(file).then(text => {
     const prepared = prepareBackup(JSON.parse(text), Date.now())
     confirmSheet({

@@ -10,11 +10,11 @@ const reasonOf = (reason: unknown, notJson: string): string =>
   (reason instanceof SyntaxError ? notJson : reason instanceof Error ? reason.message : String(reason))
 
 export function reportImportFailure(reason: unknown, notJson: string) {
-  useUI.getState().toast(t('Import failed: {0}', reasonOf(reason, notJson)))
+  useUI.getState().toastUntilClosed(t('Import failed: {0}', reasonOf(reason, notJson)))
 }
 
 export function reportRestoreFailure(reason: unknown, notJson: string) {
-  useUI.getState().toast(t('Restore failed: {0}', reasonOf(reason, notJson)))
+  useUI.getState().toastUntilClosed(t('Restore failed: {0}', reasonOf(reason, notJson)))
 }
 
 export function reportShareFailure() {

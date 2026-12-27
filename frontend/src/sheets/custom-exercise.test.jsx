@@ -465,7 +465,9 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     const saveBtn = within(container).getByRole('button', { name: /Create exercise/ })
 
     fireEvent.click(saveBtn)
-    expect(useUI.getState().toastMsg).toBe('Give it a name')
+    expect(within(container).getByText('Give it a name')).toBeTruthy()
+    expect(within(container).queryByText('Pick a primary muscle')).toBeNull()
+    expect(document.activeElement).toBe(nameInput)
     expect(useStore.getState().S.customEx.length).toBe(1)
 
     await act(async () => {
@@ -474,7 +476,9 @@ describe('CustomExForm canonical muscle selection and editing', () => {
       nameInput.dispatchEvent(new Event('input', { bubbles: true }))
       saveBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(useUI.getState().toastMsg).toBe('Pick a primary muscle')
+    expect(within(container).getByText('Pick a primary muscle')).toBeTruthy()
+    expect(within(container).queryByText('Give it a name')).toBeNull()
+    expect(document.activeElement).toBe(chipRow(container, 0)[0])
     expect(useStore.getState().S.customEx.length).toBe(1)
 
     const bicepsPrimary = chipRow(container, 0)
@@ -486,7 +490,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
       nameInput.dispatchEvent(new Event('input', { bubbles: true }))
       saveBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
-    expect(useUI.getState().toastMsg).toBe('“Existing Move” already exists')
+    expect(within(container).getByText('“Existing Move” already exists')).toBeTruthy()
     expect(useStore.getState().S.customEx.length).toBe(1)
   })
 
@@ -503,7 +507,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     fireEvent.click(chipRow(container, 0).find(c => c.textContent.trim() === 'Biceps'))
     fireEvent.click(primaryAction(container))
 
-    expect(useUI.getState().toastMsg).toBe('“Existing Move” already exists')
+    expect(within(container).getByText('“Existing Move” already exists')).toBeTruthy()
     expect(useStore.getState().S.customEx).toHaveLength(1)
     expect(close).not.toHaveBeenCalled()
   })
@@ -609,7 +613,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
 
     const updated = useStore.getState().S.customEx.find(c => c.id === 'c-test-100')
     expect(updated.sm).toEqual(['gluteal'])
-    expect(useUI.getState().toastMsg).toBe('Saved')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 
   it('saves an existing exercise that carries no description', async () => {
@@ -624,7 +628,7 @@ describe('CustomExForm canonical muscle selection and editing', () => {
     const updated = useStore.getState().S.customEx.find(c => c.id === 'c-nodesc')
     expect(updated.name).toBe('No Desc Move')
     expect(updated.desc).toBe('')
-    expect(useUI.getState().toastMsg).toBe('Saved')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 
   it('creates the exercise when the form was given no onDone, and offers no Delete while creating', async () => {
