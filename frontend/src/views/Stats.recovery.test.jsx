@@ -232,7 +232,7 @@ it('refreshes the body-weight chart on the shared minute clock without a Workout
   const edge = BASE_NOW - 90 * DAY + 30000
   fixture.bodyweight = [{ date: iso(edge), t: edge, weight: 80 }, { date: iso(BASE_NOW), t: BASE_NOW, weight: 79 }]
   await mountStats('weight')
-  const chartLabel = () => within(container).getByRole('img', { name: /^Chart of/ }).getAttribute('aria-label')
+  const chartLabel = () => within(container).getByRole('slider', { name: /^Chart of/ }).getAttribute('aria-label')
   expect(chartLabel()).toMatch(/^Chart of 2 readings?, latest 79\u00a0kg$/)
   await tick(60000)
   expect(chartLabel()).toMatch(/^Chart of 1 readings?, latest 79\u00a0kg$/)

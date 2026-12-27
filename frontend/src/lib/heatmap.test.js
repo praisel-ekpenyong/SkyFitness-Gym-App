@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyActivity, heatGrid, heatLevel, heatThresholds } from './heatmap.ts'
+import { dailyActivity, dayAfterKey, heatGrid, heatLevel, heatThresholds, nearestDay } from './heatmap.ts'
 
 const set = (weight, reps) => ({ weight, r: reps, done: true })
 const workout = (date, start, end, sets) => ({ id: date + start, date, start, end, entries: [{ id: 'bench', sets }] })
@@ -103,5 +103,31 @@ describe('heatGrid', () => {
     expect(weeks[51].month).toBeNull()
     expect(weeks[52].month).toBeNull()
     expect(weeks.map(w => w.month).filter(m => m != null)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+  })
+})
+
+describe('nearestDay', () => {
+  const spots = [{ day: 'mon', x: 10, y: 10 }, { day: 'wed', x: 10, y: 38 }]
+
+  it('picks the trained day closest to the finger', () => {
+    expect(nearestDay(spots, 12, 20, 22)).toBe('mon')
+    expect(nearestDay(spots, 12, 30, 22)).toBe('wed')
+  })
+
+  it('picks a day exactly at the reach and nothing past it', () => {
+    expect(nearestDay(spots, 32, 10, 22)).toBe('mon')
+    expect(nearestDay(spots, 33, 10, 22)).toBeNull()
+    expect(nearestDay([], 10, 10, 22)).toBeNull()
+  })
+})
+
+describe('dayAfterKey', () => {
+  const days = ['a', 'b', 'c']
+
+  it.each([
+    ['ArrowLeft', 'b', 'a'], ['ArrowUp', 'b', 'a'], ['ArrowRight', 'b', 'c'], ['ArrowDown', 'b', 'c'],
+    ['Home', 'c', 'a'], ['End', 'a', 'c'], ['ArrowLeft', 'a', 'a'], ['ArrowRight', 'c', 'c'], ['Tab', 'b', null],
+  ])('%s from %s gives %s', (key, from, next) => {
+    expect(dayAfterKey(key, days, from)).toBe(next)
   })
 })

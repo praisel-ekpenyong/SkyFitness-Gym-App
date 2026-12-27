@@ -71,9 +71,6 @@
     },
     "react/no-array-index-key": 2
   },
-  "src/components/Heatmap.tsx": {
-    "jsx-a11y/no-static-element-interactions": 1
-  },
   "src/components/LineChart.tsx": {
     "eslint/complexity": {
       "LineChart": 19
@@ -116,7 +113,7 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/ui.tsx": {
-    "jsx-a11y/prefer-tag-over-role": 3,
+    "jsx-a11y/prefer-tag-over-role": 2,
     "react/no-array-index-key": 1,
     "sky/patterns": {
       "parseFloat and parseInt take whatever a value starts with (\"8-10\" is 8). Read typed or stored text with readDecimal or readAmount from lib/read-number.ts, and a rating with readEffort.": 1

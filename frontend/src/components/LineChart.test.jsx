@@ -27,7 +27,7 @@ afterEach(async () => {
 })
 
 describe('LineChart reading', () => {
-  const chart = () => screen.getByRole('img')
+  const chart = () => screen.getByRole('slider')
 
   it('shows the reading nearest a finger', async () => {
     await act(async () => { fireEvent.touchStart(chart(), { touches: [{ clientX: 330 }] }) })
@@ -47,6 +47,27 @@ describe('LineChart reading', () => {
     expect(screen.getByText(/last/).textContent).toContain('90')
     await act(async () => { fireEvent.mouseOut(chart(), { relatedTarget: document.body }) })
     expect(screen.queryByText(/last/)).toBeNull()
+  })
+})
+
+describe('LineChart keyboard reading', () => {
+  const chart = () => screen.getByRole('slider', { name: /^Chart of 2 readings/ })
+
+  it('says the latest reading, and shows it when focus arrives', async () => {
+    expect(chart()).toHaveProperty('value', '2')
+    expect(chart().getAttribute('aria-valuetext')).toContain('last')
+    expect(screen.queryByText(/last/)).toBeNull()
+    await act(async () => { chart().focus() })
+    expect(screen.getByText(/last/).textContent).toContain('90')
+  })
+
+  it('moves to another reading and takes it away when focus leaves', async () => {
+    await act(async () => { chart().focus() })
+    await act(async () => { fireEvent.input(chart(), { target: { value: '1' } }) })
+    expect(chart().getAttribute('aria-valuetext')).toContain('first')
+    expect(screen.getByText(/first/).textContent).toContain('80')
+    await act(async () => { chart().blur() })
+    expect(screen.queryByText(/first/)).toBeNull()
   })
 })
 

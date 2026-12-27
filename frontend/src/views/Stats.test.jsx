@@ -46,7 +46,7 @@ const click = async el => { await act(async () => { fireEvent.click(el) }) }
 const button = (name, scope = screen) => scope.getByRole('button', { name })
 const section = name => within(screen.getByRole('heading', { name }).closest('section'))
 const closeSheets = () => act(async () => { useUI.setState({ sheets: [] }) })
-const chart = (scope = screen) => scope.getByRole('img', { name: /^Chart of/ }).getAttribute('aria-label')
+const chart = (scope = screen) => scope.getByRole('slider', { name: /^Chart of/ }).getAttribute('aria-label')
 const radio = (name, scope = screen) => scope.getByRole('radio', { name })
 const openDialog = name => screen.getByRole('dialog', { name })
 
@@ -254,7 +254,7 @@ describe('A lift over time', () => {
     expect(note('Average effort per workout.')).toBeTruthy()
     expect(sessions().queryByText(/^Best /)).toBeNull()
     expect(note(/A fuller dot/)).toBeNull()
-    expect(screen.getAllByRole('img', { name: /^Chart of 3 readings, latest 1\sRIR$/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('slider', { name: /^Chart of 3 readings, latest 1\sRIR$/ }).length).toBeGreaterThan(0)
     await pickMetric('Est. 1RM')
     expect(note('Average effort per workout.')).toBeNull()
   })
@@ -360,7 +360,7 @@ describe('A lift over time', () => {
 
   it('adds the effort of a Top set reading to its chart tooltip', async () => {
     await mount({ effort: 'rir', workouts: benchHistory() })
-    fireEvent.mouseMove(screen.getAllByRole('img', { name: /^Chart of/ })[0], { clientX: 1000 })
+    fireEvent.mouseMove(screen.getAllByRole('slider', { name: /^Chart of/ })[0], { clientX: 1000 })
     expect(screen.getByText(/80 kg · RIR 2$/)).toBeTruthy()
   })
 })
@@ -713,7 +713,7 @@ describe('Stats effort card', () => {
   it('leaves out the weekly chart when the sets come from one week', async () => {
     await openPart({ effort: 'rir', workouts: [ratedWeeks()[1]] }, 'effort')
 
-    expect(effortCard().queryByRole('img', { name: /^Chart of/ })).toBeNull()
+    expect(effortCard().queryByRole('slider', { name: /^Chart of/ })).toBeNull()
   })
 
   it('says so when the window holds no rated sets', async () => {
@@ -759,7 +759,7 @@ describe('Body weight', () => {
     expect(screen.getByText('No weigh-ins yet')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'No weigh-ins yet' })).toBeNull()
     expect(screen.queryByText('No data yet')).toBeNull()
-    expect(screen.queryByRole('img', { name: /^Chart of/ })).toBeNull()
+    expect(screen.queryByRole('slider', { name: /^Chart of/ })).toBeNull()
     expect(button('Set a goal')).toBeTruthy()
   })
 

@@ -70,6 +70,7 @@ h4.sec, .sec {
 .chart { width: 100%; overflow: hidden }
 .chart svg { display: block; width: 100% }
 .chart-i { position: relative; touch-action: pan-y }
+.chart-i:has(:focus-visible) { outline: 2px solid var(--label); outline-offset: 2px; border-radius: var(--r-1) }
 .chart-i text { font-size: var(--fs-micro) }
 .chart-i .chart-goal { font-weight: 600 }
 .ctip {
@@ -79,7 +80,7 @@ h4.sec, .sec {
 }
 .chart-nodata { font-size: var(--fs-meta); color: var(--label-3); padding: 28px 0; text-align: center }
 
-.hm-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px }
+.hm-wrap { min-width: 0; margin: 0; padding: 0; border: 0; position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px }
 .hm-wrap::-webkit-scrollbar { display: none }
 .hm-months { display: flex; margin-left: 28px; margin-bottom: 5px }
 .hm-months span { flex: none; width: 14px; font-size: var(--fs-micro); color: var(--label-3); white-space: nowrap; overflow: visible }
