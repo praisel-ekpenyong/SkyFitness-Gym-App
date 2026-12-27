@@ -9,8 +9,6 @@
 .storage-warning b { color: var(--red-text); font-weight: 600 }
 .storage-warning p { margin: 4px 0 14px }
 .storage-warning ~ #app { --sat: 0px }
-.storage-warning ~ #toast { top: auto; bottom: calc(var(--tabbar-h) + var(--sab) + 12px) }
-.storage-warning ~ #app:has(.today-pg) ~ #toast { top: auto; bottom: calc(var(--tabbar-h) + var(--sab) + 98px) }
 #root:has(> .storage-warning ~ #app .today-pg) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh }
 .storage-warning ~ #app:has(.today-pg) { flex: 1; display: flex; min-height: 0 }
 body .storage-warning ~ #app .today-pg { min-height: 0 }

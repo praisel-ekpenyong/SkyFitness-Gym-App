@@ -224,10 +224,10 @@ function createProgress(total: number) {
 }
 
 function openReading(parsed: ImportReading, onDone?: () => void) {
-  const { toast, openSheet } = useUI.getState()
-  if (parsed.error === 'empty') { toast(t('That file is empty')); return }
-  if (parsed.error === 'unreadable') { toast(t('No weigh-in in that file could be read')); return }
-  if (parsed.error) { toast(t("That file's columns aren't recognised. The docs list the supported apps.")); return }
+  const { toastUntilClosed, openSheet } = useUI.getState()
+  if (parsed.error === 'empty') { toastUntilClosed(t('That file is empty')); return }
+  if (parsed.error === 'unreadable') { toastUntilClosed(t('No weigh-in in that file could be read')); return }
+  if (parsed.error) { toastUntilClosed(t("That file's columns aren't recognised. The docs list the supported apps.")); return }
   if (parsed.kind === 'dateOrder') {
     openSheet(close => (
       <DateOrderSheet question={parsed} close={close} answer={order => { close(); openReading(parsed.readAs(order), onDone) }} />
@@ -235,13 +235,14 @@ function openReading(parsed: ImportReading, onDone?: () => void) {
     return
   }
   if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length : !parsed.workouts.length) {
-    toast(t('Nothing to import from that file')); return
+    toastUntilClosed(t('Nothing to import from that file')); return
   }
   openSheet(close => <ImportSummary parsed={parsed} close={close} />, { label: t('Import preview') })
   if (onDone) onDone()
 }
 
 export async function importFromApp(file: File, onDone?: () => void) {
+  useUI.getState().closeToast()
   const controller = new AbortController()
   const progress = createProgress(file.size || 0)
   const reading = useUI.getState().openSheet(() => (
@@ -258,9 +259,8 @@ export async function importFromApp(file: File, onDone?: () => void) {
     })
   } catch (error) {
     reading.close()
-    useUI.getState().toast(controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')
-      ? t('Import cancelled')
-      : t('Could not read that file'))
+    if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) useUI.getState().toast(t('Import cancelled'))
+    else useUI.getState().toastUntilClosed(t('Could not read that file'))
     return
   }
   reading.close()

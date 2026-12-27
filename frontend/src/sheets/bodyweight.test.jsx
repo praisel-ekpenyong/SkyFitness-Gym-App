@@ -79,13 +79,20 @@ describe('weigh-in sheet', () => {
     fireEvent.change(field('Body weight (kg)'), { target: { value: '' } })
     fireEvent.click(screen().getByRole('button', { name: 'Save and start' }))
 
-    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(screen().getByText('Enter a valid weight')).toBeTruthy()
+    expect(useUI.getState().toastMsg).toBe('')
     expect(onDone).not.toHaveBeenCalled()
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(useStore.getState().S.bodyweight).toEqual([{ date: '2026-01-01', weight: 82.8, t: 1 }])
+
+    const weight = field('Body weight (kg)')
+    expect(document.activeElement).toBe(weight)
+    expect(weight.getAttribute('aria-invalid')).toBe('true')
+    fireEvent.change(weight, { target: { value: '8' } })
+    expect(screen().queryByText('Enter a valid weight')).toBeNull()
   })
 
-  it('saving without a workout waiting to start toasts and closes', async () => {
+  it('saving without a workout waiting to start closes, with no message', async () => {
     seed([{ date: '2026-01-01', weight: 80, t: 1 }])
     await open(() => weighInSheet())
 
@@ -93,7 +100,7 @@ describe('weigh-in sheet', () => {
     expect(container.textContent).toContain(fmtDate(todayISO(), true))
     fireEvent.click(screen().getByRole('button', { name: 'Save' }))
 
-    expect(useUI.getState().toastMsg).toBe('Weight saved')
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(useStore.getState().S.bodyweight.at(-1).weight).toBe(80)
   })
@@ -137,7 +144,8 @@ describe('weigh-in sheet', () => {
     fireEvent.focus(weight)
     fireEvent.blur(weight)
     save()
-    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(screen().getByText('Enter a valid weight')).toBeTruthy()
+    expect(useUI.getState().toastMsg).toBe('')
     expect(onDone).not.toHaveBeenCalled()
     expect(useStore.getState().S.bodyweight).toEqual([])
 
@@ -165,7 +173,8 @@ describe('weigh-in sheet', () => {
 
     expect(weight.value).toBe('')
     fireEvent.click(screen().getByRole('button', { name: 'Save' }))
-    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(screen().getByText('Enter a valid weight')).toBeTruthy()
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useStore.getState().S.bodyweight).toHaveLength(1)
   })
 
@@ -216,7 +225,7 @@ describe('logging for another day', () => {
     await click(button('Save'))
 
     expect(log()).toEqual([...week(), { date: '2026-11-08', weight: 82.9, t: noon(2026, 11, 8) }])
-    expect(useUI.getState().toastMsg).toBe('Weight saved')
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 
@@ -313,7 +322,7 @@ describe('changing a weigh-in', () => {
     await click(button('Save'))
 
     expect(log()).toEqual([week()[0], { date: '2026-11-05', weight: 83.3, t: 5 }, week()[2]])
-    expect(useUI.getState().toastMsg).toBe('Weight saved')
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 
@@ -337,7 +346,8 @@ describe('changing a weigh-in', () => {
     fireEvent.change(field('Body weight (kg)'), { target: { value: '' } })
     await click(button('Save'))
 
-    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(screen().getByText('Enter a valid weight')).toBeTruthy()
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(log()).toEqual(week())
   })
@@ -354,7 +364,7 @@ describe('changing a weigh-in', () => {
     expect(log()).toEqual(week())
     await ask('Delete')
     expect(log()).toEqual([week()[0], week()[2]])
-    expect(useUI.getState().toastMsg).toBe('Weigh-in deleted')
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 })
@@ -367,12 +377,13 @@ describe('goal weight sheet', () => {
     fireEvent.change(field('Goal weight (kg)'), { target: { value: '' } })
     fireEvent.click(screen().getByRole('button', { name: 'Save goal' }))
 
-    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(screen().getByText('Enter a valid weight')).toBeTruthy()
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useStore.getState().S.targetW).toBe(75)
     expect(useUI.getState().sheets).toHaveLength(1)
   })
 
-  it('starts from the saved goal and toasts how far it is from the latest weigh-in', async () => {
+  it('starts from the saved goal and saves a new one, with no message', async () => {
     seedProfile(s => {
       s.unit = 'kg'
       s.targetW = 75
@@ -385,11 +396,11 @@ describe('goal weight sheet', () => {
     fireEvent.click(screen().getByRole('button', { name: 'Save goal' }))
 
     expect(useStore.getState().S.targetW).toBe(78)
-    expect(useUI.getState().toastMsg).toBe('Goal set: 78\u00a0kg (2 to go)')
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 
-  it('starts empty with no goal and no weigh-in, sets nothing until a weight is typed, and then has no distance to report', async () => {
+  it('starts empty with no goal and no weigh-in, and sets nothing until a weight is typed', async () => {
     seed([])
     await open(goalSheet)
 
@@ -397,13 +408,14 @@ describe('goal weight sheet', () => {
     expect(screen().queryByRole('button', { name: 'Delete goal' })).toBeNull()
 
     fireEvent.click(screen().getByRole('button', { name: 'Save goal' }))
-    expect(useUI.getState().toastMsg).toBe('Enter a valid weight')
+    expect(screen().getByText('Enter a valid weight')).toBeTruthy()
+    expect(useUI.getState().toastMsg).toBe('')
     expect(useStore.getState().S.targetW).toBeNull()
 
     fireEvent.change(field('Goal weight (kg)'), { target: { value: '72' } })
     fireEvent.click(screen().getByRole('button', { name: 'Save goal' }))
 
     expect(useStore.getState().S.targetW).toBe(72)
-    expect(useUI.getState().toastMsg).toBe('Goal set: 72\u00a0kg')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 })

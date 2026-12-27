@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { fireEvent, within } from '@testing-library/react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Toast from './Toast.tsx'
 import { useUI } from '../store/useUI.ts'
 import { useStore } from '../store/useStore.ts'
@@ -74,5 +74,28 @@ describe('Toast', () => {
     await act(async () => { root.render(<Toast />) })
     await act(async () => { useUI.getState().toastSaved('Weight saved') })
     expect(container.textContent).toBe('Weight saved')
+  })
+
+  it('keeps a failed import up until it is closed, and lets other messages leave by themselves', async () => {
+    vi.useFakeTimers()
+    try {
+      await act(async () => { root.render(<Toast />) })
+      const closeButton = () => within(container).queryByRole('button', { name: 'Close message' })
+      await act(async () => { useUI.getState().toast('Set saved') })
+      expect(closeButton()).toBeNull()
+
+      await act(async () => { useUI.getState().toastUntilClosed('Import failed: boom') })
+      await act(async () => { vi.advanceTimersByTime(60_000) })
+      expect(useUI.getState().toastMsg).toBe('Import failed: boom')
+      await act(async () => { fireEvent.click(closeButton()) })
+      expect(useUI.getState().toastMsg).toBe('')
+
+      await act(async () => { useUI.getState().toast('Set saved') })
+      expect(closeButton()).toBeNull()
+      await act(async () => { vi.advanceTimersByTime(60_000) })
+      expect(useUI.getState().toastMsg).toBe('')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

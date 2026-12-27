@@ -494,7 +494,7 @@ describe('destructive confirms', () => {
     expect(closeLog).not.toHaveBeenCalled()
   })
 
-  it('clears the goal only after confirm, then toasts and closes', async () => {
+  it('clears the goal only after confirm, then closes', async () => {
     seedProfile(s => { s.unit = 'kg'; s.targetW = 75; s.bodyweight = [{ date: '2026-01-01', weight: 80, t: 1 }] })
     goalSheet()
     const goal = useUI.getState().sheets.at(-1)
@@ -511,7 +511,7 @@ describe('destructive confirms', () => {
     expect(container.textContent).toBe(`Delete goal?${button('Delete').textContent}${button('Cancel').textContent}`)
     await click(button('Delete'))
     expect(useStore.getState().S.targetW).toBeNull()
-    expect(useUI.getState().toastMsg).toBe('Goal deleted')
+    expect(useUI.getState().toastMsg).toBe('')
     expect(closeGoal).toHaveBeenCalledOnce()
   })
 })

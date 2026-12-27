@@ -8,7 +8,7 @@ export default async ({ page, go, step, state, expect }) => {
   await step('type', () => sheet.getByRole('textbox', { name: 'Set 1 Reps' }).first().fill('3'))
   await step('save', async () => {
     await sheet.getByRole('button', { name: 'Save changes' }).click()
-    await expect(page.getByText('Workout updated')).toBeVisible()
+    await expect(sheet).toBeHidden()
   })
   const after = await state('after')
   expect(after.storesAgree).toBe(true)
