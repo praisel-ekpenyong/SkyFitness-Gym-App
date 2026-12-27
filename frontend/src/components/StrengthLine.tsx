@@ -19,12 +19,14 @@ export function strengthWordsOf(lift: StrengthReading, unit: string) {
   }
 }
 
+export const AskSex = () => <div className="pair ask-row"><p className="para">{t('Set your sex to see strength levels.')}</p>
+  <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>
+
 interface ExerciseStrengthLineProps { reading: StrengthReading & { reason: StrengthReason }, unit: string }
 
 export function ExerciseStrengthLine({ reading, unit }: ExerciseStrengthLineProps) {
   const { reason, trainedLately } = reading
-  if (reason === STRENGTH_REASON.sex) return <div className="pair ask-row"><p className="para">{t('Set your sex to see strength levels.')}</p>
-    <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>
+  if (reason === STRENGTH_REASON.sex) return <AskSex />
   if (reason === STRENGTH_REASON.weighIn) return <div className="small muted ex-strength">{t('Log a weigh-in to see strength levels.')}</div>
   const w = strengthWordsOf(reading, unit)
   const passedPeak = reading.peak?.level === reading.current?.level ? null : w.peak

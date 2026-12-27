@@ -75,7 +75,7 @@ function PlanTools({ close }: PlanToolsProps) {
   const pickFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return
     readTextFile(f).then(text => { const bundle = parsePlan(text, catalogueOfProfile(useStore.getState().S)); close(); planImportSheet(bundle) })
-      .catch(reason => { reportImportFailure(reason instanceof SyntaxError ? t('this isn’t a Sky plan file') : reason) })
+      .catch(reason => { reportImportFailure(reason, t('this isn’t a Sky plan file')) })
   }
 
   return (
