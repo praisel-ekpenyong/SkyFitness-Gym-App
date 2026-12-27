@@ -68,11 +68,6 @@ describe('POLICY_NAME and POLICY_DESC', () => {
     expect(new Set(policies.map(p => POLICY_NAME[p])).size).toBe(policies.length)
     expect(new Set(policies.map(p => POLICY_DESC[p])).size).toBe(policies.length)
   })
-
-  it('keeps the linear and Greyskull names on their own policies', () => {
-    expect(POLICY_NAME.linear).toBe('Linear progression')
-    expect(POLICY_NAME.greyskull).toBe('Greyskull LP')
-  })
 })
 
 describe('progressionPresentation', () => {

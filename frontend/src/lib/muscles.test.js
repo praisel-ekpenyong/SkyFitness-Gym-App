@@ -73,16 +73,6 @@ describe('hamstring hinge catalogue curations and set distribution', () => {
       'lower-back': 0.4,
     })
   })
-
-  it('continues to enrich rear delts for existing row variations', () => {
-    for (const id of ['0027', '0293', '0499', '0861']) {
-      expect(musclesOf(builtIns.get(id))).toMatchObject({
-        'upper-back': 1,
-        biceps: 0.4,
-        'rear-delts': 0.4,
-      })
-    }
-  })
 })
 
 

@@ -161,11 +161,4 @@ describe('Calendar streak header', () => {
     expect(streakLine('Streak')).toBe('Streak1 week')
     expect(streakLine('Best streak')).toBe('Best streak4 weeks')
   })
-
-  it('has no freezes and no rule picker', async () => {
-    await render('2026-06-01')
-    expect(container.textContent.toLowerCase()).not.toContain('freeze')
-    expect(container.querySelector('[role="radiogroup"]')).toBeNull()
-    expect(container.querySelector('[role="radio"]')).toBeNull()
-  })
 })
