@@ -272,16 +272,19 @@ test is a tautology.
 ## Browser journeys
 
 The journeys in `frontend/scripts/verify/journeys/` drive the built app by the
-names on its buttons and sheets. Nothing runs them on its own, so a renamed
-label breaks them in silence.
+names on its buttons and sheets, so a renamed label breaks the ones that use it.
 
-**When:** a PR that renames a button, sheet, dialog or field, or changes the
-steps of a flow, searches the journeys for the old name and runs the ones it
-touches: `npm run verify -- launch`, then
-`node scripts/verify/drive.mjs scripts/verify/journeys/<name>.mjs`, from
-`frontend/`. The PR says which ones ran.
+**Check:** the CI job `journeys` runs all of them on every pull request and every
+push to `main`. A new file in that folder joins the run by itself. When the job
+fails, its log names the journey and the reason, and the run keeps the
+screenshots, ARIA snapshots and `run.json` as the `journeys-evidence` artifact.
 
-**Judgement call, no tooth.** A reviewer checks it.
+**Run them locally**, from `frontend/`: `npm run verify -- all` builds the app and
+runs every journey. For one journey, use `npm run verify -- launch`, then
+`node scripts/verify/drive.mjs scripts/verify/journeys/<name>.mjs`.
+
+**A journey that fails only sometimes** is fixed at its cause. Do not skip it or
+retry it until it passes.
 
 ## Mutation testing
 

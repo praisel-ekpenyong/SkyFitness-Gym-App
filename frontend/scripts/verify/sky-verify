@@ -40,7 +40,7 @@ launch() {
   fi
   if (( build )); then
     local src; src="$(stamp)"
-    (cd "$FRONTEND" && npm run -s build >"$VDIR/build.log" 2>&1) || { echo "build failed, see $VDIR/build.log" >&2; exit 1; }
+    (cd "$FRONTEND" && npm run -s build >"$VDIR/build.log" 2>&1) || { cat "$VDIR/build.log" >&2; echo "build failed, see $VDIR/build.log" >&2; exit 1; }
     echo "$src" >"$VDIR/dist.stamp"
   fi
   [[ -f "$FRONTEND/dist/index.html" ]] || { echo "no dist/ build; run without --no-build" >&2; exit 1; }
@@ -54,7 +54,7 @@ launch() {
 }
 
 doctor() {
-  local ok=1 bad=()
+  local ok=1 browser="" bad=()
   [[ -f "$INSTANCE" ]] || { echo "DOCTOR FAIL: no instance ($INSTANCE). Run 'sky-verify launch'."; exit 1; }
   local pid p base built; pid="$(field pid)"; p="$(field port)"; base="$(field base)"; built="$(field built)"
   kill -0 "$pid" 2>/dev/null || bad+=("server pid $pid is not running")
@@ -68,10 +68,10 @@ doctor() {
   local now; now="$(stamp)"
   [[ "$built" == "$now" ]] || bad+=("build is stale: built from $built, source is now $now. Run 'sky-verify stop && sky-verify launch'")
   if ((${#bad[@]} == 0)); then
-    node "$HERE/drive.mjs" --boot-check >/dev/null 2>"$VDIR/boot-check.err" || bad+=("app did not boot to Home: $(tail -3 "$VDIR/boot-check.err" | tr '\n' ' ')")
+    browser="$(node "$HERE/drive.mjs" --boot-check 2>"$VDIR/boot-check.err")" || bad+=("app did not boot to Home: $(tail -3 "$VDIR/boot-check.err" | tr '\n' ' ')")
   fi
   if ((${#bad[@]})); then printf 'DOCTOR FAIL: %s\n' "${bad[@]}"; exit 1; fi
-  echo "DOCTOR OK: pid $pid serves $FRONTEND/dist at $base, build $built, app boots to Home"
+  echo "DOCTOR OK: pid $pid serves $FRONTEND/dist at $base, build $built, app boots to Home in $browser"
 }
 
 stop() {
@@ -86,7 +86,10 @@ stop() {
 journeys() {
   local run="${1:-all-$(date -u +%Y%m%dT%H%M%SZ)}" fails=0
   for j in "$HERE"/journeys/*.mjs; do
-    node "$HERE/drive.mjs" "$j" --run="$run" | grep -E "^(PASS|FAIL) " | cut -c1-200 || fails=$((fails + 1))
+    local rc=0 line
+    line="$(node "$HERE/drive.mjs" "$j" --run="$run" | grep -E "^(PASS|FAIL) " | cut -c1-400)" || rc=1
+    echo "${line:-FAIL $(basename "$j" .mjs): stopped before it gave a result}"
+    fails=$((fails + rc))
   done
   echo "evidence: $VDIR/runs/$run"
   return $(( fails > 0 ))
