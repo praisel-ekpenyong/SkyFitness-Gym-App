@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { barWidth, fmtDur, durPart, fmtLoad, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, fmtSec, fmtElapsed, exLine } from './format.ts'
-import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
+import { todayISO, isoOf, fmtDate, weekKey, mondayOf } from './dates.ts'
 import { effortColumn, setLabel, setReading, setsLabel } from './set-label.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'
@@ -149,13 +149,7 @@ describe('format utility module', () => {
     })
   })
 
-  describe('localTZ and uid', () => {
-    it('returns a valid IANA timezone string or fallback', () => {
-      const tz = localTZ()
-      expect(typeof tz).toBe('string')
-      expect(tz.length).toBeGreaterThan(0)
-    })
-
+  describe('uid', () => {
     it('uid never repeats, even for ids made in the same millisecond with the same random part', () => {
       vi.spyOn(Date, 'now').mockReturnValue(new Date(2100, 0, 1).getTime())
       vi.spyOn(Math, 'random').mockReturnValue(0.5)

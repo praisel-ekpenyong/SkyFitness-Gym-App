@@ -281,7 +281,8 @@ describe('exercise tools', () => {
   it('opens how to do the exercise', () => {
     view = renderWorkoutApp([entry('0025', sets(false))])
     click(button('How to do it'))
-    expect(within(topSheet()).getByRole('heading').textContent).toBeTruthy()
+    expect(within(topSheet()).getByRole('heading', { name: 'How to' })).toBeTruthy()
+    expect(within(topSheet()).getByText(/^Lie flat on a bench/)).toBeTruthy()
   })
 
   it('edits a note from the page and from the menu', () => {
