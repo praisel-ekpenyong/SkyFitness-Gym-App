@@ -46,6 +46,6 @@ Rejected: marking Monday as missed in the first case, because the lifter did tra
 - **Trained anyway, counted anyway.** A Rescheduled day takes its own Routine out of the planned total. When that Routine is trained on any day that week, it counts again, as planned and done. Before, it read as an Extra workout: Push done on Monday and Wednesday changed from Push to Legs gave 1 of 1 plus 1 extra, not 2 of 2. Swapping two days did the same.
 - **Never trained, not counted.** A skipped Routine stays out of the total, as before.
 - **A moved Routine counts once.** When another Rescheduled day took it over, that day holds it, and a second Workout of it is extra.
-- These Workouts are matched after the planned days find their own Routine, and before any Workout stands in for a different one.
+- These Workouts are matched last, from the ones that filled no planned day. A Workout that stands in for its own day's plan is never counted again for a Routine taken off another day, so one planned date cannot count twice.
 
 Rejected: counting it only when it was trained before the change. Sky does not store when a day was rescheduled, and the lifter did the planned Workout either way.

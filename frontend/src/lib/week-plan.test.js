@@ -119,6 +119,22 @@ describe('weekPlan', () => {
     expect(read(swapped, { week, dayPlan: { '2026-07-01': 'r3', '2026-07-03': 'r1' } }).count).toEqual([2, 2, 0])
   })
 
+  it('counts a swap where only the later day was changed', () => {
+    const week = { 3: 'r1', 5: 'r3' }
+    const dayPlan = { '2026-07-03': 'r1' }
+    const today = '2026-07-04'
+    expect(read([did('2026-07-01', 'r3')], { week, dayPlan }).count).toEqual([1, 2, 0])
+    expect(read([did('2026-07-01', 'r3'), did('2026-07-03', 'r1')], { week, dayPlan, today }).count).toEqual([2, 2, 0])
+  })
+
+  it('counts a changed day once when its own Routine was done on it after all', () => {
+    const week = { 3: 'r1', 5: 'r3' }
+    const dayPlan = { '2026-07-01': 'r3' }
+    const today = '2026-07-04'
+    expect(read([did('2026-07-01', 'r1')], { week: { 3: 'r1' }, dayPlan, today }).count).toEqual([1, 1, 0])
+    expect(read([did('2026-07-01', 'r1'), did('2026-07-03', 'r3')], { week, dayPlan, today }).count).toEqual([2, 2, 0])
+  })
+
   it('counts a Routine moved to another day once, and a second go as extra', () => {
     const week = { 3: 'r1' }
     const dayPlan = { '2026-07-01': 'rest', '2026-07-03': 'r1' }

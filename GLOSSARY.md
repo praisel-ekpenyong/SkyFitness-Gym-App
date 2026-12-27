@@ -91,7 +91,7 @@ _On screen_: "Missed"
 _Avoid_: Miss (that is a session judged against its Target)
 
 **Extra workout**:
-A Counted workout this week that fills no planned day. It adds to the week's count as "plus 1 extra", never to the planned total.
+A Counted workout this week that fills no planned day and is not a Routine taken off its day. It adds to the week's count as "plus 1 extra", never to the planned total.
 
 **Routine sync**:
 Updating an originating Routine from the final state of an Active workout on the workout complete sheet. Syncs structural changes (additions, removals, replacements, reorderings, supersets), performed work set counts, and updated exercise notes, leaving unperformed exercises intact with planned set counts and leaving progression-managed weights to the progression engine.

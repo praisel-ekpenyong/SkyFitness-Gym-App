@@ -31,8 +31,8 @@ function claimDays(days: DayReading[], moved: ReadonlySet<string>, replaced: Day
   const unfilled = slots
     .filter(day => !claim(day.workouts, inRoutine(day)))
     .filter(day => !claim(day.overridden ? all.filter(w => w.date > day.iso) : all, inRoutine(day)))
-  const kept = replaced.filter(day => claim(all, ofRoutine(day.weeklyRoutine)))
   const left = unfilled.filter(day => !claim(day.workouts))
+  const kept = replaced.filter(day => claim(all, ofRoutine(day.weeklyRoutine)))
   return { target: slots.length + kept.length, claimed, open: left.filter(day => !day.workouts.length), displaced: left.filter(day => day.workouts.length) }
 }
 
