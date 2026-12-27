@@ -131,6 +131,20 @@ describe('Backup export from the large button', () => {
 })
 
 describe('Backup import', () => {
+  it('opens the file picker only when no workout is running', async () => {
+    useStore.getState().replaceState(structuredClone(DEF))
+    await act(async () => { root.render(<Settings />) })
+    const opened = vi.spyOn(container.querySelector('input[type="file"]'), 'click').mockImplementation(() => {})
+    const restore = () => act(async () => { within(container).getByRole('button', { name: 'Restore a backup' }).click() })
+    await restore()
+    expect(opened).toHaveBeenCalledOnce()
+
+    await act(async () => { useStore.getState().act({ type: 'begin', routineId: null, bw: null }) })
+    await restore()
+    expect(opened).toHaveBeenCalledOnce()
+    expect(useUI.getState().toastMsg).toBe('Finish or discard the workout in progress to restore a backup.')
+  })
+
   it('prepares before the confirm sheet, shows the skipped count, and commits only on confirm', async () => {
     useStore.getState().replaceState({ ...structuredClone(DEF), displayName: 'Mine' })
     await act(async () => { root.render(<Settings />) })

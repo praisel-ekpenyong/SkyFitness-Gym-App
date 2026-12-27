@@ -345,6 +345,7 @@ describe('strength levels: the climb to the next level', () => {
 
   it('asks for more reps at the same weight when 12 or fewer reach the next level', () => {
     expect(climbOf(reps(140, 5))).toEqual({ set: { weight: 140, r: 5 }, nextSet: { weight: 140, r: 9 }, progress: expect.closeTo((163.3 / 80 - 1.5) / 0.75, 5) })
+    expect(climbOf([], { workouts: [session(SQUAT.id, 10, reps(100, 5), { bw: 92 })], bodyweight: [weighIn(5, 92)] }).nextSet).toEqual({ weight: 100, r: 12 })
   })
 
   it('asks for a heavier loadable weight at the same reps when 12 are not enough', () => {
@@ -374,9 +375,22 @@ describe('strength levels: the climb to the next level', () => {
   })
 
   it('steps in pounds for a pounds profile', () => {
-    const { nextSet } = climbOf([{ done: true, weight: 225, r: 8 }], { unit: 'lb', bodyweight: [weighIn(5, 180)], workouts: [session(SQUAT.id, 10, reps(225, 8), { bw: 180, unit: 'lb' })] })
-    expect(nextSet.weight % 5).toBe(0)
-    expect(nextSet.r).toBe(8)
+    const { nextSet } = climbOf([], { unit: 'lb', bodyweight: [weighIn(5, 190)], workouts: [session(SQUAT.id, 10, reps(225, 8), { bw: 190, unit: 'lb' })] })
+    expect(nextSet).toEqual({ weight: 340, r: 8 })
+  })
+
+  it('asks for a harder set than the one done, even when a lighter lifter could repeat it', () => {
+    const lighter = profile({ workouts: [session(SQUAT.id, 10, reps(100, 5), { bw: 80 })], bodyweight: [weighIn(5, 75)] })
+    expect(liftOf(lighter).current.level).toBe('Novice')
+    expect(liftOf(lighter).climb.nextSet).toEqual({ weight: 100, r: 6 })
+  })
+
+  it('asks a lighter lifter for more weight once the set is already 12 reps', () => {
+    expect(climbOf(reps(62.5, 12), { bodyweight: [weighIn(5, 65)] }).nextSet).toEqual({ weight: 65, r: 12 })
+  })
+
+  it('goes one step heavier when rounding leaves the first weight just short', () => {
+    expect(climbOf([], { workouts: [session(SQUAT.id, 10, reps(40, 8), { bw: 97.1 })], bodyweight: [weighIn(5, 97.1)] }).nextSet).toEqual({ weight: 60, r: 8 })
   })
 })
 

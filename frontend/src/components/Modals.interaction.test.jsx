@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { fireEvent, screen } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Modals, { createModalsHost } from './Modals.tsx'
+import { styleSheets } from '../test/design-css.js'
 import { useUI } from '../store/useUI.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -44,6 +45,16 @@ const mouseDown = (target, clientY, button = 0) => {
   act(() => { target.dispatchEvent(event) })
 }
 const dialog = () => screen.getByRole('dialog')
+const topBackdropFades = () => {
+  const style = document.createElement('style')
+  style.textContent = styleSheets().map(css => css.css).join('\n')
+  document.head.append(style)
+  try {
+    return getComputedStyle(screen.getAllByRole('presentation', { hidden: true }).at(-1)).animation.includes('fadein')
+  } finally {
+    style.remove()
+  }
+}
 const tab = (el, shiftKey = false) => {
   const event = new window.KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })
   act(() => { el.dispatchEvent(event) })
@@ -335,14 +346,20 @@ describe('Modals leaving picture', () => {
   })
 
   it('keeps the backdrop up when a sheet is swapped, and fades it in again after the last has closed', async () => {
-    const steady = () => dialog().parentElement?.firstElementChild?.hasAttribute('data-steady')
     await setSheets([sheet('a')])
-    expect(steady()).toBe(false)
+    expect(topBackdropFades()).toBe(true)
     await setSheets([sheet('b')])
-    expect(steady()).toBe(true)
+    expect(topBackdropFades()).toBe(false)
     await setSheets([])
     await setSheets([sheet('c')])
-    expect(steady()).toBe(false)
+    expect(topBackdropFades()).toBe(true)
+  })
+
+  it('fades the backdrop in for a sheet opened on top of one that was swapped in', async () => {
+    await setSheets([sheet('a')])
+    await setSheets([sheet('b')])
+    await setSheets([sheet('b'), sheet('c')])
+    expect(topBackdropFades()).toBe(true)
   })
 
   it('sits over the sheet that stays open, and under one opened after the last has closed', async () => {

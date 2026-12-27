@@ -4,6 +4,7 @@ import { isRecord } from './plain.ts'
 import { normalizeState } from './normalize.ts'
 import { toStoredProfile } from './keys.ts'
 import { droppedRows, rowCounts, totalOf } from './row-counts.ts'
+import { t } from '../i18n.ts'
 import type { Profile } from '../types.ts'
 
 type DroppedByCollection = {
@@ -34,9 +35,9 @@ function restoreProjection(raw: Record<string, unknown>): Record<string, unknown
 }
 
 export function prepareBackup(raw: unknown, now: number): PreparedBackup {
-  if (isNewerProfile(raw)) throw new Error('this backup is from a newer version of Sky. Update Sky, then restore it again')
+  if (isNewerProfile(raw)) throw new Error(t('this backup is from a newer version of Sky. Update Sky, then restore it again'))
   if (!isRecord(raw) || !Array.isArray(raw.workouts) || !Array.isArray(raw.routines)) {
-    throw new Error('not a Sky backup')
+    throw new Error(t('not a Sky backup'))
   }
   const projected = restoreProjection(raw)
   const before = rowCounts(projected)

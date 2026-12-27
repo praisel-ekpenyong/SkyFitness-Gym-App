@@ -73,7 +73,7 @@ export function ReorderExercisesSheet({ close, send }: ReorderExercisesSheetProp
   </div>
 }
 
-interface EditWorkoutSheetProps {
+interface ExerciseMenuSheetProps {
   close: () => void
   name: string
   restTime: string
@@ -88,7 +88,7 @@ interface EditWorkoutSheetProps {
   onRemove: () => void
 }
 
-export function EditWorkoutSheet({ close, name, restTime, resting, hasNote, onNote, onReplace, onRest, onPairPrev, onPairNext, onUnpair, onRemove }: EditWorkoutSheetProps) {
+export function ExerciseMenuSheet({ close, name, restTime, resting, hasNote, onNote, onReplace, onRest, onPairPrev, onPairNext, onUnpair, onRemove }: ExerciseMenuSheetProps) {
   const holding = useUI(s => !!s.work)
   const run = (fn: () => void) => () => { close(); fn() }
   return <>

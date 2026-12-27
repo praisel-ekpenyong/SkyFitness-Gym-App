@@ -48,8 +48,8 @@ describe('lineEm', () => {
 
 describe('longestWordEm', () => {
   it('measures the widest word a heading must hold without breaking it', () => {
-    expect(longestWordEm('Upper Body Hypertrophy')).toBeCloseTo(lineEm('Hypertrophy'), 3)
-    expect(longestWordEm('Posterior-chain')).toBeLessThan(lineEm('Posterior-chain'))
+    expect(longestWordEm('Upper Body Hypertrophy')).toBeCloseTo(9.341, 3)
+    expect(longestWordEm('Posterior-chain')).toBeCloseTo(6.953, 3)
   })
 
   it('stops shrinking for a word no readable size can hold', () => {

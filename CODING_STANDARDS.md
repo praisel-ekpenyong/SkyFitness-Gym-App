@@ -165,8 +165,8 @@ A sheet that names an Entry by position and then waits on the lifter (a confirm,
 a picker, a config form, a typed note) sends its command with `pin: pinOf(active,
 entry)`, taken when the flow starts. `act` refuses a pinned command whose workout
 id or layout counter no longer matches and changes nothing. The sheet closes and
-toasts "The workout changed. Try again." The Edit workout sheet takes its pin when
-it opens, for the remove, replace and pair it launches. Commands sent at once
+toasts "The workout changed. Try again." The exercise menu (`ExerciseMenuSheet`)
+takes its pin when it opens, for the remove, replace and pair it launches. Commands sent at once
 (the Unpair button), or reading live state (reorder moves, Discard), stay
 unpinned.
 
@@ -540,18 +540,20 @@ the rest of the list above are a judgement call, no tooth.
 1. **Labels are verb-first sentence case without articles**: "Add exercise",
    "Start workout", "Discard workout", "Replace". Sentence case is
    [`DESIGN.md`](./DESIGN.md)'s rule.
-2. **An action on the entity's own card or sheet drops its noun**: "Rename",
-   not "Rename routine"; "Delete", not "Delete exercise".
+2. **An action on a card or sheet about one thing drops its noun**: "Rename",
+   not "Rename routine"; "Delete" on a custom exercise, not "Delete exercise".
+   A destructive action keeps its noun where the page or menu belongs to
+   something that holds other items, so it cannot be read as acting on one of
+   them: "Delete workout" sits under the workout's exercises, and "Delete
+   routine" is in the routine's menu. _Amended 2026-12-27._
 3. **A toggle names what it will do**: "Mark as done", not "Done / Not done".
 4. **On a sheet, the frequent action is first and the destructive one is last.**
    Sky has no right-click menu, so there is no `open` → `edit` → `create` →
    `move` → `copy` → `danger` menu to build.
 5. **A confirm is a sheet, not an ellipsis in the label.** "Delete",
    "Discard workout", and "Remove exercise" name the action. The confirm sheet
-   is what asks. Do not append "…" to those labels. _Amended 2026-11-25: the
-   example was "Delete workout", which broke rule 2 on the Workout's own
-   sheet. The Routine and custom-exercise sheets now say "Delete", and
-   clearing the body-weight goal says "Delete goal"._
+   is what asks. Do not append "…" to those labels. Clearing the
+   body-weight goal says "Delete goal".
 6. **Destructive is `danger` and confirms.** Undoable actions act at once.
 7. **Hide what never applies; disable what cannot run yet.** Omit an action
    that never applies in this state; disable one that is temporarily blocked.

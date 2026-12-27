@@ -31,7 +31,7 @@ export default async ({ page, context, base, go, step, check, state, expect, out
     const chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Restore a backup' }).click()
     await (await chooser).setFiles(file)
-    await page.getByRole('alertdialog', { name: 'Restore this backup?' }).getByRole('button', { name: 'Import' }).click()
+    await page.getByRole('alertdialog', { name: 'Restore this backup?' }).getByRole('button', { name: 'Restore' }).click()
   })
   const restored = await state('after-import')
   expect(restored.storesAgree).toBe(true)

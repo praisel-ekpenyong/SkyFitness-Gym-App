@@ -234,6 +234,22 @@ describe('All training', () => {
     scroll.mockRestore()
   })
 
+  it('lands at the top of a lift picked under Other lifts', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    await mount({ workouts: twoLifts() })
+    const scrolled = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(500)
+    try {
+      const lift = page()
+      await click(button(/^Other lifts/))
+      await click(section('Other lifts').getAllByRole('button', { name: /^Barbell/ })[0])
+      expect(page()).not.toBe(lift)
+      expect(scroll).toHaveBeenLastCalledWith(0, 0)
+    } finally {
+      scrolled.mockRestore()
+      scroll.mockRestore()
+    }
+  })
+
   it('closes a part opened from its address', async () => {
     await openPart({ workouts: aWorkout() }, 'training')
     await click(button('Close'))
@@ -418,6 +434,19 @@ describe('Muscles by sets', () => {
     } finally {
       scroll.mockRestore()
       scrolled.mockRestore()
+    }
+  })
+
+  it('goes to the top when another muscle is picked while one is open', async () => {
+    await muscles({ workouts: benchHistory() })
+    await click(lineOf('Chest'))
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    try {
+      await click(muscle('Triceps'))
+      expect(screen.getByRole('heading', { level: 1, name: 'Triceps' })).toBeTruthy()
+      expect(scroll).toHaveBeenLastCalledWith(0, 0)
+    } finally {
+      scroll.mockRestore()
     }
   })
 

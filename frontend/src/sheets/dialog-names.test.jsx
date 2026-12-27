@@ -30,7 +30,7 @@ import { planImportSheet } from './plan-tools.tsx'
 import { exerciseNoteSheet, finishWorkout } from './session.tsx'
 import { ImportSummary } from './import.tsx'
 import { OverviewSheet, SetsSheet } from './workout-sheets.tsx'
-import { ReorderExercisesSheet, EditWorkoutSheet } from './edit-workout.tsx'
+import { ReorderExercisesSheet, ExerciseMenuSheet } from './edit-workout.tsx'
 import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -92,8 +92,8 @@ const OPENERS = {
   },
   reorderExercisesSheet: { renders: 'ReorderExercisesSheet', open: () => { activeWorkout(); sheetOf(ReorderExercisesSheet)() } },
   editWorkoutSheet: {
-    renders: 'EditWorkoutSheet',
-    open: () => { activeWorkout(); useUI.getState().openSheet(close => <EditWorkoutSheet close={close} name="Bench" restTime="1:30" resting={false} hasNote={false} onNote={() => {}} onRest={() => {}} onReplace={() => {}} onRemove={() => {}} />) },
+    renders: 'ExerciseMenuSheet',
+    open: () => { activeWorkout(); useUI.getState().openSheet(close => <ExerciseMenuSheet close={close} name="Bench" restTime="1:30" resting={false} hasNote={false} onNote={() => {}} onRest={() => {}} onReplace={() => {}} onRemove={() => {}} />) },
   },
 }
 

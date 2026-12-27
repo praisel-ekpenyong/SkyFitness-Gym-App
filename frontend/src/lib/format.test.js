@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { barWidth, fmtDur, durPart, fmtLoad, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
-import { setLabel, setReading, setsLabel } from './set-label.ts'
+import { effortColumn, setLabel, setReading, setsLabel } from './set-label.ts'
 import { EXDB } from './exercises.ts'
 import { catalogueOf } from './catalogue.ts'
 
@@ -264,6 +264,21 @@ describe('format utility module', () => {
       expect(read(BARBELL_BENCH, { sec: 45, weight: 0 }, { mode: 'time' })).toBe('0:45')
       expect(read(BARBELL_BENCH, { sec: 45, weight: 10 }, { mode: 'time' })).toBe('0:45 · 10 kg')
       expect(read(CARDIO, { min: 20, speed: 10 })).toBe('20 min @ 10 km/h')
+    })
+
+    it.each([
+      ['RIR alone', [{ rir: 2 }, { rir: 0 }], 'RIR', ['2', '0']],
+      ['RPE alone, with a dash for a set not rated', [{ rpe: 8.5 }, {}], 'RPE', ['8.5', '—']],
+      ['both scales, each cell naming its own', [{ rir: 2 }, { rpe: 8 }, {}], 'Effort', ['RIR 2', 'RPE 8', '—']],
+    ])('effortColumn reads %s', (_, rated, head, cells) => {
+      const sets = rated.map(effort => ({ weight: 80, r: 10, done: true, ...effort }))
+      const column = effortColumn(sets)
+      expect(column.head).toBe(head)
+      expect(sets.map(column.cell)).toEqual(cells)
+    })
+
+    it('effortColumn gives no column when no set is rated', () => {
+      expect(effortColumn([{ weight: 80, r: 10, done: true }])).toBeNull()
     })
 
     it('setLabel reads bodyweight from the Target it is given, not the catalogue', () => {

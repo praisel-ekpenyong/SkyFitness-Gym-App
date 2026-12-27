@@ -553,13 +553,24 @@ describe('ExercisePicker empty states and paging boundary', () => {
 
     expect(within(container).getByText(/Tap the star on an exercise/)).toBeTruthy()
     expect(within(container).queryByText(/No match/)).toBeNull()
-    expect(within(container).queryByText(/Nothing chosen yet/)).toBeNull()
+    expect(within(container).queryByText(/Nothing used yet/)).toBeNull()
     const favChip = chipByText(container, 'Saved (0)')
     expect(favChip).toBeTruthy()
     expect(isOn(favChip)).toBe(true)
   })
 
-  it('a search with no matches shows No match in All, Favorites and Chosen, never the zero-count messages', async () => {
+  it('says nothing is used yet when the last used exercise leaves its routine', async () => {
+    seedProfile(s => { s.routines = [{ id: 'r1', name: 'R1', icon: '💪', ex: [{ id: '0003', sets: 3, reps: 10 }] }] })
+    await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} />) })
+    fireEvent.click(chipByText(container, 'Used'))
+    expect(within(container).queryByText(/Nothing used yet/)).toBeNull()
+
+    await act(async () => { seedProfile(s => { s.routines = [] }) })
+
+    expect(within(container).getByText(/Nothing used yet/)).toBeTruthy()
+  })
+
+  it('a search with no matches shows No match in All, Favorites and Used, never the zero-count messages', async () => {
     await act(async () => { root.render(<ExercisePicker onPick={vi.fn()} close={vi.fn()} />) })
 
     const searchInput = within(container).getByRole('textbox', { name: 'Search exercises' })
@@ -568,7 +579,7 @@ describe('ExercisePicker empty states and paging boundary', () => {
     expect(within(container).getByRole('group', { name: 'Equipment' })).toBeTruthy()
     expect(within(container).getByText(/No match/)).toBeTruthy()
     expect(within(container).queryByText(/Tap the star on an exercise/)).toBeNull()
-    expect(within(container).queryByText(/Nothing chosen yet/)).toBeNull()
+    expect(within(container).queryByText(/Nothing used yet/)).toBeNull()
 
     typeInto(searchInput, '')
     await act(async () => {
@@ -587,7 +598,7 @@ describe('ExercisePicker empty states and paging boundary', () => {
     fireEvent.click(chipByText(container, 'Used'))
 
     expect(within(container).getByText(/No match/)).toBeTruthy()
-    expect(within(container).queryByText(/Nothing chosen yet/)).toBeNull()
+    expect(within(container).queryByText(/Nothing used yet/)).toBeNull()
   })
 
   it('shows no Show more when exactly fifty exercises match', async () => {

@@ -269,6 +269,20 @@ against `PROFILE_CLEAN` (`frontend/src/lib/profile/profile-keys.test.js`).
 **Judgement call, no tooth:** "name the bug", the seam table, and whether a
 test is a tautology.
 
+## Browser journeys
+
+The journeys in `frontend/scripts/verify/journeys/` drive the built app by the
+names on its buttons and sheets. Nothing runs them on its own, so a renamed
+label breaks them in silence.
+
+**When:** a PR that renames a button, sheet, dialog or field, or changes the
+steps of a flow, searches the journeys for the old name and runs the ones it
+touches: `npm run verify -- launch`, then
+`node scripts/verify/drive.mjs scripts/verify/journeys/<name>.mjs`, from
+`frontend/`. The PR says which ones ran.
+
+**Judgement call, no tooth.** A reviewer checks it.
+
 ## Mutation testing
 
 Stryker changes the source one small way at a time (a `<` becomes `<=`, a

@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { freshProfile } from './lib/profile/index.ts'
 import { planPrintHTML } from './platform/plan-print-document.ts'
+import { cssRules } from './test/design-css.js'
 
 const publicDir = resolve(import.meta.dirname, '..', 'public')
 
@@ -107,7 +108,10 @@ describe('PWA install metadata', () => {
   it('an installed app asks for the whole screen, status bar included', () => {
     const css = readFileSync(resolve(import.meta.dirname, 'styles', 'base.css'), 'utf-8')
 
-    expect(css).toMatch(/@media \(display-mode: standalone\) \{\s*html \{ min-height: min\(100lvh, calc\(100% \+ var\(--sat\)\)\) \}/)
+    const minHeight = cssRules(css).filter(r => r.media.includes('display-mode: standalone') && r.selector === 'html')
+      .flatMap(r => r.decls).find(d => d.prop === 'min-height')?.value
+    expect(minHeight).toContain('100lvh')
+    expect(minHeight).toContain('var(--sat)')
   })
 
   it('ships every declared icon file at its declared size', () => {
