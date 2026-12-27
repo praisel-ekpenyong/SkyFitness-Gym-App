@@ -283,6 +283,10 @@ screenshots, ARIA snapshots and `run.json` as the `journeys-evidence` artifact.
 runs every journey. For one journey, use `npm run verify -- launch`, then
 `node scripts/verify/drive.mjs scripts/verify/journeys/<name>.mjs`.
 
+**Exercise photos are stand-ins.** `drive.mjs` answers every photo request with a
+grey square, so a fault at the image server cannot fail a journey. No journey
+proves that the real photos load.
+
 **A journey that fails only sometimes** is fixed at its cause. Do not skip it or
 retry it until it passes.
 
