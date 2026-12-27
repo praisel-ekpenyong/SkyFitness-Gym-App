@@ -38,7 +38,11 @@ export function sentenceCase(s: unknown) {
 export const exCount = (n: number) => t(n === 1 ? '{0} exercise' : '{0} exercises', n)
 export const setCount = (n: number) => t(n === 1 ? '{0} set' : '{0} sets', fmtNum(n))
 
-export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+let lastStamp = 0
+export function uid(): string {
+  lastStamp = Math.max(Date.now(), lastStamp + 1)
+  return lastStamp.toString(36) + Math.random().toString(36).slice(2, 7)
+}
 
 export const ACCENT_KEYS = ['lime', 'sky', 'violet', 'pink', 'teal']
 

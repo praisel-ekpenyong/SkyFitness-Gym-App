@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SCHEMA_VERSION, normalizeState, prepareBackup } from './index.ts'
 import { deleteWorkout } from './workouts.ts'
 import { selectStatsOverview } from '../stats-selectors.ts'
@@ -167,5 +167,20 @@ describe('Entry names that are not text', () => {
   it('leaves a text or null name as stored', () => {
     const entries = [entry({ name: 'Old press' }), entry({ name: null })]
     expect(load(entries).workouts[0].entries.map(row => row.name)).toEqual(['Old press', null])
+  })
+})
+
+describe('Workouts sharing an id', () => {
+  it('never get a new id that another Workout already has', () => {
+    const now = new Date(2101, 0, 1).getTime()
+    vi.spyOn(Date, 'now').mockReturnValue(now)
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const taken = now.toString(36) + (0.5).toString(36).slice(2, 7)
+    const sets = [{ weight: 60, r: 8, done: true }]
+    const profile = boot(saved({ workouts: [workout('w1', sets), workout('w1', sets), workout(taken, sets)] }))
+    vi.restoreAllMocks()
+    const ids = profile.workouts.map(({ id }) => id)
+    expect(ids).toEqual(expect.arrayContaining(['w1', taken]))
+    expect(new Set(ids).size).toBe(3)
   })
 })

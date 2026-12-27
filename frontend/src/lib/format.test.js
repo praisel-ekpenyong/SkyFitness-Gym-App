@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { barWidth, fmtDur, durPart, fmtLoad, fmtNum, fmtVol, fmtSigned, sentenceCase, exCount, uid, ACCENT_KEYS, fmtSec, fmtElapsed, exLine } from './format.ts'
 import { todayISO, isoOf, fmtDate, weekKey, mondayOf, localTZ } from './dates.ts'
 import { effortColumn, setLabel, setReading, setsLabel } from './set-label.ts'
@@ -154,6 +154,28 @@ describe('format utility module', () => {
       const tz = localTZ()
       expect(typeof tz).toBe('string')
       expect(tz.length).toBeGreaterThan(0)
+    })
+
+    it('uid never repeats, even for ids made in the same millisecond with the same random part', () => {
+      vi.spyOn(Date, 'now').mockReturnValue(new Date(2100, 0, 1).getTime())
+      vi.spyOn(Math, 'random').mockReturnValue(0.5)
+      const ids = Array.from({ length: 1000 }, uid)
+      vi.restoreAllMocks()
+      expect(new Set(ids).size).toBe(1000)
+    })
+
+    it('uid made after a reload does not repeat one from before it, even with the same random part', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5)
+      const firstIdAt = async time => {
+        vi.resetModules()
+        vi.spyOn(Date, 'now').mockReturnValue(time)
+        const { uid: freshUid } = await import('./format.ts')
+        return freshUid()
+      }
+      const before = await firstIdAt(new Date(2026, 0, 1).getTime())
+      const after = await firstIdAt(new Date(2026, 0, 2).getTime())
+      vi.restoreAllMocks()
+      expect(after).not.toBe(before)
     })
 
     it('generates unique non-empty random IDs', () => {
