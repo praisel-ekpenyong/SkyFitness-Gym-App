@@ -30,7 +30,7 @@ export function findBrowser(flags = {}) {
   const explicit = flags.browser || process.env.SKY_BROWSER
   if (explicit) return explicit
   for (const dir of (process.env.PATH || '').split(delimiter)) {
-    for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable']) {
+    for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable', 'brave-origin', 'brave-browser']) {
       const p = join(dir, name)
       try { accessSync(p, constants.X_OK); return p } catch {}
     }

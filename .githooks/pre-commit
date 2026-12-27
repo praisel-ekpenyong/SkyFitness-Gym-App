@@ -1,24 +1,52 @@
 #!/bin/sh
 
+refused="the checks did not finish"
+logs=
+finish() {
+  status=$?
+  [ -z "$logs" ] || rm -rf "$logs"
+  [ "$status" -eq 0 ] || echo "COMMIT REFUSED: $refused. Nothing was committed." >&2
+}
+trap finish EXIT
+trap 'exit 130' INT TERM
+
 if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
   echo "pre-commit: this is the shared root checkout. Commit from a worktree:" >&2
   echo "  scripts/worktree.sh <name>" >&2
+  refused="shared root checkout"
   exit 1
 fi
 
 cd frontend || exit 1
-node scripts/check-lint-baseline.mjs \
-  && node scripts/check-test-only-exports.mjs \
-  && node scripts/check-session-names.mjs \
-  && npm run lint:unused \
-  && npm run typecheck || exit 1
+logs=$(mktemp -d) || exit 1
+
+{ node scripts/check-lint-baseline.mjs; echo $? >"$logs/lint.status"; } >"$logs/lint" 2>&1 &
+{ node scripts/check-test-only-exports.mjs; echo $? >"$logs/exports.status"; } >"$logs/exports" 2>&1 &
+{ node scripts/check-session-names.mjs; echo $? >"$logs/session-names.status"; } >"$logs/session-names" 2>&1 &
+{ npm run lint:unused; echo $? >"$logs/unused.status"; } >"$logs/unused" 2>&1 &
+{ npm run typecheck; echo $? >"$logs/types.status"; } >"$logs/types" 2>&1 &
+wait
+
+failed=
+for check in lint exports session-names unused types; do
+  [ "$(cat "$logs/$check.status" 2>/dev/null)" = 0 ] && continue
+  echo "== $check" >&2
+  cat "$logs/$check" >&2
+  failed="$failed $check"
+done
+if [ -n "$failed" ]; then
+  refused="failed$failed"
+  exit 1
+fi
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR | sed 's|^|../|')
 [ -n "$staged" ] || exit 0
 
+refused="failed tests"
 case "$staged" in
   *frontend/package.json*|*frontend/package-lock.json*|*frontend/vite.config.*)
-    exec npm test ;;
+    npm test
+    exit ;;
 esac
 
 reads_disk="readFileSync|readdirSync|ls-files|from '(node:)?fs'|globSync|import\.meta\.glob"
@@ -27,4 +55,4 @@ helpers=$(grep -lE "$reads_disk" src/test/* | sed 's|.*/||; s|\.[^.]*$||' | past
 disk_tests=$(grep -rlE "$reads_disk" src scripts ../scripts --include='*.test.*')
 
 # shellcheck disable=SC2086
-exec npx vitest related --run --passWithNoTests $staged $disk_tests
+npx vitest related --run --passWithNoTests $staged $disk_tests
