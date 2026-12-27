@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { fmtDate, isoOf } from '../../lib/dates.ts'
 import { barWidth, fmtNum, fmtVol, sentenceCase, setCount } from '../../lib/format.ts'
@@ -146,19 +146,10 @@ function MuscleDetail({ slug, view, overview, unit }: MuscleDetailProps) {
 }
 
 function useOpenMuscle() {
-  const nav = useNavigate()
-  const state: unknown = useLocation().state
-  const [params, setParams] = useSearchParams()
-  const asked = params.get('muscle')
+  const asked = useSearchParams()[0].get('muscle')
   const sel = asked && MUSCLES.includes(asked) ? asked : null
-  const opened = !!state && typeof state === 'object' && 'fromList' in state
-  const { keepPlace } = useListPlace(sel)
-  const open = (muscle: string) => {
-    if (!sel) keepPlace()
-    setParams({ tab: 'muscles', muscle }, { replace: !!sel, state: sel ? state : { fromList: true } })
-  }
-  const close = () => { if (opened) void nav(-1); else setParams({ tab: 'muscles' }, { replace: true }) }
-  return { sel, open, close }
+  const { show, close } = useListPlace(sel, { tab: 'muscles' })
+  return { sel, open: (muscle: string) => show({ tab: 'muscles', muscle }), close }
 }
 
 function readingTail(view: View, reading: Reading, slug: string, win: number): string {

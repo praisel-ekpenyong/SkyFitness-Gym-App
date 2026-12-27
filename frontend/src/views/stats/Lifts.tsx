@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../../store/useUI.ts'
 import { useCatalogue } from '../../store/useCatalogue.ts'
 import { fmtDate, sinceMonth, todayISO } from '../../lib/dates.ts'
@@ -15,7 +15,6 @@ import { round2 } from '../../lib/units.ts'
 import { weighInSheet } from '../../sheets/bodyweight.tsx'
 import { choiceSheet } from '../../sheets/choice.tsx'
 import { calendarSheet, recapSheet, workoutDetailSheet } from '../../sheets/history.tsx'
-import { sexSheet } from '../../sheets/profile.tsx'
 import { BigReading } from '../../components/BigReading.tsx'
 import Heatmap from '../../components/Heatmap.tsx'
 import Icon from '../../components/Icon.tsx'
@@ -23,7 +22,7 @@ import LineChart from '../../components/LineChart.tsx'
 import { Thumb } from '../../components/Media.tsx'
 import { Heading } from '../../components/PageTabs.tsx'
 import Photo from '../../components/Photo.tsx'
-import { ExerciseStrengthLine, strengthWordsOf } from '../../components/StrengthLine.tsx'
+import { AskSex, ExerciseStrengthLine, strengthWordsOf } from '../../components/StrengthLine.tsx'
 import { Segmented } from '../../components/ui.tsx'
 import type { ExerciseMetric, ExerciseStats } from '../../lib/stats.ts'
 import { RANGES } from './ranges.ts'
@@ -162,8 +161,7 @@ interface StrengthLevelsProps { unit: Unit, reading: Overview['strengthLevels'] 
 
 function StrengthLevels({ unit, reading }: StrengthLevelsProps) {
   return <>
-    {reading.reason === STRENGTH_REASON.sex && <div className="pair ask-row"><p className="para">{t('Set your sex to see strength levels.')}</p>
-      <button type="button" className="linekey semi" onClick={sexSheet}>{t('Set sex')}<Icon name="chevronRight" /></button></div>}
+    {reading.reason === STRENGTH_REASON.sex && <AskSex />}
     {reading.reason === STRENGTH_REASON.weighIn && <div className="pair ask-row"><p className="para">{t('Log a weigh-in to see strength levels.')}</p>
       <button type="button" className="linekey semi" onClick={() => weighInSheet()}>{t('Log weight')}<Icon name="chevronRight" /></button></div>}
     {!reading.reason && <StrengthLifts lifts={reading.lifts} unit={unit} />}
@@ -223,17 +221,10 @@ function Training({ S, overview }: TrainingProps) {
 }
 
 function useOpenPart() {
-  const nav = useNavigate()
-  const state: unknown = useLocation().state
-  const [params, setParams] = useSearchParams()
-  const asked = params.get('show')
+  const asked = useSearchParams()[0].get('show')
   const part = isPart(asked) ? asked : null
-  const { keepPlace, forgetPlace } = useListPlace(part)
-  const opened = !!state && typeof state === 'object' && 'fromList' in state
-  const open = (next: Part) => { keepPlace(); setParams({ show: next }, { state: { fromList: true } }) }
-  const close = () => { if (opened) void nav(-1); else setParams({}, { replace: true }) }
-  const closeToTop = () => { forgetPlace(); close() }
-  return { part, open, close, closeToTop }
+  const { show, close, closeToTop } = useListPlace(part, {})
+  return { part, open: (next: Part) => show({ show: next }), close, closeToTop }
 }
 
 interface MoreRowsProps { overview: Overview, others: number, onOpen: (part: Part) => void }

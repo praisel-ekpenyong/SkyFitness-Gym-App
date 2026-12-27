@@ -4,6 +4,7 @@ import { useUI } from '../store/useUI.ts'
 import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { Thumb } from '../components/Media.tsx'
+import { Chips } from '../components/Chips.tsx'
 import ClosestNote from '../components/ClosestNote.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField } from '../components/ui.tsx'
@@ -27,16 +28,6 @@ function PickLine({ row, onPick }: PickLineProps) {
     <button type="button" className={'iconbtn bare' + (favorite ? ' saved' : '')} aria-label={favorite ? t('Unsave exercise') : t('Save exercise')}
       onClick={() => reportRefusal(useStore.getState().actProfile({ type: 'toggleFavorite', id: e.id }))}><Icon name={favorite ? 'starFill' : 'star'} /></button>
   </div>
-}
-
-interface EquipmentChipsProps { options: string[], value: string, steady: boolean, onPick: (eq: string) => void }
-
-function EquipmentChips({ options, value, steady, onPick }: EquipmentChipsProps) {
-  const some = options.length > 1
-  if (!some && !steady) return null
-  return <fieldset className={'chips picker-chips' + (some ? '' : ' chips-gap')} aria-label={t('Equipment')}>
-    {some && ['', ...options].map(x => <button key={x} className={'chip nocap' + (value === x ? ' on' : '')} aria-pressed={value === x} onClick={() => onPick(x)}>{x ? sentenceCase(t(x)) : t('Any equipment')}</button>)}
-  </fieldset>
 }
 
 interface ExercisePickerProps { onPick: (ex: CustomExercise) => void }
@@ -76,7 +67,7 @@ export function ExercisePicker({ onPick }: ExercisePickerProps) {
       <button className={'chip nocap' + (!filter ? ' on' : '')} aria-pressed={!filter} onClick={() => { setFilter(''); setEq(''); setShown(50) }}>{t('All')}</button>
       {FILTER_MUSCLES.map(m => <button key={m} className={'chip nocap' + (filter === m ? ' on' : '')} aria-pressed={filter === m} onClick={() => { setFilter(m); setEq(''); setShown(50) }}>{sentenceCase(muscleName(m))}</button>)}
     </div>
-    <EquipmentChips options={eqOpts} value={eqOn} steady={!!q} onPick={x => { setEq(x); setShown(50) }} />
+    <Chips picker steady={!!q} label={t('Equipment')} any={t('Any equipment')} options={eqOpts} value={eqOn} name={x => sentenceCase(t(x))} onPick={x => { setEq(x); setShown(50) }} />
     <div className="lines">
       {filter !== '★' && <button type="button" className="line" onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}>
         <span className="nm">{t('Create your own exercise')}</span><Icon name="plus" />
