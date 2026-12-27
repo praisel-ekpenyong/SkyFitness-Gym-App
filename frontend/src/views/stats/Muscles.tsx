@@ -154,7 +154,7 @@ function useOpenMuscle() {
   const opened = !!state && typeof state === 'object' && 'fromList' in state
   const { keepPlace } = useListPlace(sel)
   const open = (muscle: string) => {
-    if (sel) window.scrollTo(0, 0); else keepPlace()
+    if (!sel) keepPlace()
     setParams({ tab: 'muscles', muscle }, { replace: !!sel, state: sel ? state : { fromList: true } })
   }
   const close = () => { if (opened) void nav(-1); else setParams({ tab: 'muscles' }, { replace: true }) }

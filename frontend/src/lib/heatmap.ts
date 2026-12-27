@@ -24,26 +24,6 @@ export function heatThresholds(agg: Record<string, DayActivity>): { p25: number,
 export const heatLevel = (a: DayActivity | null | undefined, { p25, p50, p75 }: { p25: number, p50: number, p75: number }): number =>
   !a ? 0 : !a.minutes ? 1 : a.minutes >= p75 ? 4 : a.minutes >= p50 ? 3 : a.minutes >= p25 ? 2 : 1
 
-interface DaySpot { day: string, x: number, y: number }
-
-export function nearestDay(spots: DaySpot[], x: number, y: number, reach: number): string | null {
-  let best = null, bestAway = reach
-  for (const spot of spots) {
-    const away = Math.hypot(spot.x - x, spot.y - y)
-    if (away <= bestAway) { best = spot.day; bestAway = away }
-  }
-  return best
-}
-
-export function dayAfterKey(key: string, days: string[], from: string): string | null {
-  const at = days.indexOf(from)
-  if (key === 'Home') return days.at(0) ?? null
-  if (key === 'End') return days.at(-1) ?? null
-  if (key === 'ArrowLeft' || key === 'ArrowUp') return days[Math.max(0, at - 1)] ?? null
-  if (key === 'ArrowRight' || key === 'ArrowDown') return days[Math.min(days.length - 1, at + 1)] ?? null
-  return null
-}
-
 export function heatGrid(today: Date): Array<{ key: string, month: number | null, days: Array<{ key: string, today: boolean, future: boolean }> }> {
   const day0 = new Date(today); day0.setHours(12, 0, 0, 0)
   const end = new Date(day0); end.setDate(day0.getDate() - mondayIndexOf(day0))

@@ -121,9 +121,9 @@ const strongestOf = (graded: GradedSet[]): GradedSet | null => graded.reduce((m:
 
 function nextSetOf(set: LiftSet, target: number, unit: Unit): LiftSet {
   const reaches = (weight: number, r: number) => (estimate1RM(weight, r) ?? 0) >= target
-  for (let r = set.r; r <= REP_CAP; r++) if (reaches(set.weight, r)) return { weight: set.weight, r }
+  for (let r = set.r + 1; r <= REP_CAP; r++) if (reaches(set.weight, r)) return { weight: set.weight, r }
   const perKilo = (estimate1RM(1000, set.r) ?? 1000) / 1000
-  const weight = roundUpToStep(target / perKilo, unit)
+  const weight = roundUpToStep(Math.max(target / perKilo, set.weight + LOAD_STEP[unit]), unit)
   return { weight: reaches(weight, set.r) ? weight : weight + LOAD_STEP[unit], r: set.r }
 }
 

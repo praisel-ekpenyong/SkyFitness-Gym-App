@@ -26,7 +26,7 @@ export default async ({ page, go, step, state, expect }) => {
     await config.getByRole('textbox', { name: 'Weight (kg)' }).fill('24')
     await config.getByRole('button', { name: 'Add to routine' }).click()
     await expect(config).toBeHidden()
-    await expect(picker.getByRole('button', { name: /^Chosen/ })).toBeVisible()
+    await expect(picker.getByRole('button', { name: /^Used/ })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(picker).toBeHidden()
     await expect(page.getByRole('button', { name: 'dumbbell goblet squat', exact: true })).toHaveText(/3 × 10\s*24/)

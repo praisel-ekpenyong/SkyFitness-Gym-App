@@ -31,7 +31,7 @@ const warmExerciseArt = () => import('./platform/media-warm.ts')
 
 const confirmStartEmpty = () => confirmSheet({
   title: t('Start with an empty log?'),
-  message: t('Sky will save over the data it can’t read. If you have a backup file, you can import it in Settings next.'),
+  message: t('Sky will save over the data it can’t read. If you have a backup file, you can restore it in Settings next.'),
   confirmText: t('Start empty'),
   danger: true,
   onConfirm: () => useStore.getState().startEmpty(),

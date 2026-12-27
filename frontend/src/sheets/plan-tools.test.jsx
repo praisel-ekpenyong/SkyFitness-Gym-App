@@ -278,6 +278,15 @@ describe('PlanTools sheet', () => {
     expect(useUI.getState().toastMsg).toBe('Import failed: boom')
     expect(screen().getByRole('heading', { name: 'Share your plan' })).toBeTruthy()
   })
+
+  it('says a file that is not JSON is not a plan file', async () => {
+    readTextFile.mockResolvedValue('{oops')
+    await open(planToolsSheet)
+
+    await chooseFile([{ name: 'notes.json' }])
+
+    expect(useUI.getState().toastMsg).toBe('Import failed: this isn’t a Sky plan file')
+  })
 })
 
 describe('PlanImport sheet', () => {

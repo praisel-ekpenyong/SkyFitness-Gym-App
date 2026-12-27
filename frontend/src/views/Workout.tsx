@@ -21,7 +21,7 @@ import { exConfigSheet } from '../sheets/exercise-config.tsx'
 import { howToSheet } from '../sheets/exercise-detail.tsx'
 import { logChecked } from '../sheets/weight-check.tsx'
 import { confirmSheet } from '../sheets/confirm.tsx'
-import { ReorderExercisesSheet, EditWorkoutSheet } from '../sheets/edit-workout.tsx'
+import { ReorderExercisesSheet, ExerciseMenuSheet } from '../sheets/edit-workout.tsx'
 import { supersetEntryChooser } from '../sheets/superset-chooser.tsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.tsx'
 import Icon from '../components/Icon.tsx'
@@ -165,7 +165,7 @@ function useWorkoutMenus(A: ActiveWorkoutRecord) {
     onConfirm: discardWorkout,
   })
   const overview = () => openSheet(close => <OverviewSheet close={close} send={tapped} onAdd={add} onReorder={reorder} onFinish={finishWorkout} onDiscard={discard} />)
-  const menu = () => openSheet(close => <EditWorkoutSheet close={close}
+  const menu = () => openSheet(close => <ExerciseMenuSheet close={close}
     name={step.map(i => catalogue.name(A.entries[i].id)).join(' + ')}
     restTime={fmtSec(S.restSec)} resting={resting} hasNote={!!A.entries[cur]?.notes}
     onNote={() => exerciseNoteSheet(cur)}

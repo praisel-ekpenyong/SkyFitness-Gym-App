@@ -18,7 +18,8 @@
 - **The week on Plan** keeps counting a routine you replaced with another day's workout. Moving a later day's
   routine to an earlier day frees the later day once you do it.
 - **Strength levels** has a new look: a picture and a bar for each lift, with your level now, the next level and
-  the weight and reps that would reach it.
+  the weight and reps that would reach it. The next set is always harder than the one you did, also after you
+  lose weight.
 
 ## 2.0.0 (2026-12-25)
 

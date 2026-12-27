@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { useUI } from '../store/useUI.ts'
 import { ExerciseStrengthLine } from './StrengthLine.tsx'
 
 let container
@@ -40,8 +41,17 @@ async function show(over, unit = 'kg') {
 describe('ExerciseStrengthLine', () => {
   it('asks for sex or a weigh-in instead of levels when the reading has a reason', async () => {
     expect(await show({ reason: 'sex' })).toContain('Set your sex to see strength levels.')
-    expect(within(container).getByRole('button', { name: 'Set sex' })).toBeTruthy()
     expect(await show({ reason: 'weighIn' })).toContain('Log a weigh-in to see strength levels.')
+  })
+
+  it('opens the choice of sex from its button', async () => {
+    useUI.setState({ sheets: [] })
+    await show({ reason: 'sex' })
+    await act(async () => { within(container).getByRole('button', { name: 'Set sex' }).click() })
+    const [opened] = useUI.getState().sheets
+    await act(async () => { root.render(opened.render(() => {})) })
+    expect(within(container).getByRole('heading', { name: 'Sex' })).toBeTruthy()
+    useUI.setState({ sheets: [] })
   })
 
   it('shows current, peak and next levels for a lift trained lately', async () => {

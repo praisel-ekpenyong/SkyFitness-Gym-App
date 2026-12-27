@@ -7,7 +7,7 @@ import { DEF } from '../lib/profile/index.ts'
 import { catalogueOf } from '../lib/catalogue.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { EditWorkoutSheet, ReorderExercisesSheet } from './edit-workout.tsx'
+import { ExerciseMenuSheet, ReorderExercisesSheet } from './edit-workout.tsx'
 
 let container
 let root
@@ -24,7 +24,7 @@ const renderEdit = async (props = {}) => {
     ...props,
   }
   await act(async () => {
-    root.render(<EditWorkoutSheet name="Push Day" restTime="1:30" resting={false} hasNote={false} {...callbacks} />)
+    root.render(<ExerciseMenuSheet name="Push Day" restTime="1:30" resting={false} hasNote={false} {...callbacks} />)
   })
   return callbacks
 }
@@ -54,7 +54,7 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-describe('EditWorkoutSheet', () => {
+describe('ExerciseMenuSheet', () => {
   it('disables Replace, Rest and Remove while a timed hold is running', async () => {
     await renderEdit()
 

@@ -172,6 +172,23 @@ describe('FinishSummary Routine Sync UI Integration', () => {
     expect(navTarget).toBe('/home')
   })
 
+  it('adds an exercise the lifter put in the workout but never logged', async () => {
+    useStore.setState({ S: { ...useStore.getState().S, workouts: [dummyWorkout] } })
+    const unlogged = { id: '0043', target: { id: '0043', sets: 2, reps: 8 }, sets: [] }
+    /** @type {import('../lib/active-finish.ts').RoutineSync} */
+    const routineSync = { ...routineSyncWithDiff, entries: [...dummyWorkout.entries, unlogged], changes: [{ kind: 'added', ids: ['0026', '0043'] }] }
+    await act(async () => {
+      root.render(<FinishSummary w={dummyWorkout} prs={[]} routineSync={routineSync} close={vi.fn()} />)
+    })
+
+    await act(async () => { container.querySelector('button[role="switch"]').click() })
+    const doneBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent.includes('Done'))
+    await act(async () => { doneBtn.click() })
+
+    const routine = useStore.getState().S.routines.find(r => r.id === 'routine-push')
+    expect(routine.ex.map(e => e.id)).toEqual(['0025', '0026', '0043'])
+  })
+
   it('says the routine was not updated when the routine update is refused on dismiss, and leaves the routine untouched', async () => {
     const close = vi.fn()
     await act(async () => {
