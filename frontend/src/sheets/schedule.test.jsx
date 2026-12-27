@@ -210,6 +210,17 @@ describe('a missed day', () => {
     expect(useStore.getState().S.dayPlan).toEqual({})
   })
 
+  it('Do it today asks first after a warm-up-only Workout, which leaves today’s Routine to do', async () => {
+    await missMonday(s => {
+      s.week[3] = 'r-pull'
+      s.workouts.push({ ...did(TODAY, 'r-pull'), entries: [{ id: '0001', sets: [{ weight: 0, r: 8, done: true, phase: 'warmup' }] }] })
+      s.bodyweight = [{ date: TODAY, weight: 80, t: 1 }]
+    })
+    await tap('Do it today')
+    expect(useStore.getState().S.active).toBeNull()
+    expect(within(screen().getByRole('alertdialog')).getByRole('heading', { name: 'Do Push Day today instead of Pull Day?' })).toBeTruthy()
+  })
+
   it('hides Do it today while a workout runs', async () => {
     await missMonday()
     await act(async () => { useStore.getState().act({ type: 'begin', routineId: 'r-pull', bw: 80 }) })
