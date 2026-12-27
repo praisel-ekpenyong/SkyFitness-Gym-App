@@ -9,7 +9,8 @@ import type { Profile, Workout, WeighIn, Unit } from './types.ts'
 
 interface StrengthStandard { key: string, name: string, ids: string[], male: number[], female: number[] }
 interface LevelReading { level: string | null, ratio: number }
-export interface LiftReading { key: string, name: string, everTrained: boolean, trainedLately: boolean, current: LevelReading | null, peak: LevelReading | null, next: { level: string, weight: number } | null }
+export interface LiftReading { key: string, name: string, everTrained: boolean, trainedLately: boolean, current: LevelReading | null, peak: LevelReading | null, next: { level: string, weight: number } | null, set: LiftSet | null, nextSet: LiftSet | null, progress: number }
+export interface LiftSet { weight: number, r: number }
 
 const CURRENT_WEEKS = 12
 const WEIGH_IN_DAYS = 30
@@ -89,8 +90,8 @@ function roundUpToStep(weight: number, unit: Unit): number {
   return Math.round(steps * step * 10) / 10
 }
 
-function liftRatiosOf(S: Profile | null | undefined, lift: StrengthStandard, weighIns: WeighIn[], windowStart: number): Array<{ recent: boolean; ratio: number }> {
-  const byWorkout: Map<Workout,{ workout: Workout; t: number; y: number }> = new Map()
+function liftRatiosOf(S: Profile | null | undefined, lift: StrengthStandard, weighIns: WeighIn[], windowStart: number): Array<LiftSet & { recent: boolean; ratio: number }> {
+  const byWorkout: Map<Workout, LiftSet & { workout: Workout; t: number; y: number }> = new Map()
   for (const id of lift.ids) {
     for (const point of e1rmByWorkout(S, id)) {
       const held = byWorkout.get(point.workout)
@@ -98,10 +99,10 @@ function liftRatiosOf(S: Profile | null | undefined, lift: StrengthStandard, wei
     }
   }
   const ratios = []
-  for (const { workout, t, y } of byWorkout.values()) {
+  for (const { workout, t, y, weight: load, r } of byWorkout.values()) {
     if (!Number.isFinite(t)) continue
     const weight = bodyweightThen(S, workout, weighIns)
-    if (weight != null) ratios.push({ recent: t > windowStart, ratio: y / weight })
+    if (weight != null) ratios.push({ recent: t > windowStart, ratio: y / weight, weight: load, r })
   }
   return ratios
 }
@@ -113,6 +114,14 @@ function lastTrainedAt(S: Profile | null | undefined, lift: StrengthStandard): n
     if (at != null && (last === null || at > last)) last = at
   }
   return last
+}
+
+const MAX_REPS = 12
+const estimateOf = (weight: number, r: number): number => (r === 1 ? weight : weight * (1 + r / 30))
+
+function nextSetOf(set: LiftSet, target: number, unit: Unit): LiftSet {
+  for (let r = set.r + 1; r <= MAX_REPS; r++) if (estimateOf(set.weight, r) >= target) return { weight: set.weight, r }
+  return { weight: roundUpToStep(target / estimateOf(1, set.r), unit), r: set.r }
 }
 
 const maxRatio = (ratios: number[]): number | null => ratios.reduce((m: number | null, r) => (m === null || r > m ? r : m), null)
@@ -127,7 +136,7 @@ function readLift(S: Profile | null | undefined, lift: StrengthStandard, latestW
     trainedLately: lastAt !== null && lastAt > windowStart,
   }
   const sex = cleanSex(S?.sex)
-  if (!graded || !sex) return { ...identity, current: null, peak: null, next: null }
+  if (!graded || !sex) return { ...identity, current: null, peak: null, next: null, set: null, nextSet: null, progress: 0 }
 
   const coefficient = ageCoefficientOf(S?.birthYear ?? null, now)
   const thresholds = lift[sex].map(t => t / coefficient)
@@ -146,7 +155,13 @@ function readLift(S: Profile | null | undefined, lift: StrengthStandard, latestW
       next = { level: LEVELS[nextIndex], weight: roundUpToStep(thresholds[nextIndex] * latestWeight, profileUnit(S)) }
     }
   }
-  return { ...identity, current, peak, next }
+  const top = ratios.filter(r => r.recent).reduce((m: (typeof ratios)[number] | null, r) => (!m || r.ratio > m.ratio ? r : m), null)
+  const set = top && { weight: top.weight, r: top.r }
+  const at = currentRatio === null ? -1 : levelIndexOf(currentRatio, thresholds)
+  const [from, to] = [thresholds[at] ?? 0, thresholds[at + 1]]
+  const progress = currentRatio === null ? 0 : to ? (currentRatio - from) / (to - from) : 1
+  const nextSet = set && to && latestWeight !== null ? nextSetOf(set, to * latestWeight, profileUnit(S)) : null
+  return { ...identity, current, peak, next, set, nextSet, progress }
 }
 
 export function strengthLevelsOf(S: Profile | null | undefined, now: number): { reason: StrengthReason; lifts: LiftReading[] } {

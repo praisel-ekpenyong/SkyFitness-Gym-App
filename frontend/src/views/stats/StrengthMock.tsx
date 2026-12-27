@@ -2,8 +2,10 @@ import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { fmtVol } from '../../lib/format.ts'
 import { lineEm } from '../../lib/name-fit.ts'
-import { LEVELS, levelStepOf } from '../../lib/strength-level.ts'
-import type { LiftReading } from '../../lib/strength-level.ts'
+import { Thumb } from '../../components/Media.tsx'
+import { useCatalogue } from '../../store/useCatalogue.ts'
+import { LEVELS, STRENGTH_STANDARDS, levelStepOf } from '../../lib/strength-level.ts'
+import type { LiftReading, LiftSet } from '../../lib/strength-level.ts'
 import type { Unit } from '../../lib/types.ts'
 import back from '../../assets/photos/back.webp'
 import bench from '../../assets/photos/bench.webp'
@@ -184,6 +186,26 @@ function BigNames({ lifts, unit }: P) {
   </button>)}</div>
 }
 
+const setText = (s: LiftSet | null, unit: Unit) => (s ? `${fmtVol(s.weight, unit)} × ${s.r}` : '')
+const quietText = (l: LiftReading) => (!l.everTrained ? 'Not trained yet' : !l.trainedLately ? 'Not trained lately' : 'Needs a weigh-in')
+function RankRow({ lift, unit }: { lift: LiftReading, unit: Unit }) {
+  const catalogue = useCatalogue()
+  const art = <Thumb ex={catalogue.get(STRENGTH_STANDARDS.find(s => s.key === lift.key)!.ids[0])} />
+  if (!lift.current) return <div className="rk off">{art}<div><b>{lift.name}</b><small>{quietText(lift)}</small></div></div>
+  return <div className="rk">{art}
+    <div><b>{lift.name}</b><small>{setText(lift.set, unit)}</small><span className="bar"><i style={{ width: `${lift.progress * 100}%` }} /></span></div>
+    <div><small>{lift.next?.level ?? 'Elite'}</small><b>{setText(lift.nextSet, unit)}</b></div>
+  </div>
+}
+const inOrder = (lifts: LiftReading[]) => [...lifts].sort((a, b) => Number(!!b.current) - Number(!!a.current) || Number(b.everTrained) - Number(a.everTrained))
+function Rows({ lifts, unit }: P) { return <div>{inOrder(lifts).map(l => <RankRow key={l.key} lift={l} unit={unit} />)}</div> }
+function RowsByLevel({ lifts, unit }: P) {
+  const rated = lifts.filter(l => l.current)
+  const groups: [string, LiftReading[]][] = [...LEVELS].reverse().map(n => [n, rated.filter(l => l.current?.level === n)])
+  groups.push(['Below Beginner', rated.filter(l => !l.current?.level)], ['Not rated', inOrder(lifts).filter(l => !l.current)])
+  return <div>{groups.filter(([, g]) => g.length).map(([n, g]) => <section key={n} className="rk-group"><h2 className="subhead">{n}</h2>{g.map(l => <RankRow key={l.key} lift={l} unit={unit} />)}</section>)}</div>
+}
+
 export default function StrengthMock({ v, ...p }: P & { v: string }) {
-  return <>{v === 'h' ? <Story {...p} /> : v === 'i' ? <Skyline {...p} /> : v === 'j' ? <BigNames {...p} /> : v === 'd' ? <PhotoDial {...p} /> : v === 'e' ? <Dials {...p} /> : v === 'f' ? <Shape {...p} /> : v === 'a' ? <Tower {...p} /> : v === 'b' ? <Wheel {...p} /> : <Light {...p} />}<Credit /></>
+  return <>{v === 'k' ? <Rows {...p} /> : v === 'l' ? <RowsByLevel {...p} /> : v === 'h' ? <Story {...p} /> : v === 'i' ? <Skyline {...p} /> : v === 'j' ? <BigNames {...p} /> : v === 'd' ? <PhotoDial {...p} /> : v === 'e' ? <Dials {...p} /> : v === 'f' ? <Shape {...p} /> : v === 'a' ? <Tower {...p} /> : v === 'b' ? <Wheel {...p} /> : <Light {...p} />}<Credit /></>
 }
