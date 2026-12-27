@@ -20,7 +20,7 @@ import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.ts'
 import Icon from '../components/Icon.tsx'
 import Photo from '../components/Photo.tsx'
-import { Button, Switch, TextArea } from '../components/ui.tsx'
+import { Button, SheetName, Switch, TextArea } from '../components/ui.tsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.tsx'
 import { confirmSheet } from './confirm.tsx'
 import { weighInSheet } from './bodyweight.tsx'
@@ -66,7 +66,7 @@ export function ExerciseNoteSheet({ entryIdx, pin, close }: ExerciseNoteSheetPro
   const clear = () => send('')
 
   return <>
-    <h3>{t('Note')} · {ex.name}</h3>
+    <SheetName>{t('Note · {0}', ex.name)}</SheetName>
     <TextArea
       autoFocus
       aria-label={t('Exercise note')}

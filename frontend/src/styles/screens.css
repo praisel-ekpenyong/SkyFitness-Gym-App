@@ -101,12 +101,19 @@
 .setup .cfgrow { display: block; margin: 0 }
 .setup .stp-w { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; border-top: 1px solid var(--sep) }
 .setup .stp-l { font-size: var(--fs-lead); color: var(--label) }
-.setup .stp { flex: none; width: 178px; min-height: 52px; background: var(--surface-2); border-radius: var(--r-2) }
+.setup .stp { flex: none; width: 190px; min-height: 52px; background: var(--surface-2); border-radius: var(--r-2) }
 .setup .stp button { width: 54px; min-width: 54px; height: 52px; font-size: var(--fs-lead) }
-.setup .stp .num { font-size: min(var(--fs-figure), calc(min(var(--frame), 390px) * .168 / var(--em))) }
+.setup .stp .num { font-size: min(var(--fs-figure), calc(min(var(--frame), 320px) * .25 / var(--em))) }
 .setup .seg-range { margin-bottom: 18px }
 .setup .sect-b { margin: 0 }
 .setup .lrow { min-height: 76px; padding: 12px 0; font-size: var(--fs-lead) }
 .setup .small.dim { margin: 0 0 18px; color: var(--label-2) }
 .setup > .field.area { margin-top: 20px }
 .log-foot .btn[aria-disabled='true'] { opacity: .42 }
+
+@media (max-width: 374px) {
+  .setup .stp { width: 178px }
+  .setup .stp button { width: 48px; min-width: 48px }
+  .onerm-in { flex-wrap: wrap }
+  .onerm-in > div { flex-basis: 100% }
+}

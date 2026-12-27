@@ -71,7 +71,7 @@ export default function Plan() {
     <p className="page-line"><WeekCount week={week} /></p>
     <div className="lines">
       {week.lines.map(line => <DayLine key={line.workout?.id ?? line.day.iso} line={line} today={line.day.iso === today} missed={week.missed.has(line.day.iso)} />)}
-      {!starter && <button type="button" className="line off" onClick={weekSheet}>
+      {!starter && <button type="button" className="line off fold" onClick={weekSheet}>
         <span className="day">{t('Rest')}</span>
         <span className="nm"><RestDays days={week.rest} today={today} /></span>
         <span className="sm">{t('Edit week schedule')}</span>

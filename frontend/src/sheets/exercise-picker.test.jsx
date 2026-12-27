@@ -565,6 +565,7 @@ describe('ExercisePicker empty states and paging boundary', () => {
     const searchInput = within(container).getByRole('textbox', { name: 'Search exercises' })
     typeInto(searchInput, 'zzzzqqqq')
 
+    expect(within(container).getByRole('group', { name: 'Equipment' })).toBeTruthy()
     expect(within(container).getByText(/No match/)).toBeTruthy()
     expect(within(container).queryByText(/Tap the star on an exercise/)).toBeNull()
     expect(within(container).queryByText(/Nothing chosen yet/)).toBeNull()

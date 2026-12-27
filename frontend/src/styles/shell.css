@@ -37,6 +37,7 @@ body.focus-session #tabbar { display: none }
   position: absolute; inset: 0; background: rgba(0, 0, 0, .62);
   touch-action: none; overscroll-behavior: none; animation: fadein var(--fast) linear;
 }
+.mback[data-steady] { animation: none }
 .sheet {
   position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); background: var(--bg-el);
   border-radius: var(--r-3) var(--r-3) 0 0;
@@ -51,6 +52,7 @@ body.focus-session #tabbar { display: none }
   font-size: var(--fs-heading); font-family: var(--wide); font-weight: 400; text-transform: uppercase;
   line-height: .96; letter-spacing: .002em; margin-bottom: 10px; overflow-wrap: anywhere;
 }
+h3.sheet-name { font-size: min(var(--fs-heading), calc((var(--frame) - 52px - var(--beside)) / var(--em))) }
 .sheet-sub { color: var(--label-2); font-size: var(--fs-small); line-height: 1.42; margin-bottom: 14px }
 .sheet .row > h3 { margin: 0 }
 .sheet h3:focus { outline: none }
@@ -65,7 +67,7 @@ body.focus-session #tabbar { display: none }
 
 .fullsheet {
   position: absolute; inset: 0; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain; animation: fadein var(--med) linear;
+  overscroll-behavior: contain;
 }
 .fullsheet-in { max-width: 640px; margin: 0 auto; padding: calc(var(--sat) + 24px) var(--pad) calc(var(--sab) + 24px) }
 
@@ -117,7 +119,6 @@ body.focus-session #tabbar { display: none }
     flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; min-height: var(--tap-target); padding: 0 10px;
     font-size: var(--fs-body); font-weight: 400; border-radius: var(--r-2); color: var(--label-2);
   }
-  #tabbar button:hover { background: var(--surface) }
   #tabbar button.on { color: var(--label); background: var(--surface-2); font-weight: 600 }
   #tabbar button .icn { font-size: var(--fs-lead) }
 
@@ -137,12 +138,15 @@ body.focus-session #tabbar { display: none }
   .fullsheet-in { max-width: 720px; padding-top: 48px }
 }
 
+@media (hover: hover) and (pointer: fine) and (min-width: 1000px) {
+  #tabbar button:not(.on):hover { background: var(--surface) }
+}
 @media (hover: hover) and (pointer: fine) {
-  .btn.plain:not(.go):hover, .btn.tinted:hover, .iconbtn:hover, .chip:not(.on):hover, .stp button:hover, .bw-pm:hover { background: var(--surface-3) }
+  .btn.plain:not(.go):hover, .btn.tinted:hover, .iconbtn:hover, .chip:not(.on):hover, .stp button:hover, .bw-pm:hover, .bigf-step button:hover, .glyph-cell:not(.on):hover { background: var(--surface-3) }
   .btn.ghost:hover, .iconbtn.bare:hover { background: var(--surface-2) }
-  .lrow.tap:hover, .cal-d:not(.trained):hover, .wday:not(.today):hover { background: var(--surface-2) }
+  .lrow.tap:hover, .cal-d:not(.trained):hover, .wday:not(.today):hover, .smd-row.tappable:hover { background: var(--surface-2) }
   .btn.primary:hover { background: var(--label-2) }
-  .btn.go:hover { background: var(--acc-2) }
+  .btn.go:hover, .cal-d.trained:hover { background: var(--acc-2) }
 }
 
 @media (prefers-reduced-motion: reduce) and (min-width: 1000px) {

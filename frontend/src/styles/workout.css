@@ -29,7 +29,7 @@ button.log-note::after { content: ''; position: absolute; inset: -7px 0 }
 .numfit { min-width: 0; display: block }
 .bigf-step { display: grid; grid-template-columns: 54px 1fr 54px; align-items: center; min-height: 52px; border-radius: var(--r-2); background: var(--surface); margin-top: 14px; text-align: center; color: var(--label-2) }
 .bigf-step i { font-style: normal }
-.bigf-step button { height: 52px; display: grid; place-items: center; color: var(--label); font-size: var(--icon-tab); border-radius: var(--r-2) }
+.bigf-step button { height: 52px; display: grid; place-items: center; color: var(--label); font-size: var(--icon-tab); border-radius: var(--r-2); transition: background var(--fast) }
 .bigf-step button:active { background: var(--surface-3) }
 .bigf-step button:disabled { opacity: .38 }
 .bigf.slim .bigf-step { margin: 0 }
@@ -73,7 +73,7 @@ body.focus-session.resting #app .pinned { bottom: calc(var(--sab) + 116px) }
 .bigf-step.narrow { width: 162px }
 .setline { display: grid; grid-template-columns: 44px 1fr auto auto; align-items: center; min-height: 70px; border-top: 1px solid var(--sep) }
 .setline:first-child { border-top: 0 }
-.setline-n { min-height: 44px; align-content: center; text-align: left; font-weight: 600 }
+.setline-n { white-space: nowrap; min-height: 44px; align-content: center; text-align: left; font-weight: 600 }
 .setline-v { display: flex; gap: 10px; min-width: 0 }
 .setline-v > span { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 4px }
 .setline-v i { font-style: normal; font-size: var(--fs-small); color: var(--label-2) }
@@ -104,6 +104,7 @@ body.focus-session.resting #app .pinned { bottom: calc(var(--sab) + 116px) }
   .setlist.three .setline-v > span { gap: 1px }
   .setlist.three .num { width: calc(var(--em) * 1em + 2px); min-width: 20px }
   .setlist.three .chk { min-width: 36px }
+  .setlist.three .setline-n { font-size: var(--fs-meta) }
 }
 
 @media (max-height: 700px) {

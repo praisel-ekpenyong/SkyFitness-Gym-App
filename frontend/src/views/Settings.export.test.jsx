@@ -199,4 +199,10 @@ describe('Backup import', () => {
     expect(useUI.getState().toastMsg).toBe('Restore failed: not a Sky backup')
     expect(useStore.getState().S.displayName).toBe('Mine')
   })
+  it('says a file that is not JSON is not a backup, without the parser’s own words', async () => {
+    await act(async () => { root.render(<Settings />) })
+    await chooseBackup('{oops')
+
+    expect(useUI.getState().toastMsg).toBe('Restore failed: not a Sky backup')
+  })
 })

@@ -82,10 +82,12 @@ function Sheet({ sheet, covered }: SheetProps) {
     const dialog = ref.current || centerRef.current
     const layer = dialog?.parentElement, root = layer?.parentElement
     if (sheet.kind === 'full' || !root || !layer) return
+    if ('swapping' in root.dataset) layer.firstElementChild?.setAttribute('data-steady', '')
     return () => {
       const left = useUI.getState().sheets.length
       const replaced = left >= root.childElementCount
-      if (!replaced) playSheetExit(layer, { under: left === 0 })
+      if (replaced) root.dataset.swapping = ''
+      else playSheetExit(layer, { under: left === 0 })
     }
   }, [sheet.kind])
 
@@ -259,6 +261,8 @@ export default function Modals({ host }: ModalsProps = {}) {
   const sheets = useUI(s => s.sheets)
   const modalRoot = useRef<HTMLDivElement>(null)
   const open = sheets.length > 0
+
+  useLayoutEffect(() => { delete modalRoot.current?.dataset.swapping }, [sheets])
 
   useLayoutEffect(() => {
     if (!open || !modalRoot.current) return

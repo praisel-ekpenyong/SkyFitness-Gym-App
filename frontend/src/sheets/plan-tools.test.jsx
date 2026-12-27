@@ -333,7 +333,7 @@ describe('PlanImport sheet', () => {
     expect(S.routines.map(r => r.name)).toEqual(['Imported Push'])
     expect(S.week).toEqual({ 1: 'existing-routine' })
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Added 1 routines to your plan')
+    expect(useUI.getState().toastMsg).toBe('Added 1 routine to your plan')
     expect(navigated).toEqual(['/plan'])
   })
 

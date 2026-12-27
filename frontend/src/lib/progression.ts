@@ -532,7 +532,7 @@ function repSummaryText(ctx: SummaryContext): string {
   const { p, unit } = ctx
   if (p.kind === 'up') return repUpSummaryText(ctx)
   if (p.kind === 'deload') return t('Drop to {0} {1}', fmtLoad(Number(p.weight)), unit)
-  if (p.reps != null) return t('Stay at {0} reps', p.reps)
+  if (p.reps != null) return t(p.reps === 1 ? 'Stay at {0} rep' : 'Stay at {0} reps', p.reps)
   return t('Stay at {0} {1}', fmtLoad(Number(p.weight)), unit)
 }
 

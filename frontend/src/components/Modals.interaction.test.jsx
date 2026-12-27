@@ -334,6 +334,17 @@ describe('Modals leaving picture', () => {
     expect(pictures()).toHaveLength(0)
   })
 
+  it('keeps the backdrop up when a sheet is swapped, and fades it in again after the last has closed', async () => {
+    const steady = () => dialog().parentElement?.firstElementChild?.hasAttribute('data-steady')
+    await setSheets([sheet('a')])
+    expect(steady()).toBe(false)
+    await setSheets([sheet('b')])
+    expect(steady()).toBe(true)
+    await setSheets([])
+    await setSheets([sheet('c')])
+    expect(steady()).toBe(false)
+  })
+
   it('sits over the sheet that stays open, and under one opened after the last has closed', async () => {
     await setSheets([sheet('a'), sheet('b', { kind: 'center' })])
     await setSheets([sheet('a')])

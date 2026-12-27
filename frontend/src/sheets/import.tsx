@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { importPreview, sameStartCount } from '../lib/import-csv.ts'
 import { effortOf } from '../lib/effort.ts'
-import { fmtNum } from '../lib/format.ts'
+import { fmtNum, sentenceCase } from '../lib/format.ts'
 import { fmtDate } from '../lib/dates.ts'
 import { Button, Segmented } from '../components/ui.tsx'
 import { t } from '../lib/i18n.ts'
@@ -141,7 +141,7 @@ export function ImportSummary({ parsed: asRead, close }: ImportSummaryProps) {
         <output className="dim-note small dim">
           {isWeighIns
             ? t(have === 1 ? '{0} existing weigh-in will be left unchanged.' : '{0} existing weigh-ins will be left unchanged.', fmtNum(have))
-            : t('{0} duplicate {1} will be skipped.', fmtNum(have), have === 1 ? 'Workout' : 'Workouts')}
+            : t(have === 1 ? '{0} duplicate workout will be skipped.' : '{0} duplicate workouts will be skipped.', fmtNum(have))}
         </output>
       )}
       {!isWeighIns && (parsed.rirSets + parsed.rpeSets) > 0 && (
@@ -153,7 +153,7 @@ export function ImportSummary({ parsed: asRead, close }: ImportSummaryProps) {
         <>
           <h4 className="sec">{t('Not in the library, so added as your own exercises')}</h4>
           <div className="mchips import-names">
-            {parsed.unmatchedNames.slice(0, 12).map(n => <span key={n} className="mchip capitalize">{n}</span>)}
+            {parsed.unmatchedNames.slice(0, 12).map(n => <span key={n} className="mchip">{sentenceCase(n)}</span>)}
             {parsed.unmatchedNames.length > 12 && <span className="mchip">+{parsed.unmatchedNames.length - 12}</span>}
           </div>
         </>

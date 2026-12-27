@@ -294,7 +294,7 @@ describe('A lift over time', () => {
 
   it('reads a lift\'s strength level', async () => {
     await mount({ sex: 'male', bodyweight: [{ date: dayIso(2), weight: 80 }], workouts: [workout('w', 3, [entry(BENCH, [set({ weight: 80, r: 5 })])])] })
-    expect(sessions().getByText(/^Strength/).parentElement.textContent).toMatch(/Intermediate · Peak Intermediate · Next: Advanced at 120/)
+    expect(sessions().getByText(/^Strength/).parentElement.textContent).toMatch(/Strength Intermediate · Next: Advanced at 120/)
   })
 
   it('switches to another lift from its name and from Other lifts', async () => {

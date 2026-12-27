@@ -43,6 +43,9 @@
 .line .nm { flex: 1; min-width: 0 }
 .line .nm::first-letter { text-transform: uppercase }
 .line .sm { font-size: var(--fs-small); white-space: nowrap; flex: none }
+.line.fold { flex-wrap: wrap; row-gap: 0 }
+.line.fold .nm { min-width: min-content }
+.line.fold :is(.sm, .amt) { margin-left: auto }
 .line :is(.sub, .sm):not(.neon) { color: var(--label-2) }
 .line .sm.red { color: var(--red-text) }
 .line .amt { font-family: var(--wide); font-size: var(--fs-figure); min-width: 52px; text-align: right; flex: none }
@@ -161,8 +164,8 @@ body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); mi
 .steps-list li { counter-increment: step; display: flex; gap: 22px; padding: 16px 0; border-top: 1px solid var(--sep); font-size: var(--fs-body); line-height: 25px }
 .steps-list li::before { content: counter(step); flex: none; min-width: 11px }
 
-button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .wday, .seg button, .log-note, .lift-name, .setline-n { transition: opacity var(--fast) var(--ease) }
-:is(button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, #tabbar button, .wday, .seg button, .sw, .log-note, .lift-name, .setline-n, .cal-mark):active:not(:disabled) { opacity: .6; transition-duration: 0s }
+button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .wday, .seg button, .log-note, .lift-name, .setline-n, .last-line, .lad-s { transition: opacity var(--fast) var(--ease) }
+:is(button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, #tabbar button, .wday, .seg button, .sw, .log-note, .lift-name, .setline-n, .cal-mark, .last-line, .lad-s, .hm-c[data-day], .hero-map .bm-m):active:not(:disabled) { opacity: .6; transition-duration: 0s }
 .playkey { transition: transform var(--fast) var(--ease), opacity var(--fast) var(--ease) }
 .playkey:active { transform: scale(.94) }
 @media (prefers-reduced-motion: reduce) {
@@ -193,6 +196,7 @@ button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .w
 .two-up .line { gap: 8px }
 .two-up .line .amt { min-width: 0 }
 .hm-caption { margin-right: auto }
+@media (max-width: 350px) { .hm-caption { flex-basis: 100% } }
 .stats .hm-legend { margin: 10px 0 14px; flex-wrap: wrap }
 .climb { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0 }
 .climb .thumb { width: 64px; height: 64px; border-radius: 50%; object-fit: contain; padding: 7px; background: var(--art-paper); border: 1.5px solid var(--label-2) }

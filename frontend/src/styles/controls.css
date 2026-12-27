@@ -34,7 +34,7 @@
   width: var(--tap-target); height: var(--tap-target); min-width: var(--tap-target); min-height: var(--tap-target);
   border-radius: var(--r-2); flex: none; background: var(--surface-2); color: var(--label);
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-lead);
-  transition: background var(--fast), transform var(--fast);
+  transition: background var(--fast), transform var(--fast) var(--ease);
 }
 .iconbtn:active { background: var(--surface-3); transform: scale(.94) }
 .iconbtn:disabled { opacity: .38; pointer-events: none }
@@ -47,6 +47,7 @@
   color: var(--label-3); font-size: var(--fs-lead); background: none; line-height: 0; flex: none;
   min-width: var(--tap-target); min-height: var(--tap-target); display: inline-flex;
   align-items: center; justify-content: center; margin: -8px -4px -8px -12px;
+  transition: color var(--fast);
 }
 .helpbtn:active { color: var(--label) }
 
@@ -56,6 +57,8 @@
   margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad);
 }
 .chips::-webkit-scrollbar { display: none }
+fieldset.chips { border: 0; min-width: 0 }
+.chips-gap { height: var(--tap-target) }
 .chip {
   flex: none; min-height: 36px; min-width: var(--tap-target); padding: 6px 12px; border-radius: 6px; background: var(--surface-2);
   font-size: var(--fs-small); color: var(--label); text-transform: capitalize; position: relative;
@@ -64,6 +67,7 @@
 .chip::after { content: ''; position: absolute; inset: -4px 0 }
 .chip:active { background: var(--surface-3) }
 .chip.on { background: var(--ink); color: var(--on-ink); font-weight: 600 }
+.chip.on:active { background: var(--label-2) }
 
 .field, .input {
   width: 100%; background: var(--surface-2); border: none; border-radius: var(--r-2);
@@ -80,6 +84,7 @@
 .searchf .clear {
   position: absolute; right: 6px; width: 36px; height: 36px; border-radius: 6px;
   color: var(--label-2); display: flex; align-items: center; justify-content: center; font-size: var(--fs-body);
+  transition: background var(--fast);
 }
 .searchf .clear:active { background: var(--surface-3) }
 
@@ -156,12 +161,13 @@
 .cfgrow .stp-l { white-space: normal }
 .cfgrow .stp .num { font-size: var(--fs-small) }
 .cfgrow .stp button { width: 36px; min-width: 36px }
+@media (min-width: 375px) { .cfgrow .stp button { width: var(--tap-target); min-width: var(--tap-target) } }
 
 .chk {
   width: var(--tap-target); height: var(--tap-target); min-width: var(--tap-target); min-height: var(--tap-target);
   border-radius: var(--r-2); flex: none; display: flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--surface-2); color: var(--label-3);
-  transition: background var(--fast), color var(--fast), transform var(--fast);
+  transition: background var(--fast), color var(--fast), transform var(--fast) var(--ease);
 }
 .chk .icn { font-size: var(--fs-lead); --icon-stroke: 2.4 }
 .chk.on { background: var(--acc); color: var(--on-acc) }

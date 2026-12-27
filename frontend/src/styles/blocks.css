@@ -102,7 +102,7 @@ h4.sec, .sec {
 .bodymap { display: flex; gap: 2px; justify-content: center; align-items: flex-start; --bm-base: var(--muscle) }
 .bm-v { flex: 1; min-width: 0; height: auto; max-height: min(46vh, 340px) }
 .bm-sil { fill: var(--body) }
-.bm-m { fill: var(--bm-base); transition: fill var(--med) var(--ease) }
+.bm-m { fill: var(--bm-base); transition: fill var(--med) var(--ease), opacity var(--fast) var(--ease) }
 .bm-m.l1 { fill: color-mix(in srgb, var(--acc) 32%, var(--bm-base)) }
 .bm-m.l2 { fill: color-mix(in srgb, var(--acc) 55%, var(--bm-base)) }
 .bm-m.l3 { fill: color-mix(in srgb, var(--acc) 78%, var(--bm-base)) }
@@ -129,7 +129,7 @@ h4.sec, .sec {
   width: clamp(58px, (100% - 154px) / 2, 76px); height: 76px; border-radius: var(--r-2); background: var(--surface-2); flex: none; color: var(--label);
   display: flex; align-items: center; justify-content: center;
   font-size: var(--fs-figure); font-family: var(--wide); font-weight: 400;
-  transition: background var(--fast), transform var(--fast);
+  transition: background var(--fast), transform var(--fast) var(--ease);
 }
 .bw-pm:active { background: var(--surface-3); transform: scale(.95) }
 .bw-pm:disabled { opacity: .38; pointer-events: none }
@@ -152,10 +152,12 @@ h4.sec, .sec {
 .cal-d {
   position: relative; min-height: var(--tap-target); display: grid; place-items: center; border-radius: var(--r-2);
   font-family: var(--wide); font-size: var(--fs-small); color: var(--label);
+  transition: background var(--fast);
 }
 .cal-d:active { background: var(--surface-2) }
 .cal-d:disabled { opacity: .38; pointer-events: none }
 .cal-d.trained { background: var(--acc); color: var(--on-acc) }
+.cal-d.trained:active { background: var(--acc-2) }
 .cal-d.today { box-shadow: inset 0 0 0 2px var(--label) }
 .cal-d i { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%) }
 .cal-d i.plan, .cal-legend i.plan { width: 14px; height: 3px; border-radius: 2px; background: var(--label-3) }
@@ -184,7 +186,7 @@ h4.sec, .sec {
 .glyph-cell {
   aspect-ratio: 1; border-radius: var(--r-2); background: var(--surface-2); color: var(--label);
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-heading);
-  transition: background var(--fast), transform var(--fast);
+  transition: background var(--fast), transform var(--fast) var(--ease);
 }
 .glyph-cell:active { transform: scale(.94) }
 .glyph-cell.on { background: var(--ink); color: var(--on-ink) }

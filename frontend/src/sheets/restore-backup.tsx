@@ -30,5 +30,5 @@ export function restoreBackup(file: File | undefined) {
         toast(skipped > 0 ? t('Backup restored ({0} skipped)', skipped) : t('Backup restored'))
       },
     })
-  }).catch(reportRestoreFailure)
+  }).catch(reason => { reportRestoreFailure(reason instanceof SyntaxError ? t('not a Sky backup') : reason) })
 }
