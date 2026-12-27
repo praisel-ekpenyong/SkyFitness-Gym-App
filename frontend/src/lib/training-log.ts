@@ -2,6 +2,7 @@ import { isWarmupRow, doneWorkSets, loggedMode, metricRowsForEntry } from './set
 import { resolveSetWeight, normalizeWeight, entryUnit, round1, round2, setIn, targetIn, profileUnit } from './units.ts'
 import { estimate1RM } from './onerm.ts'
 import { workoutTimestamp, compareWorkouts } from './dates.ts'
+import { isTrainedWorkout } from './schedule.ts'
 
 import type { Profile, Workout, ActiveWorkout, Entry, SetRow, Target, Unit, LoggingMode } from './types.ts'
 
@@ -171,7 +172,7 @@ export function lastWorkoutInRoutine(S: Profile | null | undefined, routineId: s
   if (!workouts || !routineId) return null
   let latest: Workout | null = null
   for (const workout of workouts) {
-    if (workout?.routineId === routineId && isLater(workout, latest)) latest = workout
+    if (workout?.routineId === routineId && isTrainedWorkout(workout) && isLater(workout, latest)) latest = workout
   }
   return latest
 }
