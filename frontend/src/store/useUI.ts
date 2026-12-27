@@ -20,6 +20,7 @@ export interface ProgressChoices { weightDays: number, effortDays: number, muscl
 interface UIState {
   sheets: OpenSheet[]
   toastMsg: string
+  toastClaimsSaved: boolean
   lift: string | null
   progress: ProgressChoices
   timer: Countdown | null
@@ -29,6 +30,7 @@ interface UIState {
   dismissSheet: (id: string) => void
   closeAll: () => void
   toast: (msg: string) => void
+  toastSaved: (msg: string) => void
   chooseProgress: (choices: Partial<ProgressChoices>) => void
   startRest: (sec: number, soundOn: () => boolean) => void
   resumeRest: (soundOn: () => boolean) => void
@@ -71,6 +73,7 @@ const endingOnScreen = (left: number) => left <= 1 && !document.hidden
 export const useUI = create<UIState>((set, get) => ({
   sheets: [],
   toastMsg: '',
+  toastClaimsSaved: false,
   lift: null,
   progress: { weightDays: 90, effortDays: 90, muscleDays: 30, hardOnly: false, muscleView: 'sets' },
   timer: null,
@@ -91,9 +94,13 @@ export const useUI = create<UIState>((set, get) => ({
   closeAll() { set({ sheets: [] }) },
 
   toast(msg) {
-    set({ toastMsg: msg })
+    set({ toastMsg: msg, toastClaimsSaved: false })
     clearTimeout(toastTm)
     toastTm = setTimeout(() => set({ toastMsg: '' }), Math.max(2200, msg.length * 60))
+  },
+  toastSaved(msg) {
+    get().toast(msg)
+    set({ toastClaimsSaved: true })
   },
 
   chooseProgress(choices) { set(s => ({ progress: { ...s.progress, ...choices } })) },

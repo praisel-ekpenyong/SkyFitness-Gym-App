@@ -55,3 +55,10 @@ This replaces "A read that throws counts as 'no copy'" in the Decision, and the 
 - `load` tries a failed read again after 150 ms and after a further 450 ms, then reports it as `unreadable`. Text in localStorage that does not parse is unreadable too. Storage the browser refuses to open still counts as no copy, because the blocked-storage notice already covers it.
 - When a copy is unreadable and nothing else holds a Profile, boot sets `unreadableLog` and the store saves nothing. The app shows "Sky can't read your log", with a reload and, behind a second yes, a start with an empty log.
 - When another copy does hold a Profile, boot goes on with it and seeds the unreadable sink as before.
+
+## Amendment 2026-12-27 (the warning offers a backup).
+
+This replaces the 2026-12-23 rule that `at-risk` shows the "Storage blocked" banner.
+
+- `at-risk` shows "Sky can't save on this phone" with a Back up now button above every page. On the logging page it is a small label that opens the same text and button, so the page does not move.
+- A message that says a change was made goes through `toastSaved()`. While storage is `at-risk` it reads "Not saved on this phone" instead, also when the write fails after the message appeared.

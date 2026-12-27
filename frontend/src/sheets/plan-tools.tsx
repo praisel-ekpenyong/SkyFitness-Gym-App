@@ -23,7 +23,7 @@ interface BuiltInPlan { plan: 'starter' | 'hypertrophy', title: string, missing:
 function loadBuiltInPlan({ plan, title, missing, count, all, some, none, loaded }: BuiltInPlan) {
   const load = () => {
     const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'loadPlan', plan }))
-    if (ok) useUI.getState().toast(loaded)
+    if (ok) useUI.getState().toastSaved(loaded)
   }
   const { S } = useStore.getState()
   if (S.routines.length === 0) { load(); return }
@@ -110,7 +110,7 @@ function PlanImport({ bundle, close }: PlanImportProps) {
     const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'importPlan', bundle, schedule }))
     if (!ok) return
     close()
-    useUI.getState().toast(t(bundle.routineCount === 1 ? 'Added {0} routine to your plan' : 'Added {0} routines to your plan', bundle.routineCount))
+    useUI.getState().toastSaved(t(bundle.routineCount === 1 ? 'Added {0} routine to your plan' : 'Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')
   }
   return (

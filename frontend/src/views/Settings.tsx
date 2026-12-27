@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import type { ChangeEvent } from 'react'
 import { nav } from '../platform/nav.ts'
 import { useStore, hasData } from '../store/useStore.ts'
-import { backupJson, DEF } from '../lib/profile/index.ts'
+import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
 import { DAY_MS, isoOf, parseDay, todayISO, localTZ } from '../lib/dates.ts'
 import { fmtSec } from '../lib/format.ts'
@@ -12,10 +12,10 @@ import { REST_CHOICES } from '../lib/target-config.ts'
 import { wakeLockSupported } from '../platform/wakelock.ts'
 import { t } from '../lib/i18n.ts'
 import { installed, MOBILE, syncReminder } from '../platform/mobile.ts'
-import { saveJsonFile } from '../platform/json-file.ts'
 import { backupDue } from '../platform/storage.ts'
 import { resetProfile } from '../store/restore.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.tsx'
+import { backUp } from '../sheets/back-up.ts'
 import { confirmSheet } from '../sheets/confirm.tsx'
 import { chooseBackup, restoreBackup } from '../sheets/restore-backup.tsx'
 import { importFromApp } from '../sheets/import.tsx'
@@ -25,7 +25,7 @@ import { Heading } from '../components/PageTabs.tsx'
 import Photo from '../components/Photo.tsx'
 import Mark from '../components/Mark.tsx'
 import { Button, Section, Row, SelectRow, Switch, Segmented } from '../components/ui.tsx'
-import { reportRefusal, reportShareFailure } from '../components/refusal.ts'
+import { reportRefusal } from '../components/refusal.ts'
 import type { FieldChange, ProfileCommand } from '../lib/profile-commands.ts'
 import type { Profile, Reminder, Unit } from '../lib/types.ts'
 
@@ -44,9 +44,7 @@ function resetMessage(S: Profile): string {
   ].join('\n\n')
 }
 
-type BackUp = () => Promise<boolean>
-
-function backUpFirst(backUp: BackUp) {
+function backUpFirst() {
   if (!hasData(useStore.getState().S)) return undefined
   return { text: t('Back up first'), onClick: () => { void backUp().then(saved => { if (saved) resetSheet() }) } }
 }
@@ -54,13 +52,13 @@ function backUpFirst(backUp: BackUp) {
 function resetEverything() {
   resetProfile()
   void nav('/home')
-  useUI.getState().toast(t('All data reset'))
+  useUI.getState().toastSaved(t('All data reset'))
 }
 
-function resetSheet(backUp?: BackUp) {
+function resetSheet(offerBackup = false) {
   return confirmSheet({
     title: t('Reset everything?'), message: resetMessage(useStore.getState().S), confirmText: t('Delete everything'), danger: true,
-    first: backUp && backUpFirst(backUp), onConfirm: resetEverything,
+    first: offerBackup ? backUpFirst() : undefined, onConfirm: resetEverything,
   })
 }
 
@@ -103,7 +101,6 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
   const importRef = useRef<HTMLInputElement>(null)
   const wakeOK = wakeLockSupported()
 
-  const stampExported = (at: number) => setField({ field: 'lastExport', value: at })
   const previewReminder = () => {
     const candidate = { ...S }
     setReminder(candidate, { on: true }, localTZ())
@@ -114,16 +111,6 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
     if (S.active) { toast(t('Finish or discard the workout in progress to switch units.')); return }
     reportRefusal(actProfile({ type: 'switchUnit', unit: v }))
   }
-  const doExport = async (): Promise<boolean> => {
-    const at = Date.now()
-    const name = 'sky-backup-' + todayISO() + '.json'
-    const saved = await saveJsonFile(name, backupJson({ ...S, lastExport: at }))
-    if (saved === 'failed') { reportShareFailure(); return false }
-    if (saved === 'cancelled') return false
-    toast(t('Backup saved'))
-    stampExported(at)
-    return true
-  }
   const doImport = (ev: ChangeEvent<HTMLInputElement>) => { restoreBackup(ev.target.files?.[0]); ev.target.value = '' }
 
   return <div className="pg open settings">
@@ -131,7 +118,7 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
     <div className="ohead"><button type="button" className="iconbtn" onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronDown" /></button></div>
     <div className="open-head"><Heading size="open">{t('Settings')}</Heading></div>
     <p className="open-line">{backupLine(S.lastExport)}</p>
-    <BackupNotes S={S} copyFailing={copyFailing} onExport={() => { void doExport() }} />
+    <BackupNotes S={S} copyFailing={copyFailing} onExport={() => { void backUp() }} />
     <Section footer={t('Switching converts your routines and goal weight, and rounds routine weights to ones you can load. Logged workouts and weigh-ins keep what you entered and show in the new unit.')}>
       <Row title={t('Units')}>
         <Segmented className="seg-inline" label={t('Weight unit')}
@@ -194,12 +181,12 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
     <Section title={t('Your data')}>
       <Row title={t('All data stays on this device')}
         subtitle={t('No account, no cloud. A backup is your only other copy.')} />
-      <Row title={t('Back up now')} accessory="chevron" onClick={() => { void doExport() }} />
+      <Row title={t('Back up now')} accessory="chevron" onClick={() => { void backUp() }} />
       <Row title={t('Import from another app')}
         subtitle={t('FitNotes, Strong or Hevy, or body weight from Apple Health')}
         accessory="chevron" onClick={() => importRef.current?.click()} />
       <Row title={t('Restore a backup')} accessory="chevron" onClick={() => chooseBackup(fileRef.current)} />
-      <Row title={t('Reset everything')} danger onClick={() => resetSheet(doExport)} />
+      <Row title={t('Reset everything')} danger onClick={() => resetSheet(true)} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={doImport} />
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" hidden
@@ -208,7 +195,7 @@ export default function Settings({ back = '/plan' }: { back?: string }) {
     <InstallTip />
 
     <div className="dim small settings-about"><Mark size={12} /> Sky · {t('free and open source (MIT)')}</div>
-    <BackupButton S={S} copyFailing={copyFailing} onExport={() => { void doExport() }} />
+    <BackupButton S={S} copyFailing={copyFailing} onExport={() => { void backUp() }} />
   </div>
 }
 

@@ -65,7 +65,7 @@ function PastWorkout({ draft, close }: ChecklistProps) {
     }
     if (!now.active || !reportRefusal(useStore.getState().actProfile({ type: 'logPastWorkout', workout: now.active })).ok) return
     close()
-    useUI.getState().toast(t('{0} saved to {1}', active.name, day))
+    useUI.getState().toastSaved(t('{0} saved to {1}', active.name, day))
   }
   return <>
     <SheetName>{active.name}</SheetName>

@@ -15,7 +15,7 @@ function setProfileField(close: () => void, change: FieldChange, message: string
   const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'setField', ...change }))
   if (!ok) return
   close()
-  useUI.getState().toast(message)
+  useUI.getState().toastSaved(message)
 }
 
 interface ClearFieldButtonProps { show: string | number | null, label: string, onClick: () => void }

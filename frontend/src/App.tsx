@@ -16,6 +16,7 @@ import Mark from './components/Mark.tsx'
 import TabBar from './components/TabBar.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
 import Modals from './components/Modals.tsx'
+import { StorageWarning } from './components/StorageWarning.tsx'
 import Toast from './components/Toast.tsx'
 import OfflineBadge from './components/OfflineBadge.tsx'
 import RestTimer from './components/RestTimer.tsx'
@@ -58,7 +59,6 @@ function Shell() {
   const loc = useLocation()
   const S = useStore(s => s.S)
   const ready = useStore(s => s.ready)
-  const atRisk = useStore(s => s.storageHealth === 'at-risk')
   const newerProfile = useStore(s => s.newerProfile)
   const unreadableLog = useStore(s => s.unreadableLog)
   useEffect(() => { setNav(navigate) }, [navigate])
@@ -102,12 +102,7 @@ function Shell() {
   return (
     <>
       <OfflineBadge />
-      {atRisk && (
-        <div role="alert" className="missed-banner storage-banner">
-          <div className="missed-banner-title"><Icon name="alert" /><span>{t('Storage blocked')}</span></div>
-          <div className="small">{t('Sky may not be able to save changes on this device. You can still train.')}</div>
-        </div>
-      )}
+      {!logging && <StorageWarning />}
       <div id="app" key={loc.pathname}>
         <ErrorBoundary>
           <Suspense fallback={<div className="boot"><Mark size={22} /></div>}>

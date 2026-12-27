@@ -94,8 +94,10 @@ Formatting logic must never be duplicated across components:
 - **Set badges**: Format via `frontend/src/lib/set-label.ts`.
 - **Units and plate grids**: Format via `frontend/src/lib/units.ts` and
   `frontend/src/lib/plates.ts`.
-- **Toasts**: Dispatched exclusively through `useUI().toast()` and rendered by
-  `components/Toast.tsx`.
+- **Toasts**: Dispatched exclusively through `useUI().toast()` or
+  `useUI().toastSaved()` and rendered by `components/Toast.tsx`. A toast that
+  says a change to the Profile was made uses `toastSaved()`, which reads "Not
+  saved on this phone" while storage is `at-risk`.
 
 Exception: the owner files themselves.
 **Runs:** oxlint `sky/patterns` on `BinaryExpression[operator='%'][right.value=60]`,

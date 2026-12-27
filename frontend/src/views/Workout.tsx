@@ -28,6 +28,7 @@ import Icon from '../components/Icon.tsx'
 import { Heading, PageTabs } from '../components/PageTabs.tsx'
 import Photo from '../components/Photo.tsx'
 import { TimerPanel } from '../components/RestTimer.tsx'
+import { StorageTag } from '../components/StorageWarning.tsx'
 import { BigField, setPlace } from '../components/set-fields.tsx'
 import { Button } from '../components/ui.tsx'
 import type { ActiveCommand } from '../lib/active-workout.ts'
@@ -198,6 +199,7 @@ function WorkoutHeader({ A, onOverview, onMenu }: HeaderProps) {
         <span className="lad-b"><i style={{ transform: `scaleX(${total ? done / total : 0})` }} /></span>
       </button>)}
     </div>}
+    <StorageTag />
   </header>
 }
 

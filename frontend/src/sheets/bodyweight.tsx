@@ -100,7 +100,7 @@ function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
     const saved = saveWeighIn(picked ?? todayISO(), value)
     if (saved === null) return
     close()
-    if (onDone) onDone(saved); else useUI.getState().toast(t('Weight saved'))
+    if (onDone) onDone(saved); else useUI.getState().toastSaved(t('Weight saved'))
   }
   return (
     <>
@@ -147,7 +147,7 @@ interface ChangeWeighInProps { date: string, close: () => void }
 function ChangeWeighInSheet({ date, close }: ChangeWeighInProps) {
   const st = useStore(s => s.S)
   const [value, setValue] = useState(() => startingWeight(st, date))
-  const done = (message: string) => { close(); useUI.getState().toast(message) }
+  const done = (message: string) => { close(); useUI.getState().toastSaved(message) }
   return (
     <>
       <h3>{dayName(date)}</h3>
@@ -183,7 +183,7 @@ function GoalSheet({ close }: GoalSheetProps) {
         if (!ok) return
         close()
         const b = latestWeighIn(useStore.getState().S)
-        useUI.getState().toast(b ? t('Goal set: {0} ({1})', fmtVol(n, st.unit), t('{0} to go', fmtNum(Math.abs(n - b.weight)))) : t('Goal set: {0}', fmtVol(n, st.unit)))
+        useUI.getState().toastSaved(b ? t('Goal set: {0} ({1})', fmtVol(n, st.unit), t('{0} to go', fmtNum(Math.abs(n - b.weight)))) : t('Goal set: {0}', fmtVol(n, st.unit)))
       }}>
         {t('Save goal')}
       </Button>
@@ -198,7 +198,7 @@ function GoalSheet({ close }: GoalSheetProps) {
               const { ok } = reportRefusal(useStore.getState().actProfile({ type: 'setField', field: 'targetW', value: null }))
               if (!ok) return
               close()
-              useUI.getState().toast(t('Goal deleted'))
+              useUI.getState().toastSaved(t('Goal deleted'))
             },
           })}>
             {t('Delete goal')}
