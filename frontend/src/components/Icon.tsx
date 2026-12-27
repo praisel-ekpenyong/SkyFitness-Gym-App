@@ -79,6 +79,8 @@ const GLYPHS = {
   lock: <><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" /></>,
   download: <><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></>,
   upload: <><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></>,
+  share: <><path d="M12 3v12" /><path d="M8 7l4 -4l4 4" /><path d="M8 11h-1a1 1 0 0 0 -1 1v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1 -1v-8a1 1 0 0 0 -1 -1h-1" /></>,
+  plusSquare: <><path d="M4 7a3 3 0 0 1 3 -3h10a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-10" /><path d="M12 8v8" /><path d="M8 12h8" /></>,
   wrench: <path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5" />,
   flag: <><path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9" /><path d="M5 21v-7" /></>,
   chartLine: <><path d="M4 19l16 0" /><path d="M4 15l4 -6l4 2l4 -5l4 4" /></>,

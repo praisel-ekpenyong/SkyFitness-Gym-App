@@ -42,6 +42,46 @@ describe('saveJsonFile', () => {
     expect(cap.shared).toEqual([])
   })
 
+  describe('in a phone browser', () => {
+    const phone = (/** @type {any} */ more) => vi.stubGlobal('navigator', { userAgent: 'iPhone', maxTouchPoints: 5, ...more })
+    const watchDownload = () => {
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+      return vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    }
+    afterEach(() => { vi.unstubAllGlobals() })
+
+    it('shares the file when the browser can', async () => {
+      const share = vi.fn(async (/** @type {any} */ _data) => {}), click = watchDownload()
+      phone({ canShare: () => true, share })
+      const { saveJsonFile, sharesFiles } = await load(false)
+      expect(sharesFiles()).toBe(true)
+      expect(await saveJsonFile('a.json', '{}')).toBe('shared')
+      const [file] = share.mock.calls[0][0].files
+      expect([file.name, await file.text()]).toEqual(['a.json', '{}'])
+      expect(click).not.toHaveBeenCalled()
+    })
+
+    it('downloads nothing when the lifter closes the share menu', async () => {
+      const click = watchDownload()
+      phone({ canShare: () => true, share: async () => { throw new DOMException('closed', 'AbortError') } })
+      const { saveJsonFile } = await load(false)
+      expect(await saveJsonFile('a.json', '{}')).toBe('cancelled')
+      expect(click).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['refuses the file type', { canShare: () => false }],
+      ['has no share menu', {}],
+      ['fails to share', { canShare: () => true, share: async () => { throw new DOMException('no', 'NotAllowedError') } }],
+    ])('downloads when the browser %s', async (_why, more) => {
+      const click = watchDownload()
+      phone(more)
+      const { saveJsonFile } = await load(false)
+      expect(await saveJsonFile('a.json', '{}')).toBe('downloaded')
+      expect(click).toHaveBeenCalledOnce()
+    })
+  })
+
   it('goes through the share sheet on mobile', async () => {
     const { saveJsonFile } = await load(true)
     expect(await saveJsonFile('a.json', '{}')).toBe('shared')

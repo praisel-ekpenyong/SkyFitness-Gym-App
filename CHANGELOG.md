@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **On an iPhone,** Sky asks you to add it to the Home Screen before you load or build your first plan. Safari and
+  the Home Screen keep separate logs. On Android it offers this after a workout.
+- **After your third workout,** Sky offers to back up your log, and again after a workout once your last backup is
+  more than 14 days old. The reminder used to show only in Settings.
+- **Back up now** and **Export plan file** open the share menu on phones whose browser can share the file, so you
+  can save it to a cloud drive. Other browsers still download it.
 - **Linear** drops the weight after three misses in a row every time. After an increase it used to wait for a
   fourth.
 - **Updating a routine** from a workout saves every change it lists, also for exercises you did not log. A

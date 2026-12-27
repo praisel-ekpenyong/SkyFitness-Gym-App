@@ -279,6 +279,32 @@ export function backupDue(lastExport: number | string | null, now: number): bool
   return now - exported.getTime() > BACKUP_NAG_MS
 }
 
+const BACKUP_SNOOZE_KEY = 'sky_backup_asked'
+
+export function snoozeBackup(at: number | null): void {
+  try {
+    if (at === null) localStorage.removeItem(BACKUP_SNOOZE_KEY)
+    else localStorage.setItem(BACKUP_SNOOZE_KEY, String(at))
+  } catch {}
+}
+
+export function backupSnoozed(now: number): boolean {
+  try {
+    const asked = Number(localStorage.getItem(BACKUP_SNOOZE_KEY))
+    return asked > 0 && asked <= now && now - asked < BACKUP_NAG_MS
+  } catch { return false }
+}
+
+const INSTALL_ASKED_KEY = 'sky_install_asked'
+
+export function keepInstallAsked(): void {
+  try { localStorage.setItem(INSTALL_ASKED_KEY, '1') } catch {}
+}
+
+export function installAsked(): boolean {
+  try { return localStorage.getItem(INSTALL_ASKED_KEY) !== null } catch { return false }
+}
+
 export function onStorageSync(callback: (incoming: object) => void) {
   if (typeof window === 'undefined' || !window.addEventListener) return () => {}
   const listener = (ev: StorageEvent) => {

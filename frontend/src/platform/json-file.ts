@@ -1,7 +1,20 @@
 import { MOBILE, shareExport } from './mobile.ts'
+import { phoneBrowser } from './install.ts'
 
 const SHARE_CANCELLED = 'Share canceled'
 const DOWNLOAD_READ_MS = 60_000
+
+const jsonFile = (name: string, json: string) => new File([json], name, { type: 'application/json' })
+
+const canShare = (file: File): boolean => phoneBrowser() !== null && !!navigator.canShare?.({ files: [file] })
+
+export const sharesFiles = (): boolean => MOBILE || canShare(jsonFile('sky.json', '{}'))
+
+async function shareOnWeb(file: File): Promise<'shared' | 'cancelled' | null> {
+  try { await navigator.share({ files: [file] }); return 'shared' } catch (e) {
+    return e instanceof Error && e.name === 'AbortError' ? 'cancelled' : null
+  }
+}
 
 export async function saveJsonFile(name: string, json: string): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
   if (MOBILE) {
@@ -9,8 +22,10 @@ export async function saveJsonFile(name: string, json: string): Promise<'shared'
       return e instanceof Error && e.message === SHARE_CANCELLED ? 'cancelled' : 'failed'
     }
   }
-  const blob = new Blob([json], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
+  const file = jsonFile(name, json)
+  const outcome = canShare(file) ? await shareOnWeb(file) : null
+  if (outcome) return outcome
+  const url = URL.createObjectURL(file)
   const a = document.createElement('a')
   a.href = url
   a.download = name

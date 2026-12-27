@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import { MOBILE, nativeSink } from './platform/mobile.ts'
+import { keepInstallPrompt } from './platform/install.ts'
 import { BASE_URL } from './lib/env.ts'
 import { persistOnFirstKeep } from './platform/storage.ts'
 import { useStore, hasKeptMore, appStorage } from './store/useStore.ts'
@@ -11,6 +12,7 @@ import { warmScreens } from './views/screens.tsx'
 
 if (MOBILE) appStorage.registerSink(nativeSink)
 else persistOnFirstKeep(useStore.subscribe, navigator.storage, hasKeptMore)
+keepInstallPrompt()
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
