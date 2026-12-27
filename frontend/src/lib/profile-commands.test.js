@@ -137,9 +137,9 @@ describe('actProfile importHistory', () => {
   })
 
   it.each([
-    ['a Weigh-in', weighIns([{ date: '2026-11-02', weight: 0 }])],
-    ['a Workout', history({ workouts: [{ ...imported, entries: null }] })],
-    ['an entry', history({ workouts: [{ ...imported, entries: [{ id: 7, sets: [] }] }] })],
+    ['a Weigh-in', weighIns([{ date: '2026-11-01', weight: 80 }, { date: '2026-11-02', weight: 0 }])],
+    ['a Workout', history({ workouts: [imported, { ...imported, entries: null }] })],
+    ['an entry', history({ workouts: [{ ...imported, entries: [...imported.entries, { id: 7, sets: [] }] }] })],
     ['a custom exercise', history({ customEx: [{ id: 'im1', name: '' }] })],
   ])('refuses %s that loading would drop', (_, parsed) => {
     seed()

@@ -168,6 +168,11 @@ describe('a file that names no unit', () => {
     expect(read(['Date,Weight', '2026-01-12,180']).readIn('lb').bodyweight[0].weight).toBe(81.6)
   })
 
+  it('can still be read again when one of its sets has no weight', () => {
+    const parsed = read([...lines, '2026-01-12,Push Up,,10'])
+    expect(setsOf(parsed.readIn('lb')).map(set => set.weight)).toEqual([45.4, 0])
+  })
+
   it('offers no choice when a unit is stated or nothing was weighed', () => {
     expect(read(['Date,Exercise,Weight (kg),Reps', '2026-01-12,Bench Press,100,5']).readIn).toBeUndefined()
     expect(read(['Date,Exercise,Reps', '2026-01-12,Push Up,10']).readIn).toBeUndefined()
