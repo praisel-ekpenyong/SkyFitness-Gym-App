@@ -28,6 +28,7 @@
   or restore stays until you close it. A tick marks what worked and a red sign what did not, and you can swipe a
   message away. Sky no longer tells you what the page already shows, such as a saved
   weight, and the Offline label is gone because logging works offline.
+- **Lists fade out** just above the tabs instead of being cut off mid-line.
 - **A mistake in a form** is explained in red beside the box to fix, and Sky takes you to that box.
 
 ## 2.0.0 (2026-12-25)
