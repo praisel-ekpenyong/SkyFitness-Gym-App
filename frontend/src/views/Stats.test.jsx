@@ -59,7 +59,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   localStorage.clear()
-  useUI.setState({ sheets: [], lift: null })
+  useUI.setState({ sheets: [], lift: null, progress: useUI.getInitialState().progress })
 })
 
 afterEach(() => {
@@ -108,6 +108,25 @@ describe('Progress tabs', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Muscles' })).toBeTruthy()
     await click(tabs.getByRole('button', { name: 'Lifts' }))
     expect(screen.getByRole('heading', { level: 1, name: /bench press/ })).toBeTruthy()
+  })
+})
+
+describe('Progress choices', () => {
+  it('keeps the muscle view and the weight period after leaving Progress', async () => {
+    const patch = { workouts: benchHistory(), bodyweight: [{ date: dayIso(200), weight: 82 }, { date: dayIso(1), weight: 80.5 }] }
+    await muscles(patch)
+    await showView('Fatigue')
+    cleanup()
+    await mount(patch, 'weight')
+    expect(screen.queryByText('−1.5 kg')).toBeNull()
+    await click(button(/^3 months/))
+    await click(button('1 year'))
+    cleanup()
+    await mount(patch, 'weight')
+    expect(screen.getByText('−1.5 kg')).toBeTruthy()
+    cleanup()
+    await muscles(patch)
+    expect(screen.getByText('Fatigue now')).toBeTruthy()
   })
 })
 
@@ -236,6 +255,14 @@ describe('A lift over time', () => {
     expect(sessions().getByText(/^Best 80\skg\.$/)).toBeTruthy()
     const rows = ['19 Jan', '12 Jan'].map(day => sessions().getByText(day).parentElement.textContent)
     expect(rows).toEqual([expect.stringMatching(/^19 Jan80×8 \(RIR 1\), 60×10/), expect.stringMatching(/^12 Jan70×8 \(RIR 3\), 75×8/)])
+  })
+
+  it('says equal sets once, with the effort of each set below', async () => {
+    const day = (id, ago, ...rirs) => workout(id, ago, [entry(BENCH, rirs.map(rir => set({ weight: 80, r: 8, rir })))])
+    await mount({ workouts: [day('w1', 10, 2, 2), day('w2', 3, 3, null, 1)] })
+    const row = text => sessions().getByText(text).parentElement.textContent
+    expect(row('19 Jan')).toBe('19 Jan80 kg, 3 × 8RIR 3, —, 1')
+    expect(row('12 Jan')).toBe('12 Jan80 kg, 2 × 8RIR 2')
   })
 
   it('switches to estimated 1RM and explains where the estimate comes from', async () => {
@@ -370,13 +397,28 @@ describe('Muscles by sets', () => {
     await muscles({ workouts: benchHistory() })
     await click(muscle('Chest'))
     expect(screen.getByRole('heading', { level: 1, name: 'Chest' })).toBeTruthy()
-    expect(showKey().textContent).toMatch(/^4 sets in 30 days/)
+    expect(showKey().textContent).toMatch(/^4 sets in 1 month/)
     expect(screen.getByText('Barbell bench press').parentElement.textContent).toBe('Barbell bench press4')
     await click(muscle('Chest'))
     expect(screen.getByRole('heading', { level: 1, name: 'Muscles' })).toBeTruthy()
     await click(muscle('Chest'))
     await click(button('Show all muscles'))
     expect(screen.getByRole('heading', { level: 1, name: 'Muscles' })).toBeTruthy()
+  })
+
+  it('returns to the place in the list when a muscle closes', async () => {
+    await muscles({ workouts: benchHistory() })
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const scrolled = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(500)
+    try {
+      await click(lineOf('Chest'))
+      expect(scroll).toHaveBeenLastCalledWith(0, 0)
+      await click(button('Show all muscles'))
+      expect(scroll).toHaveBeenLastCalledWith(0, 500)
+    } finally {
+      scroll.mockRestore()
+      scrolled.mockRestore()
+    }
   })
 
   it('lists every muscle, the most trained first, and selects one from the list', async () => {
@@ -400,7 +442,7 @@ describe('Muscles by sets', () => {
   it('counts only the window chosen, and says how many muscles it missed', async () => {
     await muscles({ workouts: [benchHistory()[0]] })
     expect(lineOf('Chest').textContent).toBe('Chest2')
-    for (const [name, title, sets] of [['Week', 'Sets this week', '0'], ['90 days', 'Sets in 90 days', '2'], ['All time', 'Sets in all time', '2'], ['30 days', 'Sets in 30 days', '2']]) {
+    for (const [name, title, sets] of [['Week', 'Sets this week', '0'], ['3 months', 'Sets in 3 months', '2'], ['All time', 'Sets in all time', '2'], ['1 month', 'Sets in 1 month', '2']]) {
       await click(button(name, await openShow()))
       expect(screen.getByText(title)).toBeTruthy()
       expect(lineOf('Chest').textContent).toBe('Chest' + sets)
@@ -422,11 +464,11 @@ describe('Muscles by sets', () => {
     await muscles({ effort: 'rir', workouts: [...benchHistory(), workout('easy', 2, [entry(BENCH, [set({ rir: 6 })])])] })
     expect(lineOf('Chest').textContent).toBe('Chest5')
     await showHard()
-    expect(screen.getByText('Hard sets in 30 days')).toBeTruthy()
+    expect(screen.getByText('Hard sets in 1 month')).toBeTruthy()
     expect(lineOf('Chest').textContent).toBe('Chest4')
     expect(readingOf('Calves')).toBe('Calves, no hard sets')
     await showHard()
-    expect(screen.getByText('Sets in 30 days')).toBeTruthy()
+    expect(screen.getByText('Sets in 1 month')).toBeTruthy()
     expect(readingOf('Calves')).toBe('Calves, not trained')
   })
 
@@ -536,6 +578,12 @@ describe('Muscles by strength', () => {
     expect(readingOf('Chest')).toBe('Chest, 53%')
     expect(lineOf('Chest').textContent).toBe('Chest53%')
     expect(screen.getByText('3 fading')).toBeTruthy()
+  })
+
+  it('says none are fading when every trained muscle kept its strength', async () => {
+    await muscles({ workouts: benchHistory() })
+    await showView('Strength kept')
+    expect(screen.getByText('None fading')).toBeTruthy()
   })
 
   it('keeps the same map shapes from Fatigue to Strength, so their colours fade across', async () => {
@@ -719,15 +767,15 @@ describe('Stats effort card', () => {
   it('says so when the window holds no rated sets', async () => {
     await openPart({ effort: 'rir', workouts: [workout('old', 60, [entry(BENCH, [set({ rir: 2 })])])] }, 'effort')
 
-    await click(radio('30d', effortCard()))
+    await click(radio('1 month', effortCard()))
     expect(effortCard().getByText('No rated sets in this period.')).toBeTruthy()
-    await click(radio('90d', effortCard()))
+    await click(radio('3 months', effortCard()))
     expect(effortCard().queryByText('No rated sets in this period.')).toBeNull()
   })
 
   it('lets the lifter pick every effort window', async () => {
     await openPart({ effort: 'rir', workouts: ratedWeeks() }, 'effort')
-    for (const name of ['30d', '90d', '1Y', 'All']) {
+    for (const name of ['1 month', '3 months', '1 year', 'All time']) {
       await click(radio(name, effortCard()))
       expect(radio(name, effortCard()).getAttribute('aria-checked')).toBe('true')
     }

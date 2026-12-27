@@ -14,10 +14,14 @@ interface SheetOptions { kind?: SheetKind, locked?: boolean, label?: string, onB
 export interface OpenSheet { id: string, render: SheetRender, kind: SheetKind, locked: boolean, label?: string, asks?: boolean, onBlocked?: () => void }
 interface SheetHandle { id: string, close: () => void, lock: (locked: boolean) => void }
 
+export type MuscleView = 'sets' | 'fatigue' | 'strength' | 'volume'
+export interface ProgressChoices { weightDays: number, effortDays: number, muscleDays: number, hardOnly: boolean, muscleView: MuscleView }
+
 interface UIState {
   sheets: OpenSheet[]
   toastMsg: string
   lift: string | null
+  progress: ProgressChoices
   timer: Countdown | null
   work: Countdown | null
   openSheet: (render: SheetRender, options?: SheetOptions) => SheetHandle
@@ -25,6 +29,7 @@ interface UIState {
   dismissSheet: (id: string) => void
   closeAll: () => void
   toast: (msg: string) => void
+  chooseProgress: (choices: Partial<ProgressChoices>) => void
   startRest: (sec: number, soundOn: () => boolean) => void
   resumeRest: (soundOn: () => boolean) => void
   addRest: (sec: number) => void
@@ -67,6 +72,7 @@ export const useUI = create<UIState>((set, get) => ({
   sheets: [],
   toastMsg: '',
   lift: null,
+  progress: { weightDays: 90, effortDays: 90, muscleDays: 30, hardOnly: false, muscleView: 'sets' },
   timer: null,
   work: null,
 
@@ -89,6 +95,8 @@ export const useUI = create<UIState>((set, get) => ({
     clearTimeout(toastTm)
     toastTm = setTimeout(() => set({ toastMsg: '' }), Math.max(2200, msg.length * 60))
   },
+
+  chooseProgress(choices) { set(s => ({ progress: { ...s.progress, ...choices } })) },
 
   startRest(sec, soundOn) {
     mustRead(soundOn)

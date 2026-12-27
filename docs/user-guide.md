@@ -142,7 +142,7 @@ If the load is already as low as it goes, Sky holds the target.
     days this month (opens the monthly recap), weeks trained, current and best streak (open the
     calendar). A streak is the number of weeks in a row with a workout.
 - **Muscles:** a front and back body. **Show** switches what it shows:
-  - **Sets:** sets per muscle over a week, 30 days, 90 days or all time.
+  - **Sets:** sets per muscle over a week, 1 month, 3 months or all time.
   - **Fatigue:** how recently each muscle was trained.
   - **Strength kept:** how much strength Sky estimates each muscle has kept. Tap a muscle for its exercises.
   - **Volume:** this week's sets against a range per muscle. **Edit ranges** picks a training
