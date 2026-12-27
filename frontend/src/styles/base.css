@@ -63,6 +63,6 @@ button, [role='button'], .chart-i, .tpanel, .chip, .wday, .cal-d, .hm-c, .lrow, 
   .sheet-exit .sheet, .sheet-exit .center { animation: fadeout var(--fast) linear forwards !important }
   .seg-sel, .sw .knob, .lad-b i { transition: none !important }
   .btn, .iconbtn, .chk, .bw-pm, .glyph-cell, .playkey { transform: none !important }
-  .chk:active, .glyph-cell:active { opacity: .6 }
+  .chk:active, .glyph-cell:active, .ohead .iconbtn:active { opacity: .6 }
   #toast { transform: translateX(-50%) !important }
 }
