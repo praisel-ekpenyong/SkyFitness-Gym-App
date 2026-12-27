@@ -24,6 +24,7 @@ interface UIState {
   lift: string | null
   progress: ProgressChoices
   timer: Countdown | null
+  restOver: number | null
   work: Countdown | null
   openSheet: (render: SheetRender, options?: SheetOptions) => SheetHandle
   closeSheet: (id: string) => void
@@ -36,6 +37,7 @@ interface UIState {
   resumeRest: (soundOn: () => boolean) => void
   addRest: (sec: number) => void
   stopRest: () => void
+  clearRestOver: () => void
   startWork: (sec: number, label: string, onDone: (elapsed: number) => void, soundOn: () => boolean, until?: number) => void
   finishWorkEarly: () => void
   stopWork: () => void
@@ -68,6 +70,8 @@ const clearRestTimer = () => {
   if (timerTick) document.removeEventListener('visibilitychange', timerTick); timerTick = null
 }
 
+const REST_OVER_MS = 60 * 60 * 1000
+
 const endingOnScreen = (left: number) => left <= 1 && !document.hidden
 
 export const useUI = create<UIState>((set, get) => ({
@@ -77,6 +81,7 @@ export const useUI = create<UIState>((set, get) => ({
   lift: null,
   progress: { weightDays: 90, effortDays: 90, muscleDays: 30, hardOnly: false, muscleView: 'sets' },
   timer: null,
+  restOver: null,
   work: null,
 
   openSheet(render, { kind = 'sheet', locked = false, label, onBlocked } = {}) {
@@ -115,6 +120,7 @@ export const useUI = create<UIState>((set, get) => ({
     const { endsAt, total } = keptRest() ?? { endsAt: 0, total: 0 }
     const left = Math.min(total, Math.round((endsAt - Date.now()) / 1000))
     if (left > 0) countRest({ left, total, endsAt: Math.min(endsAt, Date.now() + total * 1000) }, soundOn)
+    else if (Date.now() - endsAt < REST_OVER_MS) set({ restOver: endsAt })
     else keepRest(null)
   },
   addRest(sec) {
@@ -132,7 +138,12 @@ export const useUI = create<UIState>((set, get) => ({
     clearRestTimer()
     cancelRestAlert()
     keepRest(null)
-    set({ timer: null })
+    set({ timer: null, restOver: null })
+  },
+  clearRestOver() {
+    if (get().restOver === null) return
+    keepRest(null)
+    set({ restOver: null })
   },
 
   startWork(sec, label, onDone, soundOn, until) {
@@ -179,12 +190,13 @@ function countRest(rest: Countdown, soundOn: () => boolean) {
     useUI.setState({ timer })
     if (endingOnScreen(timer.left)) cancelRestAlert()
   }
-  timerTick = countdownTick(() => useUI.getState().timer, write, soundOn, snd => {
-    playTimerComplete(snd); maybeRestNotification(); useUI.getState().toast(t('Time for your next set'))
+  timerTick = countdownTick(() => useUI.getState().timer, write, soundOn, (snd, { endsAt }) => {
+    playTimerComplete(snd)
+    maybeRestNotification()
+    if (useUI.getState().sheets.length) useUI.getState().toast(t('Time for your next set'))
     if (!document.hidden) cancelRestAlert()
     clearRestTimer()
-    keepRest(null)
-    useUI.setState({ timer: null })
+    useUI.setState({ timer: null, restOver: endsAt })
   })
   timerInt = setInterval(timerTick, 1000)
   document.addEventListener('visibilitychange', timerTick)

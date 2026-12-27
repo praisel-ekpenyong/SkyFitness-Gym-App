@@ -34,7 +34,10 @@ export function runEffects(effects: Effect[], getS: () => Profile, send?: Send):
       if (!send) throw noSender(e.type)
       startHold(e, send, soundOn)
     } else if (e.type === 'hold:stop') ui.stopWork()
-    else if (e.type === 'sound:set') playSetComplete(S.sound)
+    else if (e.type === 'sound:set') {
+      playSetComplete(S.sound)
+      ui.clearRestOver()
+    }
     else if (e.type === 'sound:finish') playWorkoutComplete(S.sound)
     else if (e.type === 'notice' && NOTICE[e.notice]) ui.toastSaved(NOTICE[e.notice]())
   }

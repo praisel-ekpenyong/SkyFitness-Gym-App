@@ -28,6 +28,7 @@ import Icon from '../components/Icon.tsx'
 import { Heading, PageTabs } from '../components/PageTabs.tsx'
 import Photo from '../components/Photo.tsx'
 import { TimerPanel } from '../components/RestTimer.tsx'
+import { RestOver } from '../components/RestOver.tsx'
 import { StorageTag } from '../components/StorageWarning.tsx'
 import { BigField, setPlace } from '../components/set-fields.tsx'
 import { Button } from '../components/ui.tsx'
@@ -305,26 +306,33 @@ function UpNext({ view, nextView, told }: UpNextProps) {
 }
 
 type Guard = ReturnType<typeof useTapGuard>
-interface NextFootProps { next: number | null, resting: boolean, guard: Guard }
+interface NextFootProps { next: number | null, resting: boolean, grow: string, guard: Guard }
 
-function NextFoot({ next, resting, guard }: NextFootProps) {
+function NextFoot({ next, resting, grow, guard }: NextFootProps) {
   const go = guard.tap(() => {
     if (next == null) { finishWorkout(); return }
     tapped({ type: 'goTo', entry: next })
   })
   if (resting) return <TimerPanel action={<Button className="go fit" aria-disabled={guard.paused} onClick={go}>{next == null ? t('Finish') : t('Next')}</Button>} />
-  return <Button className="go" aria-disabled={guard.paused} onClick={go}>{next == null ? t('Finish workout') : t('Next exercise')}</Button>
+  return <Button className={'go' + grow} aria-disabled={guard.paused} onClick={go}>{next == null ? t('Finish workout') : t('Next exercise')}</Button>
 }
 
 interface LogFootProps extends NextFootProps { state: LogState, timed: boolean, onLog: () => void, onHold: () => void, onBack: () => void }
 
 function LogFoot({ state, timed, onLog, onHold, onBack, ...next }: LogFootProps) {
-  const { guard } = next
+  const { guard, grow } = next
   if (state === 'next') return <NextFoot {...next} />
   if (state === 'hold') return <TimerPanel />
   if (state === 'edit') return <Button variant="primary" className="tall" onClick={onBack}>{t('Back to the workout')}</Button>
   if (state === 'rest') return <TimerPanel action={<Button variant="primary" className="fit skip" aria-disabled={guard.paused} onClick={guard.tap(() => useUI.getState().stopRest())}>{t('Skip rest')}</Button>} />
-  return <Button className="go" aria-disabled={guard.paused} onClick={guard.tap(timed ? onHold : onLog)}>{timed ? t('Start set') : t('Log set')}</Button>
+  return <Button className={'go' + grow} aria-disabled={guard.paused} onClick={guard.tap(timed ? onHold : onLog)}>{timed ? t('Start set') : t('Log set')}</Button>
+}
+
+function useRestJustEnded(state: LogState, resting: boolean): boolean {
+  const place = `${state}:${resting}`
+  const [seen, setSeen] = useState({ place, resting, ended: false })
+  if (seen.place !== place) setSeen({ place, resting, ended: seen.resting && !resting })
+  return seen.ended
 }
 
 function partnerOf(A: ActiveWorkoutRecord, cur: number): number {
@@ -344,6 +352,8 @@ function ActiveExercise({ A }: ActiveWorkoutProps) {
   const { at, picked, choose, release } = useCurrentSet(view, cur)
   const state = logState(entry.sets[at]?.done ?? (at < 0 ? undefined : false), holding, resting)
   const guard = useTapGuard([state, entry.id, cur, at].join(':'))
+  const over = useUI(s => s.restOver !== null)
+  const justEnded = useRestJustEnded(state, resting)
   const undo = picked ? null : undoTarget(A, views, cur, logged)
   const undoNow = at < 0 || resting
   useEffect(() => { window.scrollTo(0, 0) }, [cur])
@@ -369,8 +379,9 @@ function ActiveExercise({ A }: ActiveWorkoutProps) {
     <div className="log-mid">
       {at < 0 ? <UpNext view={view} told={!!undo?.badge} nextView={next == null ? null : views[next]} /> : <SetEntry view={view} cur={cur} at={at} partner={views[partnerOf(A, cur)] ?? null} />}
     </div>
-    <div className="log-foot">
-      <LogFoot state={state} timed={view.mode === 'time'} next={next} resting={resting} guard={guard} onLog={log} onBack={release}
+    <div className={'log-foot' + (justEnded ? ' just-ended' : '')}>
+      {over && state !== 'hold' && <RestOver />}
+      <LogFoot state={state} timed={view.mode === 'time'} next={next} resting={resting} grow={justEnded ? ' grow' : ''} guard={guard} onLog={log} onBack={release}
         onHold={checked(() => tapped({ type: 'startHold', entry: cur, set: at }))} />
     </div>
   </>

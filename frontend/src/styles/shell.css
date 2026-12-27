@@ -1,6 +1,7 @@
 #app { min-height: 100vh; min-height: 100dvh; margin: 0 auto }
 #app > .narrow { padding: calc(var(--sat) + 40px) var(--pad) 40px; max-width: 520px; margin: 0 auto }
 body.resting:not(.focus-session) #app { padding-bottom: 120px }
+body.rest-ended:not(.focus-session) #app { padding-bottom: 52px }
 body.active-session:not(.focus-session, .resting) #app:has(~ .resumable) { padding-bottom: 76px }
 body.active-session.resting:not(.focus-session) #app:has(~ .resumable) { padding-bottom: 188px }
 @supports (animation-timeline: scroll()) {

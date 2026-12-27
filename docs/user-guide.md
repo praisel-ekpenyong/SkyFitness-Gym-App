@@ -86,6 +86,9 @@ Logging a set starts the rest timer. Add or take off 15 seconds, or skip it. The
 is set in Settings (60 to 180 seconds), and each exercise can have its own. The rest keeps counting
 when you go to the next exercise, and when Sky reloads.
 
+When the time is up, Sky says **Rest over** and counts how long ago that was until you log the next
+set. Log set ignores taps for the first second, in case you were reaching for Skip rest.
+
 ### Change the workout
 
 - The three dots hold a note for the exercise, **Replace exercise**, **Start a rest**, supersets and

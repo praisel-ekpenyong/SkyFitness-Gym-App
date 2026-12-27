@@ -23,7 +23,7 @@ export function resetViewTestState() {
   localStorage.clear()
   useUI.getState().stopRest()
   useUI.getState().stopWork()
-  useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
+  useUI.setState({ sheets: [], toastMsg: '', timer: null, restOver: null, work: null })
   useStore.setState({ S: clone(DEF) })
   document.body.className = ''
 }
