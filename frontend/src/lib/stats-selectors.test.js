@@ -684,6 +684,11 @@ describe('projected volume', () => {
     expect(volume(S).chest).toMatchObject({ done: 3, projected: 7, verdict: 'below' })
   })
 
+  it('still plans today\'s routine after a warm-up-only Workout, which trains nothing', () => {
+    const S = { ...monWedFri(), workouts: [workoutAt(LIFT.id, 0, [{ done: true, phase: 'warmup', weight: 40, r: 10 }])] }
+    expect(volume(S).chest).toMatchObject({ done: 0, projected: 8, planned: 8 })
+  })
+
   it('counts an Active workout mid-session as done and leaves today\'s routine out', () => {
     const S = { ...monWedFri(), active: { name: 'Push', start: NOW - 1800e3, entries: [{ id: LIFT.id, sets: [
       doneSet(60, 8), doneSet(60, 8), { done: false, weight: 60, r: 8 }, { done: true, phase: 'warmup', weight: 40, r: 10 },

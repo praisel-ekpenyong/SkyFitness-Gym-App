@@ -115,8 +115,9 @@ function activeDayOf(active: ActiveWorkout | null | undefined): string | null {
 }
 
 function routinesLeftOf(S: Profile | null | undefined, today: string): Routine[] {
-  const trainedToday = activeDayOf(S?.active) === today || (S?.workouts || []).some(w => w.date === today)
-  return withoutMoved(weekReading(S, parseDay(today).getTime()).days, today)
+  const week = weekReading(S, parseDay(today).getTime())
+  const trainedToday = activeDayOf(S?.active) === today || week.today.status === 'trained'
+  return withoutMoved(week.days, today)
     .filter(day => (trainedToday ? day.iso > today : day.iso >= today))
     .flatMap(day => day.routine ?? [])
 }
