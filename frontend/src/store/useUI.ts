@@ -18,6 +18,9 @@ export type ToastTone = 'done' | 'failed'
 export type MuscleView = 'sets' | 'fatigue' | 'strength' | 'volume'
 export interface ProgressChoices { weightDays: number, effortDays: number, muscleDays: number, hardOnly: boolean, muscleView: MuscleView }
 
+export interface LibraryPlace { search: string, q: string, y: number, picked: { place: string, muscle: string, eq: string, shown: number } | null }
+const LIBRARY_TOP: LibraryPlace = { search: '', q: '', y: 0, picked: null }
+
 interface UIState {
   sheets: OpenSheet[]
   toastMsg: string
@@ -26,6 +29,7 @@ interface UIState {
   toastTone: ToastTone | null
   lift: string | null
   progress: ProgressChoices
+  library: LibraryPlace | null
   timer: Countdown | null
   restOver: number | null
   work: Countdown | null
@@ -40,6 +44,7 @@ interface UIState {
   holdToast: () => void
   releaseToast: () => void
   chooseProgress: (choices: Partial<ProgressChoices>) => void
+  keepLibrary: (place: Partial<LibraryPlace>) => void
   startRest: (sec: number, soundOn: () => boolean) => void
   resumeRest: (soundOn: () => boolean) => void
   addRest: (sec: number) => void
@@ -89,6 +94,7 @@ export const useUI = create<UIState>((set, get) => ({
   toastTone: null,
   lift: null,
   progress: { weightDays: 90, effortDays: 90, muscleDays: 30, hardOnly: false, muscleView: 'sets' },
+  library: null,
   timer: null,
   restOver: null,
   work: null,
@@ -131,6 +137,7 @@ export const useUI = create<UIState>((set, get) => ({
     if (!toastStays) toastTm = setTimeout(closeToast, Math.max(2200, toastMsg.length * 60))
   },
 
+  keepLibrary(place) { set(s => ({ library: { ...(s.library ?? LIBRARY_TOP), ...place } })) },
   chooseProgress(choices) { set(s => ({ progress: { ...s.progress, ...choices } })) },
 
   startRest(sec, soundOn) {

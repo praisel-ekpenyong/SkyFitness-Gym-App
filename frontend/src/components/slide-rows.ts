@@ -1,6 +1,6 @@
+import { wantsLessMotion } from '../platform/less-motion.ts'
 import { flushSync } from 'react-dom'
 
-const wantsLessMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export function slideRows(button: Element, change: () => void): void {
   const list = button.closest('.lines')

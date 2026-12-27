@@ -1,3 +1,4 @@
+import { wantsLessMotion } from './less-motion.ts'
 import { coastsTo, hasSettled, resist, springTowards } from '../lib/spring.ts'
 import type { Moving } from '../lib/spring.ts'
 import { recentSamples } from '../lib/flick.ts'
@@ -16,7 +17,6 @@ export interface MessageMotion {
 const GAP = 12
 const ROOM = 60
 const LONGEST_FRAME_MS = 32
-const wantsLessMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const speedOf = (samples: readonly DragSample[], now: number): number => {
   const recent = recentSamples(samples, now)

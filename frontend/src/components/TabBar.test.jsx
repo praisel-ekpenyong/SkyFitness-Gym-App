@@ -4,11 +4,12 @@ import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TabBar from './TabBar.tsx'
+import { useUI } from '../store/useUI.ts'
 import { useStore } from '../store/useStore.ts'
 import { seedProfile } from '../test/seed-profile.js'
 import { DEF } from '../lib/profile/index.ts'
 
-const route = vi.hoisted(() => ({ pathname: '/home' }))
+const route = vi.hoisted(() => ({ pathname: '/home', search: '' }))
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => route }))
 
@@ -21,6 +22,8 @@ beforeEach(() => {
   navigate.mockClear()
   useStore.getState().replaceState(JSON.parse(JSON.stringify(DEF)))
   route.pathname = '/home'
+  route.search = ''
+  useUI.setState({ library: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -64,8 +67,37 @@ describe('tab bar', () => {
   })
 
   it.each([['Today', '/home'], ['Plan', '/plan'], ['Progress', '/stats'], ['Exercises', '/library']])('goes to %s', async (name, path) => {
+    route.pathname = '/settings'
     await render()
     await act(async () => { tab(name).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
     expect(navigate).toHaveBeenCalledWith(path)
+  })
+
+  const tap = name => act(async () => { tab(name).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+
+  it.each([['Plan', '/plan'], ['Progress', '/stats'], ['Exercises', '/library']])('goes to the top when %s is already open', async (name, path) => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    route.pathname = path
+    await render()
+    await tap(name)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(navigate).not.toHaveBeenCalled()
+    scrollTo.mockRestore()
+  })
+
+  it('goes back to the first page of a tab from deeper in it', async () => {
+    route.pathname = '/library'
+    route.search = '?group=Chest'
+    useUI.getState().keepLibrary({ search: '?group=Chest' })
+    await render()
+    await tap('Exercises')
+    expect(navigate).toHaveBeenCalledWith('/library')
+  })
+
+  it('opens Exercises where the lifter left it', async () => {
+    useUI.getState().keepLibrary({ search: '?group=Chest' })
+    await render()
+    await tap('Exercises')
+    expect(navigate).toHaveBeenCalledWith('/library?group=Chest')
   })
 })

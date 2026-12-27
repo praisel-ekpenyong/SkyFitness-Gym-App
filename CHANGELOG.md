@@ -30,6 +30,11 @@
   weight, and the Offline label is gone because logging works offline.
 - **Lists fade out** just above the tabs instead of being cut off mid-line.
 - **A mistake in a form** is explained in red beside the box to fix, and Sky takes you to that box.
+- **Hold plus or minus** to keep changing a weight, reps or your body weight. It speeds up as you hold.
+- **A sheet you pull down** stays open if you push it back up before letting go, and the page behind gets lighter
+  as it goes down.
+- **Exercises** opens where you left it, with the same search, filters and place in the list.
+- **Tapping the tab you are on** goes to the top of the page.
 
 ## 2.0.0 (2026-12-25)
 
