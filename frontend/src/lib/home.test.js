@@ -78,4 +78,11 @@ describe('routineLine', () => {
     expect(lineOf([ex(3)], last(92))).toBe('1 exercise, about 1h 30m')
     expect(lineOf([ex(3)], last(2))).toBe('1 exercise, about 5 min')
   })
+
+  it('passes over a warm-up-only Workout, for the last trained one or else the plan', () => {
+    const warmUp = workout({ id: 'warm', routineId: 'r1', start: 0, end: 4 * 60_000, entries: [{ id: '0025', sets: [{ ...set(true), phase: 'warmup' }] }] })
+    const trained = workout({ date: '2026-06-24', routineId: 'r1', start: 0, end: 42 * 60_000 })
+    expect(lineOf([ex(4)], { workouts: [warmUp] })).toBe('1 exercise, about 10 min')
+    expect(lineOf([ex(4)], { workouts: [trained, warmUp] })).toBe('1 exercise, about 40 min')
+  })
 })

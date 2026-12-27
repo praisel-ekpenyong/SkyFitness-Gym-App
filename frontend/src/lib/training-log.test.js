@@ -535,9 +535,9 @@ describe('Training log: counts a duplicate entry for the latest Work set time', 
 describe('Training log: last Workout of a Routine', () => {
   it('is the latest Workout run from the Routine, by date then start time', () => {
     const S = { unit: 'kg', workouts: [
-      { date: '2026-11-08', start: 2000, routineId: 'push', entries: [] },
-      { date: '2026-11-08', start: 1000, routineId: 'push', entries: [] },
-      { date: '2026-11-09', routineId: 'pull', entries: [] },
+      { date: '2026-11-08', start: 2000, routineId: 'push', entries: [lift([work(60)])] },
+      { date: '2026-11-08', start: 1000, routineId: 'push', entries: [lift([work(60)])] },
+      { date: '2026-11-09', routineId: 'pull', entries: [lift([work(60)])] },
     ] }
     expect(lastWorkoutInRoutine(S, 'push').start).toBe(2000)
     expect(lastWorkoutInRoutine(S, 'legs')).toBe(null)
