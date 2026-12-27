@@ -54,8 +54,49 @@ describe('useUI rest timer', () => {
 
     vi.advanceTimersByTime(3000)
     expect(playTimerComplete).toHaveBeenCalledWith(false)
-    expect(useUI.getState().toastMsg).toBe('Time for your next set')
     expect(useUI.getState().timer).toBeNull()
+  })
+
+  it('remembers when a rest ran out, until the next rest, hold or logged set', async () => {
+    const useUI = await load()
+    const runOut = () => {
+      useUI.getState().startRest(5, () => false)
+      const endsAt = Date.now() + 5000
+      vi.advanceTimersByTime(5000)
+      expect(useUI.getState().restOver).toBe(endsAt)
+    }
+    runOut()
+    useUI.getState().startRest(5, () => false)
+    expect(useUI.getState().restOver).toBeNull()
+    runOut()
+    useUI.getState().startWork(5, 'Plank', () => {}, () => false)
+    expect(useUI.getState().restOver).toBeNull()
+    useUI.getState().stopWork()
+    runOut()
+    useUI.getState().clearRestOver()
+    expect(useUI.getState().restOver).toBeNull()
+  })
+
+  it('does not call a rest over when the lifter ended it', async () => {
+    const useUI = await load()
+    useUI.getState().startRest(30, () => false)
+    useUI.getState().stopRest()
+    expect(useUI.getState().restOver).toBeNull()
+    useUI.getState().startRest(10, () => false)
+    useUI.getState().addRest(-15)
+    expect(useUI.getState().restOver).toBeNull()
+  })
+
+  it('says a rest is over in a message only when a sheet covers the page', async () => {
+    const useUI = await load()
+    useUI.getState().startRest(2, () => false)
+    vi.advanceTimersByTime(2000)
+    expect(useUI.getState().toastMsg).toBe('')
+
+    useUI.getState().openSheet(() => null)
+    useUI.getState().startRest(2, () => false)
+    vi.advanceTimersByTime(2000)
+    expect(useUI.getState().toastMsg).toBe('Time for your next set')
   })
 
   it('ignores a visibility tick within the same second', async () => {
@@ -297,6 +338,21 @@ describe('a rest that outlives a reload', () => {
     vi.advanceTimersByTime(5000)
     expect(after.getState().timer?.left).toBe(80)
     after.getState().stopRest()
+  })
+
+  it('still knows a rest ran out after a reload, for an hour', async () => {
+    const before = await load()
+    before.getState().startRest(30, () => false)
+    const endsAt = Date.now() + 30_000
+    vi.setSystemTime(endsAt + 40_000)
+    const late = await reload()
+    late.getState().resumeRest(() => false)
+    expect(late.getState().restOver).toBe(endsAt)
+
+    vi.setSystemTime(endsAt + 3_600_000)
+    const stale = await reload()
+    stale.getState().resumeRest(() => false)
+    expect(stale.getState().restOver).toBeNull()
   })
 
   it('starts nothing once the rest is over or was skipped', async () => {

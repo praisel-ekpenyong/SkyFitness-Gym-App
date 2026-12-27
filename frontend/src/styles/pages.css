@@ -66,6 +66,7 @@
 
 .today-pg { display: flex; flex-direction: column; padding-bottom: calc(var(--tabbar-h) + var(--sab) + 26px) }
 body.resting:not(.focus-session) .today-pg { min-height: calc(100vh - 120px); min-height: calc(100dvh - 120px) }
+body.rest-ended:not(.focus-session) .today-pg { min-height: calc(100vh - 52px); min-height: calc(100dvh - 52px) }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px }
 .wday { position: relative; display: grid; gap: 8px; text-align: left; font-size: var(--fs-meta); line-height: 18px; color: rgba(255, 255, 255, .74) }
 .wday::after { content: ''; position: absolute; inset: -12px -3px }

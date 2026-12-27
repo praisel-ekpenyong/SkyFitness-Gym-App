@@ -53,13 +53,31 @@ button.log-note::after { content: ''; position: absolute; inset: -7px 0 }
 .tpanel-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px }
 .tpanel .t { font-family: var(--wide); font-size: min(var(--fs-display), calc((var(--frame) - 182px) / var(--em))); line-height: 1; margin-left: -2px }
 .btn.fit { width: auto; min-width: 118px; min-height: 52px; padding: 0 20px; white-space: nowrap }
+.rest-over, .over-title { font-family: var(--wide); font-weight: 400; font-size: var(--fs-heading); line-height: 24px; text-transform: uppercase; white-space: nowrap }
+.rest-over > :last-child { color: var(--label-2) }
+.log-foot .rest-over { margin-bottom: 14px }
+.log-foot .btn.go.grow[aria-disabled='true'] { opacity: 1 }
+@keyframes riseup { from { transform: translateY(8px) } }
+@keyframes widen { from { clip-path: inset(7px 0 3px calc(100% - 118px) round var(--r-2)) } to { clip-path: inset(0 round 18px) } }
+.just-ended .rest-over { animation: fadein var(--med) linear 80ms backwards, riseup 240ms var(--ease) 80ms backwards }
+.log-foot .grow { animation: widen 320ms var(--ease) }
+.log-foot .grow > span { animation: fadein 160ms linear 100ms backwards }
+@media (prefers-reduced-motion: reduce) {
+  .just-ended .rest-over { animation: fadein var(--med) linear }
+  .log-foot .grow { animation: none }
+}
+
 #timer {
   position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--sab)); z-index: 60; background: var(--bg-el);
   padding: 8px max(var(--pad), calc((100vw - 480px) / 2)) 14px;
 }
 #timer.resumable { padding-top: 12px }
+#timer > .rest-over { padding-top: 6px }
+.resume-over { min-width: 0 }
+.resume-over .grey { display: flex; gap: 5px; line-height: 22px }
 body.focus-session #timer { bottom: 0; padding-bottom: calc(var(--sab) + 14px) }
 body.focus-session.resting #app .pinned { bottom: calc(var(--sab) + 116px) }
+body.focus-session.rest-ended #app .pinned { bottom: calc(var(--sab) + 52px) }
 .resume-line { align-items: center }
 .resume-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 

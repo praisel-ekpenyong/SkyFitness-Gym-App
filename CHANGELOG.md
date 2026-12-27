@@ -22,6 +22,8 @@
   lose weight.
 - **When your phone can't save,** Sky says so on every page and during a workout, with a Back up now button.
   Most pages used to hide the warning. A change that was not kept no longer says it was saved.
+- **When a rest ends,** Rest over and the time since then stay above Log set until you log the set. Other pages
+  say it beside Resume. It used to be a message at the top that left after two seconds.
 
 ## 2.0.0 (2026-12-25)
 

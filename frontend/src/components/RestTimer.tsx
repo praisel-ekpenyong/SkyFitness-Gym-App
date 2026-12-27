@@ -7,6 +7,7 @@ import { fmtSec, fmtSigned } from '../lib/format.ts'
 import { lineEm } from '../lib/name-fit.ts'
 import { timerFraction } from '../lib/timer-scale.ts'
 import { t } from '../lib/i18n.ts'
+import { RestOver, RestOverBy, RestOverTitle } from './RestOver.tsx'
 import { Button } from './ui.tsx'
 
 interface TimerPanelProps { action?: ReactNode }
@@ -45,17 +46,23 @@ interface RestTimerProps { resume?: boolean }
 
 export default function RestTimer({ resume = false }: RestTimerProps) {
   const timing = useUI(s => !!(s.work || s.timer))
+  const over = useUI(s => s.restOver !== null) && !timing
   const name = useStore(s => s.S.active?.name)
   useLayoutEffect(() => {
     document.body.classList.toggle('resting', timing)
-    return () => document.body.classList.remove('resting')
-  }, [timing])
-  if (!timing && !resume) return null
+    document.body.classList.toggle('rest-ended', over)
+    return () => document.body.classList.remove('resting', 'rest-ended')
+  }, [timing, over])
+  if (!timing && !over && !resume) return null
   return <div id="timer" className={resume ? 'resumable' : undefined}>
     {resume && <div className="pair resume-line">
-      <span className="semi resume-name">{name}</span>
+      {over ? <div className="resume-over">
+        <RestOverTitle />
+        <div className="grey"><span className="resume-name">{`${name},`}</span><RestOverBy /></div>
+      </div> : <span className="semi resume-name">{name}</span>}
       <Button className="go fit" aria-label={t('Resume workout')} onClick={() => nav('/workout')}>{t('Resume')}</Button>
     </div>}
+    {over && !resume && <RestOver />}
     <TimerPanel />
   </div>
 }
