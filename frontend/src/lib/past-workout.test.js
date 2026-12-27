@@ -116,6 +116,19 @@ describe('logPastWorkout', () => {
     expect(S.workouts[0].entries[0].muscleSnapshot).toBeTruthy()
   })
 
+  it('stores the next target as that day would have read it, not a later one', () => {
+    const S = profile({ workouts: [did('2026-11-02', 60), did('2026-11-09', 100)] })
+    save(S, pastProfile(S, '2026-11-04', 'push', NOW).active)
+    expect(S.workouts[1].entries[0].plan).toMatchObject({ kind: 'up', weight: 65 })
+  })
+
+  it('stores the next target without counting another workout of the same day', () => {
+    const S = profile({ workouts: [did('2026-11-02', 60), did('2026-11-04', 100)] })
+    const past = pastProfile(S, '2026-11-04', 'push', NOW)
+    save(S, past.active)
+    expect(S.workouts.find(w => w.id === past.active.id).entries[0].plan).toMatchObject({ kind: 'up', weight: 65 })
+  })
+
   it('leads the next weights only when nothing newer trained the exercise', () => {
     const next = S => { const copy = structuredClone(S); act(copy, { type: 'begin', routineId: 'push' }); return copy.active.entries[0].sets[0].weight }
     const newest = profile()
