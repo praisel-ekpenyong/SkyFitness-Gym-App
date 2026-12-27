@@ -36,7 +36,8 @@ beforeEach(() => {
   git(main, 'add', '.gitignore')
   commitFile(main, 'frontend/app')
   git(main, 'push', '-u', 'origin', 'main')
-  expect(worktree('fix').status).toBe(0)
+  const made = worktree('fix')
+  if (made.status !== 0) throw new Error(`worktree.sh fix failed:\n${made.stderr}`)
   commitFile(tree, 'fix')
 })
 

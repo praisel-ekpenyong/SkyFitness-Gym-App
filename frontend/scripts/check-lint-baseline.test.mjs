@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -309,6 +309,19 @@ describe('check-lint-baseline', () => {
       const r = check()
       expect(r.code).toBe(1)
       expect(r.out).toContain('src/test/helper.js: eslint/no-dupe-keys has 1 hit')
+    })
+
+    it('reaches the test files in scripts/ beside the linted folder', () => {
+      withTest("import { it, expect } from 'vitest'\nit('checks it', () => { expect(1).toBe(1) })\n")
+      const inner = join(root, 'frontend')
+      const files = readdirSync(root)
+      mkdirSync(inner)
+      for (const name of files) renameSync(join(root, name), join(inner, name))
+      mkdirSync(join(root, 'scripts'))
+      writeFileSync(join(root, 'scripts/weak.test.js'), "import { it } from 'vitest'\nit('does a thing', () => {})\n")
+      const r = spawnSync(process.execPath, [script, '--root', inner], { encoding: 'utf8' })
+      expect(r.status).toBe(1)
+      expect(r.stderr).toContain('../scripts/weak.test.js: jest/expect-expect has 1 hit')
     })
 
     it('leaves app code to the app rules', () => {
