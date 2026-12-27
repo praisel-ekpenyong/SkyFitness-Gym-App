@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { HoldButton } from '../components/HoldButton.tsx'
 import { FieldError, NumberField } from '../components/ui.tsx'
 import { fmtNum, fmtSigned } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
@@ -28,16 +29,16 @@ export function WeightInput({ value, setValue, unit, label, box, invalid }: Weig
   const by = (dir: number) => setValue(clampW((value ?? 0) + dir * W_STEP, unit))
   return <>
     <div className="bwstep">
-      <button className="bw-pm" disabled={!value} onClick={() => by(-1)} aria-label={t('Decrease by {0} {1}', fmtNum(W_STEP), unit)}>
+      <HoldButton className="bw-pm" disabled={!value} onStep={() => by(-1)} aria-label={t('Decrease by {0} {1}', fmtNum(W_STEP), unit)}>
         {fmtSigned(-W_STEP)}
-      </button>
+      </HoldButton>
       <label className="bw-read">
         <NumberField nullable ref={box} aria-invalid={invalid} aria-describedby="weight-error" className="bw-num" placeholder={t('—')} value={value ?? ''} onChange={setValue} onBlur={() => { if (value) setValue(clampW(value, unit)) }} aria-label={t('{0} ({1})', label, unit)} />
         <span className="u">{unit}</span>
       </label>
-      <button className="bw-pm" disabled={!value} onClick={() => by(1)} aria-label={t('Increase by {0} {1}', fmtNum(W_STEP), unit)}>
+      <HoldButton className="bw-pm" disabled={!value} onStep={() => by(1)} aria-label={t('Increase by {0} {1}', fmtNum(W_STEP), unit)}>
         {fmtSigned(W_STEP)}
-      </button>
+      </HoldButton>
     </div>
     <FieldError id="weight-error">{invalid && t('Enter a valid weight')}</FieldError>
   </>

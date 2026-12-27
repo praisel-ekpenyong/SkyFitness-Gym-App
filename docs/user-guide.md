@@ -74,6 +74,7 @@ today's routine, another routine, or a **freestyle workout** where you add exerc
   A work set you don't log counts as a miss.
 - Tap **Set 1 of 4** to see every set, what you did last time, your best and the reason for the
   target. You can change, add or remove any set there. Sky asks before it removes a logged set.
+- Hold plus or minus to keep changing the number.
 - Barbell lifts show the plates per side.
 - **Undo** takes back the set you just logged.
 - Warm-up sets, added from the same list, never count towards progression or fatigue.
@@ -121,6 +122,7 @@ If the load is already as low as it goes, Sky holds the target.
 ## Exercises
 
 - Search by name, open a body part, filter by muscle or equipment, and save exercises with the star.
+- Sky keeps your place when you open another tab. Tap **Exercises** again to go back to the first page.
 - Tap an exercise for its animation, muscles, how-to steps, your best, and an estimated 1RM
   calculator.
 - **Add to a routine** works from the list and from the details.

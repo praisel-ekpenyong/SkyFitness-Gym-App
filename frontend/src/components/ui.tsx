@@ -1,6 +1,7 @@
 
 import { Fragment, useState, forwardRef } from 'react'
 import type { CSSProperties, ComponentProps, ComponentPropsWithoutRef, KeyboardEvent, ReactNode } from 'react'
+import { HoldButton } from './HoldButton.tsx'
 import Icon from './Icon.tsx'
 import type { IconName } from './Icon.tsx'
 import { t } from '../lib/i18n.ts'
@@ -191,12 +192,12 @@ export function Stepper({ value, step = 1, onChange, decimal = true, className =
   const fit: CSSProperties & Record<'--em', number> = { '--em': lineEm(String(value ?? 0)) }
   const inner = (
     <div className={'stp ' + className}>
-      <button type="button" onClick={() => set((Number(value) || 0) - step)} aria-label={decLabel}><Icon name="minus" /></button>
+      <HoldButton onStep={() => set((Number(value) || 0) - step)} aria-label={decLabel}><Icon name="minus" /></HoldButton>
       <span className="val" style={fit}>
         <NumberField value={value} decimal={decimal} onChange={onChange} aria-label={name} />
         {unit && <i>{unit}</i>}
       </span>
-      <button type="button" onClick={() => set((Number(value) || 0) + step)} aria-label={incLabel}><Icon name="plus" /></button>
+      <HoldButton onStep={() => set((Number(value) || 0) + step)} aria-label={incLabel}><Icon name="plus" /></HoldButton>
     </div>
   )
   if (!label) return inner
