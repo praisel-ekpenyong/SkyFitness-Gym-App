@@ -43,7 +43,7 @@ if (flags['boot-check']) {
     await page.goto(base + '#/home')
     await page.getByRole('navigation').first().waitFor()
     if (errors.length) throw new Error(errors.join('; '))
-    console.log('boot ok')
+    console.log(`${executablePath() ?? 'bundled Chromium'} ${browser.version()}`)
   } catch (e) { console.error(String(e)); process.exitCode = 1 }
   await browser.close()
   process.exit()
@@ -134,5 +134,5 @@ try {
 
 writeFileSync(join(out, 'run.json'), JSON.stringify({ journey: name, journeyPath, result, failure, seed: seedArg, vp, today, base, build: instance.built, steps, errors }, null, 2))
 await context.close(); await browser.close()
-console.log(`${result.toUpperCase()} ${name}${failure ? ': ' + failure : ''}\nevidence: ${out}`)
+console.log(`${result.toUpperCase()} ${name}${failure ? ': ' + failure.replace(/\s+/g, ' ') : ''}\nevidence: ${out}`)
 process.exit(result === 'pass' ? 0 : 1)

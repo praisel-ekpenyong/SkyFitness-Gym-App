@@ -40,3 +40,27 @@ jobs:
       - name: React Doctor
         run: node scripts/check-react-doctor-floor.mjs
         working-directory: frontend
+
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run verify -- all
+        working-directory: frontend
+      - name: Keep the evidence of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: journeys-evidence
+          path: frontend/.tmp/verify
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
