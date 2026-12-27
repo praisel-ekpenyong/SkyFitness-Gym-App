@@ -18,13 +18,15 @@ export default async ({ page, go, step, state, expect }) => {
   })
   const ask = page.getByRole('dialog', { name: 'Back up your log' })
   await step('done-asks-for-a-backup', async () => {
-    await page.getByRole('dialog', { name: /^Push Day\s*done$/ }).getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('dialog', { name: /^Push Day\s*done$/ }).getByRole('button', { name: 'Done' }).dblclick({ delay: 60 })
     await expect(ask).toContainText(`Your ${before.local.workouts.length + 1} workouts are only on this phone.`)
     await expect(page).toHaveURL(/#\/home$/)
   })
   await step('back-up-now', async () => {
+    const save = ask.getByRole('button', { name: 'Back up now' })
+    await expect(save).toBeEnabled()
     const download = page.waitForEvent('download')
-    await ask.getByRole('button', { name: 'Back up now' }).click()
+    await save.click()
     expect((await download).suggestedFilename()).toBe('sky-backup-2026-11-09.json')
     await expect(ask).toBeHidden()
     await expect(page).toHaveURL(/#\/home$/)

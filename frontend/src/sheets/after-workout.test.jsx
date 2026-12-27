@@ -27,16 +27,20 @@ const trained = (count, lastExport = null) => seedProfile(s => {
   })
   s.lastExport = lastExport
 })
-const remind = () => act(async () => { remindAfterWorkout() })
+const appear = () => act(async () => { remindAfterWorkout() })
+const remind = async () => {
+  await appear()
+  await act(async () => { vi.advanceTimersByTime(1000) })
+}
 const tap = name => act(async () => { tapInSheet(name) })
 const at = time => vi.setSystemTime(time)
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
   at(NOW)
-  localStorage.clear()
   useStore.getState().replaceState(JSON.parse(JSON.stringify(DEF)))
   useUI.setState({ sheets: [], toastMsg: '' })
+  localStorage.clear()
   vi.mocked(saveJsonFile).mockClear()
   browseWith(DESKTOP, { touch: 0 })
   render(<Modals />)
@@ -80,7 +84,7 @@ describe('the backup reminder after a workout', () => {
     at(NOW + 13 * DAY)
     await remind()
     expect(openSheets()).toEqual([])
-    at(NOW + 14 * DAY)
+    at(NOW + 14 * DAY + 1000)
     await remind()
     expect(openSheets()).toHaveLength(1)
   })
@@ -90,7 +94,7 @@ describe('the backup reminder after a workout', () => {
     await remind()
     await tap('Back up now')
     expect(saveJsonFile).toHaveBeenCalledOnce()
-    expect(useStore.getState().S.lastExport).toBe(NOW)
+    expect(useStore.getState().S.lastExport).toBe(NOW + 1000)
     await remind()
     expect(openSheets()).toEqual([])
   })
@@ -103,6 +107,44 @@ describe('the backup reminder after a workout', () => {
     expect(useStore.getState().S.lastExport).toBeNull()
     await remind()
     expect(openSheets()).toHaveLength(1)
+  })
+})
+
+describe('a second tap on Done', () => {
+  it.each([
+    ['the backup panel', 3, DESKTOP],
+    ['the Android install offer', 1, ANDROID],
+  ])('does not answer %s, which rises under the finger', async (_panel, workouts, browser) => {
+    browseWith(browser)
+    trained(workouts)
+    await appear()
+    await act(async () => { vi.advanceTimersByTime(900) })
+    await tap('Not now')
+    expect(openSheets()).toHaveLength(1)
+    await act(async () => { vi.advanceTimersByTime(100) })
+    await tap('Not now')
+    expect(openSheets()).toEqual([])
+  })
+
+  it('does not start a backup either', async () => {
+    trained(3)
+    await appear()
+    await tap('Back up now')
+    expect(saveJsonFile).not.toHaveBeenCalled()
+  })
+})
+
+describe('a panel nobody answered', () => {
+  it.each([
+    ['backup', 3, DESKTOP, 'sky_backup_asked'],
+    ['Android install', 1, ANDROID, 'sky_install_asked'],
+  ])('leaves the %s question open until it is closed', async (_panel, workouts, browser, key) => {
+    browseWith(browser)
+    trained(workouts)
+    await remind()
+    expect(localStorage.getItem(key)).toBeNull()
+    await tap('Close')
+    expect(localStorage.getItem(key)).not.toBeNull()
   })
 })
 
