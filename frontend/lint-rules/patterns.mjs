@@ -142,6 +142,9 @@ const COPY_SYNTAX = [{
 const GIT_CWD_SYNTAX = [{
   selector: "CallExpression[callee.name=/^(exec|execFile|spawn)(Sync)?$/][arguments.0.value=/^git\\b/]:not(:has(Property[key.name='cwd']))",
   message: 'Pass cwd: the pre-commit hook sets GIT_DIR, so git reads the working directory as the top and prints other paths.',
+}, {
+  selector: "CallExpression[callee.name=/^(exec|execFile|spawn)(Sync)?$/][arguments.0.value=/^git\\b/]:not([arguments.0.value=/^git ls-files\\b/]):not([arguments.1.elements.0.value='ls-files']):not(:has(Property[key.name='env']:not([value.object.name='process'])))",
+  message: 'Pass an env without the GIT_* variables: the pre-commit hook sets GIT_DIR, so git changes the real repository even when cwd is a temp folder.',
 }]
 
 const noOwnModuleMock = {

@@ -107,7 +107,7 @@ Then open the project with `npx cap open ios` or `npx cap open android`. See
 
 ## Run it locally
 
-You need [Node.js](https://nodejs.org/) 20.19 or newer, or 22.12 or newer. CI uses Node 22.
+You need [Node.js](https://nodejs.org/), 22.12 or newer. CI uses Node 22.
 
 ```bash
 cd frontend

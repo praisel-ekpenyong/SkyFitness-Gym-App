@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
@@ -18,6 +18,27 @@ describe('ADRs', () => {
     const byNumber = {}
     for (const f of files) (byNumber[f.slice(0, 4)] ||= []).push(f)
     expect(Object.values(byNumber).filter(list => list.length > 1)).toEqual([])
+  })
+
+  const status = text => {
+    const line = text.match(/^Status: (.*)$/m)?.[1] ?? ''
+    const named = verb => [...(line.match(new RegExp(`${verb} by (.*?)(?:\\. |\\.?$)`))?.[1] ?? '').matchAll(/\[(?:ADR )?(\d{4})\]/g)].map(m => m[1]).join(', ')
+    if (named('Superseded')) return `Superseded by ${named('Superseded')}`
+    if (named('Amended')) return `Amended by ${named('Amended')}`
+    return line.startsWith('Accepted') ? 'Accepted' : `unreadable: ${line}`
+  }
+
+  it('reads the status an ADR gives itself', () => {
+    expect(status('Status: Superseded by [0031](0031-a.md).')).toBe('Superseded by 0031')
+    expect(status('Status: Accepted. Amended by [0015](0015-a.md) (notes), [0029](0029-b.md). Extends [0004](0004-c.md).')).toBe('Amended by 0015, 0029')
+    expect(status('Status: Accepted, 2026-12-24. Amends [0008](0008-a.md).')).toBe('Accepted')
+    expect(status('Status: Draft')).toBe('unreadable: Draft')
+  })
+
+  it('are each in the README table with the status their own file gives', () => {
+    const table = readFileSync(join(adrDir, 'README.md'), 'utf8')
+    const listed = [...table.matchAll(/^\| \[\d{4}\]\(([^)]+)\) \|.*\| ([^|]+) \|$/gm)].map(m => `${m[1]}: ${m[2]}`)
+    expect(listed).toEqual(files.toSorted().map(f => `${f}: ${status(readFileSync(join(adrDir, f), 'utf8'))}`))
   })
 })
 

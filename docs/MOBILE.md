@@ -15,7 +15,7 @@ The mobile flavor never talks to a backend: no sign-in screen, no server sync, a
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js: the version in `engines` in `frontend/package.json`.
 - **Android:** Android Studio (bundles the Android SDK) and Java 21 for Gradle.
 - **iOS:** A Mac with Xcode 15+ and CocoaPods (`brew install cocoapods`). A free Apple ID is sufficient to install and run the app on your personal iPhone.
 
