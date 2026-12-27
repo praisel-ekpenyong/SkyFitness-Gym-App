@@ -24,7 +24,7 @@ import { Thumb } from '../../components/Media.tsx'
 import { Heading } from '../../components/PageTabs.tsx'
 import Photo from '../../components/Photo.tsx'
 import { ExerciseStrengthLine, strengthWordsOf } from '../../components/StrengthLine.tsx'
-import { Button, Segmented } from '../../components/ui.tsx'
+import { Segmented } from '../../components/ui.tsx'
 import type { ExerciseMetric, ExerciseStats } from '../../lib/stats.ts'
 import type { selectStatsOverview } from '../../lib/stats-selectors.ts'
 import type { LiftReading, LiftSet } from '../../lib/strength-level.ts'
@@ -131,8 +131,6 @@ function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHi
   </section>
 }
 
-const FIRST_LIFTS = 4
-
 interface StrengthLiftProps { lift: LiftReading, unit: Unit }
 
 function StrengthLift({ lift, unit }: StrengthLiftProps) {
@@ -151,12 +149,8 @@ function StrengthLift({ lift, unit }: StrengthLiftProps) {
 }
 
 function StrengthLifts({ lifts, unit }: { lifts: LiftReading[], unit: Unit }) {
-  const [all, setAll] = useState(false)
   const ratedFirst = lifts.toSorted((a, b) => Number(!!b.climb) - Number(!!a.climb))
-  return <>
-    {(all ? ratedFirst : ratedFirst.slice(0, FIRST_LIFTS)).map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)}
-    <Button className="tall list-head" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('Show less') : t('Show more')}</Button>
-  </>
+  return ratedFirst.map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)
 }
 
 interface StrengthLevelsProps { unit: Unit, reading: Overview['strengthLevels'] }

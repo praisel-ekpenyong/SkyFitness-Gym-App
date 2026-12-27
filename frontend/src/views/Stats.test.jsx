@@ -642,16 +642,14 @@ describe('Stats strength levels', () => {
     expect(plain(liftRow('Bench press'))).toBe('Bench pressElite170 kg × 1')
   })
 
-  it('starts with four lifts, rated ones first, and Show more lists the rest', async () => {
+  it('lists every lift, rated ones first, with nothing hidden', async () => {
     await openPart(trainedBench(3), 'strength')
-    const names = () => levelsCard().getAllByRole('article').map(row => row.getAttribute('aria-label'))
+    const names = levelsCard().getAllByRole('article').map(row => row.getAttribute('aria-label'))
 
-    expect(names()).toEqual(['Bench press', 'Squat', 'Deadlift', 'Standing press'])
-    await click(levelsCard().getByRole('button', { name: 'Show more' }))
-    expect(names()).toHaveLength(9)
+    expect(names).toHaveLength(9)
+    expect(names.slice(0, 3)).toEqual(['Bench press', 'Squat', 'Deadlift'])
     expect(plain(liftRow('Front squat'))).toBe('Front squatNot trained yet')
-    await click(levelsCard().getByRole('button', { name: 'Show less' }))
-    expect(names()).toHaveLength(4)
+    expect(levelsCard().queryByRole('button', { name: 'Show more' })).toBeNull()
   })
 
   it('says a lift has lapsed', async () => {
