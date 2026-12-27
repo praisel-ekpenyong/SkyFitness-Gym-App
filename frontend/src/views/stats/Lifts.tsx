@@ -10,7 +10,7 @@ import { lineEm } from '../../lib/name-fit.ts'
 import { sameSets, setLabel } from '../../lib/set-label.ts'
 import { selectExerciseStats } from '../../lib/stats-selectors.ts'
 import { exerciseHeadline, exerciseMetrics, streakUnit, topSetPoints } from '../../lib/stats.ts'
-import { LEVELS, STRENGTH_REASON } from '../../lib/strength-level.ts'
+import { STRENGTH_REASON } from '../../lib/strength-level.ts'
 import { round2 } from '../../lib/units.ts'
 import { weighInSheet } from '../../sheets/bodyweight.tsx'
 import { choiceSheet } from '../../sheets/choice.tsx'
@@ -131,51 +131,31 @@ function LiftHistory({ S, exercise, metric, scaleName, strengthBlocked }: LiftHi
   </section>
 }
 
-const UP_NEXT = 3
-const closeness = (lift: LiftReading) => (lift.climb?.nextSet ? lift.climb.progress : -1)
-const isRated = (lift: LiftReading) => !!lift.climb
-const levelNow = (lift: LiftReading) => lift.current?.level ?? 'Below Beginner'
-
-function byLevel(lifts: LiftReading[]) {
-  const rated = lifts.filter(isRated)
-  return [
-    ...['Below Beginner', ...LEVELS].toReversed().map(level => ({ name: level, lifts: rated.filter(lift => levelNow(lift) === level) })),
-    { name: 'Not rated', lifts: lifts.filter(lift => !isRated(lift)) },
-  ].filter(group => group.lifts.length > 0)
-}
+const FIRST_LIFTS = 4
 
 interface StrengthLiftProps { lift: LiftReading, unit: Unit }
 
 function StrengthLift({ lift, unit }: StrengthLiftProps) {
   const art = <Thumb ex={useCatalogue().get(lift.exId)} />
   const { climb, next } = lift
-  if (!climb) {
-    const w = strengthWordsOf(lift, unit)
-    const note = [w.untrained ?? w.lapsed ?? w.needsWeighIn, w.peak].filter(Boolean).join(', ')
-    return <article className="climb off" aria-label={t(lift.name)}>{art}<div><b>{t(lift.name)}</b><small>{sentenceCase(note)}</small></div></article>
-  }
+  const w = strengthWordsOf(lift, unit)
+  if (!climb) return <article className="climb off" aria-label={t(lift.name)}>{art}
+    <div><b>{t(lift.name)}</b><small>{sentenceCase(w.untrained ?? w.lapsed ?? w.needsWeighIn ?? '')}</small></div>
+  </article>
   const setText = (set: LiftSet) => t('{0} × {1}', fmtVol(set.weight, unit), set.r)
-  return <article className="climb" aria-label={t(lift.name)}>{art}<div>
-    <b>{t(lift.name)}</b>
-    <span className="climb-bar" aria-hidden="true"><i style={{ width: barWidth(climb.progress, 1) }} /></span>
-    <div className="climb-ends">
-      <span>{t(levelNow(lift))}<small>{setText(climb.set)}</small></span>
-      {next && climb.nextSet && <span><span className="sr-only">{t('Next')} </span>{t(next.level)}<small>{setText(climb.nextSet)}</small></span>}
-    </div>
-  </div></article>
+  return <article className="climb" aria-label={t(lift.name)}>{art}
+    <div><b>{t(lift.name)}</b><small className="climb-level">{w.currentLevel}</small><small>{setText(climb.set)}</small>
+      <span className="climb-bar" aria-hidden="true"><i style={{ width: barWidth(climb.progress, 1) }} /></span></div>
+    {next && climb.nextSet && <div className="climb-next"><small>{t('Next level')}</small><small className="climb-level">{t(next.level)}</small><b>{setText(climb.nextSet)}</b></div>}
+  </article>
 }
 
 function StrengthLifts({ lifts, unit }: { lifts: LiftReading[], unit: Unit }) {
   const [all, setAll] = useState(false)
-  const rated = lifts.filter(isRated)
-  const upNext = [{ name: 'Up next', lifts: rated.toSorted((a, b) => closeness(b) - closeness(a)).slice(0, UP_NEXT) }]
-  const groups = all || !rated.length ? byLevel(lifts) : upNext
+  const ratedFirst = lifts.toSorted((a, b) => Number(!!b.climb) - Number(!!a.climb))
   return <>
-    {groups.map(group => <section key={group.name}>
-      <h2 className="subhead">{t(group.name)}</h2>
-      {group.lifts.map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)}
-    </section>)}
-    {rated.length > 0 && <Button className="tall list-head" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('Show less') : t('Show more')}</Button>}
+    {(all ? ratedFirst : ratedFirst.slice(0, FIRST_LIFTS)).map(lift => <StrengthLift key={lift.key} lift={lift} unit={unit} />)}
+    <Button className="tall list-head" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('Show less') : t('Show more')}</Button>
   </>
 }
 

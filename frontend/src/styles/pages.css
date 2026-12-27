@@ -191,15 +191,16 @@ button.line, .linekey, .textkey, .today-line, .pick, .rt-open, .ptabs button, .w
 .two-up .line .amt { min-width: 0 }
 .hm-caption { margin-right: auto }
 .stats .hm-legend { margin: 10px 0 14px; flex-wrap: wrap }
-.climb { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 0 }
+.climb { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0 }
 .climb .thumb { width: 64px; height: 64px; border-radius: 50%; object-fit: contain; padding: 7px; background: var(--art-paper); border: 1.5px solid var(--label-2) }
 .climb b { display: block; font-weight: 600 }
 .climb small { display: block; font-size: var(--fs-meta); line-height: 20px; color: var(--label-2) }
-.climb-bar { display: block; height: 14px; border-radius: 7px; margin-top: 8px; background: var(--surface-2); overflow: hidden }
-.climb-bar i { display: block; height: 100%; border-radius: 7px; background: var(--acc) }
-.climb-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: var(--fs-meta); font-weight: 600; line-height: 20px }
-.climb-ends > :last-child:not(:first-child) { text-align: right }
-.climb small { font-weight: 400 }
+.climb-bar { display: block; height: 6px; border-radius: 3px; margin-top: 8px; background: var(--surface-2); overflow: hidden }
+.climb-bar i { display: block; height: 100%; border-radius: 3px; background: var(--acc) }
+.climb .climb-level { color: var(--label); font-weight: 600 }
+.climb-next { min-width: 92px; text-align: right }
+.climb-next b { font-size: var(--fs-small) }
+.climb.off { grid-template-columns: 64px minmax(0, 1fr) }
 .climb.off b { color: var(--label-2) }
 .climb.off .thumb { opacity: .45 }
 .climb-credit { margin-top: 24px; font-size: var(--fs-micro); color: var(--label-3) }

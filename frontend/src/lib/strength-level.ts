@@ -18,7 +18,7 @@ interface GradedSet { recent: boolean, ratio: number, set: LiftSet }
 const CURRENT_WEEKS = 12
 const WEIGH_IN_DAYS = 30
 
-export const LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite']
+const LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite']
 
 export const STRENGTH_REASON = Object.freeze({ sex: 'sex', weighIn: 'weighIn' })
 export type StrengthReason = null | 'sex' | 'weighIn'

@@ -134,7 +134,7 @@ If the load is already as low as it goes, Sky holds the target.
     see its curve.
   - **Strength levels:** an approximate level, from Beginner to Elite, for the main lifts. Each
     bar runs from your level now to the next one, with your best recent set and a set that would reach the
-    next level. The three closest come first, and **Show more** groups every lift by level. It needs
+    next level. **Show more** lists the rest. It needs
     your sex in Settings and a weigh-in. Birth year is optional and adjusts levels from age 40.
   - **Effort:** how close to failure your sets were. It appears once you rate sets.
   - **Your training:** the last 12 months, every day shaded by time trained, then total workouts, active
