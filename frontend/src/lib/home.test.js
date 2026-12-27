@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { routineLine, todayReading } from './home.ts'
-import { weekReading } from './schedule.ts'
-import { parseDay } from './dates.ts'
 import { DEF } from './profile/index.ts'
 
 const WED = '2026-07-01'

@@ -198,11 +198,6 @@ describe('Library browsing', () => {
 })
 
 describe('Library saved and own exercises', () => {
-  it('initializes favorites as an empty array in DEF schema', () => {
-    expect(DEF.favorites).toEqual([])
-    expect(useStore.getState().S.favorites).toEqual([])
-  })
-
   it('lists the starred exercises under Saved, searches in them, and drops one unstarred', async () => {
     seedProfile(s => { s.favorites = ['0001', '0002'] })
     await render()

@@ -46,3 +46,7 @@ The repository enforces several rules with lint configuration and with small scr
 ## Consequences
 
 - A new violation fails its check. A fixed one is recorded by lowering the count, so each count only moves down.
+
+## Amendment 2026-12-27: test files get the standard rules
+
+`.oxlintrc.tests.json` no longer lints only the test rules. It covers `*.test.*`, `*.spec.*` and `src/test/`, and runs oxlint's `correctness` category there too, because unused code and a key set twice went unnoticed in tests. Every other file stays with `.oxlintrc.json`, so no hit is counted twice. It still has no type-aware rows. The pass takes `--no-error-on-unmatched-pattern`, because oxlint prints a line before its JSON when a project has no test files. The fixtures in `check-lint-baseline.test.mjs` fail if the config stops reaching test files or `src/test/`.

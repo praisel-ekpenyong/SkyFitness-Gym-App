@@ -41,7 +41,7 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
       'src/main.tsx': 'export const j = (x: unknown) => x as { a: number }\n',
       'src/lib/a.test.ts': "import { it } from 'vitest'\nit('asserts nothing', () => {})\n",
     })
-    const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => /^src/.test(l)).map(l => l.split(' has ')[0])
+    const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => l.startsWith('src')).map(l => l.split(' has ')[0])
     expect(hits.toSorted()).toEqual([
       'src/App.tsx: typescript/no-unsafe-type-assertion',
       'src/components/a.tsx: typescript/no-unsafe-type-assertion',
@@ -70,7 +70,7 @@ describe('TypeScript files meet the same checks as JavaScript', { timeout: 60000
         '',
       ].join('\n'),
     })
-    const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => /^src/.test(l)).map(l => l.split(' has ')[0])
+    const hits = run(join(import.meta.dirname, 'check-lint-baseline.mjs'), '--root', String(root)).split('\n').filter(l => l.startsWith('src')).map(l => l.split(' has ')[0])
     expect(hits.toSorted()).toEqual([
       `src/${file}: typescript/no-unsafe-argument`,
       `src/${file}: typescript/no-unsafe-assignment`,

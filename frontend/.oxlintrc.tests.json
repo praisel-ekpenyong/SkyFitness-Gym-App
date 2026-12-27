@@ -1,8 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["jest"],
-  "categories": { "correctness": "off" },
+  "plugins": ["eslint", "typescript", "oxc", "unicorn", "jest"],
+  "categories": { "correctness": "error" },
   "ignorePatterns": [
+    "**/*.*",
+    "!**/*.test.*",
+    "!**/*.spec.*",
+    "!src/test/**",
     "dist/**",
     "android/**",
     "ios/**",
@@ -11,6 +15,10 @@
     "scripts/fixtures/**"
   ],
   "rules": {
+    "eslint/no-unused-vars": ["error", { "args": "none", "caughtErrors": "none", "ignoreRestSiblings": true }],
+    "jest/require-to-throw-message": "off",
+    "jest/valid-describe-callback": "off",
+    "jest/valid-expect": ["error", { "maxArgs": 2 }],
     "jest/expect-expect": ["error", { "assertFunctionNames": ["expect", "close", "drainNative"] }],
     "jest/no-conditional-expect": "error",
     "jest/no-focused-tests": "error",

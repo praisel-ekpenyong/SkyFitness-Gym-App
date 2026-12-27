@@ -28,7 +28,7 @@ beforeEach(async () => {
     starts.push([...list.children].map(el => el.style.translate))
     return new DOMRect(0, 0)
   })
-  for (const el of [...list.children]) {
+  for (const el of list.children) {
     vi.spyOn(el, 'getBoundingClientRect').mockImplementation(() =>
       new DOMRect(0, [...list.children].indexOf(el) * ROW + (parseFloat(el.style.translate.split(' ')[1]) || 0)))
   }

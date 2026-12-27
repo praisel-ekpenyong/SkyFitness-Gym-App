@@ -68,7 +68,7 @@ async function lint(root) {
   if (!existsSync(join(root, '.oxlintrc.json'))) throw new Error(`${root} has no .oxlintrc.json`)
   return (await Promise.all([
     run(root, '.oxlintrc.json', ['--type-aware']),
-    run(root, '.oxlintrc.tests.json', []),
+    run(root, '.oxlintrc.tests.json', ['--no-error-on-unmatched-pattern']),
     run(root, PATTERNS_CONFIG, []),
   ])).flat()
 }

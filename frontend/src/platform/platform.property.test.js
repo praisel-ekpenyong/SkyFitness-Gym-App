@@ -120,12 +120,12 @@ describe('importFile', () => {
 describe('sheet history', () => {
   it('keeps history at least as deep as the open sheets and returns to the start once all close', () => forAll(4000, async () => {
     vi.useFakeTimers()
-    let sheets = [], changed, pop, back, gate, depth = 0, minDepth = 0, next = 0
+    let sheets = [], changed, pop, gate, depth = 0, minDepth = 0, next = 0
     const pops = []
     const dispose = createSheetHistory({
       sheets: { subscribe: f => { changed = f; return () => {} }, getSheets: () => sheets, closeSheet: id => { sheets = sheets.filter(s => s.id !== id); changed(sheets) } },
       history: { href: () => '#/a', push: () => depth++, rewind: n => pops.push(n), onPop: f => { pop = f; return () => {} } },
-      back: { install: f => { back = f; return () => {} } },
+      back: { install: () => () => {} },
       nav: { install: f => { gate = f; return () => {} } },
     })
     const deliver = () => { if (!pops.length) return; depth -= pops.shift(); minDepth = Math.min(minDepth, depth); pop() }

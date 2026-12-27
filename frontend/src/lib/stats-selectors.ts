@@ -219,12 +219,9 @@ export function selectStatsOverview(S: Profile | null | undefined, opts: { now: 
   }))
   const logged = weighIns(S).filter(b => Number.isFinite(Number(b.weight)) && Number(b.weight) > 0 && Number.isFinite(workoutTimestamp(b)))
     .slice().sort((a, b) => workoutTimestamp(a) - workoutTimestamp(b))
-  const recentWeight = inWindow(logged, now, 30)
-  const lastRecent = recentWeight.at(-1)
   const bodyweight = {
     points: inWindow(logged, now, opts.bodyweightDays ?? 90).map(b => ({ t: workoutTimestamp(b), date: b.date, y: Number(b.weight) })),
     latest: logged.at(-1) || null,
-    delta30: recentWeight.length > 1 && lastRecent ? round1(lastRecent.weight - recentWeight[0].weight) : null,
     goal: S?.targetW != null && Number.isFinite(S.targetW) && S.targetW > 0 ? S.targetW : null,
   }
 
