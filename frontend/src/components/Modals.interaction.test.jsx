@@ -411,6 +411,38 @@ describe('Modals swipe to close', () => {
     expect(ids()).toEqual([])
   })
 
+  const pullThenReturn = async held => {
+    const el = await open()
+    touch(el, 'touchstart', 10)
+    touch(el, 'touchmove', 250, 200)
+    touch(el, 'touchmove', 190, 16)
+    touch(el, 'touchmove', 130, 16)
+    touch(el, 'touchend', 0, held)
+    await act(async () => { vi.advanceTimersByTime(200) })
+    return el
+  }
+
+  it('stays open when the finger was heading back up, however far down it lets go', async () => {
+    const el = await pullThenReturn(10)
+    expect(el.style.translate).toBe('')
+    expect(ids()).toEqual(['a'])
+  })
+
+  it('goes by the distance once the finger has stopped', async () => {
+    await pullThenReturn(400)
+    expect(ids()).toEqual([])
+  })
+
+  it('lightens the page behind as the sheet goes down, and darkens it again on the way back', async () => {
+    const el = await open()
+    Object.defineProperty(el, 'offsetHeight', { value: 400 })
+    const dim = screen.getByRole('presentation', { hidden: true })
+    swipe(el, 10, 90)
+    expect(dim.style.opacity).toBe('0.8')
+    await release(el)
+    expect(dim.style.opacity).toBe('')
+  })
+
   it('snaps back at exactly 90px', async () => {
     const el = await open()
     swipe(el, 10, 100)

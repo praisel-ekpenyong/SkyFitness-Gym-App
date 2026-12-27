@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isDownwardFlick, recentSamples } from './flick.ts'
+import { isDownwardFlick, isHeadingUp, recentSamples } from './flick.ts'
 
 describe('isDownwardFlick', () => {
   it('takes a short, fast downward move', () => {
@@ -30,6 +30,19 @@ describe('isDownwardFlick', () => {
 
   it('refuses a release with no movement recorded', () => {
     expect(isDownwardFlick([], 0)).toBe(false)
+  })
+})
+
+describe('isHeadingUp', () => {
+  it('takes a release that was moving back up by 8px or more', () => {
+    expect(isHeadingUp([{ y: 200, at: 0 }, { y: 192, at: 40 }], 50)).toBe(true)
+    expect(isHeadingUp([{ y: 200, at: 0 }, { y: 193, at: 40 }], 50)).toBe(false)
+  })
+
+  it('refuses a downward move, a finger held still, and no movement', () => {
+    expect(isHeadingUp([{ y: 100, at: 0 }, { y: 160, at: 40 }], 50)).toBe(false)
+    expect(isHeadingUp([{ y: 200, at: 0 }, { y: 120, at: 40 }], 400)).toBe(false)
+    expect(isHeadingUp([], 0)).toBe(false)
   })
 })
 

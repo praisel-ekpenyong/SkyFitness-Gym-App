@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { FILTER_MUSCLES, muscleName } from '../lib/muscles.ts'
@@ -17,6 +17,8 @@ import { Thumb } from '../components/Media.tsx'
 import { Heading, PageTabs } from '../components/PageTabs.tsx'
 import Photo from '../components/Photo.tsx'
 import { Button, SearchField } from '../components/ui.tsx'
+import { useKeepPlace, useKeptPlace } from './use-library-place.ts'
+import type { LibraryPlace } from '../store/useUI.ts'
 import type { BodyGroup } from '../lib/catalogue-query.ts'
 import type { CustomExercise, Profile } from '../lib/types.ts'
 
@@ -94,11 +96,11 @@ function Groups({ pool, onPick, onCreate }: GroupsProps) {
   </div>
 }
 
-function useSearchText() {
+function useSearchText(kept: LibraryPlace | null) {
   const nav = useNavigate()
   const state: unknown = useLocation().state
   const [params, setParams] = useSearchParams()
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(kept?.q ?? '')
   const searching = params.has('find')
   const [wasSearching, setWasSearching] = useState(searching)
   if (searching !== wasSearching) {
@@ -128,17 +130,23 @@ function BackToGroups({ onReplace }: BackToGroupsProps) {
   return <button type="button" className="linekey grey groups-key" onClick={back}><Icon name="chevronLeft" />{t('All exercises')}</button>
 }
 
+function usePicks(kept: LibraryPlace | null, place: string) {
+  const [picked, setPicked] = useState(kept?.picked ?? { place, muscle: '', eq: '', shown: PAGE })
+  const { muscle, eq, shown } = picked.place === place ? picked : { muscle: '', eq: '', shown: PAGE }
+  const pick = (patch: Partial<typeof picked>) => setPicked({ place, muscle, eq, shown: PAGE, ...patch })
+  return { picked, muscle, eq, shown, pick }
+}
+
 export default function Library() {
   const [now] = useState(() => Date.now())
   const S = useStore(s => s.S)
-  const { q, searching, params, setParams, type, clear } = useSearchText()
+  const kept = useKeptPlace()
+  const { q, searching, params, setParams, type, clear } = useSearchText(kept)
   const scope = SCOPES.find(s => s === params.get('show')) ?? 'all'
   const group = BODY_GROUPS.find(g => g === params.get('group')) ?? null
   const place = scope + (group ?? '')
-  const [picked, setPicked] = useState({ place, muscle: '', eq: '', shown: PAGE })
-  const { muscle, eq, shown } = picked.place === place ? picked : { muscle: '', eq: '', shown: PAGE }
-  const pick = (patch: Partial<typeof picked>) => setPicked({ place, muscle, eq, shown: PAGE, ...patch })
-  useEffect(() => { window.scrollTo(0, 0) }, [place, searching])
+  const { picked, muscle, eq, shown, pick } = usePicks(kept, place)
+  useKeepPlace(kept, place + searching, { q, picked })
 
   const everything = useMemo(() => queryCatalogue({ profile: S }).rows.map(row => row.exercise), [S])
   const pool = group ? everything.filter(ex => inBodyGroup(ex, group)) : everything
@@ -149,7 +157,7 @@ export default function Library() {
 
   const browsing = scope === 'all' && !group && !q
   const create = () => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim())
-  const kept = { all: true, favorites: favoriteCount > 0, own: everything.some(ex => ex.custom) }[scope]
+  const filterable = { all: true, favorites: favoriteCount > 0, own: everything.some(ex => ex.custom) }[scope]
 
   return <div className={'pg search-page' + (browsing ? '' : ' finding')}>
     <Photo name="pullup" crop="exercises" />
@@ -159,14 +167,14 @@ export default function Library() {
     <SearchField placeholder={searchHint(scope, group, pool.length)} aria-label={t('Search exercises')}
       value={q} onChange={e => { type(e.target.value); pick({}) }} onClear={() => { clear(); pick({}) }} />
     {browsing ? <Groups pool={everything} onPick={g => setParams({ group: g }, { state: { fromGroups: true } })} onCreate={create} /> : <>
-      {kept && <div className="filters">
+      {filterable && <div className="filters">
         <Chips label={t('Muscle')} any={t('All muscles')} options={muscles} value={muscle} name={m => sentenceCase(muscleName(m))} onPick={m => pick({ muscle: m, eq: '' })} />
         <Chips steady={!!q} label={t('Equipment')} any={t('Any equipment')} options={equipmentOptions} value={effectiveEquipment} name={x => sentenceCase(t(x))} onPick={x => pick({ eq: x })} />
       </div>}
       <ClosestNote on={closest} />
       <div className="lines">{closest && <CreateLine onCreate={create} />}{rows.slice(0, shown).map(row => <ExerciseLine key={row.exercise.id} S={S} row={row} now={now} />)}</div>
       {rows.length > shown && <Button className="tall list-head" onClick={() => pick({ shown: shown + PAGE })}>{t('Show more')}</Button>}
-      <AfterLines scope={scope} q={q} muscle={kept ? muscle : ''} found={rows.length} onWiden={() => setParams({ find: '1' })} onClear={() => pick({ muscle: '' })} onCreate={create} />
+      <AfterLines scope={scope} q={q} muscle={filterable ? muscle : ''} found={rows.length} onWiden={() => setParams({ find: '1' })} onClear={() => pick({ muscle: '' })} onCreate={create} />
     </>}
   </div>
 }

@@ -4,6 +4,7 @@ import { capEffort, floorEffort, stepEffort } from '../lib/effort.ts'
 import { t } from '../lib/i18n.ts'
 import { lineEm } from '../lib/name-fit.ts'
 import { isWarmupRow } from '../lib/set-row.ts'
+import { HoldButton } from './HoldButton.tsx'
 import Icon from './Icon.tsx'
 import { NumberField } from './ui.tsx'
 import type { ActiveCommand } from '../lib/active-workout.ts'
@@ -55,9 +56,9 @@ export function SetNumber(props: SetFieldProps) {
 
 export function BigField(props: SetFieldProps & { slim?: boolean }) {
   const { label, bump } = useField(props)
-  const buttons = (dir: -1 | 1) => <button type="button" aria-label={t(dir < 0 ? 'Decrease {0}' : 'Increase {0}', label)} onClick={() => bump(dir)}>
+  const buttons = (dir: -1 | 1) => <HoldButton aria-label={t(dir < 0 ? 'Decrease {0}' : 'Increase {0}', label)} onStep={() => bump(dir)}>
     <Icon name={dir < 0 ? 'minus' : 'plus'} />
-  </button>
+  </HoldButton>
   if (props.slim) return <div className="bigf slim"><div className="bigf-step">
     {buttons(-1)}<span className="bigf-mid"><SetNumber {...props} /><i>{props.col.unit}</i></span>{buttons(1)}
   </div></div>

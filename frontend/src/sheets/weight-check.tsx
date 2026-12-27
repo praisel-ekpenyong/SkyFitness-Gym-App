@@ -3,6 +3,7 @@ import { useUI } from '../store/useUI.ts'
 import { weightDoubt } from '../lib/weight-doubt.ts'
 import { fmtSigned, fmtVol, sentenceCase } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
+import { HoldButton } from '../components/HoldButton.tsx'
 import { Button, NumberField } from '../components/ui.tsx'
 import { confirmSheet } from './confirm.tsx'
 import type { activeEntriesView } from '../lib/active-workout.ts'
@@ -19,12 +20,12 @@ export function MissingWeight({ name, unit, onSave, onNone, close }: MissingWeig
     <h3>{t('How much weight?')}</h3>
     <div className="sheet-sub">{t('{0} is set to 0 {1}. Sky fills in the rest of your sets from this one.', name, unit)}</div>
     <div className="bwstep">
-      <button type="button" className="bw-pm" aria-label={t('Decrease by {0} {1}', STEP, unit)} onClick={() => by(-1)}>{fmtSigned(-STEP)}</button>
+      <HoldButton className="bw-pm" aria-label={t('Decrease by {0} {1}', STEP, unit)} onStep={() => by(-1)}>{fmtSigned(-STEP)}</HoldButton>
       <label className="bw-read">
         <NumberField className="bw-num" value={weight} onChange={setWeight} aria-label={t('Weight ({0})', unit)} />
         <span className="u">{unit}</span>
       </label>
-      <button type="button" className="bw-pm" aria-label={t('Increase by {0} {1}', STEP, unit)} onClick={() => by(1)}>{fmtSigned(STEP)}</button>
+      <HoldButton className="bw-pm" aria-label={t('Increase by {0} {1}', STEP, unit)} onStep={() => by(1)}>{fmtSigned(STEP)}</HoldButton>
     </div>
     <div className="gap16" />
     <Button className="go" disabled={weight <= 0} onClick={() => { close(); onSave(weight) }}>{t('Log set')}</Button>
