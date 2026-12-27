@@ -261,7 +261,7 @@ describe('check-lint-baseline', () => {
       project(passing)
       writeFileSync(join(root, '.oxlintrc.tests.json'), realTestConfig)
       const rc = JSON.parse(readFileSync(join(root, '.oxlintrc.json'), 'utf8'))
-      writeFileSync(join(root, '.oxlintrc.json'), JSON.stringify({ ...rc, ignorePatterns: [...(rc.ignorePatterns ?? []), '**/*.test.*'] }))
+      writeFileSync(join(root, '.oxlintrc.json'), JSON.stringify({ ...rc, ignorePatterns: [...(rc.ignorePatterns ?? []), '**/*.test.*', 'src/test/**'] }))
       writeFileSync(join(root, 'weak.test.js'), source)
     }
 
@@ -295,6 +295,20 @@ describe('check-lint-baseline', () => {
     it('fails a test that sets one key twice, so the first value is never tested', () => {
       withTest("import { it, expect } from 'vitest'\nit('checks it', () => { expect({ a: 1, a: 2 }).toEqual({ a: 2 }) })\n")
       expect(check().out).toContain('eslint/no-dupe-keys')
+    })
+
+    it('fails an expect with no matcher, which can never fail', () => {
+      withTest("import { it, expect } from 'vitest'\nit('checks it', () => { expect(1 === 2) })\n")
+      expect(check().out).toContain('jest/valid-expect')
+    })
+
+    it('holds the shared test helpers to the same rules', () => {
+      withTest("import { it, expect } from 'vitest'\nit('checks it', () => { expect(1).toBe(1) })\n")
+      mkdirSync(join(root, 'src/test'), { recursive: true })
+      writeFileSync(join(root, 'src/test/helper.js'), 'export const both = { a: 1, a: 2 }\n')
+      const r = check()
+      expect(r.code).toBe(1)
+      expect(r.out).toContain('src/test/helper.js: eslint/no-dupe-keys has 1 hit')
     })
 
     it('leaves app code to the app rules', () => {

@@ -257,7 +257,8 @@ control ("Default decides") in `sheets/exercise-config.test.jsx` and
 with no assertion (`expect-expect`; `expect` and the `close` and `drainNative`
 helpers count), an assertion a branch can skip (`no-conditional-expect`), a
 focused or disabled test, and two tests with one title. It also holds test files to
-oxlint's `correctness` rules, such as an unused variable or a key set twice. It runs in the same
+oxlint's `correctness` rules, such as an unused variable, a key set
+twice, or an `expect` with no matcher. It runs in the same
 ratchet as app code (`npm run lint`, the pre-commit hook), at 0 hits. Fixture:
 `frontend/scripts/check-lint-baseline.test.mjs`, which copies the real config.
 
