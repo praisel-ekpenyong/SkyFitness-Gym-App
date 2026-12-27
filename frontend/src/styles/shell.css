@@ -142,11 +142,11 @@ h3.sheet-name { font-size: min(var(--fs-heading), calc((var(--frame) - 52px - va
   #tabbar button:not(.on):hover { background: var(--surface) }
 }
 @media (hover: hover) and (pointer: fine) {
-  .btn.plain:not(.go):hover, .btn.tinted:hover, .iconbtn:hover, .chip:not(.on):hover, .stp button:hover, .bw-pm:hover { background: var(--surface-3) }
+  .btn.plain:not(.go):hover, .btn.tinted:hover, .iconbtn:hover, .chip:not(.on):hover, .stp button:hover, .bw-pm:hover, .bigf-step button:hover, .glyph-cell:not(.on):hover { background: var(--surface-3) }
   .btn.ghost:hover, .iconbtn.bare:hover { background: var(--surface-2) }
-  .lrow.tap:hover, .cal-d:not(.trained):hover, .wday:not(.today):hover { background: var(--surface-2) }
+  .lrow.tap:hover, .cal-d:not(.trained):hover, .wday:not(.today):hover, .smd-row.tappable:hover { background: var(--surface-2) }
   .btn.primary:hover { background: var(--label-2) }
-  .btn.go:hover { background: var(--acc-2) }
+  .btn.go:hover, .cal-d.trained:hover { background: var(--acc-2) }
 }
 
 @media (prefers-reduced-motion: reduce) and (min-width: 1000px) {

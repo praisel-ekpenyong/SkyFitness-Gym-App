@@ -104,6 +104,8 @@ const WORK = {
   '.line .tick': 'done: a finished exercise, or the chosen row',
   '.wday.done i': 'done: a trained day in Today’s week strip',
   '.cal-d.trained': 'done: a trained calendar day',
+  '.cal-d.trained:active': 'done: a trained calendar day, pressed',
+  '.cal-d.trained:hover': 'done: a trained calendar day, hovered (desktop)',
   '.cal-legend i.done': 'done: the calendar legend',
   '.lad-b i': 'done: workout segments fill with logged work sets',
   '.tpanel .bar i': 'the running clock: rest left, or the hold itself',

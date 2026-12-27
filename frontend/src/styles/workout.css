@@ -29,7 +29,7 @@ button.log-note::after { content: ''; position: absolute; inset: -7px 0 }
 .numfit { min-width: 0; display: block }
 .bigf-step { display: grid; grid-template-columns: 54px 1fr 54px; align-items: center; min-height: 52px; border-radius: var(--r-2); background: var(--surface); margin-top: 14px; text-align: center; color: var(--label-2) }
 .bigf-step i { font-style: normal }
-.bigf-step button { height: 52px; display: grid; place-items: center; color: var(--label); font-size: var(--icon-tab); border-radius: var(--r-2) }
+.bigf-step button { height: 52px; display: grid; place-items: center; color: var(--label); font-size: var(--icon-tab); border-radius: var(--r-2); transition: background var(--fast) }
 .bigf-step button:active { background: var(--surface-3) }
 .bigf-step button:disabled { opacity: .38 }
 .bigf.slim .bigf-step { margin: 0 }
