@@ -570,7 +570,6 @@ const POLICIES: { off: PolicySpec & { judge: () => Judgement }, linear: PolicySp
   },
   greyskull: {
     modes: ['reps'],
-    deloadAfter: 1,
     judge: greyskullPrescription,
     milestone: greyskullMilestone,
     summaryText: repSummaryText,

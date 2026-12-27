@@ -245,7 +245,7 @@ export function fatigueOf(workouts: Workout[], now: number, catalogue: Catalogue
   return result
 }
 
-export function strengthOf(workouts: Workout[], now: number, catalogue: Catalogue, opts: RecoveryOpts = {}): Record<string, number> {
+export function strengthOf(workouts: Workout[], now: number, catalogue: Catalogue): Record<string, number> {
   const current = Number(now)
   const latest = lastTrainedByMuscle(workouts, catalogue)
 
