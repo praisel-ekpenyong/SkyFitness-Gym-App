@@ -83,9 +83,9 @@ function dayMovedLater(day: PlannedDay, days: PlannedDay[], moved: ReadonlyMap<s
   return days.find(d => d.iso < day.iso && !moved.has(d.iso) && sameRoutine(d, day))
 }
 
-function dayMovedEarlier(day: PlannedDay, days: PlannedDay[], undone: PlannedDay[], moved: ReadonlyMap<string, string>): PlannedDay | undefined {
-  const next = undone.find(d => d.iso > day.iso && !d.overridden && !moved.has(d.iso) && sameRoutine(d, day))
-  const trained = next && days.some(d => d.iso >= day.iso && d.iso < next.iso && d.workouts.some(inRoutine(day)))
+function dayMovedEarlier(day: PlannedDay, days: PlannedDay[], isUndone: (d: PlannedDay) => boolean, moved: ReadonlyMap<string, string>): PlannedDay | undefined {
+  const next = days.find(d => d.iso > day.iso && !d.overridden && !moved.has(d.iso) && sameRoutine(d, day))
+  const trained = next && isUndone(next) && days.some(d => d.iso >= day.iso && d.iso < next.iso && d.workouts.some(inRoutine(day)))
   return trained ? next : undefined
 }
 
@@ -104,9 +104,11 @@ function matchWeek(days: PlannedDay[], today: string): Claims & { moved: Readonl
     if (from) moved.set(from.iso, to.iso)
     return !from
   }
-  const { filledBy } = claimDays(days, moved, [])
-  const undoneBefore = (day: PlannedDay) => days.filter(d => (filledBy.get(d.iso)?.date ?? day.iso) >= day.iso)
-  const missedBefore = (day: PlannedDay) => undoneBefore(day).filter(d => d.iso < today && !d.workouts.length)
+  const undoneBefore = (day: PlannedDay) => {
+    const { filledBy } = claimDays(days, moved, [])
+    return (d: PlannedDay) => (filledBy.get(d.iso)?.date ?? day.iso) >= day.iso
+  }
+  const missedBefore = (day: PlannedDay) => days.filter(d => d.iso < today && !d.workouts.length).filter(undoneBefore(day))
   const unmatched = days
     .filter(day => day.overridden && day.routine)
     .filter(day => move(dayMovedLater(day, missedBefore(day), moved), day))

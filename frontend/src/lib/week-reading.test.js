@@ -160,7 +160,25 @@ describe('weekReading — matching Workouts to planned days', () => {
     expect(read([did('2026-07-04', 'r1')], { week: { 3: 'r1' }, dayPlan: { '2026-07-03': 'r1' }, today: '2026-07-05' }).count).toEqual([1, 1, 0])
   })
 
+  it('keeps a later planned day when an earlier one of the same Routine is already done', () => {
+    const week = { 3: 'r1', 5: 'r1' }
+    const dayPlan = { '2026-06-30': 'r1' }
+    const done = [did('2026-06-29', 'r1'), did('2026-07-02', 'r1')]
+    expect(read(done, { week, dayPlan, today: '2026-07-02' })).toMatchObject({ lines: ['29 did r1', '02 did r1', '03 r1'], count: [2, 3, 0] })
+    expect(read([...done, did('2026-07-03', 'r1')], { week, dayPlan }).count).toEqual([3, 3, 0])
+  })
+
+  it('plans a Routine twice when it is added again after its moved day was done late', () => {
+    const week = { 3: 'r1' }
+    const dayPlan = { '2026-07-02': 'r1', '2026-07-04': 'r1' }
+    const late = did('2026-07-03', 'r1')
+    expect(read([late], { week, dayPlan, today: '2026-07-04' }).count).toEqual([1, 2, 0])
+    expect(read([late, did('2026-07-04', 'r1')], { week, dayPlan, today: '2026-07-04' }).count).toEqual([2, 2, 0])
+  })
+
   it('takes one planned day away for each Routine moved, not all of them', () => {
+    const twice = { week: { 1: 'r1', 2: 'r1' }, dayPlan: { '2026-06-29': 'rest', '2026-06-30': 'rest', '2026-07-03': 'r1' } }
+    expect(read([did('2026-07-01', 'r1'), did('2026-07-03', 'r1')], twice).count).toEqual([2, 2, 0])
     const week = { 1: 'r1', 2: 'r2' }
     const dayPlan = { '2026-06-29': 'rest', '2026-06-30': 'rest', '2026-07-03': 'r2' }
     expect(read([did('2026-07-01', 'r1'), did('2026-07-03', 'r2')], { week, dayPlan }).count).toEqual([2, 2, 0])
