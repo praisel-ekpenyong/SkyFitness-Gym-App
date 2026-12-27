@@ -46,7 +46,7 @@ afterEach(async () => {
 })
 
 describe('SexSheet', () => {
-  it('saves Female, closes and toasts, with no Clear while unset', async () => {
+  it('saves Female and closes, with no Clear while unset', async () => {
     await open(sexSheet)
 
     expect(screen().getByRole('heading', { name: 'Sex' })).toBeTruthy()
@@ -57,7 +57,7 @@ describe('SexSheet', () => {
 
     expect(useStore.getState().S.sex).toBe('female')
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Sex saved')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 
   it('saves Male when Male is tapped', async () => {
@@ -66,7 +66,7 @@ describe('SexSheet', () => {
 
     expect(useStore.getState().S.sex).toBe('male')
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Sex saved')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 
   it('marks the sex already chosen', async () => {
@@ -76,7 +76,7 @@ describe('SexSheet', () => {
     expect(screen().getByRole('button', { name: 'Female' }).getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('offers Clear once a sex is set, and clearing unsets it with its own toast', async () => {
+  it('offers Clear once a sex is set, and clearing unsets it', async () => {
     seedProfile(s => { s.sex = 'male' })
     await open(sexSheet)
 
@@ -84,7 +84,7 @@ describe('SexSheet', () => {
 
     expect(useStore.getState().S.sex).toBeNull()
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Sex cleared')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 })
 
@@ -115,14 +115,14 @@ describe('BirthYearSheet', () => {
     expect(screen().queryByRole('button', { name: 'Clear' })).toBeNull()
   })
 
-  it('saves a valid year, closes and toasts', async () => {
+  it('saves a valid year and closes', async () => {
     await open(birthYearSheet)
     fireEvent.change(birthYearInput(), { target: { value: '1985' } })
     fireEvent.click(saveButton())
 
     expect(useStore.getState().S.birthYear).toBe(1985)
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Birth year saved')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 
   it('warns and disables Save for a year that is not four digits, and Enter refuses too', async () => {
@@ -135,7 +135,13 @@ describe('BirthYearSheet', () => {
     fireEvent.keyDown(birthYearInput(), { key: 'Enter' })
     expect(useStore.getState().S.birthYear).toBeNull()
     expect(useUI.getState().sheets).toHaveLength(1)
-    expect(useUI.getState().toastMsg).toBe('Enter a four-digit year')
+  })
+
+  it('says why Enter did nothing in an empty box', async () => {
+    await open(birthYearSheet)
+    fireEvent.keyDown(birthYearInput(), { key: 'Enter' })
+    expect(screen().getByRole('alert').textContent).toBe('Enter a four-digit year')
+    expect(useUI.getState().sheets).toHaveLength(1)
   })
 
   it('warns that this year is not in the future, while next year is', async () => {
@@ -161,16 +167,16 @@ describe('BirthYearSheet', () => {
     fireEvent.keyDown(birthYearInput(), { key: 'Enter' })
     expect(useStore.getState().S.birthYear).toBe(1985)
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Birth year saved')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 
-  it('clears the saved year, closes and toasts on Clear', async () => {
+  it('clears the saved year, and closes on Clear', async () => {
     seedProfile(s => { s.birthYear = 1990 })
     await open(birthYearSheet)
     fireEvent.click(screen().getByRole('button', { name: 'Clear' }))
 
     expect(useStore.getState().S.birthYear).toBeNull()
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(useUI.getState().toastMsg).toBe('Birth year cleared')
+    expect(useUI.getState().toastMsg).toBe('')
   })
 })

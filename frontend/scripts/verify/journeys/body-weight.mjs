@@ -10,7 +10,6 @@ export default async ({ page, go, step, state, expect }) => {
   await step('save-81.4', async () => {
     await sheet.getByRole('textbox', { name: 'Body weight (kg)' }).fill('81.4')
     await sheet.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Weight saved')).toBeVisible()
     await expect(sheet).toBeHidden()
   })
   await expect(page.getByRole('slider', { name: /latest 81\.4 kg/ })).toBeVisible()

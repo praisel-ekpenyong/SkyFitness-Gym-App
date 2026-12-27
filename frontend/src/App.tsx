@@ -18,7 +18,6 @@ import ErrorBoundary from './components/ErrorBoundary.tsx'
 import Modals from './components/Modals.tsx'
 import { StorageWarning } from './components/StorageWarning.tsx'
 import Toast from './components/Toast.tsx'
-import OfflineBadge from './components/OfflineBadge.tsx'
 import RestTimer from './components/RestTimer.tsx'
 import Home from './views/Home.tsx'
 import { History, Library, Plan, RoutineEdit, Routines, Settings, Stats, Workout } from './views/screens.tsx'
@@ -101,7 +100,6 @@ function Shell() {
 
   return (
     <>
-      <OfflineBadge />
       {!logging && <StorageWarning />}
       <div id="app" key={loc.pathname}>
         <ErrorBoundary>

@@ -80,23 +80,28 @@ h3.sheet-name { font-size: min(var(--fs-heading), calc((var(--frame) - 52px - va
 @keyframes unpop { to { transform: translate(-50%, -50%) scale(.97); opacity: 0 } }
 
 #toast {
-  position: fixed; left: 50%; transform: translateX(-50%) translateY(-6px);
-  top: calc(var(--sat) + 12px); z-index: 200;
-  background: var(--ink); color: var(--on-ink); border-radius: var(--r-2); padding: 11px 16px;
-  font-size: var(--fs-small); font-weight: 600; box-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7);
-  opacity: 0; pointer-events: none; transition: opacity var(--med), transform var(--med) var(--ease);
-  width: max-content; max-width: 88vw; text-align: center;
+  --panel: 0px; --key: 0px;
+  position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--sab) + var(--panel) + var(--key) + 12px); z-index: 200;
+  width: calc(100% - 2 * var(--pad)); max-width: calc(var(--frame) - 2 * var(--pad)); min-height: 52px; margin: 0 auto; padding: 0 6px 0 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--surface-2); color: var(--label); border-radius: var(--r-2); box-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7);
+  font-size: var(--fs-small); font-weight: 600; line-height: 1.4;
+  opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity var(--med), transform var(--med) var(--ease);
 }
-#app:has(.today-pg) ~ #toast { top: calc(var(--sat) + 62px) }
-#toast.show { opacity: 1; transform: translateX(-50%) translateY(0) }
-.offline-badge {
-  position: fixed; top: calc(74px + var(--sat)); right: var(--pad); z-index: 200;
-  background: var(--surface-3); color: var(--label-2); border-radius: 6px; padding: 4px 10px;
-  font-size: var(--fs-meta); font-weight: 600; pointer-events: none; white-space: nowrap;
-}
-@media (max-width: 999px) {
-  body.focus-session .offline-badge { left: var(--pad); right: auto }
-}
+#toast output { padding: 14px 0 }
+#toast.show { opacity: 1; transform: none }
+#toast.show .iconbtn { pointer-events: auto }
+body.resting #toast { --panel: 120px }
+body.rest-ended #toast { --panel: 52px }
+.resumable ~ #toast { --panel: 76px }
+body.resting .resumable ~ #toast { --panel: 188px }
+body:has(.today-pg) #toast { --key: 86px }
+body:has(.pinned) #toast { --key: 80px }
+body.focus-session #toast { --tabbar-h: 0px; --pad: 24px }
+body:has(.pg.log) #toast { --panel: 0px; --key: 71px }
+body:has(.log-foot .tpanel) #toast, body:has(.log-foot .rest-over) #toast { --key: 125px }
+body #toast.over-sheet { top: calc(var(--sat) + 12px); bottom: auto }
+#toast.over-sheet:not(.show) { transform: translateY(-8px) }
 
 @media (min-width: 700px) {
   :root { --pad: 24px }
@@ -135,7 +140,7 @@ h3.sheet-name { font-size: min(var(--fs-heading), calc((var(--frame) - 52px - va
   @keyframes popin { from { transform: translateY(-48%); opacity: 0 } to { transform: translateY(-50%); opacity: 1 } }
   .center { width: 380px }
   #timer { left: 232px; bottom: 0; padding: 8px 40px 20px }
-  #toast { margin-left: 116px }
+  #toast { left: 232px }
   .fullsheet-in { max-width: 720px; padding-top: 48px }
 }
 
