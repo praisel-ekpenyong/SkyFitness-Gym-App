@@ -38,6 +38,19 @@ describe('a Strong file with commas', () => {
     expect(parsed).toMatchObject({ sets: 1, skipped: 1 })
   })
 
+  it('reads every set of a long exercise', () => {
+    const parsed = read([STRONG, ...Array.from({ length: 12 }, (_, i) => strongRow(i + 1, { weight: '60.0', reps: '5.0' }))])
+    expect(parsed).toMatchObject({ sets: 12, skipped: 0 })
+  })
+
+  it('keeps a note with its own exercise and day, and out of the empty cells of a set', () => {
+    const row = (day, exercise, order, note = '') => `2026-01-${day} 18:00:00,Push,1h,${exercise},${order},,5,,,${note},,`
+    const parsed = read([STRONG, row(12, 'Push Up', 'Note', '8'), row(12, 'Push Up', 1), row(12, 'Pull Up', 1), row(13, 'Push Up', 1)])
+    expect(parsed.workouts.map(w => w.entries.map(e => e.notes))).toEqual([['8', undefined], [undefined]])
+    expect(setsOf(parsed)).toEqual(Array(3).fill({ weight: 0, r: 5, done: true }))
+    expect(parsed.unreadable).toBe(0)
+  })
+
   it('still reads a hold from its seconds', () => {
     expect(setsOf(read([STRONG, strongRow(1, { seconds: '45.0' })]))).toEqual([{ sec: 45, weight: 0, done: true }])
   })
@@ -125,15 +138,51 @@ describe('a Hevy file', () => {
   })
 })
 
+describe('a file from an app Sky does not know', () => {
+  it.each([
+    [{ 'Workout Date': '2026-01-13', Exercise: 'Zorb', Reps: 5 }, { date: '2026-01-13' }],
+    [{ Title: 'Legs' }, { name: 'Legs' }],
+    [{ Category: 'Chest', RPE: 8 }, { bodyPart: 'chest' }],
+    [{ 'Body Part': 'Chest' }, { bodyPart: 'chest' }],
+    [{ 'Muscle Group': 'Chest' }, { bodyPart: 'chest' }],
+    [{ 'Weight (lb)': 100 }, { set: { weight: 45.4 } }],
+    [{ Date: '2026-01-12', Exercise: 'Zorb', Repetitions: 7 }, { set: { r: 7 } }],
+    [{ 'RPE Rating': 8 }, { set: { rpe: 8 } }],
+    [{ 'Reps in Reserve': 2 }, { set: { rir: 2 } }],
+    [{ Reps: '', 'Duration (seconds)': 45 }, { set: { sec: 45 } }],
+    [{ Reps: '', Duration: '0:00:45' }, { set: { sec: 45 } }],
+    [{ Reps: '', Seconds: 1800, 'Distance (m)': 5000 }, { set: { min: 30, speed: 10 } }],
+    [{ Reps: '', Seconds: 600, 'Distance (mi)': 1 }, { set: { min: 10, speed: 9.7 } }],
+    [{ 'Exercise Notes': 'Elbows in' }, { notes: 'Elbows in' }],
+    [{ 'Exercise Note': 'Elbows in' }, { notes: 'Elbows in' }],
+    [{ Comments: 'Elbows in' }, { notes: 'Elbows in' }],
+    [{ Note: 'Elbows in' }, { notes: 'Elbows in' }],
+  ])('reads %j', (columns, expected) => {
+    const row = 'Exercise' in columns ? columns : { Date: '2026-01-12', Exercise: 'Zorb', Reps: 5, ...columns }
+    const parsed = read([Object.keys(row).join(','), Object.values(row).join(',')])
+    const [{ date, name, entries: [{ notes, sets: [set] }] }] = parsed.workouts
+    expect({ date, name, notes, set, bodyPart: parsed.customEx[0].bodyPart }).toMatchObject(expected)
+  })
+})
+
 describe('dates with AM and PM, short years and dashes', () => {
   const at = (...dates) => read(['Date,Exercise,Weight (kg),Reps', ...dates.map(d => `"${d}",Bench Press,60,5`)])
 
   it.each([
     ['06/15/2026 5:30 PM', [17, 30]], ['06/15/2026 5:30 AM', [5, 30]], ['06/15/2026 12:05 am', [0, 5]],
     ['06/15/2026 12:05 PM', [12, 5]], ['Jun 15, 2026, 5:30 PM', [17, 30]], ['15 Jun 2026, 5:30 p.m.', [17, 30]],
+    ['15 Jun 2026, 5:30 PM', [17, 30]], ['06-15-2026 5:30 PM', [17, 30]],
     ['2026-06-15 5:30:10 PM', [17, 30]], ['15/06/26 5:30:10 PM', [17, 30]], ['06/15/2026 17:30', [17, 30]],
   ])('reads the time in %s', (text, time) => {
-    expect(clock(at(text).workouts[0].start)).toEqual(time)
+    const { start } = at(text).workouts[0]
+    expect(clock(start)).toEqual(time)
+    expect(new Date(start).getDate()).toBe(15)
+  })
+
+  it('reads the name of every month', () => {
+    const names = ['Jan', 'February', 'Mar', 'April', 'May', 'June', 'Jul', 'August', 'Sept', 'Oct', 'November', 'Dec']
+    expect(at(...names.map(name => `15 ${name} 2026`)).workouts.map(w => w.date))
+      .toEqual(names.map((_, i) => `2026-${String(i + 1).padStart(2, '0')}-15`))
   })
 
   it('keeps a morning and an evening session apart', () => {
