@@ -1,11 +1,10 @@
 
-import { Fragment, useRef, useState, useEffect, useCallback, forwardRef } from 'react'
+import { Fragment, useState, forwardRef } from 'react'
 import type { CSSProperties, ComponentProps, ComponentPropsWithoutRef, KeyboardEvent, ReactNode } from 'react'
 import Icon from './Icon.tsx'
 import type { IconName } from './Icon.tsx'
 import { t } from '../lib/i18n.ts'
 import { lineEm } from '../lib/name-fit.ts'
-import { sliderPercent, sliderSteppedValue, sliderValueAtX } from '../lib/slider.ts'
 import { choiceSheet } from '../sheets/choice.tsx'
 
 
@@ -198,70 +197,6 @@ export function Stepper({ value, step = 1, onChange, decimal = true, className =
   return <div className="stp-w"><span className="stp-l">{label}</span>{inner}</div>
 }
 
-
-interface SliderProps extends Omit<ComponentProps<'div'>, 'onChange'> {
-  value: number
-  min?: number
-  max?: number
-  step?: number
-  onChange: (value: number) => void
-}
-
-export function Slider({ value, min = 0, max = 100, step = 1, onChange, className = '', ...rest }: SliderProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [drag, setDrag] = useState(false)
-  const pct = sliderPercent(value, min, max)
-
-  const posToValue = useCallback((clientX: number) => {
-    const el = ref.current
-    if (!el) return value
-    const r = el.getBoundingClientRect()
-    return sliderValueAtX(clientX, r.left, r.width, min, max, step)
-  }, [min, max, step, value])
-
-  useEffect(() => {
-    if (!drag) return
-    const move = (e: PointerEvent) => {
-      e.preventDefault()
-      onChange(posToValue(e.clientX))
-    }
-    const up = () => setDrag(false)
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
-    return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
-    }
-  }, [drag, onChange, posToValue])
-
-  const key = (e: KeyboardEvent<HTMLElement>) => {
-    const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? step
-      : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -step : 0
-    if (!d) return
-    e.preventDefault()
-    onChange(sliderSteppedValue(value, d, min, max))
-  }
-
-  return (
-    <div
-      ref={ref}
-      className={'sld' + (drag ? ' dragging' : '') + ' ' + className}
-      role="slider"
-      tabIndex={0}
-      aria-label={rest['aria-label'] || t('Slider')}
-      aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}
-      data-nodrag
-      onKeyDown={key}
-      onPointerDown={e => { e.currentTarget.setPointerCapture?.(e.pointerId); setDrag(true); onChange(posToValue(e.clientX)) }}
-      {...rest}
-    >
-      <span className="sld-track"><span className="sld-fill" style={{ width: pct + '%' }} /></span>
-      <span className="sld-knob" style={{ left: pct + '%' }} />
-    </div>
-  )
-}
 
 interface CheckProps extends Omit<ComponentProps<'button'>, 'onChange'> {
   checked: boolean | undefined

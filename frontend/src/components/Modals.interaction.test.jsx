@@ -107,6 +107,16 @@ describe('Modals focus', () => {
     expect(document.activeElement).toBe(screen.getByRole('alertdialog'))
   })
 
+  it('starts and wraps on the picked option of a choice strip, not on one Tab skips', async () => {
+    const option = (name, tabIndex) => h('button', { key: name, tabIndex }, name)
+    await setSheets([sheet('a', { render: () => h('div', null, option('Low', -1), option('Standard', 0), option('High', -1)) })])
+    const picked = screen.getByRole('button', { name: 'Standard' })
+    expect(document.activeElement).toBe(picked)
+    expect(tab(picked, true).defaultPrevented).toBe(true)
+    expect(tab(picked).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(picked)
+  })
+
   it('skips hidden inputs when picking the first control', async () => {
     await setSheets([sheet('a', { render: () => h('div', null,
       h('input', { type: 'file', hidden: true, 'aria-label': 'File' }),

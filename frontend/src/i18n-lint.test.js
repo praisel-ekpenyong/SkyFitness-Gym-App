@@ -24,7 +24,6 @@ const hitAt = (file, code, node) => ({ file, line: lineOf(code, node.start), tex
 
 const ALLOW = [
   { file: 'views/stats/Lifts.tsx', text: "'≤ ' + fmtNum(b.value)", reason: 'numeric histogram bin label' },
-  { file: 'components/LineChart.tsx', text: "' · ' + hover.note", reason: 'separator before the point note' },
   { file: 'sheets/plan-tools.tsx', text: "' · ' + exCount(bundle.exerciseCount)", reason: 'separator before a whole t() string' },
   { file: 'sheets/plan-tools.tsx', text: "' · ' + t(bundle.scheduledDays", reason: 'separator before a whole t() string' },
 ]

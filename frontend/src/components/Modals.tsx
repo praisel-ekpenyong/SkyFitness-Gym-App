@@ -15,7 +15,8 @@ const subscribeSheets = (handler: (sheets: OpenSheet[]) => void): (() => void) =
   if (state.sheets !== prev.sheets) handler(state.sheets)
 })
 
-const FOCUSABLE_SELECTOR = 'button:not([disabled]):not([hidden]), [href]:not([hidden]), input:not([disabled]):not([type="hidden"]):not([hidden]), select:not([disabled]):not([hidden]), textarea:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])'
+const FOCUSABLE_SELECTOR = ['button:not([disabled])', '[href]', 'input:not([disabled]):not([type="hidden"])', 'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]']
+  .map(control => control + ':not([tabindex="-1"]):not([hidden])').join(', ')
 
 const canFocus = (el: Element | null): el is Element & HTMLOrSVGElement => !!el && 'focus' in el && typeof el.focus === 'function'
 

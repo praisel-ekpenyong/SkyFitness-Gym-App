@@ -37,7 +37,9 @@ const goalSpot = (goal: number, first: number, last: number, left: number, right
   ? { x: left, textAnchor: 'start' as const }
   : { x: right, textAnchor: 'end' as const })
 
-interface HoverPoint { x: number, y: number, iso: string, v: number, note?: string }
+interface HoverPoint { i: number, x: number, y: number, iso: string, v: number, note?: string }
+
+const pointText = (p: HoverPoint, unit: string) => [fmtDate(p.iso, true), reading(p.v, unit), p.note].filter(Boolean).join(' · ')
 
 export default function LineChart({ points, h = 150, unit = '', goal = null, invert = false }: LineChartProps) {
   const [wrapRef, W] = useWidth()
@@ -71,7 +73,7 @@ export default function LineChart({ points, h = 150, unit = '', goal = null, inv
 
   const poly = pts.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
   const last = pts[pts.length - 1]
-  const hoverPts = (single ? [points[0]] : points).map(p => ({ x: X(p.t), y: Y(p.y), iso: p.date || isoOf(new Date(p.t)), v: p.y, note: p.note }))
+  const hoverPts = (single ? [points[0]] : points).map((p, i) => ({ i, x: X(p.t), y: Y(p.y), iso: p.date || isoOf(new Date(p.t)), v: p.y, note: p.note }))
   const marked = points.some(p => p.m != null)
 
   const onMove = (e: MouseEvent | TouchEvent) => {
@@ -81,12 +83,18 @@ export default function LineChart({ points, h = 150, unit = '', goal = null, inv
     setHover(nearestPoint(hoverPts, c.clientX - r.left))
   }
 
+  const latest = hoverPts[hoverPts.length - 1]
+  const read = hover ?? latest
   return (
     <div className="chart-i" ref={wrapRef}
       onMouseMove={onMove} onMouseDown={onMove}
       onMouseLeave={() => setHover(null)}
       onTouchStart={onMove} onTouchMove={onMove} onTouchEnd={() => setHover(null)} onTouchCancel={() => setHover(null)}>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Chart of {0} readings, latest {1}', points.length, reading(last.y, unit))}>
+      <input type="range" className="sr-only" min={1} max={hoverPts.length} value={read.i + 1}
+        aria-label={t('Chart of {0} readings, latest {1}', points.length, reading(last.y, unit))} aria-valuetext={pointText(read, unit)}
+        onChange={e => setHover(hoverPts[Number(e.target.value) - 1])}
+        onFocus={() => setHover(latest)} onBlur={() => setHover(null)} />
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         <defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--acc)" stopOpacity=".26" /><stop offset="1" stopColor="var(--acc)" stopOpacity="0" /></linearGradient></defs>
         {labels}
         {goal != null && goal > ymin && goal < ymax && <>
@@ -104,7 +112,7 @@ export default function LineChart({ points, h = 150, unit = '', goal = null, inv
         </g>}
       </svg>
       {hover && <div className="ctip" ref={tipRef}>
-        {fmtDate(hover.iso, true)} · {reading(hover.v, unit)}{hover.note ? ' · ' + hover.note : ''}
+        {pointText(hover, unit)}
       </div>}
     </div>
   )

@@ -13,7 +13,7 @@ export default async ({ page, go, step, state, expect }) => {
     await expect(page.getByText('Weight saved')).toBeVisible()
     await expect(sheet).toBeHidden()
   })
-  await expect(page.getByRole('img', { name: /latest 81\.4 kg/ })).toBeVisible()
+  await expect(page.getByRole('slider', { name: /latest 81\.4 kg/ })).toBeVisible()
 
   await step('same-day-replaces', async () => {
     await page.getByRole('button', { name: 'Log weight', exact: true }).click()
@@ -75,6 +75,6 @@ export default async ({ page, go, step, state, expect }) => {
 
   await step('after-reload', async () => {
     await page.reload()
-    await expect(page.getByRole('img', { name: /Chart of \d+ readings, latest 81\.5 kg/ })).toBeVisible()
+    await expect(page.getByRole('slider', { name: /Chart of \d+ readings, latest 81\.5 kg/ })).toBeVisible()
   })
 }

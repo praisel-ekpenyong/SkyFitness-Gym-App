@@ -137,7 +137,8 @@ If the load is already as low as it goes, Sky holds the target.
     next level. It needs
     your sex in Settings and a weigh-in. Birth year is optional and adjusts levels from age 40.
   - **Effort:** how close to failure your sets were. It appears once you rate sets.
-  - **Your training:** the last 12 months, every day shaded by time trained, then total workouts, active
+  - **Your training:** the last 12 months, every day shaded by time trained (tap on or near a trained
+    day to open it), then total workouts, active
     days this month (opens the monthly recap), weeks trained, current and best streak (open the
     calendar). A streak is the number of weeks in a row with a workout.
 - **Muscles:** a front and back body. **Show** switches what it shows:

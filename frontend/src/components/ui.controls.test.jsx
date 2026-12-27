@@ -3,7 +3,7 @@ import { act, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Button, Check, dotted, NumberField, Row, SearchField, Section, Segmented, SelectRow, Slider, Stepper, Switch, TextArea, TextField } from './ui.tsx'
+import { Button, Check, dotted, NumberField, Row, SearchField, Section, Segmented, SelectRow, Stepper, Switch, TextArea, TextField } from './ui.tsx'
 import { useUI } from '../store/useUI.ts'
 
 let container
@@ -332,105 +332,6 @@ describe('Stepper', () => {
     expect(input.getAttribute('inputmode')).toBe('decimal')
     await type(input, '1.5')
     expect(onChange).toHaveBeenCalledWith(1.5)
-  })
-})
-
-describe('Slider', () => {
-  const slider = () => within(container).getByRole('slider')
-
-  it('announces its value bounds and defaults its name to Slider', async () => {
-    await render(<Slider value={40} min={10} max={90} step={5} onChange={() => {}} />)
-    expect(slider().getAttribute('aria-label')).toBe('Slider')
-    expect(slider().getAttribute('aria-valuenow')).toBe('40')
-    expect(slider().getAttribute('aria-valuemin')).toBe('10')
-    expect(slider().getAttribute('aria-valuemax')).toBe('90')
-  })
-
-  it('takes a custom aria-label as its name', async () => {
-    await render(<Slider value={40} onChange={() => {}} aria-label="Volume" />)
-    expect(within(container).getByRole('slider', { name: 'Volume' })).toBeTruthy()
-  })
-
-  it('steps on the arrow keys and leaves other keys alone', async () => {
-    const onChange = vi.fn()
-    for (const [key, expected] of [['ArrowRight', 60], ['ArrowUp', 60], ['ArrowLeft', 40], ['ArrowDown', 40]]) {
-      await render(<Slider value={50} step={10} onChange={onChange} />)
-      onChange.mockClear()
-      await keyDown(slider(), key)
-      expect(onChange).toHaveBeenCalledTimes(1)
-      expect(onChange).toHaveBeenCalledWith(expected)
-    }
-    const plain = await keyDown(slider(), 'a')
-    expect(onChange).toHaveBeenCalledTimes(1)
-    expect(plain.defaultPrevented).toBe(false)
-    const arrow = await keyDown(slider(), 'ArrowRight')
-    expect(arrow.defaultPrevented).toBe(true)
-  })
-
-  it('clamps a keyboard step at either end of the range', async () => {
-    const onChange = vi.fn()
-    await render(<Slider value={100} step={10} onChange={onChange} />)
-    await keyDown(slider(), 'ArrowRight')
-    expect(onChange).toHaveBeenLastCalledWith(100)
-    await render(<Slider value={0} step={10} onChange={onChange} />)
-    await keyDown(slider(), 'ArrowLeft')
-    expect(onChange).toHaveBeenLastCalledWith(0)
-  })
-
-  it('follows the pointer while dragged and stops when released', async () => {
-    const onChange = vi.fn()
-    await render(<Slider value={50} onChange={onChange} />)
-    const el = slider()
-    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100, height: 10, top: 0, right: 100, bottom: 10, x: 0, y: 0, toJSON: () => ({}) })
-    await act(async () => {
-      window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 10 }))
-    })
-    expect(onChange).not.toHaveBeenCalled()
-    await act(async () => {
-      el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 25 }))
-    })
-    expect(onChange).toHaveBeenLastCalledWith(25)
-    const move = new MouseEvent('pointermove', { bubbles: true, clientX: 75, cancelable: true })
-    await act(async () => { window.dispatchEvent(move) })
-    expect(onChange).toHaveBeenLastCalledWith(75)
-    expect(move.defaultPrevented).toBe(true)
-    await act(async () => {
-      window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
-    })
-    await act(async () => {
-      window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 10 }))
-    })
-    expect(onChange).toHaveBeenCalledTimes(2)
-  })
-
-  it('stops following the pointer when the drag is cancelled', async () => {
-    const onChange = vi.fn()
-    await render(<Slider value={50} onChange={onChange} />)
-    const el = slider()
-    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100, height: 10, top: 0, right: 100, bottom: 10, x: 0, y: 0, toJSON: () => ({}) })
-    await act(async () => {
-      el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 25 }))
-    })
-    await act(async () => {
-      window.dispatchEvent(new MouseEvent('pointercancel', { bubbles: true }))
-    })
-    await act(async () => {
-      window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 75 }))
-    })
-    expect(onChange).toHaveBeenCalledTimes(1)
-    expect(onChange).toHaveBeenCalledWith(25)
-  })
-
-  it('reads the current range when a drag starts after the range changed', async () => {
-    const onChange = vi.fn()
-    await render(<Slider value={50} max={100} onChange={onChange} />)
-    const el = slider()
-    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100, height: 10, top: 0, right: 100, bottom: 10, x: 0, y: 0, toJSON: () => ({}) })
-    await render(<Slider value={50} max={200} onChange={onChange} />)
-    await act(async () => {
-      el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 75 }))
-    })
-    expect(onChange).toHaveBeenCalledWith(150)
   })
 })
 
