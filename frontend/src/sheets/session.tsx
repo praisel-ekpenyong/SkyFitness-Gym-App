@@ -22,6 +22,7 @@ import Icon from '../components/Icon.tsx'
 import Photo from '../components/Photo.tsx'
 import { Button, SheetName, Switch, TextArea } from '../components/ui.tsx'
 import SessionMuscleDistribution from '../components/SessionMuscleDistribution.tsx'
+import { remindAfterWorkout } from './after-workout.tsx'
 import { confirmSheet } from './confirm.tsx'
 import { weighInSheet } from './bodyweight.tsx'
 import { replaceFlow } from './replace-flow.ts'
@@ -214,6 +215,7 @@ export function FinishSummary({ w, prs, e1prs = [], routineSync = null, close }:
     }
     close()
     nav('/home')
+    remindAfterWorkout()
   }
 
   return <div className="pg open done-pg finish">

@@ -8,7 +8,7 @@ import { round1 } from '../lib/units.ts'
 import { t } from '../lib/i18n.ts'
 import { nav } from '../platform/nav.ts'
 import Icon from '../components/Icon.tsx'
-import { Button } from '../components/ui.tsx'
+import { Button, SheetTop } from '../components/ui.tsx'
 import { useToday } from '../components/use-today.ts'
 import { confirmSheet } from './confirm.tsx'
 import { weighInCalendarSheet } from './weigh-in-calendar.tsx'
@@ -81,7 +81,7 @@ function WeighInSheet({ required, onDone, close }: WeighInSheetProps) {
   return (
     <>
       {required
-        ? <div className="sheet-top"><h3>{t('Weigh-in')}</h3><button type="button" className="iconbtn bare sheet-x" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button></div>
+        ? <SheetTop title={t('Weigh-in')} close={close} />
         : <h3>{t('Log body weight')}</h3>}
       <div className="sheet-sub">
         {required

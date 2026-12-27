@@ -8,6 +8,7 @@ import { useToday } from '../components/use-today.ts'
 import { nav } from '../platform/nav.ts'
 import { confirmSheet } from './confirm.tsx'
 import { DayLine, RoutineLines, TrainedLines, whatTrainedSheet } from './day-lines.tsx'
+import { installFirst } from './install.tsx'
 import { loadStarterPlan } from './plan-tools.tsx'
 import { pastWorkoutSheet } from './past-workout.tsx'
 import { startFlow } from './session.tsx'
@@ -65,14 +66,14 @@ function MissedDay({ iso, routine, close }: MissedDayProps) {
 }
 
 function NoRoutines({ iso, today, close }: { iso: string, today: string, close: () => void }) {
-  const then = (run: () => void) => () => { close(); run() }
+  const thenInstall = (run: () => void) => () => { close(); installFirst(run) }
   return <>
     <h3>{fmtDate(iso, true)}</h3>
     <div className="sheet-sub">{t('You have no routines yet. Once you do, you can pick one for this day.')}</div>
     <div className="lines">
-      {iso === today && <DayLine icon="check" name={t('I trained, log it')} onPick={then(() => whatTrainedSheet(iso))} />}
-      <DayLine icon="calendar" name={t('Load starter plan')} sub={t('Push / Pull / Legs, three days a week')} onPick={then(loadStarterPlan)} />
-      <DayLine icon="plus" name={t('Build my own plan')} onPick={then(() => nav('/plan/routines'))} />
+      {iso === today && <DayLine icon="check" name={t('I trained, log it')} onPick={thenInstall(() => whatTrainedSheet(iso))} />}
+      <DayLine icon="calendar" name={t('Load starter plan')} sub={t('Push / Pull / Legs, three days a week')} onPick={thenInstall(loadStarterPlan)} />
+      <DayLine icon="plus" name={t('Build my own plan')} onPick={thenInstall(() => nav('/plan/routines'))} />
     </div>
   </>
 }

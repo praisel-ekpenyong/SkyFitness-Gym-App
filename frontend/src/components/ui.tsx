@@ -320,6 +320,10 @@ export function Button({ variant = 'plain', size, icon, trailingIcon, children, 
   )
 }
 
+export const SheetTop = ({ title, close }: { title: string, close: () => void }) => (
+  <div className="sheet-top"><h3>{title}</h3><button type="button" className="iconbtn bare sheet-x" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button></div>
+)
+
 interface SheetNameProps { children: string, beside?: number }
 
 export function SheetName({ children, beside = 0 }: SheetNameProps) {

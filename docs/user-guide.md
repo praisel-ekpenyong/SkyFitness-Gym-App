@@ -11,6 +11,15 @@ the code under `frontend/src/lib/`, and the words Sky uses are defined in the
 - **Progress:** your lifts, your body weight and the muscles you train.
 - **Exercises:** the exercise catalogue.
 
+### Add Sky to your Home Screen
+
+Sky then opens full screen, like your other apps.
+
+- **iPhone:** do this before you log anything. Safari and the Home Screen keep separate logs, so what you
+  log in Safari does not move over. Tap Share, then **Add to Home Screen**. If you see no Share button,
+  tap the three dots first. Sky shows these steps before your first plan.
+- **Android:** your log comes with it. Sky offers this once, after a workout.
+
 ## Today
 
 - Tap a day in the week strip to train a different routine that day, or to rest. This does not
@@ -198,7 +207,10 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 ## Your data
 
 - **Back up now** saves your whole profile to one file. When you have not backed up in the last 14
-  days, Settings reminds you and shows a large button for it as well.
+  days, Settings reminds you and shows a large button for it as well. Sky also offers a backup after
+  your third workout, and after a workout once the last backup is more than 14 days old. If you choose
+  **Not now**, it waits two weeks. Where your phone's browser can share the file, Sky opens the share
+  menu so you can save it to a cloud drive. Otherwise it downloads the file.
 - **Restore a backup** replaces everything with the file's contents. It first shows how many workouts
   are on this device and in the file, and the date of the last one in each. Finish or discard a
   running workout first.

@@ -31,6 +31,9 @@ import { exerciseNoteSheet, finishWorkout } from './session.tsx'
 import { ImportSummary } from './import.tsx'
 import { OverviewSheet, SetsSheet } from './workout-sheets.tsx'
 import { ReorderExercisesSheet, ExerciseMenuSheet } from './edit-workout.tsx'
+import { installFirst, offerInstall } from './install.tsx'
+import { remindAfterWorkout } from './after-workout.tsx'
+import { ANDROID, SAFARI, browseWith } from '../test/phone-browser.js'
 import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -45,6 +48,9 @@ const activeWorkout = () => seedProfile(s => {
 const sheetOf = Component => () => useUI.getState().openSheet(close => <Component close={close} />)
 
 const OPENERS = {
+  installFirst: { renders: 'InstallFirst', open: () => { browseWith(SAFARI); installFirst(() => {}) } },
+  offerInstall: { renders: 'InstallAndroid', open: () => { browseWith(ANDROID); offerInstall() } },
+  remindAfterWorkout: { renders: 'BackupAsk', open: () => { seedProfile(s => { s.workouts = [workout, { ...workout, id: 'w2' }, { ...workout, id: 'w3' }] }); remindAfterWorkout() } },
   weighInSheet: { renders: 'WeighInSheet', open: () => weighInSheet() },
   requiredWeighInSheet: { renders: 'WeighInSheet', open: () => weighInSheet({ required: true }) },
   changeWeighInSheet: { renders: 'ChangeWeighInSheet', open: () => changeWeighInSheet('2026-02-15') },
@@ -160,6 +166,7 @@ afterEach(async () => {
   await act(async () => { useUI.setState({ sheets: [] }) })
   if (root) await act(async () => { root.unmount() })
   container?.remove()
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 

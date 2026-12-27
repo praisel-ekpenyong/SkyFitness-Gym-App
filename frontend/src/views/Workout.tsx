@@ -24,6 +24,7 @@ import { confirmSheet } from '../sheets/confirm.tsx'
 import { ReorderExercisesSheet, ExerciseMenuSheet } from '../sheets/edit-workout.tsx'
 import { supersetEntryChooser } from '../sheets/superset-chooser.tsx'
 import Barbell, { loadsOnBar } from '../components/Barbell.tsx'
+import { useTapGuard } from '../components/use-tap-guard.ts'
 import Icon from '../components/Icon.tsx'
 import { Heading, PageTabs } from '../components/PageTabs.tsx'
 import Photo from '../components/Photo.tsx'
@@ -75,18 +76,6 @@ const tapped: Send = command => {
   const res = sendActive(command)
   if (!res.ok) toastWorkoutChanged()
   return res
-}
-
-const GUARD_MS = 1000
-
-function useTapGuard(place: string) {
-  const [ready, setReady] = useState(place)
-  useEffect(() => {
-    const wake = setTimeout(() => setReady(place), GUARD_MS)
-    return () => clearTimeout(wake)
-  }, [place])
-  const paused = ready !== place
-  return { paused, tap: (fn: () => void) => () => { if (!paused) fn() } }
 }
 
 const barWeight = (eq: string | undefined, s: SetRow) => (loadsOnBar(eq) && s.weight != null && s.weight > 0 ? s.weight : null)
