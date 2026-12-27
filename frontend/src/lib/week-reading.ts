@@ -51,9 +51,9 @@ function sundayOf(monday: string): string {
   return isoOf(day)
 }
 
-interface Settled { target: number, claimed: Set<Workout>, filledBy: Map<string, Workout>, open: PlannedDay[], displaced: PlannedDay[] }
+interface Claims { target: number, claimed: Set<Workout>, filledBy: Map<string, Workout>, open: PlannedDay[], displaced: PlannedDay[] }
 
-function claimDays(days: PlannedDay[], moved: ReadonlyMap<string, string>, replaced: PlannedDay[] = []): Settled {
+function claimDays(days: PlannedDay[], moved: ReadonlyMap<string, string>, replaced: PlannedDay[]): Claims {
   const claimed = new Set<Workout>()
   const filledBy = new Map<string, Workout>()
   const all = days.flatMap(day => day.workouts)
@@ -71,8 +71,8 @@ function claimDays(days: PlannedDay[], moved: ReadonlyMap<string, string>, repla
   const unfilled = slots
     .filter(day => !fill(day, day.workouts))
     .filter(day => !fill(day, day.overridden ? all.filter(w => w.date > day.iso) : all))
-  const kept = replaced.filter(day => claim(all, ofRoutine(day.weeklyRoutine)))
   const left = unfilled.filter(day => !claim(day.workouts))
+  const kept = replaced.filter(day => claim(day.swapped ? all : all.filter(w => w.date < day.iso), ofRoutine(day.weeklyRoutine)))
   return { target: slots.length + kept.length, claimed, filledBy, open: left.filter(day => !day.workouts.length), displaced: left.filter(day => day.workouts.length) }
 }
 
@@ -86,29 +86,32 @@ function dayMovedEarlier(day: PlannedDay, days: PlannedDay[], moved: ReadonlyMap
   return trained ? next : undefined
 }
 
-function replacedDays(days: PlannedDay[], swaps: PlannedDay[]): PlannedDay[] {
+function replacedDays(days: PlannedDay[], movedNothing: PlannedDay[]): PlannedDay[] {
   const replaced = days.filter(day => day.swapped && day.weeklyRoutine)
-  for (const swap of swaps) {
-    const from = replaced.findIndex(day => day.weeklyRoutine?.id === swap.routine?.id)
+  for (const taker of movedNothing) {
+    const from = replaced.findIndex(day => day.weeklyRoutine?.id === taker.routine?.id)
     if (from >= 0) replaced.splice(from, 1)
   }
-  return replaced
+  const pickedAgain = days.filter(day => day.overridden && !day.swapped && day.weeklyRoutine)
+  return [...replaced, ...pickedAgain]
 }
 
-function matchWeek(days: PlannedDay[], today: string): Settled & { moved: ReadonlyMap<string, string> } {
+function matchWeek(days: PlannedDay[], today: string): Claims & { moved: ReadonlyMap<string, string> } {
   const moved = new Map<string, string>()
   const move = (from: PlannedDay | undefined, to: PlannedDay) => {
     if (from) moved.set(from.iso, to.iso)
     return !from
   }
-  const missed = days.filter(d => d.iso < today && !d.workouts.length)
+  const { filledBy } = claimDays(days, moved, [])
+  const doneEarlier = (day: PlannedDay) => (filledBy.get(day.iso)?.date ?? day.iso) < day.iso
+  const missed = days.filter(d => d.iso < today && !d.workouts.length && !doneEarlier(d))
   const unmatched = days
     .filter(day => day.overridden && day.routine)
     .filter(day => move(dayMovedLater(day, missed, moved), day))
-  const { displaced } = claimDays(days, moved)
-  const swaps = unmatched
+  const { displaced } = claimDays(days, moved, [])
+  const movedNothing = unmatched
     .filter(day => move(dayMovedLater(day, displaced, moved), day) && day.swapped && move(dayMovedEarlier(day, days, moved), day))
-  return { ...claimDays(days, moved, replacedDays(days, swaps)), moved }
+  return { ...claimDays(days, moved, replacedDays(days, movedNothing)), moved }
 }
 
 function firstOnPlan(S: MaybeProfile): string | undefined {
@@ -132,11 +135,12 @@ function settle(days: PlannedDay[], today: string, started: string | undefined) 
     return done ? { routine, by: 'trained', on: done.date } : { routine, by: 'moved', on }
   }
   const settled = days.map((day): DayReading => {
-    const isOpen = open.includes(day)
-    if (day.routine && !day.workouts.length && !isOpen) {
-      return { ...day, routine: null, overridden: false, swapped: false, status: 'none', missed: false, freed: freedOf(day, day.routine) }
+    const leftIt = moved.has(day.iso) || filledBy.has(day.iso)
+    if (day.routine && leftIt && !day.workouts.some(inRoutine(day))) {
+      const freed = { ...day, routine: null, overridden: false, swapped: false }
+      return { ...freed, status: statusOf(freed), missed: false, freed: freedOf(day, day.routine) }
     }
-    return { ...day, status: statusOf(day), missed: isOpen && thisWeek && day.iso < today && !!started && started < day.iso, freed: null }
+    return { ...day, status: statusOf(day), missed: open.includes(day) && thisWeek && day.iso < today && !!started && started < day.iso, freed: null }
   })
   return { days: settled, target, claimed }
 }

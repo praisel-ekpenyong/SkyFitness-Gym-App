@@ -223,7 +223,7 @@ describe('Calendar day taps', () => {
   it('opens the workout for a day with exactly one workout', async () => {
     const close = vi.fn()
     await renderCalendar([dayWorkout('w-leg', 'Leg Day', '2026-06-10')], close)
-    fireEvent.click(screen().getByRole('button', { name: '10' }))
+    fireEvent.click(screen().getByRole('button', { name: '10 Trained' }))
     expect(close).toHaveBeenCalledTimes(1)
     const sheet = useUI.getState().sheets.at(-1)
     expect(useUI.getState().sheets).toHaveLength(1)
@@ -238,7 +238,7 @@ describe('Calendar day taps', () => {
       dayWorkout('w-leg', 'Leg Day', '2026-06-10'),
       dayWorkout('w-push', 'Push Day', '2026-06-10'),
     ], close)
-    fireEvent.click(screen().getByRole('button', { name: '10' }))
+    fireEvent.click(screen().getByRole('button', { name: '10 Trained' }))
     expect(close).toHaveBeenCalledTimes(1)
     const list = useUI.getState().sheets.at(-1)
     expect(useUI.getState().sheets).toHaveLength(1)
@@ -282,7 +282,7 @@ describe('Calendar grid, summary and streak', () => {
     const sequence = [...grid().children].map(el => {
       const label = el.getAttribute('aria-label')
       if (label?.startsWith('Week of')) return `[${label}]`
-      if (el.tagName === 'BUTTON') return el.textContent
+      if (el.tagName === 'BUTTON') return el.textContent.split(' ')[0]
       return el.textContent || '.'
     })
     expect(sequence).toEqual([
@@ -293,8 +293,8 @@ describe('Calendar grid, summary and streak', () => {
       ...days(22, 28), '[Week of 22 Jun: broke]',
       '29', '30', '.', '.', '.', '.', '.', '[Week of 29 Jun: open]',
     ])
-    expect(grid().childNodes[8]).toBe(screen().getByRole('button', { name: '1' }))
-    expect(screen().getByText('Trained')).toBeTruthy()
+    expect(grid().childNodes[8]).toBe(screen().getByRole('button', { name: /^1( |$)/ }))
+    expect(container.textContent).toContain('TrainedPlannedRescheduled')
     expect(screen().getByText('Planned')).toBeTruthy()
     expect(screen().getByText('Rescheduled')).toBeTruthy()
     expect(screen().getByText(/Tap a yellow day to see the workout/)).toBeTruthy()

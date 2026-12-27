@@ -46,9 +46,10 @@ The day readings now live in `lib/week-reading.ts`, which matches before it answ
 
 A day says whether it is Missed, and for a Freed day which Routine left it, where to and whether it is done. `workouts` holds the Counted workouts, `logged` every Workout, for the Calendar. All three take `today` as a day key.
 
-`lib/schedule.ts` keeps the writes, `streakReading`, `isTrainedWorkout` and `routineReading`. That last one is the unmatched schedule, for editing it and for warming exercise art.
+`lib/schedule.ts` keeps the writes, `streakReading`, `isTrainedWorkout`, the day key checks and `routineReading`. That last one is the unmatched schedule, for editing it and for warming exercise art.
 
 - The clock-free range is gone: whether a day was moved or missed depends on today.
+- The day reading used to be internal. The day's menu needs one day, so it is exported.
 - `weekReading` no longer carries the streak, which no caller read.
 - Rejected: matching only the current week in the Calendar. A Freed day would turn back into a planned one the next Monday.
 

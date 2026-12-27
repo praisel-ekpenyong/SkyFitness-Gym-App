@@ -14,7 +14,7 @@ import { loadRecords } from '../lib/training-log.ts'
 import { workoutSummary, summarizeWorkouts } from '../lib/workout-summary.ts'
 import { streakReading } from '../lib/schedule.ts'
 import { rangeReading } from '../lib/week-reading.ts'
-import { DAY_CLASS } from '../components/day-status.ts'
+import { DAY_CLASS, DAY_MARK } from '../components/day-status.ts'
 import { monthRecap } from '../lib/recap.ts'
 import { recapDelta } from '../lib/recap-delta.ts'
 import { weekExplanation, markLabel, markIcon } from '../lib/streak-explain.ts'
@@ -141,6 +141,11 @@ export function WorkoutDetail({ w: opened, close }: WorkoutDetailProps) {
 }
 export const workoutDetailSheet = (w: Workout) => useUI.getState().openSheet(close => <WorkoutDetail w={w} close={close} />, { kind: 'full' })
 
+function DayMark({ status }: { status: string }) {
+  const mark = DAY_MARK[status]
+  return <><i className={DAY_CLASS[status]} />{mark && <span className="sr-only"> {t(mark)}</span>}</>
+}
+
 interface MonthSheetProps { start?: string, close: () => void }
 
 export function Calendar({ start, close }: MonthSheetProps) {
@@ -164,11 +169,11 @@ export function Calendar({ start, close }: MonthSheetProps) {
     const iso = isoOf(new Date(y, mo, d))
     const day = dayAt.get(iso)
     const ws = day?.logged ?? []
-    const dotCls = DAY_CLASS[day?.status ?? 'none']
+    const status = day?.status ?? 'none'
     cells.push(
       <button
         key={d}
-        {...calendarDayProps(day?.status === 'trained', iso === today)}
+        {...calendarDayProps(status === 'trained', iso === today)}
         onClick={() => {
           if (!ws.length) { close(); dayOverrideSheet(iso); return }
           if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
@@ -183,7 +188,7 @@ export function Calendar({ start, close }: MonthSheetProps) {
           ))
         }}
       >
-        <span>{d}</span><i className={dotCls} />
+        <span>{d}</span><DayMark status={status} />
       </button>
     )
   }

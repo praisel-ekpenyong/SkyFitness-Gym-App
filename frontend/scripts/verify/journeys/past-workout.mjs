@@ -12,7 +12,7 @@ export default async ({ page, go, step, check, state, expect }) => {
   const before = await state('before')
   await step('older-day', async () => {
     await page.getByRole('button', { name: 'Calendar' }).click()
-    await day('4').click()
+    await day('4 Planned').click()
     await expect(page.getByRole('dialog', { name: 'Wed 4 Nov' }).getByText('What did you train?')).toBeVisible()
   })
   await step('checklist', async () => {
@@ -53,7 +53,7 @@ export default async ({ page, go, step, check, state, expect }) => {
   await step('correct-sets', async () => {
     await page.reload()
     await page.getByRole('button', { name: 'Calendar' }).click()
-    await day('4').click()
+    await day('4 Trained').click()
     await page.getByRole('button', { name: 'Edit workout' }).click()
     await expect(page.getByRole('textbox', { name: 'Set 1 Reps' }).first()).toHaveValue('4')
   })

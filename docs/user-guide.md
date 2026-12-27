@@ -202,7 +202,8 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 - **During a workout:** rest length, keep the screen awake, sounds, whether to ask for your body weight,
   and effort per set. Effort can be RIR (reps left in reserve) or RPE (a 10-point scale).
   Progression ignores it.
-- **Notifications** (native apps only): a reminder on days with a routine planned.
+- **Notifications** (native apps only): a reminder on days with a routine in your week schedule, also when you moved
+  that day or already did its routine.
 - **Appearance:** male or female body diagram.
 
 ## Your data

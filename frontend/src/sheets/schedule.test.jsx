@@ -277,6 +277,12 @@ describe('a freed day', () => {
     expect(rowOf('Back to week schedule')).toBeTruthy()
   })
 
+  it('still offers the way back when the day was changed to a routine that is gone', async () => {
+    await openWednesday(onWednesday, s => { s.workouts.pop(); s.dayPlan = { [WED]: 'r-deleted' } })
+    fireEvent.click(rowOf('Back to week schedule'))
+    expect(useStore.getState().S.dayPlan).toEqual({})
+  })
+
   it('takes a missed Routine without asking to replace the finished one', async () => {
     await openWednesday(onWednesday)
     await act(async () => { useUI.setState({ sheets: [] }) })
