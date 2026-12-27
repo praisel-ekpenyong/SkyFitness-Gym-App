@@ -102,9 +102,10 @@ function weightOf(cell: Cell, read: (digits: string) => number | null): { w: num
 const SYN: Array<[RegExp, string]> = [
   [/\bbb\b/g, 'barbell'], [/\bdb\b/g, 'dumbbell'], [/\bkb\b/g, 'kettlebell'],
   [/\bohp\b/g, 'overhead press'], [/\bbw\b/g, 'body weight'], [/\bbodyweight\b/g, 'body weight'],
-  [/\bmachine\b/g, 'lever'], [/\bsmith machine\b/g, 'smith'], [/\bez bar\b/g, 'ez barbell'],
+  [/\bsmith machine\b/g, 'smith'], [/\bmachine\b/g, 'lever'], [/\bez bar\b/g, 'ez barbell'],
   [/\bpull ups?\b/g, 'pull up'], [/\bchin ups?\b/g, 'chin up'], [/\bpush ups?\b/g, 'push up'],
   [/\bsit ups?\b/g, 'sit up'], [/\bdips?\b/g, 'dip'], [/\braises?\b/g, 'raise'],
+  [/\bbiceps?\b/g, 'biceps'], [/\bsquats\b/g, 'squat'],
   [/\bcurls?\b/g, 'curl'], [/\bpresses\b/g, 'press'], [/\bextensions?\b/g, 'extension'],
   [/\bcables?\b/g, 'cable'], [/\bseated\b/g, 'seated'], [/\bassisted\b/g, 'assisted'],
 ]
@@ -140,22 +141,24 @@ function buildIndex() {
   return INDEX
 }
 
-const ALIAS_EX: Record<string, string> = {
+const ALIAS_EX: Record<string, string | null> = {
   'bench press': '0025', 'barbell bench press': '0025', 'flat bench press': '0025',
   'incline bench press': '0047', 'decline bench press': '0033',
   'close grip bench press': '0030', 'close-grip bench press': '0030',
   squat: '0043', 'back squat': '0043', 'barbell squat': '0043', 'front squat': '0042',
+  'body weight squat': null,
   deadlift: '0032', 'romanian deadlift': '0085', rdl: '0085', 'sumo deadlift': '0117',
   'lat pulldown': '2330', 'lat pull down': '2330', pulldown: '2330',
   shrug: '0095', shrugs: '0095',
   'overhead press': '0091', 'military press': '0091', 'shoulder press': '0091', ohp: '0091',
   'barbell row': '0027', 'bent over row': '0027', 'bent-over row': '0027',
   'dumbbell row': '0292', 'one arm dumbbell row': '0292',
-  'leg curl': '0586', 'lying leg curl': '0586', 'seated leg curl': '0586',
+  'leg curl': '0586', 'lying leg curl': '0586', 'seated leg curl': '0599',
   'leg press': '0739', 'leg extension': '0585',
   'calf raise': '1372', 'standing calf raise': '1372', 'seated calf raise': '0088',
   'lateral raise': '0334', 'side raise': '0334', 'reverse fly': '0348', 'rear delt fly': '0348',
-  'bicep curl': '0294', 'biceps curl': '0294', 'dumbbell curl': '0294',
+  'biceps curl': '0294', 'dumbbell curl': '0294',
+  'barbell biceps curl': '0031', 'cable biceps curl': '0868', 'ez bar biceps curl': '0447',
   'preacher curl': '0070', 'barbell curl': '0031',
   'tricep pushdown': '0241', 'triceps pushdown': '0241', pushdown: '0241',
   skullcrusher: '0060', 'skull crusher': '0060', 'lying triceps extension': '0061',
@@ -168,7 +171,7 @@ const ALIAS_EX: Record<string, string> = {
   'cable core pallof press': '0979', 'core pallof press': '0979',
 }
 
-let ALIAS_IDX: Map<string, string> | null = null
+let ALIAS_IDX: Map<string, string | null> | null = null
 const aliasIndex = () => {
   if (!ALIAS_IDX) {
     ALIAS_IDX = new Map()
@@ -183,6 +186,7 @@ function matchExercise(name: string, catalogue: Catalogue): string | null {
   if (!w.length || OTHER_SCRIPT.test(name)) return null
   const sorted = w.slice().sort().join(' ')
   const aliased = aliasIndex().get(sorted)
+  if (aliased === null) return null
   if (aliased && catalogue.has(aliased)) return aliased
   const exact = idx.exact.get(sorted)
   if (exact) return exact
