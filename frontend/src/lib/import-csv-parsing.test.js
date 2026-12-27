@@ -324,6 +324,14 @@ describe('dates and start times', () => {
       expect(parse(['Date,Weight', '06/05/2026,x'])).toEqual({ error: 'unreadable' })
     })
 
+    it.each([
+      ['no exercise name', '15/06/2026,Push,,1,80,5'],
+      ['a set order Sky does not know', '15/06/2026,Push,Bench Press,?,80,5'],
+    ])('are never contradicted by a skipped row with %s', (_, skipped) => {
+      const parsed = parse(['Date,Workout Name,Exercise Name,Set Order,Weight,Reps', '06/15/2026,Push,Bench Press,1,80,5', skipped])
+      expect(daysOf(parsed)).toEqual({ days: ['2026-06-15'], skipped: 1 })
+    })
+
     it('keep the profile unit after the answer', () => {
       const question = parse(['Date,Exercise,Weight (kg),Reps', '06/05/2026,Bench Press,100,5'], { unit: 'lb' })
       expect(first(answer(question, 'month first')).entries[0].sets[0].weight).toBe(220.5)
@@ -995,6 +1003,23 @@ describe('date spellings and unit columns at the edges', () => {
 
 describe('Apple Health tag spellings at the edges', () => {
   const xmlWeights = text => parseImport(text, builtIns, { unit: 'kg' })
+
+  it('reads past the document type an iPhone writes at the top of its export', () => {
+    const parsed = xmlWeights(`<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE HealthData [
+<!-- HealthKit Export Version: 14 -->
+<!ELEMENT HealthData (ExportDate,Me,(Record|Correlation)*)>
+<!ATTLIST HealthData
+  locale CDATA #REQUIRED
+>
+<!-- Note: Any Records that appear as children of a correlation also appear as top-level records in this document. -->
+]>
+<HealthData locale="en_GB">
+ <ExportDate value="2026-08-09 10:00:00 +0100"/>
+ <Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-08-08 07:30:00 +0100" value="80"/>
+</HealthData>`)
+    expect(parsed).toMatchObject({ bodyweight: [{ date: '2026-08-08', weight: 80 }] })
+  })
 
   it('reads a spaced self-close and a closing tag with space before its bracket', () => {
     const parsed = xmlWeights('<HealthData><Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-08-08 07:30:00 +0100" value="80" / ></HealthData >')
