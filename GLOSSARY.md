@@ -82,7 +82,7 @@ A day with no Routine: a weekday left empty in the Week schedule, or a Reschedul
 _Avoid_: off day; plain "rest" (that is the interval between sets)
 
 **Rescheduled day**:
-A date given a different Routine, or a rest, in place of what the Week schedule says. Within a week the Routine moves rather than repeats. Put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day. Put Friday's Routine on Wednesday and, once it is trained there, Friday is free. To train it on both days, reschedule Friday to it as well.
+A date given a different Routine, or a rest, in place of what the Week schedule says. Within a week the Routine moves rather than repeats. Put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day. Put Friday's Routine on Wednesday and, once it is trained there, Friday is free. To train it on both days, reschedule Friday to it as well. A Routine taken off its day leaves the week's planned total, unless it is trained on any day that week: then it counts as planned and done.
 _Avoid_: day override, re-planning
 
 **Missed day**:
@@ -91,7 +91,7 @@ _On screen_: "Missed"
 _Avoid_: Miss (that is a session judged against its Target)
 
 **Extra workout**:
-A Counted workout this week that fills no planned day. It adds to the week's count as "plus 1 extra", never to the planned total.
+A Counted workout this week that fills no planned day and is not a Routine taken off its day. It adds to the week's count as "plus 1 extra", never to the planned total.
 
 **Routine sync**:
 Updating an originating Routine from the final state of an Active workout on the workout complete sheet. Syncs structural changes (additions, removals, replacements, reorderings, supersets), performed work set counts, and updated exercise notes, leaving unperformed exercises intact with planned set counts and leaving progression-managed weights to the progression engine.

@@ -23,6 +23,8 @@
   a finished workout is fixed with Edit workout.
 - **The week on Plan** keeps counting a routine you replaced with another day's workout. Moving a later day's
   routine to an earlier day frees the later day once you do it.
+- **The week's count** stays right when you change a day. If you still do the routine that was planned there, on any
+  day that week, it counts as planned. It used to show as an extra, for example after swapping two days.
 - **Strength levels** has a new look: a picture and a bar for each lift, with your level now, the next level and
   the weight and reps that would reach it. The next set is always harder than the one you did, also after you
   lose weight.

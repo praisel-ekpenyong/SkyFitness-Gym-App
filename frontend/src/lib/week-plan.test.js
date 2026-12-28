@@ -95,6 +95,59 @@ describe('weekPlan', () => {
   it('takes a skipped day out of the target', () => {
     expect(read([did('2026-06-29', 'r1')], { dayPlan: { '2026-07-01': 'rest' } })).toMatchObject({ count: [1, 2, 0], missed: [] })
   })
+
+  it('counts a Routine taken off its day once it is trained that week', () => {
+    const dayPlan = { '2026-07-01': 'rest' }
+    const pushDone = did('2026-06-29', 'r1')
+    expect(read([pushDone, did('2026-06-30', 'r2')], { dayPlan })).toMatchObject({ count: [2, 3, 0], missed: [] })
+    expect(read([pushDone, did('2026-07-02', 'r2')], { dayPlan })).toMatchObject({ count: [2, 3, 0], missed: [] })
+    expect(read([pushDone, did('2026-07-01', 'r2')], { dayPlan })).toMatchObject({ count: [2, 3, 0], missed: [] })
+  })
+
+  it('counts a day trained ahead after that day takes a missed Routine', () => {
+    const week = { 2: 'r3', 3: 'r1' }
+    const early = did('2026-06-29', 'r1')
+    const dayPlan = { '2026-07-01': 'r3' }
+    expect(read([early], { week, dayPlan, today: '2026-07-01' })).toMatchObject({ lines: ['29 did r1', '01 r3 for Push'], count: [1, 2, 0] })
+    expect(read([early, did('2026-07-01', 'r3')], { week, dayPlan })).toMatchObject({ count: [2, 2, 0], missed: [] })
+  })
+
+  it('counts two days that swapped Routines, whether one or both were changed', () => {
+    const week = { 3: 'r1', 5: 'r3' }
+    const swapped = [did('2026-07-01', 'r3'), did('2026-07-03', 'r1')]
+    expect(read(swapped, { week, dayPlan: { '2026-07-01': 'r3' } }).count).toEqual([2, 2, 0])
+    expect(read(swapped, { week, dayPlan: { '2026-07-01': 'r3', '2026-07-03': 'r1' } }).count).toEqual([2, 2, 0])
+  })
+
+  it('counts a swap where only the later day was changed', () => {
+    const week = { 3: 'r1', 5: 'r3' }
+    const dayPlan = { '2026-07-03': 'r1' }
+    const today = '2026-07-04'
+    expect(read([did('2026-07-01', 'r3')], { week, dayPlan }).count).toEqual([1, 2, 0])
+    expect(read([did('2026-07-01', 'r3'), did('2026-07-03', 'r1')], { week, dayPlan, today }).count).toEqual([2, 2, 0])
+  })
+
+  it('counts a changed day once when its own Routine was done on it after all', () => {
+    const week = { 3: 'r1', 5: 'r3' }
+    const dayPlan = { '2026-07-01': 'r3' }
+    const today = '2026-07-04'
+    expect(read([did('2026-07-01', 'r1')], { week: { 3: 'r1' }, dayPlan, today }).count).toEqual([1, 1, 0])
+    expect(read([did('2026-07-01', 'r1'), did('2026-07-03', 'r3')], { week, dayPlan, today }).count).toEqual([2, 2, 0])
+  })
+
+  it('counts a Routine moved to another day once, and a second go as extra', () => {
+    const week = { 3: 'r1' }
+    const dayPlan = { '2026-07-01': 'rest', '2026-07-03': 'r1' }
+    const twice = [did('2026-06-29', 'r1'), did('2026-07-03', 'r1')]
+    expect(read(twice, { week, dayPlan }).count).toEqual([1, 1, 1])
+    expect(read([twice[0], did('2026-06-30', 'r1')], { week, dayPlan: { '2026-07-01': 'rest' } }).count).toEqual([1, 1, 1])
+  })
+
+  it('still counts a skipped day when the change elsewhere made up for a missed one', () => {
+    const week = { 1: 'r1', 3: 'r1' }
+    const dayPlan = { '2026-06-30': 'r1', '2026-07-01': 'rest' }
+    expect(read([did('2026-06-30', 'r1'), did('2026-07-02', 'r1')], { week, dayPlan }).count).toEqual([2, 2, 0])
+  })
 })
 
 describe('missed days', () => {
