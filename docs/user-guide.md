@@ -39,6 +39,7 @@ Plan shows this week: what you did, what is still to come and how many planned w
   it. A workout done on another day this week still counts, so its day is not marked missed.
 - If you change an earlier day to a routine planned for later this week, the later day is freed once you
   do it. To train it twice, set the later day to that routine too.
+- If you move a routine off its day to a later one and do it before then, the later day is freed.
 
 Tap **New routine** under **Routines** to make
 one. With no routines yet, you can load a starter plan:
