@@ -235,6 +235,25 @@ describe('weekReading — matching Workouts to planned days', () => {
     expect(read([twice[0], did('2026-06-30', 'r1')], { week, dayPlan: { '2026-07-01': 'rest' } }).count).toEqual([1, 1, 1])
   })
 
+  it('fills the later day when the day the Routine left was given another Routine', () => {
+    const week = { 3: 'r1' }
+    const dayPlan = { '2026-07-01': 'r2', '2026-07-03': 'r1' }
+    const done = [did('2026-07-01', 'r2'), did('2026-07-02', 'r1')]
+    expect(read(done, { week, dayPlan, today: '2026-07-04' })).toMatchObject({ count: [2, 2, 0], missed: [] })
+  })
+
+  it('counts a second go at a moved Routine as extra, on the day it moved to', () => {
+    const week = { 3: 'r1' }
+    const dayPlan = { '2026-07-01': 'rest', '2026-07-03': 'r1' }
+    expect(read([did('2026-07-02', 'r1'), did('2026-07-03', 'r1')], { week, dayPlan }).count).toEqual([1, 1, 1])
+  })
+
+  it('leaves both days planned when the weekly day keeps its Routine and a later one gets a second', () => {
+    const week = { 3: 'r1' }
+    const dayPlan = { '2026-07-03': 'r1' }
+    expect(read([did('2026-07-02', 'r1')], { week, dayPlan, today: '2026-07-04' })).toMatchObject({ count: [1, 2, 0], missed: ['03'] })
+  })
+
   it('still counts a skipped day when the change elsewhere made up for a missed one', () => {
     const week = { 1: 'r1', 3: 'r1' }
     const dayPlan = { '2026-06-30': 'r1', '2026-07-01': 'rest' }
@@ -301,6 +320,15 @@ describe('freed days', () => {
   it('says when a later day was freed by training its Routine earlier', () => {
     const p = state({ dayPlan: { '2026-06-30': 'r1' }, workouts: [did('2026-06-30', 'r1')] })
     expect(dayReading(p, WED, '2026-06-30').freed).toMatchObject({ by: 'trained', on: '2026-06-30' })
+  })
+
+  it('frees the later day a Routine was moved to once it is done before it', () => {
+    const p = state({ dayPlan: { [WED]: 'rest', '2026-07-03': 'r1' }, workouts: [did('2026-07-02', 'r1')] })
+    for (const today of ['2026-07-02', '2026-07-04']) {
+      expect(dayReading(p, '2026-07-03', today)).toMatchObject({
+        status: 'none', routine: null, missed: false, freed: { routine: { id: 'r1' }, by: 'trained', on: '2026-07-02' },
+      })
+    }
   })
 
   it('plans the day again when its own Routine is picked by hand', () => {
