@@ -1,8 +1,8 @@
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { routineReading, weekReading } from '../lib/schedule.ts'
-import { weekPlan } from '../lib/week-plan.ts'
-import { fmtDate, DAYN, mondayOf, parseDay, todayISO } from '../lib/dates.ts'
+import { routineReading } from '../lib/schedule.ts'
+import { dayReading, weekReading } from '../lib/week-reading.ts'
+import { fmtDate, DAYN, parseDay, todayISO } from '../lib/dates.ts'
 import Icon from '../components/Icon.tsx'
 import { useToday } from '../components/use-today.ts'
 import { nav } from '../platform/nav.ts'
@@ -14,6 +14,7 @@ import { pastWorkoutSheet } from './past-workout.tsx'
 import { startFlow } from './session.tsx'
 import { t } from '../lib/i18n.ts'
 import type { Profile, Routine } from '../lib/types.ts'
+import type { Freed } from '../lib/week-reading.ts'
 
 const sayRoutineGone = () => useUI.getState().toast(t('That routine no longer exists'), 'failed')
 
@@ -32,7 +33,7 @@ function seeExercises(routine: Routine) {
 function doToday(routine: Routine) {
   const iso = todayISO()
   const { S } = useStore.getState()
-  const { today } = weekReading(S, parseDay(iso).getTime())
+  const { today } = weekReading(S, iso)
   if (today.status === 'trained') { startFlow(routine.id); return }
   const plan = () => planDay(iso, routine.id)
   if (!today.routine || today.routine.id === routine.id) { plan(); return }
@@ -41,9 +42,6 @@ function doToday(routine: Routine) {
     confirmText: t('Do it today'), onConfirm: plan,
   })
 }
-
-const isMissed = (S: Profile, iso: string, today: string) =>
-  mondayOf(iso) === mondayOf(today) && weekPlan(S, weekReading(S, parseDay(today).getTime()).days, today).missed.has(iso)
 
 interface MissedDayProps { iso: string, routine: Routine, close: () => void }
 
@@ -78,22 +76,30 @@ function NoRoutines({ iso, today, close }: { iso: string, today: string, close: 
   </>
 }
 
+function FreedReason({ freed: { routine, by, on }, past }: { freed: Freed, past: boolean }) {
+  const day = t(DAYN[parseDay(on).getDay()])
+  return <div className="sheet-sub">
+    {by === 'trained' ? t('{0} is done. You trained it on {1}.', routine.name, day) : t('{0} moved to {1}.', routine.name, day)}
+    <br />
+    {past ? t('Trained anyway? Pick what you did.') : t('Want to train anyway? Pick what to do.')}
+  </div>
+}
+
 interface DayOverrideProps { iso: string, close: () => void }
 
 function DayOverride({ iso, close }: DayOverrideProps) {
   const st = useStore(s => s.S)
   const today = useToday()
-  const { routine, weeklyRoutine, override } = routineReading(st, iso)
-  const hasOvr = override !== null
-  const changed = override?.applied ?? false
+  const { routine, weeklyRoutine, overridden: changed, missed, freed } = dayReading(st, iso, today)
+  const hasOvr = routineReading(st, iso).override !== null
   const effId = routine?.id ?? null
-  if (routine && isMissed(st, iso, today)) return <MissedDay iso={iso} routine={routine} close={close} />
+  if (routine && missed) return <MissedDay iso={iso} routine={routine} close={close} />
   const past = iso < today
   const set = (v: string) => { close(); planDay(iso, v) }
   return (
     <>
       <h3>{fmtDate(iso, true)}</h3>
-      {past ? <div className="sheet-sub">{t('What did you train?')}</div> : <div className="sheet-sub">
+      {freed ? <FreedReason freed={freed} past={past} /> : past ? <div className="sheet-sub">{t('What did you train?')}</div> : <div className="sheet-sub">
         {t('Week schedule:')} {weeklyRoutine ? weeklyRoutine.name : t('Rest')}{changed && <span className="changed-day"> · {t('changed for this day')}</span>}
         <br />
         {t('Sick, missed a day or want a different workout? Pick what to train instead.')}
@@ -104,7 +110,7 @@ function DayOverride({ iso, close }: DayOverrideProps) {
           : <DayLine icon="check" name={t('I trained, log it')} onPick={() => { close(); whatTrainedSheet(iso) }} />)}
         {routine && <DayLine icon="list" name={t('See exercises')} onPick={() => { close(); seeExercises(routine) }} />}
         {past ? <TrainedLines iso={iso} close={close} /> : <RoutineLines routines={st.routines} chosen={effId} onPick={set} />}
-        <DayLine icon="moon" name={t('Rest / skip this day')} chosen={effId === null} onPick={() => set('rest')} />
+        <DayLine icon="moon" name={t('Rest / skip this day')} chosen={effId === null} onPick={freed ? close : () => set('rest')} />
         {hasOvr && <DayLine icon="reset" name={t('Back to week schedule')} onPick={() => set('')} />}
       </div>
     </>
@@ -120,7 +126,7 @@ export const dayOverrideSheet = (iso: string) => useUI.getState().openSheet(clos
 
 function keptSwap(S: Profile, day: number, value: string): string | null {
   const today = todayISO()
-  const iso = weekReading(S, parseDay(today).getTime()).days.map(d => d.iso).find(d => parseDay(d).getDay() === day)
+  const iso = weekReading(S, today).days.map(d => d.iso).find(d => parseDay(d).getDay() === day)
   if (!iso || iso < today) return null
   const { routine, override } = routineReading(S, iso)
   if (!override?.applied || (routine?.id ?? '') === value) return null

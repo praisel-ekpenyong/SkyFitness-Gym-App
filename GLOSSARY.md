@@ -82,8 +82,12 @@ A day with no Routine: a weekday left empty in the Week schedule, or a Reschedul
 _Avoid_: off day; plain "rest" (that is the interval between sets)
 
 **Rescheduled day**:
-A date given a different Routine, or a rest, in place of what the Week schedule says. Within a week the Routine moves rather than repeats. Put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day. Put Friday's Routine on Wednesday and, once it is trained there, Friday is free. To train it on both days, reschedule Friday to it as well. A Routine taken off its day leaves the week's planned total, unless it is trained on any day that week: then it counts as planned and done.
+A date given a different Routine, or a rest, in place of what the Week schedule says. Within a week the Routine moves rather than repeats. Put Wednesday's missed Routine on Friday and Wednesday is no longer a Missed day. Put Friday's Routine on Wednesday and, once it is trained there, Friday is a Freed day. To train it on both days, reschedule Friday to it as well. A Routine taken off its day leaves the week's planned total, unless it is trained on any day that week: then it counts as planned and done.
 _Avoid_: day override, re-planning
+
+**Freed day**:
+A planned day with nothing left to do, because its Routine was trained on, or moved to, another day that week. Every screen shows it as a Rest day, or as trained when another Workout was done on it, and its menu says why. Workout reminders do not know about it. Choosing the Routine for that day again plans it a second time.
+_Avoid_: free day (sounds like a Rest day), moved day (a Routine done early was never moved)
 
 **Missed day**:
 A past day this week whose Routine was not trained on any day, with no other Counted workout on the day itself. Monday's Routine done on Tuesday, or another Routine done on Monday, leaves Monday not missed. Each Workout fills one planned day only. When Tuesday's Routine is done on Monday, it fills Tuesday; Monday's Routine still counts in the week's planned total, without a Missed mark. Days up to and including the first Workout ever logged from a current Routine are never missed.

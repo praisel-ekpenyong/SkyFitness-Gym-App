@@ -1,12 +1,11 @@
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
-import { weekReading } from '../lib/schedule.ts'
 import { DAY_CLASS } from '../components/day-status.ts'
 import { parseDay, DAYN } from '../lib/dates.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
 import { todayReading } from '../lib/home.ts'
 import { routinePhoto } from '../lib/routine-photo.ts'
-import { weekPlan, withoutMoved } from '../lib/week-plan.ts'
+import { weekReading } from '../lib/week-reading.ts'
 import { dayOverrideSheet } from '../sheets/schedule.tsx'
 import { workoutDetailSheet } from '../sheets/history.tsx'
 import { startFlow } from '../sheets/session.tsx'
@@ -19,28 +18,26 @@ import StarterCard from '../components/StarterCard.tsx'
 import type { HeroStatus } from '../lib/home.ts'
 import type { PhotoName } from '../components/Photo.tsx'
 import type { Profile, Routine } from '../lib/types.ts'
+import type { DayReading } from '../lib/week-reading.ts'
 
-type WeekReading = ReturnType<typeof weekReading>
+interface WeekStripProps { days: DayReading[], today: string }
 
-interface WeekStripProps { days: WeekReading['days'], today: string, missed: ReadonlySet<string> }
-
-function dayWords(day: WeekReading['days'][number], missed: boolean): string {
+function dayWords(day: DayReading): string {
   const workout = day.workouts.at(-1)
   if (workout) return t('{0} done', workout.name || t('Workout'))
   if (!day.routine) return t('Rest day')
-  return t(missed ? '{0} missed' : '{0} planned', day.routine.name)
+  return t(day.missed ? '{0} missed' : '{0} planned', day.routine.name)
 }
 
-function WeekStrip({ days, today, missed }: WeekStripProps) {
+function WeekStrip({ days, today }: WeekStripProps) {
   return <div className="week" role="group" aria-label={t('This week')}>
     {days.map(day => {
       const date = parseDay(day.iso)
       const isToday = day.iso === today
-      const isMissed = missed.has(day.iso)
       const workout = day.workouts.at(-1)
-      return <button key={day.iso} type="button" className={['wday', DAY_CLASS[day.status], isMissed ? 'missed' : '', isToday ? 'today' : ''].filter(Boolean).join(' ')}
+      return <button key={day.iso} type="button" className={['wday', DAY_CLASS[day.status], day.missed ? 'missed' : '', isToday ? 'today' : ''].filter(Boolean).join(' ')}
         aria-current={isToday ? 'date' : undefined}
-        aria-label={t('{0}: {1}', date.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), dayWords(day, isMissed))}
+        aria-label={t('{0}: {1}', date.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), dayWords(day))}
         onClick={() => (workout ? workoutDetailSheet(workout) : dayOverrideSheet(day.iso))}>
         <span>{t(DAYN[date.getDay()]).charAt(0)}</span><i />
       </button>
@@ -69,10 +66,8 @@ export default function Home() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const todayIso = useToday()
-  const week = weekReading(S, parseDay(todayIso).getTime())
+  const { days, today } = weekReading(S, todayIso)
   const firstRun = !S.routines.length && !S.active && !S.workouts.length
-  const days = withoutMoved(week.days, todayIso)
-  const today = days.find(day => day.iso === todayIso) ?? week.today
   const { routine, workouts } = today
   const { status, name, line } = todayReading(S, today)
   const photo = firstRun ? 'push' : photoOf(S, status, routine)
@@ -88,7 +83,7 @@ export default function Home() {
 
   return <div className={'pg today-pg today-' + (firstRun ? 'first' : status)}>
     <Photo name={photo} crop={firstRun ? 'today photo-first' : status === 'rest' ? 'rest' : cropClass} />
-    <WeekStrip days={days} today={todayIso} missed={weekPlan(S, week.days, todayIso).missed} />
+    <WeekStrip days={days} today={todayIso} />
     {firstRun ? <><h1 className="sr-only">{t('Today')}</h1><StarterCard intro onBuild={() => { void nav('/plan/routines') }} /></> : <div className="today-foot">
       <Heading size="hero" lines={name.length > 14 ? 3 : 2}>{name}</Heading>
       <button type="button" className="today-line" onClick={openLine}>{status === 'done' && <span className="neon semi">{t('Done')}</span>}{line}<Icon name="chevronRight" /></button>

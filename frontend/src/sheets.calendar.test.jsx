@@ -59,6 +59,38 @@ describe('Calendar month line', () => {
   })
 })
 
+describe('Calendar day marks', () => {
+  const push = { id: 'r-push', name: 'Push', icon: 'barbell', ex: [] }
+  const plan = { routines: [push], week: { 3: push.id } }
+  const day = name => within(container).getByRole('button', { name })
+  const did = date => ({ ...trained(date), routineId: push.id })
+
+  it('marks trained, planned and rescheduled days', async () => {
+    await render('2026-07-01', [did('2026-07-01')], { ...plan, dayPlan: { '2026-07-10': push.id } })
+    for (const name of ['1 Trained', '2', '8 Planned', '10 Rescheduled']) expect(day(name)).toBeTruthy()
+  })
+
+  it('leaves a day whose routine was done earlier that week unmarked, also when that was last month', async () => {
+    await render('2026-07-01', [did('2026-06-29')], plan)
+    expect(day('1')).toBeTruthy()
+  })
+
+  it('leaves such a day unmarked in a past week too', async () => {
+    await render('2026-06-01', [did('2026-06-15'), did('2026-06-29')], plan)
+    expect(day('17')).toBeTruthy()
+    expect(day('24 Planned')).toBeTruthy()
+  })
+
+  it('opens a workout of warm-ups only, and counts it in the month line', async () => {
+    const warmup = { ...trained('2026-06-10'), entries: [{ id: 'lift', sets: [{ done: true, phase: 'warmup', weight: 20, r: 10 }] }] }
+    await render('2026-06-01', [warmup])
+    expect(within(container).getByText(/^1 workout,/)).toBeTruthy()
+    await act(async () => { day('10').click() })
+    await act(async () => { root.render(useUI.getState().sheets.at(-1).render(() => {})) })
+    expect(within(container).getByRole('heading', { level: 1 }).textContent).toBe('Push')
+  })
+})
+
 describe('Calendar week marks', () => {
   it('a mark sits at the end of each week row, labelled by week and state', async () => {
     await render('2026-06-01')

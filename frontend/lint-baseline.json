@@ -309,7 +309,7 @@
   },
   "src/sheets/history.tsx": {
     "eslint/complexity": {
-      "Calendar": 20
+      "Calendar": 19
     },
     "jsx-a11y/prefer-tag-over-role": 1,
     "react/no-array-index-key": 1,

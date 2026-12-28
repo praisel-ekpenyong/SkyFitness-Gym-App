@@ -179,7 +179,8 @@ open History, then Calendar, and tap the day. For today, tap today on the week.
   records, or to delete it. **Note** beside an exercise opens what you wrote. **Edit workout** fixes a mistyped number, or a set logged or left open by mistake.
   Records, stats and the next target follow. Each exercise keeps at least one logged set.
 - **Calendar** marks trained, planned and rescheduled days. Tap a trained day for details, or any
-  other day to plan a session.
+  other day to plan a session. A day whose routine you already did, or moved, reads as a rest day,
+  and its menu says why.
 - **Monthly recap** shows workouts, time, weight lifted, sets and records, compared with the month
   before once the month is over.
 
@@ -201,7 +202,8 @@ with. A goal weight is drawn on the chart, and a change towards it turns yellow.
 - **During a workout:** rest length, keep the screen awake, sounds, whether to ask for your body weight,
   and effort per set. Effort can be RIR (reps left in reserve) or RPE (a 10-point scale).
   Progression ignores it.
-- **Notifications** (native apps only): a reminder on days with a routine planned.
+- **Notifications** (native apps only): a reminder on days with a routine in your week schedule, also when you moved
+  that day or already did its routine.
 - **Appearance:** male or female body diagram.
 
 ## Your data

@@ -80,9 +80,9 @@ describe.each([['midnight passes on screen', waitAMinute], ['Sky is shown again 
   it('an open calendar marks the new day', () => {
     render(<Calendar close={() => {}} />)
     const marked = () => screen.getByRole('button', { current: 'date' }).textContent
-    expect(marked()).toBe('1')
+    expect(marked()).toBe('1 Planned')
     act(pass)
-    expect(marked()).toBe('2')
+    expect(marked()).toBe('2 Planned')
   })
 })
 

@@ -50,6 +50,7 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   setNav(() => {})
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -65,6 +66,19 @@ describe('Start workout chooser', () => {
 
     expect(startedRoutine()).toBe(push.id)
     expect(navigated).toEqual(['/workout'])
+  })
+
+  it('does not plan a routine again once it was done earlier in the week, also after another workout today', () => {
+    const lift = { id: '0025', sets: [{ weight: 50, r: 8, done: true }] }
+    const did = (date, routine) => ({ id: 'w' + date, date, start: 1, end: 2, bw: null, routineId: routine.id, name: routine.name, entries: [lift] })
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 1, 12) })
+    const early = did('2026-06-29', push)
+    for (const workouts of [[early], [early, did('2026-07-01', pull)]]) {
+      seed({ routines: [push, pull], week: { 3: push.id }, dayPlan: {}, workouts })
+      show()
+      expect(screen().queryByText("Today's plan")).toBeNull()
+      expect(screen().getByRole('button', { name: /^Push day/ })).toBeTruthy()
+    }
   })
 
   it('says a rescheduled routine was rescheduled, and a plain one was not', () => {
