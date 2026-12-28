@@ -22,7 +22,8 @@
   The kilograms you moved are Weight lifted, not Volume. The repeating week is the Week schedule, Chosen is Used, and
   a finished workout is fixed with Edit workout.
 - **The week on Plan** keeps counting a routine you replaced with another day's workout. Moving a later day's
-  routine to an earlier day frees the later day once you do it.
+  routine to an earlier day frees the later day once you do it. So does moving a routine to a later day and doing
+  it before then.
 - **The week's count** stays right when you change a day. If you still do the routine that was planned there, on any
   day that week, it counts as planned. It used to show as an extra, for example after swapping two days.
 - **A day whose routine is already done** is a rest day in the calendar and in its own menu too, not only on Today. The
