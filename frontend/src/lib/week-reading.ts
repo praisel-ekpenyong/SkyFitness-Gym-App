@@ -53,6 +53,16 @@ function sundayOf(monday: string): string {
 
 interface Claims { target: number, claimed: Set<Workout>, filledBy: Map<string, Workout>, open: PlannedDay[], displaced: PlannedDay[] }
 
+function daysMovedTo(days: PlannedDay[]): Set<PlannedDay> {
+  const taken = days.filter(day => day.swapped && day.weeklyRoutine)
+  return new Set(days.filter(day => {
+    if (!day.swapped) return false
+    const from = taken.findIndex(d => d.weeklyRoutine?.id === day.routine?.id)
+    if (from >= 0) taken.splice(from, 1)
+    return from >= 0
+  }))
+}
+
 function claimDays(days: PlannedDay[], moved: ReadonlyMap<string, string>, replaced: PlannedDay[]): Claims {
   const claimed = new Set<Workout>()
   const filledBy = new Map<string, Workout>()
@@ -68,9 +78,10 @@ function claimDays(days: PlannedDay[], moved: ReadonlyMap<string, string>, repla
     return !!found
   }
   const slots = days.filter(day => day.routine && !moved.has(day.iso))
+  const movedTo = daysMovedTo(days)
   const unfilled = slots
     .filter(day => !fill(day, day.workouts))
-    .filter(day => !fill(day, day.overridden ? all.filter(w => w.date > day.iso) : all))
+    .filter(day => !fill(day, day.overridden && !movedTo.has(day) ? all.filter(w => w.date > day.iso) : all))
   const pickedAgain = days
     .filter(day => day.overridden && !day.swapped && day.routine)
     .filter(day => claim(all.filter(w => w.date < day.iso), inRoutine(day)))

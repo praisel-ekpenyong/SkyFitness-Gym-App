@@ -125,6 +125,43 @@ describe('weekReading — matching Workouts to planned days', () => {
     expect(read([did('2026-07-01', 'r3'), did('2026-07-03', 'r1')], { week, dayPlan, today }).count).toEqual([2, 2, 0])
   })
 
+  it('counts a moved Routine trained before the day it moved to', () => {
+    const week = { 3: 'r1', 5: 'r3' }
+    const dayPlan = { '2026-07-01': 'r3', '2026-07-03': 'r1' }
+    const originalOrder = [did('2026-07-01', 'r1'), did('2026-07-03', 'r3')]
+    expect(read(originalOrder, { week, dayPlan })).toMatchObject({ count: [2, 2, 0], missed: [] })
+    expect(read([did('2026-07-01', 'r1'), did('2026-07-02', 'r3')], { week, dayPlan, today: '2026-07-04' })).toMatchObject({ count: [2, 2, 0], missed: [] })
+  })
+
+  it('counts three rotated days trained in the original order', () => {
+    const done = [did('2026-06-29', 'r1'), did('2026-07-01', 'r2'), did('2026-07-03', 'r3')]
+    const dayPlan = { '2026-06-29': 'r3', '2026-07-01': 'r1', '2026-07-03': 'r2' }
+    expect(read(done, { dayPlan, today: '2026-07-04' })).toMatchObject({ count: [3, 3, 0], missed: [] })
+  })
+
+  it('frees the day a Routine moved to once it was trained before it', () => {
+    const week = { 2: 'r3', 3: 'r1' }
+    const dayPlan = { '2026-07-01': 'rest', '2026-07-03': 'r1' }
+    const today = '2026-07-04'
+    for (const pushDone of [did('2026-06-29', 'r1'), did('2026-07-02', 'r1')]) {
+      expect(read([did('2026-06-30', 'r3'), pushDone], { week, dayPlan, today })).toMatchObject({ count: [2, 2, 0], missed: [] })
+    }
+  })
+
+  it('moves a Routine once when two days took it off and one added it', () => {
+    const week = { 3: 'r1', 4: 'r1' }
+    const dayPlan = { '2026-07-01': 'rest', '2026-07-02': 'rest', '2026-07-03': 'r1' }
+    const done = [did('2026-06-29', 'r1'), did('2026-06-30', 'r1')]
+    expect(read(done.slice(0, 1), { week, dayPlan }).count).toEqual([1, 1, 0])
+    expect(read(done, { week, dayPlan }).count).toEqual([2, 2, 0])
+  })
+
+  it('needs a second Workout for a Routine added beyond the day it moved from', () => {
+    const week = { 3: 'r1' }
+    const dayPlan = { '2026-07-01': 'rest', '2026-07-02': 'r1', '2026-07-03': 'r1' }
+    expect(read([did('2026-06-29', 'r1')], { week, dayPlan, today: '2026-07-01' }).count).toEqual([1, 2, 0])
+  })
+
   it('counts a changed day once when its own Routine was done on it after all', () => {
     const week = { 3: 'r1', 5: 'r3' }
     const dayPlan = { '2026-07-01': 'r3' }

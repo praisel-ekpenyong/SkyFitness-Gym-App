@@ -51,3 +51,10 @@ Rejected: marking Monday as missed in the first case, because the lifter did tra
 - **Done is not moved.** A day whose Routine was already trained that week, before the Rescheduled day it is added to, stays done. Adding the Routine is a second one too, whether the Rescheduled day comes before or after the planned one.
 
 Rejected: counting it only when it was trained before the change. Sky does not store when a day was rescheduled, and the lifter did the planned Workout either way.
+
+## Amendment 2026-12-28 (a moved Routine trained before its new day)
+
+- **A move accepts any day.** When one Rescheduled day takes a Routine off its Week schedule day and another adds it, the Routine has moved. The new day takes a Workout from any day that week, earlier ones included, and reads as a Freed day. Before, only the same day or a later one counted, so swapping two days and training in the original order read 1 of 2 plus 1 extra.
+- Days pair one to one. A Routine added to more days than it was taken off, or taken off none, is a second go: that day or later only.
+- **The order of training and rescheduling is not known.** Push done on its planned Monday, then Monday changed to rest and Friday to Push, reads as a move: Friday is freed. "Done is not moved" above still holds for a Routine added without being taken off its day.
+- A freed day that was changed by hand already names the Routine, so picking it again does not plan a second one. Training it on that day fills the day.
