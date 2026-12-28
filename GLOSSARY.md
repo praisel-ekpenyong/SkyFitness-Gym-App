@@ -86,7 +86,7 @@ A date given a different Routine, or a rest, in place of what the Week schedule 
 _Avoid_: day override, re-planning
 
 **Freed day**:
-A planned day with nothing left to do, because its Routine was trained on, or moved to, another day that week. Every screen shows it as a Rest day, or as trained when another Workout was done on it, and its menu says why. Workout reminders do not know about it. Choosing the Routine for that day again plans it a second time.
+A planned day with nothing left to do, because its Routine was trained on, or moved to, another day that week. Every screen shows it as a Rest day, or as trained when another Workout was done on it, and its menu says why. Workout reminders do not know about it. Choosing the Routine for that day again plans it a second time. A day already changed to that Routine by hand is the exception: choosing it changes nothing, and training it there fills the day.
 _Avoid_: free day (sounds like a Rest day), moved day (a Routine done early was never moved)
 
 **Missed day**:
