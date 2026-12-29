@@ -846,6 +846,45 @@ describe('the IndexedDB mirror', () => {
     expect(idb.records.get('state')).toMatchObject({ _ts: 3 })
   })
 
+  it('opens one new connection for two writes that meet the same closed one, and the later write lands last', async () => {
+    const idb = fakeIndexedDB()
+    const mod = await freshModule()
+    const own = mod.createStorage()
+    own.save({ ...freshProfile(), _ts: 1 })
+    own.flush()
+    await settle()
+    idb.closeConnections()
+    own.save({ ...freshProfile(), _ts: 2 })
+    own.flush()
+    own.save({ ...freshProfile(), _ts: 3 })
+    own.flush()
+    await settle()
+    expect(idb.opens()).toBe(2)
+    expect(idb.records.get('state')).toMatchObject({ _ts: 3 })
+  })
+
+  it('tries only once more when the new connection is closed too', async () => {
+    fakeIndexedDB({ failTransaction: true })
+    const mod = await freshModule()
+    const own = mod.createStorage()
+    const onHealthChange = vi.fn()
+    own.onHealthChange(onHealthChange)
+    own.save({ ...freshProfile(), _ts: 1 })
+    own.flush()
+    await settle()
+    expect(onHealthChange.mock.calls).toEqual([['degraded']])
+  })
+
+  it('does not reconnect for a write refused for another reason', async () => {
+    const idb = fakeIndexedDB({ noStore: true })
+    const mod = await freshModule()
+    const own = mod.createStorage()
+    own.save({ ...freshProfile(), _ts: 1 })
+    own.flush()
+    await settle()
+    expect(idb.opens()).toBe(1)
+  })
+
   it('works from localStorage alone where IndexedDB does not exist', async () => {
     const mod = await freshModule()
     expect('indexedDB' in globalThis).toBe(false)

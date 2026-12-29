@@ -5,6 +5,7 @@ export function fakeIndexedDB({ openFailures = 0, openErrorName = 'UnknownError'
   const stores = new Set()
   let failuresLeft = openFailures
   let closes = 0
+  let opens = 0
   const connect = (opened = closes) => ({
     createObjectStore: name => { stores.add(name) },
     transaction(name, mode = 'readonly') {
@@ -32,6 +33,7 @@ export function fakeIndexedDB({ openFailures = 0, openErrorName = 'UnknownError'
   })
   vi.stubGlobal('indexedDB', {
     open() {
+      opens++
       const req = {}
       setTimeout(() => {
         if (failuresLeft > 0) { failuresLeft--; req.error = new DOMException('open failed', openErrorName); req.onerror(); return }
@@ -46,5 +48,5 @@ export function fakeIndexedDB({ openFailures = 0, openErrorName = 'UnknownError'
     closes++
     failuresLeft = failReopens
   }
-  return { records, closeConnections }
+  return { records, closeConnections, opens: () => opens }
 }

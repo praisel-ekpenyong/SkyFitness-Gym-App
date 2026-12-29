@@ -99,14 +99,14 @@ async function idbLoad(): Promise<unknown> {
 }
 
 async function writableTransaction(mayReconnect = true): Promise<IDBTransaction> {
-  const used = openDB()
-  const db = await used
+  const opening = openDB()
+  const db = await opening
   if (!db) throw new Error('IndexedDB unavailable')
   try {
     return db.transaction(STORE, 'readwrite')
   } catch (e) {
     if (!mayReconnect || !(e instanceof Error) || e.name !== 'InvalidStateError') throw e
-    if (dbp === used) dbp = null
+    if (dbp === opening) dbp = null
     return writableTransaction(false)
   }
 }
