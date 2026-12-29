@@ -30,11 +30,12 @@ Issue #793. In a build that bundles exercise media, pictures were kept with Sky'
 
 Issue #794. The worker saved each file as the page asked for it. A signal that dropped partway through an update could leave a new page saved without its files, and old files were never removed.
 
-- The build writes the version's code, style, font and install files into `dist/sw.js` (`frontend/scripts/sw-version.ts`). A change in any of them is a new worker.
-- A version is saved in its own cache, `sky-v-<id>`, when the worker installs. If one listed file is missing, or the page asks for a file that is not listed, the install fails. The previous worker and its version stay in use, and the browser tries again on a later open.
+- The build writes the version's code, style, font and install files into `dist/sw.js` (`frontend/scripts/sw-version.ts`). A change in any of them, or in the page, is a new worker.
+- A version is saved in its own cache, `sky-v-<id>`, when the worker installs. If one listed file is missing or comes back as a web page, or the page is not this version's, the install fails. The previous worker and its version stay in use, and the browser tries again on a later open.
 - A page request still goes to the network first, so a good signal gives the newest version. The answer is not saved: only an install changes the saved version.
 - Hashed files are served from the cache first.
 - Background photos have a cache of their own and are not listed, so a missing one holds nothing back.
 - The worker keeps the current and the previous version and deletes the rest. The previous one serves a tab that was open during the update. It records both names in `sky-versions`, because the order of cache names does not say which was in use.
-- On a device with the earlier single cache, `sky-rt-v1`, that cache counts as the previous version, and is deleted at the update after.
+- On a device with the earlier single cache, `sky-rt-v1`, that cache counts as the previous version, and is deleted at the update after, along with any picture that could not be moved out of it.
+- While the earlier worker is still in control, it goes on saving each page it fetches. An update that stops partway on that one first move can still leave the newer page without its files.
 

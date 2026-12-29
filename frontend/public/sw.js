@@ -18,8 +18,10 @@ const PAGE_ASSET_RE = /(?:src|href)="\.\/(assets\/[^"]+)"/g
 
 const SAVED = { ignoreVary: true }
 
+const isPage = req => req.mode === 'navigate' || req.destination === 'document'
+
 function isShellOrAsset(url, req) {
-  if (req.mode === 'navigate' || req.destination === 'document') return true
+  if (isPage(req)) return true
   const p = url.pathname
   if (p === '/' || p.endsWith('/index.html') || p === '/manifest.json') return true
   if (p.startsWith('/assets/')) return true
@@ -27,17 +29,25 @@ function isShellOrAsset(url, req) {
   return ASSET_RE.test(p)
 }
 
+async function download(file) {
+  const res = await fetch(file, { cache: 'no-cache' })
+  if (!res.ok || /^text\/html/.test(res.headers.get('content-type') || '')) throw new Error(`${file}: ${res.status}`)
+  return [file, res]
+}
+
 async function save() {
   const res = await fetch('./', { cache: 'no-cache' })
   if (!res.ok) throw new Error(`page: ${res.status}`)
   const html = await res.clone().text()
-  const unlisted = [...html.matchAll(PAGE_ASSET_RE)].map(m => m[1]).filter(file => !BUILD.files.includes(file))
-  if (unlisted.length) throw new Error(`page belongs to another version: ${unlisted[0]}`)
+  const named = [...html.matchAll(PAGE_ASSET_RE)].map(m => m[1])
+  const listsAssets = BUILD.files.some(file => file.startsWith('assets/'))
+  if ((listsAssets && !named.length) || named.some(file => !BUILD.files.includes(file))) throw new Error('page: not this version')
 
+  const files = await Promise.all(BUILD.files.map(download))
   const had = await caches.has(VERSION)
   try {
     const cache = await caches.open(VERSION)
-    await cache.addAll(BUILD.files)
+    for (const [file, saved] of files) await cache.put(file, saved)
     await cache.put('index.html', res)
   } catch (err) {
     if (!had) await caches.delete(VERSION)
@@ -67,8 +77,8 @@ async function dropOldVersions() {
   const single = names.includes(SINGLE_CACHE) ? SINGLE_CACHE : null
   const previous = last === VERSION ? beforeLast : last || single
   const keep = [VERSION, previous, RECORD_CACHE, MEDIA_CACHE, PHOTO_CACHE]
-  await Promise.all(names.filter(name => !keep.includes(name)).map(name => caches.delete(name)))
   await record.put('versions', new Response(JSON.stringify([VERSION, previous])))
+  await Promise.all(names.filter(name => !keep.includes(name)).map(name => caches.delete(name)))
 }
 
 async function tidy() {
@@ -91,14 +101,14 @@ async function trim(c, max) {
 }
 const pictureFirst = (req, name, max) => caches.open(name).then(c => c.match(req, SAVED).then(async hit =>
   hit || await caches.match(req, SAVED) || fetch(req).then(res => {
-    if (isImage(res)) { const copy = res.clone(); c.put(req, copy).then(() => trim(c, max)) }
+    if (isImage(res)) { const copy = res.clone(); c.put(req, copy).then(() => trim(c, max)).catch(() => {}) }
     return res
   }).catch(() => new Response('', { status: 503, statusText: 'Offline' }))
 ))
 
-const savedPage = () => caches.open(VERSION)
-  .then(c => c.match('index.html', SAVED))
-  .then(hit => hit || caches.match('index.html', SAVED))
+const fromSaved = req => caches.open(VERSION)
+  .then(c => c.match(req, SAVED))
+  .then(hit => hit || caches.match(req, SAVED))
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
@@ -109,13 +119,13 @@ self.addEventListener('fetch', e => {
 
   if (MEDIA_RE.test(url.pathname)) {
     e.respondWith(pictureFirst(e.request, MEDIA_CACHE, MEDIA_MAX))
-  } else if (e.request.mode === 'navigate' || e.request.destination === 'document') {
-    e.respondWith(fetch(e.request).catch(async err => await savedPage() || Promise.reject(err)))
+  } else if (isPage(e.request)) {
+    e.respondWith(fetch(e.request).catch(async err => await fromSaved('index.html') || Promise.reject(err)))
   } else if (PHOTO_RE.test(url.pathname)) {
     e.respondWith(pictureFirst(e.request, PHOTO_CACHE, PHOTO_MAX))
   } else if (url.pathname.startsWith('/assets/')) {
-    e.respondWith(caches.match(e.request, SAVED).then(hit => hit || fetch(e.request)))
+    e.respondWith(fromSaved(e.request).then(hit => hit || fetch(e.request)))
   } else {
-    e.respondWith(fetch(e.request).catch(async err => await caches.match(e.request, SAVED) || Promise.reject(err)))
+    e.respondWith(fetch(e.request).catch(async err => await fromSaved(e.request) || Promise.reject(err)))
   }
 })

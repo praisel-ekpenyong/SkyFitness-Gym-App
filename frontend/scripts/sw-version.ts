@@ -4,18 +4,18 @@ import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
 const UNSTAMPED = "const BUILD = { version: 'dev', files: ['manifest.json'] }"
-const CODE_RE = /\.(js|css|woff2?)$/
+const NOT_LISTED_RE = /\.(webp|html)$/
 const ROOT_RE = /^(manifest\.json|icon-\d+\.png)$/
 
 type Build = { version: string, files: string[] }
 
 export function versionOf(outDir: string): Build {
   const files = [
-    ...readdirSync(join(outDir, 'assets')).filter(name => CODE_RE.test(name)).map(name => `assets/${name}`),
+    ...readdirSync(join(outDir, 'assets')).filter(name => !NOT_LISTED_RE.test(name)).map(name => `assets/${name}`),
     ...readdirSync(outDir).filter(name => ROOT_RE.test(name)),
   ].toSorted()
   const hash = createHash('sha256')
-  for (const file of files) hash.update(file).update(readFileSync(join(outDir, file)))
+  for (const file of ['index.html', ...files]) hash.update(file).update(readFileSync(join(outDir, file)))
   return { version: hash.digest('hex').slice(0, 12), files }
 }
 

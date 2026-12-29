@@ -76,6 +76,7 @@ describe('Sky Service Worker (sw.js)', () => {
   }
 
   const lost = new Set()
+  const fallenBack = new Set()
   const filesOf = v => [`assets/index-${v}.js`, `assets/Plan-${v}.js`, `assets/index-${v}.css`, 'manifest.json']
   const pageOf = v => `<script type="module" src="./assets/index-${v}.js"></script><link rel="stylesheet" href="./assets/index-${v}.css">`
 
@@ -83,6 +84,7 @@ describe('Sky Service Worker (sw.js)', () => {
     vi.mocked(fetch).mockImplementation(async input => {
       const { pathname } = new URL(typeof input === 'string' ? input : input.url, ORIGIN)
       if (lost.has(pathname)) throw new TypeError('signal lost')
+      if (fallenBack.has(pathname)) return new Response(html, { headers: { 'content-type': 'text/html' } })
       if (pathname.startsWith('/assets/') && !pathname.includes(v)) return new Response('', { status: 404 })
       if (pathname.startsWith('/assets/') || pathname === '/manifest.json') return new Response(`${v}:${pathname}`)
       return new Response(html)
@@ -121,6 +123,7 @@ describe('Sky Service Worker (sw.js)', () => {
 
   beforeEach(() => {
     lost.clear()
+    fallenBack.clear()
     caches = fakeCacheStorage()
     skipWaiting = vi.fn()
     claim = vi.fn(async () => {})
@@ -163,10 +166,45 @@ describe('Sky Service Worker (sw.js)', () => {
     })
 
     it('does not save a version whose page cannot be fetched', async () => {
-      vi.mocked(fetch).mockImplementation(async () => new Response('', { status: 500 }))
-      await expect(lifecycle('install')).rejects.toThrow()
+      deploy('one')
+      const files = vi.mocked(fetch).getMockImplementation()
+      vi.mocked(fetch).mockImplementation(async (input, init) => input === './' ? new Response('', { status: 500 }) : files(input, init))
+      await expect(lifecycle('install', loadServiceWorker({ version: 'one', files: filesOf('one') }))).rejects.toThrow()
       expect(skipWaiting).not.toHaveBeenCalled()
       expect(await versionsKept()).toEqual([])
+    })
+
+    it('does not save a sign-in page from the network as the app', async () => {
+      await update('one')
+      expect(await update('two', '<form>Sign in to the wifi</form>')).toBe(false)
+      goOffline()
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+    })
+
+    it('does not save the app page a host sends in place of a missing file', async () => {
+      await update('one')
+      fallenBack.add('/assets/Plan-two.js')
+      expect(await update('two')).toBe(false)
+      expect(await versionsKept()).toEqual(['sky-v-one'])
+      fallenBack.clear()
+      expect(await update('two')).toBe(true)
+      goOffline()
+      expect(await (await get(`${ORIGIN}/assets/Plan-two.js`)).text()).toBe('two:/assets/Plan-two.js')
+    })
+
+    it('keeps the saved version when saving it again fails', async () => {
+      await update('one')
+      lost.add('/assets/Plan-one.js')
+      expect(await update('one')).toBe(false)
+      goOffline()
+      expect(await (await get(`${ORIGIN}/assets/Plan-one.js`)).text()).toBe('one:/assets/Plan-one.js')
+    })
+
+    it('shows the current manifest offline, not the previous one', async () => {
+      await update('one')
+      await update('two')
+      goOffline()
+      expect(await (await get(`${ORIGIN}/manifest.json`)).text()).toBe('two:/manifest.json')
     })
 
     it('gives the newest page straight away when the signal is good', async () => {
@@ -178,11 +216,13 @@ describe('Sky Service Worker (sw.js)', () => {
 
   describe('old versions', () => {
     it('keeps only the newest two, so a tab open on the previous one still loads its screens', async () => {
+      await (await caches.open('sky-media-v1')).put(`${ORIGIN}/media/images/0027.jpg`, image('jpg-bytes'))
       await update('one')
       await update('two')
       await update('three')
 
       expect(await versionsKept()).toEqual(['sky-v-two', 'sky-v-three'])
+      expect(await caches.keys()).toContain('sky-media-v1')
       goOffline()
       expect(await (await get(`${ORIGIN}/assets/Plan-two.js`)).text()).toBe('two:/assets/Plan-two.js')
     })
@@ -234,11 +274,6 @@ describe('Sky Service Worker (sw.js)', () => {
   })
 
   describe('background photos', () => {
-    it('saves a version when a photo is missing', async () => {
-      lost.add('/assets/rack-one.webp')
-      expect(await update('one')).toBe(true)
-    })
-
     it('keeps a photo already seen, without asking the network again', async () => {
       await update('one')
       vi.mocked(fetch).mockImplementation(async () => image('rack'))
@@ -246,8 +281,9 @@ describe('Sky Service Worker (sw.js)', () => {
       await settle()
       await update('two')
       await update('three')
-      goOffline()
+      vi.mocked(fetch).mockClear()
       expect(await (await get(`${ORIGIN}/assets/rack-one.webp`)).text()).toBe('rack')
+      expect(fetch).not.toHaveBeenCalled()
     })
   })
 

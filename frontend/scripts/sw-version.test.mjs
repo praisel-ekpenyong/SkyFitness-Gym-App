@@ -19,6 +19,12 @@ describe('the files a build lists for the service worker', () => {
     expect(versionOf(dist).files).toEqual(['assets/gothic-c.woff2', 'assets/index-a.js', 'assets/index-b.css', 'icon-180.png', 'manifest.json'])
   })
 
+  it('names a new version when only the page changes, so the saved page is replaced', () => {
+    const before = versionOf(dist).version
+    write('index.html', 'another title')
+    expect(versionOf(dist).version).not.toBe(before)
+  })
+
   it('names a new version when a listed file changes, and not when a photo does', () => {
     const before = versionOf(dist).version
     write('assets/rack-d.webp', 'another photo')
