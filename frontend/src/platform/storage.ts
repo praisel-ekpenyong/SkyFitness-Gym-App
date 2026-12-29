@@ -98,11 +98,22 @@ async function idbLoad(): Promise<unknown> {
   }
 }
 
-async function idbSave(snapshot: Profile): Promise<void> {
-  const db = await openDB()
+async function writableTransaction(mayReconnect = true): Promise<IDBTransaction> {
+  const used = openDB()
+  const db = await used
   if (!db) throw new Error('IndexedDB unavailable')
+  try {
+    return db.transaction(STORE, 'readwrite')
+  } catch (e) {
+    if (!mayReconnect || !(e instanceof Error) || e.name !== 'InvalidStateError') throw e
+    if (dbp === used) dbp = null
+    return writableTransaction(false)
+  }
+}
+
+async function idbSave(snapshot: Profile): Promise<void> {
+  const tx = await writableTransaction()
   await new Promise<unknown>((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite')
     tx.objectStore(STORE).put(snapshot, KEY)
     tx.oncomplete = resolve
     tx.onerror = () => reject(tx.error)
