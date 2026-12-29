@@ -6,6 +6,7 @@ const MEDIA_CACHE = 'sky-media-v1'
 const MEDIA_MAX = 400
 const PHOTO_CACHE = 'sky-photos-v1'
 const PHOTO_MAX = 40
+const PAGE_WAIT_MS = 2000
 const CDN_MEDIA_RE = /^https:\/\/cdn\.jsdelivr\.net\/gh\/hasaneyldrm\/exercises-dataset@[0-9a-f]+\/(images|videos)\//
 
 const MEDIA_RE = /\/media\/(images|videos)\//
@@ -118,6 +119,16 @@ const fromSaved = req => caches.open(VERSION)
   .then(hit => hit || caches.match(req, SAVED))
   .catch(() => undefined)
 
+function openPage(req) {
+  const network = fetch(req)
+  const saved = () => fromSaved('index.html')
+  let limit
+  const late = new Promise(resolve => { limit = setTimeout(resolve, PAGE_WAIT_MS) }).then(saved)
+  return Promise.race([network, late.then(hit => hit || network)])
+    .catch(async err => await saved() || Promise.reject(err))
+    .finally(() => clearTimeout(limit))
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET') return
@@ -128,7 +139,7 @@ self.addEventListener('fetch', e => {
   if (MEDIA_RE.test(url.pathname)) {
     e.respondWith(pictureFirst(e.request, MEDIA_CACHE, MEDIA_MAX))
   } else if (isPage(e.request)) {
-    e.respondWith(fetch(e.request).catch(async err => await fromSaved('index.html') || Promise.reject(err)))
+    e.respondWith(openPage(e.request))
   } else if (PHOTO_RE.test(url.pathname)) {
     e.respondWith(pictureFirst(e.request, PHOTO_CACHE, PHOTO_MAX))
   } else if (url.pathname.startsWith('/assets/')) {

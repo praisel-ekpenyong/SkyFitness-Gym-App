@@ -39,3 +39,10 @@ Issue #794. The worker saved each file as the page asked for it. A signal that d
 - On a device with the earlier single cache, `sky-rt-v1`, that cache counts as the previous version, and is deleted at the update after, along with any picture that could not be moved out of it.
 - While the earlier worker is still in control, it goes on saving each page it fetches. An update that stops partway on that one first move can still leave the newer page without its files.
 
+## Amendment 2026-12-29 (a weak signal waits 2 seconds)
+
+Issue #795. A network that connected but never answered left Sky blank, with a saved version on the device.
+
+- A page request waits 2 seconds for the network, then gets the saved page. A network that fails sooner gets it straight away.
+- With no saved version, the worker keeps waiting for the network.
+- A page that answers late is not saved, as no page answer is. The update arrives whole, through the browser's check for a new worker, and shows on a later open.

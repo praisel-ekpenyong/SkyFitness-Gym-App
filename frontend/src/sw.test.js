@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { stampWorker } from '../scripts/sw-version.ts'
@@ -237,6 +237,73 @@ describe('Sky Service Worker (sw.js)', () => {
       await update('one')
       deploy('two')
       expect(await (await openPage()).text()).toBe(pageOf('two'))
+    })
+  })
+
+  describe('a weak signal', () => {
+    afterEach(() => vi.useRealTimers())
+
+    function slowNetwork() {
+      let answer
+      const held = new Promise(resolve => { answer = resolve })
+      vi.mocked(fetch).mockImplementation(() => held)
+      return body => answer(new Response(body))
+    }
+
+    function opening() {
+      const shown = { text: undefined }
+      openPage().then(async res => { shown.text = await res.text() })
+      return shown
+    }
+
+    it('opens the saved version after 2 seconds when the network never answers', async () => {
+      await update('one')
+      slowNetwork()
+      vi.useFakeTimers()
+      const shown = opening()
+
+      await vi.advanceTimersByTimeAsync(1999)
+      expect(shown.text).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('opens the saved version without waiting when there is no signal', async () => {
+      await update('one')
+      goOffline()
+      vi.useFakeTimers()
+      const shown = opening()
+
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('keeps waiting for the network when no version is saved', async () => {
+      const answer = slowNetwork()
+      vi.useFakeTimers()
+      const shown = opening()
+
+      await vi.advanceTimersByTimeAsync(20000)
+      expect(shown.text).toBeUndefined()
+      answer(pageOf('one'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('does not save a page that answers late, without the files of its version', async () => {
+      await update('one')
+      const answer = slowNetwork()
+      vi.useFakeTimers()
+      opening()
+      await vi.advanceTimersByTimeAsync(2000)
+
+      answer(pageOf('two'))
+      await vi.advanceTimersByTimeAsync(0)
+      goOffline()
+      vi.useRealTimers()
+
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+      expect(await versionsKept()).toEqual(['sky-v-one'])
     })
   })
 
