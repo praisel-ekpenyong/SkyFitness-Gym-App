@@ -254,7 +254,7 @@ describe('boot when the database holding the log will not open', () => {
   })
 
   it('writes nothing to either copy when the open keeps failing and localStorage is empty', async () => {
-    const { store, records } = await bootOver({ openFailures: Infinity }, stored())
+    const { store, records } = await bootOver({ openFailures: 3 }, stored())
 
     expect(store.getState()).toMatchObject({ ready: true, unreadableLog: true })
     expect(records.get('state')).toEqual(stored())
@@ -272,7 +272,7 @@ describe('boot when the database holding the log will not open', () => {
   it('opens and warns when the browser forbids all storage', async () => {
     const forbidden = () => { throw new DOMException('The operation is insecure', 'SecurityError') }
     vi.stubGlobal('localStorage', { getItem: forbidden, setItem: forbidden, removeItem: forbidden })
-    const { store } = await bootOver({ openFailures: Infinity, openErrorName: 'SecurityError' })
+    const { store } = await bootOver({ openFailures: Infinity, openErrorName: 'UnknownError' })
 
     expect(store.getState()).toMatchObject({ ready: true, unreadableLog: false, storageHealth: 'at-risk' })
   })

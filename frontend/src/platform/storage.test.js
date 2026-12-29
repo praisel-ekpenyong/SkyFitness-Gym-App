@@ -751,6 +751,15 @@ describe('the IndexedDB mirror', () => {
     expect(out.unreadable).toBe(false)
   })
 
+  it('counts a database as forbidden when the browser forbids localStorage too, whatever the open says', async () => {
+    fakeIndexedDB({ openFailures: Infinity })
+    const mod = await freshModule()
+    vi.stubGlobal('localStorage', { getItem: () => { throw new DOMException('The operation is insecure', 'SecurityError') } })
+    const out = await mod.createStorage().load(noRunning)
+    expect(out.missing).toHaveLength(1)
+    expect(out.unreadable).toBe(false)
+  })
+
   it('reports a failed read as unreadable, not as an empty mirror', async () => {
     fakeIndexedDB({ failRead: true })
     const mod = await freshModule()
