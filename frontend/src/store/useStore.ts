@@ -38,7 +38,12 @@ setAutoFreeze(import.meta.env.MODE === 'test')
 
 const normalizeAtEdge = (raw: unknown) => normalizeState(raw, Date.now())
 
-const stamp = (S: Profile): Profile => ({ ...S, _ts: Date.now() })
+const nextStamp = (held: Profile): number => {
+  const ts = Number(held._ts)
+  return Math.max(Date.now(), ts < Number.MAX_SAFE_INTEGER ? ts + 1 : 0)
+}
+
+const stamp = (S: Profile, held: Profile): Profile => ({ ...S, _ts: nextStamp(held) })
 
 function loadState(raw = loadLocal()) {
   if (isNewerProfile(raw)) return { S: freshProfile(), newerProfile: true }
@@ -84,7 +89,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
     let res = { ok: false } as R
     const next = produce(get().S, draft => {
       res = run(draft)
-      if (res.ok) draft._ts = Date.now()
+      if (res.ok) draft._ts = nextStamp(get().S)
     })
     if (res.ok) persist(next)
     return res
@@ -99,7 +104,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
 
     startEmpty() { set({ unreadableLog: false }) },
 
-    replaceState(S) { persist(stamp(normalizeAtEdge(S))) },
+    replaceState(S) { persist(stamp(normalizeAtEdge(S), get().S)) },
     act(command, send) {
       const res = commit(s => act(s, command))
       runEffects(res.effects, () => get().S, send)
@@ -134,8 +139,8 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
         S = { ...S }
         setReminder(S, {}, tz)
       }
-      if (S !== get().S) persist(stamp(S))
-      else if (missing.length > 0) persist(S._ts ? S : stamp(S))
+      if (S !== get().S) persist(stamp(S, S))
+      else if (missing.length > 0) persist(S._ts ? S : stamp(S, S))
       set({ ready: true })
     }
   }
