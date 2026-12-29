@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A self-hosted Sky with bundled exercise pictures** keeps opening offline however many you look at. Past about 400
+  pictures, it used to delete its own files.
 - **On an iPhone,** Sky asks you to add it to the Home Screen before you load or build your first plan. Safari and
   the Home Screen keep separate logs. On Android it offers this after a workout.
 - **After your third workout,** Sky offers to back up your log, and again after a workout once your last backup is

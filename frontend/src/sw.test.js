@@ -7,13 +7,17 @@ const PINNED = 'https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455ef
 
 function fakeCacheStorage() {
   const stores = new Map()
+  const fullCaches = new Set()
   const keyOf = req => new URL(typeof req === 'string' ? req : req.url, ORIGIN).href
   const cacheOf = name => {
     if (!stores.has(name)) stores.set(name, new Map())
     const entries = stores.get(name)
     return {
       match: async req => entries.get(keyOf(req))?.clone(),
-      put: async (req, res) => { entries.set(keyOf(req), res) },
+      put: async (req, res) => {
+        if (fullCaches.has(name)) throw new DOMException('full', 'QuotaExceededError')
+        entries.set(keyOf(req), res)
+      },
       addAll: async reqs => {
         const responses = await Promise.all(reqs.map(r => fetch(new Request(keyOf(r)))))
         responses.forEach((res, i) => {
@@ -27,6 +31,7 @@ function fakeCacheStorage() {
   }
   return {
     stores,
+    fullCaches,
     open: async name => cacheOf(name),
     keys: async () => [...stores.keys()],
     delete: async name => stores.delete(name),
@@ -47,13 +52,14 @@ describe('Sky Service Worker (sw.js)', () => {
   let listeners
   let caches
   let skipWaiting
+  let claim
 
   function loadServiceWorker() {
     const code = fs.readFileSync(path.resolve(import.meta.dirname, '../public/sw.js'), 'utf-8')
     const self = {
       addEventListener: (type, fn) => { listeners[type] = fn },
       skipWaiting,
-      clients: { claim: vi.fn(async () => {}) },
+      clients: { claim },
     }
     new Function('self', 'caches', 'location', code)(self, caches, { origin: ORIGIN })
   }
@@ -76,6 +82,7 @@ describe('Sky Service Worker (sw.js)', () => {
     listeners = {}
     caches = fakeCacheStorage()
     skipWaiting = vi.fn()
+    claim = vi.fn(async () => {})
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
     loadServiceWorker()
   })
@@ -99,6 +106,34 @@ describe('Sky Service Worker (sw.js)', () => {
       for (const name of ['old-cache', 'sky-rt-v1', 'sky-media-v1']) await caches.open(name)
       await lifecycle('activate')
       expect(await caches.keys()).toEqual(['sky-rt-v1', 'sky-media-v1'])
+    })
+  })
+
+  describe('an update from a version that mixed pictures with the app files', () => {
+    it('still shows the saved pictures offline, under the picture limit', async () => {
+      const old = await caches.open('sky-rt-v1')
+      await old.put(`${ORIGIN}/index.html`, page())
+      for (let i = 0; i < 402; i++) await old.put(`${ORIGIN}/media/images/${String(i).padStart(4, '0')}.jpg`, image('x'))
+
+      await lifecycle('activate')
+
+      expect((await get(`${ORIGIN}/media/images/0001.jpg`)).status).toBe(503)
+      expect(await (await get(`${ORIGIN}/media/images/0002.jpg`)).text()).toBe('x')
+      expect(await (await get(`${ORIGIN}/plan`)).text()).toBe('<html>Sky</html>')
+      expect([...caches.stores.get('sky-rt-v1').keys()]).toEqual([`${ORIGIN}/index.html`])
+    })
+  })
+
+  describe('an update on a phone with no room to move the pictures', () => {
+    it('still takes over the page and shows the saved pictures offline', async () => {
+      const old = await caches.open('sky-rt-v1')
+      await old.put(`${ORIGIN}/media/images/0027.jpg`, image('jpg-bytes'))
+      caches.fullCaches.add('sky-media-v1')
+
+      await lifecycle('activate')
+
+      expect(claim).toHaveBeenCalled()
+      expect(await (await get(`${ORIGIN}/media/images/0027.jpg`)).text()).toBe('jpg-bytes')
     })
   })
 
@@ -142,7 +177,7 @@ describe('Sky Service Worker (sw.js)', () => {
 
   describe('exercise media', () => {
     it('serves local exercise media cache-first, without touching the network', async () => {
-      const cache = await caches.open('sky-rt-v1')
+      const cache = await caches.open('sky-media-v1')
       await cache.put(`${ORIGIN}/media/images/0027.jpg`, image('jpg-bytes'))
       await cache.put(`${ORIGIN}/media/videos/0027.gif`, image('gif-bytes'))
 
@@ -156,14 +191,14 @@ describe('Sky Service Worker (sw.js)', () => {
       const res = await get(`${ORIGIN}/media/videos/0499.gif`)
       expect(await res.text()).toBe('gif-bytes')
       await settle()
-      expect(await cached('sky-rt-v1', `${ORIGIN}/media/videos/0499.gif`)).toBe(true)
+      expect(await cached('sky-media-v1', `${ORIGIN}/media/videos/0499.gif`)).toBe(true)
     })
 
     it('does not cache the app page that a missing local media file falls back to', async () => {
       fetch.mockImplementation(async () => page())
       await get(`${ORIGIN}/media/images/0027.jpg`)
       await settle()
-      expect(await cached('sky-rt-v1', `${ORIGIN}/media/images/0027.jpg`)).toBeFalsy()
+      expect(await cached('sky-media-v1', `${ORIGIN}/media/images/0027.jpg`)).toBeFalsy()
     })
 
     it('leaves CDN images that are not the pinned dataset to the network', async () => {
@@ -186,6 +221,35 @@ describe('Sky Service Worker (sw.js)', () => {
     it('answers uncached art offline with a 503 the page can fall back from', async () => {
       expect((await get(`${PINNED}/images/9999.jpg`)).status).toBe(503)
       expect((await get(`${ORIGIN}/media/images/9999.jpg`)).status).toBe(503)
+    })
+
+    it('still opens offline after more than 400 bundled pictures', async () => {
+      vi.mocked(fetch).mockImplementation(async () => page())
+      await lifecycle('install')
+
+      vi.mocked(fetch).mockImplementation(async () => image('x'))
+      for (let i = 0; i < 402; i++) {
+        await get(`${ORIGIN}/media/images/${String(i).padStart(4, '0')}.jpg`)
+        await settle()
+      }
+      vi.mocked(fetch).mockImplementation(async () => { throw new TypeError('offline') })
+
+      expect(await (await get(`${ORIGIN}/plan`)).text()).toBe('<html>Sky</html>')
+    })
+
+    it('keeps the 400 most recent bundled pictures and shows them offline', async () => {
+      const url = i => `${ORIGIN}/media/images/${String(i).padStart(4, '0')}.jpg`
+      vi.mocked(fetch).mockImplementation(async () => image('x'))
+      for (let i = 0; i < 402; i++) {
+        await get(url(i))
+        await settle()
+      }
+      vi.mocked(fetch).mockImplementation(async () => { throw new TypeError('offline') })
+
+      expect((await get(url(0))).status).toBe(503)
+      expect((await get(url(1))).status).toBe(503)
+      expect(await (await get(url(2))).text()).toBe('x')
+      expect(await (await get(url(401))).text()).toBe('x')
     })
 
     it('keeps the 400 most recent CDN images', async () => {
