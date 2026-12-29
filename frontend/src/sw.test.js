@@ -102,6 +102,21 @@ describe('Sky Service Worker (sw.js)', () => {
     })
   })
 
+  describe('an update from a version that mixed pictures with the app files', () => {
+    it('still shows the saved pictures offline, under the picture limit', async () => {
+      const old = await caches.open('sky-rt-v1')
+      await old.put(`${ORIGIN}/index.html`, page())
+      for (let i = 0; i < 402; i++) await old.put(`${ORIGIN}/media/images/${String(i).padStart(4, '0')}.jpg`, image('x'))
+
+      await lifecycle('activate')
+
+      expect((await get(`${ORIGIN}/media/images/0001.jpg`)).status).toBe(503)
+      expect(await (await get(`${ORIGIN}/media/images/0002.jpg`)).text()).toBe('x')
+      expect(await (await get(`${ORIGIN}/plan`)).text()).toBe('<html>Sky</html>')
+      expect([...caches.stores.get('sky-rt-v1').keys()]).toEqual([`${ORIGIN}/index.html`])
+    })
+  })
+
   describe('app shell', () => {
     it('serves the cached shell for any route when offline', async () => {
       await (await caches.open('sky-rt-v1')).put('index.html', page())
@@ -142,7 +157,7 @@ describe('Sky Service Worker (sw.js)', () => {
 
   describe('exercise media', () => {
     it('serves local exercise media cache-first, without touching the network', async () => {
-      const cache = await caches.open('sky-rt-v1')
+      const cache = await caches.open('sky-media-v1')
       await cache.put(`${ORIGIN}/media/images/0027.jpg`, image('jpg-bytes'))
       await cache.put(`${ORIGIN}/media/videos/0027.gif`, image('gif-bytes'))
 
@@ -156,14 +171,14 @@ describe('Sky Service Worker (sw.js)', () => {
       const res = await get(`${ORIGIN}/media/videos/0499.gif`)
       expect(await res.text()).toBe('gif-bytes')
       await settle()
-      expect(await cached('sky-rt-v1', `${ORIGIN}/media/videos/0499.gif`)).toBe(true)
+      expect(await cached('sky-media-v1', `${ORIGIN}/media/videos/0499.gif`)).toBe(true)
     })
 
     it('does not cache the app page that a missing local media file falls back to', async () => {
       fetch.mockImplementation(async () => page())
       await get(`${ORIGIN}/media/images/0027.jpg`)
       await settle()
-      expect(await cached('sky-rt-v1', `${ORIGIN}/media/images/0027.jpg`)).toBeFalsy()
+      expect(await cached('sky-media-v1', `${ORIGIN}/media/images/0027.jpg`)).toBeFalsy()
     })
 
     it('leaves CDN images that are not the pinned dataset to the network', async () => {
@@ -186,6 +201,35 @@ describe('Sky Service Worker (sw.js)', () => {
     it('answers uncached art offline with a 503 the page can fall back from', async () => {
       expect((await get(`${PINNED}/images/9999.jpg`)).status).toBe(503)
       expect((await get(`${ORIGIN}/media/images/9999.jpg`)).status).toBe(503)
+    })
+
+    it('still opens offline after more than 400 bundled pictures', async () => {
+      vi.mocked(fetch).mockImplementation(async () => page())
+      await lifecycle('install')
+
+      vi.mocked(fetch).mockImplementation(async () => image('x'))
+      for (let i = 0; i < 402; i++) {
+        await get(`${ORIGIN}/media/images/${String(i).padStart(4, '0')}.jpg`)
+        await settle()
+      }
+      vi.mocked(fetch).mockImplementation(async () => { throw new TypeError('offline') })
+
+      expect(await (await get(`${ORIGIN}/plan`)).text()).toBe('<html>Sky</html>')
+    })
+
+    it('keeps the 400 most recent bundled pictures and shows them offline', async () => {
+      const url = i => `${ORIGIN}/media/images/${String(i).padStart(4, '0')}.jpg`
+      vi.mocked(fetch).mockImplementation(async () => image('x'))
+      for (let i = 0; i < 402; i++) {
+        await get(url(i))
+        await settle()
+      }
+      vi.mocked(fetch).mockImplementation(async () => { throw new TypeError('offline') })
+
+      expect((await get(url(0))).status).toBe(503)
+      expect((await get(url(1))).status).toBe(503)
+      expect(await (await get(url(2))).text()).toBe('x')
+      expect(await (await get(url(401))).text()).toBe('x')
     })
 
     it('keeps the 400 most recent CDN images', async () => {

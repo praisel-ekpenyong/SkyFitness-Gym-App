@@ -18,3 +18,10 @@ The host answers every unknown path with `index.html` (the SPA fallback), and th
 ## Consequences
 
 - `App.warm-art.test.jsx` covers the online and controlled-page gate, and the idle-time read.
+
+## Amendment 2026-12-29 (exercise pictures have their own limit)
+
+Issue #793. In a build that bundles exercise media, pictures were kept with Sky's own files, and the limit of 400 counted both. Enough pictures deleted the app's files, and Sky no longer opened offline.
+
+- Bundled media is kept in the media cache, as streamed media is. The limit of 400 applies to that cache alone.
+- On activate, the worker moves pictures that an earlier version kept with the app's files into the media cache, so they still show offline.

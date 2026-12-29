@@ -21,10 +21,21 @@ function isShellOrAsset(url, req) {
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()))
 })
+async function moveMedia() {
+  const from = await caches.open(CACHE)
+  const to = await caches.open(MEDIA_CACHE)
+  for (const req of await from.keys()) {
+    if (!MEDIA_RE.test(new URL(req.url).pathname)) continue
+    await to.put(req, await from.match(req))
+    await from.delete(req)
+  }
+  await trim(to)
+}
+
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys =>
     Promise.all(keys.filter(k => k !== CACHE && k !== MEDIA_CACHE).map(k => caches.delete(k)))
-  ).then(() => self.clients.claim()))
+  ).then(moveMedia).catch(() => {}).then(() => self.clients.claim()))
 })
 
 const isImage = res => res.ok && /^image\//.test(res.headers?.get?.('content-type') || '')
@@ -33,7 +44,7 @@ async function trim(c) {
   const keys = await c.keys()
   await Promise.all(keys.slice(0, Math.max(0, keys.length - MEDIA_MAX)).map(k => c.delete(k)))
 }
-const mediaFirst = (req, name) => caches.open(name).then(c => c.match(req).then(hit =>
+const mediaFirst = req => caches.open(MEDIA_CACHE).then(c => c.match(req).then(hit =>
   hit || fetch(req).then(res => {
     if (isImage(res)) { const copy = res.clone(); c.put(req, copy).then(() => trim(c)) }
     return res
@@ -43,13 +54,12 @@ const mediaFirst = (req, name) => caches.open(name).then(c => c.match(req).then(
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET') return
-  if (CDN_MEDIA_RE.test(e.request.url)) { e.respondWith(mediaFirst(e.request, MEDIA_CACHE)); return }
+  if (CDN_MEDIA_RE.test(e.request.url)) { e.respondWith(mediaFirst(e.request)); return }
   if (url.origin !== location.origin) return
   if (url.pathname.endsWith('/sw.js') || !isShellOrAsset(url, e.request)) return
 
-  const isMedia = MEDIA_RE.test(url.pathname)
-  if (isMedia) {
-    e.respondWith(mediaFirst(e.request, CACHE))
+  if (MEDIA_RE.test(url.pathname)) {
+    e.respondWith(mediaFirst(e.request))
   } else {
     e.respondWith(fetch(e.request).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)) }
