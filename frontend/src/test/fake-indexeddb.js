@@ -4,10 +4,12 @@ export function fakeIndexedDB({ openFailures = 0, openErrorName = 'UnknownError'
   const records = new Map()
   const stores = new Set()
   let failuresLeft = openFailures
-  const db = {
+  let closes = 0
+  let opens = 0
+  const connect = (opened = closes) => ({
     createObjectStore: name => { stores.add(name) },
     transaction(name, mode = 'readonly') {
-      if (failTransaction) throw new DOMException('The database connection is closing', 'InvalidStateError')
+      if (failTransaction || opened < closes) throw new DOMException('The database connection is closing', 'InvalidStateError')
       if (!stores.has(name)) throw new DOMException('No such store', 'NotFoundError')
       const tx = {}
       tx.objectStore = () => ({
@@ -28,18 +30,23 @@ export function fakeIndexedDB({ openFailures = 0, openErrorName = 'UnknownError'
       })
       return tx
     },
-  }
+  })
   vi.stubGlobal('indexedDB', {
     open() {
+      opens++
       const req = {}
       setTimeout(() => {
         if (failuresLeft > 0) { failuresLeft--; req.error = new DOMException('open failed', openErrorName); req.onerror(); return }
-        req.result = db
+        req.result = connect()
         if (stores.size === 0 && !noStore) req.onupgradeneeded()
         req.onsuccess()
       })
       return req
     },
   })
-  return { records }
+  const closeConnections = ({ failReopens = 0 } = {}) => {
+    closes++
+    failuresLeft = failReopens
+  }
+  return { records, closeConnections, opens: () => opens }
 }
