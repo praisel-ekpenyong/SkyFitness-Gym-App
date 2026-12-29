@@ -78,3 +78,10 @@ Issue #791. A device clock set back made a later save carry an earlier `_ts`. A 
 - A save's `_ts` is the later of the current time and one more than the newest `_ts` the tab holds. Commands, Restore, reset and boot all stamp this way. A Restore counts from the running Profile's stamp, not the Backup's.
 - When stamping, a held `_ts` of `Number.MAX_SAFE_INTEGER` or more is damaged and counts as none, so later saves do not repeat it. Reading and picking copies still take it as written.
 - The stored shape and the rule that picks the newest copy do not change.
+
+## Amendment 2026-12-29 (a closed connection is opened again)
+
+Issue #792. The browser can close the IndexedDB connection while Sky is open. Every later save then failed on that copy until a reload.
+
+- A write that finds the connection closed (`InvalidStateError` when it starts its transaction) drops it, opens a new one and tries once more.
+- Only a second failure marks the copy as failing. `StorageHealth` keeps its meaning.
