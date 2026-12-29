@@ -141,6 +141,32 @@ describe('Sky Service Worker (sw.js)', () => {
       expect(await (await get(`${ORIGIN}/assets/Plan-one.js`)).text()).toBe('one:/assets/Plan-one.js')
     })
 
+    it('saves more files than a browser fetches at once from one server', async () => {
+      const files = Array.from({ length: 20 }, (_, i) => `assets/chunk-${i}-one.js`)
+      const waiting = []
+      let open = 0
+      const release = () => { open--; waiting.shift()?.() }
+      deploy('one', files.map(file => `<script src="./${file}"></script>`).join(''))
+      const host = vi.mocked(fetch).getMockImplementation()
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        if (open === 6) await new Promise(free => waiting.push(free))
+        open++
+        const res = await host(input, init)
+        const body = await res.text()
+        return new Response(new ReadableStream({
+          pull(controller) {
+            controller.enqueue(new TextEncoder().encode(body))
+            controller.close()
+            release()
+          },
+        }, { highWaterMark: 0 }), res)
+      })
+
+      await lifecycle('install', loadServiceWorker({ version: 'one', files }))
+
+      expect(caches.stores.get('sky-v-one').size).toBe(21)
+    }, 2000)
+
     it('keeps the previous version in use when the update loses one file, and tries again later', async () => {
       await update('one')
       lost.add('/assets/Plan-two.js')
@@ -194,7 +220,7 @@ describe('Sky Service Worker (sw.js)', () => {
 
     it('keeps the saved version when saving it again fails', async () => {
       await update('one')
-      lost.add('/assets/Plan-one.js')
+      caches.fullCaches.add('sky-v-one')
       expect(await update('one')).toBe(false)
       goOffline()
       expect(await (await get(`${ORIGIN}/assets/Plan-one.js`)).text()).toBe('one:/assets/Plan-one.js')

@@ -32,7 +32,7 @@ function isShellOrAsset(url, req) {
 async function download(file) {
   const res = await fetch(file, { cache: 'no-cache' })
   if (!res.ok || /^text\/html/.test(res.headers.get('content-type') || '')) throw new Error(`${file}: ${res.status}`)
-  return [file, res]
+  return [file, new Response(await res.arrayBuffer(), res)]
 }
 
 async function save() {
