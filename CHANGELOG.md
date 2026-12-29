@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **An update that stops partway** on a weak signal leaves the version you had, which still opens offline. After a
+  full update every screen opens offline, and Sky removes older versions instead of keeping every file.
 - **A log Sky can't open** is left as it is. Sky tries again, then says it can't read your log. One failed open used
   to save an empty log over it.
 - **The last change wins** after the device clock is set back. With Sky open in two tabs, one of them could ignore

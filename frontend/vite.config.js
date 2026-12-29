@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 import babel from '@rolldown/plugin-babel'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { CDN_IMG_BASE, CDN_GIF_BASE } from './src/lib/media-cdn.ts'
+import { swVersion } from './scripts/sw-version.ts'
 
 const frontendDir = dirname(fileURLToPath(import.meta.url))
 
@@ -26,7 +27,7 @@ const compilerPreset = reactCompilerPreset()
 compilerPreset.rolldown.filter.id = { exclude: ['**/src/lib/**', '**/*.test.*'] }
 
 export default defineConfig({
-  plugins: [react(), babel({ presets: [compilerPreset] }), mediaNotice],
+  plugins: [react(), babel({ presets: [compilerPreset] }), mediaNotice, swVersion()],
   base: './',
   build: {
     chunkSizeWarningLimit: 900,

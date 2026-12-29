@@ -25,3 +25,16 @@ Issue #793. In a build that bundles exercise media, pictures were kept with Sky'
 
 - Bundled media is kept in the media cache, as streamed media is. The limit of 400 applies to that cache alone.
 - On activate, the worker moves pictures that an earlier version kept with the app's files into the media cache, so they still show offline. A picture that could not be moved, for lack of room, is still served from where it is.
+
+## Amendment 2026-12-29 (each version is saved whole)
+
+Issue #794. The worker saved each file as the page asked for it. A signal that dropped partway through an update could leave a new page saved without its files, and old files were never removed.
+
+- The build writes the version's code, style, font and install files into `dist/sw.js` (`frontend/scripts/sw-version.ts`). A change in any of them is a new worker.
+- A version is saved in its own cache, `sky-v-<id>`, when the worker installs. If one listed file is missing, or the page asks for a file that is not listed, the install fails. The previous worker and its version stay in use, and the browser tries again on a later open.
+- A page request still goes to the network first, so a good signal gives the newest version. The answer is not saved: only an install changes the saved version.
+- Hashed files are served from the cache first.
+- Background photos have a cache of their own and are not listed, so a missing one holds nothing back.
+- The worker keeps the current and the previous version and deletes the rest. The previous one serves a tab that was open during the update. It records both names in `sky-versions`, because the order of cache names does not say which was in use.
+- On a device with the earlier single cache, `sky-rt-v1`, that cache counts as the previous version, and is deleted at the update after.
+
