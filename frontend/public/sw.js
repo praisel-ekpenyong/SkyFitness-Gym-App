@@ -44,8 +44,8 @@ async function trim(c) {
   const keys = await c.keys()
   await Promise.all(keys.slice(0, Math.max(0, keys.length - MEDIA_MAX)).map(k => c.delete(k)))
 }
-const mediaFirst = req => caches.open(MEDIA_CACHE).then(c => c.match(req).then(hit =>
-  hit || fetch(req).then(res => {
+const mediaFirst = req => caches.open(MEDIA_CACHE).then(c => c.match(req).then(async hit =>
+  hit || await caches.match(req) || fetch(req).then(res => {
     if (isImage(res)) { const copy = res.clone(); c.put(req, copy).then(() => trim(c)) }
     return res
   }).catch(() => new Response('', { status: 503, statusText: 'Offline' }))

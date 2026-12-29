@@ -24,4 +24,4 @@ The host answers every unknown path with `index.html` (the SPA fallback), and th
 Issue #793. In a build that bundles exercise media, pictures were kept with Sky's own files, and the limit of 400 counted both. Enough pictures deleted the app's files, and Sky no longer opened offline.
 
 - Bundled media is kept in the media cache, as streamed media is. The limit of 400 applies to that cache alone.
-- On activate, the worker moves pictures that an earlier version kept with the app's files into the media cache, so they still show offline.
+- On activate, the worker moves pictures that an earlier version kept with the app's files into the media cache, so they still show offline. A picture that could not be moved, for lack of room, is still served from where it is.

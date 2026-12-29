@@ -7,13 +7,17 @@ const PINNED = 'https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455ef
 
 function fakeCacheStorage() {
   const stores = new Map()
+  const fullCaches = new Set()
   const keyOf = req => new URL(typeof req === 'string' ? req : req.url, ORIGIN).href
   const cacheOf = name => {
     if (!stores.has(name)) stores.set(name, new Map())
     const entries = stores.get(name)
     return {
       match: async req => entries.get(keyOf(req))?.clone(),
-      put: async (req, res) => { entries.set(keyOf(req), res) },
+      put: async (req, res) => {
+        if (fullCaches.has(name)) throw new DOMException('full', 'QuotaExceededError')
+        entries.set(keyOf(req), res)
+      },
       addAll: async reqs => {
         const responses = await Promise.all(reqs.map(r => fetch(new Request(keyOf(r)))))
         responses.forEach((res, i) => {
@@ -27,6 +31,7 @@ function fakeCacheStorage() {
   }
   return {
     stores,
+    fullCaches,
     open: async name => cacheOf(name),
     keys: async () => [...stores.keys()],
     delete: async name => stores.delete(name),
@@ -47,13 +52,14 @@ describe('Sky Service Worker (sw.js)', () => {
   let listeners
   let caches
   let skipWaiting
+  let claim
 
   function loadServiceWorker() {
     const code = fs.readFileSync(path.resolve(import.meta.dirname, '../public/sw.js'), 'utf-8')
     const self = {
       addEventListener: (type, fn) => { listeners[type] = fn },
       skipWaiting,
-      clients: { claim: vi.fn(async () => {}) },
+      clients: { claim },
     }
     new Function('self', 'caches', 'location', code)(self, caches, { origin: ORIGIN })
   }
@@ -76,6 +82,7 @@ describe('Sky Service Worker (sw.js)', () => {
     listeners = {}
     caches = fakeCacheStorage()
     skipWaiting = vi.fn()
+    claim = vi.fn(async () => {})
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
     loadServiceWorker()
   })
@@ -114,6 +121,19 @@ describe('Sky Service Worker (sw.js)', () => {
       expect(await (await get(`${ORIGIN}/media/images/0002.jpg`)).text()).toBe('x')
       expect(await (await get(`${ORIGIN}/plan`)).text()).toBe('<html>Sky</html>')
       expect([...caches.stores.get('sky-rt-v1').keys()]).toEqual([`${ORIGIN}/index.html`])
+    })
+  })
+
+  describe('an update on a phone with no room to move the pictures', () => {
+    it('still takes over the page and shows the saved pictures offline', async () => {
+      const old = await caches.open('sky-rt-v1')
+      await old.put(`${ORIGIN}/media/images/0027.jpg`, image('jpg-bytes'))
+      caches.fullCaches.add('sky-media-v1')
+
+      await lifecycle('activate')
+
+      expect(claim).toHaveBeenCalled()
+      expect(await (await get(`${ORIGIN}/media/images/0027.jpg`)).text()).toBe('jpg-bytes')
     })
   })
 
