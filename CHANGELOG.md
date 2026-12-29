@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A log Sky can't open** is left as it is. Sky tries again, then says it can't read your log. One failed open used
+  to save an empty log over it.
 - **The last change wins** after the device clock is set back. With Sky open in two tabs, one of them could ignore
   the other's change and then save over it.
 - **A self-hosted Sky with bundled exercise pictures** keeps opening offline however many you look at. Past about 400

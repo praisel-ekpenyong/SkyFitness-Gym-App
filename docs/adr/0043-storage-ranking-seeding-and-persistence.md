@@ -1,6 +1,6 @@
 # Storage ranking, seeding and persistence
 
-Status: Accepted, 2026-12-08; amended 2026-12-22 and 2026-12-23 below (the last amendment replaces what a failed read means). Extends [ADR 0004](./0004-dual-write-storage.md).
+Status: Accepted, 2026-12-08; amended 2026-12-22 and 2026-12-23 below (2026-12-23 and 2026-12-29 replace what a failed read means). Extends [ADR 0004](./0004-dual-write-storage.md).
 
 ## Context
 
@@ -62,6 +62,14 @@ This replaces the 2026-12-23 rule that `at-risk` shows the "Storage blocked" ban
 
 - `at-risk` shows "Sky can't save on this phone" with a Back up now button above every page. On the logging page it is a small label that opens the same text and button, so the page does not move.
 - A message that says a change was made goes through `toastSaved()`. While storage is `at-risk` it reads "Not saved on this phone" instead, also when the write fails after the message appeared.
+
+## Amendment 2026-12-29 (a database that will not open is a failed read).
+
+Issue #790. This replaces "Storage the browser refuses to open still counts as no copy" in the 2026-12-23 amendment. When localStorage was empty, one failed IndexedDB open made boot save an empty Profile over the log.
+
+- An IndexedDB database that fails to open rejects like any other failed read, so `load` tries it again and then reports it as `unreadable`.
+- A failed open counts as no copy only when the browser forbids storage: the open or a localStorage read fails with a `SecurityError`. Chromium with site data blocked fails the open with `UnknownError`, so the open's own name is not enough. Boot goes on, and with no copy able to save, `at-risk` shows.
+- A browser with no IndexedDB at all holds no copy, as before.
 
 ## Amendment 2026-12-29 (a save is newer than what the tab holds)
 

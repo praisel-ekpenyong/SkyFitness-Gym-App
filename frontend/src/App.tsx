@@ -44,6 +44,7 @@ function UnreadableLog() {
         <div className="ico"><Icon name="alert" /></div>
         <div className="error-t d">{t('Sky can’t read your log')}</div>
         {t('Your data may still be on this device, so Sky has not changed it. Reload to try again.')}
+        <div>{t('New to Sky? Start with an empty log.')}</div>
       </div>
       <Button variant="primary" icon="reset" onClick={() => location.reload()}>{t('Reload Sky')}</Button>
       <div className="gap8" />

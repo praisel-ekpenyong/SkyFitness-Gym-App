@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStore } from './useStore.ts'
 import { syncReminder } from '../platform/mobile.ts'
 import { fakeStorage, LOCAL_KEY } from '../test/fake-storage.js'
+import { fakeIndexedDB } from '../test/fake-indexeddb.js'
 import { freshProfile, toStoredProfile } from '../lib/profile/index.ts'
 import { localTZ } from '../lib/dates.ts'
 
@@ -222,5 +223,57 @@ describe('a save from another tab while this one boots', () => {
 
     expect(ids(store.getState().S)).toEqual(['w1', 'w2'])
     expect(ids(JSON.parse(localStorage.getItem(LOCAL_KEY)))).toEqual(['w1', 'w2'])
+  })
+})
+
+describe('boot when the database holding the log will not open', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  const stored = () => toStoredProfile(withWorkout(1_000))
+
+  async function bootOver(options, saved) {
+    const { records } = fakeIndexedDB(options)
+    if (saved) records.set('state', saved)
+    vi.resetModules()
+    const { createStorage } = await import('../platform/storage.ts')
+    const { createStore } = await import('./useStore.ts')
+    const storage = createStorage()
+    const store = createStore(storage)
+    await store.getState().boot()
+    storage.flush()
+    await new Promise(resolve => setTimeout(resolve, 20))
+    return { store, records }
+  }
+
+  it('keeps the log when one failed open is followed by one that works', async () => {
+    const { store, records } = await bootOver({ openFailures: 1 }, stored())
+
+    expect(store.getState().unreadableLog).toBe(false)
+    expect(store.getState().S.workouts.map(w => w.id)).toEqual(['w1'])
+    expect(records.get('state').workouts.map(w => w.id)).toEqual(['w1'])
+  })
+
+  it('writes nothing to either copy when the open keeps failing and localStorage is empty', async () => {
+    const { store, records } = await bootOver({ openFailures: 3 }, stored())
+
+    expect(store.getState()).toMatchObject({ ready: true, unreadableLog: true })
+    expect(records.get('state')).toEqual(stored())
+    expect(localStorage.getItem(LOCAL_KEY)).toBeNull()
+  })
+
+  it('opens as usual when the open keeps failing and localStorage holds the log', async () => {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(stored()))
+    const { store } = await bootOver({ openFailures: Infinity })
+
+    expect(store.getState().unreadableLog).toBe(false)
+    expect(store.getState().S.workouts.map(w => w.id)).toEqual(['w1'])
+  })
+
+  it('opens and warns when the browser forbids all storage', async () => {
+    const forbidden = () => { throw new DOMException('The operation is insecure', 'SecurityError') }
+    vi.stubGlobal('localStorage', { getItem: forbidden, setItem: forbidden, removeItem: forbidden })
+    const { store } = await bootOver({ openFailures: Infinity, openErrorName: 'UnknownError' })
+
+    expect(store.getState()).toMatchObject({ ready: true, unreadableLog: false, storageHealth: 'at-risk' })
   })
 })

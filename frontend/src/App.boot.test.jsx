@@ -152,6 +152,7 @@ describe('boot lands straight in an empty Sky log', () => {
     await boot()
     await act(async () => { useStore.setState({ unreadableLog: true }) })
     expect(screen().getByRole('alert').textContent).toContain('Sky can’t read your log')
+    expect(screen().getByRole('alert').textContent).toContain('New to Sky? Start with an empty log.')
     expect(screen().queryByRole('navigation', { name: 'Main' })).toBeNull()
 
     fireEvent.click(screen().getByRole('button', { name: 'Start with an empty log' }))

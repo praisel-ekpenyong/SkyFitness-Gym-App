@@ -51,6 +51,14 @@ function readLocal(): Reading {
 
 export const loadLocal = (): unknown => readLocal().snapshot
 
+const isSecurityError = (e: unknown) => isRecord(e) && e.name === 'SecurityError'
+
+function storageForbidden(openError: unknown): boolean {
+  if (isSecurityError(openError)) return true
+  try { localStorage.getItem(LOCAL_KEY) } catch (e) { return isSecurityError(e) }
+  return false
+}
+
 const DB = 'sky-state'
 const STORE = 'state'
 const KEY = 'state'
@@ -65,7 +73,11 @@ function openDB() {
       req.onupgradeneeded = () => req.result.createObjectStore(STORE)
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error)
-    }).catch(() => { dbp = null; return null })
+    }).catch((e: unknown) => {
+      dbp = null
+      if (storageForbidden(e)) return null
+      throw e
+    })
   }
   return dbp
 }
