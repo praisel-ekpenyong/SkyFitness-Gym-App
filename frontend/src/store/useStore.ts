@@ -38,9 +38,12 @@ setAutoFreeze(import.meta.env.MODE === 'test')
 
 const normalizeAtEdge = (raw: unknown) => normalizeState(raw, Date.now())
 
-const nextStamp = (held: Profile): number => Math.max(Date.now(), (Number(held._ts) || 0) + 1)
+const nextStamp = (held: Profile): number => {
+  const ts = Number(held._ts)
+  return Math.max(Date.now(), ts < Number.MAX_SAFE_INTEGER ? ts + 1 : 0)
+}
 
-const stamp = (S: Profile, held: Profile = S): Profile => ({ ...S, _ts: nextStamp(held) })
+const stamp = (S: Profile, held: Profile): Profile => ({ ...S, _ts: nextStamp(held) })
 
 function loadState(raw = loadLocal()) {
   if (isNewerProfile(raw)) return { S: freshProfile(), newerProfile: true }
@@ -136,8 +139,8 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
         S = { ...S }
         setReminder(S, {}, tz)
       }
-      if (S !== get().S) persist(stamp(S))
-      else if (missing.length > 0) persist(S._ts ? S : stamp(S))
+      if (S !== get().S) persist(stamp(S, S))
+      else if (missing.length > 0) persist(S._ts ? S : stamp(S, S))
       set({ ready: true })
     }
   }

@@ -68,4 +68,5 @@ This replaces the 2026-12-23 rule that `at-risk` shows the "Storage blocked" ban
 Issue #791. A device clock set back made a later save carry an earlier `_ts`. A tab holding the later stamp ignored the change and saved over it.
 
 - A save's `_ts` is the later of the current time and one more than the newest `_ts` the tab holds. Commands, Restore, reset and boot all stamp this way. A Restore counts from the running Profile's stamp, not the Backup's.
+- A held `_ts` of `Number.MAX_SAFE_INTEGER` or more is damaged and counts as none, so it cannot stick to every later save.
 - The stored shape and the rule that picks the newest copy do not change.

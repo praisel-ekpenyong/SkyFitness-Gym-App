@@ -6,7 +6,7 @@ import { DEF } from '../lib/profile/index.ts'
 
 vi.mock('../platform/mobile.ts', async orig => (await import('../test/platform-mocks.js')).mockMobile(await orig()))
 
-const NOW = Date.UTC(2026, 10, 16, 12)
+const NOW = new Date(2026, 10, 16, 12).getTime()
 const HOUR = 3_600_000
 
 const cloneDef = () => JSON.parse(JSON.stringify(DEF))
@@ -87,6 +87,18 @@ describe('the last change wins when the clock is set back', () => {
 
     expect(stored().reminder.tz).not.toBe('Somewhere/Else')
     expect(stored()._ts).toBeGreaterThan(NOW + HOUR)
+  })
+})
+
+describe('a damaged stored stamp', () => {
+  it.each([1e300, 'Infinity', Number.MAX_SAFE_INTEGER])('%s does not stick to later saves', async damaged => {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...cloneDef(), _ts: damaged }))
+    const { tab, change } = openTab()
+    await tab.getState().boot()
+
+    change('restSec', 120)
+
+    expect(stored()._ts).toBe(NOW)
   })
 })
 
