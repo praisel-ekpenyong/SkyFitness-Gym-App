@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
+import { stampWorker } from '../scripts/sw-version.ts'
 
 const ORIGIN = 'https://sky.app'
 const PINNED = 'https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd'
@@ -22,8 +23,8 @@ function fakeCacheStorage() {
         const responses = await Promise.all(reqs.map(r => fetch(new Request(keyOf(r)))))
         responses.forEach((res, i) => {
           if (!res.ok) throw new TypeError(`addAll: ${res.status} for ${reqs[i]}`)
-          entries.set(keyOf(reqs[i]), res)
         })
+        responses.forEach((res, i) => entries.set(keyOf(reqs[i]), res))
       },
       keys: async () => [...entries.keys()].map(url => new Request(url)),
       delete: async req => entries.delete(keyOf(req)),
@@ -34,6 +35,7 @@ function fakeCacheStorage() {
     fullCaches,
     open: async name => cacheOf(name),
     keys: async () => [...stores.keys()],
+    has: async name => stores.has(name),
     delete: async name => stores.delete(name),
     match: async req => {
       for (const name of stores.keys()) {
@@ -54,58 +56,294 @@ describe('Sky Service Worker (sw.js)', () => {
   let skipWaiting
   let claim
 
-  function loadServiceWorker() {
-    const code = fs.readFileSync(path.resolve(import.meta.dirname, '../public/sw.js'), 'utf-8')
+  function loadServiceWorker(build) {
+    const shipped = fs.readFileSync(path.resolve(import.meta.dirname, '../public/sw.js'), 'utf-8')
+    const code = build ? stampWorker(shipped, build) : shipped
+    const loaded = {}
     const self = {
-      addEventListener: (type, fn) => { listeners[type] = fn },
+      addEventListener: (type, fn) => { loaded[type] = fn },
       skipWaiting,
       clients: { claim },
     }
     new Function('self', 'caches', 'location', code)(self, caches, { origin: ORIGIN })
+    return loaded
   }
 
-  async function lifecycle(type) {
+  async function lifecycle(type, worker = listeners) {
     let pending
-    listeners[type]({ waitUntil: p => { pending = p } })
+    worker[type]({ waitUntil: p => { pending = p } })
     await pending
   }
 
-  async function get(url, init) {
+  const lost = new Set()
+  const fallenBack = new Set()
+  const filesOf = v => [`assets/index-${v}.js`, `assets/Plan-${v}.js`, `assets/index-${v}.css`, 'manifest.json']
+  const pageOf = v => `<script type="module" src="./assets/index-${v}.js"></script><link rel="stylesheet" href="./assets/index-${v}.css">`
+
+  function deploy(v, html = pageOf(v)) {
+    vi.mocked(fetch).mockImplementation(async input => {
+      const { pathname } = new URL(typeof input === 'string' ? input : input.url, ORIGIN)
+      if (lost.has(pathname)) throw new TypeError('signal lost')
+      if (fallenBack.has(pathname)) return new Response(html, { headers: { 'content-type': 'text/html' } })
+      if (pathname.startsWith('/assets/') && !pathname.includes(v)) return new Response('', { status: 404 })
+      if (pathname.startsWith('/assets/') || pathname === '/manifest.json') return new Response(`${v}:${pathname}`)
+      return new Response(html)
+    })
+  }
+
+  async function update(v, html) {
+    deploy(v, html)
+    const next = loadServiceWorker({ version: v, files: filesOf(v) })
+    try {
+      await lifecycle('install', next)
+    } catch {
+      return false
+    }
+    await lifecycle('activate', next)
+    listeners = next
+    return true
+  }
+
+  function goOffline() {
+    vi.mocked(fetch).mockImplementation(async () => { throw new TypeError('offline') })
+  }
+
+  const openPage = () => get(`${ORIGIN}/plan`, { headers: { accept: 'text/html' } }, 'navigate')
+  const versionsKept = async () => (await caches.keys()).filter(name => !['sky-media-v1', 'sky-photos-v1', 'sky-versions'].includes(name))
+
+  async function get(url, init, mode) {
     let responded
-    listeners.fetch({ request: new Request(url, init), respondWith: p => { responded = p } })
+    const request = new Request(url, init)
+    if (mode) Object.defineProperty(request, 'mode', { value: mode })
+    listeners.fetch({ request, respondWith: p => { responded = p } })
     return responded && (await responded)
   }
 
   const cached = async (cacheName, url) => caches.stores.get(cacheName)?.has(url)
 
   beforeEach(() => {
-    listeners = {}
+    lost.clear()
+    fallenBack.clear()
     caches = fakeCacheStorage()
     skipWaiting = vi.fn()
     claim = vi.fn(async () => {})
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
-    loadServiceWorker()
+    listeners = loadServiceWorker()
   })
 
-  describe('install and activate', () => {
-    it('precaches the app shell on install so the first offline visit opens', async () => {
-      fetch.mockImplementation(async () => page())
-      await lifecycle('install')
+  describe('saving a version', () => {
+    it('saves every listed file, so a screen never visited opens offline', async () => {
+      expect(await update('one')).toBe(true)
       expect(skipWaiting).toHaveBeenCalled()
-      expect(await cached('sky-rt-v1', `${ORIGIN}/index.html`)).toBe(true)
-      expect(await cached('sky-rt-v1', `${ORIGIN}/manifest.json`)).toBe(true)
+      goOffline()
+
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+      expect(await (await get(`${ORIGIN}/assets/Plan-one.js`)).text()).toBe('one:/assets/Plan-one.js')
     })
 
-    it('does not install when the shell cannot be fetched, so a broken deploy never replaces a working worker', async () => {
-      fetch.mockImplementation(async () => new Response('', { status: 500 }))
-      await expect(lifecycle('install')).rejects.toThrow()
+    it('saves more files than a browser fetches at once from one server', async () => {
+      const files = Array.from({ length: 20 }, (_, i) => `assets/chunk-${i}-one.js`)
+      const waiting = []
+      let open = 0
+      const release = () => { open--; waiting.shift()?.() }
+      deploy('one', files.map(file => `<script src="./${file}"></script>`).join(''))
+      const host = vi.mocked(fetch).getMockImplementation()
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        if (open === 6) await new Promise(free => waiting.push(free))
+        open++
+        const res = await host(input, init)
+        const body = await res.text()
+        return new Response(new ReadableStream({
+          pull(controller) {
+            controller.enqueue(new TextEncoder().encode(body))
+            controller.close()
+            release()
+          },
+        }, { highWaterMark: 0 }), res)
+      })
+
+      await lifecycle('install', loadServiceWorker({ version: 'one', files }))
+
+      expect(caches.stores.get('sky-v-one').size).toBe(21)
+    }, 2000)
+
+    it('keeps the previous version in use when the update loses one file, and tries again later', async () => {
+      await update('one')
+      lost.add('/assets/Plan-two.js')
+      expect(await update('two')).toBe(false)
+      await openPage()
+      goOffline()
+
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+      expect(await (await get(`${ORIGIN}/assets/Plan-one.js`)).text()).toBe('one:/assets/Plan-one.js')
+      expect(await versionsKept()).toEqual(['sky-v-one'])
+
+      lost.clear()
+      expect(await update('two')).toBe(true)
+      goOffline()
+      expect(await (await openPage()).text()).toBe(pageOf('two'))
+    })
+
+    it('does not save a page that still asks for the files of another version', async () => {
+      await update('one')
+      expect(await update('two', pageOf('one'))).toBe(false)
+      goOffline()
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+    })
+
+    it('does not save a version whose page cannot be fetched', async () => {
+      deploy('one')
+      const files = vi.mocked(fetch).getMockImplementation()
+      vi.mocked(fetch).mockImplementation(async (input, init) => input === './' ? new Response('', { status: 500 }) : files(input, init))
+      await expect(lifecycle('install', loadServiceWorker({ version: 'one', files: filesOf('one') }))).rejects.toThrow()
       expect(skipWaiting).not.toHaveBeenCalled()
+      expect(await versionsKept()).toEqual([])
     })
 
-    it('purges stale caches on activate but keeps the shell and the exercise art caches', async () => {
-      for (const name of ['old-cache', 'sky-rt-v1', 'sky-media-v1']) await caches.open(name)
-      await lifecycle('activate')
-      expect(await caches.keys()).toEqual(['sky-rt-v1', 'sky-media-v1'])
+    it('does not save a sign-in page from the network as the app', async () => {
+      await update('one')
+      expect(await update('two', '<form>Sign in to the wifi</form>')).toBe(false)
+      goOffline()
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+    })
+
+    it('does not save the app page a host sends in place of a missing file', async () => {
+      await update('one')
+      fallenBack.add('/assets/Plan-two.js')
+      expect(await update('two')).toBe(false)
+      expect(await versionsKept()).toEqual(['sky-v-one'])
+      fallenBack.clear()
+      expect(await update('two')).toBe(true)
+      goOffline()
+      expect(await (await get(`${ORIGIN}/assets/Plan-two.js`)).text()).toBe('two:/assets/Plan-two.js')
+    })
+
+    it('keeps the saved version when saving it again fails', async () => {
+      await update('one')
+      caches.fullCaches.add('sky-v-one')
+      expect(await update('one')).toBe(false)
+      goOffline()
+      expect(await (await get(`${ORIGIN}/assets/Plan-one.js`)).text()).toBe('one:/assets/Plan-one.js')
+    })
+
+    it('shows the current manifest offline, not the previous one', async () => {
+      await update('one')
+      await update('two')
+      goOffline()
+      expect(await (await get(`${ORIGIN}/manifest.json`)).text()).toBe('two:/manifest.json')
+    })
+
+    it('gives the newest page straight away when the signal is good', async () => {
+      await update('one')
+      deploy('two')
+      expect(await (await openPage()).text()).toBe(pageOf('two'))
+    })
+  })
+
+  describe('a cache that refuses', () => {
+    it('gets app files and photos from the network', async () => {
+      await update('one')
+      deploy('one')
+      caches.open = async () => { throw new DOMException('broken', 'UnknownError') }
+      caches.match = async () => { throw new DOMException('broken', 'UnknownError') }
+
+      expect(await (await get(`${ORIGIN}/assets/index-one.js`)).text()).toBe('one:/assets/index-one.js')
+      expect(await (await get(`${ORIGIN}/assets/rack-one.webp`)).text()).toBe('one:/assets/rack-one.webp')
+    })
+
+    it('still shows a picture it has no room to keep', async () => {
+      vi.mocked(fetch).mockImplementation(async () => image('jpg-bytes'))
+      caches.fullCaches.add('sky-media-v1')
+      expect(await (await get(`${ORIGIN}/media/images/0027.jpg`)).text()).toBe('jpg-bytes')
+      await settle()
+    })
+
+    it('leaves nothing behind when a new version cannot be written', async () => {
+      await update('one')
+      caches.fullCaches.add('sky-v-two')
+      expect(await update('two')).toBe(false)
+      expect(await versionsKept()).toEqual(['sky-v-one'])
+    })
+
+    it('deletes no version when it cannot record which one is in use', async () => {
+      await update('one')
+      await update('two')
+      caches.fullCaches.add('sky-versions')
+      await update('three')
+      expect(await versionsKept()).toEqual(['sky-v-one', 'sky-v-two', 'sky-v-three'])
+    })
+  })
+
+  describe('old versions', () => {
+    it('keeps only the newest two, so a tab open on the previous one still loads its screens', async () => {
+      await (await caches.open('sky-media-v1')).put(`${ORIGIN}/media/images/0027.jpg`, image('jpg-bytes'))
+      await update('one')
+      await update('two')
+      await update('three')
+
+      expect(await versionsKept()).toEqual(['sky-v-two', 'sky-v-three'])
+      expect(await caches.keys()).toContain('sky-media-v1')
+      goOffline()
+      expect(await (await get(`${ORIGIN}/assets/Plan-two.js`)).text()).toBe('two:/assets/Plan-two.js')
+    })
+
+    it('keeps the previous version when the newest one is installed again', async () => {
+      await update('one')
+      await update('two')
+      await update('two')
+      expect(await versionsKept()).toEqual(['sky-v-one', 'sky-v-two'])
+    })
+
+    it('keeps the version it came from after a deploy is rolled back', async () => {
+      await update('one')
+      await update('two')
+      await update('one')
+      await update('three')
+      expect(await versionsKept()).toEqual(['sky-v-one', 'sky-v-three'])
+    })
+  })
+
+  describe('a device that holds the single cache', () => {
+    async function singleCache() {
+      const old = await caches.open('sky-rt-v1')
+      await old.put(`${ORIGIN}/index.html`, page())
+      await old.put(`${ORIGIN}/assets/rack-old.webp`, image('rack'))
+      return old
+    }
+
+    it('still opens offline when the first whole version does not arrive', async () => {
+      await singleCache()
+      lost.add('/assets/Plan-one.js')
+      expect(await update('one')).toBe(false)
+      goOffline()
+      expect(await (await openPage()).text()).toBe('<html>Sky</html>')
+    })
+
+    it('opens the new version offline, and drops the single cache one version later', async () => {
+      await singleCache()
+      await update('one')
+      expect(await versionsKept()).toEqual(['sky-rt-v1', 'sky-v-one'])
+      goOffline()
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+
+      await update('two')
+      expect(await versionsKept()).toEqual(['sky-v-one', 'sky-v-two'])
+      goOffline()
+      expect(await (await get(`${ORIGIN}/assets/rack-old.webp`)).text()).toBe('rack')
+    })
+  })
+
+  describe('background photos', () => {
+    it('keeps a photo already seen, without asking the network again', async () => {
+      await update('one')
+      vi.mocked(fetch).mockImplementation(async () => image('rack'))
+      await get(`${ORIGIN}/assets/rack-one.webp`)
+      await settle()
+      await update('two')
+      await update('three')
+      vi.mocked(fetch).mockClear()
+      expect(await (await get(`${ORIGIN}/assets/rack-one.webp`)).text()).toBe('rack')
+      expect(fetch).not.toHaveBeenCalled()
     })
   })
 
@@ -119,7 +357,7 @@ describe('Sky Service Worker (sw.js)', () => {
 
       expect((await get(`${ORIGIN}/media/images/0001.jpg`)).status).toBe(503)
       expect(await (await get(`${ORIGIN}/media/images/0002.jpg`)).text()).toBe('x')
-      expect(await (await get(`${ORIGIN}/plan`)).text()).toBe('<html>Sky</html>')
+      expect(await (await openPage()).text()).toBe('<html>Sky</html>')
       expect([...caches.stores.get('sky-rt-v1').keys()]).toEqual([`${ORIGIN}/index.html`])
     })
   })
@@ -137,41 +375,28 @@ describe('Sky Service Worker (sw.js)', () => {
     })
   })
 
-  describe('app shell', () => {
-    it('serves the cached shell for any route when offline', async () => {
-      await (await caches.open('sky-rt-v1')).put('index.html', page())
-      const res = await get(`${ORIGIN}/plan`)
-      expect(await res.text()).toBe('<html>Sky</html>')
-    })
-
+  describe('requests', () => {
     it('leaves non-GET requests and other origins to the network', async () => {
       expect(await get(`${ORIGIN}/plan`, { method: 'POST', body: 'x' })).toBeUndefined()
       expect(await get('https://example.com/app.js')).toBeUndefined()
     })
 
-    it('leaves the worker script itself out of the runtime cache', async () => {
+    it('leaves the worker script itself to the network', async () => {
       expect(await get(`${ORIGIN}/sw.js`)).toBeUndefined()
       expect(fetch).not.toHaveBeenCalled()
     })
 
-    it('caches a hashed asset on success and hands the page a body it can still read', async () => {
-      fetch.mockImplementation(async () => new Response('app()', { status: 200 }))
-      const open = caches.open
-      caches.open = name => new Promise(resolve => setTimeout(() => resolve(open(name)), 5))
-
-      const res = await get(`${ORIGIN}/assets/index-abc.js`)
-      expect(await res.text()).toBe('app()')
-      await new Promise(resolve => setTimeout(resolve, 20))
-
-      const copy = await caches.stores.get('sky-rt-v1').get(`${ORIGIN}/assets/index-abc.js`).text()
-      expect(copy).toBe('app()')
+    it('serves a saved hashed file without asking the network', async () => {
+      await update('one')
+      vi.mocked(fetch).mockClear()
+      expect(await (await get(`${ORIGIN}/assets/index-one.js`)).text()).toBe('one:/assets/index-one.js')
+      expect(fetch).not.toHaveBeenCalled()
     })
 
-    it('does not cache a failed asset response', async () => {
-      fetch.mockImplementation(async () => new Response('nope', { status: 404 }))
-      await get(`${ORIGIN}/assets/gone.js`)
-      await settle()
-      expect(await cached('sky-rt-v1', `${ORIGIN}/assets/gone.js`)).toBeFalsy()
+    it('does not answer a missing file with the app page', async () => {
+      await update('one')
+      goOffline()
+      await expect(get(`${ORIGIN}/assets/gone-one.js`)).rejects.toThrow('offline')
     })
   })
 
@@ -224,8 +449,7 @@ describe('Sky Service Worker (sw.js)', () => {
     })
 
     it('still opens offline after more than 400 bundled pictures', async () => {
-      vi.mocked(fetch).mockImplementation(async () => page())
-      await lifecycle('install')
+      await update('one')
 
       vi.mocked(fetch).mockImplementation(async () => image('x'))
       for (let i = 0; i < 402; i++) {
@@ -234,7 +458,7 @@ describe('Sky Service Worker (sw.js)', () => {
       }
       vi.mocked(fetch).mockImplementation(async () => { throw new TypeError('offline') })
 
-      expect(await (await get(`${ORIGIN}/plan`)).text()).toBe('<html>Sky</html>')
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
     })
 
     it('keeps the 400 most recent bundled pictures and shows them offline', async () => {

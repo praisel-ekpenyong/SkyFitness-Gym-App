@@ -56,11 +56,11 @@ try {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 }).catch(() => {})
   check('service worker controls the page after first online load', await page.evaluate(() => !!navigator.serviceWorker.controller))
   const cached = await page.evaluate(async () => {
-    const c = await caches.open('sky-rt-v1')
-    return (await c.keys()).map(r => new URL(r.url).pathname)
+    const version = (await caches.keys()).find(name => name.startsWith('sky-v-'))
+    return version ? (await (await caches.open(version)).keys()).map(r => new URL(r.url).pathname) : []
   })
-  check('app shell (index.html) is in the runtime cache', cached.some(p => p === '/' || p.endsWith('/index.html')), `${cached.length} entries`)
-  check('built JS/CSS assets are in the runtime cache', cached.some(p => p.startsWith('/assets/')))
+  check('app shell (index.html) is in the saved version', cached.some(p => p === '/' || p.endsWith('/index.html')), `${cached.length} entries`)
+  check('built JS/CSS assets are in the saved version', cached.some(p => p.startsWith('/assets/')))
 
   await ctx.setOffline(true)
   await page.reload({ waitUntil: 'load' }).catch(() => {})

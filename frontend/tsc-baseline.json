@@ -139,7 +139,7 @@
   "src/store/useStore.flush.test.jsx": 1,
   "src/store/useStore.sync-routine.test.jsx": 4,
   "src/store/volume-settings.test.jsx": 2,
-  "src/sw.test.js": 10,
+  "src/sw.test.js": 7,
   "src/views/Home.test.jsx": 11,
   "src/views/Library.test.jsx": 3,
   "src/views/RoutineEdit.test.jsx": 1,
