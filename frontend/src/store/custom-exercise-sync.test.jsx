@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe('custom exercises after the Profile is replaced', () => {
   it('another tab’s custom exercises replace this tab’s', () => {
-    otherTabWrites({ ...cloneDef(), customEx: [custom('c-new', 'New Press')], _ts: Date.now() + 60_000 })
+    otherTabWrites({ ...cloneDef(), customEx: [custom('c-new', 'New Press')], _ts: useStore.getState().S._ts + 60_000 })
 
     expect(shownCatalogue().name('c-new')).toBe('New Press')
     expect(shownCatalogue().has('c-old')).toBe(false)
@@ -47,7 +47,7 @@ describe('custom exercises after the Profile is replaced', () => {
   })
 
   it('never writes a custom exercise into the shared built-in index', () => {
-    otherTabWrites({ ...cloneDef(), customEx: [custom('c-new', 'New Press')], _ts: Date.now() + 60_000 })
+    otherTabWrites({ ...cloneDef(), customEx: [custom('c-new', 'New Press')], _ts: useStore.getState().S._ts + 60_000 })
 
     expect(EXIDX['c-old']).toBeUndefined()
     expect(EXIDX['c-new']).toBeUndefined()
@@ -69,7 +69,7 @@ describe('custom exercises after the Profile is replaced', () => {
     otherTabWrites({
       ...cloneDef(),
       customEx: [{ ...custom('c-mine', 'Their Curl'), tg: 'biceps' }, { ...custom('c-theirs', 'Their Row'), tg: 'lats' }],
-      _ts: Date.now() + 60_000,
+      _ts: useStore.getState().S._ts + 60_000,
     })
 
     expect(shownCatalogue().name('c-theirs')).toBe('Their Row')
