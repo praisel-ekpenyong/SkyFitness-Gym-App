@@ -11,12 +11,12 @@ describe('the files a build lists for the service worker', () => {
   beforeEach(() => {
     dist = mkdtempSync(join(tmpdir(), 'sky-sw-'))
     mkdirSync(join(dist, 'assets'))
-    for (const name of ['assets/index-a.js', 'assets/index-b.css', 'assets/gothic-c.woff2', 'assets/rack-d.webp', 'assets/404.html', 'manifest.json', 'icon-180.png', 'index.html', 'sw.js']) write(name)
+    for (const name of ['assets/index-a.js', 'assets/index-b.css', 'assets/gothic-c.woff2', 'assets/rack-d.webp', 'assets/mark-e.svg', 'assets/404.html', 'manifest.json', 'icon-180.png', 'index.html', 'sw.js']) write(name)
   })
   afterEach(() => rmSync(dist, { recursive: true, force: true }))
 
-  it('lists code, styles, fonts and the install files, and leaves the photos out', () => {
-    expect(versionOf(dist).files).toEqual(['assets/gothic-c.woff2', 'assets/index-a.js', 'assets/index-b.css', 'icon-180.png', 'manifest.json'])
+  it('lists code, styles, fonts, drawings and the install files, and leaves the photos out', () => {
+    expect(versionOf(dist).files).toEqual(['assets/gothic-c.woff2', 'assets/index-a.js', 'assets/index-b.css', 'assets/mark-e.svg', 'icon-180.png', 'manifest.json'])
   })
 
   it('names a new version when only the page changes, so the saved page is replaced', () => {

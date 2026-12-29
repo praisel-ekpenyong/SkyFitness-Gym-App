@@ -99,16 +99,24 @@ async function trim(c, max) {
   const keys = await c.keys()
   await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map(k => c.delete(k)))
 }
-const pictureFirst = (req, name, max) => caches.open(name).then(c => c.match(req, SAVED).then(async hit =>
-  hit || await caches.match(req, SAVED) || fetch(req).then(res => {
-    if (isImage(res)) { const copy = res.clone(); c.put(req, copy).then(() => trim(c, max)).catch(() => {}) }
-    return res
-  }).catch(() => new Response('', { status: 503, statusText: 'Offline' }))
-))
+function keepPicture(req, res, name, max) {
+  if (!isImage(res)) return
+  const copy = res.clone()
+  caches.open(name).then(c => c.put(req, copy).then(() => trim(c, max))).catch(() => {})
+}
+const savedPicture = (req, name) => caches.open(name)
+  .then(c => c.match(req, SAVED))
+  .then(hit => hit || caches.match(req, SAVED))
+  .catch(() => undefined)
+const pictureFirst = async (req, name, max) => await savedPicture(req, name) || fetch(req).then(res => {
+  keepPicture(req, res, name, max)
+  return res
+}).catch(() => new Response('', { status: 503, statusText: 'Offline' }))
 
 const fromSaved = req => caches.open(VERSION)
   .then(c => c.match(req, SAVED))
   .then(hit => hit || caches.match(req, SAVED))
+  .catch(() => undefined)
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)

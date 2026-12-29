@@ -240,6 +240,40 @@ describe('Sky Service Worker (sw.js)', () => {
     })
   })
 
+  describe('a cache that refuses', () => {
+    it('gets app files and photos from the network', async () => {
+      await update('one')
+      deploy('one')
+      caches.open = async () => { throw new DOMException('broken', 'UnknownError') }
+      caches.match = async () => { throw new DOMException('broken', 'UnknownError') }
+
+      expect(await (await get(`${ORIGIN}/assets/index-one.js`)).text()).toBe('one:/assets/index-one.js')
+      expect(await (await get(`${ORIGIN}/assets/rack-one.webp`)).text()).toBe('one:/assets/rack-one.webp')
+    })
+
+    it('still shows a picture it has no room to keep', async () => {
+      vi.mocked(fetch).mockImplementation(async () => image('jpg-bytes'))
+      caches.fullCaches.add('sky-media-v1')
+      expect(await (await get(`${ORIGIN}/media/images/0027.jpg`)).text()).toBe('jpg-bytes')
+      await settle()
+    })
+
+    it('leaves nothing behind when a new version cannot be written', async () => {
+      await update('one')
+      caches.fullCaches.add('sky-v-two')
+      expect(await update('two')).toBe(false)
+      expect(await versionsKept()).toEqual(['sky-v-one'])
+    })
+
+    it('deletes no version when it cannot record which one is in use', async () => {
+      await update('one')
+      await update('two')
+      caches.fullCaches.add('sky-versions')
+      await update('three')
+      expect(await versionsKept()).toEqual(['sky-v-one', 'sky-v-two', 'sky-v-three'])
+    })
+  })
+
   describe('old versions', () => {
     it('keeps only the newest two, so a tab open on the previous one still loads its screens', async () => {
       await (await caches.open('sky-media-v1')).put(`${ORIGIN}/media/images/0027.jpg`, image('jpg-bytes'))
