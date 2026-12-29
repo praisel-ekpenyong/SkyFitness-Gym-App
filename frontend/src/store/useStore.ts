@@ -38,7 +38,9 @@ setAutoFreeze(import.meta.env.MODE === 'test')
 
 const normalizeAtEdge = (raw: unknown) => normalizeState(raw, Date.now())
 
-const stamp = (S: Profile): Profile => ({ ...S, _ts: Date.now() })
+const nextStamp = (held: Profile): number => Math.max(Date.now(), (Number(held._ts) || 0) + 1)
+
+const stamp = (S: Profile, held: Profile = S): Profile => ({ ...S, _ts: nextStamp(held) })
 
 function loadState(raw = loadLocal()) {
   if (isNewerProfile(raw)) return { S: freshProfile(), newerProfile: true }
@@ -84,7 +86,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
     let res = { ok: false } as R
     const next = produce(get().S, draft => {
       res = run(draft)
-      if (res.ok) draft._ts = Date.now()
+      if (res.ok) draft._ts = nextStamp(get().S)
     })
     if (res.ok) persist(next)
     return res
@@ -99,7 +101,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
 
     startEmpty() { set({ unreadableLog: false }) },
 
-    replaceState(S) { persist(stamp(normalizeAtEdge(S))) },
+    replaceState(S) { persist(stamp(normalizeAtEdge(S), get().S)) },
     act(command, send) {
       const res = commit(s => act(s, command))
       runEffects(res.effects, () => get().S, send)

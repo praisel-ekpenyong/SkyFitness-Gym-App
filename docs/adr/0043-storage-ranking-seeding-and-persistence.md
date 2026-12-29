@@ -62,3 +62,10 @@ This replaces the 2026-12-23 rule that `at-risk` shows the "Storage blocked" ban
 
 - `at-risk` shows "Sky can't save on this phone" with a Back up now button above every page. On the logging page it is a small label that opens the same text and button, so the page does not move.
 - A message that says a change was made goes through `toastSaved()`. While storage is `at-risk` it reads "Not saved on this phone" instead, also when the write fails after the message appeared.
+
+## Amendment 2026-12-29 (a save is newer than what the tab holds)
+
+Issue #791. A device clock set back made a later save carry an earlier `_ts`. A tab holding the later stamp ignored the change and saved over it.
+
+- A save's `_ts` is the later of the current time and one more than the newest `_ts` the tab holds. Commands, Restore, reset and boot all stamp this way. A Restore counts from the running Profile's stamp, not the Backup's.
+- The stored shape and the rule that picks the newest copy do not change.
