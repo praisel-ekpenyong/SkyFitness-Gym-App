@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A log Sky can't open** is left as it is. Sky tries again, then says it can't read your log. One failed open used
+  to save an empty log over it.
 - **On an iPhone,** Sky asks you to add it to the Home Screen before you load or build your first plan. Safari and
   the Home Screen keep separate logs. On Android it offers this after a workout.
 - **After your third workout,** Sky offers to back up your log, and again after a workout once your last backup is

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { backupDue, loadLocal, createStorage, onStorageSync, persistOnFirstKeep } from './storage.ts'
 import { LOCAL_KEY } from '../test/fake-storage.js'
+import { fakeIndexedDB } from '../test/fake-indexeddb.js'
 import { freshProfile } from '../lib/profile/index.ts'
 
 const PERSIST_ASKED_KEY = 'sky_persist_asked'
@@ -705,49 +706,6 @@ describe('the IndexedDB mirror', () => {
   beforeEach(() => { vi.useRealTimers() })
   afterEach(() => { vi.unstubAllGlobals() })
 
-  function fakeIndexedDB({ openFailures = 0, failRead = false, failWrite = false, failCommit = false, failTransaction = false, noStore = false } = {}) {
-    const records = new Map()
-    const stores = new Set()
-    let failuresLeft = openFailures
-    const db = {
-      createObjectStore: name => { stores.add(name) },
-      transaction(name, mode = 'readonly') {
-        if (failTransaction) throw new DOMException('The database connection is closing', 'InvalidStateError')
-        if (!stores.has(name)) throw new DOMException('No such store', 'NotFoundError')
-        const tx = {}
-        tx.objectStore = () => ({
-          get(key) {
-            const req = {}
-            setTimeout(() => {
-              if (failRead) { req.error = new Error('read failed'); req.onerror() } else { req.result = records.get(key); req.onsuccess() }
-            })
-            return req
-          },
-          put(value, key) {
-            if (mode !== 'readwrite') throw new DOMException('The transaction is read-only', 'ReadOnlyError')
-            setTimeout(() => {
-              if (failWrite) { tx.error = new Error('write failed'); tx.onerror() } else if (failCommit) { tx.error = new DOMException('Disk full', 'QuotaExceededError'); tx.onabort?.() } else { records.set(key, structuredClone(value)); tx.oncomplete() }
-            })
-            return {}
-          },
-        })
-        return tx
-      },
-    }
-    vi.stubGlobal('indexedDB', {
-      open() {
-        const req = {}
-        setTimeout(() => {
-          if (failuresLeft > 0) { failuresLeft--; req.error = new Error('open failed'); req.onerror(); return }
-          req.result = db
-          if (stores.size === 0 && !noStore) req.onupgradeneeded()
-          req.onsuccess()
-        })
-        return req
-      },
-    })
-  }
-
   const freshModule = async () => { vi.resetModules(); return import('./storage.ts') }
   const settle = () => new Promise(r => setTimeout(r, 20))
   const noRunning = { running: () => ({}), overlay: x => x }
@@ -773,16 +731,24 @@ describe('the IndexedDB mirror', () => {
     expect(out.missing).toHaveLength(1)
   })
 
-  it('reports the mirror missing when the database cannot open, and opens it on a later try', async () => {
-    fakeIndexedDB({ openFailures: 1 })
+  it('reports a database that will not open as unreadable, and opens it on a later try', async () => {
+    fakeIndexedDB({ openFailures: 3 })
     const mod = await freshModule()
     const own = mod.createStorage()
+    expect((await own.load({ running: () => null, overlay: x => x })).unreadable).toBe(true)
     own.save({ _ts: 3, name: 'kept' })
-    expect((await own.load({ running: () => null, overlay: x => x })).missing).toHaveLength(1)
     own.flush()
     await settle()
     localStorage.clear()
     expect((await mod.createStorage().load(noRunning)).state).toEqual({ _ts: 3, name: 'kept' })
+  })
+
+  it('counts a database the browser forbids as holding no copy', async () => {
+    fakeIndexedDB({ openFailures: Infinity, openErrorName: 'SecurityError' })
+    const mod = await freshModule()
+    const out = await mod.createStorage().load(noRunning)
+    expect(out.missing).toHaveLength(1)
+    expect(out.unreadable).toBe(false)
   })
 
   it('reports a failed read as unreadable, not as an empty mirror', async () => {

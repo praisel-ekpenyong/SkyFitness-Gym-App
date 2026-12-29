@@ -65,7 +65,11 @@ function openDB() {
       req.onupgradeneeded = () => req.result.createObjectStore(STORE)
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error)
-    }).catch(() => { dbp = null; return null })
+    }).catch((e: unknown) => {
+      dbp = null
+      if (isRecord(e) && e.name === 'SecurityError') return null
+      throw e
+    })
   }
   return dbp
 }
