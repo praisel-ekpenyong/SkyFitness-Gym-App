@@ -257,7 +257,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       })
 
       const runningCopy = copyOf(running(), DEFAULT_RANK)
-      let winner = runningCopy
+      let winner = runningCopy?.ts ? runningCopy : null
       for (const copy of copies) {
         if (!winner || isNewer(copy, winner)) winner = copy
       }

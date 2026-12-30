@@ -24,7 +24,7 @@ beforeEach(() => localStorage.clear())
 afterEach(() => vi.useRealTimers())
 
 describe('storage', () => {
-  it('load adopts the newest copy by _ts then rank, keeps running on a tie, lists sinks with no copy, and says when one could not be read', () => forAll(3000, async () => {
+  it('load adopts the newest copy by _ts then rank, keeps a stamped running Profile on a tie, lists sinks with no copy, and says when one could not be read', () => forAll(3000, async () => {
     vi.useFakeTimers()
     localStorage.clear()
     const copy = tag => ({ tag, ...(rnd() < 0.85 ? { _ts: pick([0, 1, 2, 3, '4', 'junk']) } : {}) })
@@ -39,7 +39,7 @@ describe('storage', () => {
     await vi.runAllTimersAsync()
     const out = await loading
     const candidates = [...(local ? [{ c: local, rank: 0 }] : []), ...specs.filter(s => s.kind === 'ok').map(s => ({ c: s.copy, rank: s.rank }))]
-    const better = candidates.filter(k => ts(k.c) > ts(running) || (ts(k.c) === ts(running) && k.rank > 0))
+    const better = candidates.filter(k => !ts(running) || ts(k.c) > ts(running) || (ts(k.c) === ts(running) && k.rank > 0))
     const best = better.toSorted((a, b) => ts(b.c) - ts(a.c) || b.rank - a.rank)[0]
     expect(out.state).toEqual(best ? best.c : null)
     expect(out.missing.map(s => s.id)).toEqual(specs.filter(s => s.kind !== 'ok').map(s => s.id))

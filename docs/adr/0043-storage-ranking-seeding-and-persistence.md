@@ -1,6 +1,6 @@
 # Storage ranking, seeding and persistence
 
-Status: Accepted, 2026-12-08; amended 2026-12-22 and 2026-12-23 below (2026-12-23 and 2026-12-29 replace what a failed read means). Extends [ADR 0004](./0004-dual-write-storage.md).
+Status: Accepted, 2026-12-08; amended 2026-12-22, 2026-12-23 and 2026-12-30 below (2026-12-23 and 2026-12-29 replace what a failed read means). Extends [ADR 0004](./0004-dual-write-storage.md).
 
 ## Context
 
@@ -85,3 +85,11 @@ Issue #792. The browser can close the IndexedDB connection while Sky is open. Ev
 
 - A write that finds the connection closed (`InvalidStateError` when it starts its transaction) drops it, opens a new one and tries once more.
 - Only a second failure marks the copy as failing. `StorageHealth` keeps its meaning.
+
+## Amendment 2026-12-30 (an unstamped running Profile is not a copy)
+
+Issue #800. This amends the Decision line "so the running copy keeps a tie". A mirror with Workouts and no `_ts` tied the empty running Profile, so Sky opened with an empty log and the next save overwrote it.
+
+- A running Profile with no `_ts` never outranks a stored copy. It is used only when no copy holds a Profile.
+- A stored copy with no `_ts` opens with its data, and boot saves it with a stamp. A stamped copy still outranks it.
+- A stamped running Profile keeps a tie with a rank 0 copy, as before. The order between stored copies does not change.
