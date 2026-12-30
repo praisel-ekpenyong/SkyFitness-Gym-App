@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A saved log with no timestamp** opens with its workouts. When it was in Sky's second copy only, Sky used to open
+  an empty log and then save over it.
+- **A newer log in Sky's second copy** is no longer written over when Sky can't read it at startup. Sky reads it
+  again before saving there, and switches to it.
 - **On a weak signal** Sky opens within about 2 seconds, from the version on your device. It used to stay blank
   while the network connected but didn't answer. An update shows on a later open, and **Reload Sky** on the
   "Sky has been updated" screen waits for the newest version.

@@ -1,6 +1,6 @@
 # Storage ranking, seeding and persistence
 
-Status: Accepted, 2026-12-08; amended 2026-12-22, 2026-12-23 and 2026-12-30 below (2026-12-23 and 2026-12-29 replace what a failed read means). Extends [ADR 0004](./0004-dual-write-storage.md).
+Status: Accepted, 2026-12-08; amended 2026-12-22, 2026-12-23 and 2026-12-30 below (2026-12-23 and 2026-12-29 replace what a failed read means; 2026-12-30 replaces when an unread sink is written and when the running copy keeps a tie). Extends [ADR 0004](./0004-dual-write-storage.md).
 
 ## Context
 
@@ -85,6 +85,19 @@ Issue #792. The browser can close the IndexedDB connection while Sky is open. Ev
 
 - A write that finds the connection closed (`InvalidStateError` when it starts its transaction) drops it, opens a new one and tries once more.
 - Only a second failure marks the copy as failing. `StorageHealth` keeps its meaning.
+
+## Amendment 2026-12-30 (an unread copy is read before it is written)
+
+Issue #799. This replaces "seeds the unreadable sink as before" in the 2026-12-23 amendment about failed reads. When the copy that did read was older, that write destroyed the newer log.
+
+- A sink that was unreadable at boot counts as a failing copy, and nothing is written to it until a read of it succeeds. Each save tries that read once first.
+- If the copy it then reads is no newer than the one Sky opened with, or is one another tab has sent, the save is written as usual.
+- If it is newer, Sky switches to it. When the lifter had made a change since opening, the message bar says so. The change is dropped, because the two logs are not merged.
+- A copy from a newer Sky is not written, and the reload notice shows.
+- Restore, reset and starting with an empty log replace the whole log on purpose, so they write over an unread copy without reading it.
+- A sink that held no copy is still seeded at boot.
+
+Known limit: this lasts while Sky is open. If the copy never read and localStorage saved changes, those changes are newer at the next launch and replace it.
 
 ## Amendment 2026-12-30 (an unstamped running Profile is not a copy)
 

@@ -56,8 +56,9 @@ describe('boot seeds the sinks that held no copy', () => {
     expect(writes[0].workouts[0].entries[0].sets[0]).toMatchObject({ w: 50, r: 8 })
   })
 
-  it('seeds a sink whose read threw, and still boots', async () => {
-    const { storage, writes } = fakeStorage({ read: async () => { throw new Error('unreadable') } })
+  it('seeds a sink once a read of it succeeds, and boots without waiting for that', async () => {
+    let reads = 0
+    const { storage, writes } = fakeStorage({ read: async () => { if (++reads <= 3) throw new Error('unreadable'); return null } })
     const store = createStore(storage)
     store.setState({ S: withWorkout(1_000) })
 
@@ -65,6 +66,7 @@ describe('boot seeds the sinks that held no copy', () => {
     storage.flush()
 
     expect(store.getState().ready).toBe(true)
+    await vi.waitFor(() => expect(writes).toHaveLength(1))
     expect(writes[0].workouts[0]).toMatchObject({ d: '2026-11-01' })
   })
 
