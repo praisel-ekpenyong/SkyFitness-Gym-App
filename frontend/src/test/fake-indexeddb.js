@@ -44,9 +44,14 @@ export function fakeIndexedDB({ openFailures = 0, openErrorName = 'UnknownError'
       return req
     },
   })
+  const setFaults = faults => {
+    failuresLeft = faults.openFailures ?? 0
+    failRead = faults.failRead ?? false
+    failWrite = faults.failWrite ?? false
+  }
   const closeConnections = ({ failReopens = 0 } = {}) => {
     closes++
     failuresLeft = failReopens
   }
-  return { records, closeConnections, opens: () => opens }
+  return { records, setFaults, closeConnections, opens: () => opens }
 }
