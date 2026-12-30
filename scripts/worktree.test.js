@@ -1,4 +1,5 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -85,5 +86,22 @@ describe('worktree.sh --done', () => {
     expect(worktree('--done', 'fix').status).not.toBe(0)
     expect(existsSync(join(tree, 'unsaved'))).toBe(true)
     expect(git(main, 'branch', '--list', 'ticket/*')).toContain('ticket/fix')
+  })
+  it.runIf(existsSync('/proc/self/cwd'))('removes nothing while a program is still in the folder, and names it', async () => {
+    git(tree, 'push', 'origin', 'HEAD:main')
+    const inside = spawn('sleep', ['60'], { cwd: join(tree, 'frontend'), env, stdio: 'ignore' })
+    try {
+      await once(inside, 'spawn')
+      const r = worktree('--done', 'fix')
+      expect(r.status).toBe(1)
+      expect(r.stderr).toContain(`${inside.pid} sleep 60`)
+      expect(existsSync(join(tree, 'fix'))).toBe(true)
+      expect(git(main, 'branch', '--list', 'ticket/*')).toContain('ticket/fix')
+    } finally {
+      inside.kill()
+      await once(inside, 'exit')
+    }
+    expect(worktree('--done', 'fix').status).toBe(0)
+    expect(existsSync(tree)).toBe(false)
   })
 })
