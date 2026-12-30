@@ -290,8 +290,7 @@ runs every journey. For one journey, use `npm run verify -- launch`, then
 
 **Exercise photos are stand-ins.** `drive.mjs` answers every photo request with a
 grey square, so a fault at the image server cannot fail a journey. No journey
-proves that the real photos load. A request the service worker makes is not
-answered this way.
+proves that the real photos load.
 
 **A journey that fails only sometimes** is fixed at its cause. Do not skip it or
 retry it until it passes.

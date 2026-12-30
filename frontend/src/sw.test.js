@@ -109,6 +109,7 @@ describe('Sky Service Worker (sw.js)', () => {
   }
 
   const openPage = () => get(`${ORIGIN}/plan`, { headers: { accept: 'text/html' } }, 'navigate')
+  const openLatest = () => get(`${ORIGIN}/?latest=1`, { headers: { accept: 'text/html' } }, 'navigate')
   const versionsKept = async () => (await caches.keys()).filter(name => !['sky-media-v1', 'sky-photos-v1', 'sky-versions'].includes(name))
 
   async function get(url, init, mode) {
@@ -288,6 +289,50 @@ describe('Sky Service Worker (sw.js)', () => {
       answer(pageOf('one'))
       await vi.advanceTimersByTimeAsync(0)
       expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('opens the saved version when a page starts to arrive and then stops', async () => {
+      await update('one')
+      const start = new ReadableStream({ start: body => body.enqueue(new TextEncoder().encode('<html>')) })
+      vi.mocked(fetch).mockImplementation(async () => new Response(start))
+      vi.useFakeTimers()
+      const shown = opening()
+
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('opens the saved version when the signal drops partway through a page', async () => {
+      await update('one')
+      const cut = new ReadableStream({ start: body => body.error(new TypeError('signal lost')) })
+      vi.mocked(fetch).mockImplementation(async () => new Response(cut))
+
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+    })
+
+    it('waits for the network when the newest version was asked for', async () => {
+      await update('one')
+      const answer = slowNetwork()
+      vi.useFakeTimers()
+      const shown = {}
+      openLatest().then(async res => { shown.text = await res.text() })
+
+      await vi.advanceTimersByTimeAsync(20000)
+      expect(shown.text).toBeUndefined()
+      answer(pageOf('two'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown.text).toBe(pageOf('two'))
+    })
+
+    it('opens the saved version when the newest was asked for and there is no signal', async () => {
+      await update('one')
+      goOffline()
+      expect(await (await openLatest()).text()).toBe(pageOf('one'))
+    })
+
+    it('leaves a redirect for the browser to follow', async () => {
+      vi.mocked(fetch).mockImplementation(async () => Response.redirect(`${ORIGIN}/`, 302))
+      expect((await openPage()).status).toBe(302)
     })
 
     it('does not save a page that answers late, without the files of its version', async () => {

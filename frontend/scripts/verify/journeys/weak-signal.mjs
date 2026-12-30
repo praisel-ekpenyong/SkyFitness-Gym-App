@@ -16,9 +16,10 @@ export const serviceWorkers = 'allow'
 /** @param {Drive} drive */
 export default async ({ page, context, base, step, expect, note }) => {
   let answering = true
-  let held = 0
+  /** @type {(string | undefined)[]} */
+  const held = []
   const server = createServer((req, res) => {
-    if (!answering) { held++; return }
+    if (!answering) { held.push(req.url); return }
     req.pipe(request(new URL(req.url ?? '/', base), { method: req.method, headers: req.headers }, answer => {
       res.writeHead(answer.statusCode ?? 502, answer.headers)
       answer.pipe(res)
@@ -45,8 +46,8 @@ export default async ({ page, context, base, step, expect, note }) => {
       const from = Date.now()
       await page.reload({ waitUntil: 'commit' })
       await expect(today).toBeVisible()
-      note(`Today appeared after ${Date.now() - from} ms, with ${held} requests unanswered`)
-      expect(held).toBeGreaterThan(0)
+      note(`Today appeared after ${Date.now() - from} ms, with ${held.length} requests unanswered`)
+      expect(held).toContain('/')
     })
   } finally {
     server.closeAllConnections()

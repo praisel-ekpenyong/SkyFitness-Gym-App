@@ -119,14 +119,18 @@ const fromSaved = req => caches.open(VERSION)
   .then(hit => hit || caches.match(req, SAVED))
   .catch(() => undefined)
 
+const whole = async res => res.status === 200 ? new Response(await res.arrayBuffer(), res) : res
+
 function openPage(req) {
-  const network = fetch(req)
+  const network = fetch(req).then(whole)
   const saved = () => fromSaved('index.html')
-  let limit
-  const late = new Promise(resolve => { limit = setTimeout(resolve, PAGE_WAIT_MS) }).then(saved)
+  const orSaved = async err => await saved() || Promise.reject(err)
+  if (new URL(req.url).searchParams.has('latest')) return network.catch(orSaved)
+  let timer
+  const late = new Promise(resolve => { timer = setTimeout(resolve, PAGE_WAIT_MS) }).then(saved)
   return Promise.race([network, late.then(hit => hit || network)])
-    .catch(async err => await saved() || Promise.reject(err))
-    .finally(() => clearTimeout(limit))
+    .catch(orSaved)
+    .finally(() => clearTimeout(timer))
 }
 
 self.addEventListener('fetch', e => {
