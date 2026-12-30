@@ -196,8 +196,19 @@ describe('backupDue', () => {
     expect(backupDue('2026-10-09', noon + 1)).toBe(true)
   })
 
-  it('survives a lastExport stamp from the future without throwing or flipping out', () => {
-    expect(backupDue(2_000_000, 1_000_000)).toBe(false)
+  it.each([
+    ['a time tomorrow', new Date(2026, 11, 31, 0, 1).getTime()],
+    ['a time a year ahead', new Date(2027, 11, 29, 12).getTime()],
+    ['tomorrow as a day', '2026-12-31'],
+    ['a day a year ahead', '2027-12-29'],
+  ])('is due when the last backup is dated %s', (_, lastExport) => {
+    expect(backupDue(lastExport, new Date(2026, 11, 30, 23, 59).getTime())).toBe(true)
+  })
+
+  it.each([9, 15])('is quiet about a backup dated today, at %s:00', hour => {
+    const now = new Date(2026, 11, 30, hour).getTime()
+    expect(backupDue('2026-12-30', now)).toBe(false)
+    expect(backupDue(new Date(2026, 11, 30, 23, 59).getTime(), now)).toBe(false)
   })
 })
 
