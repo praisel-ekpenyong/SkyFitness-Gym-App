@@ -88,7 +88,7 @@ to the already-admitted Profile and orders them with `sortWorkouts`, not
 ## 4. Dual-write persistence
 
 State persistence is guarded by `platform/storage.ts`
-([ADR 0004](./adr/0004-dual-write-storage.md)):
+([ADR 0061](./adr/0061-how-sky-stores-the-log.md)):
 - Every persist writes synchronously to `localStorage` (`gym_state_v1`) and
   queues a debounced write (800ms) to IndexedDB (`sky-state`).
 - Mobile Capacitor builds additionally queue a debounced write to native storage
