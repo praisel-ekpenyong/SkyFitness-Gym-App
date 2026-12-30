@@ -135,8 +135,8 @@ describe('boot lands straight in an empty Sky log', () => {
     expect(screen().getByRole('navigation', { name: 'Main' })).toBeTruthy()
   })
 
-  it('refuses a newer Profile behind an alert whose Reload key reloads the page', async () => {
-    vi.spyOn(location, 'reload').mockImplementation(() => {})
+  it('refuses a newer Profile behind an alert whose Reload key asks for the newest version', async () => {
+    vi.spyOn(location, 'replace').mockImplementation(() => {})
     await boot()
 
     await act(async () => { useStore.setState({ newerProfile: true }) })
@@ -145,7 +145,7 @@ describe('boot lands straight in an empty Sky log', () => {
     expect(screen().queryByRole('navigation', { name: 'Main' })).toBeNull()
 
     fireEvent.click(screen().getByRole('button', { name: 'Reload Sky' }))
-    expect(location.reload).toHaveBeenCalledTimes(1)
+    expect(location.replace).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\?latest=\d+/))
   })
 
   it('says when the log cannot be read, and starts empty only after a second yes', async () => {

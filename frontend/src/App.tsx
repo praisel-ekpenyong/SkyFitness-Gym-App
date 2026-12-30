@@ -7,6 +7,7 @@ import { todayISO } from './lib/dates.ts'
 import { catalogueOfProfile } from './lib/catalogue.ts'
 import { t } from './lib/i18n.ts'
 import { cameFrom, setNav } from './platform/nav.ts'
+import { openLatestVersion } from './platform/latest-version.ts'
 import { useWakeLock } from './platform/wakelock.ts'
 import { confirmSheet } from './sheets/confirm.tsx'
 import { sendActive } from './sheets/session.tsx'
@@ -93,7 +94,7 @@ function Shell() {
         <div className="error-t d">{t('Sky has been updated')}</div>
         {t('Your data was saved by a newer version of Sky, so this one will not open or change it. Reload to get the newer version.')}
       </div>
-      <Button variant="primary" icon="reset" onClick={() => location.reload()}>{t('Reload Sky')}</Button>
+      <Button variant="primary" icon="reset" onClick={openLatestVersion}>{t('Reload Sky')}</Button>
     </div></div>
   )
 

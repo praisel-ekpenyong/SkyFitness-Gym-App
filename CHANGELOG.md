@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **On a weak signal** Sky opens within about 2 seconds, from the version on your device. It used to stay blank
+  while the network connected but didn't answer. An update shows on a later open, and **Reload Sky** on the
+  "Sky has been updated" screen waits for the newest version.
 - **An update that stops partway** on a weak signal leaves the version you had, which still opens offline. After a
   full update every screen opens offline, and Sky removes older versions instead of keeping every file.
 - **A log Sky can't open** is left as it is. Sky tries again, then says it can't read your log. One failed open used

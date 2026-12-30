@@ -35,8 +35,8 @@ const STAND_IN_PHOTO = {
 /** @type {(route: import('@playwright/test').Route) => Promise<void>} */
 const sendStandIn = route => route.fulfill(STAND_IN_PHOTO)
 
-async function newPage(seed) {
-  const context = await browser.newContext({ ...VP[vp], reducedMotion: 'reduce', serviceWorkers: 'block', timezoneId: 'UTC', acceptDownloads: true })
+async function newPage(seed, serviceWorkers = 'block') {
+  const context = await browser.newContext({ ...VP[vp], reducedMotion: 'reduce', serviceWorkers, timezoneId: 'UTC', acceptDownloads: true })
   for (const photos of [CDN_IMG_BASE, CDN_GIF_BASE]) await context.route(photos + '**', sendStandIn)
   if (seed) await seedStorage(context, seed)
   await freezeClock(context, today)
@@ -76,7 +76,7 @@ const out = join(VDIR, 'runs', run, name)
 if (existsSync(out)) { console.error(`${out} exists: evidence is never overwritten; pick another --run`); process.exit(2) }
 mkdirSync(out, { recursive: true })
 
-const { context, page } = await newPage(seed)
+const { context, page } = await newPage(seed, mod.serviceWorkers)
 const steps = []
 let n = 0
 const tag = label => `${String(++n).padStart(2, '0')}-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`
