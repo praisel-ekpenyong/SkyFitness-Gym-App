@@ -17,9 +17,11 @@ interface Copy { snapshot: unknown, ts: number, rank: number }
 
 interface LoadArgs<T> { running: () => unknown, overlay: (stored: unknown) => T }
 
-interface Loaded<T> { state: T | null, missing: Sink[], unreadable: boolean }
+interface Loaded<T> { state: T | null, openedAt: number, missing: Sink[], unreadable: boolean }
 
-interface CopyState { durable: boolean, failing: boolean, started: number, settled: number }
+interface Queued { snapshot: Profile, write: number }
+
+interface CopyState { durable: boolean, failing: boolean, started: number, settled: number, unread: boolean, queued: Queued | null }
 
 export type StorageHealth = 'ok' | 'degraded' | 'at-risk'
 
@@ -28,6 +30,8 @@ interface AppStorage {
   load: <T>(args: LoadArgs<T>) => Promise<Loaded<T>>
   flush: () => void
   registerSink: (sink: Sink) => void
+  onLateRead: (handler: (stored: unknown) => boolean) => void
+  replaceUnread: () => void
   onHealthChange: (handler: (health: StorageHealth) => void) => void
 }
 
@@ -153,7 +157,7 @@ function isNewer(candidate: Copy, current: Copy) {
   return candidate.ts > current.ts || (candidate.ts === current.ts && candidate.rank > current.rank)
 }
 
-const newCopyState = (rank: number): CopyState => ({ durable: rank > DEFAULT_RANK, failing: false, started: 0, settled: 0 })
+const newCopyState = (rank: number): CopyState => ({ durable: rank > DEFAULT_RANK, failing: false, started: 0, settled: 0, unread: false, queued: null })
 
 function healthOf(copies: CopyState[]): StorageHealth {
   if (!copies.some(c => c.failing)) return 'ok'
@@ -183,6 +187,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
   const mirrors = sinks.map(sink => newCopyState(sink.rank))
   let health: StorageHealth = 'ok'
   let healthHandler: ((health: StorageHealth) => void) | null = null
+  let mayWriteOver: (stored: unknown) => boolean = () => false
 
   function settle(copy: CopyState, write: number, failing: boolean) {
     if (write < copy.settled) return
@@ -194,13 +199,33 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
     try { healthHandler?.(health) } catch (e) { }
   }
 
-  function writeToSink(sink: Sink, copy: CopyState, snapshot: Profile) {
-    const write = ++copy.started
+  function put(sink: Sink, copy: CopyState, { snapshot, write }: Queued) {
     try {
       const r = sink.write(snapshot) as Promise<unknown> | undefined
       if (r && typeof r.then === 'function') void r.then(() => settle(copy, write, false), () => settle(copy, write, true))
       else settle(copy, write, false)
     } catch (e) { settle(copy, write, true) }
+  }
+
+  async function readThenPut(sink: Sink, copy: CopyState) {
+    const { snapshot: found, unreadable } = await readSink(sink, [])
+    const queued = copy.queued
+    if (!queued) return
+    copy.queued = null
+    if (unreadable) return settle(copy, queued.write, true)
+    try {
+      if (found != null && !mayWriteOver(found)) return
+    } catch (e) { return settle(copy, queued.write, true) }
+    copy.unread = false
+    put(sink, copy, queued)
+  }
+
+  function writeToSink(sink: Sink, copy: CopyState, snapshot: Profile) {
+    const queued = { snapshot, write: ++copy.started }
+    if (!copy.unread) return put(sink, copy, queued)
+    const reading = copy.queued !== null
+    copy.queued = queued
+    if (!reading) void readThenPut(sink, copy)
   }
 
   function drain() {
@@ -214,6 +239,17 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
     registerSink(sink: Sink) {
       sinks.push(sink)
       mirrors.push(newCopyState(sink.rank))
+    },
+
+    onLateRead(handler: (stored: unknown) => boolean) {
+      mayWriteOver = handler
+    },
+
+    replaceUnread() {
+      for (const copy of mirrors) {
+        copy.unread = false
+        copy.queued = null
+      }
     },
 
     onHealthChange(handler: (health: StorageHealth) => void) {
@@ -250,8 +286,10 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       const local = copyOf(localReading.snapshot, DEFAULT_RANK)
       if (local) copies.push(local)
       const missing: Sink[] = []
-      stored.forEach(({ snapshot }, i) => {
+      stored.forEach(({ snapshot, unreadable }, i) => {
         const sink = sinks[i]
+        mirrors[i].unread = unreadable
+        if (unreadable) settle(mirrors[i], mirrors[i].started, true)
         if (snapshot == null) { missing.push(sink); return }
         copies.push(copyOf(snapshot, sink.rank ?? DEFAULT_RANK))
       })
@@ -263,7 +301,7 @@ export function createStorage({ sinks: initialSinks = [idbSink], localWrite = de
       }
 
       const state = winner && winner !== runningCopy ? overlay(winner.snapshot) : null
-      return { state, missing, unreadable: [localReading, ...stored].some(copy => copy.unreadable) }
+      return { state, openedAt: winner?.ts ?? 0, missing, unreadable: [localReading, ...stored].some(copy => copy.unreadable) }
     },
   }
 }

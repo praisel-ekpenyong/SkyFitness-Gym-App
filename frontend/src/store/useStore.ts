@@ -12,6 +12,8 @@ import { actRoutine } from '../lib/routines.ts'
 import { actProfile } from '../lib/profile-commands.ts'
 import { setReminder } from '../lib/reminder-days.ts'
 import { runEffects } from './effects.ts'
+import { useUI } from './useUI.ts'
+import { t } from '../lib/i18n.ts'
 import type { Draft } from 'immer'
 import type { ActiveCommand } from '../lib/active-workout.ts'
 import type { ActResult } from '../lib/active-act.ts'
@@ -45,6 +47,8 @@ const nextStamp = (held: Profile): number => {
 
 const stamp = (S: Profile, held: Profile): Profile => ({ ...S, _ts: nextStamp(held) })
 
+const stampOf = (raw: unknown): number => Number(isRecord(raw) ? raw._ts : undefined) || 0
+
 function loadState(raw = loadLocal()) {
   if (isNewerProfile(raw)) return { S: freshProfile(), newerProfile: true }
   return { S: normalizeAtEdge(raw), newerProfile: false }
@@ -59,6 +63,10 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
 
   const initial = loadState()
 
+  let openedAt = 0
+  let changedSinceOpening = false
+  const fromOtherTabs = new Set<number>()
+
   const persist = (S: Profile) => {
     if (get().newerProfile || get().unreadableLog) return
     try {
@@ -68,14 +76,33 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
     }
   }
 
+  const takeOver = (next: Profile) => {
+    const current = get().S
+    if (current.active && current.active.id !== next.active?.id) runEffects([{ type: 'rest:stop' }, { type: 'hold:stop' }], () => get().S)
+  }
+
+  storage.onLateRead(stored => {
+    if (isNewerProfile(stored)) { set({ newerProfile: true }); return false }
+    const ts = stampOf(stored)
+    if (ts <= openedAt || fromOtherTabs.has(ts)) return true
+    const next = normalizeAtEdge(stored)
+    takeOver(next)
+    if (changedSinceOpening) useUI.getState().toastUntilClosed(t('Loaded your newer log. Check your last change.'))
+    openedAt = ts
+    changedSinceOpening = false
+    if (MOBILE) void syncReminder(next)
+    persist(next)
+    return false
+  })
+
   onStorageSync((incoming: unknown) => {
     if (isNewerProfile(incoming)) { set({ newerProfile: true }); return }
     const current = get().S
-    const incomingTs = Number(isRecord(incoming) ? incoming._ts : undefined) || 0
-    const currentTs = Number(current?._ts) || 0
-    if (incomingTs > currentTs) {
+    const incomingTs = stampOf(incoming)
+    fromOtherTabs.add(incomingTs)
+    if (incomingTs > stampOf(current)) {
       const next = normalizeAtEdge(incoming)
-      if (current.active && current.active.id !== next.active?.id) runEffects([{ type: 'rest:stop' }, { type: 'hold:stop' }], () => get().S)
+      takeOver(next)
       set({ S: next })
     }
   })
@@ -91,7 +118,10 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
       res = run(draft)
       if (res.ok) draft._ts = nextStamp(get().S)
     })
-    if (res.ok) persist(next)
+    if (res.ok) {
+      changedSinceOpening = true
+      persist(next)
+    }
     return res
   }
 
@@ -102,9 +132,15 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
     newerProfile: initial.newerProfile,
     unreadableLog: false,
 
-    startEmpty() { set({ unreadableLog: false }) },
+    startEmpty() {
+      storage.replaceUnread()
+      set({ unreadableLog: false })
+    },
 
-    replaceState(S) { persist(stamp(normalizeAtEdge(S), get().S)) },
+    replaceState(S) {
+      storage.replaceUnread()
+      persist(stamp(normalizeAtEdge(S), get().S))
+    },
     act(command, send) {
       const res = commit(s => act(s, command))
       runEffects(res.effects, () => get().S, send)
@@ -118,7 +154,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
     },
     async boot() {
       if (get().newerProfile) { set({ ready: true }); return }
-      const { state: winner, missing, unreadable } = await storage.load({
+      const { state: winner, openedAt: openedStamp, missing, unreadable } = await storage.load({
         running: () => get().S,
         overlay: x => {
           try { return normalizeAtEdge(x) } catch (e) {
@@ -129,6 +165,7 @@ export const createStore = (storage: ReturnType<typeof createStorage> = appStora
         },
       })
       if (get().newerProfile) { set({ ready: true }); return }
+      openedAt = openedStamp
       let S = winner ?? get().S
       if (unreadable && !S._ts && !hasData(S)) { set({ unreadableLog: true, ready: true }); return }
       S = seedPlanInto(S, SEED_PLAN)
