@@ -5,7 +5,7 @@ import { useStore, hasData } from '../store/useStore.ts'
 import { DEF } from '../lib/profile/index.ts'
 import { useUI } from '../store/useUI.ts'
 import type { ToastTone } from '../store/useUI.ts'
-import { DAY_MS, isoOf, parseDay, todayISO, localTZ } from '../lib/dates.ts'
+import { localTZ } from '../lib/dates.ts'
 import { fmtSec } from '../lib/format.ts'
 import { effortOf } from '../lib/effort.ts'
 import { setReminder } from '../lib/reminder-days.ts'
@@ -13,7 +13,7 @@ import { REST_CHOICES } from '../lib/target-config.ts'
 import { wakeLockSupported } from '../platform/wakelock.ts'
 import { t } from '../lib/i18n.ts'
 import { installed, MOBILE, syncReminder } from '../platform/mobile.ts'
-import { backupDue } from '../platform/storage.ts'
+import { backupDaysAgo, backupDue } from '../platform/storage.ts'
 import { resetProfile } from '../store/restore.ts'
 import { loadStarterPlan, loadHypertrophyPlan } from '../sheets/plan-tools.tsx'
 import { backUp } from '../sheets/back-up.ts'
@@ -32,8 +32,8 @@ import type { Profile, Reminder, Unit } from '../lib/types.ts'
 
 function backupLine(lastExport: number | string | null): string {
   if (!lastExport) return t('No backup yet')
-  const day = typeof lastExport === 'number' ? isoOf(new Date(lastExport)) : lastExport
-  const days = Math.max(0, Math.round((parseDay(todayISO()).getTime() - parseDay(day).getTime()) / DAY_MS))
+  const days = backupDaysAgo(lastExport, Date.now())
+  if (days < 0) return t('Last backup is dated in the future')
   return days === 0 ? t('Last backup today') : t(days === 1 ? 'Last backup {0} day ago' : 'Last backup {0} days ago', days)
 }
 

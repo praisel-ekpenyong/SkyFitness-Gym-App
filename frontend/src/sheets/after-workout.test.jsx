@@ -77,6 +77,23 @@ describe('the backup reminder after a workout', () => {
     expect(topSheet().textContent).toContain('Your last backup was 16 days ago. The 8 workouts since then are only on this phone.')
   })
 
+  it('asks at once when the last backup is dated in the future, without counting from that date', async () => {
+    trained(10, NOW + 364 * DAY)
+    await remind()
+    expect(topSheet().textContent).toContain("Your last backup is dated in the future, so Sky can't tell how old it is. Your latest workouts may only be on this phone.")
+    await tap('Not now')
+    at(NOW + 13 * DAY)
+    await remind()
+    expect(openSheets()).toEqual([])
+    at(NOW + 14 * DAY + 1000)
+    await remind()
+    await tap('Back up now')
+    expect(useStore.getState().S.lastExport).toBe(Date.now())
+    await act(async () => { vi.advanceTimersByTime(1000) })
+    await remind()
+    expect(openSheets()).toEqual([])
+  })
+
   it('waits two weeks after Not now', async () => {
     trained(3)
     await remind()
