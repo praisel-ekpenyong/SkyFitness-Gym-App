@@ -200,31 +200,6 @@
       }
     },
     {
-      "files": ["scripts/review/offline-check.mjs"],
-      "rules": {
-        "eslint/no-restricted-globals": [
-          "error",
-          {
-            "checkGlobalObject": true,
-            "globals": [
-              { "name": "__dirname", "message": "__dirname is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "__filename", "message": "__filename is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "require", "message": "require is CommonJS. Sky is ESM: use import.meta.dirname, import.meta.filename or import.meta.url." },
-              { "name": "AudioContext", "message": "AudioContext belongs to platform/sound.ts." },
-              { "name": "webkitAudioContext", "message": "webkitAudioContext belongs to platform/sound.ts." },
-              { "name": "fetch", "message": "fetch belongs to platform/media-warm.ts." }
-            ]
-          }
-        ],
-        "eslint/no-restricted-properties": [
-          "error",
-          { "object": "navigator", "property": "vibrate", "message": "navigator.vibrate belongs to platform/sound.ts." },
-          { "object": "navigator", "property": "wakeLock", "message": "navigator.wakeLock belongs to platform/wakelock.ts." },
-          { "object": "Math", "property": "random", "message": "Math.random belongs to uid() in lib/format.ts." }
-        ]
-      }
-    },
-    {
       "files": ["src/platform/storage.ts"],
       "rules": {
         "eslint/no-restricted-globals": [
