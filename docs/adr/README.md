@@ -13,7 +13,7 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0001](0001-static-only-no-backend.md) | Static-only: Sky keeps no backend | Accepted |
 | [0002](0002-guest-only-boot.md) | Guest-only boot, no login or demo seeding | Accepted |
 | [0003](0003-english-only.md) | English-only | Accepted |
-| [0004](0004-dual-write-storage.md) | Dual-write storage, newest-timestamp-wins | Accepted |
+| [0004](0004-dual-write-storage.md) | Dual-write storage, newest-timestamp-wins | Superseded by 0061 |
 | [0005](0005-hosting-deferred.md) | Hosting target deferred; build stays host-agnostic | Superseded by 0010 |
 | [0006](0006-active-workout-lifecycle.md) | Active-workout lifecycle behind a named seam | Superseded by 0032 |
 | [0007](0007-row-construction-single-home.md) | Row construction has one home | Accepted |
@@ -52,7 +52,7 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0040](0040-one-muscle-attribution.md) | One muscle attribution for every reading | Accepted |
 | [0041](0041-the-week-reading.md) | The Week reading is one module behind four readings | Accepted |
 | [0042](0042-sheet-history-decisions-behind-one-interpreter.md) | Sheet-history decisions go through one interpreter behind one attach seam | Accepted |
-| [0043](0043-storage-ranking-seeding-and-persistence.md) | Storage ranking, seeding and persistence | Accepted |
+| [0043](0043-storage-ranking-seeding-and-persistence.md) | Storage ranking, seeding and persistence | Superseded by 0061 |
 | [0044](0044-service-worker-and-art-warming.md) | Service worker caching and art warming | Accepted |
 | [0045](0045-active-workout-pins-and-command-contract.md) | Active workout pins and the command contract | Accepted |
 | [0046](0046-profile-admission-restore-and-normalisation.md) | Profile admission, restore and normalisation rules | Accepted |
@@ -70,3 +70,4 @@ A replacement ADR states the decision as it stands, checked against the code, an
 | [0058](0058-a-lifter-can-correct-a-finished-workout.md) | A lifter can correct a finished Workout | Accepted |
 | [0059](0059-a-forgotten-workout-is-logged-from-its-day.md) | A forgotten Workout is logged from its day | Accepted |
 | [0060](0060-moved-and-missed-days-in-the-week.md) | How moved and missed days count in the week | Accepted |
+| [0061](0061-how-sky-stores-the-log.md) | How Sky stores the log | Accepted |

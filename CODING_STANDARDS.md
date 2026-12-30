@@ -483,7 +483,7 @@ Profile.
 
 Every state persist writes synchronously to `localStorage` (`gym_state_v1`) and
 mirrors to IndexedDB (`sky-state` database) via `platform/storage.ts` on an
-800ms debounce ([ADR 0004](./docs/adr/0004-dual-write-storage.md)). The mobile
+800ms debounce ([ADR 0061](./docs/adr/0061-how-sky-stores-the-log.md)). The mobile
 Capacitor build additionally mirrors state to a native JSON file
 (`platform/mobile.ts`).
 All debounced writes are immediately flushed on `visibilitychange -> hidden`.
