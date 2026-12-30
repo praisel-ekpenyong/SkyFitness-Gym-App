@@ -1,6 +1,6 @@
 
 import { isRecord } from '../lib/profile/plain.ts'
-import { DAY_MS, parseDay } from '../lib/dates.ts'
+import { DAY_MS, parseDay, isoOf } from '../lib/dates.ts'
 import { profileText } from '../lib/profile/text.ts'
 import { isDayKey } from '../lib/schedule.ts'
 import type { HoldRef } from '../lib/active-sets.ts'
@@ -296,10 +296,17 @@ export function persistOnFirstKeep<T>(
 
 const BACKUP_NAG_MS = 14 * DAY_MS
 
+export const backupInstant = (lastExport: number | string): Date =>
+  isDayKey(lastExport) ? parseDay(lastExport) : new Date(lastExport)
+
+export function backupDaysAgo(lastExport: number | string, now: number): number {
+  const day = (at: Date) => parseDay(isoOf(at)).getTime()
+  return Math.round((day(new Date(now)) - day(backupInstant(lastExport))) / DAY_MS)
+}
+
 export function backupDue(lastExport: number | string | null, now: number): boolean {
   if (!lastExport) return true
-  const exported = isDayKey(lastExport) ? parseDay(lastExport) : new Date(lastExport)
-  return now - exported.getTime() > BACKUP_NAG_MS
+  return backupDaysAgo(lastExport, now) < 0 || now - backupInstant(lastExport).getTime() > BACKUP_NAG_MS
 }
 
 const BACKUP_SNOOZE_KEY = 'sky_backup_asked'

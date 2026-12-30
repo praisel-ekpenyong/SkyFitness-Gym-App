@@ -80,6 +80,17 @@ describe('Settings last backup', () => {
     await renderSettings()
     expect(line()).toBe(text)
   })
+
+  it('says a backup dated days ahead is in the future, on the screen and before a reset', async () => {
+    const ahead = new Date()
+    ahead.setDate(ahead.getDate() + 30)
+    setS(s => { s.bodyweight = [{ date: '2026-11-01', weight: 80 }]; s.lastExport = ahead.getTime() })
+    await renderSettings()
+    expect(within(container).getByText('Last backup is dated in the future')).toBeTruthy()
+    await act(async () => { fireEvent.click(rowByTitle('Reset everything')) })
+    const sheet = await renderSheet(useUI.getState().sheets.at(-1))
+    expect(sheet.getByText(/Last backup is dated in the future\./)).toBeTruthy()
+  })
 })
 
 describe('Settings backup banner', () => {

@@ -1,8 +1,8 @@
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { backupDue, backupSnoozed, snoozeBackup } from '../platform/storage.ts'
+import { backupDaysAgo, backupDue, backupInstant, backupSnoozed, snoozeBackup } from '../platform/storage.ts'
 import { sharesFiles } from '../platform/json-file.ts'
-import { DAY_MS, isoOf, parseDay, todayISO, workoutTimestamp } from '../lib/dates.ts'
+import { workoutTimestamp } from '../lib/dates.ts'
 import { t } from '../lib/i18n.ts'
 import { Button, SheetTop } from '../components/ui.tsx'
 import { useTapGuard } from '../components/use-tap-guard.ts'
@@ -13,11 +13,10 @@ import type { Profile } from '../lib/types.ts'
 
 const FIRST_BACKUP_AFTER = 3
 
-const exportedAt = (lastExport: number | string) => (typeof lastExport === 'number' ? lastExport : parseDay(lastExport).getTime())
-
 function sinceBackup(S: Profile, lastExport: number | string): string {
-  const at = exportedAt(lastExport)
-  const days = Math.round((parseDay(todayISO()).getTime() - parseDay(isoOf(new Date(at))).getTime()) / DAY_MS)
+  const days = backupDaysAgo(lastExport, Date.now())
+  if (days < 0) return t("Your last backup is dated in the future, so Sky can't tell how old it is. Your latest workouts may only be on this phone.")
+  const at = backupInstant(lastExport).getTime()
   const count = S.workouts.filter(w => workoutTimestamp(w) > at).length
   return count === 1
     ? t('Your last backup was {0} days ago. The workout since then is only on this phone.', days)
