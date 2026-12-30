@@ -331,8 +331,10 @@ describe('Sky Service Worker (sw.js)', () => {
     })
 
     it('leaves a redirect for the browser to follow', async () => {
-      vi.mocked(fetch).mockImplementation(async () => Response.redirect(`${ORIGIN}/`, 302))
-      expect((await openPage()).status).toBe(302)
+      await update('one')
+      const redirect = Response.error()
+      vi.mocked(fetch).mockImplementation(async () => redirect)
+      expect(await openPage()).toBe(redirect)
     })
 
     it('does not save a page that answers late, without the files of its version', async () => {

@@ -1,7 +1,7 @@
 const MARK = 'latest'
 
 export function openLatestVersion() {
-  location.assign(`?${MARK}=${Date.now()}${location.hash}`)
+  location.replace(`?${MARK}=${Date.now()}${location.hash}`)
 }
 
 export function dropLatestMark() {

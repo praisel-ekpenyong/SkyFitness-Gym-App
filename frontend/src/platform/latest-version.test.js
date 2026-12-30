@@ -8,15 +8,15 @@ describe('asking for the newest version', () => {
     history.replaceState(null, '', '/')
   })
 
-  it('opens the same screen under a new address each time, so a second tap loads again', () => {
-    const assign = vi.spyOn(location, 'assign').mockImplementation(() => {})
+  it('opens the same screen under a new address each time, so a second tap loads again and Back does not return to the old one', () => {
+    const replace = vi.spyOn(location, 'replace').mockImplementation(() => {})
     vi.spyOn(Date, 'now').mockReturnValueOnce(1).mockReturnValueOnce(2)
     history.replaceState(null, '', '/#/plan')
 
     openLatestVersion()
     openLatestVersion()
 
-    expect(assign.mock.calls).toEqual([['?latest=1#/plan'], ['?latest=2#/plan']])
+    expect(replace.mock.calls).toEqual([['?latest=1#/plan'], ['?latest=2#/plan']])
   })
 
   it('removes the mark once the page is open, so a later reload has the time limit again', () => {
