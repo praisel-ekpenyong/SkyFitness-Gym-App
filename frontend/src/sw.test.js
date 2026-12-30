@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { stampWorker } from '../scripts/sw-version.ts'
@@ -109,6 +109,7 @@ describe('Sky Service Worker (sw.js)', () => {
   }
 
   const openPage = () => get(`${ORIGIN}/plan`, { headers: { accept: 'text/html' } }, 'navigate')
+  const openLatest = () => get(`${ORIGIN}/?latest=1`, { headers: { accept: 'text/html' } }, 'navigate')
   const versionsKept = async () => (await caches.keys()).filter(name => !['sky-media-v1', 'sky-photos-v1', 'sky-versions'].includes(name))
 
   async function get(url, init, mode) {
@@ -237,6 +238,119 @@ describe('Sky Service Worker (sw.js)', () => {
       await update('one')
       deploy('two')
       expect(await (await openPage()).text()).toBe(pageOf('two'))
+    })
+  })
+
+  describe('a weak signal', () => {
+    afterEach(() => vi.useRealTimers())
+
+    function slowNetwork() {
+      let answer
+      const held = new Promise(resolve => { answer = resolve })
+      vi.mocked(fetch).mockImplementation(() => held)
+      return body => answer(new Response(body))
+    }
+
+    function opening() {
+      const shown = { text: undefined }
+      openPage().then(async res => { shown.text = await res.text() })
+      return shown
+    }
+
+    it('opens the saved version after 2 seconds when the network never answers', async () => {
+      await update('one')
+      slowNetwork()
+      vi.useFakeTimers()
+      const shown = opening()
+
+      await vi.advanceTimersByTimeAsync(1999)
+      expect(shown.text).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('opens the saved version without waiting when there is no signal', async () => {
+      await update('one')
+      goOffline()
+      vi.useFakeTimers()
+      const shown = opening()
+
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('keeps waiting for the network when no version is saved', async () => {
+      const answer = slowNetwork()
+      vi.useFakeTimers()
+      const shown = opening()
+
+      await vi.advanceTimersByTimeAsync(20000)
+      expect(shown.text).toBeUndefined()
+      answer(pageOf('one'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('opens the saved version when a page starts to arrive and then stops', async () => {
+      await update('one')
+      const start = new ReadableStream({ start: body => body.enqueue(new TextEncoder().encode('<html>')) })
+      vi.mocked(fetch).mockImplementation(async () => new Response(start))
+      vi.useFakeTimers()
+      const shown = opening()
+
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(shown.text).toBe(pageOf('one'))
+    })
+
+    it('opens the saved version when the signal drops partway through a page', async () => {
+      await update('one')
+      const cut = new ReadableStream({ start: body => body.error(new TypeError('signal lost')) })
+      vi.mocked(fetch).mockImplementation(async () => new Response(cut))
+
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+    })
+
+    it('waits for the network when the newest version was asked for', async () => {
+      await update('one')
+      const answer = slowNetwork()
+      vi.useFakeTimers()
+      const shown = {}
+      openLatest().then(async res => { shown.text = await res.text() })
+
+      await vi.advanceTimersByTimeAsync(20000)
+      expect(shown.text).toBeUndefined()
+      answer(pageOf('two'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown.text).toBe(pageOf('two'))
+    })
+
+    it('opens the saved version when the newest was asked for and there is no signal', async () => {
+      await update('one')
+      goOffline()
+      expect(await (await openLatest()).text()).toBe(pageOf('one'))
+    })
+
+    it('leaves a redirect for the browser to follow', async () => {
+      await update('one')
+      const redirect = Response.error()
+      vi.mocked(fetch).mockImplementation(async () => redirect)
+      expect(await openPage()).toBe(redirect)
+    })
+
+    it('does not save a page that answers late, without the files of its version', async () => {
+      await update('one')
+      const answer = slowNetwork()
+      vi.useFakeTimers()
+      opening()
+      await vi.advanceTimersByTimeAsync(2000)
+
+      answer(pageOf('two'))
+      await vi.advanceTimersByTimeAsync(0)
+      goOffline()
+      vi.useRealTimers()
+
+      expect(await (await openPage()).text()).toBe(pageOf('one'))
+      expect(await versionsKept()).toEqual(['sky-v-one'])
     })
   })
 

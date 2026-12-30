@@ -281,6 +281,9 @@ push to `main`. A new file in that folder joins the run by itself. When the job
 fails, its log names the journey and the reason, and the run keeps the
 screenshots, ARIA snapshots and `run.json` as the `journeys-evidence` artifact.
 
+**The service worker is blocked** in a journey. One that tests the worker exports
+`serviceWorkers = 'allow'`.
+
 **Run them locally**, from `frontend/`: `npm run verify -- all` builds the app and
 runs every journey. For one journey, use `npm run verify -- launch`, then
 `node scripts/verify/drive.mjs scripts/verify/journeys/<name>.mjs`.
