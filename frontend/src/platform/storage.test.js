@@ -126,9 +126,9 @@ describe('boot picks the newest stored copy by _ts, then rank', () => {
     expect(out.state).toEqual({ _ts: 1, workouts: ['idb'] })
   })
 
-  it('does not adopt an unstamped copy over the empty running Profile', async () => {
+  it('adopts an unstamped copy over the unstamped running Profile', async () => {
     const out = await boot(null, [sinkOf('idb', 0, async () => ({ workouts: ['idb'] }))])
-    expect(out.state).toBeNull()
+    expect(out.state).toEqual({ workouts: ['idb'] })
   })
 
   it('overlays the adopted copy', async () => {

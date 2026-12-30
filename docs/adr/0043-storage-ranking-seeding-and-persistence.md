@@ -1,6 +1,6 @@
 # Storage ranking, seeding and persistence
 
-Status: Accepted, 2026-12-08; amended 2026-12-22 and 2026-12-23 below (2026-12-23 and 2026-12-29 replace what a failed read means; 2026-12-30 replaces when an unread sink is written). Extends [ADR 0004](./0004-dual-write-storage.md).
+Status: Accepted, 2026-12-08; amended 2026-12-22, 2026-12-23 and 2026-12-30 below (2026-12-23 and 2026-12-29 replace what a failed read means; 2026-12-30 replaces when an unread sink is written and when the running copy keeps a tie). Extends [ADR 0004](./0004-dual-write-storage.md).
 
 ## Context
 
@@ -98,3 +98,11 @@ Issue #799. This replaces "seeds the unreadable sink as before" in the 2026-12-2
 - A sink that held no copy is still seeded at boot.
 
 Known limit: this lasts while Sky is open. If the copy never read and localStorage saved changes, those changes are newer at the next launch and replace it.
+
+## Amendment 2026-12-30 (an unstamped running Profile is not a copy)
+
+Issue #800. This amends the Decision line "so the running copy keeps a tie". A mirror with Workouts and no `_ts` tied the empty running Profile, so Sky opened with an empty log and the next save overwrote it.
+
+- A running Profile with no `_ts` never outranks a stored copy. It is used only when no copy holds a Profile.
+- A stored copy with no `_ts` opens with its data, and boot saves it with a stamp. A stamped copy still outranks it.
+- A stamped running Profile keeps a tie with a rank 0 copy, as before. The order between stored copies does not change.

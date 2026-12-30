@@ -143,6 +143,37 @@ describe('boot seeds the sinks that held no copy', () => {
   })
 })
 
+describe('boot when the only copy of the log has no timestamp', () => {
+  const unstamped = () => toStoredProfile(withWorkout(undefined))
+  const ids = profile => profile.workouts.map(workout => workout.id)
+
+  it('shows its Workout and keeps it through the next save', async () => {
+    const { storage, writes } = fakeStorage({ read: async () => unstamped() })
+    const store = createStore(storage)
+
+    await store.getState().boot()
+    expect(ids(store.getState().S)).toEqual(['w1'])
+    store.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Sam' })
+    storage.flush()
+
+    expect(ids(writes.at(-1))).toEqual(['w1'])
+  })
+
+  it('leaves both copies holding the Workout and a timestamp', async () => {
+    const { storage, writes } = fakeStorage({ read: async () => unstamped() })
+    const store = createStore(storage)
+
+    await store.getState().boot()
+    storage.flush()
+
+    const local = JSON.parse(localStorage.getItem(LOCAL_KEY))
+    for (const copy of [local, writes.at(-1)]) {
+      expect(ids(copy)).toEqual(['w1'])
+      expect(copy._ts).toBeGreaterThan(0)
+    }
+  })
+})
+
 describe('boot when the only saved copy cannot be read', () => {
   const unreadable = () => fakeStorage({ read: async () => { throw new Error('unreadable') } })
   const rename = store => store.getState().actProfile({ type: 'setField', field: 'displayName', value: 'Sam' })
