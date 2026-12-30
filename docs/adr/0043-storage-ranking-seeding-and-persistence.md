@@ -1,6 +1,6 @@
 # Storage ranking, seeding and persistence
 
-Status: Accepted, 2026-12-08; amended 2026-12-22, 2026-12-23 and 2026-12-30 below (2026-12-23 and 2026-12-29 replace what a failed read means; 2026-12-30 replaces when an unread sink is written and when the running copy keeps a tie). Extends [ADR 0004](./0004-dual-write-storage.md).
+Status: Superseded by [0061](0061-how-sky-stores-the-log.md).
 
 ## Context
 
