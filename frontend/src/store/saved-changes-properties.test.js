@@ -65,9 +65,11 @@ function device(damage) {
     const { createStorage } = await import('../platform/storage.ts')
     const tab = { unsettled: 0 }
     tab.storage = damage(createStorage({ localWrite: (key, value) => localWrite(tab)(key, value) }))
-    const listen = vi.spyOn(window, 'addEventListener').mockImplementation((type, listener) => { if (type === 'storage') tab.hear = listener })
+    const onWindow = vi.spyOn(window, 'addEventListener').mockImplementation((type, listener) => { if (type === 'storage') tab.hear = listener })
+    const onDocument = vi.spyOn(document, 'addEventListener').mockImplementation((type, listener) => { if (type === 'visibilitychange') tab.visibilityChanged = listener })
     tab.store = createStore(tab.storage)
-    listen.mockRestore()
+    onWindow.mockRestore()
+    onDocument.mockRestore()
     tabs.push(tab)
     visible = tab
     const booting = tab.store.getState().boot()
@@ -87,7 +89,9 @@ function device(damage) {
   }
 
   async function hide() {
-    visible.storage.flush()
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    visible.visibilityChanged()
+    visibility.mockRestore()
     await settle(FLUSHED_MS)
   }
 
